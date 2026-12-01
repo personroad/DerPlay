@@ -1,0 +1,34 @@
+{
+  "checkpoint": "R256 CoreGraphics compile fix and CI failure diagnostics",
+  "immediate_parent_checkpoint": "R255",
+  "immediate_parent_lock_sha256": "6e186cd59fb7c3d76eff7904190e8b759c0164ef3d660877a23572f28e3dbc75",
+  "formal_version": "0.0.1",
+  "build": "18",
+  "runtime_source_changes": [],
+  "compile_support_changes": [
+    "App/FullscreenSafeAreaGeometry.swift: explicit CoreGraphics import",
+    "Tools/derplay/FullscreenSafeAreaGeometrySmoke.swift: explicit CoreGraphics import"
+  ],
+  "files": {
+    "App/FullscreenSafeAreaGeometry.swift": "85566d739bac53f9d933f93f9b4dbeb7b9b0e7e099d9b2a49f6efa17d0a37de7",
+    "Tools/derplay/FullscreenSafeAreaGeometrySmoke.swift": "a7f4cc2ab59afe985792070d10ad5273cb7076975ada5d058b9cc054153e623f",
+    ".github/workflows/build-ipa.yml": "96cbdb7405914b22725630818dbca294f8e52b6f0e1014c414597b914ab7a806",
+    "Tools/derplay/test_build_workflow.py": "d287307cb501e6ad3ab5fa0bc9ad2dfa9454dabd7ce8d6b3dd32f7680c0acc97",
+    "R256-START-HERE.md": "280c836fc31463fe283fa9014e6e28ad75c5c946897934f9c623bd05fa9ef15c",
+    "docs/R256-development-report.md": "0ece269946018863691077e9fde106355d18974ea5b7f1f03fd3d384bc99a962",
+    "docs/R256-task-progress.md": "6b81d6165f2af4361b495cf2b489682318194b566a52e2de2a2c1a442f5a881d",
+    "docs/R256-MASTER-HANDOVER.md": "d514a86e8339f211a0611258e35e83f105ca7618f03ebf10ebfced37d4850c8e",
+    "Tools/derplay/create_r256_handover_package.py": "04530d3bca40d8c9130ee986792b09e9aa4df55a24fef7be3abb9240042e2b72",
+    "Tools/derplay/test_r256_handover_package.py": "6b788704d1bfb460a1f4ea168c639e7745fb7afc80f218daca3ce8770af14308",
+    "Tools/derplay/r256_candidate_lock.py": "19dcd5ba3c527db1673840f7902252b6f85a8397fe951f1aae86d5a56f3238ba",
+    "Tools/derplay/test_r256_candidate_lock.py": "7c95c9aa20cab1da94ef32f9a4da66b6ed44fe3bf4ed38d8ba26ca6ffd322b48",
+    "Tools/derplay/r253_candidate_lock.py": "c0af164d6cbf17b664bd651de560687bc8f71bf6c51df2ecaed3769f1a666f45"
+  },
+  "notes": [
+    "R255 candidate lock and all files it protects remain unchanged.",
+    "The R255 GitHub Actions log showed a failure in the FullscreenSafeAreaGeometry smoke compile due to missing explicit CoreGraphics imports.",
+    "R256 captures each CI phase into dist/*.log and uploads available logs on failure.",
+    "Formal app version and Build remain 0.0.1 Build18.",
+    "The CoreGraphics fix requires validation on a GitHub macOS runner; no local Apple SDK type-check is claimed."
+  ]
+}

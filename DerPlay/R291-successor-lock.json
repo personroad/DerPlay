@@ -1,0 +1,20 @@
+{
+  "candidate": "R291",
+  "files": {
+    "App/ReceiverViewController.swift": {
+      "candidate_sha256": "a2d7f2cd1b683d033306eebb26f092677654788971186be37c03892e865a669f",
+      "parent_sha256": "4afdf44ec798d0f0d4ebdf8056d8194e9651001390f8640fab4d7400e35d9f35"
+    },
+    "Tools/derplay/r289_successor.py": {
+      "candidate_sha256": "7d183bb602a4a6b5633b6a71ed19abc0c90289cde02d834aad535848085a6ca1",
+      "parent_sha256": "a78f3e696f886506beca9648f67062e76ff2ba49ee12375100787c25ffae4762"
+    },
+    "Tools/derplay/test_r289_successor.py": {
+      "candidate_sha256": "97a8af108809ea8c696d70fe4889f8300d0241f8c69e748451e759b35206cf1a",
+      "parent_sha256": "84468d964c89d38b8cdf62d210c448a3b67403cc2a7ef52ca473df4b964c4e43"
+    }
+  },
+  "parent": "R289",
+  "patch": "docs/recovery-patches/R291-successor.patch",
+  "patch_sha256": "fa4c41ffb6cc1596e22fc997bf0bb1c829b3f851dd679453e1780666369e01e8"
+}

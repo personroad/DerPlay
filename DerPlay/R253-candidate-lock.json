@@ -1,0 +1,333 @@
+{
+  "checkpoint": "R253 orientation-aware fullscreen safe-area geometry candidate",
+  "historical_lock_sha256": "8ebbfc37a719dbb6b8106cef23c6c456b84724bbb6b815d5753fa27fd56da6e9",
+  "immediate_parent_checkpoint": "R252",
+  "immediate_parent_lock_sha256": "54cd008d16fe63396ef75c31fbe12efb413788a83552b621d1cb5523a47991e6",
+  "previous_lock_sha256": "54cd008d16fe63396ef75c31fbe12efb413788a83552b621d1cb5523a47991e6",
+  "r251_lock_sha256": "02fd8ddb6d6fc87a3947f7ef88d1b223614e6b48af3f19932b3bbb31a90de7c2",
+  "files": {
+    "App/ReceiverViewController.swift": {
+      "candidate_sha256": "bfd8ce474f21e7fd7ca496d8c186c99bc95bcd878f568441b95beac7461229a6",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "59e4a2396c891f4432a2513ecddef3f4126f156dd09ba7616bfa0b21fd797c06"
+    },
+    "App/H264Surface.swift": {
+      "candidate_sha256": "77367c954f7ebd623ed62ee646dc7b4035eab19337a26fc9ce04e6314bd85cff",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "5f027b90657388bb03264c3eb1c0f168ca985d189c90579e4ed89dee9c8d8a7f"
+    },
+    "App/FullscreenSafeAreaGeometry.swift": {
+      "candidate_sha256": "a7de6430e69838d837b920350ede14b6d3f473c0c4af5e610a87eca0ece6e5dc",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence"
+    },
+    "Tools/derplay/preflight.py": {
+      "candidate_sha256": "052ffc7aab08bdf67d03b6f2960bfec4e3efda775d2db5dcc38022dbbd7549cf",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "a0e2314949318344a0b85df3b128c4c2d545c2cfebb6760999289dee6e672427"
+    },
+    ".github/workflows/build-ipa.yml": {
+      "candidate_sha256": "9f7e9a5b8621341fe1adeb4ed0c089b5d1199b85e3c07205e1508be89f5a3aad",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "3b2d5bd98d624e17477632d37c9b174b6f41e98410cb5d4218706a088faa0313"
+    },
+    "TDSCarKit.xcodeproj/project.pbxproj": {
+      "candidate_sha256": "9dbc7fd1c83be3c700f9fe1a3585bf78b4de0c9847cc072d85b88e1fb6d4597a",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "899549d90d41397b2c8e1ce8bac026fd1fbf15a483befea23ceef6d392dd85ab"
+    },
+    "Tools/derplay/FullscreenSafeAreaGeometrySmoke.swift": {
+      "candidate_sha256": "ab71772e3e4fb554852dd90e46f830ad49ea9236d01cf7b03402c486240407f9",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence"
+    },
+    "Tools/derplay/r253_candidate_lock.py": {
+      "candidate_sha256": "6f382a1e49a981e3b9b5af0b8907be9b974d4a83b974e6c5d22c6adfa5523abc",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence"
+    },
+    "Tools/derplay/test_r253_fullscreen_geometry.py": {
+      "candidate_sha256": "56fe44d126f3cd2a65eab32b32b94951bc27b830c3d150ee29f3dbdede2698b2",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence"
+    },
+    "Tools/derplay/test_glass_ui.py": {
+      "candidate_sha256": "08d99e718b14dac48c6b6cc14aca6703148fb45e40ee51af6914711b2f9b4cee",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "624f894e6503bf9299e6364b85bcffbc86ea61bf76afaefbe47e0d5a7579631e"
+    },
+    "Tools/derplay/test_r240_browser_adaptation.py": {
+      "candidate_sha256": "aab2040bb28c82ac04671022b3e6da324d5b8a53b3a3f5057a17f8bfd15b0e8d",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "28ec56a9dcb594267b523f2974dc9fa91aa115b6af6daf57f7a7d36db11ed8f5"
+    },
+    "Tools/derplay/test_r241_local_geometry.py": {
+      "candidate_sha256": "577be92a01cb95d0f1f1c427ef3b4146864b2a480b695c7776c2619565eccd6d",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "58949018a36a20519507710de05a457fa97946ddb67f5d2440722e5374802cc2"
+    },
+    "Tools/derplay/test_r242_history_transition.py": {
+      "candidate_sha256": "8fbca7069f5ba1e99dcd39918313dfcd45eb15c34b9a02bf8b2e41ddd1d7dc43",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "66822f63e6db528a440512aa105a30e93a9493e29c2bc5912a9ba8421099bc2b"
+    },
+    "Tools/derplay/test_r243_preview_animation.py": {
+      "candidate_sha256": "02013bfa3fd898ca6e8f92dec5003a9a34052ef0c2986000dcf948054c8a7ee5",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "ef2a04424e05eb4931ecfc49ea0eeb88401d1d716a781808ddc5d234b09527bf"
+    },
+    "Tools/derplay/test_r245_coordinated_exit.py": {
+      "candidate_sha256": "318ae1139b9e104fc5a32e11c843d51c8155e9af0a8b8d7bc10277761486d576",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "d833865e9d40fa2426969e9519c3233e6182e6a00a76d6b9a1bb6973d8c87c0c"
+    },
+    "Tools/derplay/test_r250_corner_transition.py": {
+      "candidate_sha256": "9f027d584cf5008506ffbe268e8dc31cee6e1e8a14c27020ebc8b0f795b64b05",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "e1af4fb03b4afb6ddd75523e5aaf3ccdececf5a6b45314fcc8d202b4440eceeb"
+    },
+    "Tools/derplay/test_r252_vehicle_button.py": {
+      "candidate_sha256": "1e1a17ca15a63dbdddf062708f26b9962ca88eaea2f17c42851bc37f44eded06",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "133b2fda0583b948cabae01783971940ec061eb2e7181dc12a8d81766795684a"
+    },
+    "Tools/derplay/test_frozen_baseline.py": {
+      "candidate_sha256": "ad6efb6b33900125c5ecdc76322e2737686b0e764fec5402d0424b81cbd2120e",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "6352b1949e0c906f064dd07ef3eda048bddaf2ed0307ec61d01dcc4441d19c09"
+    },
+    "Tools/derplay/test_r246_network_inspection.py": {
+      "candidate_sha256": "95aeb750e6e6f614d7fe4e20f4ed658339cab1837555e809c2829eb4f7e2f0a6",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "139e6e95eaa9285c53d16e426d75758963fceb5e96e3ca7f3a89c08c6ee30de1"
+    },
+    "Tools/derplay/test_r247_preset_match.py": {
+      "candidate_sha256": "9f6f17cbe9d78c36f18a30fafa674edff1eeb523c0c48407d639acbaca8c2efc",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "8e36cca906525f8012ffabebdbe9617f204c5c68366217ac0a184083991b27d7"
+    },
+    "R253-START-HERE.md": {
+      "candidate_sha256": "69eb9f74f1d695d3691c96ba1f6152f204c1c4241fffb268c9cf03b86fd962f6",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence"
+    },
+    "docs/R253-development-report.md": {
+      "candidate_sha256": "bc57f139797d2255ac2d64dafe4caf289402721e14f07a3d3b565800c045dd00",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence"
+    },
+    "docs/R253-task-progress.md": {
+      "candidate_sha256": "61d2a74a96e2840d5c74c7a6feddf3b8200ca7625dca1e91449a7ac3bd87a8bb",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence"
+    },
+    "PROJECT_REQUIREMENTS.md": {
+      "candidate_sha256": "1656a9a52175750e77846240401d9b3c9037a6640fca4b72c2cb53fc6e6678dc",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "e191fb9e7ccf777fb45708a75ebfdcf528cc98ae75a92b0675e92fae0ac0e06b"
+    },
+    "DEVELOPMENT_STATUS.md": {
+      "candidate_sha256": "14d16fc44bac71f3a4b914ef5a16eb4d4d0bac7634f87ff9484c7ba5db0611ae",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "de125b593687477563b488fd0f0c778dab0ec9e8fb85d5af05dccc84f2451280"
+    },
+    "AI_HANDOVER.md": {
+      "candidate_sha256": "e8a27736bb0c0e6270db5af53aa578b0eac1d170cfa27abbe0c3f00179793877",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "6220fbb09a11018e66ca309df73410f249f3e55cd58fdf4a4abd7d4f6e915053"
+    },
+    "AI_TAKEOVER_PROMPT.md": {
+      "candidate_sha256": "484ca8696dc029e4f17dbce85bde8d176388ed0c65ac4c7d57f71dfa03708185",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "4ec2a34e030a9cb7d58883e5117fa5015e781acf6f8ba69d548a9528a2e42b99"
+    },
+    "CONVERSATION_LOG.md": {
+      "candidate_sha256": "b794fd0ccbe93521a359715969b36c8e57b7de496aa455af4b374657e66d0743",
+      "reason": "R253 fullscreen safe-area geometry / regression / handover evidence",
+      "r252_sha256": "ddb5155e3498f4734da1a209cbaf5f2180896bea24bca0a2e287ded78cc9b25b"
+    }
+  },
+  "methods": {
+    "toggleReceiver": {
+      "candidate_sha256": "6766fef03a664cf05b803026c67e4f1a0a3bc34e1f76c7c208437a8cc533f056",
+      "r252_sha256": "6766fef03a664cf05b803026c67e4f1a0a3bc34e1f76c7c208437a8cc533f056",
+      "reason": "audio capability and removed preferences; external receiver flag; R202 validation presentation only; R240 scoped browser geometry/restart lifecycle"
+    },
+    "stop": {
+      "candidate_sha256": "630fc3b47f3ea62be1a4b5489a435cadff67f35bdd4a54e4813fae94f25d770b",
+      "r252_sha256": "630fc3b47f3ea62be1a4b5489a435cadff67f35bdd4a54e4813fae94f25d770b",
+      "reason": "certificate status wording; R240 scoped browser geometry/restart lifecycle"
+    },
+    "configureDisplay": {
+      "candidate_sha256": "55a081a08e60eaa8df4324611d0a38bde313b48d01dae940cf9b240e3f2a1844",
+      "r252_sha256": "55a081a08e60eaa8df4324611d0a38bde313b48d01dae940cf9b240e3f2a1844",
+      "reason": "browser audio sink condition and diagnostic; R240 scoped browser geometry/restart lifecycle; R241 log selected local geometry source; R242 authorized history and transition correction"
+    },
+    "appearanceChanged": {
+      "candidate_sha256": null,
+      "reason": "removed manual appearance selector remains absent"
+    },
+    "updatePictureInPicturePolicy": {
+      "candidate_sha256": "9cbe21a4179ccd680df692af3a55feb8aaf035a073ecaab4f4c0a4a9b58bf2f1",
+      "r252_sha256": "9cbe21a4179ccd680df692af3a55feb8aaf035a073ecaab4f4c0a4a9b58bf2f1",
+      "reason": "inverted UI index, same enabled semantics"
+    },
+    "configureSettingsControls": {
+      "candidate_sha256": "258443f003c80e3268d2b814bc9d5358091bfe724ae4e7f0762852ac38b37c27",
+      "r252_sha256": "258443f003c80e3268d2b814bc9d5358091bfe724ae4e7f0762852ac38b37c27",
+      "reason": "removed appearance setting and preserve PiP stored value"
+    },
+    "derPlayIdentityPage": {
+      "candidate_sha256": "ef0853841eed5920d78a849cb75b94ffc28ecbc56d17f9d4a7ce860b576ae2c1",
+      "r252_sha256": "ef0853841eed5920d78a849cb75b94ffc28ecbc56d17f9d4a7ce860b576ae2c1",
+      "reason": "labels and hidden display-only fields; R192: certificate display text only"
+    },
+    "loadIdentity": {
+      "candidate_sha256": "7f18a5b201f2813939c34c3d0851e6f6990536a40b8490b98e47f8cc5370ad7e",
+      "r252_sha256": "7f18a5b201f2813939c34c3d0851e6f6990536a40b8490b98e47f8cc5370ad7e",
+      "reason": "certificate status wording; R192: certificate display text only"
+    },
+    "commitStartupSettings": {
+      "candidate_sha256": "6ec40f7b53da37b23d39e672f8501b76aa06dfc49f5a439219164651924aa026",
+      "r252_sha256": "6ec40f7b53da37b23d39e672f8501b76aa06dfc49f5a439219164651924aa026",
+      "reason": "removed sound setting and preserve PiP stored value"
+    },
+    "hideFullscreen": {
+      "candidate_sha256": "c5b5f93476f90297aa21fe31c88d3716185a1638f657eeb01c6bd81117fe11ce",
+      "r252_sha256": "c5b5f93476f90297aa21fe31c88d3716185a1638f657eeb01c6bd81117fe11ce",
+      "reason": "R238 explicit pending rotation invalidation, unchanged immediate cleanup for stop and PiP; R242 authorized history and transition correction; R250: corner continuity"
+    },
+    "restartCarPlay": {
+      "candidate_sha256": "60fecef5ae81a5d0842528817905c0d5c4dbedb2818c3d1ffdb47aa2ec1ad499",
+      "r252_sha256": "60fecef5ae81a5d0842528817905c0d5c4dbedb2818c3d1ffdb47aa2ec1ad499",
+      "reason": "R240: explicitly protect reviewed delayed automatic restart lifecycle and stop control"
+    },
+    "planDisplay": {
+      "candidate_sha256": "1d1def1f9fc1de535d5154b85b11d444c671e3e3ffb5971e4adb512d9fddd182",
+      "r252_sha256": "1d1def1f9fc1de535d5154b85b11d444c671e3e3ffb5971e4adb512d9fddd182",
+      "reason": "R241 measured local-only automatic ratio; encoder fit or initial default fallback; R242 authorized history and transition correction"
+    },
+    "showFullscreen": {
+      "candidate_sha256": "2dcd2abc99b865f60d7724bfa356dba9729218f5a20c1ba5c613754c5e7ba880",
+      "r252_sha256": "61111bc4c1c9d81b5c71904bdc3d262b808df4286a22f9989e3203f075b8f9c9",
+      "reason": "R253: orientation-aware local fullscreen safe-area geometry and touch mapping"
+    },
+    "browserHistoricalRatio": {
+      "candidate_sha256": "3504cf9945cc348b145dd39e3ec06471400d90e136653164816c00266dbdc703",
+      "r252_sha256": "3504cf9945cc348b145dd39e3ec06471400d90e136653164816c00266dbdc703",
+      "reason": "R242 browser history or transition lifecycle and measurement safety"
+    },
+    "viewWillTransition": {
+      "candidate_sha256": "dfb4bead88cacd36ff37802c7fd600864b9104bfbdf7f9253a3cb0dbb7a3ee61",
+      "r252_sha256": "dfb4bead88cacd36ff37802c7fd600864b9104bfbdf7f9253a3cb0dbb7a3ee61",
+      "reason": "R242 browser history or transition lifecycle and measurement safety"
+    },
+    "setFullscreenTransitionGeometry": {
+      "candidate_sha256": "d625b215f56bfcc1fda299b6d099d93921e69632dd7f799400fee89e3087c7ad",
+      "r252_sha256": "d625b215f56bfcc1fda299b6d099d93921e69632dd7f799400fee89e3087c7ad",
+      "reason": "R242 browser history or transition lifecycle and measurement safety"
+    },
+    "expandFullscreenSurface": {
+      "candidate_sha256": "a36cbb92d48d1f2cfa45e903c561f377b3c14e7d698d04753a57aea42e5dacb5",
+      "r252_sha256": "b36d90731387cef6cfb4bc6f5d07b8141971629bdcb4d7a34d45abc111025e38",
+      "reason": "R253: orientation-aware local fullscreen safe-area geometry and touch mapping"
+    },
+    "animateFullscreenEntry": {
+      "candidate_sha256": "80bd802b7b8ba3ce6a1ba7e244e03c7d31633fc867cb36467181aa631715fb88",
+      "r252_sha256": "80bd802b7b8ba3ce6a1ba7e244e03c7d31633fc867cb36467181aa631715fb88",
+      "reason": "R242 browser history or transition lifecycle and measurement safety"
+    },
+    "finishFullscreenEntry": {
+      "candidate_sha256": "320e86b2bf9e9bd5e93e1d9df6fb4c97af20634d2e5f0d81b50cfeb8b6f0cc30",
+      "r252_sha256": "320e86b2bf9e9bd5e93e1d9df6fb4c97af20634d2e5f0d81b50cfeb8b6f0cc30",
+      "reason": "R242 browser history or transition lifecycle and measurement safety; R250: corner continuity"
+    },
+    "addFullscreenExitButton": {
+      "candidate_sha256": "67ac6262df4f12b5eb05db6dae19c5c83fb8029cc3014e7d7602e217051d27dc",
+      "r252_sha256": "67ac6262df4f12b5eb05db6dae19c5c83fb8029cc3014e7d7602e217051d27dc",
+      "reason": "R242 browser history or transition lifecycle and measurement safety"
+    },
+    "refreshFullscreenExitButton": {
+      "candidate_sha256": "2ead811ede2877694fd8033acf132d2b9b84a35e5a4e8a68d4f2e17eeb37f57c",
+      "r252_sha256": "2ead811ede2877694fd8033acf132d2b9b84a35e5a4e8a68d4f2e17eeb37f57c",
+      "reason": "R242 browser history or transition lifecycle and measurement safety"
+    },
+    "exitFullscreenAnimated": {
+      "candidate_sha256": "d53c4a6dc9ca919ad3088c26909545df8042bfd7536639f8b7f08797d7711319",
+      "r252_sha256": "d53c4a6dc9ca919ad3088c26909545df8042bfd7536639f8b7f08797d7711319",
+      "reason": "R242 browser history or transition lifecycle and measurement safety; R250: corner continuity"
+    },
+    "animateFullscreenReturn": {
+      "candidate_sha256": "a93897db51412eb6ad67c98d2f69939b1f6f0522e0314522485228afc3590925",
+      "r252_sha256": "a93897db51412eb6ad67c98d2f69939b1f6f0522e0314522485228afc3590925",
+      "reason": "R242 browser history or transition lifecycle and measurement safety; R250: corner continuity"
+    },
+    "captureLocalDisplayEvidence": {
+      "candidate_sha256": "59d07ddf344339644797edff0db5875631b28e86fd9b31b2a330c3610f4b0526",
+      "r252_sha256": "cb4cf7e97fdf4f610d2ba97bfa83f9318080caea00311e65f3d72a809ea040b0",
+      "reason": "R253: orientation-aware local fullscreen safe-area geometry and touch mapping"
+    },
+    "updateVideoAspect": {
+      "candidate_sha256": "620372413e25559eb57d984f10b4ccfb17005a49b135bef4125ed89eb9d6a9d3",
+      "r252_sha256": "620372413e25559eb57d984f10b4ccfb17005a49b135bef4125ed89eb9d6a9d3",
+      "reason": "R243 preview constraints and native animation scope"
+    },
+    "prepareCoordinatedFullscreenReturn": {
+      "candidate_sha256": "fa0883db8991bc9bfef82503ba959148da26d67f4c754e1afb59f486d699f87f",
+      "r252_sha256": "fa0883db8991bc9bfef82503ba959148da26d67f4c754e1afb59f486d699f87f",
+      "reason": "R245 native coordinator return; R250: corner continuity"
+    },
+    "cancelCoordinatedFullscreenReturn": {
+      "candidate_sha256": "d0371bdf6316e6ead983e8f8e4b5079a68c7c73b1321148605d2830c0b9c2d31",
+      "r252_sha256": "d0371bdf6316e6ead983e8f8e4b5079a68c7c73b1321148605d2830c0b9c2d31",
+      "reason": "R245 native coordinator return; R250: corner continuity"
+    },
+    "handleCarPlayVehicleButtonRequest": {
+      "candidate_sha256": "8deaf8ea3607e10c3ee4412175bbd2db35c42b4de5b5bb6de2e672680bd3db32",
+      "r252_sha256": "8deaf8ea3607e10c3ee4412175bbd2db35c42b4de5b5bb6de2e672680bd3db32",
+      "reason": "R252: guarded OEM vehicle-button fullscreen toggle; reuses existing transitions"
+    },
+    "viewDidLayoutSubviews": {
+      "candidate_sha256": "e49c64a9c5b9555522306f4509e29f6673fc25f7f6b6e05183ad5941747acc13",
+      "reason": "R253: orientation-aware local fullscreen safe-area geometry and touch mapping"
+    },
+    "viewSafeAreaInsetsDidChange": {
+      "candidate_sha256": "01cdae32839318b97f1cd46765c390c2b671028b071ee2c5d9e117b1a4dc38df",
+      "reason": "R253: orientation-aware local fullscreen safe-area geometry and touch mapping"
+    },
+    "fullscreenVideoInsets": {
+      "candidate_sha256": "903b104f3182902c0534576950d70366e820bb99c119315589c5d9bf6b854c54",
+      "reason": "R253: orientation-aware local fullscreen safe-area geometry and touch mapping"
+    },
+    "updateFullscreenSurfaceGeometry": {
+      "candidate_sha256": "82296fb02d4406b83f02755f364c683e0014cfbb205d5e2f06867c047ab53ef1",
+      "reason": "R253: orientation-aware local fullscreen safe-area geometry and touch mapping"
+    }
+  },
+  "r252_vehicle_button_files": {
+    "App/NativeReceiver.swift": "c4ac6dd92cffbde4e87fbb2cdc76bc48120a99628a84dd50b19fa756b9cf1d0c",
+    "App/ReceiverViewController.swift": "59e4a2396c891f4432a2513ecddef3f4126f156dd09ba7616bfa0b21fd797c06",
+    "App/CarPlayVehicleButtonPolicy.swift": "0e91454cb53198ecd0681397b9dcf222152ac42578648eca78201196da00c698",
+    ".github/workflows/build-ipa.yml": "3b2d5bd98d624e17477632d37c9b174b6f41e98410cb5d4218706a088faa0313",
+    "Tools/derplay/preflight.py": "a0e2314949318344a0b85df3b128c4c2d545c2cfebb6760999289dee6e672427",
+    "TDSCarKit.xcodeproj/project.pbxproj": "899549d90d41397b2c8e1ce8bac026fd1fbf15a483befea23ceef6d392dd85ab",
+    "Tools/derplay/CarPlayVehicleButtonSmoke.swift": "35f905917dbcb38c564b8c785e7701b92de6b8e9205a8bbfb1c79bbec8b55b11",
+    "Tools/derplay/candidate_lock.py": "12dffc1e665790658a606755aca975160dc364dd61bddfee5e5e1787300ee2b1",
+    "Tools/derplay/test_r48_vehicle_request.py": "63a135d3390e26ef9c4fa9ebfbe113783ab5512bde71964ede1bd00ebd701145"
+  },
+  "network_inspection_files": {
+    "App/NetworkInspectionState.swift": "f6f5768a2cd8364b4d30325212ca2251b4a7d579decb93b7ad356233592bfa06",
+    "App/NetworkInspectionPage.swift": "719c9c9036e7b4ebe0aab03361b9c2ee54c5126ab009ef292f1185d56b0d33ca",
+    "TDSCarKit.xcodeproj/project.pbxproj": "899549d90d41397b2c8e1ce8bac026fd1fbf15a483befea23ceef6d392dd85ab",
+    "docs/localization/en/Localizable.xcstrings": "3c06d2ead72858089715a5af9b0c7d2f8eb0a934a4a1556814031eb34c6f76f9",
+    "App/WiFiPresetStore.swift": "5461e364144f7d24c27811438168d70ebfa559f74379ca125814c07db36e35f3"
+  },
+  "r253_geometry_files": {
+    "App/ReceiverViewController.swift": "bfd8ce474f21e7fd7ca496d8c186c99bc95bcd878f568441b95beac7461229a6",
+    "App/H264Surface.swift": "77367c954f7ebd623ed62ee646dc7b4035eab19337a26fc9ce04e6314bd85cff",
+    "App/FullscreenSafeAreaGeometry.swift": "a7de6430e69838d837b920350ede14b6d3f473c0c4af5e610a87eca0ece6e5dc",
+    "Tools/derplay/preflight.py": "052ffc7aab08bdf67d03b6f2960bfec4e3efda775d2db5dcc38022dbbd7549cf",
+    ".github/workflows/build-ipa.yml": "9f7e9a5b8621341fe1adeb4ed0c089b5d1199b85e3c07205e1508be89f5a3aad",
+    "TDSCarKit.xcodeproj/project.pbxproj": "9dbc7fd1c83be3c700f9fe1a3585bf78b4de0c9847cc072d85b88e1fb6d4597a",
+    "Tools/derplay/FullscreenSafeAreaGeometrySmoke.swift": "ab71772e3e4fb554852dd90e46f830ad49ea9236d01cf7b03402c486240407f9"
+  },
+  "notes": [
+    "R252 candidate lock preserved byte-for-byte as immediate parent.",
+    "R251 historical lock preserved byte-for-byte.",
+    "R253 changes are limited to local fullscreen geometry and touch normalization; no protocol or audio changes.",
+    "UIKit exact cutout shape is not exposed; symmetric landscape insets use conservative two-side fallback."
+  ]
+}

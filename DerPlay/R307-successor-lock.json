@@ -1,0 +1,22 @@
+{
+  "files": {
+    "App/ReceiverViewController.swift": {
+      "candidate_sha256": "81dc7b0a93a6c37c6a710e7211724e16b2da158f231875d84ddb90b854b54655",
+      "parent_sha256": "bafef289d501bf2c00e2bfeeb40721b886a4355360f98eb8848589a743541e90"
+    },
+    "Tools/derplay/r306_successor.py": {
+      "candidate_sha256": "daebe6f108dfb28e5f62426b992c746f9df6d287c9fc54025798e0acbe5f0205",
+      "parent_sha256": "93613ec7aefec7915570095109ac629bbf8a705a66a4b10da63b99bad38d61a3"
+    },
+    "Tools/derplay/test_r295_successor.py": {
+      "candidate_sha256": "9a74499b6bc0012eed1f767471a66ecc7da3569e124b8dec38e34712e55ba93d",
+      "parent_sha256": "097b83bb132f1faf1ada98b5c00f53e4bc9eac58aa6073aeb0e4213c8fa7c158"
+    },
+    "Tools/derplay/test_r306_successor.py": {
+      "candidate_sha256": "2b1364c9168634c6b8e0582318031972c3e30b1dde90875376ff1bbe2110f711",
+      "parent_sha256": "eae0efc0f217518ec8ca9e60ad6e74b326bd4402b60db082a8e762b73164d271"
+    }
+  },
+  "patch": "docs/recovery-patches/R307-successor.patch",
+  "patch_sha256": "356b536b023726abad88a83e1713b4db513fdcf7e780a6e4065e85d5b3afe803"
+}

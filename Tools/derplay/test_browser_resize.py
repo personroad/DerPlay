@@ -3,12 +3,15 @@ from pathlib import Path
 import unittest
 ROOT=Path(__file__).resolve().parents[2]
 class BrowserResizeTests(unittest.TestCase):
-    def test_browser_report_does_not_restart(self):
+    def test_browser_report_restarts_only_active_automatic_output(self):
         ui=(ROOT/'App/ReceiverViewController.swift').read_text()
         schedule=ui.split('private func scheduleScreenAdaptation() {',1)[1].split('private func adaptToPrimaryScreen()',1)[0]
-        self.assertLess(schedule.index('guard outputMode != .browser else { return }'),schedule.index('DispatchWorkItem'))
         adapt=ui.split('private func adaptToPrimaryScreen() {',1)[1].split('private func browserStruggling',1)[0]
-        self.assertLess(adapt.index('if outputMode == .browser || outputMode == .carLife { return }'),adapt.index('restartCarPlay('))
+        for body in (schedule,adapt):
+            self.assertIn('guard videoOutputSwitch.isOn, followsCarScreen, displayedVideo,',body)
+            self.assertIn('browserReportSeenForSession, primaryViewer != nil else { return }',body)
+        self.assertLess(adapt.index('guard !wanted.ratioUnsupported'),adapt.index('restartCarPlay('))
+        self.assertLess(adapt.index('guard !changes.isEmpty'),adapt.index('restartCarPlay('))
         self.assertIn('reportedScreen = display.map(CarScreenStore.recordCurrent)',ui)
     def test_existing_aspect_fit_and_touch_mapping(self):
         for f in ['App/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
@@ -23,10 +26,10 @@ class BrowserResizeTests(unittest.TestCase):
 if __name__=='__main__': unittest.main()
 
 class ScreenHistoryIsolationTests(unittest.TestCase):
-    def test_history_not_used_for_automatic_output(self):
+    def test_history_not_used_as_live_viewer_report(self):
         ui = (ROOT/'App/ReceiverViewController.swift').read_text()
         target = ui.split('private var targetScreen: CarScreen? {',1)[1].split('\n    }',1)[0]
-        self.assertIn('return outputMode == .browser ? reportedScreen : nil', target)
+        self.assertIn('return outputMode == .browser && videoOutputSwitch.isOn ? reportedScreen : nil', target)
         self.assertNotIn('CarScreenStore', target)
         callback = ui.split('private func browserReportedDisplay(',1)[1].split('\n    }',1)[0]
         self.assertIn('guard running, outputMode == .browser', callback)
@@ -37,7 +40,8 @@ class BrowserSessionIsolationTests(unittest.TestCase):
     def test_callbacks_capture_startup_identity(self):
         ui=(ROOT/'App/ReceiverViewController.swift').read_text()
         start=ui.split('localStartupID = startupID',1)[1].split('prepareExternalOutput(configuration: config)',1)[0]
-        self.assertEqual(start.count('self.localStartupID == startupID'),2)
+        self.assertEqual(start.count('self.localStartupID == startupID'),4)
+        self.assertIn('receiver.onBrowserGeometryFailure =',start)
         self.assertIn('self.running, self.outputMode == .browser',start)
         stop=ui.split('private func stop() {',1)[1]
         self.assertTrue(stop.lstrip().startswith('localStartupID = nil'))

@@ -45,7 +45,17 @@ enum CarPlayInfo {
 
     static func build(_ config: ReceiverConfiguration) -> [String: Any] {
         let area: [String: Any] = ["widthPixels": config.width, "heightPixels": config.height, "originXPixels": 0, "originYPixels": 0]
-        var view = area; var safe = area; safe["drawUIOutsideSafeArea"] = true; view["safeArea"] = safe
+        var view = area; var safe = area; safe["drawUIOutsideSafeArea"] = true
+        if let local = config.localProtocolSafeArea,
+           local.isValid(canvasWidth: config.width, canvasHeight: config.height) {
+            safe = local.fields
+        }
+        // R328: explicit, raster-compatible safe area only. Preserve legacy
+        // behavior for absent, invalid, stale, resizing or dynamic policies.
+        let geometryDecision = CarPlayGeometryWire.decide(config.officialGeometrySnapshot,
+            width: config.width, height: config.height, dynamic: config.dynamicDisplayProfile != nil)
+        if let fields = CarPlayGeometryWire.safeFields(geometryDecision) { safe = fields }
+        view["safeArea"] = safe
         let widthPhysical = config.widthPhysicalMM
         let heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
         var display: [String: Any] = ["uuid": displayID, "type": 110, "maxFPS": sanitizedFPS(config.maxFPS),
@@ -189,4 +199,22 @@ enum CarPlayInfo {
         0x09,0xb6,0x09,0xb7,0x09,0xb8,0x09,0xb9,0x09,0xba,0x09,0xbb,
         0x05,0x07,0x09,0x2a,
         0x75,0x08,0x95,0x01,0x81,0x00,0xc0])
+}
+
+struct LocalProtocolSafeArea: Equatable {
+    let x: Int
+    let y: Int
+    let width: Int
+    let height: Int
+
+    func isValid(canvasWidth: Int, canvasHeight: Int) -> Bool {
+        guard canvasWidth > 0, canvasHeight > 0, x >= 0, y >= 0,
+              x < canvasWidth, y < canvasHeight, width > 0, height > 0 else { return false }
+        return width <= canvasWidth - x && height <= canvasHeight - y
+    }
+
+    var fields: [String: Any] {
+        ["originXPixels": x, "originYPixels": y, "widthPixels": width, "heightPixels": height,
+         "drawUIOutsideSafeArea": true]
+    }
 }

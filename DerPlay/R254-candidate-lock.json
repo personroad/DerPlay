@@ -1,0 +1,86 @@
+{
+  "checkpoint": "R254 Wi-Fi SSID-only draft autofill and network identity evidence review candidate",
+  "immediate_parent_checkpoint": "R253",
+  "immediate_parent_lock_sha256": "73816bc570de5485dfd1cd025964e9553dadea71071c4d57c5e3112c6652f35b",
+  "previous_lock_sha256": "73816bc570de5485dfd1cd025964e9553dadea71071c4d57c5e3112c6652f35b",
+  "historical_lock_sha256": "8ebbfc37a719dbb6b8106cef23c6c456b84724bbb6b815d5753fa27fd56da6e9",
+  "formal_version": "0.0.1",
+  "build": "18",
+  "python_regression": "515/515 PASS",
+  "public_stage_python_regression": "515/515 PASS",
+  "files": {
+    "App/ReceiverViewController.swift": {
+      "candidate_sha256": "37f99cc073d66b3da8bbba6fa33964fda157b495f53e33bb49fd90479d865549",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation",
+      "r253_sha256": "bfd8ce474f21e7fd7ca496d8c186c99bc95bcd878f568441b95beac7461229a6"
+    },
+    "R254-test-logs/R253-ReceiverViewController.swift": {
+      "candidate_sha256": "bfd8ce474f21e7fd7ca496d8c186c99bc95bcd878f568441b95beac7461229a6",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "Tools/derplay/test_r145_wifi_autofill.py": {
+      "candidate_sha256": "053b3065a565c12bbc609f89c859c0a0e449d185f6b58e60a4f30fe7ca64fd86",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "Tools/derplay/test_r253_fullscreen_geometry.py": {
+      "candidate_sha256": "cb2f8cbfe2f31ef02c67b49feec4caae38666ea8489726554da82039345b12e3",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "Tools/derplay/test_frozen_baseline.py": {
+      "candidate_sha256": "331dbe2c495ed85a2fd97c13dd1ba80dd63efdf1e04a23202482f3b49f69fb10",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "Tools/derplay/test_r254_network_identity_boundary.py": {
+      "candidate_sha256": "6ca2e705978b84330db86dce052e6d5cae064dc3109c29facd08f02271fa5d71",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "Tools/derplay/r254_candidate_lock.py": {
+      "candidate_sha256": "1d1d0c43e9b6e55e9dc1a9aeb696dd7ddb8c02f725b4140a29fb216ac8166ec0",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "Tools/derplay/test_r254_candidate_lock.py": {
+      "candidate_sha256": "e58b0c6ec474ffcd88238027686243849db2ba6ac8b207c7a4dc33b88953fd29",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "R254-START-HERE.md": {
+      "candidate_sha256": "9882e10288d9b691db172e622a6c9077a82872a92d294184f3ac4cc72fbd422e",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "docs/R254-development-report.md": {
+      "candidate_sha256": "77f9b24f9aa7c18daeabb6109f811ca4387284a7df055249d2d30905663970a9",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "docs/R254-task-progress.md": {
+      "candidate_sha256": "76e4eaf0762f6411c0c2dc874c562a63740393f19da61e468abcef958f50d1c1",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "docs/R254-network-identity-research.md": {
+      "candidate_sha256": "53da1834c454d6f3bb88c7189dd6c4687dd22c05e50afe1ea6d5d8eb1c168fd4",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    },
+    "PROJECT_REQUIREMENTS.md": {
+      "candidate_sha256": "9ab669790da136e79effb98f41ecba6b54a7f6e578a907a764501b97f881d661",
+      "reason": "R254 Wi-Fi SSID-only draft autofill, identity boundary research, or checkpoint documentation"
+    }
+  },
+  "methods": {
+    "addWiFiPage": {
+      "candidate_sha256": "dda1363e370153d411cfa377c4544b9417d1fee2d2f4e70efd63bcfb78da6a10",
+      "reason": "R254 reviewed Wi-Fi draft behavior / existing password flow boundary"
+    },
+    "detectDraftWiFiName": {
+      "candidate_sha256": "51948907459c1d83e3b72ba7dbcdb299f52243a3c9fc83e35b98924ba1b101ae",
+      "reason": "R254 reviewed Wi-Fi draft behavior / existing password flow boundary"
+    },
+    "loadWiFiPassword": {
+      "candidate_sha256": "c073ecc36121bd0a52e72e39898b76777c97942c2d3e35568bba167373164248",
+      "reason": "R254 reviewed Wi-Fi draft behavior / existing password flow boundary"
+    }
+  },
+  "notes": [
+    "R145 add-Wi-Fi saved-password autofill is superseded by the later explicit user instruction: Add Wi-Fi only suggests SSID; it does not read/fill/overwrite credentials or change open-network state.",
+    "R254 preserves the original R253 ReceiverViewController source snapshot for historical geometry-lock verification.",
+    "N25 remains research-only: no generic verified permanent vehicle identity source was found; no IP/SSID/BSSID/resolution/transient UUID identity matching or auto-connect is enabled."
+  ],
+  "r253_receiver_snapshot_sha256": "bfd8ce474f21e7fd7ca496d8c186c99bc95bcd878f568441b95beac7461229a6"
+}

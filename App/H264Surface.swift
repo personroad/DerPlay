@@ -1,10 +1,79 @@
 import UIKit
 import AVFoundation
 
+// Main-queue-owned FIFO. Release consumed references immediately, without
+// shifting the remaining compressed samples on each submission.
+private struct H264PendingFIFO<Element> {
+    private var slots: [Element?] = Array(repeating: nil, count: 32)
+    private var head = 0
+    private(set) var count = 0
+    var isEmpty: Bool { count == 0 }
+
+    mutating func append(_ element: Element) {
+        if count == slots.count {
+            var expanded: [Element?] = Array(repeating: nil, count: slots.count * 2)
+            for i in 0..<count { expanded[i] = slots[(head + i) % slots.count] }
+            slots = expanded
+            head = 0
+        }
+        slots[(head + count) % slots.count] = element
+        count += 1
+    }
+
+    mutating func removeFirst() -> Element {
+        precondition(count > 0)
+        let element = slots[head]!
+        slots[head] = nil
+        head = (head + 1) % slots.count
+        count -= 1
+        if count == 0 { head = 0 }
+        return element
+    }
+
+    mutating func removeAll() {
+        for i in 0..<count { slots[(head + i) % slots.count] = nil }
+        head = 0
+        count = 0
+    }
+}
+
+// Submission telemetry is deliberately independent of UIKit's compositor. It
+// cannot claim that an enqueued sample was visible during a native Zoom.
+private struct H264HandoffTelemetry {
+    private var lastSubmittedAt: TimeInterval?
+    private var pendingMove: (id: UInt64, moved: TimeInterval, previous: TimeInterval)?
+    private var sequence: UInt64 = 0
+
+    mutating func recordMove(at now: TimeInterval) -> UInt64? {
+        guard let previous = lastSubmittedAt else { return nil }
+        sequence &+= 1
+        pendingMove = (sequence, now, previous)
+        return sequence
+    }
+
+    mutating func recordSubmission(at now: TimeInterval) -> (id: UInt64, gapMS: Int, afterMoveMS: Int)? {
+        lastSubmittedAt = now
+        guard let move = pendingMove else { return nil }
+        pendingMove = nil
+        return (move.id, Int(max(0, now - move.previous) * 1000), Int(max(0, now - move.moved) * 1000))
+    }
+
+    mutating func reset() {
+        lastSubmittedAt = nil
+        pendingMove = nil
+        // Preserve the sequence so deferred logs remain distinguishable.
+    }
+}
+
 /// Receives complete Annex-B access units; transport decryption/demux precedes this layer.
 final class H264Surface: UIView {
     override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
     private var display: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
+    // Use the layer's own renderer; never create a second decoder or display layer.
+    private var submissionRenderer: AVQueuedSampleBufferRendering {
+        if #available(iOS 17.0, *) { return display.sampleBufferRenderer }
+        return display
+    }
     var pictureInPictureLayer: AVSampleBufferDisplayLayer { display }
     var isReadyForPictureInPicture: Bool {
         guard format != nil, !awaitingKeyframe, !rendererNeedsRecovery, window != nil, !isHidden, !bounds.isEmpty else { return false }
@@ -21,10 +90,12 @@ final class H264Surface: UIView {
 
     private var format: CMVideoFormatDescription?
     private var parameters: VideoParameterSets?
-    private var pending: [(CMSampleBuffer, Int)] = []
+    private var pending = H264PendingFIFO<(CMSampleBuffer, Int)>()
     private var pendingBytes = 0
     private var requesting = false
     private var hasEnqueuedFrame = false
+    // Handoff telemetry observes decoder submission, not UIKit compositor output.
+    private var handoffTelemetry = H264HandoffTelemetry()
     private var awaitingKeyframe = false
     private var suspended = false
     private var lastRecovery = -Double.infinity
@@ -49,6 +120,18 @@ final class H264Surface: UIView {
             name: .AVSampleBufferDisplayLayerRequiresFlushToResumeDecodingDidChange, object: display)
     }
 
+    override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        // Ignore initial attachment, removal and stopped sessions. No timers,
+        // screenshots, extra decoding or renderer changes are needed.
+        guard superview != nil, !suspended,
+              let id = handoffTelemetry.recordMove(at: ProcessInfo.processInfo.systemUptime) else { return }
+        let queued = pending.count
+        DispatchQueue.main.async { [weak self] in
+            self?.onLog?("R310 handoff \(id) attached: pending=\(queued) (submission telemetry)")
+        }
+    }
+
     @objc private func decodeFailed(_ note: Notification) {
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.suspended, self.format != nil, self.rendererNeedsRecovery,
@@ -68,7 +151,7 @@ final class H264Surface: UIView {
 
     private func recover(reason: String) {
         guard !suspended else { return }
-        display.stopRequestingMediaData(); requesting = false
+        submissionRenderer.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0
         display.flush()
         hasEnqueuedFrame = false
@@ -104,8 +187,9 @@ final class H264Surface: UIView {
     func reset() {
         suspended = false
         checkingDisplaySince = nil; lastRecovery = -.infinity
+        handoffTelemetry.reset()
         releaseAllTouches()
-        display.stopRequestingMediaData(); requesting = false
+        submissionRenderer.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0; awaitingKeyframe = false
         display.flushAndRemoveImage(); format = nil; parameters = nil; hasEnqueuedFrame = false
     }
@@ -132,10 +216,33 @@ final class H264Surface: UIView {
         return description
     }
 
-    func enqueue(accessUnit: Data, codec: VideoCodec) throws {
+    // Keep validation identical to AnnexB.lengthPrefixed, with overflow protection.
+    private static func prefixedByteCount(_ units: [Data]) throws -> Int {
+        var total = 0
+        for unit in units {
+            guard !unit.isEmpty, unit.count <= 8 * 1024 * 1024 else { throw ProtocolError.malformed("NAL unit size") }
+            let (next, overflow) = total.addingReportingOverflow(4 + unit.count)
+            guard !overflow else { throw ProtocolError.malformed("NAL unit size") }
+            total = next
+        }
+        return total
+    }
+
+    private static func writePrefixedUnits(_ units: [Data], write: (UnsafeRawBufferPointer, Int) throws -> Void) throws {
+        var offset = 0
+        for unit in units {
+            var length = UInt32(unit.count).bigEndian
+            try withUnsafeBytes(of: &length) { try write($0, offset) }
+            offset += 4
+            try unit.withUnsafeBytes { try write($0, offset) }
+            offset += unit.count
+        }
+    }
+
+    func enqueue(accessUnit: Result<[Data], Error>, codec: VideoCodec) throws {
         dispatchPrecondition(condition: .onQueue(.main))
         guard !suspended else { return }
-        let units = try AnnexB.units(in: accessUnit)
+        let units = try accessUnit.get()
         if parameters?.codec != codec { parameters = VideoParameterSets(codec: codec); format = nil }
         var picture: [Data] = []
         var changed = false
@@ -145,7 +252,7 @@ final class H264Surface: UIView {
         }
         if changed || format == nil, let sets = parameters, sets.isComplete {
             let newFormat = try makeFormat(sets)
-            display.stopRequestingMediaData(); requesting = false
+            submissionRenderer.stopRequestingMediaData(); requesting = false
             pending.removeAll(); pendingBytes = 0
             display.flush(); format = newFormat
             onLog?(CWL("本机显示层使用 {1}", [String(describing: codec.displayName)]))
@@ -180,16 +287,21 @@ final class H264Surface: UIView {
             guard keyframe else { return }
             awaitingKeyframe = false
         }
-        let bytes = try AnnexB.lengthPrefixed(picture)
+        // Allocate the final CoreMedia buffer once, then write NAL headers and
+        // payloads directly. No full access-unit Data staging allocation.
+        let byteCount = try Self.prefixedByteCount(picture)
         var block: CMBlockBuffer?
         var status = CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil,
-            blockLength: bytes.count, blockAllocator: kCFAllocatorDefault, customBlockSource: nil,
-            offsetToData: 0, dataLength: bytes.count, flags: 0, blockBufferOut: &block)
+            blockLength: byteCount, blockAllocator: kCFAllocatorDefault, customBlockSource: nil,
+            offsetToData: 0, dataLength: byteCount, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block)
         guard status == noErr, let block else { throw ProtocolError.malformed(CWL("无法分配视频缓冲区")) }
-        status = bytes.withUnsafeBytes { CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block, offsetIntoDestination: 0, dataLength: bytes.count) }
-        guard status == noErr else { throw ProtocolError.malformed(CWL("无法写入视频缓冲区")) }
+        try Self.writePrefixedUnits(picture) { bytes, offset in
+            let status = CMBlockBufferReplaceDataBytes(with: bytes.baseAddress!, blockBuffer: block,
+                offsetIntoDestination: offset, dataLength: bytes.count)
+            guard status == noErr else { throw ProtocolError.malformed(CWL("无法写入视频缓冲区")) }
+        }
         var sample: CMSampleBuffer?
-        var size = bytes.count
+        var size = byteCount
         var timing = CMSampleTimingInfo(duration: .invalid,
             presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()), decodeTimeStamp: .invalid)
         status = CMSampleBufferCreateReady(allocator: kCFAllocatorDefault, dataBuffer: block, formatDescription: format,
@@ -199,31 +311,39 @@ final class H264Surface: UIView {
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) as? [NSMutableDictionary] {
             attachments.first?[kCMSampleAttachmentKey_DisplayImmediately] = true
         }
-        pending.append((sample, bytes.count)); pendingBytes += bytes.count
+        pending.append((sample, byteCount)); pendingBytes += byteCount
         // Retain dependent compressed frames until the decoder is ready. Dropping
         // an arbitrary P-frame corrupts every dependent frame up to the next IDR.
         if !requesting {
             requesting = true
-            display.requestMediaDataWhenReady(on: .main) { [weak self] in self?.drain() }
+            submissionRenderer.requestMediaDataWhenReady(on: .main) { [weak self] in self?.drain() }
         }
     }
 
     func suspendForExternalOutput() {
         suspended = true
-        display.stopRequestingMediaData(); requesting = false
+        handoffTelemetry.reset()
+        submissionRenderer.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0
         display.flush()
     }
 
     private func drain() {
         guard !suspended else { return }
-        while display.isReadyForMoreMediaData, !pending.isEmpty {
+        while submissionRenderer.isReadyForMoreMediaData, !pending.isEmpty {
             let (sample, bytes) = pending.removeFirst(); pendingBytes -= bytes
-            display.enqueue(sample)
+            submissionRenderer.enqueue(sample)
             hasEnqueuedFrame = true
+            if let result = handoffTelemetry.recordSubmission(at: ProcessInfo.processInfo.systemUptime) {
+                let queued = pending.count
+                // Defer log UI work out of the decoder submission loop.
+                DispatchQueue.main.async { [weak self] in
+                    self?.onLog?("R310 handoff \(result.id) sample submitted: gap_ms=\(result.gapMS) after_move_ms=\(result.afterMoveMS) pending=\(queued) (not display evidence)")
+                }
+            }
         }
         if pending.isEmpty {
-            display.stopRequestingMediaData(); requesting = false
+            submissionRenderer.stopRequestingMediaData(); requesting = false
         }
     }
 
@@ -234,11 +354,9 @@ final class H264Surface: UIView {
     private func normalized(_ touch: UITouch) -> CGPoint? {
         guard let format else { return nil }
         let dimensions = CMVideoFormatDescriptionGetDimensions(format)
-        let rect = AVMakeRect(aspectRatio: CGSize(width: Int(dimensions.width), height: Int(dimensions.height)), insideRect: bounds)
-        guard rect.width > 0, rect.height > 0 else { return nil }
         let point = touch.location(in: self)
-        return CGPoint(x: min(max((point.x - rect.minX) / rect.width, 0), 1),
-                       y: min(max((point.y - rect.minY) / rect.height, 0), 1))
+        return FullscreenSafeAreaGeometry.normalizedTouch(
+            point, videoSize: CGSize(width: Int(dimensions.width), height: Int(dimensions.height)), in: bounds)
     }
 
     private func publish() {

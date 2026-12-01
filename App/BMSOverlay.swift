@@ -65,14 +65,14 @@ final class BMSOverlayPresenter {
         NSLayoutConstraint.deactivate(constraints)
         constraints = [
             configuration.position.isAtRight
-                ? imageView.trailingAnchor.constraint(equalTo: surface.trailingAnchor, constant: -6)
-                : imageView.leadingAnchor.constraint(equalTo: surface.leadingAnchor, constant: 6),
-            imageView.widthAnchor.constraint(equalTo: surface.widthAnchor, multiplier: CGFloat(configuration.size.widthFraction)),
+                ? imageView.trailingAnchor.constraint(equalTo: surface.safeAreaLayoutGuide.trailingAnchor, constant: -6)
+                : imageView.leadingAnchor.constraint(equalTo: surface.safeAreaLayoutGuide.leadingAnchor, constant: 6),
+            imageView.widthAnchor.constraint(equalTo: surface.safeAreaLayoutGuide.widthAnchor, multiplier: CGFloat(configuration.size.widthFraction)),
             imageView.heightAnchor.constraint(equalTo: imageView.widthAnchor,
                 multiplier: CGFloat(lineCount == 1 ? 72 : 122) / 640),
             configuration.position.isAtTop
-                ? imageView.topAnchor.constraint(equalTo: surface.topAnchor, constant: 6)
-                : imageView.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -6)
+                ? imageView.topAnchor.constraint(equalTo: surface.safeAreaLayoutGuide.topAnchor, constant: 6)
+                : imageView.bottomAnchor.constraint(equalTo: surface.safeAreaLayoutGuide.bottomAnchor, constant: -6)
         ]
         NSLayoutConstraint.activate(constraints)
     }

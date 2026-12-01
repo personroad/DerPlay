@@ -26,5 +26,30 @@ class BuildWorkflowTests(unittest.TestCase):
         self.assertIn('CODE_SIGNING_ALLOWED=NO', self.workflow)
         self.assertIn('contents: read', self.workflow)
 
+    def test_display_geometry_smoke_is_in_ci(self):
+        self.assertIn('DerPlay/Extensions/DisplayGeometry.swift Tools/derplay/DisplayGeometrySmoke.swift', self.workflow)
+        self.assertIn('DisplayGeometrySmoke PASS', (ROOT / 'Tools/derplay/DisplayGeometrySmoke.swift').read_text())
+
+    def test_fullscreen_geometry_imports_coregraphics_explicitly(self):
+        source = (ROOT / 'App/FullscreenSafeAreaGeometry.swift').read_text()
+        smoke = (ROOT / 'Tools/derplay/FullscreenSafeAreaGeometrySmoke.swift').read_text()
+        self.assertIn('import CoreGraphics', source)
+        self.assertIn('import CoreGraphics', smoke)
+
+    def test_failure_diagnostics_are_uploaded_for_each_ci_stage(self):
+        for log_name in (
+            'dist/toolchain.log',
+            'dist/preflight.log',
+            'dist/audio-validation.log',
+            'dist/project-generation.log',
+            'dist/build.log',
+            'dist/package.log',
+            'dist/verify-ipa.log',
+        ):
+            with self.subTest(log_name=log_name):
+                self.assertIn(log_name.split('/')[-1], self.workflow)
+        self.assertIn('dist/*.log', self.workflow)
+        self.assertIn('if: always()', self.workflow)
+
 if __name__ == '__main__':
     unittest.main()

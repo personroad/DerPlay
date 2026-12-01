@@ -1,0 +1,46 @@
+{
+  "files": {
+    "App/DerPlayProtocolPreferences.swift": {
+      "candidate_sha256": "db0e9a970ab06547b4ad618ba8383b268acdc385244377433cb6f4033e44198d",
+      "parent_sha256": "64a4f4a54110435dc8f5a6f8dc658013a818ae54883dd4033c6439036c610fdb"
+    },
+    "App/ReceiverViewController.swift": {
+      "candidate_sha256": "cea2120e3fe411bfe27fd8d284a73790f6ff6f5459490ac024df66a3e545c57a",
+      "parent_sha256": "75067e207d5d4a976a2f6c1aeac18ed7bea2539ab036d3e05e141266d6526025"
+    },
+    "Tools/derplay/r253_candidate_lock.py": {
+      "candidate_sha256": "5b0bb16384be40a14a7157ef668d03bc66e6967cd61f7fc23afa494eb35bba0a",
+      "parent_sha256": "9178b9e1fc5623b2411e72b4e78668c13c730d607b07136bfe706dc05a15dc40"
+    },
+    "Tools/derplay/r299_method_migration.py": {
+      "candidate_sha256": "8090387255960037ab7d49f314458204b1c24502f060fda74749ae0d28010354",
+      "parent_sha256": "a7bacae11e48defcf771f058d8c176e44c96472e5d98c1ec473f5d80944f6e36"
+    },
+    "Tools/derplay/r308_successor.py": {
+      "candidate_sha256": "087ba6081f3cae93523305b950b9e53585b266241cbed3526928612c37744693",
+      "parent_sha256": "c5935673e358bc78f716d0e6e51e460e0904b07fea53890d8c5fe7b41190f659"
+    },
+    "Tools/derplay/test_feature_integrity.py": {
+      "candidate_sha256": "523588ff6139a0f3c61665df85a63a3382925c7bd8568de20163a6393465e4e9",
+      "parent_sha256": "b069a3b1bbb45efe11c0d1009c41454900eb13db9647eb3d549b9ca14c28d67e"
+    },
+    "Tools/derplay/test_glass_ui.py": {
+      "candidate_sha256": "dc4696bcf9d7b0b5b8e420a361cc66058d6824a932cd4089a2928d9751dc0d9a",
+      "parent_sha256": "e7073c600e08f0e5b51b569020d24100e7ad8afa2866524aad30267d31d77454"
+    },
+    "Tools/derplay/test_r251_settings.py": {
+      "candidate_sha256": "b7f15f5f02ed76249612a7b39774cb6fa495c89fcc4c06fac75b355734410b89",
+      "parent_sha256": "8d93e3da160020b4f62ae0c8ee8b0ac1a3e7bec19e5505e9286ba2a2c641b59b"
+    },
+    "Tools/derplay/test_r308_successor.py": {
+      "candidate_sha256": "c64666c8b78bb5db70f4a91bcbbca825a668de614fc4d5dfea7108f0d4a86783",
+      "parent_sha256": "5eaea8bcd12c1aa479f603890488e128e09751853dc67a335e3a36e34e69699a"
+    },
+    "Tools/derplay/test_screen_profiles.py": {
+      "candidate_sha256": "c64c8b8c60643a49ace9eedbc6381603c25af4f76a5f9cc950754a12de7b0b4b",
+      "parent_sha256": "f66ae3d05d80e6f0bddba4e50d787207d5f6c5ca29d3109b35780f08d1ff19c1"
+    }
+  },
+  "patch": "docs/recovery-patches/R309-successor.patch",
+  "patch_sha256": "c9abf3609082a4f66519a13558931a52feb06f99fedef05ede53d012dcc668bb"
+}

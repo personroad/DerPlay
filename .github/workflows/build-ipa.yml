@@ -24,20 +24,74 @@ jobs:
       TDS_DEVELOPMENT_TEAM: ''
     steps:
       - uses: actions/checkout@v4
-      - name: Preflight and extension smoke test
+      - name: Select Xcode with iOS 26 SDK or newer
+        shell: bash
         run: |
+          set -euo pipefail
+          mkdir -p dist
+          exec > >(tee dist/toolchain.log) 2>&1
+          selected=""
+          best=0
+          for app in /Applications/Xcode*.app; do
+            developer="$app/Contents/Developer"
+            [ -d "$developer" ] || continue
+            sdk=$(DEVELOPER_DIR="$developer" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null) || continue
+            echo "$app: iPhoneOS SDK $sdk"
+            if [[ "$sdk" =~ ^([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then
+              major=${BASH_REMATCH[1]}
+              minor=${BASH_REMATCH[2]}
+              patch=${BASH_REMATCH[4]:-0}
+              score=$((major * 1000000 + minor * 1000 + patch))
+              if (( major >= 26 && score > best )); then
+                selected="$developer"
+                best=$score
+              fi
+            fi
+          done
+          if [ -z "$selected" ]; then
+            echo "No installed Xcode provides iPhoneOS SDK 26 or newer."
+            exit 1
+          fi
+          export DEVELOPER_DIR="$selected"
+          printf 'DEVELOPER_DIR=%s\n' "$selected" >> "$GITHUB_ENV"
+          xcodebuild -version
+          swiftc --version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Preflight and extension smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          exec > >(tee dist/preflight.log) 2>&1
           python3 Tools/derplay/preflight.py
+          python3 Tools/derplay/current_source_integrity.py verify DerPlay/R337-current-source.json
           python3 -m unittest discover -s Tools/derplay -p "test_*.py"
           python3 Tools/derplay/test_build_workflow.py
           python3 Tools/derplay/test_frozen_baseline.py
           python3 Tools/derplay/test_carlife_startup.py
           python3 Tools/derplay/test_branding.py
           python3 Tools/derplay/test_browser_resize.py
+          swiftc -swift-version 5 DerPlay/Extensions/DisplayGeometry.swift Tools/derplay/DisplayGeometrySmoke.swift -o /tmp/derplay-display-geometry
+          /tmp/derplay-display-geometry
           swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayState.swift Tools/derplay/DynamicDisplaySmoke.swift -o /tmp/derplay-dynamic-smoke
           /tmp/derplay-dynamic-smoke
+          swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/NetworkRecoverySmoke.swift -o /tmp/derplay-network-recovery
+          /tmp/derplay-network-recovery
+          swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/AirPlayRecoverySmoke.swift -o /tmp/derplay-airplay-recovery
+          /tmp/derplay-airplay-recovery
+          swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/AirPlayBufferTelemetrySmoke.swift -o /tmp/derplay-airplay-buffer-telemetry
+          /tmp/derplay-airplay-buffer-telemetry
+          swiftc -swift-version 5 Sources/TDSCarKitCore/Binary.swift Sources/TDSCarKitCore/VideoCodec.swift Sources/TDSCarKitCore/AnnexB.swift Sources/TDSCarKitCore/Localization.swift App/FragmentedMP4.swift Tools/AirPlayHLSSmoke.swift -o /tmp/derplay-airplay-hls
+          /tmp/derplay-airplay-hls
+          swiftc -swift-version 5 App/BackgroundRecoveryPolicy.swift Tools/derplay/BackgroundRecoverySmoke.swift -o /tmp/derplay-background-recovery
+          /tmp/derplay-background-recovery
+          swiftc -swift-version 5 DerPlay/Extensions/NetworkIdentityGate.swift Tools/derplay/NetworkIdentitySmoke.swift -o /tmp/derplay-network-identity
+          /tmp/derplay-network-identity
+          swiftc -swift-version 5 DerPlay/Extensions/NetworkIdentityGate.swift DerPlay/Extensions/NetworkSessionProbe.swift Tools/derplay/NetworkSessionProbeSmoke.swift -o /tmp/derplay-network-session
+          /tmp/derplay-network-session
           swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayWire.swift Tools/derplay/DynamicDisplayWireSmoke.swift -o /tmp/derplay-dynamic-wire
           /tmp/derplay-dynamic-wire
-          swiftc -swift-version 5 App/CarPlayInfo.swift DerPlay/Extensions/DynamicDisplayWire.swift Sources/TDSCarKitCore/Localization.swift Tools/derplay/DynamicDisplayInfoSmoke.swift -o /tmp/derplay-info-smoke
+          swiftc -swift-version 5 App/CarPlayInfo.swift App/ModeRegionGeometry.swift App/CarPlayDisplayGeometry.swift App/CarPlayGeometrySession.swift App/CarPlayGeometryWire.swift DerPlay/Extensions/DynamicDisplayWire.swift Sources/TDSCarKitCore/Localization.swift Tools/derplay/DynamicDisplayInfoSmoke.swift -o /tmp/derplay-info-smoke
           /tmp/derplay-info-smoke
           swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayState.swift DerPlay/Extensions/DynamicDisplayWire.swift DerPlay/Extensions/DynamicDisplayCoordinator.swift Tools/derplay/DynamicDisplayCoordinatorSmoke.swift -o /tmp/derplay-dynamic-coordinator
           /tmp/derplay-dynamic-coordinator
@@ -56,6 +110,10 @@ jobs:
           /tmp/derplay-wifi-preset
           swiftc -swift-version 5 App/DerPlayProtocolPreferences.swift Tools/derplay/ProtocolPreferencesSmoke.swift -o /tmp/derplay-protocol-preferences
           /tmp/derplay-protocol-preferences
+          swiftc -swift-version 5 App/CarPlayVehicleButtonPolicy.swift Tools/derplay/CarPlayVehicleButtonSmoke.swift -o /tmp/derplay-carplay-vehicle-button
+          /tmp/derplay-carplay-vehicle-button
+          swiftc -swift-version 5 App/FullscreenSafeAreaGeometry.swift DerPlay/Extensions/DisplayGeometry.swift Tools/derplay/FullscreenSafeAreaGeometrySmoke.swift -o /tmp/derplay-fullscreen-geometry
+          /tmp/derplay-fullscreen-geometry
           swiftc -swift-version 5 DerPlay/Extensions/DeviceProfilePolicy.swift App/DerPlayCarLifeDisplay.swift App/DerPlayProtocolPreferences.swift Tools/derplay/DeviceProfilePolicySmoke.swift -o /tmp/derplay-device-profile
           /tmp/derplay-device-profile
           swift test --filter PairSetupTests
@@ -70,9 +128,27 @@ jobs:
           /tmp/derplay-extension-smoke
           swiftc -swift-version 5 App/DerPlayExtensionAPI.swift App/DerPlayExtensionSession.swift Tools/derplay/SessionSmoke.swift -o /tmp/derplay-session-smoke
           /tmp/derplay-session-smoke
-      - name: Generate project
+      - name: Validate isolated audio candidates
+        shell: bash
         run: |
+          set -euo pipefail
+          mkdir -p dist
+          exec > >(tee dist/audio-validation.log) 2>&1
+          bash Tools/derplay/test_audio_candidates.sh
+      - name: Generate project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          exec > >(tee dist/project-generation.log) 2>&1
           xcodebuild -version
+          swiftc --version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iPhoneOS SDK: $sdk"
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "Build 18 requires iOS 26 SDK or newer for native Liquid Glass validation."
+            exit 1
+          fi
           if [ -d App/BundledIdentity ] && [ -n "$(find App/BundledIdentity -type f -print -quit)" ]; then
             echo "Do not include private accessory identity materials in CI artifacts."
             exit 1
@@ -88,6 +164,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p dist
+          exec > >(tee dist/package.log) 2>&1
           app=build/derplay/Build/Products/Release-iphoneos/TDSCarKit.app
           test -d "$app"
           mkdir -p dist/Payload
@@ -100,14 +178,20 @@ jobs:
           shasum -a 256 "$ipa" > SHA256.txt
           rm -rf Payload
       - name: Verify IPA identity and architecture
-        run: python3 Tools/derplay/verify_ipa.py dist/DerPlay-*-build*.ipa --source-plist App/Info.plist --report dist/BUILD-INFO.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          exec > >(tee dist/verify-ipa.log) 2>&1
+          python3 Tools/derplay/verify_ipa.py dist/DerPlay-*-build*.ipa --source-plist App/Info.plist --report dist/BUILD-INFO.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: DerPlay-build
           path: |
-            dist/build.log
+            dist/*.log
             dist/BUILD-INFO.json
+            dist/SHA256.txt
       - uses: actions/upload-artifact@v4
         if: success()
         with:

@@ -969,8 +969,11 @@ private final class Session {
             let releasedIndex = (action >> 8) & 255
             let releasedID = contacts.indices.contains(releasedIndex) ? contacts[releasedIndex].id
                 : touches.indices.contains(releasedIndex) ? touches[releasedIndex].id : nil
-            merge(valid)
-            if let releasedID {
+            // A pointer-up packet may only update fingers already held. A stale
+            // or malformed release must never introduce a new press.
+            let moved = valid.filter { contact in touches.contains { $0.id == contact.id } }
+            merge(moved)
+            if let releasedID, touches.contains(where: { $0.id == releasedID }) {
                 // Report the lift position first, then release that finger.
                 onTouches?(touches)
                 touches.removeAll { $0.id == releasedID }

@@ -1,0 +1,28 @@
+{
+  "candidate": "R295",
+  "files": {
+    "App/ReceiverViewController.swift": {
+      "candidate_sha256": "2953582a392f9fbf778f3a55aec1f7dc9e537f2b79a6255631206a77f7b05cf8",
+      "parent_sha256": "5b4d67b6c70cdb24f6d8652ee5e1449e915f3cd22e6c5f0ea4897ee7df388a35"
+    },
+    "Tools/derplay/r294_successor.py": {
+      "candidate_sha256": "55a486c61630efc8ed480b3056476ba81f42726c7387942ac0cd2c794c68de92",
+      "parent_sha256": "9a43b40ed4b5819a4d1c054d68b1565decbf86694b62da6f8923246b2cb7056a"
+    },
+    "Tools/derplay/test_r242_history_transition.py": {
+      "candidate_sha256": "1a7023574e0553e9a8ec5beae97a135d1f28d62824d7d907037d231b395d4d80",
+      "parent_sha256": "c0170d47bc39f51d7f553c713428260cc67ba049e9592dfea39c79f07c437746"
+    },
+    "Tools/derplay/test_r250_corner_transition.py": {
+      "candidate_sha256": "c9dc217b13adaae05a1808c567005dc16ef31960a1daebf0fdba45fb120a18a2",
+      "parent_sha256": "23adbe670e76e9c5eac7ee52a6547ffbb5271f2b9c5013bff9f8de92b2dabde2"
+    },
+    "Tools/derplay/test_r294_successor.py": {
+      "candidate_sha256": "5b1df6937398add1b16e5208f639b3f643f525598a94b0c5a61426525325f734",
+      "parent_sha256": "f9e05e56a3dbb3e6874816f2b482465ad43985f3a3565ead60fa543c0ab5bf3b"
+    }
+  },
+  "parent": "R294",
+  "patch": "docs/recovery-patches/R295-successor.patch",
+  "patch_sha256": "ef33d2ea5fce5d9ef585c0ad7d2cd96238293425b72d0fa18be39c517553f09c"
+}

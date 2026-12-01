@@ -1,0 +1,34 @@
+{
+  "files": {
+    "App/H264Surface.swift": {
+      "candidate_sha256": "6c7f3aa57118abbf31b8e13e715c8cc139869a959f272e78140ba519fe1725d9",
+      "parent_sha256": "77367c954f7ebd623ed62ee646dc7b4035eab19337a26fc9ce04e6314bd85cff"
+    },
+    "Tools/derplay/r253_candidate_lock.py": {
+      "candidate_sha256": "758ba911feebd683a37f940c39660ccc47fbe9140d8f2274ae5776c6c64716fe",
+      "parent_sha256": "5b0bb16384be40a14a7157ef668d03bc66e6967cd61f7fc23afa494eb35bba0a"
+    },
+    "Tools/derplay/r309_successor.py": {
+      "candidate_sha256": "1c1ffa8f9264970d06084d717cb39c9f854c666d5e9386f6d9c5d42e12030c94",
+      "parent_sha256": "b85f6351f13eced4033bab2faae817354becbed942309b18b008955d24e689bf"
+    },
+    "Tools/derplay/test_frozen_baseline.py": {
+      "candidate_sha256": "9ff4bdd5e591caaa79bbc2d09b85bf3635f2f53697ccbb4cbd523e5c3bdc7e42",
+      "parent_sha256": "4ed499f306465a958a24521b842f2969c2a7b500425bddfb13de8f077dd0a6bd"
+    },
+    "Tools/derplay/test_r253_fullscreen_geometry.py": {
+      "candidate_sha256": "6fad84eccd8fc94c39dca8cf62db855c4d6b790ecd5e26e03bc4cea92a2a9970",
+      "parent_sha256": "498f49691feb7ca24dbc491be3e25739c9176b6555ea518fc2fd7ba3087acd63"
+    },
+    "Tools/derplay/test_r302_successor.py": {
+      "candidate_sha256": "f3a8e2c7dbb79a85acf1e4968f114102aed260f81398f39d53df60cd5c0a43c3",
+      "parent_sha256": "b2221d1690a54aff9db9dc6befdede9c73a3daa5794546117f450b4e542eaa42"
+    },
+    "Tools/derplay/test_r309_successor.py": {
+      "candidate_sha256": "5fc8afb9153ce67e5f0a206b4aebb5e48e3b6899f7c4194b8d421b410eb3bb4d",
+      "parent_sha256": "22da1f146572fb1b62251e15ad09903e577c486dd566a3b385b86c389c25cbab"
+    }
+  },
+  "patch": "docs/recovery-patches/R310-successor.patch",
+  "patch_sha256": "0566f116153cfe4b3ef9b3f14a75cfb87679d7da7a30aac2cb382efaff207a45"
+}

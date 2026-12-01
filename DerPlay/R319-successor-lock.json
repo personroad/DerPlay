@@ -1,0 +1,26 @@
+{
+  "files": {
+    "App/H264Surface.swift": {
+      "candidate_sha256": "be2331ecb18e84aed64e0e2b751966be93ee7a8941f086551f4b203864320b1d",
+      "parent_sha256": "01598325fe134282ebad59bb73aedb92ceaee8f97787f5cb0f399805cbc37a1a"
+    },
+    "App/NativeReceiver.swift": {
+      "candidate_sha256": "95b29f0fc6a932ceec35ceb5729e57167821c22fcd2726458eba2c5d5236e35b",
+      "parent_sha256": "e1dd9391130e9bb8fa8b0aab04684e981c6d9bb055ae589f8a661b2a29b4f3ef"
+    },
+    "App/ReceiverViewController.swift": {
+      "candidate_sha256": "3696c480b2c307f1b16a5890703d3fef4678f99204ca4ccfae4ab1d63165e881",
+      "parent_sha256": "18ab1b7ce2f5e4251a1a4cee6bfcab0744cb5d359d0a8ff4a8c487c115871f12"
+    },
+    "Tools/derplay/r318_successor.py": {
+      "candidate_sha256": "b57a33c7a98b33cf6126f4abb0c4dd30f4de72aba8fadb7d4e9e16b2e05c7e58",
+      "parent_sha256": "a28ca2b5c5f2fd0f2d64140acca408b63a82e666659f154a98e2af538f99860c"
+    },
+    "Tools/derplay/test_r318_successor.py": {
+      "candidate_sha256": "b38c26bca28a64b6c3fda6fdfd2ee70a5d307c1c094c9b52e06f52382ee65b74",
+      "parent_sha256": "849f096544e67c22f588cdd3db85193f33002c9acd591d304e6ab60c17cfebc2"
+    }
+  },
+  "patch": "docs/recovery-patches/R319-successor.patch",
+  "patch_sha256": "d31c0a5ed326495335eff12371765bac99c3e797cf4608fb51eb6fedc829f3d3"
+}

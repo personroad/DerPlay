@@ -12,6 +12,13 @@ import Foundation
         let airPlay = DerPlayProtocolPreferences.scope(output: 2, browserEnabled: true)
         precondition(Set((1...11).map { DerPlayProtocolPreferences.scope(output: $0, browserEnabled: true) } + [local,browser]).count == 13)
         precondition(carLife == DerPlayProtocolPreferences.scope(output: 1, browserEnabled: false))
+        let localFallbacks = DerPlayProtocolPreferences.videoFallbacks(scope: local, otherResolutionIndex: 1)
+        precondition(localFallbacks.resolutionIndex == 2 && localFallbacks.fps == 0 && localFallbacks.codec == "auto")
+        for scope in [browser, carLife, airPlay] {
+            let other = DerPlayProtocolPreferences.videoFallbacks(scope: scope, otherResolutionIndex: 1)
+            precondition(other.resolutionIndex == 1 && other.fps == 60 && other.codec == "h264")
+        }
+
         defaults.set(3, forKey: "displayResolutionIndex")
         defaults.set("16:9", forKey: "displayAspectRatio")
         defaults.set("left", forKey: "derplay.dockPosition")

@@ -6,7 +6,7 @@ struct DerPlayProtocolPreferences {
     static let keys = ["displayResolutionIndex", "displayAspectRatio", "displayMaxFPS",
         "videoCodec", "displaySizeMode", "widthPhysicalMM", "carPlayAppearance",
         "derplay.dockPosition", "rightHandDrive", "portraitDisplay", "soundOutput",
-        "videoOutputPort", "secureVideoOutputPort", "carButton"]
+        "videoOutputPort", "secureVideoOutputPort"]
     // Shared legacy instrument fields belong only to their active model.
     static func instrumentKeys(_ scope: String) -> [String] {
         switch scope {
@@ -20,6 +20,10 @@ struct DerPlayProtocolPreferences {
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
     static func scope(output: Int, browserEnabled: Bool) -> String {
         output == 0 ? (browserEnabled ? "browser" : "local") : "output-\(output)"
+    }
+    /// Defaults apply only when the active scope has no saved value.
+    static func videoFallbacks(scope: String, otherResolutionIndex: Int) -> (resolutionIndex: Int, fps: Int, codec: String) {
+        scope == "local" ? (2, 0, "auto") : (otherResolutionIndex, 60, "h264")
     }
     private func key(_ scope: String) -> String { "derplay.protocolPreferences.v1.\(scope)" }
     static let pendingKey = "derplay.protocolPreferences.pending.v1"

@@ -1,0 +1,37 @@
+{
+  "checkpoint": "R257 OEM requestUI local-preview source isolation",
+  "immediate_parent_checkpoint": "R256",
+  "immediate_parent_lock_sha256": "719ddaf04a2c85d9a400e05a50ac9005c2fa08efeb6ee8ebd299261ade2e9f56",
+  "formal_version": "0.0.1",
+  "build": "18",
+  "runtime_source_changes": [
+    "App/NativeReceiver.swift: pair OEM requestUI with a recent local preview touch and sole active media session; ignore unpaired remote requests",
+    "App/CarPlayVehicleButtonPolicy.swift: add bounded local-preview touch correlation policy",
+    "Tools/derplay/CarPlayVehicleButtonSmoke.swift: test recent, absent, stale, and future local touch correlation"
+  ],
+  "files": {
+    "App/NativeReceiver.swift": "52afb4c30729eaa83e8fb5919691ec269d7bf42fa5d2062bd44164421a390e4b",
+    "App/CarPlayVehicleButtonPolicy.swift": "2af111436dc188f5212248a00582ee1dbcd261ccca7caab9ba5aaa43d6a3d6dd",
+    "Tools/derplay/CarPlayVehicleButtonSmoke.swift": "6a0743eed83b428ea05de5f4f1461fc53b52be8d574cb3f4bffdc91606f2f03d",
+    "Tools/derplay/test_r257_oem_source_isolation.py": "be6fb330c25072ec73a1f7ad2c8e773e8504d525b87d7b220e7af5e05fd29ea0",
+    "Tools/derplay/r257_candidate_lock.py": "9f0706a7ae49bb849671f8d89fe399938c9b55bbf7e294ec14c4891bcfdac6da",
+    "Tools/derplay/test_r257_candidate_lock.py": "a5a340c5496c7ec79b3ecd00e2f9a77079d7b0646344cd39a9bb42563b2f1bab",
+    "Tools/derplay/create_r257_handover_package.py": "85a0dd9015f6192653ac72e661baf12867a5797877e0bd48a204fbe835cb15f6",
+    "Tools/derplay/test_r257_handover_package.py": "5c9041fc804477d3df55dd8482cb02d05db33d95f0f783795e9802d186f45701",
+    "R257-START-HERE.md": "5b61e6fdb77c45b524a594d9c297104b807f7b576bca471d18d9ded8429c1350",
+    "docs/R257-development-report.md": "666dfd993c08779ea6ebe111bffc49d1123f0f08b9b7762372e2824ed4f3ea1f",
+    "docs/R257-task-progress.md": "dbed1cdbaff83d4b1deb0e1055cb709bdfa0c66af29f16f0abe5360b62197ae7",
+    "docs/R257-MASTER-HANDOVER.md": "15f8241e361d1177668be77236543d0d1740c2ea8749b5d61c69f29fd6943982",
+    "docs/DERPLAY_TASKS.md": "cc5bcfd0a08bccc7fbd9304a1526804c207ab9b40626d986a1e4fcd6ec96f625",
+    "docs/DERPLAY_MASTER_HANDOVER.md": "832c2a1a351ccb1a08d620be70609cda73dc589c9ab9e99df88904b9d4532691",
+    "Tools/derplay/candidate_lock.py": "107c04f0f23c4461707b534c9122426d10cdbef797b153d7ae0ec01f82970046"
+  },
+  "notes": [
+    "R256 candidate lock and its protected files remain unchanged.",
+    "No UI fullscreen animation, video surface reparenting, audio, codec, or touch-coordinate mapping code was changed.",
+    "Physical vehicle requestUI without a recent local preview touch is ignored by the local fullscreen callback.",
+    "The 1.5-second correlation is a candidate policy and must be validated on the real head unit and iPhone preview.",
+    "Formal version and Build remain 0.0.1 Build18.",
+    "No GitHub push, Xcode build, IPA, or real-device acceptance is claimed."
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "parent_checkpoint": "R319",
+  "candidate_checkpoint": "R320",
+  "files": {
+    "App/ReceiverViewController.swift": {
+      "parent_sha256": "3696c480b2c307f1b16a5890703d3fef4678f99204ca4ccfae4ab1d63165e881",
+      "candidate_sha256": "7c97257b30b11abf4a0fea039a89c9474b6c0d137427c7d144bd708cd9fe0134"
+    },
+    "PROJECT_REQUIREMENTS.md": {
+      "parent_sha256": "9ab669790da136e79effb98f41ecba6b54a7f6e578a907a764501b97f881d661",
+      "candidate_sha256": "e4880fe861e962fe9a38f25f5dfacbebbc125e3bc007466dbbeef7e841627f0b"
+    },
+    "docs/DERPLAY_TASKS.md": {
+      "parent_sha256": "cc5bcfd0a08bccc7fbd9304a1526804c207ab9b40626d986a1e4fcd6ec96f625",
+      "candidate_sha256": "46ae0cfe7f51806b30b8a0dc6a70e4156084ebba6a936814ad2f36c34aca3780"
+    },
+    "Tools/derplay/r319_successor.py": {
+      "parent_sha256": "6bbe4b2b90df80a13b127e2179a0830a6e138b47f5a4d0d3f3741d84666108dd",
+      "candidate_sha256": "e6a063c4bbdbb4311d9380fbca3b1da9c5b1f232291630f408bab59dd650c4c2"
+    },
+    "Tools/derplay/r299_method_migration.py": {
+      "parent_sha256": "8090387255960037ab7d49f314458204b1c24502f060fda74749ae0d28010354",
+      "candidate_sha256": "3f2a09afd2a05bf42604d55ede338cc14b4322b0d38c3d1cd1a6413fd1dd415f"
+    },
+    "Tools/derplay/r254_candidate_lock.py": {
+      "parent_sha256": "1d1d0c43e9b6e55e9dc1a9aeb696dd7ddb8c02f725b4140a29fb216ac8166ec0",
+      "candidate_sha256": "12a50e388e448eff8a10702d52ca99908017380a3fd608917e24b5779f7903fb"
+    },
+    "Tools/derplay/r255_candidate_lock.py": {
+      "parent_sha256": "beabd050b717825440704ef4593cd134236862331ce219208b8e0999838c2492",
+      "candidate_sha256": "87e67de0b474cc4d31bfc6f4073ebed2eb1994ee94fbb541bb79fbd29217dd58"
+    },
+    "Tools/derplay/test_r241_local_geometry.py": {
+      "parent_sha256": "aee22d2f256ccbf0339372ddb7cb978b8d2da85e122f95564d77c069825bc3a5",
+      "candidate_sha256": "92f9aa4ba66541a1a7928fbdd32786010f1975bf4a1b9f1ab22647a0b4e1219e"
+    },
+    "Tools/derplay/run_local_geometry_smoke.py": {
+      "parent_sha256": "126646d91d46cc6805c6a0aa8293ac37d2273e5c882016994ba1b2e3b604b0e5",
+      "candidate_sha256": "6df689afe2c8e58dce000408c4d07b4d1c0b723a469de5db576db165bbbac11e"
+    },
+    "Tools/derplay/LocalPhoneGeometrySmoke.swift": {
+      "parent_sha256": "01ac6b8007545f541161d2a9f76e269d5441c848d39032552e62b221c7ca5b66",
+      "candidate_sha256": "58b0b680c497beac9092550116e7dc73ef0cb560dfc687f8f9b5f8210fcf2f34"
+    }
+  },
+  "patch": "docs/recovery-patches/R320-successor.patch",
+  "patch_sha256": "261e30d55571c78d1c44858a1ede299b3620ef325695e6495b58ef6b9b1ab32d"
+}

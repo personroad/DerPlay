@@ -1,0 +1,34 @@
+{
+  "revision": "R289",
+  "parent": "R286",
+  "parent_archive_sha256": "7841ad80737088104f5ae91fd02468e3eb31eea597311eb2f83d9d49bb0ed5ac",
+  "patch": "docs/recovery-patches/R289-successor.patch",
+  "patch_sha256": "b6cf58b216581bad41543e3ddf90a235b80c32d12b8eaa8d707f9fe27d10c9c8",
+  "files": {
+    "App/ReceiverViewController.swift": {
+      "parent_sha256": "3eaaf3ec73a887362c5f9c1bc72477d8edefe45cd8c4d10e4eb3684ff274ec8d",
+      "candidate_sha256": "4afdf44ec798d0f0d4ebdf8056d8194e9651001390f8640fab4d7400e35d9f35"
+    },
+    "Tools/derplay/test_frozen_baseline.py": {
+      "parent_sha256": "70e1d9669aa2b073fab2c99f86614d04680f2f5b53e7c25c264cb982f8086590",
+      "candidate_sha256": "c0f9ec05525836bf2665939be71b6d632eba45450bc8e67828c091ded7734b51"
+    },
+    "Tools/derplay/test_r254_candidate_lock.py": {
+      "parent_sha256": "ec3219f16ce84772c0c8cfeb2389f4bfe22aa350424042b4645194e25aa22b2e",
+      "candidate_sha256": "eca0e6f5760bcc9e95c110a8a17bf449cdf8e4120d36506ed21e7bda6a921761"
+    },
+    "Tools/derplay/test_r255_candidate_lock.py": {
+      "parent_sha256": "75a01783967ad3a1f2def4f1953ffd6b09d14a29b86d50e89c2b3898791af091",
+      "candidate_sha256": "1572b74c5fb77111a887eb354d64ba52335f8f46932c36cc6a850c65201b7228"
+    },
+    "Tools/derplay/test_r285_recovery_inventory.py": {
+      "parent_sha256": "972db9078ae27685aaf724751cb705a2188ff3fceeed8e27f7d665e515021e2f",
+      "candidate_sha256": "26e2c1af7418ddf5035300a5e6537c3f9514f735820b41c268df319f3c7ba0d3"
+    },
+    "Tools/derplay/test_r286_source_lineage.py": {
+      "parent_sha256": "752170bc0d11d857e7601844e4c767ddf0154ff39a410f01aa5b328722ffe3e8",
+      "candidate_sha256": "13ea8b87a7b7a3612da084964f9fdc7074c8e6828a2461ce30e1bf3aeb01721b"
+    }
+  },
+  "scope_note": "Exact successor verification, including reversible test migration; not a device acceptance or waiver of any historical UI behavior assertions."
+}

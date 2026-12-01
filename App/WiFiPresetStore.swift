@@ -16,6 +16,17 @@ enum WiFiPresetStore {
         return (1...196).contains(raw) ? UInt8(raw) : 36
     }
 
+    // R247: inspect names only, without migration, selection, credentials or writes.
+    static func inspectionNames(_ defaults: UserDefaults = .standard) -> [String]? {
+        if let stored = defaults.object(forKey: presetsKey) {
+            guard let data = stored as? Data,
+                  let values = try? JSONDecoder().decode([WiFiPreset].self, from: data) else { return nil }
+            return values.map(\.ssid)
+        }
+        if let legacy = defaults.string(forKey: "wifiSSID"), !legacy.isEmpty { return [legacy] }
+        return []
+    }
+
     static func presets() -> [WiFiPreset] {
         var values: [WiFiPreset] = []
         if let data = UserDefaults.standard.data(forKey: presetsKey),

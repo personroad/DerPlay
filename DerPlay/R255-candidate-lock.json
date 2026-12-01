@@ -1,0 +1,54 @@
+{
+  "checkpoint": "R255 lightweight AI handover and historical source cleanup",
+  "immediate_parent_checkpoint": "R254",
+  "immediate_parent_lock_sha256": "349e942bb81b2f01ec8336bac1feebf546587829ccae08b420ebabaa675e9171",
+  "formal_version": "0.0.1",
+  "build": "18",
+  "runtime_source_changes": [],
+  "files": {
+    "R255-START-HERE.md": "c157b223b922261363023b9b46448ed59d0101cd0fd22bbba37f4b7f3e7dda6f",
+    "docs/DERPLAY_MASTER_HANDOVER.md": "832c2a1a351ccb1a08d620be70609cda73dc589c9ab9e99df88904b9d4532691",
+    "docs/DERPLAY_TASKS.md": "cc5bcfd0a08bccc7fbd9304a1526804c207ab9b40626d986a1e4fcd6ec96f625",
+    "docs/R255-development-report.md": "123ed0c66e4635c25a32cbeeeba197d5d75ae4901542ef1d02a61ffa38a835f2",
+    "docs/R255-task-progress.md": "023b04582f2670731b4ba389334cc3a5c6007628fd7177d53a3f05720347e624",
+    "DerPlay/legacy62-hash-manifest.json": "404c6099d67d91a2f2e505fcc8eb9ed641fe3fa9708032e5be8ef1dc73cac7f4",
+    "Tools/verify_legacy62.py": "9d680e0f849dff89794512bdfbc5e4e0646c51beaf9a657f8469173a4b2960fc",
+    "Tools/derplay/test_frozen_baseline.py": "70e1d9669aa2b073fab2c99f86614d04680f2f5b53e7c25c264cb982f8086590",
+    "Tools/derplay/test_r253_fullscreen_geometry.py": "e1b9764bf417a80b8278337d693c6341e66e71dec567e2da9e2eaf9965dfaa81",
+    "Tools/derplay/test_r254_candidate_lock.py": "ec3219f16ce84772c0c8cfeb2389f4bfe22aa350424042b4645194e25aa22b2e",
+    "Tools/derplay/create_handover_package.py": "4a1ecedc4c2826d9defce2e953786f573907e54909518b46df818e44aa446296",
+    "Tools/derplay/test_r255_handover_package.py": "0b7f6a4180e94a435f1bab17d0b842785d57f34d9e1321c404f6c19f2596d0ab",
+    "Tools/derplay/r255_candidate_lock.py": "beabd050b717825440704ef4593cd134236862331ce219208b8e0999838c2492",
+    "Tools/derplay/test_r255_candidate_lock.py": "75a01783967ad3a1f2def4f1953ffd6b09d14a29b86d50e89c2b3898791af091"
+  },
+  "removed_historical_source_files": [
+    "Legacy62Original/README.txt",
+    "Legacy62Original/ZeehoOutput.swift",
+    "Legacy62Original/TailingConnection.swift",
+    "Legacy62Original/TailingProtocol.swift",
+    "Legacy62Original/TailingSocket.swift",
+    "Legacy62Original/TailingIdentity.swift",
+    "Legacy62Original/manifest.json",
+    "R254-test-logs/R253-ReceiverViewController.swift",
+    "DerPlay/DELIVERY"
+  ],
+  "notes": [
+    "No App runtime code changed in R255.",
+    "Historical source snapshots and old source/patch delivery archives are no longer retained or required for AI handover.",
+    "ZEEHO 6.2 legacy protection is now hash-only via DerPlay/legacy62-hash-manifest.json.",
+    "R253/R254 historical candidate locks remain immutable; current source is protected by current candidate locks and focused tests.",
+    "R255 handover ZIP includes current buildable source and current handover docs only; no old source ZIPs or patches."
+  ],
+  "python_regression": "523/523 PASS",
+  "legacy62_hash_verifier": "PASS",
+  "handover_policy": "PASS",
+  "packaged_copy_regression": "523/523 PASS",
+  "app_swift_frontend_parse": "69/69 PASS",
+  "browser_initial_geometry_smoke": "17/17 PASS",
+  "preflight": "PASS",
+  "handover_package": {
+    "files": 528,
+    "uncompressed_bytes": 8252115,
+    "zip_bytes": 4378062
+  }
+}

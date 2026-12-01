@@ -1,7 +1,7 @@
 """Upstream entry inventory and real route guards; not device UI automation."""
 import hashlib,json,re,plistlib,subprocess,sys,tempfile,unittest,zipfile
 from pathlib import Path
-from test_glass_ui import method
+from current_ui_method import method
 ROOT=Path(__file__).resolve().parents[2]
 C=(ROOT/'App/ReceiverViewController.swift').read_text()
 BASE=json.loads((ROOT/'DerPlay/UI_ENTRY_BASELINE.json').read_text())
@@ -16,7 +16,25 @@ class IntegrityTests(unittest.TestCase):
                     if row in current: continue
                     self.assertEqual(name,'App/ReceiverViewController.swift')
                     self.assertIn(row,BASE['approved_relocations'])
-                    for token in BASE['approved_relocations'][row]['required_tokens']: self.assertIn(token,source)
+                    if row.startswith('.control(CWL("显示车辆按钮")'):
+                        # The approved permanent OEM replaces the retired visibility switch.
+                        self.assertNotIn('carButtonSwitch', source)
+                        config = method(source, 'configureDisplay')
+                        self.assertIn('config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()', config)
+                        route = method(source, 'handleCarPlayVehicleButtonRequest')
+                        self.assertIn('vehicleButtonEnabled: sessionHasVehicleButton', route)
+                        self.assertIn('case .enter:', route)
+                        self.assertIn('showFullscreen()', route)
+                        self.assertIn('case .exit:', route)
+                        self.assertIn('exitFullscreenAnimated()', route)
+                        continue
+                    else:
+                        source_for_tokens = source
+                    for token in BASE['approved_relocations'][row]['required_tokens']:
+                        # R251 replaces the binary menu with a native switch; the route remains.
+                        if token == 'pictureInPictureTiming.selectedSegmentIndex == 0':
+                            token = 'pictureInPictureTiming.isOn'
+                        self.assertIn(token,source_for_tokens)
         for t in ['.control(CWL("驾驶位")','.externalLink(CWL("反馈与建议")']: self.assertNotIn(t,C)
     def test_instrument_settings(self):
         order=re.search(r'static let menuOrder: \[Self\] = \[(.*?)\]',C).group(1)
@@ -41,12 +59,14 @@ class IntegrityTests(unittest.TestCase):
         self.assertIn('waitingForNetwork || carLifeNegotiationTimeout != nil',method(C,'refreshDerPlayPanel'))
         for button in ['carLifeSettings','zeehoSettings','cfmotoSettings','ninebotSettings','tailingSettings']:
             self.assertIn(button+'.addAction(UIAction { [weak self] _ in self?.revealSettings(output: true)',C)
-        for selector in ['toggleReceiver','copyVideoURL','copySecureVideoURL','toggleHTTPSAddress','showFullscreen']:
+        for selector in ['connectionPlaybackTapped','copyVideoURL','copySecureVideoURL','toggleHTTPSAddress','showFullscreen']:
             self.assertIn('#selector('+selector+')',C)
+        self.assertIn('toggleReceiver()', method(C, 'connectionPlaybackTapped'))
         self.assertIn('func startPictureInPicture()', C)
         self.assertIn('self.updatePictureInPicturePolicy()', C)
     def test_update_entry_and_feed(self):
-        for token in ['self.checkForUpdates()','self.showVersionHistory()']: self.assertIn(token,method(C,'aboutLinks'))
+        self.assertIn('self.checkForUpdates()',method(C,'aboutLinks'))
+        self.assertNotIn('self.showVersionHistory()',method(C,'aboutLinks'))
         self.assertIn('AppReleaseService().latest()',method(C,'checkForUpdates'))
         self.assertIn('VerifiedReleaseHistoryDetail',method(C,'showVersionHistory'))
         self.assertIn('navigation.pushViewController(controller, animated: true)',method(C,'presentReleaseController'))

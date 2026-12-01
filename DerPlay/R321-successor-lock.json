@@ -1,0 +1,32 @@
+{
+  "parent_checkpoint": "R320",
+  "candidate_checkpoint": "R321",
+  "files": {
+    "docs/DERPLAY_MASTER_HANDOVER.md": {
+      "parent_sha256": "874bdca75cb08e341e1cbb5b185771019d672f0b91a74753cc21d76c948c2a6c",
+      "candidate_sha256": "832c2a1a351ccb1a08d620be70609cda73dc589c9ab9e99df88904b9d4532691"
+    },
+    "App/ReceiverViewController.swift": {
+      "parent_sha256": "7c97257b30b11abf4a0fea039a89c9474b6c0d137427c7d144bd708cd9fe0134",
+      "candidate_sha256": "f82d0a2d89c787a178a9fdbe2829745cbbc5b60e9c6021fbe9857233a1e076e0"
+    },
+    "Tools/derplay/r320_successor.py": {
+      "parent_sha256": "c6d9717eb3eaa8d0dc60e2316770d1108fd4ff605e2be7f5e90d4d00e7a05084",
+      "candidate_sha256": "4891c90074987f0439c0b7935ed1c04e713f1e0935a17e1f8ec99a098b94ff6b"
+    },
+    "Tools/derplay/test_r320_successor.py": {
+      "parent_sha256": "1351c1186492bd06c886ca2ab09ee33a0bcefcc8e48950a5a4fb348c6e6b3bda",
+      "candidate_sha256": "ced26ddcaf36df63ed5799da07c6a1406be00552e73083a0abcdbdd7428069fa"
+    },
+    "Tools/derplay/test_r320_local_display_profile.py": {
+      "parent_sha256": "3c0c3a2e9e7bb7cfe8d6e3b4bf0bb4e005366c8915bd54d6c01cfbee61a6ba24",
+      "candidate_sha256": "4235b1fc13ed20f64763aa27acb3c7db15e36c299a07a3c6b5e5ffff12be65d7"
+    },
+    "Tools/derplay/test_r241_local_geometry.py": {
+      "parent_sha256": "92f9aa4ba66541a1a7928fbdd32786010f1975bf4a1b9f1ab22647a0b4e1219e",
+      "candidate_sha256": "ce70c1f7ce18d5bca942765b770761077e5e23c8dcb5c08cb98bc36b4ab3e8df"
+    }
+  },
+  "patch": "docs/recovery-patches/R321-successor.patch",
+  "patch_sha256": "be00db70e24bb52613ca7b48bbcf3433e615aefcbafc5a00f8b282c63b7714ed"
+}

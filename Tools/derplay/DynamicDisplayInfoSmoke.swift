@@ -11,6 +11,8 @@ struct ReceiverConfiguration {
     var oemIconPNG: Data? = nil
     var videoCodec: Codec = .h264
     var dynamicDisplayProfile: DynamicDisplayWire? = nil
+    var localProtocolSafeArea: LocalProtocolSafeArea? = nil
+    var officialGeometrySnapshot: CarPlayGeometrySession.Snapshot? = nil
 }
 @main struct DynamicDisplayInfoSmoke {
     static func main() throws {
@@ -21,6 +23,16 @@ struct ReceiverConfiguration {
         }
         precondition((display(baseline)["viewAreas"] as! [[String: Any]]).count == 1)
         precondition(display(baseline)["viewAreaTransitionControl"] == nil)
+        config.localProtocolSafeArea = LocalProtocolSafeArea(x: 90, y: 0, width: 1740, height: 1040)
+        let local = (display(CarPlayInfo.build(config))["viewAreas"] as! [[String: Any]])[0]
+        let safe = local["safeArea"] as! [String: Any]
+        precondition(local["widthPixels"] as? Int == 1920 && local["heightPixels"] as? Int == 1080)
+        precondition(safe["originXPixels"] as? Int == 90 && safe["widthPixels"] as? Int == 1740)
+        precondition(safe["drawUIOutsideSafeArea"] as? Bool == true)
+        config.localProtocolSafeArea = LocalProtocolSafeArea(x: 90, y: 0, width: 1920, height: 1080)
+        let fallback = (display(CarPlayInfo.build(config))["viewAreas"] as! [[String: Any]])[0]["safeArea"] as! [String: Any]
+        precondition(fallback["originXPixels"] as? Int == 0 && fallback["widthPixels"] as? Int == 1920)
+        config.localProtocolSafeArea = nil
         config.dynamicDisplayProfile = DynamicDisplayWire.experimentalProfile(enabled: true, browserOnly: true, width: config.width, height: config.height, displayUUID: CarPlayInfo.displayID)
         let info = CarPlayInfo.build(config)
         let encoded = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)

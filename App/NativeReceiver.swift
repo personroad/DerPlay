@@ -2,6 +2,30 @@ import Foundation
 import Network
 import CoreGraphics
 
+// Receiver-queue-owned reservations. Counts include callbacks waiting for the
+// main queue and remain reserved across a receiver restart until acknowledged.
+private struct LocalVideoDeliveryBudget {
+    static let maximumCount = 12
+    static let maximumInputBytes = 16 * 1024 * 1024
+    private(set) var count = 0
+    private(set) var inputBytes = 0
+
+    func canAdmit(_ bytes: Int) -> Bool {
+        bytes >= 0 && count < Self.maximumCount && bytes <= Self.maximumInputBytes - inputBytes
+    }
+    func canResume(_ bytes: Int, keyframe: Bool) -> Bool {
+        keyframe && count < Self.maximumCount / 2 && canAdmit(bytes)
+    }
+    mutating func reserve(_ bytes: Int) {
+        precondition(canAdmit(bytes))
+        count += 1; inputBytes += bytes
+    }
+    mutating func complete(_ bytes: Int) {
+        precondition(count > 0 && bytes >= 0 && bytes <= inputBytes)
+        count -= 1; inputBytes -= bytes
+    }
+}
+
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {
     private let queue = DispatchQueue(label: "TDSCarKit.receiver")
@@ -10,10 +34,20 @@ final class NativeReceiver {
     private var sessions: [UUID: SessionState] = [:]
     /// Access units handed to the main thread but not yet consumed. Over the limit, the local
     /// display skips to the next keyframe instead of dropping arbitrary (dependent) P-frames.
-    private var localInFlight = 0
+    private var localDeliveryBudget = LocalVideoDeliveryBudget()
+    private var localInFlight: Int { localDeliveryBudget.count }
     private var localSkipping = false
-    private let maximumLocalInFlight = 12
     private var localVideoEnabled = true
+    private let videoArrivalLock = NSLock()
+    private var videoArrivalUptime: TimeInterval?
+    /// Last authenticated media frame received, even when local preview decoding is suspended.
+    var lastVideoArrivalUptime: TimeInterval? {
+        videoArrivalLock.lock(); defer { videoArrivalLock.unlock() }
+        return videoArrivalUptime
+    }
+    private func recordVideoArrival() {
+        videoArrivalLock.lock(); videoArrivalUptime = ProcessInfo.processInfo.systemUptime; videoArrivalLock.unlock()
+    }
 
     func setLocalVideoEnabled(_ enabled: Bool) {
         queue.async { [weak self] in
@@ -50,11 +84,24 @@ final class NativeReceiver {
     private var keyframeAttempts = 0
     private var keyframeReason = ""
     private var touchSlots = TouchSlots(count: CarPlayInfo.touchContacts)
+    /// Queue-confined correlation marker: only a tap originating on the iPhone preview
+    /// may bind the following OEM requestUI to the local fullscreen transition.
+    private var lastLocalPreviewTouchUptime: TimeInterval?
+    private var localPreviewTouchInProgress = false
     private var displaySize: (width: Int, height: Int)?
     private var nightMode: Bool?
+    private let generationLock = NSLock()
     private var generation = UUID()
+    // Main-thread deliveries must not observe a retired receiver run.
+    private func isCurrentGeneration(_ expected: UUID) -> Bool {
+        generationLock.lock(); defer { generationLock.unlock() }
+        return generation == expected
+    }
     private var browserRegionRecommendation: Int?
     private var browserRegionViewer: UUID?
+    private var browserGeometryStartupPending = false
+    private var browserGeometryWaitingForFullscreenLogged = false
+    private var browserGeometryStartupTimeout: DispatchWorkItem?
     private var airPlayIdentity: AirPlayCredentials?
     private let videoOutput = VideoOutputServer()
     private let carLife = CarLifeOutput()
@@ -73,6 +120,9 @@ final class NativeReceiver {
     var onCarLinkState: ((String) -> Void)?
     /// Main thread: the primary browser's screen changed.
     var onBrowserDisplay: ((BrowserDisplay?, UUID?) -> Void)?
+    /// Main thread: the initial browser viewport has been applied to the first CarPlay /info response.
+    var onBrowserGeometryFailure: ((String) -> Void)?
+    var onBrowserGeometryResolved: ((Int, Int, Bool) -> Void)?
     /// Main thread: a browser keeps hitching.
     var onBrowserStruggling: ((String, String) -> Void)?
     /// Main thread: the CarPlay car button was tapped (requestUI).
@@ -82,7 +132,7 @@ final class NativeReceiver {
     var onLog: ((String) -> Void)?
     var onListening: ((UInt16) -> Void)?
     var onControlConnected: (() -> Void)?
-    var onVideo: ((Data, VideoCodec) -> Void)?
+    var onVideo: ((Result<[Data], Error>, VideoCodec) -> Void)?
     var onAirPlayReady: ((UUID) -> Void)?
     var onVideoOutputState: ((String) -> Void)?
     var onFailure: (() -> Void)?
@@ -136,8 +186,26 @@ final class NativeReceiver {
             self.videoOutput.onControl = { [weak self] in self?.press($0) }
             let displayGeneration = self.generation
             let displayProfile = configuration.dynamicDisplayProfile
+            self.browserGeometryStartupPending = configuration.browserAutoAdaptBeforeCarPlay
+            self.browserGeometryWaitingForFullscreenLogged = false
             let onDisplay: (BrowserDisplay?, UUID?) -> Void = { [weak self] display, viewerID in
                 DispatchQueue.main.async { browserDisplay?(display, viewerID) }
+                if let display, configuration.browserAutoAdaptBeforeCarPlay {
+                    self?.queue.async { [weak self] in
+                        guard let self, self.generation == displayGeneration,
+                              self.browserGeometryStartupPending else { return }
+                        guard self.browserDisplayFillsScreen(display) else {
+                            if !self.browserGeometryWaitingForFullscreenLogged {
+                                self.browserGeometryWaitingForFullscreenLogged = true
+                                self.log(CWL("接收页面尚未占满屏幕；请点全屏按钮后再协商 CarPlay 显示尺寸。"))
+                            }
+                            return
+                        }
+                        self.browserGeometryWaitingForFullscreenLogged = false
+                        self.finishBrowserGeometryStartup(display: display, configuration: configuration,
+                            identity: identity, onReady: listening, generation: displayGeneration)
+                    }
+                }
                 guard let displayProfile else { return }
                 self?.queue.async { [weak self] in
                     guard let self, self.generation == displayGeneration else { return }
@@ -243,13 +311,125 @@ final class NativeReceiver {
                 } catch { self.fail(CWL("无线音频编解码器不可用：{1}", [String(describing: error.localizedDescription)])); return }
             }
             self.log(CWL("请求 {1}×{2} @ {3} FPS，{4}；音频{5}", [String(describing: configuration.width), String(describing: configuration.height), String(describing: configuration.maxFPS), String(describing: configuration.videoCodec.displayName), String(describing: configuration.audioEnabled ? CWL("已启用（PCM/AAC/Opus）") : CWL("已关闭"))]))
-            self.listen(configuration: configuration, identity: identity, port: configuration.port, onReady: listening)
+            if configuration.browserAutoAdaptBeforeCarPlay {
+                let timeout = DispatchWorkItem { [weak self] in
+                    guard let self, self.generation == displayGeneration, self.browserGeometryStartupPending else { return }
+                    self.failBrowserGeometry(CWL("未获取有效屏幕尺寸，请重新启动并在接收设备打开全屏页面。"), generation: displayGeneration)
+                }
+                self.browserGeometryStartupTimeout = timeout
+                self.queue.asyncAfter(deadline: .now() + 45, execute: timeout)
+            } else if configuration.browserAudio {
+                // Fixed-size browser mode has no viewport gate. Wait for the actual
+                // HTTP/HTTPS listener before advertising CarPlay audio capability.
+                self.videoOutput.waitForBrowserListener { [weak self] ready in
+                    guard let self else { return }
+                    self.queue.async { [weak self] in
+                        guard let self, self.generation == displayGeneration else { return }
+                        guard ready else {
+                            self.fail("R187: browser audio sink listener not ready; CarPlay startup cancelled")
+                            return
+                        }
+                        self.log("R187: browser listener ready before CarPlay advertisement (not playback confirmation)")
+                        self.listen(configuration: configuration, identity: identity, port: configuration.port, onReady: listening)
+                    }
+                }
+            } else {
+                self.listen(configuration: configuration, identity: identity, port: configuration.port, onReady: listening)
+            }
         }
     }
+    private func browserDisplayFillsScreen(_ display: BrowserDisplay) -> Bool {
+        DisplayGeometry.fillsScreen(viewportWidth: display.width, viewportHeight: display.height,
+            screenWidth: display.screenWidth, screenHeight: display.screenHeight, fullscreen: display.fullscreen)
+    }
+
+    private func finishBrowserGeometryStartup(display: BrowserDisplay, configuration: ReceiverConfiguration,
+                                               identity: AccessoryIdentity, onReady: ((UInt16) -> Void)?,
+                                               generation expectedGeneration: UUID) {
+        guard browserGeometryStartupPending, generation == expectedGeneration else { return }
+        browserGeometryStartupPending = false
+        browserGeometryStartupTimeout?.cancel(); browserGeometryStartupTimeout = nil
+
+        // Use the actual tier candidates, not the provisional default raster.
+        let candidates = configuration.browserGeometryBounds
+        guard let fit = DisplayGeometry.fitPreservingRatio(ratioWidth: display.width, ratioHeight: display.height,
+                                                            landscapeBounds: candidates) else {
+            failBrowserGeometry(CWL("当前协议无法保持所选画面比例，请选择其他比例或连接模式。"), generation: expectedGeneration)
+            return
+        }
+        var resolved = configuration
+        resolved.width = fit.size.width; resolved.height = fit.size.height
+        let run = expectedGeneration
+        videoOutput.updateOutputSize(width: resolved.width, height: resolved.height) { [weak self] updated in
+            guard let self else { return }
+            self.queue.async {
+                guard self.generation == run else { return }
+                guard updated else {
+                    self.failBrowserGeometry(CWL("浏览器输出尺寸更新失败，请重新连接。"), generation: run)
+                    return
+                }
+                self.displaySize = (resolved.width, resolved.height)
+                self.log(CWL("已在 CarPlay 握手前识别接收屏幕 {1}×{2}，输出画面调整为 {3}×{4}。", [
+                    String(display.width), String(display.height), String(resolved.width), String(resolved.height)
+                ]))
+                let onResolved = self.onBrowserGeometryResolved
+                DispatchQueue.main.async {
+                    onResolved?(resolved.width, resolved.height, fit.adjustedForMinimumSide)
+                }
+                self.listen(configuration: resolved, identity: identity, port: resolved.port, onReady: onReady)
+            }
+        }
+    }
+
+    private func failBrowserGeometry(_ message: String, generation expectedGeneration: UUID) {
+        guard generation == expectedGeneration else { return }
+        let failure = onBrowserGeometryFailure
+        log(message)
+        stopOnQueue()
+        DispatchQueue.main.async { failure?(message) }
+    }
+
     private func listen(configuration: ReceiverConfiguration, identity: AccessoryIdentity, port: UInt16?, onReady: ((UInt16) -> Void)?) {
         let generation = self.generation
         do {
             let candidate = try NWListener(using: .tcp, on: port.flatMap(NWEndpoint.Port.init(rawValue:)) ?? .any)
+            // Local-only playback has no external sink readiness gate. Wait for
+            // the AirPlay registration event as well as TCP readiness on cold start.
+            let waitsForRegistration = configuration.mayLoopBackLocally && configuration.videoOutputPort == nil &&
+                !configuration.carLifeEnabled && configuration.zeehoAddress == nil && configuration.cfmotoProfile == nil &&
+                configuration.ninebotAddress == nil && configuration.tailingAddress == nil && configuration.carLinkRelayAddress == nil &&
+                airPlayIdentity != nil
+            var readyPort: UInt16?
+            var registered = false
+            var delivered = false
+            var readyUptime: TimeInterval?
+            let registrationWait: TimeInterval = 1.5 // R244 candidate: bounded local-only fallback
+            let deliverReady: (Bool) -> Void = { [weak self, weak candidate] timedOut in
+                guard let self, let candidate, self.generation == generation, self.listener === candidate,
+                      !delivered, let actualPort = readyPort,
+                      !waitsForRegistration || registered || timedOut else { return }
+                delivered = true
+                if waitsForRegistration {
+                    let elapsed = max(0, ProcessInfo.processInfo.systemUptime - (readyUptime ?? ProcessInfo.processInfo.systemUptime))
+                    self.log("R244: local registration gate elapsed_ms=\(Int(elapsed * 1000)) fallback=\(timedOut && !registered)")
+                    self.log(timedOut && !registered
+                        ? "R233: local Bonjour registration not observed; using existing direct startup fallback"
+                        : "R233: local RTSP and Bonjour registration ready")
+                }
+                let advertiseDiscovery = self.airPlayIdentity != nil
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.isCurrentGeneration(generation) else { return }
+                    if advertiseDiscovery {
+                        let service = NetService(domain: "local.", type: ReceiverConfiguration.discoveryType,
+                            name: configuration.name, port: Int32(actualPort))
+                        service.setTXTRecord(NetService.data(fromTXTRecord: [
+                            "app": Data("TDSCarKit".utf8), "deviceid": Data(configuration.deviceID.utf8)]))
+                        self.discoveryService?.stop(); self.discoveryService = service; service.publish()
+                        self.onLog?(CWL("正在通过 {1} 发布 {2}", [String(describing: ReceiverConfiguration.discoveryType), String(describing: configuration.name)]))
+                    }
+                    onReady?(actualPort)
+                }
+            }
             if let airPlayIdentity {
                 let features = CarPlayInfo.features(audio: configuration.audioEnabled)
                 let txt: [String: String] = ["deviceid": configuration.deviceID,
@@ -257,7 +437,12 @@ final class NativeReceiver {
                     "flags": "0x4", "model": "TDSCarKit1,1", "srcvers": "509.11", "protovers": "1.1",
                     "pi": airPlayIdentity.identifier, "pk": airPlayIdentity.signingKey.publicKey.rawRepresentation.map { String(format: "%02x", $0) }.joined()]
                 candidate.service = NWListener.Service(name: configuration.name, type: "_airplay._tcp", txtRecord: NWTXTRecord(txt))
-                candidate.serviceRegistrationUpdateHandler = { [weak self] change in self?.log(CWL("Bonjour 注册状态：{1}", [String(describing: change)])) }
+                candidate.serviceRegistrationUpdateHandler = { [weak self, weak candidate] change in
+                    guard let self, let candidate, self.generation == generation, self.listener === candidate else { return }
+                    self.log(CWL("Bonjour 注册状态：{1}", [String(describing: change)]))
+                    if case .add = change { registered = true; deliverReady(false) }
+                    if case .remove = change { registered = false }
+                }
             }
             listener = candidate
             candidate.stateUpdateHandler = { [weak self, weak candidate] state in
@@ -266,18 +451,13 @@ final class NativeReceiver {
                 case .ready:
                     guard let actualPort = candidate.port?.rawValue else { self.fail(CWL("监听器未获得端口")); return }
                     self.log(CWL("原生 RTSP 监听器已在端口 {1} 就绪", [String(describing: actualPort)]))
-                    let advertiseDiscovery = self.airPlayIdentity != nil
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self else { return }
-                        if advertiseDiscovery {
-                            let service = NetService(domain: "local.", type: ReceiverConfiguration.discoveryType,
-                                name: configuration.name, port: Int32(actualPort))
-                            service.setTXTRecord(NetService.data(fromTXTRecord: [
-                                "app": Data("TDSCarKit".utf8), "deviceid": Data(configuration.deviceID.utf8)]))
-                            self.discoveryService?.stop(); self.discoveryService = service; service.publish()
-                            self.onLog?(CWL("正在通过 {1} 发布 {2}", [String(describing: ReceiverConfiguration.discoveryType), String(describing: configuration.name)]))
-                        }
-                        onReady?(actualPort)
+                    guard readyPort == nil else { return }
+                    readyUptime = ProcessInfo.processInfo.systemUptime
+                    readyPort = actualPort
+                    deliverReady(false)
+                    if waitsForRegistration && !delivered {
+                        self.log("R233: waiting for local Bonjour registration before iAP2 startup")
+                        self.queue.asyncAfter(deadline: .now() + registrationWait) { deliverReady(true) }
                     }
                 case .failed(let error):
                     if port != nil, case .posix(.EADDRINUSE) = error {
@@ -296,14 +476,18 @@ final class NativeReceiver {
                 self.sessions[id] = state
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
                 connection.stateUpdateHandler = { [weak self, weak connection] update in
-                    guard let self, let connection else { return }
+                    guard let self, let connection, self.generation == generation,
+                          self.connections[id] === connection else { return }
                     switch update {
                     case .ready:
                         self.log(CWL("收到控制连接"))
-                        DispatchQueue.main.async { [weak self] in self?.onControlConnected?() }
+                        DispatchQueue.main.async { [weak self] in
+                            guard let self, self.isCurrentGeneration(generation) else { return }
+                            self.onControlConnected?()
+                        }
                         self.receive(connection, id: id, state: state, configuration: configuration, identity: identity)
                     case .failed, .cancelled:
-                        state.media?.stop(); self.sessions.removeValue(forKey: id); self.connections.removeValue(forKey: id)
+                        self.retireControlConnection(connection, id: id)
                     default: break
                     }
                 }
@@ -359,7 +543,17 @@ final class NativeReceiver {
     /// All fingers currently held by `source` (normalized 0…1); an empty list releases them.
     func touches(source: String, _ points: [TouchPoint]) {
         queue.async { [weak self] in
-            guard let self, let size = self.displaySize else { return }
+            guard let self else { return }
+            if source == "local" {
+                if !points.isEmpty {
+                    self.localPreviewTouchInProgress = true
+                    self.lastLocalPreviewTouchUptime = nil
+                } else if self.localPreviewTouchInProgress {
+                    self.localPreviewTouchInProgress = false
+                    self.lastLocalPreviewTouchUptime = ProcessInfo.processInfo.systemUptime
+                }
+            }
+            guard let size = self.displaySize else { return }
             guard !self.sessions.values.contains(where: { $0.displayProbe.blocksTouches }) else { return }
             let report = self.touchSlots.update(source: source, points: points)
             guard !report.isEmpty else { return }
@@ -433,11 +627,15 @@ final class NativeReceiver {
         log(CWL("关键帧已到达（{1} ms，{2} 次请求）", [String(describing: ms), String(describing: keyframeAttempts)]))
     }
     private static func containsRandomAccess(_ accessUnit: Data, codec: VideoCodec) -> Bool {
-        (try? AnnexB.units(in: accessUnit))?.contains { codec.isRandomAccess($0) } ?? false
+        AnnexB.containsRandomAccess(in: accessUnit, codec: codec)
     }
     private func stopOnQueue(preserveCarLife: Bool = false) {
+        videoArrivalLock.lock(); videoArrivalUptime = nil; videoArrivalLock.unlock()
         DispatchQueue.main.async { [weak self] in self?.discoveryService?.stop(); self?.discoveryService = nil }
-        generation = UUID(); listener?.cancel(); listener = nil
+        generationLock.lock(); generation = UUID(); generationLock.unlock()
+        listener?.cancel(); listener = nil
+        browserGeometryStartupTimeout?.cancel(); browserGeometryStartupTimeout = nil
+        browserGeometryStartupPending = false; browserGeometryWaitingForFullscreenLogged = false
         browserRegionRecommendation = nil; browserRegionViewer = nil
         videoOutput.stop()
         if !preserveCarLife { carLife.stop() }
@@ -456,11 +654,22 @@ final class NativeReceiver {
         #endif
         localSkipping = false; keyframeWantedSince = nil; keyframeLastSent = nil; keyframeAttempts = 0
         touchSlots.reset()
+        lastLocalPreviewTouchUptime = nil
+        localPreviewTouchInProgress = false
         for connection in connections.values { connection.cancel() }
         connections.removeAll()
-        sessions.values.forEach { $0.media?.stop() }; sessions.removeAll()
+        sessions.values.forEach { $0.retire(); $0.media?.stop() }; sessions.removeAll()
     }
     private final class SessionState {
+        private let lifecycleLock = NSLock()
+        private var retired = false
+        var isActive: Bool {
+            lifecycleLock.lock(); defer { lifecycleLock.unlock() }
+            return !retired
+        }
+        func retire() {
+            lifecycleLock.lock(); retired = true; lifecycleLock.unlock()
+        }
         var parser = RTSPParser()
         var authenticated = false
         var declaredDisplayAreaCount = 1
@@ -482,10 +691,20 @@ final class NativeReceiver {
             }
         }
     }
+    // All callers run on the receiver queue. Remove ownership before cancellation
+    // so a delayed state callback cannot retire a different connection.
+    private func retireControlConnection(_ connection: NWConnection, id: UUID) {
+        guard connections[id] === connection else { return }
+        connections.removeValue(forKey: id)
+        sessions[id]?.retire()
+        sessions.removeValue(forKey: id)?.media?.stop()
+        connection.cancel()
+    }
+
     private func receive(_ connection: NWConnection, id: UUID, state: SessionState,
                          configuration: ReceiverConfiguration, identity: AccessoryIdentity) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 32768) { [weak self] data, _, complete, error in
-            guard let self, self.connections[id] != nil else { return }
+            guard let self, self.connections[id] === connection else { return }
             do {
                 if let data, !data.isEmpty {
                     var input = data
@@ -508,10 +727,10 @@ final class NativeReceiver {
                         }
                     }
                 }
-                if complete || error != nil { connection.cancel(); self.connections.removeValue(forKey: id) }
+                if complete || error != nil { self.retireControlConnection(connection, id: id) }
                 else { self.receive(connection, id: id, state: state, configuration: configuration, identity: identity) }
             } catch {
-                self.log(CWL("控制连接被拒绝：{1}", [String(describing: error)])); connection.cancel(); self.connections.removeValue(forKey: id)
+                self.log(CWL("控制连接被拒绝：{1}", [String(describing: error)])); self.retireControlConnection(connection, id: id)
             }
         }
     }
@@ -526,6 +745,7 @@ final class NativeReceiver {
             if state.media == nil {
                 let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: state.peerAddress,
                                                 audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
+                                                mayLoopBackLocally: configuration.mayLoopBackLocally,
                                                 browserDisplayDiagnostics: configuration.browserOnlyOutput,
                                                 advertisedDisplayAreaCount: state.declaredDisplayAreaCount)
                 media.onLog = { [weak self] in self?.log($0) }
@@ -538,12 +758,23 @@ final class NativeReceiver {
                 let probeProfile = configuration.dynamicDisplayProfile
                 media.onVideo = { [weak self] data, codec in
                     guard let self else { return }
+                    self.recordVideoArrival()
                     #if DEBUG
                     let diagnosticArrival = ProcessInfo.processInfo.systemUptime
                     defer { self.recordPerformance(arrival: diagnosticArrival, bytes: data.count,
                         work: ProcessInfo.processInfo.systemUptime - diagnosticArrival) }
                     #endif
-                    let keyframe = Self.containsRandomAccess(data, codec: codec)
+                    // Parse once on the receiver queue for the normal local path. Under
+                    // backpressure or external-only output keep the allocation-free probe.
+                    let prepared: Result<[Data], Error>? = self.localVideoEnabled && !self.localSkipping
+                        && self.localDeliveryBudget.canAdmit(data.count)
+                        ? Result { try AnnexB.units(in: data) } : nil
+                    let keyframe: Bool
+                    if let prepared {
+                        keyframe = (try? prepared.get())?.contains { codec.isRandomAccess($0) } ?? false
+                    } else {
+                        keyframe = Self.containsRandomAccess(data, codec: codec)
+                    }
                     if keyframe { self.keyframeArrived() }
                     self.videoOutput.append(data, codec: codec)
                     // A viewport report can precede the media connection. Revisit it once video is flowing.
@@ -563,26 +794,38 @@ final class NativeReceiver {
                     if configuration.carLifeEnabled { self.carLife.append(data, codec: codec) }
                     if configuration.carLinkRelayAddress != nil { self.carLink.append(data, codec: codec) }
                     guard self.localVideoEnabled else { return }
-                    if self.localSkipping {
-                        guard keyframe, self.localInFlight < self.maximumLocalInFlight / 2 else { return }
-                        self.localSkipping = false
-                    } else if self.localInFlight >= self.maximumLocalInFlight, !keyframe {
+                    // The hard admission ceiling includes keyframes. Do not let an
+                    // all-IDR stream bypass backpressure while main is blocked.
+                    let deliveryBytes = data.count
+                    guard self.localDeliveryBudget.canAdmit(deliveryBytes) else {
                         self.localSkipping = true
                         self.requestKeyFrameOnQueue(reason: CWL("本机显示积压"))
                         return
                     }
-                    self.localInFlight += 1
+                    if self.localSkipping {
+                        guard self.localDeliveryBudget.canResume(deliveryBytes, keyframe: keyframe) else {
+                            if keyframe { self.requestKeyFrameOnQueue(reason: CWL("本机显示积压")) }
+                            return
+                        }
+                        self.localSkipping = false
+                    }
+                    // A keyframe admitted during backpressure may not have been parsed yet.
+                    let localUnits = prepared ?? Result { try AnnexB.units(in: data) }
+                    self.localDeliveryBudget.reserve(deliveryBytes)
+                    let deliveryGeneration = self.generation
                     DispatchQueue.main.async { [weak self] in
                         #if DEBUG
                         let mainStarted = ProcessInfo.processInfo.systemUptime
                         #endif
-                        self?.onVideo?(data, codec)
+                        if let self, self.isCurrentGeneration(deliveryGeneration) {
+                            self.onVideo?(localUnits, codec)
+                        }
                         #if DEBUG
                         let mainElapsed = ProcessInfo.processInfo.systemUptime - mainStarted
                         #endif
                         self?.queue.async { [weak self] in
                             if let self {
-                                self.localInFlight = max(0, self.localInFlight - 1)
+                                self.localDeliveryBudget.complete(deliveryBytes)
                                 #if DEBUG
                                 self.diagnosticMainDelay = max(self.diagnosticMainDelay, mainStarted - diagnosticArrival)
                                 self.diagnosticMainWork = max(self.diagnosticMainWork, mainElapsed)
@@ -593,7 +836,13 @@ final class NativeReceiver {
                 }
                 state.media = media
             }
-            return RTSPResponse(body: try state.media!.setup(request.body), contentType: "application/x-apple-binary-plist")
+            do {
+                return RTSPResponse(body: try state.media!.setup(request.body), contentType: "application/x-apple-binary-plist")
+            } catch CarPlayMediaSession.SetupRejection.invalidMicrophone {
+                // Authentication has already passed; only the media session can issue this narrow rejection.
+                log("R185: audio renegotiation rejected; preserving committed media and control channel")
+                return RTSPResponse(status: 400, reason: "Bad Request")
+            }
         case ("RECORD", _):
             guard state.media != nil else { throw ProtocolError.malformed(CWL("在 SETUP 前收到 RECORD")) }
             state.media?.noteRecord()
@@ -615,6 +864,9 @@ final class NativeReceiver {
         case ("GET", "/info"), ("POST", "/info"):
             let info = CarPlayInfo.build(configuration)
             let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+            let audioFormats = info["audioFormats"] as? [[String: Any]] ?? []
+            let audioLatencies = info["audioLatencies"] as? [[String: Any]] ?? []
+            log("R167: /info audioEnabled=\(configuration.audioEnabled), browserSink=\(configuration.browserAudio), formats=\(audioFormats.count), latencies=\(audioLatencies.count)")
             let displays = info["displays"] as? [[String: Any]]
             let count = (displays?.first?["viewAreas"] as? [[String: Any]])?.count ?? 1
             if let profile = configuration.dynamicDisplayProfile {
@@ -648,12 +900,33 @@ final class NativeReceiver {
             if let command = try PropertyListSerialization.propertyList(from: request.body, format: nil) as? [String: Any] {
                 let type = command["type"] as? String ?? CWL("未知")
                 log(CWL("CarPlay 命令：{1}；字段：{2}", [String(describing: type), String(describing: command.keys.sorted().joined(separator: ", "))]))
-                if type == "requestUI" {
-                    let url = (command["params"] as? [String: Any])?["url"] as? String
-                    // "videoplayback:" is the parked-video player, which CarWithin does not offer.
-                    if url == nil || url?.hasPrefix("videoplayback") == false {
-                        DispatchQueue.main.async { [weak self] in self?.onCarUIRequested?() }
+                let url = (command["params"] as? [String: Any])?["url"] as? String
+                switch CarPlayVehicleButtonPolicy.classify(commandType: type, url: url) {
+                case .vehicleButton:
+                    // A physical vehicle-head-unit click arrives as requestUI too. It must
+                    // never resize the iPhone preview. Bind only a requestUI that follows a
+                    // recent local-preview touch, and only from the sole active media session.
+                    let now = ProcessInfo.processInfo.systemUptime
+                    let pairedLocalTap = CarPlayVehicleButtonPolicy.hasRecentLocalPreviewTap(
+                        lastTouchUptime: lastLocalPreviewTouchUptime, now: now)
+                    lastLocalPreviewTouchUptime = nil // one request per local tap
+                    let activeMediaSessions = sessions.values.filter { $0.media != nil }
+                    guard pairedLocalTap, activeMediaSessions.count == 1,
+                          activeMediaSessions.first === state else {
+                        log("R257: remote/unpaired OEM requestUI ignored; iPhone preview unchanged")
+                        return RTSPResponse()
                     }
+                    let expectedGeneration = generation
+                    log("R257: locally paired OEM vehicle-button requestUI accepted")
+                    DispatchQueue.main.async { [weak self, weak state] in
+                        guard let self, let state, state.isActive,
+                              self.isCurrentGeneration(expectedGeneration) else { return }
+                        self.onCarUIRequested?()
+                    }
+                case .parkedVideoPlayback:
+                    log("R252: parked-video requestUI ignored")
+                case .unrelated:
+                    break
                 }
                 if type == "modesChanged", let params = command["params"] as? [String: Any] {
                     for resource in params["resources"] as? [[String: Any]] ?? [] {
