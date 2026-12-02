@@ -403,6 +403,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var localDisplayEvidence: LocalPhoneGeometryEvidence?
     private var localDisplaySignatureSnapshot: LocalPhoneGeometryEvidence.ScreenSignature?
     private var localFullCanvasActive = false
+    private var lastFullscreenGeometryEvidence: String?
+    private var fullscreenGeometryHistory = FullscreenSafeAreaGeometry.EvidenceHistory()
     private var livePaneSnapshot: CarPlayGeometrySession.Snapshot?
     private var livePaneActive = false
     private var liveCardCoordinator = CarPlayContentCoordinator()
@@ -897,6 +899,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 || (UIApplication.shared.applicationState == .background && !self.pictureInPicture.canKeepSessionInBackground) {
                 self.skippedLocalVideo = true; return
             }
+            let previousCanvasMatch = self.localFullCanvasRasterMatches
+            let previousRaster = self.videoSurface.reportedVideoRaster
+            let previousPresentation = self.videoSurface.reportedVideoPresentationSize
+            let previouslyDisplayed = self.displayedVideo
+            defer {
+                if previousCanvasMatch != self.localFullCanvasRasterMatches {
+                    self.updateFullscreenSurfaceGeometry()
+                } else if previousRaster != self.videoSurface.reportedVideoRaster
+                    || previousPresentation != self.videoSurface.reportedVideoPresentationSize
+                    || previouslyDisplayed != self.displayedVideo {
+                    // A format change or first frame can affect the live pane even
+                    // when full-canvas eligibility stays false. Re-evaluate once.
+                    self.updateFullscreenSurfaceGeometry()
+                }
+            }
             do {
                 try self.videoSurface.enqueue(accessUnit: units, codec: codec)
                 if !self.displayedVideo {
@@ -1263,7 +1280,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         localDisplayEvidence = nil
         if let data = UserDefaults.standard.data(forKey: Self.localDisplayEvidenceKey), data.count <= 4096,
            let saved = try? JSONDecoder().decode(LocalPhoneGeometryEvidence.self, from: data),
-           saved.signature == signature {
+           saved.signature == signature, saved.ratio(for: signature) != nil {
             localDisplayEvidence = saved
         }
         log("R320 local display profile captured before CarPlay: logical=\(Int(signature.logicalLongSide))x\(Int(signature.logicalShortSide)) native=\(Int(signature.nativeLongSide))x\(Int(signature.nativeShortSide)) scale=\(signature.scale)/\(signature.nativeScale)")
@@ -1494,6 +1511,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             && viewIfLoaded?.window != nil && UIApplication.shared.applicationState == .active
             && !UIAccessibility.isReduceMotionEnabled
         if animate { view.layoutIfNeeded() }
+        // The preview row can change even when the picture ratio is unchanged.
+        // Do not interrupt touches on a renderer currently owned by fullscreen.
+        if videoSurface.superview === inlineVideoContainer { videoSurface.releaseAllTouches() }
         videoHeight.isActive = false
         videoHeight = inlineVideoShadow.heightAnchor.constraint(equalTo: inlineVideoShadow.widthAnchor,
                                                            multiplier: aspect)
@@ -1729,7 +1749,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if !pictureInPicture.start() { statusLabel.text = CWL("暂时无法开启画中画") }
     }
     private var displayAspectHeight: CGFloat {
-        let plan = (usesLocalPhoneGeometry || (outputMode == .browser && videoOutputSwitch.isOn)) && running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
+        // Initial preview constraints must use the same active raster as later updates.
+        let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
         return min(1, CGFloat(plan.height) / CGFloat(max(1, plan.width)))
     }
     private func configureDisplay(_ config: inout ReceiverConfiguration) {
@@ -2112,8 +2133,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         videoSurface.isUserInteractionEnabled = enabled
     }
 
+    private var localFullCanvasRasterMatches: Bool {
+        guard localFullCanvasActive, let liveDisplay,
+              FullscreenSafeAreaGeometry.matchesProtocolRaster(videoSurface.reportedVideoRaster,
+                width: liveDisplay.width, height: liveDisplay.height) else { return false }
+        return FullscreenSafeAreaGeometry.matchesCanvasAspect(videoSurface.reportedVideoPresentationSize,
+            width: liveDisplay.width, height: liveDisplay.height)
+    }
+
     private func fullscreenVideoInsets(in container: UIView) -> UIEdgeInsets {
-        guard usesLocalPhoneAutoGeometry, !localFullCanvasActive else { return .zero }
+        guard usesLocalPhoneAutoGeometry else { return .zero }
+        let viewportIsStable = fullscreenEntryID == nil && fullscreenExitRotationID == nil
+            && fullscreenController?.geometryTransitioning != true
+        if localFullCanvasRasterMatches, let liveDisplay,
+           FullscreenSafeAreaGeometry.allowsFullCanvasViewport(container.bounds,
+                width: liveDisplay.width, height: liveDisplay.height, isStable: viewportIsStable) { return .zero }
         guard let scene = container.window?.windowScene else { return container.safeAreaInsets }
         let orientation: FullscreenSafeAreaGeometry.Orientation
         switch scene.interfaceOrientation {
@@ -2167,6 +2201,25 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         antBMS.restoreLiveCardPlacement()
     }
 
+    /// Geometry-only evidence for device validation. This does not assert that
+    /// the remote sender actually honored Safe Area or that wallpaper fills it.
+    private func recordFullscreenGeometryEvidence(in container: UIView, insets: UIEdgeInsets, multiRegion: Bool) {
+        guard usesLocalPhoneAutoGeometry, fullscreenGeometryHistory.hasActiveSession, let liveDisplay else { return }
+        let stable = fullscreenEntryID == nil && fullscreenExitRotationID == nil
+            && fullscreenController?.geometryTransitioning != true
+        let evidence = FullscreenSafeAreaGeometry.evidenceLine(width: liveDisplay.width, height: liveDisplay.height,
+            raster: videoSurface.reportedVideoRaster, presentation: videoSurface.reportedVideoPresentationSize,
+            viewport: container.bounds, stable: stable, protocolEligible: localFullCanvasActive,
+            measuredInsets: .init(top: container.safeAreaInsets.top, left: container.safeAreaInsets.left,
+                bottom: container.safeAreaInsets.bottom, right: container.safeAreaInsets.right),
+            appliedInsets: .init(top: insets.top, left: insets.left, bottom: insets.bottom, right: insets.right),
+            multiRegion: multiRegion)
+        guard evidence != lastFullscreenGeometryEvidence else { return }
+        lastFullscreenGeometryEvidence = evidence
+        fullscreenGeometryHistory.append(evidence)
+        log(evidence)
+    }
+
     private func updateFullscreenSurfaceGeometry(force: Bool = false) {
         guard let container = fullscreenContainer,
               videoSurface.superview === container,
@@ -2174,6 +2227,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
               fullscreenSurfaceConstraints.count == 4 else { return }
         let insets = fullscreenVideoInsets(in: container)
         let frames = livePaneFrames(in: container)
+        recordFullscreenGeometryEvidence(in: container, insets: insets, multiRegion: frames != nil)
         let constants: [CGFloat]
         if let frames {
             let b = container.bounds
@@ -2191,7 +2245,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             abs(pair.0.constant - pair.1) > 0.01
         }
         guard force || changed else { return }
-        if livePaneActive && changed { videoSurface.releaseAllTouches() }
+        // Even ordinary fullscreen can move without changing surface bounds.
+        if changed { videoSurface.releaseAllTouches() }
         for (constraint, value) in zip(fullscreenSurfaceConstraints, constants) { constraint.constant = value }
         container.setNeedsLayout()
     }
@@ -2431,6 +2486,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         let enabled = running && displayedVideo && inlineGeometryTransitionID == nil && !inlinePortraitRecoveryPending
             && fullscreenEntryID == nil && fullscreenExitRotationID == nil && view.window?.windowScene != nil
+            && !inlineVideoContainer.isHidden && inlineVideoContainer.window != nil
+            && videoSurface.bounds.width > 0 && videoSurface.bounds.height > 0
         if !enabled {
             if videoSurface.isUserInteractionEnabled { videoSurface.releaseAllTouches() }
             hidePreviewFullscreenButton()
@@ -2471,7 +2528,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         // Portrait previews have a bounded height and a narrower, centered card.
         if inlineVideoContainer.superview === inlineVideoShadow {
             if inlinePictureWidth.map({ abs($0.multiplier - pictureRatio) > 0.0001 }) ?? true {
-                videoSurface.releaseAllTouches()
+                // The hidden preview can change while the live surface is fullscreen.
+                // Its constraints must not cancel a gesture on the other container.
+                if videoSurface.superview === inlineVideoContainer { videoSurface.releaseAllTouches() }
                 inlinePictureWidth?.isActive = false
                 let width = inlineVideoContainer.widthAnchor.constraint(equalTo: inlineVideoContainer.heightAnchor,
                                                                          multiplier: pictureRatio)
@@ -3023,12 +3082,25 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 log(CWL("无法启动本机 CarPlay：{1}", [String(describing: error.localizedDescription)]))
                 reportStartupValidation(error.localizedDescription); return
             }
-            localFullCanvasActive = config.localProtocolSafeArea != nil
+            let measured = config.localProtocolSafeArea.map {
+                CarPlayGeometryWire.Rect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
+            }
+            let dynamic = config.dynamicDisplayProfile != nil
+            let decision = CarPlayGeometryWire.decide(config.officialGeometrySnapshot,
+                width: config.width, height: config.height, dynamic: dynamic)
+            localFullCanvasActive = CarPlayGeometryWire.permitsLocalFullCanvas(measured: measured,
+                width: config.width, height: config.height, decision: decision, dynamic: dynamic)
             liveDisplay = DisplayPlan(width: config.width, height: config.height, fps: config.maxFPS,
                                       codec: config.videoCodec, iconWidthMM: config.widthPhysicalMM,
                                       ratioAdjustedForMinimumSide: planDisplay(for: targetScreen).ratioAdjustedForMinimumSide)
             updateVideoAspect()
             saveSettings(config) { [self] in
+            if usesLocalPhoneAutoGeometry {
+                lastFullscreenGeometryEvidence = nil
+                fullscreenGeometryHistory.beginSession(configuration: CarPlayGeometryWire.startupEvidence(
+                    measured: measured, width: config.width, height: config.height,
+                    decision: decision, dynamic: dynamic))
+            }
             livePaneSnapshot = usesLocalPhoneGeometry ? config.officialGeometrySnapshot : nil
             sessionHasVehicleButton = CarPlayInfo.vehicleButtonSize(in: config) != nil
             // Activate while foregrounded, before the virtual CarPlay route is selected.
@@ -3410,6 +3482,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         livePaneSnapshot = nil
         restoreLivePanePlacement()
         localFullCanvasActive = false
+        fullscreenGeometryHistory.endSession()
+        lastFullscreenGeometryEvidence = nil
         startupWiFiTicket = nil
         runtimeNetworkRecovery.stop()
         runtimeNetworkRecoveryWork?.cancel(); runtimeNetworkRecoveryWork = nil
@@ -6042,6 +6116,19 @@ extension ReceiverViewController {
             [
                 SettingsSection(footer: CWL("最近 1000 条，不含 Wi-Fi 密码和 MFi 私钥。"), [.view(logView)]),
                 SettingsSection([.page("iAP2 结构诊断", icon: ("waveform", .systemBlue)) { [unowned self] in self.mediaEvidencePage() },
+                                 .action("复制全屏几何报告", icon: ("doc.on.doc", .systemBlue)) { [unowned self] in
+                    guard let report = self.fullscreenGeometryHistory.report else {
+                        self.alert("无报告", "请停车后进入和退出一次本机 CarPlay 全屏，再复制报告。")
+                        return
+                    }
+                    UIPasteboard.general.setItems([["public.utf8-plain-text": report]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
+                    self.alert("已复制", "仅包含内存中的几何记录，最多128条；不会自动上传。剪贴板有效期10分钟。")
+                },
+                                 .action("清除全屏几何报告", icon: ("trash", .systemRed), destructive: true) { [unowned self] in
+                    self.fullscreenGeometryHistory.clear()
+                    self.lastFullscreenGeometryEvidence = nil
+                    self.alert("已清除", "内存中的几何报告已清除；已复制的内容不受影响。")
+                },
                                  .action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
                     self.copyLog(); self.alert(CWL("已复制"), CWL("日志已复制到剪贴板。"))
                 }])
@@ -6384,6 +6471,14 @@ struct LocalPhoneGeometryEvidence: Codable, Equatable {
     }
     var measuredInsets: MeasuredInsets? = nil
 
+    /// A present measurement must describe a nonempty physical safe rectangle.
+    /// Missing insets are legacy ratio-only evidence, not a measured zero inset.
+    private func validMeasuredInsets(_ insets: MeasuredInsets) -> Bool {
+        guard [containerWidth, containerHeight].allSatisfy({ $0.isFinite && $0 > 0 }),
+              [insets.top, insets.left, insets.bottom, insets.right].allSatisfy({ $0.isFinite && $0 >= 0 }) else { return false }
+        return insets.top + insets.bottom < containerHeight && insets.left + insets.right < containerWidth
+    }
+
     func preservingVerifiedInsets(from previous: Self) -> Self {
         guard let currentInsets = measuredInsets, let oldInsets = previous.measuredInsets,
               protocolSafeArea(for: signature, rasterWidth: 1280, rasterHeight: 720) != nil,
@@ -6404,9 +6499,7 @@ struct LocalPhoneGeometryEvidence: Codable, Equatable {
         guard ratio(for: current) != nil, let insets = measuredInsets,
               (320...16384).contains(rasterWidth), (320...16384).contains(rasterHeight),
               rasterWidth > rasterHeight,
-              [insets.top, insets.left, insets.bottom, insets.right].allSatisfy({ $0.isFinite && $0 >= 0 }),
-              insets.top + insets.bottom < containerHeight,
-              insets.left + insets.right < containerWidth else { return nil }
+              validMeasuredInsets(insets) else { return nil }
         let side = max(insets.left, insets.right)
         guard side * 2 < containerWidth else { return nil }
         let x = Int(ceil(side / containerWidth * Double(rasterWidth)))
@@ -6435,6 +6528,7 @@ struct LocalPhoneGeometryEvidence: Codable, Equatable {
               current.logicalLongSide > current.logicalShortSide,
               abs(containerWidth - current.logicalLongSide) <= 1,
               abs(containerHeight - current.logicalShortSide) <= 1 else { return nil }
+        if let insets = measuredInsets, !validMeasuredInsets(insets) { return nil }
         return Self.ratio(width: width, height: height, containerWidth: containerWidth, containerHeight: containerHeight)
     }
 

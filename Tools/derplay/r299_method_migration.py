@@ -189,12 +189,18 @@ def check_geometry(test, text, extract):
     contains(test, update, 'videoSurface.superview === container', 'fullscreenSurfaceConstraints.count == 4',
              'let insets = fullscreenVideoInsets(in: container)', 'constraint.constant = value')
     insets = extract(text, 'fullscreenVideoInsets')
-    contains(test, insets, 'guard usesLocalPhoneAutoGeometry, !localFullCanvasActive else { return .zero }',
+    contains(test, insets, 'guard usesLocalPhoneAutoGeometry, !localFullCanvasRasterMatches else { return .zero }',
              'FullscreenSafeAreaGeometry.plan(', 'container.safeAreaInsets')
     absent(test, text, 'fullscreenExitButton', 'addFullscreenExitButton', 'refreshFullscreenExitButton')
     contains(test, extract(text,'configureDisplay'), 'if usesLocalPhoneAutoGeometry, plan.localSafeAreaUsed',
              'config.localProtocolSafeArea = localDisplayEvidence?.protocolSafeArea')
-    contains(test, extract(text,'toggleReceiver'), 'localFullCanvasActive = config.localProtocolSafeArea != nil')
+    # R378: retain the measured-only gate and additionally require the effective
+    # protocol decision to preserve the measured protection (behavior in wire smoke).
+    contains(test, extract(text,'toggleReceiver'), 'let measured = config.localProtocolSafeArea.map',
+             'let dynamic = config.dynamicDisplayProfile != nil',
+             'CarPlayGeometryWire.decide(config.officialGeometrySnapshot,',
+             'localFullCanvasActive = CarPlayGeometryWire.permitsLocalFullCanvas(measured: measured,',
+             'width: config.width, height: config.height, decision: decision, dynamic: dynamic)')
     contains(test, extract(text,'stop'), 'localFullCanvasActive = false')
 
 

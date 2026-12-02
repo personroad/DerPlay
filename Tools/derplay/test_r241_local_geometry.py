@@ -43,8 +43,36 @@ class LocalGeometryTests(unittest.TestCase):
     def test_fullscreen_video_safe_area_without_button_relocation(self):
         # The approved full-canvas protocol path has zero outer video insets;
         # other paths retain measured safe-area geometry. The exit control stays safe.
-        from r299_method_migration import check_geometry
-        check_geometry(self, CONTROLLER, method)
+        from r299_method_migration import contains, ordered, absent, check_oem_exit
+        show = method(CONTROLLER, 'showFullscreen')
+        install = method(CONTROLLER, 'installFullscreenSurface')
+        contains(self, show, 'self?.updateFullscreenSurfaceGeometry()',
+                 'self.updateFullscreenSurfaceGeometry(force: true)')
+        check_oem_exit(self, CONTROLLER, method)
+        ordered(self, install, 'NSLayoutConstraint.deactivate(inlineVideoConstraints)',
+                'NSLayoutConstraint.deactivate(fullscreenSurfaceConstraints)', 'videoSurface.transform = .identity',
+                'NSLayoutConstraint.activate(fullscreenSurfaceConstraints)', 'updateFullscreenSurfaceGeometry(force: true)',
+                'container.layoutIfNeeded()')
+        for edge in ('leading', 'trailing', 'top', 'bottom'):
+            contains(self, install, f'videoSurface.{edge}Anchor.constraint(equalTo: container.{edge}Anchor')
+        update = method(CONTROLLER, 'updateFullscreenSurfaceGeometry')
+        contains(self, update, 'videoSurface.superview === container', 'fullscreenSurfaceConstraints.count == 4',
+                 'let insets = fullscreenVideoInsets(in: container)', 'constraint.constant = value')
+        insets = method(CONTROLLER, 'fullscreenVideoInsets')
+        contains(self, insets, 'guard usesLocalPhoneAutoGeometry else { return .zero }',
+                 'fullscreenEntryID == nil', 'fullscreenExitRotationID == nil',
+                 'fullscreenController?.geometryTransitioning != true',
+                 'FullscreenSafeAreaGeometry.allowsFullCanvasViewport(',
+                 'FullscreenSafeAreaGeometry.plan(', 'container.safeAreaInsets')
+        absent(self, CONTROLLER, 'fullscreenExitButton', 'addFullscreenExitButton', 'refreshFullscreenExitButton')
+        contains(self, method(CONTROLLER, 'configureDisplay'), 'if usesLocalPhoneAutoGeometry, plan.localSafeAreaUsed',
+                 'config.localProtocolSafeArea = localDisplayEvidence?.protocolSafeArea')
+        contains(self, method(CONTROLLER, 'toggleReceiver'), 'let measured = config.localProtocolSafeArea.map',
+                 'let dynamic = config.dynamicDisplayProfile != nil',
+                 'CarPlayGeometryWire.decide(config.officialGeometrySnapshot,',
+                 'localFullCanvasActive = CarPlayGeometryWire.permitsLocalFullCanvas(measured: measured,',
+                 'width: config.width, height: config.height, decision: decision, dynamic: dynamic)')
+        contains(self, method(CONTROLLER, 'stop'), 'localFullCanvasActive = false')
 
     def test_lock_scope_and_history(self):
         path = guard.ROOT / 'DerPlay/R240-candidate-lock.json'

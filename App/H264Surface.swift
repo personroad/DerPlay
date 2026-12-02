@@ -88,6 +88,24 @@ final class H264Surface: UIView {
         return gesture
     }()
 
+    // Format evidence, not proof that a frame reached the compositor.
+    var reportedVideoRaster: CGSize? {
+        guard let format else { return nil }
+        let dimensions = CMVideoFormatDescriptionGetDimensions(format)
+        guard dimensions.width > 0, dimensions.height > 0 else { return nil }
+        return CGSize(width: Int(dimensions.width), height: Int(dimensions.height))
+    }
+
+    /// Display geometry after CoreMedia applies the clean aperture and pixel aspect ratio.
+    /// Keep this separate from `reportedVideoRaster`, which is used for protocol pixel coordinates.
+    var reportedVideoPresentationSize: CGSize? {
+        guard let format else { return nil }
+        let size = CMVideoFormatDescriptionGetPresentationDimensions(format,
+            usePixelAspectRatio: true, useCleanAperture: true)
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return nil }
+        return size
+    }
+
     private var format: CMVideoFormatDescription?
     private var parameters: VideoParameterSets?
     private var pending = H264PendingFIFO<(CMSampleBuffer, Int)>()
@@ -151,6 +169,7 @@ final class H264Surface: UIView {
 
     private func recover(reason: String) {
         guard !suspended else { return }
+        releaseAllTouches()
         submissionRenderer.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0
         display.flush()
@@ -243,7 +262,7 @@ final class H264Surface: UIView {
         dispatchPrecondition(condition: .onQueue(.main))
         guard !suspended else { return }
         let units = try accessUnit.get()
-        if parameters?.codec != codec { if liveTouchMapping != nil { releaseAllTouches() }; parameters = VideoParameterSets(codec: codec); format = nil }
+        if parameters?.codec != codec { releaseAllTouches(); parameters = VideoParameterSets(codec: codec); format = nil }
         var picture: [Data] = []
         var changed = false
         for unit in units {
@@ -254,8 +273,8 @@ final class H264Surface: UIView {
             let newFormat = try makeFormat(sets)
             submissionRenderer.stopRequestingMediaData(); requesting = false
             pending.removeAll(); pendingBytes = 0
-            if liveTouchMapping != nil { releaseAllTouches() }
-            display.flush(); format = newFormat
+            releaseAllTouches()
+            display.flush(); format = newFormat; hasEnqueuedFrame = false
             onLog?(CWL("本机显示层使用 {1}", [String(describing: codec.displayName)]))
         }
         guard !picture.isEmpty else { return }
@@ -323,6 +342,8 @@ final class H264Surface: UIView {
 
     func suspendForExternalOutput() {
         suspended = true
+        releaseAllTouches()
+        hasEnqueuedFrame = false
         handoffTelemetry.reset()
         submissionRenderer.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0
@@ -353,7 +374,7 @@ final class H264Surface: UIView {
     private var nextFingerID = 0
     private var liveTouchMapping: CarPlayGeometrySession.LiveTouchMapping?
     private var liveRouter = CarPlayGeometrySession.TouchRouter()
-    private var liveTouchBounds: CGRect?
+    private var touchCaptureBounds: CGRect?
 
     func setLiveTouchPlan(_ plan: CarPlayGeometrySession.LayerPlan?) {
         let mapping = plan.flatMap { CarPlayGeometrySession.LiveTouchMapping(plan: $0) }
@@ -361,12 +382,12 @@ final class H264Surface: UIView {
         releaseAllTouches()
         liveTouchMapping = mapping
         _ = liveRouter.replacePlan(mapping?.plan)
-        liveTouchBounds = nil
+        touchCaptureBounds = nil
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if liveTouchMapping != nil, let old = liveTouchBounds, old != bounds { releaseAllTouches() }
+        if let old = touchCaptureBounds, old != bounds { releaseAllTouches() }
     }
 
     private func availableLiveFingerID() -> Int? {
@@ -380,52 +401,59 @@ final class H264Surface: UIView {
     }
 
     private func normalized(_ touch: UITouch) -> CGPoint? {
-        guard let format else { return nil }
-        let dimensions = CMVideoFormatDescriptionGetDimensions(format)
+        guard !suspended, !awaitingKeyframe, hasEnqueuedFrame,
+              let presentationSize = reportedVideoPresentationSize else { return nil }
         let point = touch.location(in: self)
-        return FullscreenSafeAreaGeometry.normalizedTouch(
-            point, videoSize: CGSize(width: Int(dimensions.width), height: Int(dimensions.height)), in: bounds)
+        return FullscreenSafeAreaGeometry.normalizedTouch(point, videoSize: presentationSize, in: bounds)
     }
 
     private func publish() {
-        if liveTouchMapping != nil, let old = liveTouchBounds, old != bounds { releaseAllTouches(); return }
+        if let old = touchCaptureBounds, old != bounds { releaseAllTouches(); return }
         let points = fingers.values.sorted { $0.id < $1.id }.compactMap { finger in
             normalized(finger.touch).map { TouchPoint(id: finger.id, x: $0.x, y: $0.y) }
         }
+        // An invalid coordinate must not disappear and later re-enter as a fresh HID press.
+        guard points.count == fingers.count else { releaseAllTouches(); return }
+        if fingers.isEmpty { touchCaptureBounds = nil }
         onTouches?(points)
     }
 
     /// Releases every finger, e.g. when the view leaves the screen mid-gesture.
     func releaseAllTouches() {
         _ = liveRouter.cancelAll()
-        liveTouchBounds = nil
+        touchCaptureBounds = nil
         guard !fingers.isEmpty else { return }
         fingers.removeAll(); onTouches?([])
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if liveTouchMapping != nil, let old = liveTouchBounds, old != bounds { releaseAllTouches() }
+        if let old = touchCaptureBounds, old != bounds { releaseAllTouches() }
+        var accepted = false
         for touch in touches {
             let key = ObjectIdentifier(touch)
+            guard fingers[key] == nil, normalized(touch) != nil, let id = availableLiveFingerID() else { continue }
             if let mapping = liveTouchMapping {
-                guard fingers[key] == nil, normalized(touch) != nil,
-                      let pixel = mapping.pixel(point: touch.location(in: self), bounds: bounds, clamp: false),
-                      let id = availableLiveFingerID(),
-                      let routed = liveRouter.begin(id: id, x: pixel.0, y: pixel.1) else { continue }
-                guard routed.content == .carPlayMain else { _ = liveRouter.cancel(id: id); continue }
+                guard let presentationSize = reportedVideoPresentationSize,
+                      let pixel = mapping.pixel(point: touch.location(in: self), videoSize: presentationSize, bounds: bounds, clamp: false) else { continue }
+                guard let routed = liveRouter.begin(id: id, x: pixel.0, y: pixel.1),
+                      routed.content == .carPlayMain else { _ = liveRouter.cancel(id: id); continue }
                 fingers[key] = (id, touch)
-                liveTouchBounds = bounds
             } else {
-                fingers[key] = (nextFingerID, touch); nextFingerID = (nextFingerID + 1) & 0xff
+                fingers[key] = (id, touch)
             }
+            touchCaptureBounds = bounds
+            accepted = true
         }
-        publish()
+        if accepted { publish() }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let old = touchCaptureBounds, old != bounds { releaseAllTouches(); return }
+        guard touches.contains(where: { fingers[ObjectIdentifier($0)] != nil }) else { return }
         if let mapping = liveTouchMapping {
             for touch in touches {
                 guard let finger = fingers[ObjectIdentifier(touch)],
-                      let pixel = mapping.pixel(point: touch.location(in: self), bounds: bounds, clamp: true) else { continue }
+                      let presentationSize = reportedVideoPresentationSize,
+                      let pixel = mapping.pixel(point: touch.location(in: self), videoSize: presentationSize, bounds: bounds, clamp: true) else { continue }
                 _ = liveRouter.move(id: finger.id, x: pixel.0, y: pixel.1)
             }
         }
@@ -433,19 +461,30 @@ final class H264Surface: UIView {
         publish()
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // Release before removing the final finger, otherwise the empty HID report can be lost.
+        if let old = touchCaptureBounds, old != bounds { releaseAllTouches(); return }
+        var removed = false
         for touch in touches {
             guard let finger = fingers.removeValue(forKey: ObjectIdentifier(touch)) else { continue }
+            removed = true
             if let mapping = liveTouchMapping,
-               let pixel = mapping.pixel(point: touch.location(in: self), bounds: bounds, clamp: true) {
+               let presentationSize = reportedVideoPresentationSize,
+               let pixel = mapping.pixel(point: touch.location(in: self), videoSize: presentationSize, bounds: bounds, clamp: true) {
                 _ = liveRouter.end(id: finger.id, x: pixel.0, y: pixel.1)
             } else { _ = liveRouter.cancel(id: finger.id) }
         }
-        publish()
+        if removed { publish() }
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // Release before removing the final finger, otherwise the empty HID report can be lost.
+        if let old = touchCaptureBounds, old != bounds { releaseAllTouches(); return }
+        var removed = false
         for touch in touches {
-            if let finger = fingers.removeValue(forKey: ObjectIdentifier(touch)) { _ = liveRouter.cancel(id: finger.id) }
+            if let finger = fingers.removeValue(forKey: ObjectIdentifier(touch)) {
+                removed = true
+                _ = liveRouter.cancel(id: finger.id)
+            }
         }
-        publish()
+        if removed { publish() }
     }
 }

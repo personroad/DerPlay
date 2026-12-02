@@ -234,17 +234,37 @@ enum CarPlayGeometrySession {
         let plan: LayerPlan
         let main: G.Rect
         init?(plan: LayerPlan) {
-            guard let live = LivePanePlan.make(plan, actualDisplay: plan.display) else { return nil }
+            // Use the same validated extended plan as the live compositor.
+            guard let live = CarPlayGeometrySession.liveCardSurfacePlan(plan, actualDisplay: plan.display) else { return nil }
             self.plan = plan; main = live.main
         }
-        func pixel(point: CGPoint, bounds: CGRect, clamp: Bool) -> (Int, Int)? {
+        /// Maps UIKit coordinates through the same aspect-fit picture rectangle used by
+        /// AVSampleBufferDisplayLayer.resizeAspect. The surface bounds may include
+        /// letterbox bars; those bars clamp to the nearest picture edge, matching the
+        /// ordinary (non-pane) HID path instead of stretching touches across the bars.
+        private func aspectFitRect(videoSize: CGSize, in bounds: CGRect) -> CGRect? {
+            guard videoSize.width.isFinite, videoSize.height.isFinite,
+                  bounds.minX.isFinite, bounds.minY.isFinite, bounds.width.isFinite, bounds.height.isFinite,
+                  videoSize.width > 0, videoSize.height > 0, bounds.width > 0, bounds.height > 0 else { return nil }
+            let scale = min(bounds.width / videoSize.width, bounds.height / videoSize.height)
+            let width = videoSize.width * scale, height = videoSize.height * scale
+            guard scale.isFinite, width.isFinite, height.isFinite, width > 0, height > 0 else { return nil }
+            return CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height)
+        }
+        func pixel(point: CGPoint, videoSize: CGSize, bounds: CGRect, clamp: Bool) -> (Int, Int)? {
             guard point.x.isFinite, point.y.isFinite, bounds.minX.isFinite, bounds.minY.isFinite,
-                  bounds.width.isFinite, bounds.height.isFinite, bounds.width > 0, bounds.height > 0 else { return nil }
-            let x = (point.x - bounds.minX) / bounds.width
-            let y = (point.y - bounds.minY) / bounds.height
-            guard x.isFinite, y.isFinite, clamp || (x >= 0 && x < 1 && y >= 0 && y < 1) else { return nil }
-            return (main.x + min(main.width - 1, Int(min(max(x, 0), 1) * CGFloat(main.width))),
-                    main.y + min(main.height - 1, Int(min(max(y, 0), 1) * CGFloat(main.height))))
+                  bounds.width.isFinite, bounds.height.isFinite, bounds.width > 0, bounds.height > 0,
+                  videoSize.width.isFinite, videoSize.height.isFinite,
+                  videoSize.width > 0, videoSize.height > 0 else { return nil }
+            if !clamp && !bounds.contains(point) { return nil }
+            guard let picture = aspectFitRect(videoSize: videoSize, in: bounds) else { return nil }
+            let x = (point.x - picture.minX) / picture.width
+            let y = (point.y - picture.minY) / picture.height
+            guard x.isFinite, y.isFinite else { return nil }
+            let normalizedX = min(max(x, 0), 1)
+            let normalizedY = min(max(y, 0), 1)
+            return (main.x + min(main.width - 1, Int(normalizedX * CGFloat(main.width))),
+                    main.y + min(main.height - 1, Int(normalizedY * CGFloat(main.height))))
         }
     }
     /// First live compositor supports only the existing main stream and ANT card.
@@ -290,18 +310,22 @@ enum CarPlayGeometrySession {
             guard case let .defined(d) = definition, d.valid,
                   let geometry = d.localPolicy.resolve(observed), let display = geometry.display?.region else { return nil }
             let bound = (d.panes?.items ?? []).compactMap { item in item.region.map { (item.content, $0) } }
-            guard bound.allSatisfy({ display.contains($0.1) }) else { return nil }
+            guard bound.allSatisfy({ display.contains($0.1) }),
+                  bound.allSatisfy({ $0.0 != .carPlayMain || (geometry.viewArea?.region.contains($0.1) ?? true) }) else { return nil }
             return Dictionary(uniqueKeysWithValues: bound)
         }
         var layerCandidate: LayerPlan? {
             guard case let .defined(d) = definition, d.valid, let panes = d.panes,
                   let geometry = d.localPolicy.resolve(observed), let display = geometry.display?.region else { return nil }
+            guard paneRegionCandidates != nil else { return nil }
             return LayerPlan.make(display: display, panes: panes)
         }
         var localCandidate: G.Composition? {
             guard case let .defined(d) = definition,
                   let geometry = d.localPolicy.resolve(observed), let display = geometry.display?.region else { return nil }
-            return G.Composition.plan(display: display, layout: d.layout, localPixels: d.localPixels)
+            guard let plan = G.Composition.plan(display: display, layout: d.layout, localPixels: d.localPixels),
+                  geometry.viewArea?.region.contains(plan.carPlay) ?? true else { return nil }
+            return plan
         }
     }
     /// Native pixel size only. Neither a stream raster nor portrait safe insets

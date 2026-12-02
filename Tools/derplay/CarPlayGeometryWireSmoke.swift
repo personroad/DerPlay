@@ -38,6 +38,54 @@ import Foundation
   check(decide(snapshot(.defined(.init(protocolPolicy:.init(display:full,viewArea:full))))) == .invalid)
   check(decide(snapshot(.defined(.init(protocolPolicy:.init(display:full,viewArea:full,safeArea:safe))))) == .safeArea(safe,drawOutside:true))
   check(W.safeFields(.unchanged) == nil && W.safeFields(.invalid) == nil && W.safeFields(.requiresCoordinatedResize) == nil)
+  // R373: explicit safe-only policy uses the static advertised raster,
+  // never physical display pixels or inferred safe-area measurements.
+  let physical = G.Rect(x:0,y:0,width:2556,height:1179)
+  let measured = G.Geometry(display:.init(region:physical,origin:.measured))
+  let safeOnly = S.Definition(protocolPolicy:.init(safeArea:safe))
+  for observed in [G.Geometry(), measured] {
+    let s = snapshot(.defined(safeOnly), observed:observed)
+    check(decide(s) == .safeArea(safe,drawOutside:true))
+    check(s.observed == observed)
+    check(decide(s,dynamic:true) == .dynamicConflict)
+    check(decide(snapshot(.defined(safeOnly),width:1920,observed:observed)) == .requiresCoordinatedResize)
+    check(decide(snapshot(.defined(.init(protocolPolicy:.init(display:full,safeArea:safe))),observed:observed)) == .safeArea(safe,drawOutside:true))
+    check(decide(snapshot(.defined(.init(protocolPolicy:.init(viewArea:full,safeArea:safe))),observed:observed)) == .safeArea(safe,drawOutside:true))
+    check(decide(snapshot(.defined(.init(protocolPolicy:.init(safeArea:.init(x:1200,y:0,width:100,height:720)))),observed:observed)) == .invalid)
+    check(decide(snapshot(.defined(.init(protocolPolicy:.init(display:physical,safeArea:safe))),observed:observed)) == .requiresCoordinatedResize)
+    check(decide(snapshot(.defined(.init(protocolPolicy:.init(viewArea:partial,safeArea:safe))),observed:observed)) == .requiresCoordinatedResize)
+    check(decide(snapshot(.defined(.init(protocolPolicy:.init(drawOutsideSafeArea:false))),observed:observed)) == .invalid)
+  }
+  let negotiated = G.Geometry(display:.init(region:full,origin:.negotiated),viewArea:.init(region:partial,origin:.negotiated))
+  check(decide(snapshot(.defined(safeOnly),observed:negotiated)) == .requiresCoordinatedResize)
+  let negotiatedFull = G.Geometry(display:.init(region:full,origin:.negotiated),viewArea:.init(region:full,origin:.negotiated))
+  check(decide(snapshot(.defined(safeOnly),observed:negotiatedFull)) == .safeArea(safe,drawOutside:true))
+  let invalidObserved = G.Geometry(viewArea:.init(region:full,origin:.measured))
+  check(decide(snapshot(.defined(safeOnly),observed:invalidObserved)) == .invalid)
+  // R378: local full canvas follows the effective wire decision, not just
+  // the existence of a measured rectangle. No new wire fields are emitted.
+  func permits(_ measured:G.Rect?, _ decision:W.Decision, dynamic:Bool = false, width:Int = 1280) -> Bool {
+    W.permitsLocalFullCanvas(measured:measured,width:width,height:720,decision:decision,dynamic:dynamic)
+  }
+  for fallback in [W.Decision.unchanged, .invalid, .requiresCoordinatedResize] {
+    check(permits(safe,fallback))
+    check(!permits(nil,fallback))
+    check(!permits(safe,fallback,dynamic:true))
+  }
+  check(!permits(safe,.dynamicConflict,dynamic:true))
+  check(permits(safe,.safeArea(safe,drawOutside:true)))
+  check(!permits(safe,.safeArea(safe,drawOutside:false)))
+  check(!permits(safe,.safeArea(full,drawOutside:true)))
+  check(!permits(safe,.safeArea(partial,drawOutside:true)))
+  check(permits(safe,.safeArea(.init(x:120,y:30,width:1040,height:650),drawOutside:true)))
+  check(!permits(nil,.safeArea(safe,drawOutside:true)))
+  check(!permits(.init(x:-1,y:0,width:1280,height:720),.unchanged))
+  check(!permits(.init(x:0,y:0,width:0,height:720),.unchanged))
+  check(!permits(safe,.unchanged,width:1000))
+  check(!permits(safe,.safeArea(.init(x:120,y:30,width:0,height:650),drawOutside:true)))
+  check(permits(full,.unchanged))
+  check(!permits(full,.safeArea(full,drawOutside:false)))
+  check(!permits(safe,.safeArea(safe,drawOutside:true),dynamic:true))
   print("PASS \(count) assertions")
  }
 }

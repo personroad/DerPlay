@@ -49,7 +49,7 @@ class FullscreenGeometryTests(unittest.TestCase):
         self.assertIn('let rect = plan.contentRect', insets)
         # Legacy fallback still uses the same geometry plan; the protocol full
         # canvas intentionally uses zero view insets to retain wallpaper pixels.
-        self.assertIn('!localFullCanvasActive else { return .zero }', insets)
+        self.assertIn('if localFullCanvasRasterMatches, let liveDisplay,', insets)
         self.assertIn('fullscreenVideoInsets(in: container)', method(CONTROLLER, 'updateFullscreenSurfaceGeometry'))
         self.assertIn('self.updateFullscreenSurfaceGeometry(force: true)', method(CONTROLLER, 'showFullscreen'))
 

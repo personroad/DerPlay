@@ -1,6 +1,6 @@
 # 源码构建说明 / Build from source
 
-当前候选为 DerPlay 0.0.1 Build18 R370。最近用户确认的 GitHub Actions 成功基线为 R366（main commit `9441645`，run #51）。R367–R370 尚未获得各自的成功编译证据。R370 固定 GitHub Actions 的完整提交 SHA，并改进交付验证器；真机验收仍待完成。 应用版本与构建号仅来自 `App/Info.plist`。
+当前开发检查点：DerPlay 0.0.1 Build18 R383。R383 在 UIKit 全屏进入、退出及方向切换期间保留本机安全边距；只有转场结束且实际容器比例匹配后，才允许启用完整画布。最终 Python 回归为 195 个模块、718 项测试全部通过；独立音频候选专项通过；Swift frontend 语法解析、Python compileall 与 Preflight 通过。用户最近确认完成 Apple 编译和安装的版本仍为 R370；R383 尚未使用 Xcode 编译，也未在 iPhone/CarPlay 车机上验收。本轮未修改 GitHub 线上仓库。 应用版本与构建号仅来自 `App/Info.plist`。
 
 GitHub Actions 使用 iOS 26 SDK 或更新版本的 Xcode。工作流固定 `actions/checkout` v7.0.1（`3d3c42e5aac5ba805825da76410c181273ba90b1`）与 `actions/upload-artifact` v7.0.2（`cf430e030ddbb5b0abf93d22962f4752f3646cd9`）的完整提交 SHA。最低部署目标为 iOS/iPadOS 16.0。构建时必须使用同一版本源码与资源。
 

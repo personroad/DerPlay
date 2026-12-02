@@ -7,6 +7,122 @@ import CoreGraphics
 /// landscape insets clearly identify one larger obstruction edge, use only that
 /// edge; when they are symmetric, retain both side insets conservatively.
 enum FullscreenSafeAreaGeometry {
+    /// Protocol safe-area coordinates are raster pixels. A merely proportional
+    /// stream is not evidence that the sender preserved those coordinates.
+    static func matchesProtocolRaster(_ actual: CGSize?, width: Int, height: Int) -> Bool {
+        guard let actual, width > 0, height > 0 else { return false }
+        return actual.width == CGFloat(width) && actual.height == CGFloat(height)
+    }
+
+    /// The encoded raster can differ from the displayed picture when CoreMedia
+    /// reports a clean aperture or non-square pixels.  Keep this aspect check
+    /// separate from protocol-raster identity, whose coordinates are encoded pixels.
+    static func matchesCanvasAspect(_ presentationSize: CGSize?, width: Int, height: Int,
+                                    relativeTolerance: CGFloat = 0.001) -> Bool {
+        guard let presentationSize, width > 0, height > 0,
+              presentationSize.width.isFinite, presentationSize.height.isFinite,
+              presentationSize.width > 0, presentationSize.height > 0,
+              relativeTolerance.isFinite, relativeTolerance >= 0, relativeTolerance <= 0.01 else { return false }
+        let actual = presentationSize.width / presentationSize.height
+        let expected = CGFloat(width) / CGFloat(height)
+        guard actual.isFinite, expected.isFinite, expected > 0 else { return false }
+        return abs(actual - expected) <= expected * relativeTolerance
+    }
+
+    /// A matching stream does not establish that the current UIKit viewport
+    /// has the same shape. During rotation or window resizing keep local insets.
+    static func matchesViewportAspect(_ bounds: CGRect, width: Int, height: Int) -> Bool {
+        guard bounds.origin.x.isFinite, bounds.origin.y.isFinite,
+              bounds.size.width > 0, bounds.size.height > 0 else { return false }
+        return matchesCanvasAspect(bounds.size, width: width, height: height)
+    }
+
+    /// Full-canvas layout is only safe after UIKit has settled the destination viewport.
+    /// During presentation, dismissal or rotation, keep local safe-area protection even
+    /// when an intermediate animation frame happens to have the target aspect ratio.
+    static func allowsFullCanvasViewport(_ bounds: CGRect, width: Int, height: Int,
+                                         isStable: Bool) -> Bool {
+        guard isStable else { return false }
+        return matchesViewportAspect(bounds, width: width, height: height)
+    }
+
+    /// Rounded diagnostic values only; never use these strings for layout decisions.
+    static func evidenceLine(width: Int, height: Int, raster: CGSize?, presentation: CGSize?,
+                             viewport: CGRect, stable: Bool, protocolEligible: Bool,
+                             measuredInsets: Insets, appliedInsets: Insets, multiRegion: Bool) -> String {
+        func number(_ value: CGFloat) -> String {
+            guard value.isFinite else { return "invalid" }
+            return String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), Double(value))
+        }
+        func size(_ value: CGSize?) -> String {
+            guard let value else { return "unknown" }
+            return number(value.width) + "x" + number(value.height)
+        }
+        func edges(_ value: Insets) -> String {
+            [value.top, value.left, value.bottom, value.right].map(number).joined(separator: ",")
+        }
+        let rasterOK = matchesProtocolRaster(raster, width: width, height: height)
+        let presentationOK = matchesCanvasAspect(presentation, width: width, height: height)
+        let viewportOK = matchesViewportAspect(viewport, width: width, height: height)
+        let eligible = protocolEligible && rasterOK && presentationOK && viewportOK && stable
+        return "R384 fullscreen geometry requested=\(width)x\(height) raster=\(size(raster)) presentation=\(size(presentation)) viewport=\(size(viewport.size)) stable=\(stable) protocolEligible=\(protocolEligible) rasterOK=\(rasterOK) presentationOK=\(presentationOK) viewportOK=\(viewportOK) fullCanvasEligible=\(eligible) measuredTLBR=\(edges(measuredInsets)) appliedFallbackTLBR=\(edges(appliedInsets)) multiRegion=\(multiRegion)"
+    }
+
+    /// Independent, bounded, in-memory history. General connection logs can roll
+    /// over before the user leaves fullscreen to copy geometry evidence.
+    struct EvidenceHistory {
+        private static let capacity = 128
+        private var entries: [String] = []
+        private var dropped = 0
+        private var sessionSequence = 0
+        private var recordSequence = 0
+        private var activeContext: String?
+        var hasActiveSession: Bool { activeContext != nil }
+
+        // A process-local ordinal, not a device or connection identifier.
+        mutating func beginSession(configuration: String,
+                                   uptime: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+            endSession()
+            sessionSequence += 1
+            activeContext = "session=\(sessionSequence) \(configuration)"
+            append("session began", uptime: uptime)
+        }
+
+        mutating func endSession(uptime: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+            guard activeContext != nil else { return }
+            append("session ended", uptime: uptime)
+            activeContext = nil
+        }
+
+        /// Add monotonic process uptime and a process-local record ordinal so
+        /// geometry changes can be ordered against ordinary app logs without
+        /// exposing wall-clock time or a device identifier. The injectable
+        /// uptime keeps the production formatter deterministic in tests.
+        mutating func append(_ evidence: String, uptime: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+            recordSequence += 1
+            let safeUptime = uptime.isFinite && uptime >= 0 ? uptime : 0
+            let clock = String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), safeUptime)
+            let record = "record=\(recordSequence) uptime=\(clock)s"
+            let context = activeContext.map { "\($0) " } ?? ""
+            entries.append("\(record) \(context)\(evidence)")
+            if entries.count > Self.capacity {
+                entries.removeFirst()
+                dropped += 1
+            }
+        }
+
+        mutating func clear() {
+            entries.removeAll()
+            dropped = 0
+        }
+
+        var report: String? {
+            guard !entries.isEmpty else { return nil }
+            return (["R388 fullscreen geometry report clock=process-uptime-seconds retained=\(entries.count) dropped=\(dropped)",
+                     "Local geometry only; not proof of remote Safe Area compliance."] + entries).joined(separator: "\n")
+        }
+    }
+
     enum Orientation { case portrait, landscape }
     enum Edge: String, Equatable { case none, top, left, right, bothSides }
     enum Confidence: String, Equatable { case unobstructed, directionalInset, conservativeSymmetricInsets }
@@ -42,11 +158,18 @@ enum FullscreenSafeAreaGeometry {
         guard values.allSatisfy(\.isFinite), bounds.width > 0, bounds.height > 0,
               safeAreaInsets.top >= 0, safeAreaInsets.left >= 0,
               safeAreaInsets.bottom >= 0, safeAreaInsets.right >= 0,
-              cutoutThreshold > 0, sideAsymmetryThreshold >= 0 else { return nil }
+              cutoutThreshold > 0, sideAsymmetryThreshold >= 0,
+              bounds.size.width > 0, bounds.size.height > 0,
+              bounds.maxX.isFinite, bounds.maxY.isFinite,
+              safeAreaInsets.top + safeAreaInsets.bottom < bounds.height,
+              safeAreaInsets.left + safeAreaInsets.right < bounds.width else { return nil }
 
-        let top = min(safeAreaInsets.top, bounds.height)
-        let left = min(safeAreaInsets.left, bounds.width)
-        let right = min(safeAreaInsets.right, bounds.width)
+        // Validate the whole measurement even when the visible-video policy
+        // intentionally ignores one edge. Clamping invalid insets could turn
+        // a transient layout into apparently valid persistent evidence.
+        let top = safeAreaInsets.top
+        let left = safeAreaInsets.left
+        let right = safeAreaInsets.right
 
         switch orientation {
         case .portrait:

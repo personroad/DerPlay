@@ -4,6 +4,44 @@ from pathlib import Path
 from test_glass_ui import CONTROLLER, method
 ROOT=Path(__file__).resolve().parents[2]
 class NativePreviewTests(unittest.TestCase):
+    def test_preview_input_requires_visible_attached_nonempty_surface(self):
+        gate=method(CONTROLLER, "refreshInlineInteraction")
+        for token in ("!inlineVideoContainer.isHidden", "inlineVideoContainer.window != nil",
+                      "videoSurface.bounds.width > 0", "videoSurface.bounds.height > 0"):
+            self.assertIn(token, gate)
+
+    def test_fullscreen_geometry_releases_touch_in_all_modes(self):
+        body=method(CONTROLLER, "updateFullscreenSurfaceGeometry")
+        self.assertIn("if changed { videoSurface.releaseAllTouches() }", body)
+        self.assertLess(body.index("if changed { videoSurface.releaseAllTouches() }"),
+                        body.index("constraint.constant = value"))
+        self.assertNotIn("if livePaneActive && changed", body)
+
+    def test_initial_preview_ratio_uses_active_raster_in_all_modes(self):
+        start = CONTROLLER.index('private var displayAspectHeight: CGFloat')
+        end = CONTROLLER.index('private func configureDisplay', start)
+        body = CONTROLLER[start:end]
+        self.assertIn('let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)', body)
+        self.assertNotIn('usesLocalPhoneGeometry', body)
+
+    def test_preview_row_change_releases_only_inline_renderer_touches(self):
+        body = method(CONTROLLER, 'updateVideoAspect')
+        release = 'if videoSurface.superview === inlineVideoContainer { videoSurface.releaseAllTouches() }'
+        self.assertIn(release, body)
+        self.assertLess(body.index('guard changed else'), body.index(release))
+        self.assertLess(body.index(release), body.index('videoHeight.isActive = false'))
+
+    def test_offscreen_preview_picture_resize_does_not_cancel_fullscreen_touch(self):
+        body = method(CONTROLLER, 'updateInlineSurfaceGeometry')
+        release = 'if videoSurface.superview === inlineVideoContainer { videoSurface.releaseAllTouches() }'
+        first = body[:body.index('if placeholderPicture.superview')]
+        self.assertIn(release, first)
+        self.assertLess(first.index(release), first.index('inlinePictureWidth?.isActive = false'))
+        self.assertEqual(first.count('videoSurface.releaseAllTouches()'), 1)
+        remaining = body[body.index('if placeholderPicture.superview'):]
+        self.assertLess(remaining.index('videoSurface.superview === inlineVideoContainer else { return }'),
+                        remaining.index('videoSurface.releaseAllTouches()'))
+
     def test_inline_raster_is_not_rotated(self):
         body=method(CONTROLLER,'updateInlineSurfaceGeometry')
         self.assertIn('videoSurface.transform = .identity',body)

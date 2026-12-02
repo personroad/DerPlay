@@ -55,8 +55,11 @@ print("R258 protocol geometry PASS")
     def test_local_scope_and_fallback(self):
         s=(ROOT/'App/ReceiverViewController.swift').read_text()
         self.assertIn('if usesLocalPhoneAutoGeometry, plan.localSafeAreaUsed',s)
-        self.assertIn('localFullCanvasActive = config.localProtocolSafeArea != nil',s)
-        self.assertIn('guard usesLocalPhoneAutoGeometry, !localFullCanvasActive else { return .zero }',s)
+        self.assertIn('localFullCanvasActive = CarPlayGeometryWire.permitsLocalFullCanvas(measured: measured,',s)
+        self.assertIn('let measured = config.localProtocolSafeArea.map',s)
+        self.assertIn('let decision = CarPlayGeometryWire.decide(config.officialGeometrySnapshot,',s)
+        self.assertIn('decision: decision, dynamic: dynamic)',s)
+        self.assertIn('guard usesLocalPhoneAutoGeometry else { return .zero }',s)
         self.assertIn('localFullCanvasActive = false',s)
     def test_bms_uses_uikit_safe_area(self):
         s=(ROOT/'App/BMSOverlay.swift').read_text()

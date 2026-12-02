@@ -36,6 +36,32 @@ import Foundation
         check(store.read("local") == .invalid)
         let absent = S.Snapshot(mode: "future", observed: observed, definition: .absent, rasterWidth: 800, rasterHeight: 480)
         check(absent.protocolCandidate == nil && absent.localCandidate == nil)
+        // R374: a local main surface must fit an explicitly resolved view area.
+        let display = S.G.Rect(x: 0, y: 0, width: 1000, height: 600)
+        let view = S.G.Rect(x: 200, y: 0, width: 800, height: 600)
+        let battery = S.G.Rect(x: 0, y: 0, width: 200, height: 600)
+        let evidence = S.G.Geometry(display: .init(region: display, origin: .measured))
+        var definition = S.Definition(localPolicy: .init(viewArea: view), layout: .localLeft, localPixels: 200)
+        func candidate() -> S.Snapshot {
+            .init(mode: "local", observed: evidence, definition: .defined(definition), rasterWidth: 1280, rasterHeight: 720)
+        }
+        check(candidate().localCandidate?.carPlay == view)
+        definition.localPixels = 100
+        check(candidate().localCandidate == nil)
+        definition.localPixels = 200
+        definition.panes = .init(items: [
+            .init(content: .carPlayMain, source: .phoneMainVideo, renderer: .phone, role: .primary, region: view, layer: .init(z: 0, touch: .receive)),
+            .init(content: .batteryBMS, source: .vehicle, renderer: .receiver, role: .auxiliary, region: battery, layer: .init(z: 1, touch: .passthrough))
+        ])
+        check(candidate().paneRegionCandidates?[.batteryBMS] == battery)
+        check(candidate().layerCandidate?.hit(x: 200, y: 0) == .target(.carPlayMain, x: 0, y: 0))
+        check(candidate().layerCandidate?.hit(x: 199, y: 0) == S.LayerPlan.Hit.none)
+        definition.panes!.items[0].region = display
+        check(candidate().paneRegionCandidates == nil)
+        check(candidate().layerCandidate == nil)
+        definition.localPolicy.viewArea = nil
+        check(candidate().layerCandidate != nil)
+        check(candidate().observed == evidence)
         print("PASS \(count) assertions")
     }
 }
