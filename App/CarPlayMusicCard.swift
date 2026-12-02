@@ -8,7 +8,7 @@ struct CarPlayMusicCardState: Equatable {
     let playback: CarPlayMediaMetadata.Playback?
     let artwork: Data?
 
-    static func resolve(_ session: CarPlayMediaSession, generation: UUID) -> Self? {
+    static func resolve(_ session: CarPlayMediaMetadataSession, generation: UUID) -> Self? {
         guard session.generation == generation, let value = session.snapshot, value.isValid else { return nil }
         guard value.title != nil || value.artist != nil || value.album != nil || value.playback != nil || value.artwork != nil else { return nil }
         return Self(title: value.title, artist: value.artist, album: value.album, playback: value.playback, artwork: value.artwork)
@@ -73,7 +73,7 @@ final class CarPlayMusicCardView: UIView {
     }
     required init?(coder: NSCoder) { return nil }
 
-    func update(session: CarPlayMediaSession, generation: UUID) {
+    func update(session: CarPlayMediaMetadataSession, generation: UUID) {
         render(CarPlayMusicCardState.resolve(session, generation: generation))
     }
     func render(_ state: CarPlayMusicCardState?) {

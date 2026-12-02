@@ -3,7 +3,7 @@ import Foundation
     static func main() {
         var count = 0
         func check(_ condition: @autoclosure () -> Bool) { precondition(condition(), "assertion \(count+1)"); count += 1 }
-        var session = CarPlayMediaSession()
+        var session = CarPlayMediaMetadataSession()
         let a = session.start()
         check(CarPlayMusicCardState.resolve(session, generation: a) == nil)
         for mask in 0..<32 {

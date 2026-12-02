@@ -17,7 +17,7 @@ struct CarPlayContentCoordinator {
     }
     private(set) var generation: UUID?
     private var plan: Geometry.LayerPlan?
-    private var music = CarPlayMediaSession()
+    private var music = CarPlayMediaMetadataSession()
     private var phone = CarPlayPhoneSession()
     private var navigation = CarPlayNavigationSession()
     private var musicRevision: UInt64?

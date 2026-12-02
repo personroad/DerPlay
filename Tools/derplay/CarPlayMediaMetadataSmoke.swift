@@ -3,7 +3,7 @@ import Foundation
     static func main() throws {
         var n = 0
         func check(_ condition: @autoclosure () -> Bool) { precondition(condition(), "assertion \(n+1)"); n += 1 }
-        var session = CarPlayMediaSession()
+        var session = CarPlayMediaMetadataSession()
         let a = session.start()
         let song = CarPlayMediaMetadata(title: "测试", artist: nil, album: nil, playback: .playing, artwork: nil)
         check(session.snapshot == nil); check(session.replace(song, generation: a)); check(session.snapshot == song)

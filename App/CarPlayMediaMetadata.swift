@@ -19,7 +19,7 @@ struct CarPlayMediaMetadata: Equatable {
 
 /// Only a future evidence-backed decoder may supply snapshots. Session tokens
 /// prevent late callbacks from publishing information belonging to another phone.
-struct CarPlayMediaSession {
+struct CarPlayMediaMetadataSession {
     private(set) var generation: UUID?
     private(set) var snapshot: CarPlayMediaMetadata?
     mutating func start() -> UUID {
