@@ -243,7 +243,7 @@ final class H264Surface: UIView {
         dispatchPrecondition(condition: .onQueue(.main))
         guard !suspended else { return }
         let units = try accessUnit.get()
-        if parameters?.codec != codec { parameters = VideoParameterSets(codec: codec); format = nil }
+        if parameters?.codec != codec { if liveTouchMapping != nil { releaseAllTouches() }; parameters = VideoParameterSets(codec: codec); format = nil }
         var picture: [Data] = []
         var changed = false
         for unit in units {
@@ -254,6 +254,7 @@ final class H264Surface: UIView {
             let newFormat = try makeFormat(sets)
             submissionRenderer.stopRequestingMediaData(); requesting = false
             pending.removeAll(); pendingBytes = 0
+            if liveTouchMapping != nil { releaseAllTouches() }
             display.flush(); format = newFormat
             onLog?(CWL("本机显示层使用 {1}", [String(describing: codec.displayName)]))
         }
@@ -350,6 +351,33 @@ final class H264Surface: UIView {
     // Each UITouch keeps a small id from touchesBegan to touchesEnded, so a finger keeps its HID slot.
     private var fingers: [ObjectIdentifier: (id: Int, touch: UITouch)] = [:]
     private var nextFingerID = 0
+    private var liveTouchMapping: CarPlayGeometrySession.LiveTouchMapping?
+    private var liveRouter = CarPlayGeometrySession.TouchRouter()
+    private var liveTouchBounds: CGRect?
+
+    func setLiveTouchPlan(_ plan: CarPlayGeometrySession.LayerPlan?) {
+        let mapping = plan.flatMap { CarPlayGeometrySession.LiveTouchMapping(plan: $0) }
+        guard mapping != liveTouchMapping else { return }
+        releaseAllTouches()
+        liveTouchMapping = mapping
+        _ = liveRouter.replacePlan(mapping?.plan)
+        liveTouchBounds = nil
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if liveTouchMapping != nil, let old = liveTouchBounds, old != bounds { releaseAllTouches() }
+    }
+
+    private func availableLiveFingerID() -> Int? {
+        let used = Set(fingers.values.map(\.id))
+        for _ in 0..<256 {
+            let id = nextFingerID
+            nextFingerID = (nextFingerID + 1) & 0xff
+            if !used.contains(id) { return id }
+        }
+        return nil
+    }
 
     private func normalized(_ touch: UITouch) -> CGPoint? {
         guard let format else { return nil }
@@ -360,6 +388,7 @@ final class H264Surface: UIView {
     }
 
     private func publish() {
+        if liveTouchMapping != nil, let old = liveTouchBounds, old != bounds { releaseAllTouches(); return }
         let points = fingers.values.sorted { $0.id < $1.id }.compactMap { finger in
             normalized(finger.touch).map { TouchPoint(id: finger.id, x: $0.x, y: $0.y) }
         }
@@ -368,21 +397,55 @@ final class H264Surface: UIView {
 
     /// Releases every finger, e.g. when the view leaves the screen mid-gesture.
     func releaseAllTouches() {
+        _ = liveRouter.cancelAll()
+        liveTouchBounds = nil
         guard !fingers.isEmpty else { return }
         fingers.removeAll(); onTouches?([])
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if liveTouchMapping != nil, let old = liveTouchBounds, old != bounds { releaseAllTouches() }
         for touch in touches {
-            fingers[ObjectIdentifier(touch)] = (nextFingerID, touch); nextFingerID = (nextFingerID + 1) & 0xff
+            let key = ObjectIdentifier(touch)
+            if let mapping = liveTouchMapping {
+                guard fingers[key] == nil, normalized(touch) != nil,
+                      let pixel = mapping.pixel(point: touch.location(in: self), bounds: bounds, clamp: false),
+                      let id = availableLiveFingerID(),
+                      let routed = liveRouter.begin(id: id, x: pixel.0, y: pixel.1) else { continue }
+                guard routed.content == .carPlayMain else { _ = liveRouter.cancel(id: id); continue }
+                fingers[key] = (id, touch)
+                liveTouchBounds = bounds
+            } else {
+                fingers[key] = (nextFingerID, touch); nextFingerID = (nextFingerID + 1) & 0xff
+            }
         }
         publish()
     }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { publish() }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let mapping = liveTouchMapping {
+            for touch in touches {
+                guard let finger = fingers[ObjectIdentifier(touch)],
+                      let pixel = mapping.pixel(point: touch.location(in: self), bounds: bounds, clamp: true) else { continue }
+                _ = liveRouter.move(id: finger.id, x: pixel.0, y: pixel.1)
+            }
+        }
+        // Preserve continuous aspect-fit HID coordinates, not quantized pane pixels.
+        publish()
+    }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touches.forEach { fingers.removeValue(forKey: ObjectIdentifier($0)) }; publish()
+        for touch in touches {
+            guard let finger = fingers.removeValue(forKey: ObjectIdentifier(touch)) else { continue }
+            if let mapping = liveTouchMapping,
+               let pixel = mapping.pixel(point: touch.location(in: self), bounds: bounds, clamp: true) {
+                _ = liveRouter.end(id: finger.id, x: pixel.0, y: pixel.1)
+            } else { _ = liveRouter.cancel(id: finger.id) }
+        }
+        publish()
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touches.forEach { fingers.removeValue(forKey: ObjectIdentifier($0)) }; publish()
+        for touch in touches {
+            if let finger = fingers.removeValue(forKey: ObjectIdentifier(touch)) { _ = liveRouter.cancel(id: finger.id) }
+        }
+        publish()
     }
 }

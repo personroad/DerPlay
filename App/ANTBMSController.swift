@@ -34,6 +34,9 @@ final class ANTBMSController: NSObject {
         refreshBMS()
     }
 
+    func placeLiveCard(in container: UIView, frame: CGRect) { bmsOverlay.place(in: container, frame: frame) }
+    func restoreLiveCardPlacement() { bmsOverlay.restorePlacement() }
+
     private func page(_ title: String, _ build: @escaping () -> [SettingsSection]) -> SettingsPageController {
         SettingsPageController(title: title, build: build)
     }

@@ -132,6 +132,7 @@ final class NativeReceiver {
     var onLog: ((String) -> Void)?
     var onListening: ((UInt16) -> Void)?
     var onControlConnected: (() -> Void)?
+    var onControlRetired: (() -> Void)?
     var onVideo: ((Result<[Data], Error>, VideoCodec) -> Void)?
     var onAirPlayReady: ((UUID) -> Void)?
     var onVideoOutputState: ((String) -> Void)?
@@ -699,6 +700,11 @@ final class NativeReceiver {
         sessions[id]?.retire()
         sessions.removeValue(forKey: id)?.media?.stop()
         connection.cancel()
+        let retiredGeneration = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.isCurrentGeneration(retiredGeneration) else { return }
+            self.onControlRetired?()
+        }
     }
 
     private func receive(_ connection: NWConnection, id: UUID, state: SessionState,

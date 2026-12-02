@@ -7,13 +7,16 @@ enum CarPlayGeometryEditor {
     typealias G = CarPlayDisplayGeometry
     enum Field: String, CaseIterable { case display, viewArea, safeArea }
     enum EditError: Error { case invalidInput, invalidDefinition }
+
     static func text(_ r: G.Rect?) -> String {
         guard let r else { return "" }
         return "\(r.x),\(r.y),\(r.width),\(r.height)"
     }
+
     static func rect(_ field: Field, _ policy: G.Policy) -> G.Rect? {
         switch field { case .display: return policy.display; case .viewArea: return policy.viewArea; case .safeArea: return policy.safeArea }
     }
+
     static func parse(_ input: String) throws -> G.Rect? {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty { return nil }
@@ -24,6 +27,7 @@ enum CarPlayGeometryEditor {
         guard r.valid else { throw EditError.invalidInput }
         return r
     }
+
     static func replaceProtocol(_ d: S.Definition, display: String, viewArea: String, safeArea: String, drawOutside: String) throws -> S.Definition {
         var next = d
         next.protocolPolicy.display = try parse(display)
@@ -37,5 +41,158 @@ enum CarPlayGeometryEditor {
         }
         guard next.valid else { throw EditError.invalidDefinition }
         return next
+    }
+
+    /// Local composition is a separate policy from the CarPlay wire geometry.
+    /// For left/right layouts localPixels is the local pane width; for top/bottom
+    /// it is the local pane height. Full layout requires zero.
+    static func replaceLocal(_ d: S.Definition, display: String, layout rawLayout: String, localPixels rawPixels: String) throws -> S.Definition {
+        guard let layout = G.Layout(rawValue: rawLayout) else { throw EditError.invalidInput }
+        let value = rawPixels.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pixels: Int
+        if value.isEmpty {
+            guard layout == .full else { throw EditError.invalidInput }
+            pixels = 0
+        } else {
+            guard let parsed = Int(value), parsed >= 0, parsed <= 16383 else { throw EditError.invalidInput }
+            pixels = parsed
+        }
+        guard (layout == .full && pixels == 0) || (layout != .full && pixels > 0) else {
+            throw EditError.invalidInput
+        }
+
+        var next = d
+        next.localPolicy.display = try parse(display)
+        next.layout = layout
+        next.localPixels = pixels
+        if let display = next.localPolicy.display,
+           G.Composition.plan(display: display, layout: layout, localPixels: pixels) == nil {
+            throw EditError.invalidDefinition
+        }
+        guard next.valid else { throw EditError.invalidDefinition }
+        return next
+    }
+
+    /// Record user intent independently of live negotiation and local geometry.
+    static func replaceAdvanced(_ d: S.Definition, preferences: S.AdvancedPreferences?) throws -> S.Definition {
+        var next = d
+        next.advanced = preferences
+        guard next.valid else { throw EditError.invalidDefinition }
+        return next
+    }
+
+    /// Explicit content preferences do not activate streams or modify geometry.
+    static func replacePanes(_ d: S.Definition, preferences: S.PanePreferences?) throws -> S.Definition {
+        var next = d
+        next.panes = preferences
+        guard next.valid else { throw EditError.invalidDefinition }
+        return next
+    }
+
+    enum AdvancedField: String, CaseIterable {
+        case physicalSize, statusBar, appearance, mapAppearance, cornerClipping, focusTransfer, dynamicResize
+        var title: String {
+            switch self {
+            case .physicalSize: return "屏幕物理尺寸（mm）"
+            case .statusBar: return "状态栏位置候选"
+            case .appearance: return "CarPlay 外观候选"
+            case .mapAppearance: return "地图外观候选"
+            case .cornerClipping: return "圆角裁剪遮罩候选"
+            case .focusTransfer: return "焦点转移候选"
+            case .dynamicResize: return "动态尺寸调整候选"
+            }
+        }
+        var hint: String {
+            switch self {
+            case .physicalSize: return "宽,高（毫米）"
+            case .statusBar: return "driverSide 或 bottom"
+            case .appearance, .mapAppearance: return "light 或 dark"
+            default: return "1 开、0 关"
+            }
+        }
+    }
+
+    static func advancedText(_ field: AdvancedField, _ a: S.AdvancedPreferences?) -> String {
+        switch field {
+        case .physicalSize: return a?.physicalSize.map { "\($0.widthMM),\($0.heightMM)" } ?? ""
+        case .statusBar: return a?.statusBar?.rawValue ?? ""
+        case .appearance: return a?.appearance?.rawValue ?? ""
+        case .mapAppearance: return a?.mapAppearance?.rawValue ?? ""
+        case .cornerClipping: return a?.cornerClipping.map { $0 ? "1" : "0" } ?? ""
+        case .focusTransfer: return a?.focusTransfer.map { $0 ? "1" : "0" } ?? ""
+        case .dynamicResize: return a?.dynamicResize.map { $0 ? "1" : "0" } ?? ""
+        }
+    }
+
+    static func editAdvanced(_ d: S.Definition, field: AdvancedField, input: String) throws -> S.Definition {
+        var a = d.advanced ?? .init()
+        let v = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        func choice<T: RawRepresentable>(_ type: T.Type) throws -> T? where T.RawValue == String {
+            if v.isEmpty { return nil }
+            guard let value = T(rawValue: v) else { throw EditError.invalidInput }
+            return value
+        }
+        func flag() throws -> Bool? {
+            switch v { case "": return nil; case "1": return true; case "0": return false; default: throw EditError.invalidInput }
+        }
+        switch field {
+        case .physicalSize:
+            if v.isEmpty { a.physicalSize = nil }
+            else {
+                let parts = v.split(separator: ",", omittingEmptySubsequences: false)
+                guard parts.count == 2, let w = Double(parts[0].trimmingCharacters(in: .whitespaces)), let h = Double(parts[1].trimmingCharacters(in: .whitespaces)) else { throw EditError.invalidInput }
+                a.physicalSize = .init(widthMM: w, heightMM: h)
+            }
+        case .statusBar: a.statusBar = try choice(S.AdvancedPreferences.StatusBar.self)
+        case .appearance: a.appearance = try choice(S.AdvancedPreferences.Appearance.self)
+        case .mapAppearance: a.mapAppearance = try choice(S.AdvancedPreferences.Appearance.self)
+        case .cornerClipping: a.cornerClipping = try flag()
+        case .focusTransfer: a.focusTransfer = try flag()
+        case .dynamicResize: a.dynamicResize = try flag()
+        }
+        return try replaceAdvanced(d, preferences: a == .init() ? nil : a)
+    }
+
+    static func editPane(_ d: S.Definition, content: S.PaneItem.Content, source: String, renderer: String, role: String) throws -> S.Definition {
+        var items = d.panes?.items ?? []
+        let index = items.firstIndex { $0.content == content }
+        let values = [source, renderer, role].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        if values.allSatisfy({ $0.isEmpty }) {
+            if let index { items.remove(at: index) }
+        } else {
+            guard let source = S.PaneItem.Source(rawValue: values[0]), let renderer = S.PaneItem.Renderer(rawValue: values[1]), let role = S.PaneItem.Role(rawValue: values[2]) else { throw EditError.invalidInput }
+            let item = S.PaneItem(content: content, source: source, renderer: renderer, role: role, region: index.flatMap { items[$0].region }, layer: index.flatMap { items[$0].layer })
+            if let index { items[index] = item } else { items.append(item) }
+        }
+        return try replacePanes(d, preferences: items.isEmpty ? nil : .init(items: items))
+    }
+
+    /// Empty input clears only the region; content must already be configured.
+    static func editPaneRegion(_ d: S.Definition, content: S.PaneItem.Content, input: String) throws -> S.Definition {
+        guard var preferences = d.panes, let index = preferences.items.firstIndex(where: { $0.content == content }) else { throw EditError.invalidInput }
+        preferences.items[index].region = try parse(input)
+        return try replacePanes(d, preferences: preferences)
+    }
+
+    static func editPaneLayer(_ d: S.Definition, content: S.PaneItem.Content, order: String, touch: String) throws -> S.Definition {
+        guard var preferences = d.panes, let index = preferences.items.firstIndex(where: { $0.content == content }) else { throw EditError.invalidInput }
+        let z = order.trimmingCharacters(in: .whitespacesAndNewlines)
+        let t = touch.trimmingCharacters(in: .whitespacesAndNewlines)
+        if z.isEmpty && t.isEmpty { preferences.items[index].layer = nil }
+        else {
+            guard let value = Int(z), let policy = S.PaneItem.Layer.Touch(rawValue: t) else { throw EditError.invalidInput }
+            preferences.items[index].layer = .init(z: value, touch: policy)
+        }
+        return try replacePanes(d, preferences: preferences)
+    }
+
+    static func layoutTitle(_ layout: G.Layout) -> String {
+        switch layout {
+        case .full: return "CarPlay 全屏"
+        case .localLeft: return "本地界面在左 · CarPlay 在右"
+        case .localRight: return "CarPlay 在左 · 本地界面在右"
+        case .localTop: return "本地界面在上 · CarPlay 在下"
+        case .localBottom: return "CarPlay 在上 · 本地界面在下"
+        }
     }
 }

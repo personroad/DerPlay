@@ -19,6 +19,28 @@ final class SameDeviceProbe {
     private var requested = false
     private var controlConnected = false
     private var expectsLocalControl = true
+    private var evidenceControlAvailable = false
+    private(set) var mediaEvidence = CarPlayMediaEvidence()
+
+    // Explicit opt-in, bounded observation; no protocol requests are sent.
+    @discardableResult
+    func beginMediaEvidence() -> Bool {
+        guard active, authenticated, identified, controlConnected, expectsLocalControl else { return false }
+        guard evidenceControlAvailable, !mediaEvidence.enabled else { return false }
+        mediaEvidence.start()
+        guard let token = mediaEvidence.captureID else { return false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
+            self?.mediaEvidence.freeze(token)
+        }
+        return true
+    }
+    func freezeMediaEvidence() -> String? {
+        guard active, authenticated, identified, controlConnected, expectsLocalControl,
+              evidenceControlAvailable, let token = mediaEvidence.captureID else { return nil }
+        mediaEvidence.freeze(token)
+        return mediaEvidence.report()
+    }
+    func endMediaEvidence() { mediaEvidence.reset() }
     var onLog: ((String) -> Void)?
     var onFinished: ((String) -> Void)?
     var onStage: ((String) -> Void)?
@@ -52,13 +74,21 @@ final class SameDeviceProbe {
         } catch { finish(CWL("本机传输失败：{1}", [String(describing: error.localizedDescription)])) }
     }
     func stop() {
+        mediaEvidence.reset()
+        evidenceControlAvailable = false
         active = false; generation = UUID(); transport.stop(); transport.onData = nil; parser = IAP2Parser()
         identity = nil; configuration = nil; messageBytes = Data(); sequence = 0x10; acknowledgement = 0
         session = 1; lastPayloadSequence = nil; linked = false; authenticated = false; identified = false; requested = false; controlConnected = false
     }
+    func didRetireControl() {
+        evidenceControlAvailable = false
+        mediaEvidence.reset()
+    }
     func didConnectControl() {
         guard active else { return }
+        mediaEvidence.reset()
         controlConnected = true
+        evidenceControlAvailable = true
         stage(CWL("CarPlay 控制连接已建立，正在协商会话"))
     }
     private func requestSession(_ configuration: ReceiverConfiguration) throws {
@@ -151,7 +181,9 @@ final class SameDeviceProbe {
             stage(expectsLocalControl
                 ? CWL("已请求在 {1}:{2} 启动 CarPlay，会话正在等待 TCP 连接", [String(describing: configuration.address), String(describing: configuration.port)])
                 : CWL("已向 {1}（{2}:{3}）请求 CarPlay。请保持此 App 运行并查看 iPad 画面。", [String(describing: configuration.name), String(describing: configuration.address), String(describing: configuration.port)]))
-        default: onLog?(String(format: CWL("未处理的配件消息 0x%04X"), message.id))
+        default:
+            if authenticated, identified, controlConnected, expectsLocalControl { mediaEvidence.observe(message) }
+            onLog?(String(format: CWL("未处理的配件消息 0x%04X"), message.id))
         }
     }
 }

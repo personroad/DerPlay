@@ -8,10 +8,13 @@ final class BMSOverlayPresenter {
     private var cachedText: String?
     private var cachedImage: CGImage?
     private var cachedConfiguration: ANTBMSCardConfiguration?
+    private weak var legacySurface: UIView?
+    private var independentRegion = false
     private var constraints: [NSLayoutConstraint] = []
     var onImage: ((CGImage?, ANTBMSCardConfiguration) -> Void)?
 
     func attach(to surface: UIView) {
+        legacySurface = surface
         imageView.isUserInteractionEnabled = false
         imageView.isAccessibilityElement = true
         imageView.accessibilityLabel = "电池实时信息"
@@ -20,6 +23,29 @@ final class BMSOverlayPresenter {
         imageView.isHidden = true
         surface.addSubview(imageView)
         cachedConfiguration = nil // Layout must be rebuilt even if telemetry arrived before attachment.
+    }
+
+    /// Move the existing real telemetry image, not a duplicate or sample card.
+    func place(in container: UIView, frame: CGRect) {
+        if !independentRegion || imageView.superview !== container {
+            NSLayoutConstraint.deactivate(constraints); constraints = []
+            imageView.translatesAutoresizingMaskIntoConstraints = true
+            imageView.autoresizingMask = []
+            container.addSubview(imageView)
+            independentRegion = true
+        }
+        imageView.frame = frame
+    }
+
+    func restorePlacement() {
+        guard independentRegion, let surface = legacySurface else { return }
+        independentRegion = false
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+        surface.addSubview(imageView)
+        if let configuration = cachedConfiguration, let text = cachedText {
+            layout(on: surface, configuration: configuration,
+                   lineCount: min(2, text.components(separatedBy: "\n").count))
+        }
     }
 
     func update(enabled: Bool, reading: ANTBMSReading?, status: String,
@@ -49,7 +75,7 @@ final class BMSOverlayPresenter {
         }
         cachedText = text; cachedConfiguration = configuration
         imageView.isHidden = false
-        if let surface = imageView.superview, needsLayout {
+        if !independentRegion, let surface = imageView.superview, needsLayout {
             layout(on: surface, configuration: configuration, lineCount: lineCount)
         }
         if changed { onImage?(cachedImage, configuration) }

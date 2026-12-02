@@ -5,11 +5,88 @@ import Foundation
 /// operation/canvas and no automatic changes to the negotiated stream.
 enum CarPlayGeometrySession {
     typealias G = CarPlayDisplayGeometry
+    // Configuration candidates only: these are not protocol field names or values.
+    // Nil means no user override, never an inferred capability.
+    struct AdvancedPreferences: Codable, Equatable {
+        enum Appearance: String, Codable { case light, dark }
+        enum StatusBar: String, Codable { case driverSide, bottom }
+        enum PaneContent: String, Codable { case receiverUI, phoneMetadata, phoneNavigationStream }
+        struct PhysicalSize: Codable, Equatable {
+            var widthMM: Double
+            var heightMM: Double
+            var valid: Bool {
+                widthMM.isFinite && heightMM.isFinite && widthMM > 0 && heightMM > 0
+            }
+        }
+        var physicalSize: PhysicalSize? = nil
+        var statusBar: StatusBar? = nil
+        var appearance: Appearance? = nil
+        var mapAppearance: Appearance? = nil
+        var cornerClipping: Bool? = nil
+        var focusTransfer: Bool? = nil
+        var dynamicResize: Bool? = nil
+        var paneContent: PaneContent? = nil
+        var valid: Bool { physicalSize?.valid ?? true }
+    }
+    /// Receiver-side content intent only. Not an Ultra capability or wire schema.
+    struct PaneItem: Codable, Equatable {
+        enum Content: String, Codable, CaseIterable {
+            case carPlayMain, navigationMap, navigationGuidance, music, phone, batteryBMS, tirePressure, speed, customControls, vehicleInterface, camera, warning
+        }
+        enum Source: String, Codable { case phoneMainVideo, phoneNavigationVideo, phoneMetadata, vehicle, receiver }
+        enum Renderer: String, Codable { case phone, receiver }
+        enum Role: String, Codable { case primary, auxiliary, instrument, vehicleInterface, overlay }
+        var content: Content
+        var source: Source
+        var renderer: Renderer
+        var role: Role
+        // Receiver display pixels, not phone stream or protocol coordinates.
+        var region: G.Rect? = nil
+        struct Layer: Codable, Equatable {
+            enum Touch: String, Codable { case receive, passthrough, block }
+            var z: Int
+            var touch: Touch
+            var valid: Bool { (-1024...1024).contains(z) }
+        }
+        var layer: Layer? = nil
+        var valid: Bool {
+            guard (region?.valid ?? true), (layer?.valid ?? true) else { return false }
+            switch (content, source, renderer) {
+            case (.carPlayMain, .phoneMainVideo, .phone),
+                 (.navigationMap, .phoneNavigationVideo, .phone),
+                 (.navigationGuidance, .phoneMetadata, .receiver),
+                 (.music, .phoneMetadata, .receiver),
+                 (.phone, .phoneMetadata, .receiver),
+                 (.batteryBMS, .vehicle, .receiver),
+                 (.tirePressure, .vehicle, .receiver),
+                 (.speed, .vehicle, .receiver),
+                 (.camera, .vehicle, .receiver),
+                 (.vehicleInterface, .vehicle, .receiver),
+                 (.vehicleInterface, .receiver, .receiver),
+                 (.customControls, .receiver, .receiver),
+                 (.warning, .vehicle, .receiver),
+                 (.warning, .receiver, .receiver): return true
+            default: return false
+            }
+        }
+    }
+    struct PanePreferences: Codable, Equatable {
+        // Order is user intent, not a compositor or overlay z-order.
+        var items: [PaneItem]
+        var valid: Bool {
+            items.count <= PaneItem.Content.allCases.count &&
+                Set(items.map { $0.content.rawValue }).count == items.count &&
+                items.allSatisfy { $0.valid } &&
+                Set(items.compactMap { $0.layer?.z }).count == items.compactMap { $0.layer?.z }.count
+        }
+    }
     struct Definition: Codable, Equatable {
         var protocolPolicy: G.Policy = .init()
         var localPolicy: G.Policy = .init()
         var layout: G.Layout = .full
         var localPixels: Int = 0
+        var advanced: AdvancedPreferences? = nil
+        var panes: PanePreferences? = nil
         var valid: Bool {
             func validPolicy(_ p: G.Policy) -> Bool {
                 let regions = [p.display, p.viewArea, p.safeArea].compactMap { $0 }
@@ -18,6 +95,10 @@ enum CarPlayGeometrySession {
                 if let v = p.viewArea, let s = p.safeArea, !v.contains(s) { return false }
                 return true
             }
+            guard (advanced?.valid ?? true), (panes?.valid ?? true) else { return false }
+            if let display = localPolicy.display, let panes,
+               !panes.items.compactMap({ $0.region }).allSatisfy({ display.contains($0) }) { return false }
+            if advanced?.cornerClipping == true && protocolPolicy.drawOutsideSafeArea == true { return false }
             return validPolicy(protocolPolicy) && validPolicy(localPolicy) &&
                 (layout == .full ? localPixels == 0 : (1...16383).contains(localPixels))
         }
@@ -41,8 +122,140 @@ enum CarPlayGeometrySession {
             return true
         }
         @discardableResult func save(_ d: Definition, mode: String) -> Bool {
-            guard let k = key(mode), d.valid, let data = try? JSONEncoder().encode(d) else { return false }
+            guard let k = key(mode), d.valid, let data = try? JSONEncoder().encode(d), data.count <= 16384 else { return false }
             defaults.set(data, forKey: k); return true
+        }
+    }
+    /// Candidate only: never installs views or forwards HID. All bound panes must
+    /// have explicit layers; no inferred stacking or touch target for legacy data.
+    struct LayerPlan: Equatable {
+        enum Hit: Equatable { case outside, none, blocked(PaneItem.Content), target(PaneItem.Content, x: Int, y: Int) }
+        struct Entry: Equatable {
+            let content: PaneItem.Content
+            let region: G.Rect
+            let layer: PaneItem.Layer
+        }
+        let display: G.Rect
+        let backToFront: [Entry]
+        static func make(display: G.Rect, panes: PanePreferences) -> LayerPlan? {
+            guard display.valid, display.x == 0, display.y == 0, panes.valid else { return nil }
+            var entries: [Entry] = []
+            for item in panes.items {
+                guard let region = item.region else { continue }
+                guard display.contains(region), let layer = item.layer else { return nil }
+                entries.append(.init(content: item.content, region: region, layer: layer))
+            }
+            guard !entries.isEmpty else { return nil }
+            return .init(display: display, backToFront: entries.sorted { $0.layer.z < $1.layer.z })
+        }
+        func hit(x: Int, y: Int) -> Hit {
+            func contains(_ r: G.Rect) -> Bool { x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height }
+            guard contains(display) else { return .outside }
+            for entry in backToFront.reversed() where contains(entry.region) {
+                switch entry.layer.touch {
+                case .passthrough: continue
+                case .block: return .blocked(entry.content)
+                case .receive: return .target(entry.content, x: x - entry.region.x, y: y - entry.region.y)
+                }
+            }
+            return .none
+        }
+    }
+    /// Receiver-pixel touch state machine. The caller serializes events and delivers
+    /// cancellations before installing new views. No UIKit or HID assumptions.
+    struct TouchRouter {
+        enum Phase: Equatable { case began, moved, ended, cancelled }
+        struct Event: Equatable {
+            let id: Int
+            let content: PaneItem.Content
+            let phase: Phase
+            let x: Int
+            let y: Int
+        }
+        private enum Contact {
+            case ignored
+            case captured(LayerPlan.Entry, x: Int, y: Int)
+        }
+        private var contacts: [Int: Contact] = [:]
+        private(set) var plan: LayerPlan?
+        // Receiver-side resource bound, not a negotiated HID contact limit.
+        private let capacity = 32
+        init(plan: LayerPlan? = nil) { self.plan = plan }
+        var activeCount: Int { contacts.count }
+        mutating func begin(id: Int, x: Int, y: Int) -> Event? {
+            guard contacts[id] == nil, contacts.count < capacity else { return nil }
+            guard let plan, case let .target(content, lx, ly) = plan.hit(x: x, y: y),
+                  let entry = plan.backToFront.first(where: { $0.content == content }) else {
+                contacts[id] = .ignored
+                return nil
+            }
+            contacts[id] = .captured(entry, x: lx, y: ly)
+            return .init(id: id, content: content, phase: .began, x: lx, y: ly)
+        }
+        private func local(_ entry: LayerPlan.Entry, x: Int, y: Int) -> (Int, Int) {
+            let r = entry.region
+            // Clamp before subtraction: even Int.min/max input is safe.
+            return (min(max(x, r.x), r.x + r.width - 1) - r.x,
+                    min(max(y, r.y), r.y + r.height - 1) - r.y)
+        }
+        mutating func move(id: Int, x: Int, y: Int) -> Event? {
+            guard case let .captured(entry, _, _)? = contacts[id] else { return nil }
+            let (lx, ly) = local(entry, x: x, y: y)
+            contacts[id] = .captured(entry, x: lx, y: ly)
+            return .init(id: id, content: entry.content, phase: .moved, x: lx, y: ly)
+        }
+        mutating func end(id: Int, x: Int, y: Int) -> Event? {
+            guard case let .captured(entry, _, _)? = contacts.removeValue(forKey: id) else { return nil }
+            let (lx, ly) = local(entry, x: x, y: y)
+            return .init(id: id, content: entry.content, phase: .ended, x: lx, y: ly)
+        }
+        mutating func cancel(id: Int) -> Event? {
+            guard case let .captured(entry, x, y)? = contacts.removeValue(forKey: id) else { return nil }
+            return .init(id: id, content: entry.content, phase: .cancelled, x: x, y: y)
+        }
+        mutating func cancelAll() -> [Event] {
+            let ids = contacts.keys.sorted()
+            return ids.compactMap { cancel(id: $0) }
+        }
+        /// Explicit session/layout boundary, including reinstalling an equal plan.
+        /// Caller must deliver returned cancellations to old targets before rendering.
+        mutating func replacePlan(_ next: LayerPlan?) -> [Event] {
+            let events = cancelAll()
+            plan = next
+            return events
+        }
+    }
+    /// Maps the actual UIKit surface to its configured receiver-pixel region.
+    /// Only the existing main video is eligible for the first live integration.
+    struct LiveTouchMapping: Equatable {
+        let plan: LayerPlan
+        let main: G.Rect
+        init?(plan: LayerPlan) {
+            guard let live = LivePanePlan.make(plan, actualDisplay: plan.display) else { return nil }
+            self.plan = plan; main = live.main
+        }
+        func pixel(point: CGPoint, bounds: CGRect, clamp: Bool) -> (Int, Int)? {
+            guard point.x.isFinite, point.y.isFinite, bounds.minX.isFinite, bounds.minY.isFinite,
+                  bounds.width.isFinite, bounds.height.isFinite, bounds.width > 0, bounds.height > 0 else { return nil }
+            let x = (point.x - bounds.minX) / bounds.width
+            let y = (point.y - bounds.minY) / bounds.height
+            guard x.isFinite, y.isFinite, clamp || (x >= 0 && x < 1 && y >= 0 && y < 1) else { return nil }
+            return (main.x + min(main.width - 1, Int(min(max(x, 0), 1) * CGFloat(main.width))),
+                    main.y + min(main.height - 1, Int(min(max(y, 0), 1) * CGFloat(main.height))))
+        }
+    }
+    /// First live compositor supports only the existing main stream and ANT card.
+    /// Reject partial plans, unsupported inputs and touch interception; retain legacy layout.
+    struct LivePanePlan: Equatable {
+        let main: G.Rect
+        let battery: G.Rect
+        static func make(_ plan: LayerPlan, actualDisplay: G.Rect) -> LivePanePlan? {
+            guard plan.display == actualDisplay, plan.backToFront.count == 2,
+                  let main = plan.backToFront.first, let battery = plan.backToFront.last,
+                  main.content == .carPlayMain, main.layer.touch == .receive,
+                  battery.content == .batteryBMS, battery.layer.touch == .passthrough,
+                  actualDisplay.contains(main.region), actualDisplay.contains(battery.region) else { return nil }
+            return .init(main: main.region, battery: battery.region)
         }
     }
     struct Snapshot: Equatable {
@@ -54,6 +267,19 @@ enum CarPlayGeometrySession {
         var protocolCandidate: G.Geometry? {
             guard case let .defined(d) = definition else { return nil }
             return d.protocolPolicy.resolve(observed)
+        }
+        /// Explicit regions only; no clipping, inferred placement or stream activation.
+        var paneRegionCandidates: [PaneItem.Content: G.Rect]? {
+            guard case let .defined(d) = definition, d.valid,
+                  let geometry = d.localPolicy.resolve(observed), let display = geometry.display?.region else { return nil }
+            let bound = (d.panes?.items ?? []).compactMap { item in item.region.map { (item.content, $0) } }
+            guard bound.allSatisfy({ display.contains($0.1) }) else { return nil }
+            return Dictionary(uniqueKeysWithValues: bound)
+        }
+        var layerCandidate: LayerPlan? {
+            guard case let .defined(d) = definition, d.valid, let panes = d.panes,
+                  let geometry = d.localPolicy.resolve(observed), let display = geometry.display?.region else { return nil }
+            return LayerPlan.make(display: display, panes: panes)
         }
         var localCandidate: G.Composition? {
             guard case let .defined(d) = definition,

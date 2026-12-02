@@ -403,6 +403,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var localDisplayEvidence: LocalPhoneGeometryEvidence?
     private var localDisplaySignatureSnapshot: LocalPhoneGeometryEvidence.ScreenSignature?
     private var localFullCanvasActive = false
+    private var livePaneSnapshot: CarPlayGeometrySession.Snapshot?
+    private var livePaneActive = false
     private var fullscreenController: NativeVideoFullscreenController?
     private var fullscreenStopPending = false
     private var inlineGeometryTransitionID: UUID?
@@ -835,6 +837,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         receiver.onLog = { [weak self] in self?.log($0) }; bluetooth.onLog = { [weak self] in self?.log($0) }
         receiver.onControlConnected = { [weak self] in self?.sameDevice.didConnectControl() }
+        receiver.onControlRetired = { [weak self] in self?.sameDevice.didRetireControl() }
         receiver.onVideo = { [weak self] units, codec in
             guard let self, self.running else { return }
             if self.outputMode == .airPlay { self.airPlayLastVideoAt = ProcessInfo.processInfo.systemUptime }
@@ -1936,7 +1939,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         controller.geometryTransitionChanged = { [weak self, weak controller] in
             guard let self, let controller, self.fullscreenController === controller else { return }
             self.refreshFullscreenInteraction()
-            if !controller.geometryTransitioning { self.captureLocalDisplayEvidence() }
+            if !controller.geometryTransitioning {
+                self.updateFullscreenSurfaceGeometry()
+                self.captureLocalDisplayEvidence()
+            }
         }
         // Register callbacks before the first destination layout.
         container.layoutIfNeeded()
@@ -2075,17 +2081,64 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             right: max(0, bounds.maxX - rect.maxX))
     }
 
+    /// Only settled, full-size local phone landscape can use physical pixel regions.
+    /// No new decoder, no stream resize and existing HID report format.
+    private func livePaneFrames(in container: UIView) -> (main: CGRect, battery: CGRect, touchPlan: CarPlayGeometrySession.LayerPlan)? {
+        guard running, displayedVideo, usesLocalPhoneGeometry, fullscreenEntryID == nil,
+              fullscreenExitRotationID == nil, fullscreenController?.geometryTransitioning == false,
+              let snapshot = livePaneSnapshot, snapshot.mode == currentPreferenceScope,
+              let candidate = snapshot.layerCandidate, let scene = container.window?.windowScene,
+              scene.interfaceOrientation.isLandscape else { return nil }
+        let native = scene.screen.nativeBounds.size
+        let width = max(native.width, native.height), height = min(native.width, native.height)
+        let bounds = container.bounds, scale = scene.screen.nativeScale
+        guard width > 0, height > 0, width <= 16384, height <= 16384,
+              bounds.origin == .zero, scale > 0,
+              abs(bounds.width * scale - width) <= 2, abs(bounds.height * scale - height) <= 2,
+              let plan = CarPlayGeometrySession.LivePanePlan.make(candidate,
+                actualDisplay: .init(x: 0, y: 0, width: Int(width), height: Int(height))) else { return nil }
+        func frame(_ r: CarPlayDisplayGeometry.Rect) -> CGRect {
+            CGRect(x: CGFloat(r.x) * bounds.width / width, y: CGFloat(r.y) * bounds.height / height,
+                   width: CGFloat(r.width) * bounds.width / width, height: CGFloat(r.height) * bounds.height / height)
+        }
+        let main = frame(plan.main), battery = frame(plan.battery)
+        // Keep the existing OEM exit reachable and the card outside physical cutouts.
+        guard bounds.inset(by: fullscreenVideoInsets(in: container)).contains(main),
+              bounds.inset(by: container.safeAreaInsets).contains(battery) else { return nil }
+        return (main, battery, candidate)
+    }
+
+    private func restoreLivePanePlacement() {
+        if livePaneActive { videoSurface.releaseAllTouches() }
+        videoSurface.setLiveTouchPlan(nil)
+        livePaneActive = false
+        antBMS.restoreLiveCardPlacement()
+    }
+
     private func updateFullscreenSurfaceGeometry(force: Bool = false) {
         guard let container = fullscreenContainer,
               videoSurface.superview === container,
               (force || fullscreenExitRotationID == nil || fullscreenController?.geometryTransitioning == true),
               fullscreenSurfaceConstraints.count == 4 else { return }
         let insets = fullscreenVideoInsets(in: container)
-        let constants = [insets.left, -insets.right, insets.top, -insets.bottom]
+        let frames = livePaneFrames(in: container)
+        let constants: [CGFloat]
+        if let frames {
+            let b = container.bounds
+            constants = [frames.main.minX, frames.main.maxX - b.maxX, frames.main.minY, frames.main.maxY - b.maxY]
+            if !livePaneActive { videoSurface.releaseAllTouches() }
+            livePaneActive = true
+            videoSurface.setLiveTouchPlan(frames.touchPlan)
+            antBMS.placeLiveCard(in: container, frame: frames.battery)
+        } else {
+            restoreLivePanePlacement()
+            constants = [insets.left, -insets.right, insets.top, -insets.bottom]
+        }
         let changed = zip(fullscreenSurfaceConstraints, constants).contains { pair in
             abs(pair.0.constant - pair.1) > 0.01
         }
         guard force || changed else { return }
+        if livePaneActive && changed { videoSurface.releaseAllTouches() }
         for (constraint, value) in zip(fullscreenSurfaceConstraints, constants) { constraint.constant = value }
         container.setNeedsLayout()
     }
@@ -2340,6 +2393,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     private func restoreInlineVideoSurface() {
+        restoreLivePanePlacement()
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
         if videoSurface.superview !== inlineVideoContainer {
             if fullscreenButton.superview === inlineVideoContainer {
@@ -2921,6 +2975,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                                       ratioAdjustedForMinimumSide: planDisplay(for: targetScreen).ratioAdjustedForMinimumSide)
             updateVideoAspect()
             saveSettings(config) { [self] in
+            livePaneSnapshot = usesLocalPhoneGeometry ? config.officialGeometrySnapshot : nil
             sessionHasVehicleButton = CarPlayInfo.vehicleButtonSize(in: config) != nil
             // Activate while foregrounded, before the virtual CarPlay route is selected.
             // Waiting until willResignActive can fail to acquire an audio session on CarAudio.
@@ -3297,6 +3352,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
     private func stop() {
         localStartupID = nil
+        livePaneSnapshot = nil
+        restoreLivePanePlacement()
         localFullCanvasActive = false
         startupWiFiTicket = nil
         runtimeNetworkRecovery.stop()
@@ -3694,6 +3751,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
     }
     @objc private func backgrounded() {
+        sameDevice.endMediaEvidence()
         if startupWiFiTicket != nil { stop() }
         pauseForegroundMaintenance()
         receiverBrowser.stop()
@@ -4671,8 +4729,21 @@ extension ReceiverViewController {
             case .defined(let d): definition = d; state = "已保存"
             }
             let policy = definition.protocolPolicy
+            let localPolicy = definition.localPolicy
             let draw = policy.drawOutsideSafeArea.map { $0 ? "1" : "0" } ?? ""
-            return [SettingsSection("协议参数 · \(scope)", footer: "像素坐标 x,y,宽,高；空白表示自动。当前仅支持与视频画布一致的 Display/View Area 下的安全区覆盖，其他定义仅保存。停止连接后修改，下次启动生效。", [
+            let localDisplayText = CarPlayGeometryEditor.text(localPolicy.display)
+            let localPixelsText = definition.layout == .full ? "0" : String(definition.localPixels)
+            let localLayoutTitle = CarPlayGeometryEditor.layoutTitle(definition.layout)
+            let localPlanText: String
+            if let display = localPolicy.display,
+               let plan = CarPlayDisplayGeometry.Composition.plan(display: display, layout: definition.layout, localPixels: definition.localPixels) {
+                let cp = plan.carPlay
+                let local = plan.local.map { "本地 \($0.x),\($0.y),\($0.width),\($0.height)" } ?? "无本地分区"
+                localPlanText = "CarPlay \(cp.x),\(cp.y),\(cp.width),\(cp.height) · \(local)"
+            } else {
+                localPlanText = definition.layout == .full ? "完整画布尚未识别" : "等待本地 Display 尺寸"
+            }
+            let protocolRows: [SettingsRow] = [
                 .info("配置状态", state),
                 .info("Display", CarPlayGeometryEditor.text(policy.display).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.display)),
                 .info("View Area", CarPlayGeometryEditor.text(policy.viewArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.viewArea)),
@@ -4696,7 +4767,154 @@ extension ReceiverViewController {
                         }
                     })
                     (self.settingsNavigation ?? self).present(prompt, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid }
+            ]
+            let localRows: [SettingsRow] = [
+                .info("本地显示画布", localDisplayText.isEmpty ? "自动识别；未知时不推测" : localDisplayText),
+                .info("分屏布局", localLayoutTitle),
+                .info("本地分区尺寸", definition.layout == .full ? "不占用独立分区" : "\(localPixelsText) px（左右为宽度，上下为高度）"),
+                .info("布局坐标预览", localPlanText),
+                .action("选择分屏布局") { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid else { return }
+                    let chooser = UIAlertController(title: "本地界面布局", message: "仅保存本地合成配置；当前尚未接入实际 UIKit 分屏渲染。", preferredStyle: .alert)
+                    let choices: [(CarPlayDisplayGeometry.Layout, String)] = [
+                        (.full, "CarPlay 全屏"),
+                        (.localLeft, "本地界面在左"),
+                        (.localRight, "本地界面在右"),
+                        (.localTop, "本地界面在上"),
+                        (.localBottom, "本地界面在下")
+                    ]
+                    for (layout, title) in choices {
+                        chooser.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                            guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved else { return }
+                            let current = layout == .full ? "0" : (definition.localPixels > 0 ? String(definition.localPixels) : "240")
+                            do {
+                                let next = try CarPlayGeometryEditor.replaceLocal(definition, display: localDisplayText, layout: layout.rawValue, localPixels: current)
+                                guard store.save(next, mode: scope) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
+                                self.reloadVisibleSettings()
+                            } catch {
+                                self.alert("布局设置无效", "请先设置有效的本地显示画布，或检查分区尺寸。")
+                            }
+                        })
+                    }
+                    chooser.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    (self.settingsNavigation ?? self).present(chooser, animated: true)
                 }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid },
+                .action("编辑本地画布及分区尺寸") { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid else { return }
+                    let prompt = UIAlertController(title: "本地界面区域", message: "画布格式 x,y,宽,高。左右布局填写本地宽度；上下布局填写本地高度。全屏布局填写 0。", preferredStyle: .alert)
+                    prompt.addTextField { field in field.placeholder = "本地 Display · x,y,宽,高"; field.text = localDisplayText; field.keyboardType = .numbersAndPunctuation }
+                    prompt.addTextField { field in field.placeholder = "本地分区尺寸（px）"; field.text = localPixelsText; field.keyboardType = .numberPad }
+                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    prompt.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak prompt] _ in
+                        guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved,
+                              let fields = prompt?.textFields, fields.count == 2 else { return }
+                        do {
+                            let next = try CarPlayGeometryEditor.replaceLocal(definition, display: fields[0].text ?? "", layout: definition.layout.rawValue, localPixels: fields[1].text ?? "")
+                            guard store.save(next, mode: scope) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
+                            self.reloadVisibleSettings()
+                        } catch {
+                            self.alert("本地布局无效", "请检查画布坐标和分区尺寸。左右布局的本地宽度、上下布局的本地高度必须小于画布对应尺寸。原配置未修改。")
+                        }
+                    })
+                    (self.settingsNavigation ?? self).present(prompt, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid }
+            ]
+            let advancedRows = CarPlayGeometryEditor.AdvancedField.allCases.map { field -> SettingsRow in
+                let value = CarPlayGeometryEditor.advancedText(field, definition.advanced)
+                return .action("\(field.title)：\(value.isEmpty ? "未指定" : value)") { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid else { return }
+                    let prompt = UIAlertController(title: field.title, message: "\(field.hint)；空白清除。仅保存候选配置，不发送协议。", preferredStyle: .alert)
+                    prompt.addTextField { $0.text = value; $0.autocapitalizationType = .none; $0.autocorrectionType = .no }
+                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    prompt.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak prompt] _ in
+                        guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, let input = prompt?.textFields?.first?.text else { return }
+                        do {
+                            let next = try CarPlayGeometryEditor.editAdvanced(definition, field: field, input: input)
+                            guard store.save(next, mode: scope) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
+                            self.reloadVisibleSettings()
+                        } catch { self.alert("高级参数无效", "请检查格式及圆角遮罩与外围绘制冲突。原配置未修改。") }
+                    })
+                    (self.settingsNavigation ?? self).present(prompt, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid }
+            }
+            let paneRows = CarPlayGeometrySession.PaneItem.Content.allCases.map { content -> SettingsRow in
+                let item = definition.panes?.items.first { $0.content == content }
+                let title = content.rawValue + (item == nil ? " · 未指定" : " · 已配置")
+                return .action(title) { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid else { return }
+                    let prompt = UIAlertController(title: content.rawValue, message: "来源：phoneMainVideo / phoneNavigationVideo / phoneMetadata / vehicle / receiver。渲染：phone / receiver。用途：primary / auxiliary / instrument / vehicleInterface / overlay。三项全空清除。仅保存配置。", preferredStyle: .alert)
+                    for (hint, value) in [("来源", item?.source.rawValue), ("渲染", item?.renderer.rawValue), ("用途", item?.role.rawValue)] {
+                        prompt.addTextField { $0.placeholder = hint; $0.text = value; $0.autocapitalizationType = .none; $0.autocorrectionType = .no }
+                    }
+                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    prompt.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak prompt] _ in
+                        guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, let fields = prompt?.textFields, fields.count == 3 else { return }
+                        do {
+                            let next = try CarPlayGeometryEditor.editPane(definition, content: content, source: fields[0].text ?? "", renderer: fields[1].text ?? "", role: fields[2].text ?? "")
+                            guard store.save(next, mode: scope) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
+                            self.reloadVisibleSettings()
+                        } catch { self.alert("内容配置无效", "请检查内容、来源和渲染方的组合。原配置未修改。") }
+                    })
+                    (self.settingsNavigation ?? self).present(prompt, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid }
+            }
+            let paneRegionRows = (definition.panes?.items ?? []).map { item -> SettingsRow in
+                let value = CarPlayGeometryEditor.text(item.region)
+                return .action(item.content.rawValue + " · " + (value.isEmpty ? "未绑定" : value)) { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid else { return }
+                    let prompt = UIAlertController(title: item.content.rawValue + " 显示区域", message: "本地 Display 像素坐标 x,y,宽,高；留空清除区域，不清除内容。允许重叠，未实现实际合成。", preferredStyle: .alert)
+                    prompt.addTextField { $0.text = value; $0.placeholder = "x,y,宽,高"; $0.autocorrectionType = .no }
+                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    prompt.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak prompt] _ in
+                        guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, let input = prompt?.textFields?.first?.text else { return }
+                        do {
+                            let next = try CarPlayGeometryEditor.editPaneRegion(definition, content: item.content, input: input)
+                            guard store.save(next, mode: scope) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
+                            self.reloadVisibleSettings()
+                        } catch { self.alert("区域配置无效", "请检查像素坐标、尺寸及本地 Display 边界。原配置未修改。") }
+                    })
+                    (self.settingsNavigation ?? self).present(prompt, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid }
+            }
+            let layerRows = (definition.panes?.items ?? []).map { item -> SettingsRow in
+                let value = item.layer.map { "\($0.z) · \($0.touch.rawValue)" } ?? "未指定"
+                return .action(item.content.rawValue + " · " + value) { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid else { return }
+                    let prompt = UIAlertController(title: item.content.rawValue + " 图层", message: "层序 -1024 至 1024，不可重复，数值越大越靠前。触控 receive 接收 / passthrough 穿透 / block 阻断。两项全空清除。仅候选配置。", preferredStyle: .alert)
+                    prompt.addTextField { $0.placeholder = "层序"; $0.text = item.layer.map { String($0.z) } }
+                    prompt.addTextField { $0.placeholder = "触控策略"; $0.text = item.layer?.touch.rawValue; $0.autocorrectionType = .no; $0.autocapitalizationType = .none }
+                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    prompt.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak prompt] _ in
+                        guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, let fields = prompt?.textFields, fields.count == 2 else { return }
+                        do {
+                            let next = try CarPlayGeometryEditor.editPaneLayer(definition, content: item.content, order: fields[0].text ?? "", touch: fields[1].text ?? "")
+                            guard store.save(next, mode: scope) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
+                            self.reloadVisibleSettings()
+                        } catch { self.alert("图层配置无效", "请检查层序、重复值及触控策略。原配置未修改。") }
+                    })
+                    (self.settingsNavigation ?? self).present(prompt, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid }
+            }
+            let visualRows = (definition.panes?.items ?? []).map { item -> SettingsRow in
+                .action("可视化编辑 · " + item.content.rawValue) { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid,
+                          let display = definition.localPolicy.display, display.valid else { return }
+                    let editor = CarPlayPanePreviewController(display: display, item: item, others: definition.panes?.items ?? []) { [weak self] region in
+                        guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved else { return false }
+                        do {
+                            let next = try CarPlayGeometryEditor.editPaneRegion(definition, content: item.content, input: CarPlayGeometryEditor.text(region))
+                            guard store.save(next, mode: scope) else { return false }
+                            self.reloadVisibleSettings()
+                            return true
+                        } catch { return false }
+                    }
+                    let navigation = UINavigationController(rootViewController: editor)
+                    navigation.modalPresentationStyle = .fullScreen
+                    (self.settingsNavigation ?? self).present(navigation, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid && definition.localPolicy.display != nil }
+            }
+            let resetRows: [SettingsRow] = [
                 .action("重置当前模式区域定义", destructive: true) { [weak self] in
                     guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope else { return }
                     let prompt = UIAlertController(title: "重置当前模式？", message: "清除当前模式的协议及本地自定义区域，不影响其他模式。", preferredStyle: .alert)
@@ -4707,7 +4925,17 @@ extension ReceiverViewController {
                     })
                     (self.settingsNavigation ?? self).present(prompt, animated: true)
                 }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .absent }
-            ])]
+            ]
+            return [
+                SettingsSection("协议参数 · \(scope)", footer: "像素坐标 x,y,宽,高；空白表示自动。当前仅支持与视频画布一致的 Display/View Area 下的安全区覆盖，其他协议定义仅保存。停止连接后修改，下次启动生效。", protocolRows),
+                SettingsSection("本地界面合成 · \(scope)", footer: "此处配置 CarPlay 与 DerPlay 本地界面的分区及坐标预览。它不会改变 CarPlay 协议或视频尺寸；实际 UIKit 分屏渲染、HID 触控映射及会话内动态切换仍待后续接入。停止连接后修改，下次启动读取。", localRows),
+                SettingsSection("高级参数候选", footer: "仅保存用户意图，未验证的字段不发送。", advancedRows),
+                SettingsSection("多来源内容候选", footer: "仅保存来源、渲染和用途，不启动数据流或改变布局。", paneRows),
+                SettingsSection("内容独立显示区域", footer: "先配置内容，再绑定本地像素区域。未指定 Display 时等待真实尺寸校验；不修改协议、视频或触控。", paneRegionRows),
+                SettingsSection("可视化布局编辑", footer: "先明确设置本地 Display 和内容。预览仅编辑区域，不定义实际图层顺序。", visualRows),
+                SettingsSection("图层顺序与触控候选", footer: "所有已绑定区域须明确层序及触控策略，才生成候选方案。尚未接入实际合成或 HID。", layerRows),
+                SettingsSection(resetRows)
+            ]
         }
     }
 
@@ -5719,11 +5947,44 @@ extension ReceiverViewController {
 
     // MARK: 日志 / 实验 / 关于
 
+    private func mediaEvidencePage() -> SettingsPageController {
+        page("iAP2 结构诊断") { [unowned self] in
+            [SettingsSection(footer: "仅本机已建立 CarPlay 控制连接时使用。手动开始，最多采集120秒；仅记录未知消息编号、字段编号、长度和次数。不会订阅音乐或保存载荷。请停车后操作。", [
+                .action("开始采集", icon: ("waveform", .systemBlue)) { [unowned self] in
+                    let prompt = UIAlertController(title: "开始结构诊断？", message: "仅在当前连接内采集；再次开始会清除上次结果。不会自动上传。", preferredStyle: .alert)
+                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    prompt.addAction(UIAlertAction(title: "开始", style: .default) { [weak self] _ in
+                        guard let self else { return }
+                        guard self.running, self.outputMode == .browser, !self.videoOutputSwitch.isOn, self.sameDevice.beginMediaEvidence() else {
+                            self.alert("无法开始", "需要已连接的本机 CarPlay，且不能重复启动正在进行的采集。")
+                            return
+                        }
+                        self.alert("采集已开始", "120秒后自动停止；请在连接仍保持时回到此页复制结果。")
+                    })
+                    (self.settingsNavigation ?? self).present(prompt, animated: true)
+                },
+                .action("停止并复制结构报告", icon: ("doc.on.doc", .systemBlue)) { [unowned self] in
+                    guard self.running, self.outputMode == .browser, !self.videoOutputSwitch.isOn, let report = self.sameDevice.freezeMediaEvidence() else {
+                        self.alert("无报告", "请先开始采集，并保持当前连接。")
+                        return
+                    }
+                    UIPasteboard.general.setItems([["public.utf8-plain-text": report]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
+                    self.alert("已复制", "结构报告已复制到本机剪贴板，有效期10分钟。空报告不代表协议不支持音乐。")
+                },
+                .action("清除采集结果", icon: ("trash", .systemRed), destructive: true) { [unowned self] in
+                    self.sameDevice.endMediaEvidence()
+                    self.alert("已清除", "内存中的报告已清除；已复制的内容不受影响。")
+                }
+            ])]
+        }
+    }
+
     fileprivate func logPage() -> SettingsPageController {
         let controller = page(CWL("日志")) { [unowned self] in
             [
                 SettingsSection(footer: CWL("最近 1000 条，不含 Wi-Fi 密码和 MFi 私钥。"), [.view(logView)]),
-                SettingsSection([.action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
+                SettingsSection([.page("iAP2 结构诊断", icon: ("waveform", .systemBlue)) { [unowned self] in self.mediaEvidencePage() },
+                                 .action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
                     self.copyLog(); self.alert(CWL("已复制"), CWL("日志已复制到剪贴板。"))
                 }])
             ]
