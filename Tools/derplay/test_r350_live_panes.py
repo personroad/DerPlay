@@ -8,7 +8,7 @@ class LivePaneTests(unittest.TestCase):
             files = ['App/ModeRegionGeometry.swift','App/CarPlayDisplayGeometry.swift','App/CarPlayGeometrySession.swift','Tools/derplay/CarPlayLivePaneSmoke.swift']
             subprocess.run(['swiftc',*(str(ROOT/f) for f in files),'-o',str(exe)],check=True)
             result = subprocess.run([str(exe)],check=True,capture_output=True,text=True)
-            self.assertIn('PASS 38 assertions',result.stdout)
+            self.assertIn('PASS 44 assertions',result.stdout)
             print(result.stdout.strip())
     def test_runtime_isolation(self):
         s=(ROOT/'App/ReceiverViewController.swift').read_text()

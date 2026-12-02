@@ -1,0 +1,12 @@
+import unittest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+class LifecycleTests(unittest.TestCase):
+    def test_lifecycle_wiring(self):
+        s = (ROOT/'App/ReceiverViewController.swift').read_text()
+        for token in ('private func restoreLivePanePlacement() {\n        stopLiveCards()', 'private func backgrounded() {\n        sameDevice.endMediaEvidence()\n        stopLiveCards()', 'private func willResignActive() {\n        stopLiveCards()', 'fullscreenExitRotationID = exitID\n        stopLiveCards()', 'if controller.geometryTransitioning { self.stopLiveCards() }', 'private func becameActive() {\n        updateFullscreenSurfaceGeometry()', 'refreshLiveCards(in: container, plan: frames.touchPlan)', 'liveCardCoordinator.stop()', 'liveCardMount.stop()', 'safe.contains(CGRect', 'guard liveCardControlReady, UIApplication.shared.applicationState == .active', 'self?.liveCardControlReady = false\n            self?.stopLiveCards()', 'localStartupID = nil\n        liveCardControlReady = false'):
+            self.assertIn(token,s)
+        self.assertEqual(s.count('H264Surface()'),1)
+        self.assertNotIn('liveCardCoordinator.replaceMusic',s)
+        self.assertNotIn('liveCardCoordinator.replacePhone',s)
+        self.assertNotIn('liveCardCoordinator.replaceNavigation',s)

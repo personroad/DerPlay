@@ -31,6 +31,15 @@ import Foundation
   check(plan([m,item(.batteryBMS,main,1,.passthrough)]) != nil)
   check(plan([m,item(.batteryBMS,.init(x:1199,y:0,width:2,height:600),1,.passthrough)]) == nil)
   var missing = b; missing.layer = nil; check(plan([m,missing]) == nil)
+  func extended(_ items:[S.PaneItem]) -> S.LivePanePlan? {
+   S.LayerPlan.make(display:display,panes:.init(items:items)).flatMap { S.liveCardSurfacePlan($0,actualDisplay:display) }
+  }
+  check(extended([m,b]) == plan([m,b]))
+  check(extended([m,b,item(.music,battery,2,.passthrough)]) == plan([m,b]))
+  check(extended([m,b,item(.music,main,2,.passthrough)]) == nil)
+  check(extended([m,b,item(.phone,battery,2,.block)]) == nil)
+  check(extended([m,b,item(.music,battery,-1,.passthrough)]) == nil)
+  check(extended([m,b,item(.music,battery,2,.passthrough),item(.phone,battery,3,.passthrough)]) != nil)
   print("PASS \(n) assertions")
  }
 }

@@ -405,6 +405,47 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var localFullCanvasActive = false
     private var livePaneSnapshot: CarPlayGeometrySession.Snapshot?
     private var livePaneActive = false
+    private var liveCardCoordinator = CarPlayContentCoordinator()
+    private lazy var liveCardMount = CarPlayCardMount()
+    private var liveCardGeneration: UUID?
+    private var liveCardControlReady = false
+    private weak var liveCardHost: UIView?
+
+    private func stopLiveCards() {
+        guard liveCardGeneration != nil else { return }
+        liveCardGeneration = nil
+        liveCardHost = nil
+        liveCardCoordinator.stop()
+        liveCardMount.stop()
+    }
+
+    private func refreshLiveCards(in container: UIView, plan: CarPlayGeometrySession.LayerPlan) {
+        guard liveCardControlReady, UIApplication.shared.applicationState == .active,
+              let scene = container.window?.windowScene,
+              plan.backToFront.count > 2,
+              let snapshot = livePaneSnapshot,
+              case let .defined(definition) = snapshot.definition else { stopLiveCards(); return }
+        let scale = scene.screen.nativeScale
+        let safe = container.bounds.inset(by: container.safeAreaInsets)
+        guard scale.isFinite, scale > 0,
+              abs(container.bounds.width * scale - CGFloat(plan.display.width)) <= 0.5,
+              abs(container.bounds.height * scale - CGFloat(plan.display.height)) <= 0.5,
+              plan.backToFront.dropFirst(2).allSatisfy({ entry in
+                  let r = entry.region
+                  return safe.contains(CGRect(x: CGFloat(r.x)/scale, y: CGFloat(r.y)/scale,
+                      width: CGFloat(r.width)/scale, height: CGFloat(r.height)/scale))
+              }) else { stopLiveCards(); return }
+        if liveCardHost !== container || liveCardGeneration.flatMap({ liveCardCoordinator.layout(generation: $0) }) != plan {
+            stopLiveCards()
+            let token = liveCardCoordinator.start(display: plan.display, panes: definition.panes)
+            liveCardGeneration = token
+            liveCardHost = container
+            liveCardMount.start(generation: token, aboveSurfacesIn: container)
+        }
+        if let token = liveCardGeneration {
+            liveCardMount.refresh(liveCardCoordinator, generation: token, nativeScale: scale)
+        }
+    }
     private var fullscreenController: NativeVideoFullscreenController?
     private var fullscreenStopPending = false
     private var inlineGeometryTransitionID: UUID?
@@ -836,8 +877,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             return navigation.parent === self && navigation.presentedViewController == nil && navigation.transitionCoordinator == nil
         }
         receiver.onLog = { [weak self] in self?.log($0) }; bluetooth.onLog = { [weak self] in self?.log($0) }
-        receiver.onControlConnected = { [weak self] in self?.sameDevice.didConnectControl() }
-        receiver.onControlRetired = { [weak self] in self?.sameDevice.didRetireControl() }
+        receiver.onControlConnected = { [weak self] in
+            self?.sameDevice.didConnectControl()
+            self?.liveCardControlReady = true
+            self?.updateFullscreenSurfaceGeometry()
+        }
+        receiver.onControlRetired = { [weak self] in
+            self?.sameDevice.didRetireControl()
+            // Connection callbacks do not carry per-peer identity. Fail closed on any retirement.
+            self?.liveCardControlReady = false
+            self?.stopLiveCards()
+        }
         receiver.onVideo = { [weak self] units, codec in
             guard let self, self.running else { return }
             if self.outputMode == .airPlay { self.airPlayLastVideoAt = ProcessInfo.processInfo.systemUptime }
@@ -1939,6 +1989,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         controller.geometryTransitionChanged = { [weak self, weak controller] in
             guard let self, let controller, self.fullscreenController === controller else { return }
             self.refreshFullscreenInteraction()
+            if controller.geometryTransitioning { self.stopLiveCards() }
             if !controller.geometryTransitioning {
                 self.updateFullscreenSurfaceGeometry()
                 self.captureLocalDisplayEvidence()
@@ -2095,7 +2146,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         guard width > 0, height > 0, width <= 16384, height <= 16384,
               bounds.origin == .zero, scale > 0,
               abs(bounds.width * scale - width) <= 2, abs(bounds.height * scale - height) <= 2,
-              let plan = CarPlayGeometrySession.LivePanePlan.make(candidate,
+              let plan = CarPlayGeometrySession.liveCardSurfacePlan(candidate,
                 actualDisplay: .init(x: 0, y: 0, width: Int(width), height: Int(height))) else { return nil }
         func frame(_ r: CarPlayDisplayGeometry.Rect) -> CGRect {
             CGRect(x: CGFloat(r.x) * bounds.width / width, y: CGFloat(r.y) * bounds.height / height,
@@ -2109,6 +2160,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     private func restoreLivePanePlacement() {
+        stopLiveCards()
         if livePaneActive { videoSurface.releaseAllTouches() }
         videoSurface.setLiveTouchPlan(nil)
         livePaneActive = false
@@ -2130,6 +2182,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             livePaneActive = true
             videoSurface.setLiveTouchPlan(frames.touchPlan)
             antBMS.placeLiveCard(in: container, frame: frames.battery)
+            refreshLiveCards(in: container, plan: frames.touchPlan)
         } else {
             restoreLivePanePlacement()
             constants = [insets.left, -insets.right, insets.top, -insets.bottom]
@@ -2165,6 +2218,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         guard let controller = fullscreenController, fullscreenExitRotationID == nil else { return }
         let exitID = UUID()
         fullscreenExitRotationID = exitID
+        stopLiveCards()
         videoSurface.releaseAllTouches()
         videoSurface.isUserInteractionEnabled = false
         let layoutChanged = controller.layoutChanged
@@ -3352,6 +3406,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
     private func stop() {
         localStartupID = nil
+        liveCardControlReady = false
         livePaneSnapshot = nil
         restoreLivePanePlacement()
         localFullCanvasActive = false
@@ -3493,6 +3548,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         carLifeAddressField.isEnabled = value
     }
     @objc private func willResignActive() {
+        stopLiveCards()
         // Native glass may lose its live tint in the app-switcher snapshot.
         // Use the same single button with an explicit filled background while inactive.
         if let configuration = startButton.configuration {
@@ -3523,6 +3579,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         pictureInPicture.awaitAutomaticStart()
     }
     @objc private func becameActive() {
+        updateFullscreenSurfaceGeometry()
         refreshHomeButtonMaterials()
         refreshDerPlayPanel()
         view.setNeedsLayout()
@@ -3752,6 +3809,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     @objc private func backgrounded() {
         sameDevice.endMediaEvidence()
+        stopLiveCards()
         if startupWiFiTicket != nil { stop() }
         pauseForegroundMaintenance()
         receiverBrowser.stop()

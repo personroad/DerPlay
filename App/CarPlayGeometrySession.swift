@@ -258,6 +258,20 @@ enum CarPlayGeometrySession {
             return .init(main: main.region, battery: battery.region)
         }
     }
+    /// Preserve the original two-surface plan; extra read-only cards must be
+    /// above both surfaces and outside the main video (including OEM exit).
+    static func liveCardSurfacePlan(_ plan: LayerPlan, actualDisplay: G.Rect) -> LivePanePlan? {
+        let surfaces = Array(plan.backToFront.prefix(2))
+        guard let base = LivePanePlan.make(.init(display: plan.display, backToFront: surfaces), actualDisplay: actualDisplay) else { return nil }
+        for entry in plan.backToFront.dropFirst(2) {
+            guard [.music, .phone, .navigationGuidance].contains(entry.content),
+                  entry.layer.touch == .passthrough, actualDisplay.contains(entry.region) else { return nil }
+            let r = entry.region, m = base.main
+            guard r.x >= m.x + m.width || m.x >= r.x + r.width ||
+                  r.y >= m.y + m.height || m.y >= r.y + r.height else { return nil }
+        }
+        return base
+    }
     struct Snapshot: Equatable {
         let mode: String
         let observed: G.Geometry
