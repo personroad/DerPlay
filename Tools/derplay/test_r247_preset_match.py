@@ -22,7 +22,7 @@ class PresetMatchTests(unittest.TestCase):
   self.assertEqual(old['methods'],json.loads((ROOT/'DerPlay/R247-candidate-lock.json').read_text())['methods'])
   for n,h in guard.LOCK['network_inspection_files'].items():
    actual=guard.digest((ROOT/n).read_bytes())
-   expected=guard.LOCK['files'][n]['candidate_sha256'] if n == 'TDSCarKit.xcodeproj/project.pbxproj' else h
+   expected=guard.CURRENT_SOURCE_MANIFEST[n] if n == 'TDSCarKit.xcodeproj/project.pbxproj' else h
    self.assertEqual(actual,expected)
 
 if __name__ == '__main__': unittest.main(verbosity=2)

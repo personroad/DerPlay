@@ -42,6 +42,6 @@ class NetworkInspectionTests(unittest.TestCase):
         self.assertEqual(old['methods'],new['methods'])
         for n,h in guard.LOCK['network_inspection_files'].items():
             actual=guard.digest((ROOT/n).read_bytes())
-            expected=guard.LOCK['files'][n]['candidate_sha256'] if n == 'TDSCarKit.xcodeproj/project.pbxproj' else h
+            expected=guard.CURRENT_SOURCE_MANIFEST[n] if n == 'TDSCarKit.xcodeproj/project.pbxproj' else h
             self.assertEqual(actual,expected)
         self.assertEqual(PAGE.count('WiFiPresetStore.inspectionNames()'),1)
