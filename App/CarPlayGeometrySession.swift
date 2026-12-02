@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Independent per-mode official geometry preferences. No migration from legacy
 /// operation/canvas and no automatic changes to the negotiated stream.
