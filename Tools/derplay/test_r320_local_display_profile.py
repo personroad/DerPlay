@@ -1,4 +1,5 @@
 """R320 startup display profile and independent canvas/safe-area geometry guards."""
+from current_source_integrity import ROOT, verify_bytes
 import re
 import subprocess
 import tempfile
@@ -6,8 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-from r321_successor import recover_current as recover_r321
-CONTROLLER = recover_r321('App/ReceiverViewController.swift', (ROOT / 'App/ReceiverViewController.swift').read_bytes()).decode()
+CONTROLLER = verify_bytes(ROOT, 'App/ReceiverViewController.swift', (ROOT / 'App/ReceiverViewController.swift').read_bytes()).decode()
 
 
 def method(source: str, name: str) -> str:

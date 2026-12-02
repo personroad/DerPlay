@@ -1,6 +1,6 @@
 # 源码构建说明 / Build from source
 
-本候选对应 DerPlay **0.0.1（Build 18）R365**。父版本 R364 已在 GitHub Actions / Xcode 26.2 / iOS 26 SDK 环境完成 unsigned IPA 构建（GitHub run 对应 commit `a449791`，产物约 4.47 MB）；R365 对公开文件清理、工程同步和文档/测试作了调整，尚待对 R365 自身独立执行 CI 编译。真机验收仍待完成。应用版本与构建号仅来自 `App/Info.plist`。
+当前已验证构建基线为 DerPlay **0.0.1（Build 18）R365**。R365 已在 GitHub Actions / Xcode 26.2 / iOS 26 SDK 环境完成 unsigned IPA 构建（main commit `5b41cb5`，workflow 耗时约 8 分 38 秒，产物约 4.47 MB）。R366 正在整合历史构建验证脚本并精简公开工具目录，R366 自身仍须独立执行 CI 编译。真机验收仍待完成。应用版本与构建号仅来自 `App/Info.plist`。
 
 GitHub Actions 使用 iOS 26 SDK 或更新版本的 Xcode；本地构建建议使用一致工具链。最低部署目标为 iOS/iPadOS 16.0。项目包含中英文界面资源、浏览器接收页、支持名单资源及完整第三方许可。请从同一版本的标签或源码附件构建，不混用其他版本的 Swift 文件和资源。
 

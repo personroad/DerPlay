@@ -1,7 +1,7 @@
 """R304 exact lineage and dismissal coordinator guard checks (not UIKit runtime)."""
+from current_source_integrity import ROOT
 import json
 import unittest
-from r304_successor import ROOT, SCOPE, digest, recover_current
 from test_glass_ui import method
 
 class R304Tests(unittest.TestCase):

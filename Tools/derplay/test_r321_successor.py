@@ -1,8 +1,7 @@
 """Independent screen geometry and live UIKit evidence protection."""
+from current_source_integrity import ROOT
 import json, subprocess, tempfile, unittest
 from pathlib import Path
-from r321_successor import ROOT, SCOPE, digest, recover_r321 as recover_current
-from r322_successor import recover_current as recover_r322
 from test_r320_local_display_profile import method
 
 class R321Tests(unittest.TestCase):

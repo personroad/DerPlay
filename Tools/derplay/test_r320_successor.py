@@ -1,9 +1,9 @@
 """R320 exact, reversible source successor tests."""
+from current_source_integrity import ROOT
 import json
 import unittest
 from pathlib import Path
 
-from r320_successor import ROOT, SCOPE, digest, recover_r320 as recover_current
 
 
 class R320SuccessorTests(unittest.TestCase):

@@ -1,13 +1,13 @@
 """R309 always-on OEM configuration, retired preference replay and exact inheritance.
 Source checks cover UIKit configuration; the preference replay test runs real Swift.
 """
+from current_source_integrity import ROOT
 import json
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from r309_successor import ROOT, SCOPE, digest, recover_current
 from test_glass_ui import CONTROLLER, method
 
 

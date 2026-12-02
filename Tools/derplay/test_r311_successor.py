@@ -1,7 +1,6 @@
 """Modern submission routing, exact source lineage; not Apple SDK or display evidence."""
+from current_source_integrity import ROOT
 import json, unittest
-from r311_successor import ROOT, SCOPE, digest, recover_r311 as recover_current
-from r312_successor import recover_current as recover_r312
 from test_glass_ui import method
 
 class ModernSubmissionTests(unittest.TestCase):

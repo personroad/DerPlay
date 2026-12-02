@@ -1,7 +1,7 @@
 """R308 OEM-only exit source contract and reversible successor evidence."""
+from current_source_integrity import ROOT
 import json
 import unittest
-from r308_successor import ROOT, SCOPE, digest, recover_current
 from r299_method_migration import check_oem_exit
 from test_glass_ui import CONTROLLER, method
 

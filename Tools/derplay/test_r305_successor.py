@@ -1,7 +1,7 @@
 """Exact R305 lineage and orientation fallback source checks; not UIKit runtime."""
+from current_source_integrity import ROOT
 import json
 import unittest
-from r305_successor import ROOT, SCOPE, digest, recover_current
 from test_glass_ui import method
 
 class R305Tests(unittest.TestCase):

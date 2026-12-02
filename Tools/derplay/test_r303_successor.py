@@ -1,6 +1,6 @@
 """R303 exact lineage and UIKit entry guard source checks; not device tests."""
+from current_source_integrity import ROOT
 import unittest, json
-from r303_successor import ROOT, SCOPE, digest, recover_current
 from test_glass_ui import method
 
 class R303Tests(unittest.TestCase):

@@ -1,8 +1,7 @@
 """R315 non-allocating random-access probe parity and exact source lineage."""
+from current_source_integrity import ROOT
 import json, shutil, subprocess, tempfile, unittest
 from pathlib import Path
-from r315_successor import ROOT, SCOPE, digest, recover_current
-from r316_successor import recover_current as recover_r316
 
 class RandomAccessProbeTests(unittest.TestCase):
     def test_exact_replay_and_tamper(self):

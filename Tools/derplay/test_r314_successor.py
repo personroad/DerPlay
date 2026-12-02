@@ -1,8 +1,7 @@
 """Current Annex-B parser contract smoke; no Apple SDK performance claim."""
+from current_source_integrity import ROOT
 import json, shutil, subprocess, tempfile, unittest
 from pathlib import Path
-from r314_successor import ROOT, SCOPE, digest, recover_r314
-from r315_successor import SCOPE as R315_SCOPE, recover_current as recover_r315
 
 class AnnexBParsingTests(unittest.TestCase):
     def test_exact_replay_and_tamper(self):

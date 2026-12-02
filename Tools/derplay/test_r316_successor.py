@@ -1,9 +1,8 @@
 """R316 shared local parsing: exact lineage and actual Swift result parity."""
+from current_source_integrity import ROOT
 import json, shutil, subprocess, tempfile, unittest
 from pathlib import Path
-from r316_successor import ROOT, SCOPE, digest, recover_current
 
-from r317_successor import recover_current as recover_r317
 
 class SharedParsingTests(unittest.TestCase):
     def test_exact_replay_and_tamper(self):

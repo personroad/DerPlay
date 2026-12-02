@@ -1,10 +1,10 @@
 """Current bounded local delivery and renderer queue checks; R318 staging is retired."""
+from current_source_integrity import ROOT
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from r318_successor import ROOT
 
 
 class LocalDeliveryBudgetTests(unittest.TestCase):

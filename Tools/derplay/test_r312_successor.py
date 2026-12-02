@@ -1,8 +1,7 @@
 """Exact lineage and actual Swift NAL writer parity (not CoreMedia SDK evidence)."""
+from current_source_integrity import ROOT, verify_bytes
 import json, shutil, subprocess, tempfile, unittest
 from pathlib import Path
-from r312_successor import ROOT, SCOPE, digest, recover_r312 as recover_current
-from r313_successor import recover_current as recover_r313
 from test_glass_ui import method
 
 class DirectBufferTests(unittest.TestCase):
@@ -23,8 +22,7 @@ class DirectBufferTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('swiftc'),'Swift compiler required')
     def test_executed_byte_parity(self):
-        from r317_successor import recover_current as recover_r317
-        src=recover_r317('App/H264Surface.swift',(ROOT/'App/H264Surface.swift').read_bytes()).decode()
+        src=verify_bytes(ROOT, 'App/H264Surface.swift', (ROOT/'App/H264Surface.swift').read_bytes()).decode()
         helpers=src.split('    // Keep validation identical to AnnexB.lengthPrefixed',1)[1].split('    func enqueue(accessUnit:',1)[0]
         helpers=helpers[helpers.index('    private static func'):].replace('private static func','static func')
         binary=(ROOT/'Sources/TDSCarKitCore/Binary.swift').read_text()

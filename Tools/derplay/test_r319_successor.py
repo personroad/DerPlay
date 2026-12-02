@@ -1,6 +1,6 @@
 import unittest, json, shutil, subprocess, tempfile
+from current_source_integrity import ROOT
 from pathlib import Path
-from r319_successor import ROOT, SCOPE, digest, recover_current
 
 class SimplifiedDeliveryTests(unittest.TestCase):
     def test_exact_replay(self):

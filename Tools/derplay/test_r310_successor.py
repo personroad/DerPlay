@@ -1,10 +1,9 @@
 """R310 exact successor and executed submission telemetry state smoke.
 Submission is not display/compositor evidence; no device acceptance asserted.
 """
+from current_source_integrity import ROOT
 import json, shutil, subprocess, tempfile, unittest
 from pathlib import Path
-from r310_successor import ROOT, SCOPE, digest, recover_r310
-from r311_successor import recover_current as recover_r311
 from test_glass_ui import method
 
 class HandoffTelemetryTests(unittest.TestCase):

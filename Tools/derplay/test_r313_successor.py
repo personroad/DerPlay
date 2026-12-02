@@ -1,9 +1,7 @@
 """R313 FIFO order, reference lifetime and exact source lineage."""
+from current_source_integrity import ROOT
 import json, shutil, subprocess, tempfile, unittest
 from pathlib import Path
-from r313_successor import ROOT, SCOPE, digest, recover_current
-from r315_successor import SCOPE as R315_SCOPE, recover_current as recover_r315
-from r316_successor import recover_current as recover_r316
 
 class PendingFIFOTests(unittest.TestCase):
     def test_exact_replay_and_tamper(self):

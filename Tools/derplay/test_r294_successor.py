@@ -1,6 +1,6 @@
 """R294 exact successor and source-order checks; not device animation tests."""
+from current_source_integrity import ROOT
 import unittest
-from r294_successor import ROOT, SCOPE, recover_current
 from test_glass_ui import method
 CONTROLLER = (ROOT/'App/ReceiverViewController.swift').read_text()
 

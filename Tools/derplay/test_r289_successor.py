@@ -1,7 +1,6 @@
 """Exact successor and source integration tests; not a UIKit runtime test."""
 import hashlib, shutil, tempfile, unittest
 from pathlib import Path
-import r289_successor as successor
 from test_glass_ui import CONTROLLER, method
 
 class SuccessorTests(unittest.TestCase):

@@ -1,6 +1,5 @@
 """R295 source guards only; UIKit live-frame and rotation acceptance remain open."""
 import unittest
-from r295_successor import ROOT, SCOPE, recover_current
 from test_glass_ui import CONTROLLER, method
 
 class R295Tests(unittest.TestCase):

@@ -1,8 +1,7 @@
 """R317 immutable compressed block handoff: source ordering and exact lineage."""
+from current_source_integrity import ROOT
 import json, unittest
-from r317_successor import ROOT, SCOPE, digest, recover_current
 
-from r318_successor import recover_current as recover_r318
 
 class PreparedBlockTests(unittest.TestCase):
     def test_exact_replay_and_tamper(self):

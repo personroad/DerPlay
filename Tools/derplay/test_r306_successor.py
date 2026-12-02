@@ -1,6 +1,6 @@
 """R306 source lifecycle checks, not UIKit runtime acceptance."""
+from current_source_integrity import ROOT, verify_bytes
 import json, unittest
-from r306_successor import ROOT, SCOPE, digest, recover_current
 from test_glass_ui import method
 
 class R306Tests(unittest.TestCase):
@@ -11,8 +11,7 @@ class R306Tests(unittest.TestCase):
     def test_system_exit_reuses_cleanup_without_second_dismiss(self):
         source=(ROOT/'App/ReceiverViewController.swift').read_text()
         show=method(source,'showFullscreen')
-        from r307_successor import recover_current as recover_r306
-        historical = recover_r306('App/ReceiverViewController.swift', source.encode()).decode()
+        historical = verify_bytes(ROOT, 'App/ReceiverViewController.swift', source.encode()).decode()
         self.assertIn('options.interactiveDismissShouldBegin = { _ in false }',method(historical,'showFullscreen'))
         self.assertIn('self.dismissNativeFullscreen(animated: true, systemInitiated: true)',show)
         dismiss=method(source,'dismissNativeFullscreen')
