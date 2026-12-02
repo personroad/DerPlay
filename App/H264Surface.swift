@@ -85,6 +85,8 @@ final class H264Surface: UIView {
         gesture.minimumPressDuration = 0
         gesture.allowableMovement = 10_000
         gesture.cancelsTouchesInView = false
+        gesture.delaysTouchesBegan = false
+        gesture.delaysTouchesEnded = false
         return gesture
     }()
 
@@ -207,6 +209,7 @@ final class H264Surface: UIView {
         suspended = false
         checkingDisplaySince = nil; lastRecovery = -.infinity
         handoffTelemetry.reset()
+        lastTouchBeginReport = nil
         releaseAllTouches()
         submissionRenderer.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0; awaitingKeyframe = false
@@ -345,6 +348,7 @@ final class H264Surface: UIView {
         releaseAllTouches()
         hasEnqueuedFrame = false
         handoffTelemetry.reset()
+        lastTouchBeginReport = nil
         submissionRenderer.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0
         display.flush()
@@ -375,6 +379,7 @@ final class H264Surface: UIView {
     private var liveTouchMapping: CarPlayGeometrySession.LiveTouchMapping?
     private var liveRouter = CarPlayGeometrySession.TouchRouter()
     private var touchCaptureBounds: CGRect?
+    private var lastTouchBeginReport: String?
 
     func setLiveTouchPlan(_ plan: CarPlayGeometrySession.LayerPlan?) {
         let mapping = plan.flatMap { CarPlayGeometrySession.LiveTouchMapping(plan: $0) }
@@ -443,6 +448,11 @@ final class H264Surface: UIView {
             }
             touchCaptureBounds = bounds
             accepted = true
+        }
+        let report = "R389 surface touch begin accepted=\(accepted) suspended=\(suspended) awaitingKeyframe=\(awaitingKeyframe) submitted=\(hasEnqueuedFrame) presentation=\(reportedVideoPresentationSize != nil) liveMapping=\(liveTouchMapping != nil)"
+        if report != lastTouchBeginReport {
+            lastTouchBeginReport = report
+            onLog?(report)
         }
         if accepted { publish() }
     }

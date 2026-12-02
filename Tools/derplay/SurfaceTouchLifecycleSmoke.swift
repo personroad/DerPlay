@@ -31,6 +31,7 @@ final class SurfaceHarness: UIView {
     var awaitingKeyframe = false
     var hasEnqueuedFrame = true
     var onTouches: (([TouchPoint]) -> Void)?
+    var onLog: ((String) -> Void)?
     // INSERT_PRODUCTION_PRESENTATION_PROPERTY
     // INSERT_PRODUCTION_TOUCH_METHODS
 }

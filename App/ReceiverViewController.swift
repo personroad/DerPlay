@@ -476,6 +476,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private static let projectURL = URL(string: "https://github.com/personroad/DerPlay")!
     private static let authorURL = URL(string: "https://v.douyin.com/x64M2NbYj0A/")!
     private var lines: [String] = []
+    private var lastInlineTouchGateReport: String?
     private var launchedTransportTest = false
 
     override func viewDidLayoutSubviews() {
@@ -829,6 +830,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         let scroll = UIScrollView(); scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.backgroundColor = .clear
         scroll.keyboardDismissMode = .interactive
+        scroll.delaysContentTouches = false
         scroll.panGestureRecognizer.require(toFail: videoSurface.touchOwnershipGestureRecognizer)
         view.addSubview(scroll); scroll.addSubview(stack)
         dashboardHost.didMove(toParent: self)
@@ -919,9 +921,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 if !self.displayedVideo {
                     self.inlineVideoContainer.isHidden = false
                     self.displayedVideo = true; self.statusLabel.text = CWL("CarPlay窗口已开启")
+                    // Reveal the arranged preview before checking its final bounds.
+                    self.refreshDerPlayPanel()
+                    self.view.layoutIfNeeded()
                     self.refreshInlineInteraction()
                     self.startRuntimeNetworkRecoveryIfNeeded()
-                    self.refreshDerPlayPanel()
                     self.clearStartupHint()
                     self.networkStartupTask?.cancel()
                     self.networkStartupTask = nil
@@ -2486,13 +2490,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         let enabled = running && displayedVideo && inlineGeometryTransitionID == nil && !inlinePortraitRecoveryPending
             && fullscreenEntryID == nil && fullscreenExitRotationID == nil && view.window?.windowScene != nil
-            && !inlineVideoContainer.isHidden && inlineVideoContainer.window != nil
+            && !inlineVideoShadow.isHidden && !inlineVideoContainer.isHidden && inlineVideoContainer.window != nil
             && videoSurface.bounds.width > 0 && videoSurface.bounds.height > 0
         if !enabled {
             if videoSurface.isUserInteractionEnabled { videoSurface.releaseAllTouches() }
             hidePreviewFullscreenButton()
         }
         videoSurface.isUserInteractionEnabled = enabled
+        guard running, displayedVideo else { lastInlineTouchGateReport = nil; return }
+        let report = "R389 preview gate enabled=\(enabled) transition=\(inlineGeometryTransitionID != nil) recovery=\(inlinePortraitRecoveryPending) entry=\(fullscreenEntryID != nil) exit=\(fullscreenExitRotationID != nil) scene=\(view.window?.windowScene != nil) visible=\(!inlineVideoShadow.isHidden && !inlineVideoContainer.isHidden) attached=\(inlineVideoContainer.window != nil) boundsReady=\(videoSurface.bounds.width > 0 && videoSurface.bounds.height > 0)"
+        if report != lastInlineTouchGateReport {
+            lastInlineTouchGateReport = report
+            log(report)
+        }
     }
 
     private func updateInlinePreviewShadow() {
