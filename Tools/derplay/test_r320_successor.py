@@ -8,7 +8,7 @@ from pathlib import Path
 
 class R320SuccessorTests(unittest.TestCase):
     def test_manifest_and_reversible_parent(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_early_capture_and_verified_landscape_only(self):

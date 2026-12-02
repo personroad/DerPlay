@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from verify_delivery import verify, PRIVATE_NAMES
+from verify_delivery import verify, PRIVATE_NAMES, REQUIRED_PRIVATE_FILES
 
 
 def pack(entries):
@@ -20,20 +20,23 @@ def manifest(entries):
     return ''.join(f'{hashlib.sha256(data).hexdigest()}  {name}\n' for name, data in entries.items()).encode()
 
 
-def fixture(extra=None, mismatch=False, bad_manifest=False):
-    source = {'App/Info.plist': plistlib.dumps({'CFBundleVersion': '17'}), 'App/example.swift': b'original', 'LICENSE': b'license', 'Package.swift': b'package'}
+def fixture(extra=None, mismatch=False, bad_manifest=False, revision=92, wrong_handover=False, tool_mismatch=False):
+    source = {'App/Info.plist': plistlib.dumps({'CFBundleVersion': '17'}), 'App/example.swift': b'original', 'LICENSE': b'license', 'Package.swift': b'package', 'Tools/example.py': b'original tool'}
     private = {'project/'+n: v for n,v in source.items()}
-    private.update({'project/'+n: b'doc' for n in PRIVATE_NAMES})
+    private.update({'project/'+n: b'doc' for n in REQUIRED_PRIVATE_FILES})
+    private[f'project/R{revision + int(wrong_handover)}-START-HERE.md'] = b'entry'
+    if tool_mismatch:
+        private['project/Tools/example.py'] = b'changed tool'
     if mismatch:
         private['project/App/example.swift'] = b'changed'
     source.update(extra or {})
-    deploy = {'DerPlay-0.0.1-build17-R92-source.zip': pack(source), 'deploy.cmd': b'cmd', 'deploy.sh': b'sh', 'README.txt': b'readme'}
+    deploy = {f'DerPlay-0.0.1-build17-R{revision}-source.zip': pack(source), 'deploy.cmd': b'cmd', 'deploy.sh': b'sh', 'README.txt': b'readme'}
     deploy['SHA256.txt'] = manifest(deploy)
-    outer = {'DerPlay-build17-R92-all-in-one.zip': pack(deploy), 'DerPlay-build17-R92-private.zip': pack(private), 'DerPlay-build17-R92-test-logs.zip': pack({'test.log': b'example'})}
-    outer['SHA256.txt'] = manifest(outer)
+    outer = {f'DerPlay-build17-R{revision}-all-in-one.zip': pack(deploy), f'DerPlay-build17-R{revision}-private.zip': pack(private), f'DerPlay-build17-R{revision}-test-logs.zip': pack({'test.log': b'example'})}
+    outer[f'SHA256-R{revision}.txt'] = manifest(outer)
     outer['README-交付说明.txt'] = b'readme'
     if bad_manifest:
-        outer['DerPlay-build17-R92-test-logs.zip'] = pack({'test.log': b'changed'})
+        outer[f'DerPlay-build17-R{revision}-test-logs.zip'] = pack({'test.log': b'changed'})
     return pack(outer)
 
 
@@ -66,3 +69,20 @@ class DeliveryVerifierTests(unittest.TestCase):
     def test_unsafe_path(self):
         with self.assertRaisesRegex(ValueError, 'unsafe'):
             self.check(extra={'../bad': b'bad'})
+
+    def test_revision_neutral_handover(self):
+        self.assertTrue(self.check(revision=370).startswith('PASS'))
+        self.assertTrue(self.check(revision=371).startswith('PASS'))
+
+    def test_wrong_revision_handover_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'missing private handover document'):
+            self.check(wrong_handover=True)
+
+    def test_non_runtime_mismatch(self):
+        with self.assertRaisesRegex(ValueError, 'source mismatch'):
+            self.check(tool_mismatch=True)
+
+    def test_handover_paths_not_public(self):
+        for name in ('AI-HANDOVER.md', 'R92-START-HERE.md', 'docs/REQUIREMENT_REGISTER.json', 'docs/project-knowledge/note.md', 'agents.md'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'private path'):
+                self.check(extra={name: b'private'})

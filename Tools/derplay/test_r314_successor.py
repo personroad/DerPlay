@@ -5,7 +5,7 @@ from pathlib import Path
 
 class AnnexBParsingTests(unittest.TestCase):
     def test_exact_replay_and_tamper(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_executed_parser_contract(self):

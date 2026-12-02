@@ -4,7 +4,9 @@ import json
 import unittest
 from pathlib import Path
 
-import r253_candidate_lock as guard
+import candidate_lock
+
+guard = candidate_lock.for_revision('R253')
 from test_glass_ui import CONTROLLER, method
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,7 +85,7 @@ class VehicleButtonTests(unittest.TestCase):
         guard.check_method(self, 'handleCarPlayVehicleButtonRequest', CONTROLLER, method)
 
     def test_current_inventory_replaces_r252_parent_lineage(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
         self.assertTrue((ROOT / 'DerPlay/R252-candidate-lock.json').is_file())
         self.assertIn('App/ReceiverViewController.swift', guard.LOCK['files'])

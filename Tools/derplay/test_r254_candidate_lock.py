@@ -3,7 +3,8 @@ import hashlib
 import json
 import unittest
 from pathlib import Path
-import r254_candidate_lock as guard
+import candidate_lock
+guard = candidate_lock.for_revision('R254')
 from test_glass_ui import CONTROLLER, method
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -11,18 +12,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class R254CandidateLockTests(unittest.TestCase):
     def test_current_inventory_replaces_r253_parent_lock(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
         self.assertTrue((ROOT / 'DerPlay/R253-candidate-lock.json').is_file())
 
     def test_r253_receiver_controller_snapshot_hash_is_retained_without_source(self):
         snapshot = ROOT / 'R254-test-logs/R253-ReceiverViewController.swift'
         self.assertFalse(snapshot.exists())
-        from r253_candidate_lock import CURRENT_SOURCE_MANIFEST
+        from candidate_lock import CURRENT_SOURCE_MANIFEST
         self.assertIn('App/ReceiverViewController.swift', CURRENT_SOURCE_MANIFEST)
 
     def test_r254_candidate_files(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
         self.assertFalse((ROOT / 'R254-test-logs/R253-ReceiverViewController.swift').exists())
 

@@ -1,7 +1,8 @@
 """Static integration tests; do not substitute for iOS permissions or runtime testing."""
 import hashlib,json,re,unittest
 from pathlib import Path
-import r253_candidate_lock as guard
+import candidate_lock
+guard = candidate_lock.for_revision('R253')
 from test_glass_ui import CONTROLLER,method
 ROOT=guard.ROOT
 PAGE=(ROOT/'App/NetworkInspectionPage.swift').read_text()

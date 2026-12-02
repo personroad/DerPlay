@@ -1,6 +1,7 @@
 """Source integration guards; no UIKit runtime available in Linux."""
 import json, unittest
-import r253_candidate_lock as guard
+import candidate_lock
+guard = candidate_lock.for_revision('R253')
 from test_glass_ui import CONTROLLER, method
 
 class PreviewAnimationTests(unittest.TestCase):

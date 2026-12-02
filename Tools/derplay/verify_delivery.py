@@ -8,8 +8,13 @@ import re
 import zipfile
 from pathlib import PurePosixPath
 
-PRIVATE_NAMES = {'AGENTS.md', 'AI_HANDOVER.md', 'AI_TAKEOVER_PROMPT.md', 'AI_USAGE_GUIDE.md', 'CONVERSATION_LOG.md', 'DECISIONS.md', 'DESIGN_SPEC.md', 'DEVELOPMENT_STATUS.md', 'PROJECT_REQUIREMENTS.md', 'DERPLAY_BUILD_GUIDE.md'}
+PRIVATE_NAMES = {'AGENTS.md', 'AI-HANDOVER.md', 'AI_HANDOVER.md', 'AI_TAKEOVER_PROMPT.md', 'AI_USAGE_GUIDE.md', 'CONVERSATION_LOG.md', 'DECISIONS.md', 'DESIGN_SPEC.md', 'DEVELOPMENT_STATUS.md', 'PROJECT_REQUIREMENTS.md', 'DERPLAY_BUILD_GUIDE.md'}
 PRIVATE_DIRS = {'DELIVERY', 'TEST_REPORTS', 'DESIGN_ASSETS', '.git', '__pycache__'}
+REQUIRED_PRIVATE_FILES = {
+    'AGENTS.md', 'AI-HANDOVER.md', 'PROJECT_REQUIREMENTS.md',
+    'docs/USER_REQUIREMENTS_CANONICAL.md', 'docs/REQUIREMENT_REGISTER.json',
+    'docs/DERPLAY_TASKS.md', 'docs/FAILED_APPROACHES.md',
+}
 
 
 def files(z):
@@ -27,9 +32,9 @@ def files(z):
     return {n for n in names if not n.endswith('/')}
 
 
-def check_manifest(z, expected):
+def check_manifest(z, expected, manifest_name='SHA256.txt'):
     actual = {}
-    for line in z.read('SHA256.txt').decode('utf-8-sig').splitlines():
+    for line in z.read(manifest_name).decode('utf-8-sig').splitlines():
         match = re.fullmatch(r'([0-9a-fA-F]{64})  (.+)', line)
         if not match:
             raise ValueError('invalid SHA256 manifest line')
@@ -57,12 +62,13 @@ def verify(path):
         names = files(outer)
         deploy = one(names, r'DerPlay-build\d+-R\d+-all-in-one\.zip')
         stem = deploy.removesuffix('-all-in-one.zip')
+        build, revision = re.search(r'build(\d+)-R(\d+)$', stem).groups()
         private, logs = stem+'-private.zip', stem+'-test-logs.zip'
-        required = {deploy, private, logs, 'SHA256.txt', 'README-交付说明.txt'}
+        outer_manifest = f'SHA256-R{revision}.txt'
+        required = {deploy, private, logs, outer_manifest, 'README-交付说明.txt'}
         if names != required:
             raise ValueError('unexpected or missing outer delivery files')
-        check_manifest(outer, {deploy, private, logs})
-        build, revision = re.search(r'build(\d+)-R(\d+)$', stem).groups()
+        check_manifest(outer, {deploy, private, logs}, outer_manifest)
         with zipfile.ZipFile(io.BytesIO(outer.read(deploy))) as d:
             dn = files(d)
             source = one(dn, rf'DerPlay-0\.0\.1-build{build}-R{revision}-source\.zip')
@@ -73,7 +79,11 @@ def verify(path):
                 sn, pn = files(s), files(p)
                 for n in sn:
                     parts = PurePosixPath(n).parts
-                    if parts[-1] in PRIVATE_NAMES or set(parts) & PRIVATE_DIRS:
+                    if (parts[-1].casefold() in {name.casefold() for name in PRIVATE_NAMES | REQUIRED_PRIVATE_FILES}
+                            or n.casefold() in {name.casefold() for name in REQUIRED_PRIVATE_FILES}
+                            or {part.casefold() for part in parts} & {name.casefold() for name in PRIVATE_DIRS}
+                            or re.fullmatch(r'R[0-9]+-START-HERE\.md', parts[-1], re.I)
+                            or n.casefold().startswith('docs/project-knowledge/')):
                         raise ValueError(f'private path in public source: {n}')
                 prefix = one(pn, r'[^/]+/App/Info\.plist').removesuffix('App/Info.plist')
                 for n in ('App/Info.plist', 'LICENSE', 'Package.swift'):
@@ -90,14 +100,17 @@ def verify(path):
                 for n in sorted(runtime):
                     if s.read(n) != p.read(prefix+n):
                         raise ValueError(f'public/private runtime mismatch: {n}')
-                for n in PRIVATE_NAMES:
+                for n in sorted(sn - runtime):
+                    if prefix+n not in pn or s.read(n) != p.read(prefix+n):
+                        raise ValueError(f'public/private source mismatch: {n}')
+                for n in REQUIRED_PRIVATE_FILES | {f'R{revision}-START-HERE.md'}:
                     if prefix+n not in pn:
                         raise ValueError(f'missing private handover document: {n}')
         with zipfile.ZipFile(io.BytesIO(outer.read(logs))) as l:
             ln = files(l)
             if not any(n.endswith('.log') for n in ln):
                 raise ValueError('test log archive has no logs')
-        return f'PASS: {stem}; outer/inner SHA256, ZIP CRC, public/private runtime ({len(runtime)} files), Build {build}, handover and test logs'
+        return f'PASS: {stem}; outer/inner SHA256, ZIP CRC, public/private runtime ({len(runtime)} files), Build {build}, all {len(sn)} public files match private, handover and test logs'
 
 
 if __name__ == '__main__':

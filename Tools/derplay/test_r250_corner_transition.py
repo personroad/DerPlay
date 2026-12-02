@@ -1,6 +1,7 @@
 """Source integration checks, not UIKit visual tests."""
 import json, unittest
-import r253_candidate_lock as guard
+import candidate_lock
+guard = candidate_lock.for_revision('R253')
 from test_glass_ui import CONTROLLER, method
 class CornerTransitionTests(unittest.TestCase):
  def test_entry_clip_before_reparent(self):

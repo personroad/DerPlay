@@ -5,7 +5,7 @@ from test_glass_ui import CONTROLLER, method
 
 class SuccessorTests(unittest.TestCase):
     def test_exact_successor_and_negative_files(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_transition_reconciles_row_card_and_touch_after_layout(self):

@@ -6,7 +6,7 @@ CONTROLLER = (ROOT/'App/ReceiverViewController.swift').read_text()
 
 class R294Tests(unittest.TestCase):
     def test_exact_successor_and_tamper(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_live_entry_uses_native_zoom_and_single_renderer(self):

@@ -1,7 +1,8 @@
 """N25 evidence boundary: network reachability is not a permanent vehicle identity."""
 import unittest
 from pathlib import Path
-import r253_candidate_lock as guard
+import candidate_lock
+guard = candidate_lock.for_revision('R253')
 
 ROOT = guard.ROOT
 

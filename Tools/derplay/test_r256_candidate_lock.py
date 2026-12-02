@@ -4,19 +4,21 @@ import plistlib
 import unittest
 from pathlib import Path
 
-import r256_candidate_lock as guard
+import candidate_lock
+
+guard = candidate_lock.for_revision('R256')
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class R256CandidateLockTests(unittest.TestCase):
     def test_current_inventory_replaces_r255_parent_lock(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
         self.assertTrue((ROOT / 'DerPlay/R255-candidate-lock.json').is_file())
 
     def test_changed_files_match_r256_lock(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_compile_fix_does_not_change_runtime_logic_or_build(self):

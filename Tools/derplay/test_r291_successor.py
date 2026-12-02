@@ -3,7 +3,7 @@ import unittest
 from test_glass_ui import CONTROLLER, method
 class R291Tests(unittest.TestCase):
     def test_exact_successor_and_tamper(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_rejected_rotation_layout_before_touch(self):

@@ -2,7 +2,8 @@
 import json
 import unittest
 from test_glass_ui import CONTROLLER, method
-import r253_candidate_lock as guard
+import candidate_lock
+guard = candidate_lock.for_revision('R253')
 
 class BrowserAdaptationTests(unittest.TestCase):
     def test_initial_session_does_not_wait_for_any_browser(self):

@@ -5,7 +5,7 @@ import json, unittest
 
 class PreparedBlockTests(unittest.TestCase):
     def test_exact_replay_and_tamper(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_block_handoff_is_replaced_by_bounded_simple_delivery(self):

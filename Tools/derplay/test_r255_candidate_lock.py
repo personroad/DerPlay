@@ -3,23 +3,25 @@ import json
 import unittest
 from pathlib import Path
 
-import r255_candidate_lock as guard
+import candidate_lock
+
+guard = candidate_lock.for_revision('R255')
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class R255CandidateLockTests(unittest.TestCase):
     def test_current_inventory_replaces_r254_parent_lock(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
         self.assertTrue((ROOT / 'DerPlay/R254-candidate-lock.json').is_file())
 
     def test_changed_files_match_r255_lock(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_no_app_runtime_files_changed(self):
-        from r253_candidate_lock import check_file
+        from candidate_lock import check_file
         check_file(self, 'App/ReceiverViewController.swift')
 
     def test_removed_historical_sources_are_absent(self):

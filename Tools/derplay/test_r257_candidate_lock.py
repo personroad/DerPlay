@@ -3,19 +3,21 @@ import plistlib
 import unittest
 from pathlib import Path
 
-import r257_candidate_lock as guard
+import candidate_lock
+
+guard = candidate_lock.for_revision('R257')
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class R257CandidateLockTests(unittest.TestCase):
     def test_current_source_inventory_replaces_parent_lock(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
         self.assertTrue((ROOT / "DerPlay/R256-candidate-lock.json").is_file())
 
     def test_changed_files_match_lock(self):
-        from r253_candidate_lock import CURRENT_SOURCE_MANIFEST
+        from candidate_lock import CURRENT_SOURCE_MANIFEST
         for name in sorted(set(guard.LOCK["files"]) - guard.PRIVATE_HANDOVER_PATHS):
             with self.subTest(name=name):
                 path = ROOT / name

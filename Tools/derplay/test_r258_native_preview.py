@@ -144,7 +144,7 @@ class NativePreviewTests(unittest.TestCase):
         self.assertIn('&& view.window?.windowScene != nil',body)
         self.assertIn('inlineGeometryTransitionID == nil',body)
     def test_oem_protocol_and_policy_untouched(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
         for name in ('App/NativeReceiver.swift','App/CarPlayVehicleButtonPolicy.swift','Tools/derplay/CarPlayVehicleButtonSmoke.swift'):
             self.assertTrue((ROOT/name).is_file())

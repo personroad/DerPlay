@@ -3,7 +3,9 @@ import json
 import unittest
 from pathlib import Path
 
-import r257_candidate_lock as guard
+import candidate_lock
+
+guard = candidate_lock.for_revision('R257')
 
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE = (ROOT / "App/NativeReceiver.swift").read_text(encoding="utf-8")
@@ -46,7 +48,7 @@ class OEMSourceIsolationTests(unittest.TestCase):
         self.assertIn('lastLocalPreviewTouchUptime = nil // one request per local tap', NATIVE)
 
     def test_current_source_inventory_replaces_r257_parent_hashes(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
         for name in sorted(set(guard.LOCK['files']) - guard.PRIVATE_HANDOVER_PATHS):
             self.assertTrue((ROOT / name).is_file(), name)

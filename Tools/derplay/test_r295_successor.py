@@ -4,7 +4,7 @@ from test_glass_ui import CONTROLLER, method
 
 class R295Tests(unittest.TestCase):
     def test_reversible_and_tamper(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_native_zoom_and_single_renderer_handoff(self):

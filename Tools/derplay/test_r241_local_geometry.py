@@ -2,7 +2,8 @@
 import hashlib, json, unittest
 from pathlib import Path
 from test_glass_ui import CONTROLLER, method
-import r253_candidate_lock as guard
+import candidate_lock
+guard = candidate_lock.for_revision('R253')
 
 class LocalGeometryTests(unittest.TestCase):
     def test_only_local_iphone_auto_uses_evidence(self):

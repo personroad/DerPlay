@@ -9,7 +9,7 @@ from pathlib import Path
 
 class LocalDeliveryBudgetTests(unittest.TestCase):
     def test_current_source_inventory(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_admission_and_simple_renderer_queue(self):

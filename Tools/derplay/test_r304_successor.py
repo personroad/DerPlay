@@ -6,7 +6,7 @@ from test_glass_ui import method
 
 class R304Tests(unittest.TestCase):
     def test_exact_replay_and_tamper(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_dismissal_identity_before_handoff_and_cancel(self):

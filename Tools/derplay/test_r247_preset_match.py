@@ -1,6 +1,7 @@
 import unittest
 import json
-import r253_candidate_lock as guard
+import candidate_lock
+guard = candidate_lock.for_revision('R253')
 ROOT = guard.ROOT
 
 class PresetMatchTests(unittest.TestCase):

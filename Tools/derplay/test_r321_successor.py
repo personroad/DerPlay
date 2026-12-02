@@ -6,7 +6,7 @@ from test_r320_local_display_profile import method
 
 class R321Tests(unittest.TestCase):
     def test_exact_replay(self):
-        from r253_candidate_lock import check_current_inventory
+        from candidate_lock import check_current_inventory
         check_current_inventory(self)
 
     def test_current_geometry_wiring(self):

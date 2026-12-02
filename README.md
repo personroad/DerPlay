@@ -6,7 +6,7 @@
 
 DerPlay 是一款面向 iPhone 的通用无线车机互联工具。项目旨在让用户直接在 iPhone 上使用原生 CarPlay，并通过兼容的无线互联协议将画面输出至车机，无需将特定汽车品牌或车型作为使用前提。
 
-> 当前处于早期开发阶段，Build 18。R365 已由 GitHub Actions 在 main（commit `5b41cb5`）通过 Xcode/iOS SDK 构建，生成约 4.47 MB unsigned IPA；R366 正在进行历史构建验证脚本整合，尚待自身 CI 编译验证。Build 15 曾完成用户真机测试；当前仍有实验功能和设备兼容性待验证。协议兼容性取决于设备、系统、认证条件及车机实现。
+> 当前候选为 DerPlay 0.0.1 Build18 R370。最近用户确认的 GitHub Actions 成功基线为 R366（main commit `9441645`，run #51）。R367–R370 尚未获得各自的成功编译证据。R370 固定 GitHub Actions 的完整提交 SHA，并改进交付验证器；真机验收仍待完成。 Build 15 曾完成用户真机测试；当前仍有实验功能和设备兼容性待验证。
 
 ## 界面预览
 

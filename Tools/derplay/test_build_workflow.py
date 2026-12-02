@@ -8,6 +8,20 @@ class BuildWorkflowTests(unittest.TestCase):
     def setUp(self):
         self.workflow = (ROOT / '.github/workflows/build-ipa.yml').read_text()
 
+
+    def test_github_actions_use_node24_compatible_releases(self):
+        build = self.workflow
+        upstream = (ROOT / '.github/workflows/upstream-sync.yml').read_text()
+        checkout = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+        upload = 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+        for workflow in (build, upstream):
+            self.assertIn(checkout, workflow)
+            self.assertIn(upload, workflow)
+            self.assertNotRegex(workflow, r'actions/(?:checkout|upload-artifact)@v[0-9]+(?:\s|$)')
+        self.assertEqual(build.count(upload), 2)
+        self.assertRegex(build, r'actions/checkout@[0-9a-f]{40} # v7\.0\.1')
+        self.assertRegex(build, r'actions/upload-artifact@[0-9a-f]{40} # v7\.0\.2')
+
     def test_runner_allowlist_and_default(self):
         self.assertIn('default: macos-15\n', self.workflow)
         self.assertIn('type: choice', self.workflow)
