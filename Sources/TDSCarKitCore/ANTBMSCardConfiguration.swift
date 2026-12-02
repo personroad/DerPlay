@@ -44,9 +44,9 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
     }
 
     public enum Background: Int, CaseIterable, Sendable {
-        case light, standard, opaque
-        public var title: String { ["轻透", "标准", "不透明"][rawValue] }
-        public var opacity: Double { [0.45, 0.86, 1][rawValue] }
+        case light, standard, opaque, transparent
+        public var title: String { ["轻透", "标准", "不透明", "透明"][rawValue] }
+        public var opacity: Double { [0.45, 0.86, 1, 0][rawValue] }
     }
 
     public static let compactFields: [Field] = [.charge, .voltage, .cellDelta]

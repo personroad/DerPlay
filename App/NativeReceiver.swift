@@ -84,6 +84,8 @@ final class NativeReceiver {
     private var keyframeAttempts = 0
     private var keyframeReason = ""
     private var touchSlots = TouchSlots(count: CarPlayInfo.touchContacts)
+    private var startupTouchBoundary = StartupTouchBoundary()
+    private var startupTouchView: CarPlayGeometryWire.Rect?
     /// Queue-confined correlation marker: only a tap originating on the iPhone preview
     /// may bind the following OEM requestUI to the local fullscreen transition.
     private var lastLocalPreviewTouchUptime: TimeInterval?
@@ -183,6 +185,7 @@ final class NativeReceiver {
             self.videoOutput.onState = { [weak self] in self?.onVideoOutputState?($0) }
             self.videoOutput.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: $0) }
             self.displaySize = (configuration.width, configuration.height)
+            self.configureStartupTouchView(configuration)
             self.videoOutput.onTouches = { [weak self] source, points in self?.touches(source: source, points) }
             self.videoOutput.onControl = { [weak self] in self?.press($0) }
             let displayGeneration = self.generation
@@ -370,6 +373,7 @@ final class NativeReceiver {
                     return
                 }
                 self.displaySize = (resolved.width, resolved.height)
+                self.configureStartupTouchView(resolved)
                 self.log(CWL("已在 CarPlay 握手前识别接收屏幕 {1}×{2}，输出画面调整为 {3}×{4}。", [
                     String(display.width), String(display.height), String(resolved.width), String(resolved.height)
                 ]))
@@ -541,10 +545,23 @@ final class NativeReceiver {
             log("DerPlay experimental View Area probe could not be submitted; no automatic retry")
         }
     }
+    private func configureStartupTouchView(_ configuration: ReceiverConfiguration) {
+        startupTouchBoundary = StartupTouchBoundary()
+        let decision = CarPlayGeometryWire.decide(configuration.officialGeometrySnapshot,
+            width: configuration.width, height: configuration.height, dynamic: configuration.dynamicDisplayProfile != nil)
+        if case let .viewArea(view, _, _) = decision { startupTouchView = view }
+        else { startupTouchView = CarPlayGeometryWire.sharedOperation(configuration.officialGeometrySnapshot, decision: decision, width: configuration.width, height: configuration.height) }
+    }
     /// All fingers currently held by `source` (normalized 0…1); an empty list releases them.
     func touches(source: String, _ points: [TouchPoint]) {
         queue.async { [weak self] in
             guard let self else { return }
+            guard let size = self.displaySize else { return }
+            var points = points
+            if source == "local", let view = self.startupTouchView {
+                points = self.startupTouchBoundary.filter(points, width: size.width, height: size.height,
+                    x: view.x, y: view.y, areaWidth: view.width, areaHeight: view.height)
+            }
             if source == "local" {
                 if !points.isEmpty {
                     self.localPreviewTouchInProgress = true
@@ -554,7 +571,6 @@ final class NativeReceiver {
                     self.lastLocalPreviewTouchUptime = ProcessInfo.processInfo.systemUptime
                 }
             }
-            guard let size = self.displaySize else { return }
             guard !self.sessions.values.contains(where: { $0.displayProbe.blocksTouches }) else { return }
             let report = self.touchSlots.update(source: source, points: points)
             guard !report.isEmpty else { return }
@@ -655,6 +671,7 @@ final class NativeReceiver {
         #endif
         localSkipping = false; keyframeWantedSince = nil; keyframeLastSent = nil; keyframeAttempts = 0
         touchSlots.reset()
+        startupTouchBoundary = StartupTouchBoundary(); startupTouchView = nil
         lastLocalPreviewTouchUptime = nil
         localPreviewTouchInProgress = false
         for connection in connections.values { connection.cancel() }
@@ -875,6 +892,7 @@ final class NativeReceiver {
             log("R167: /info audioEnabled=\(configuration.audioEnabled), browserSink=\(configuration.browserAudio), formats=\(audioFormats.count), latencies=\(audioLatencies.count)")
             let displays = info["displays"] as? [[String: Any]]
             let count = (displays?.first?["viewAreas"] as? [[String: Any]])?.count ?? 1
+            log("R392 /info serialized geometry: " + CarPlayGeometryWire.declarationEvidence(body) + "; peer presentation unverified")
             if let profile = configuration.dynamicDisplayProfile {
                 state.verifiedDisplayDeclaration = profile.matchesDeclaration(body)
                 log("DerPlay experimental: serialized display declaration verified=\(state.verifiedDisplayDeclaration); peer presentation unverified")

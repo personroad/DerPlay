@@ -1,10 +1,46 @@
 import CoreImage
 import UIKit
 
-/// Renders a small, noninteractive telemetry panel once per changed text. The
-/// same bitmap is shown locally and composited into Ninebot's encoded video.
-final class BMSOverlayPresenter {
-    private let imageView = UIImageView()
+/// Renders a telemetry panel once per changed text. Explicitly reserved cards can toggle a local read-only detail view. The
+/// compact bitmap remains the output for Ninebot; detail changes are local only.
+final class BMSOverlayPresenter: NSObject {
+    private final class CardImageView: UIImageView {
+        var activate: (() -> Bool)?
+        override func accessibilityActivate() -> Bool { activate?() ?? false }
+    }
+    private let imageView = CardImageView()
+    private var interactive = false
+    private var expanded = false
+    private var detailText: String?
+    private var detailAlarm = false
+    private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(toggleDetails))
+
+    @objc private func toggleDetails() {
+        guard interactive, !imageView.isHidden else { return }
+        expanded.toggle()
+        refreshLocalImage()
+    }
+
+    func setReservedInteraction(_ enabled: Bool) {
+        let next = enabled && independentRegion
+        guard next != interactive else { return }
+        interactive = next
+        expanded = false
+        imageView.isUserInteractionEnabled = next
+        imageView.accessibilityTraits = next ? .button : .staticText
+        imageView.accessibilityHint = next ? "轻点切换实时电池详情" : nil
+        refreshLocalImage()
+    }
+
+    private func refreshLocalImage() {
+        let text = expanded ? detailText : cachedText
+        let image: CGImage?
+        if expanded, let text, let config = cachedConfiguration {
+            image = Self.render(text, alarm: detailAlarm, background: config.background)
+        } else { image = cachedImage }
+        imageView.image = image.map { UIImage(cgImage: $0) }
+        imageView.accessibilityValue = text?.replacingOccurrences(of: "\n", with: "，")
+    }
     private var cachedText: String?
     private var cachedImage: CGImage?
     private var cachedConfiguration: ANTBMSCardConfiguration?
@@ -15,6 +51,11 @@ final class BMSOverlayPresenter {
 
     func attach(to surface: UIView) {
         legacySurface = surface
+        if tap.view !== imageView { imageView.addGestureRecognizer(tap) }
+        imageView.activate = { [weak self] in
+            guard let self, self.interactive, !self.imageView.isHidden else { return false }
+            self.toggleDetails(); return true
+        }
         imageView.isUserInteractionEnabled = false
         imageView.isAccessibilityElement = true
         imageView.accessibilityLabel = "电池实时信息"
@@ -38,6 +79,7 @@ final class BMSOverlayPresenter {
     }
 
     func restorePlacement() {
+        setReservedInteraction(false)
         guard independentRegion, let surface = legacySurface else { return }
         independentRegion = false
         imageView.translatesAutoresizingMaskIntoConstraints = false
@@ -54,6 +96,7 @@ final class BMSOverlayPresenter {
             let wasVisible = !imageView.isHidden
             imageView.isHidden = true
             cachedText = nil; cachedImage = nil; cachedConfiguration = nil
+            detailText = nil; expanded = false; imageView.image = nil
             if wasVisible { onImage?(nil, configuration) }
             return
         }
@@ -64,6 +107,13 @@ final class BMSOverlayPresenter {
             text = "ANT BMS · 无实时数据\n" + (status.contains("过期") || status.contains("断开") || status.contains("重连")
                 ? "连接失联，等待恢复" : "等待电池数据")
         }
+        let nextDetail = reading.map { value in
+            let fields = ANTBMSCardConfiguration.Field.allCases
+            return "电池详情 · " + fields.prefix(3).map { $0.text(value) }.joined(separator: "  ") + (value.hasAlarm ? " · 告警" : "")
+                + "\n" + fields.dropFirst(3).map { $0.text(value) }.joined(separator: "  ")
+        } ?? text
+        let detailChanged = nextDetail != detailText || detailAlarm != (reading?.hasAlarm == true)
+        detailText = nextDetail; detailAlarm = reading?.hasAlarm == true
         let previousLineCount = cachedText?.components(separatedBy: "\n").count
         let lineCount = min(2, text.components(separatedBy: "\n").count)
         let changed = text != cachedText || cachedConfiguration != configuration || imageView.isHidden
@@ -75,6 +125,7 @@ final class BMSOverlayPresenter {
         }
         cachedText = text; cachedConfiguration = configuration
         imageView.isHidden = false
+        if changed || (expanded && detailChanged) { refreshLocalImage() }
         if !independentRegion, let surface = imageView.superview, needsLayout {
             layout(on: surface, configuration: configuration, lineCount: lineCount)
         }
@@ -108,6 +159,7 @@ final class BMSOverlayPresenter {
         let size = CGSize(width: 640, height: lineCount == 1 ? 72 : 122)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
+        format.opaque = false
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             UIColor.black.withAlphaComponent(background.opacity).setFill()
             UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 16).fill()

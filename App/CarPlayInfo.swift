@@ -50,12 +50,20 @@ enum CarPlayInfo {
            local.isValid(canvasWidth: config.width, canvasHeight: config.height) {
             safe = local.fields
         }
-        // R328: explicit, raster-compatible safe area only. Preserve legacy
-        // behavior for absent, invalid, stale, resizing or dynamic policies.
+        // R390: startup-time official geometry may declare one static View Area
+        // and/or Safe Area on the unchanged encoded raster. Dynamic resizing,
+        // HID coordinates and local composition remain separate paths.
         let geometryDecision = CarPlayGeometryWire.decide(config.officialGeometrySnapshot,
             width: config.width, height: config.height, dynamic: config.dynamicDisplayProfile != nil)
         if let fields = CarPlayGeometryWire.safeFields(geometryDecision) { safe = fields }
         view["safeArea"] = safe
+        if let fields = CarPlayGeometryWire.viewFields(geometryDecision) {
+            for (key, value) in fields where key != "safeArea" { view[key] = value }
+            if let nested = fields["safeArea"] as? [String: Any] {
+                safe = nested
+                view["safeArea"] = nested
+            }
+        }
         let widthPhysical = config.widthPhysicalMM
         let heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
         var display: [String: Any] = ["uuid": displayID, "type": 110, "maxFPS": sanitizedFPS(config.maxFPS),

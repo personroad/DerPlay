@@ -85,6 +85,7 @@ enum CarPlayGeometrySession {
     }
     struct Definition: Codable, Equatable {
         var protocolPolicy: G.Policy = .init()
+        var sharedWallpaper: Bool? = nil
         var localPolicy: G.Policy = .init()
         var layout: G.Layout = .full
         var localPixels: Int = 0

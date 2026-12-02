@@ -30,6 +30,7 @@ enum CarPlayGeometryEditor {
 
     static func replaceProtocol(_ d: S.Definition, display: String, viewArea: String, safeArea: String, drawOutside: String) throws -> S.Definition {
         var next = d
+        next.sharedWallpaper = nil
         next.protocolPolicy.display = try parse(display)
         next.protocolPolicy.viewArea = try parse(viewArea)
         next.protocolPolicy.safeArea = try parse(safeArea)
@@ -38,6 +39,23 @@ enum CarPlayGeometryEditor {
         case "1": next.protocolPolicy.drawOutsideSafeArea = true
         case "0": next.protocolPolicy.drawOutsideSafeArea = false
         default: throw EditError.invalidInput
+        }
+        guard next.valid else { throw EditError.invalidDefinition }
+        return next
+    }
+
+    /// Startup preset in encoded raster pixels, not physical device pixels.
+    /// The local composition preferences are deliberately not overwritten.
+    static func startupPreset(_ d: S.Definition, raster: G.Rect, layout: G.Layout, pixels: Int, sharedWallpaper: Bool = false) throws -> S.Definition {
+        guard raster.x == 0, raster.y == 0,
+              let plan = G.Composition.plan(display: raster, layout: layout, localPixels: pixels),
+              plan.carPlay.width >= 320, plan.carPlay.height >= 320,
+              [plan.carPlay.x, plan.carPlay.y, plan.carPlay.width, plan.carPlay.height].allSatisfy({ $0 % 2 == 0 }) else { throw EditError.invalidInput }
+        var next = d
+        next.protocolPolicy = layout == .full ? .init() : .init(display: raster, viewArea: plan.carPlay)
+        next.sharedWallpaper = sharedWallpaper && layout != .full ? true : nil
+        if next.sharedWallpaper == true {
+            next.protocolPolicy = .init(display: raster, viewArea: raster, safeArea: plan.carPlay, drawOutsideSafeArea: true)
         }
         guard next.valid else { throw EditError.invalidDefinition }
         return next

@@ -2197,6 +2197,23 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         return (main, battery, candidate)
     }
 
+    /// Startup View Area already lives inside the full video. Never shrink that
+    /// video a second time. Mount the existing read-only BMS image in the strip.
+    private func startupReservedStrip(in container: UIView, insets: UIEdgeInsets) -> CGRect? {
+        guard running, displayedVideo, usesLocalPhoneGeometry, fullscreenEntryID == nil,
+              fullscreenExitRotationID == nil, fullscreenController?.geometryTransitioning == false,
+              container.window?.windowScene?.interfaceOrientation.isLandscape == true,
+              let snapshot = livePaneSnapshot, snapshot.mode == currentPreferenceScope, let liveDisplay,
+              FullscreenSafeAreaGeometry.matchesProtocolRaster(videoSurface.reportedVideoRaster, width: liveDisplay.width, height: liveDisplay.height),
+              FullscreenSafeAreaGeometry.matchesCanvasAspect(videoSurface.reportedVideoPresentationSize, width: liveDisplay.width, height: liveDisplay.height) else { return nil }
+        let decision = CarPlayGeometryWire.decide(snapshot, width: liveDisplay.width, height: liveDisplay.height, dynamic: false)
+        let shared = CarPlayGeometryWire.sharedOperation(snapshot, decision: decision, width: liveDisplay.width, height: liveDisplay.height)
+        let stripDecision = shared.map { CarPlayGeometryWire.Decision.viewArea($0, safeArea: $0, drawOutside: true) } ?? decision
+        guard let strip = CarPlayGeometryWire.reservedStrip(stripDecision, width: liveDisplay.width, height: liveDisplay.height) else { return nil }
+        return CarPlayGeometryWire.reservedFrame(strip, width: liveDisplay.width, height: liveDisplay.height,
+            viewport: container.bounds.inset(by: insets), safe: container.bounds.inset(by: container.safeAreaInsets))
+    }
+
     private func restoreLivePanePlacement() {
         stopLiveCards()
         if livePaneActive { videoSurface.releaseAllTouches() }
@@ -2230,8 +2247,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
               (force || fullscreenExitRotationID == nil || fullscreenController?.geometryTransitioning == true),
               fullscreenSurfaceConstraints.count == 4 else { return }
         let insets = fullscreenVideoInsets(in: container)
-        let frames = livePaneFrames(in: container)
-        recordFullscreenGeometryEvidence(in: container, insets: insets, multiRegion: frames != nil)
+        let reserved = startupReservedStrip(in: container, insets: insets)
+        // Do not combine the independent physical-pixel compositor with a partial protocol view.
+        let partialStartup: Bool = {
+            guard let snapshot = livePaneSnapshot, let liveDisplay else { return false }
+            let decision = CarPlayGeometryWire.decide(snapshot, width: liveDisplay.width, height: liveDisplay.height, dynamic: false)
+            if case .viewArea = decision { return true }
+            return CarPlayGeometryWire.sharedOperation(snapshot, decision: decision, width: liveDisplay.width, height: liveDisplay.height) != nil
+        }()
+        let frames = partialStartup ? nil : livePaneFrames(in: container)
+        recordFullscreenGeometryEvidence(in: container, insets: insets, multiRegion: frames != nil || reserved != nil)
         let constants: [CGFloat]
         if let frames {
             let b = container.bounds
@@ -2239,8 +2264,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             if !livePaneActive { videoSurface.releaseAllTouches() }
             livePaneActive = true
             videoSurface.setLiveTouchPlan(frames.touchPlan)
+            antBMS.setReservedCardInteraction(false)
             antBMS.placeLiveCard(in: container, frame: frames.battery)
             refreshLiveCards(in: container, plan: frames.touchPlan)
+        } else if let reserved {
+            stopLiveCards()
+            if livePaneActive { videoSurface.releaseAllTouches() }
+            livePaneActive = false
+            videoSurface.setLiveTouchPlan(nil)
+            antBMS.placeLiveCard(in: container, frame: reserved)
+            // Only the explicitly reserved strip can receive local card gestures.
+            antBMS.setReservedCardInteraction(true)
+            constants = [insets.left, -insets.right, insets.top, -insets.bottom]
         } else {
             restoreLivePanePlacement()
             constants = [insets.left, -insets.right, insets.top, -insets.bottom]
@@ -4887,10 +4922,33 @@ extension ReceiverViewController {
             }
             let protocolRows: [SettingsRow] = [
                 .info("配置状态", state),
+                .info("共享壁纸", definition.sharedWallpaper == true ? "实验性启用" : "关闭"),
                 .info("Display", CarPlayGeometryEditor.text(policy.display).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.display)),
                 .info("View Area", CarPlayGeometryEditor.text(policy.viewArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.viewArea)),
                 .info("Safe Area", CarPlayGeometryEditor.text(policy.safeArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.safeArea)),
                 .info("安全区外绘制", draw.isEmpty ? "自动" : draw),
+                .action("启动显示区域预设") { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid else { return }
+                    let plan = self.planDisplay(for: self.targetScreen)
+                    let raster = CarPlayDisplayGeometry.Rect(x: 0, y: 0, width: plan.width, height: plan.height)
+                    let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。自动分辨率改变时可能回退。不会修改本地卡片设置。", preferredStyle: .alert)
+                    var choices: [(CarPlayDisplayGeometry.Layout, String, Bool)] = [(.full, "恢复自动", false), (.localLeft, "左侧预留", false), (.localRight, "右侧预留", false), (.localTop, "顶部预留", false), (.localBottom, "底部预留", false)]
+                    if self.usesLocalPhoneGeometry {
+                        choices += [(.localLeft, "共享壁纸 · 左侧", true), (.localRight, "共享壁纸 · 右侧", true), (.localTop, "共享壁纸 · 顶部", true), (.localBottom, "共享壁纸 · 底部", true)]
+                    }
+                    for (layout, title, shared) in choices {
+                        let side = (layout == .localLeft || layout == .localRight) ? raster.width : raster.height
+                        let pixels = layout == .full ? 0 : (side / 8) * 2
+                        guard let next = try? CarPlayGeometryEditor.startupPreset(definition, raster: raster, layout: layout, pixels: pixels, sharedWallpaper: shared) else { continue }
+                        chooser.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                            guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved else { return }
+                            guard store.save(next, mode: scope) else { return }
+                            self.reloadVisibleSettings()
+                        })
+                    }
+                    chooser.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    (self.settingsNavigation ?? self).present(chooser, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true && saved != .invalid },
                 .action("编辑协议区域") { [weak self] in
                     guard let self, self.connectionSettingsEditable, self.currentPreferenceScope == scope, store.read(scope) == saved, saved != .invalid else { return }
                     let prompt = UIAlertController(title: "协议区域", message: "每行 x,y,宽,高；空白为自动。外围绘制：1 开、0 关、空白自动。", preferredStyle: .alert)
