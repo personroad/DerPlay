@@ -10,7 +10,7 @@ import ImageIO
 import UniformTypeIdentifiers
 import Security
 
-final class ReceiverViewController: UIViewController, CLLocationManagerDelegate {
+final class ReceiverViewController: UIViewController, CLLocationManagerDelegate, UIGestureRecognizerDelegate {
     private let receiver = NativeReceiver()
     private var preferenceScope: String?
     private var lastCarLifeGeometry: DeviceProfilePolicy.Evidence?
@@ -293,6 +293,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let systemAppearanceObserver = DerPlaySystemAppearanceObserver(frame: .zero)
     private var inlineVideoConstraints: [NSLayoutConstraint] = []
     private var inlinePictureWidth: NSLayoutConstraint?
+    private let inlineCropLeft = UILayoutGuide()
+    private let inlineCropTop = UILayoutGuide()
+    private var appliedInlineCrop: CarPlayGeometryWire.Rect?
+    private var sessionPreviewOperation: CarPlayGeometryWire.Rect?
     private var placeholderPictureWidth: NSLayoutConstraint?
     private let placeholderPicture = UIView()
     private lazy var pictureInPicture = CarPlayPictureInPicture(surface: videoSurface)
@@ -401,7 +405,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     // R241: measured local fullscreen geometry is independent of external receiver profiles.
     private static let localDisplayEvidenceKey = "derplay.localPhoneFullscreenGeometry.v2"
     private var localDisplayEvidence: LocalPhoneGeometryEvidence?
+    private var lastLocalDisplayCaptureReport: String?
     private var localDisplaySignatureSnapshot: LocalPhoneGeometryEvidence.ScreenSignature?
+    private weak var localDisplayScene: UIWindowScene?
+    // One native, pre-session measurement for a screen signature without valid cached insets.
+    private var localCalibrationController: NativeVideoFullscreenController?
+    private var localCalibrationID: UUID?
+    private var localCalibrationPresented = false
+    private var localCalibrationMayResume = false
+    private var localCalibrationAttemptedSignature: LocalPhoneGeometryEvidence.ScreenSignature?
+    private var localCalibrationResumeID: UUID?
+    private var localCalibrationPortraitRequestID: UUID?
     private var localFullCanvasActive = false
     private var lastFullscreenGeometryEvidence: String?
     private var fullscreenGeometryHistory = FullscreenSafeAreaGeometry.EvidenceHistory()
@@ -489,6 +503,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         updateInlinePreviewShadow()
         refreshInlineInteraction()
         captureLocalDisplayEvidence()
+        scheduleLocalCalibrationResumeIfNeeded()
     }
 
     override func viewSafeAreaInsetsDidChange() {
@@ -518,6 +533,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         startForegroundMaintenance()
         installSystemAppearanceObserver()
         if !running { modeChanged() }
+        scheduleLocalCalibrationResumeIfNeeded()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             self?.checkForUpdates(manual: false)
         }
@@ -778,6 +794,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
         inlineVideoContainer.isHidden = true
         inlineVideoContainer.clipsToBounds = true
+        inlineVideoContainer.addLayoutGuide(inlineCropLeft)
+        inlineVideoContainer.addLayoutGuide(inlineCropTop)
         inlineVideoContainer.layer.cornerRadius = 22
         inlineVideoContainer.backgroundColor = .black
         inlineVideoContainer.layer.cornerCurve = .continuous
@@ -831,6 +849,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         scroll.backgroundColor = .clear
         scroll.keyboardDismissMode = .interactive
         scroll.delaysContentTouches = false
+        // The home scroll dependency must stay in the home hierarchy across
+        // native fullscreen handoffs; only the renderer moves.
+        inlineVideoContainer.addGestureRecognizer(videoSurface.touchOwnershipGestureRecognizer)
+        videoSurface.touchOwnershipGestureRecognizer.delegate = self
         scroll.panGestureRecognizer.require(toFail: videoSurface.touchOwnershipGestureRecognizer)
         view.addSubview(scroll); scroll.addSubview(stack)
         dashboardHost.didMove(toParent: self)
@@ -906,6 +928,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             let previousPresentation = self.videoSurface.reportedVideoPresentationSize
             let previouslyDisplayed = self.displayedVideo
             defer {
+                if previouslyDisplayed && (previousRaster != self.videoSurface.reportedVideoRaster
+                    || previousPresentation != self.videoSurface.reportedVideoPresentationSize) {
+                    self.updateVideoAspect()
+                    if self.videoSurface.superview === self.inlineVideoContainer {
+                        self.view.layoutIfNeeded()
+                        self.refreshInlineInteraction()
+                    }
+                }
                 if previousCanvasMatch != self.localFullCanvasRasterMatches {
                     self.updateFullscreenSurfaceGeometry()
                 } else if previousRaster != self.videoSurface.reportedVideoRaster
@@ -921,6 +951,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 if !self.displayedVideo {
                     self.inlineVideoContainer.isHidden = false
                     self.displayedVideo = true; self.statusLabel.text = CWL("CarPlay窗口已开启")
+                    self.updateVideoAspect()
                     // Reveal the arranged preview before checking its final bounds.
                     self.refreshDerPlayPanel()
                     self.view.layoutIfNeeded()
@@ -946,6 +977,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             self?.receiver.setBMSOverlay(image, configuration: configuration)
         }
         antBMS.attach(to: videoSurface)
+        antBMS.setPreviewCardSuppressed(usesLocalPhoneGeometry)
         videoSurface.onLog = { [weak self] in self?.log($0) }
         videoSurface.onKeyframeNeeded = { [weak self] reason in
             guard let self else { return }
@@ -1253,8 +1285,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         return BrowserInitialGeometry.savedRatio(history: CarScreenStore.preferred(), landscapeBounds: displayGeometryBounds())
     }
 
-    // Only the local iPhone mode uses this evidence. The home window is portrait,
-    // so it cannot supply the landscape fullscreen safe area before first use.
+    // Only the local iPhone mode uses measured landscape safe-area evidence.
+    // The screen signature is available independently of any CarPlay session;
+    // a cache miss can be resolved by a real preconnection landscape layout.
     private var usesLocalPhoneGeometry: Bool {
         UIDevice.current.userInterfaceIdiom == .phone && isLocalCarPlayOnly
     }
@@ -1279,6 +1312,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     @discardableResult
     private func prepareLocalDisplayGeometry(for scene: UIWindowScene) -> LocalPhoneGeometryEvidence.ScreenSignature {
         let signature = localDisplaySignature(for: scene)
+        localDisplayScene = scene
         guard localDisplaySignatureSnapshot != signature else { return signature }
         localDisplaySignatureSnapshot = signature
         localDisplayEvidence = nil
@@ -1292,17 +1326,38 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     private func captureLocalDisplayEvidence() {
-        guard usesLocalPhoneGeometry, let scene = viewIfLoaded?.window?.windowScene else { return }
+        guard usesLocalPhoneGeometry else { return }
+        guard fullscreenEntryID == nil, fullscreenExitRotationID == nil else { return }
+        let measurement: (NativeVideoFullscreenController, UIView)
+        if let controller = fullscreenController, let container = fullscreenContainer {
+            measurement = (controller, container)
+        } else if localCalibrationPresented, localCalibrationMayResume, let controller = localCalibrationController,
+                  let container = controller.viewIfLoaded {
+            // This is a genuine native landscape view before the receiver starts,
+            // not a rotated portrait safe area or a transformed video surface.
+            measurement = (controller, container)
+        } else { return }
+        let (controller, container) = measurement
+        guard !controller.geometryTransitioning, !controller.isBeingDismissed,
+              !controller.isBeingPresented, controller.viewIfLoaded === container,
+              let window = container.window, let scene = window.windowScene,
+              scene === localDisplayScene else { return }
+        // A fullScreen presentation can detach the presenting home view. Read
+        // the active destination's window, not the detached source's window.
         let signature = prepareLocalDisplayGeometry(for: scene)
-        guard fullscreenEntryID == nil, fullscreenExitRotationID == nil, let container = fullscreenContainer,
-              let controller = fullscreenController, !controller.geometryTransitioning,
-              controller.viewIfLoaded === container,
-              let window = container.window, window.windowScene === scene,
-              scene.activationState == .foregroundActive, scene.interfaceOrientation.isLandscape,
+        guard scene.activationState == .foregroundActive, scene.interfaceOrientation.isLandscape,
               container.bounds.width > container.bounds.height,
               container.bounds.size == window.bounds.size,
               scene.statusBarManager?.isStatusBarHidden == true,
-              controller.transitionCoordinator == nil else { return }
+              controller.transitionCoordinator == nil else {
+            let report = "R396 safe-area measurement deferred: active=\(scene.activationState == .foregroundActive) orientation=\(scene.interfaceOrientation.rawValue) landscapeBounds=\(container.bounds.width > container.bounds.height) windowMatch=\(container.bounds.size == window.bounds.size) statusHidden=\(scene.statusBarManager?.isStatusBarHidden == true) transition=\(controller.transitionCoordinator != nil)"
+            if report != lastLocalDisplayCaptureReport {
+                lastLocalDisplayCaptureReport = report
+                log(report)
+            }
+            return
+        }
+        lastLocalDisplayCaptureReport = nil
         guard let geometry = FullscreenSafeAreaGeometry.plan(
             bounds: container.bounds,
             safeAreaInsets: FullscreenSafeAreaGeometry.Insets(top: container.safeAreaInsets.top,
@@ -1328,18 +1383,179 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         log("R253 local fullscreen geometry edge=\(geometry.edge.rawValue) confidence=\(geometry.confidence.rawValue) content=\(Int(content.width))x\(Int(content.height))")
     }
 
+    /// A cache miss must not force the first CarPlay session to use an unknown
+    /// landscape safe area. Measure with UIKit before /info, only on explicit start.
+    /// Never rotate on every app launch, during an active session, or for external outputs.
+    private func beginLocalCalibrationIfNeeded() -> Bool {
+        guard usesLocalPhoneAutoGeometry, !running, !waitingForNetwork, !restartingAutomatically,
+              localCalibrationID == nil, localCalibrationResumeID == nil,
+              let scene = viewIfLoaded?.window?.windowScene,
+              scene.activationState == .foregroundActive else { return false }
+        let signature = prepareLocalDisplayGeometry(for: scene)
+        let plan = planDisplay(for: targetScreen)
+        guard plan.localSafeAreaUsed, !plan.ratioUnsupported,
+              localDisplayEvidence?.protocolSafeArea(for: signature, rasterWidth: plan.width, rasterHeight: plan.height) == nil,
+              localCalibrationAttemptedSignature != signature else { return false }
+        guard presentedViewController == nil, navigationController?.presentedViewController == nil,
+              settingsNavigation?.presentedViewController == nil, transitionCoordinator == nil,
+              inlineGeometryTransitionID == nil, !isBeingDismissed else {
+            log("R396 preconnection safe-area measurement unavailable: presentation busy; preserving device canvas ratio")
+            return false
+        }
+        let id = UUID()
+        let controller = NativeVideoFullscreenController(orientationMask: .landscape)
+        localCalibrationID = id
+        localCalibrationController = controller
+        localCalibrationAttemptedSignature = signature
+        localCalibrationMayResume = true
+        localCalibrationPresented = false
+        updateCheckTask?.cancel()
+        let container = controller.view!
+        container.backgroundColor = .systemBackground
+        let indicator = UIActivityIndicatorView(style: .large)
+        indicator.translatesAutoresizingMaskIntoConstraints = false
+        indicator.startAnimating()
+        indicator.accessibilityLabel = CWL("请稍候")
+        container.addSubview(indicator)
+        NSLayoutConstraint.activate([
+            indicator.centerXAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerXAnchor),
+            indicator.centerYAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerYAnchor)
+        ])
+        let recheck: () -> Void = { [weak self, weak controller] in
+            DispatchQueue.main.async {
+                guard let self, let controller else { return }
+                self.checkLocalCalibration(id, controller: controller)
+            }
+        }
+        controller.layoutChanged = recheck
+        controller.geometryTransitionChanged = recheck
+        log("R396 preconnection native landscape safe-area measurement started")
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        present(controller, animated: true) { [weak self, weak controller] in
+            guard let self, let controller, self.localCalibrationID == id,
+                  self.localCalibrationController === controller else { return }
+            self.localCalibrationPresented = true
+            guard let actualScene = controller.viewIfLoaded?.window?.windowScene,
+                  actualScene === self.localDisplayScene else {
+                self.finishLocalCalibration(id, controller: controller, measured: false)
+                return
+            }
+            if !actualScene.interfaceOrientation.isLandscape, actualScene.activationState == .foregroundActive {
+                controller.setNeedsUpdateOfSupportedInterfaceOrientations()
+                actualScene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { [weak self, weak controller] error in
+                    DispatchQueue.main.async {
+                        guard let self, let controller, self.localCalibrationController === controller,
+                              self.localCalibrationID == id else { return }
+                        self.log("R396 preconnection native landscape request rejected: \(error)")
+                    }
+                }
+            }
+            recheck()
+            // Bounded fallback after UIKit finishes presenting. Never dismiss
+            // from inside the presentation transition or invent missing insets.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak controller] in
+                guard let self, let controller, self.localCalibrationID == id,
+                      self.localCalibrationController === controller else { return }
+                self.finishLocalCalibration(id, controller: controller, measured: false)
+            }
+        }
+        // A rejected presentation can have no UIKit completion. Release that
+        // gate only if there is no actual presenting relationship or transition.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak controller] in
+            guard let self, let controller, self.localCalibrationID == id,
+                  self.localCalibrationController === controller, !self.localCalibrationPresented,
+                  controller.presentingViewController == nil, !controller.isBeingPresented else { return }
+            self.finishLocalCalibration(id, controller: controller, measured: false)
+        }
+        return true
+    }
+
+    private func checkLocalCalibration(_ id: UUID, controller: NativeVideoFullscreenController) {
+        guard localCalibrationID == id, localCalibrationController === controller,
+              localCalibrationPresented, localCalibrationMayResume,
+              !running, !waitingForNetwork, usesLocalPhoneAutoGeometry,
+              !controller.geometryTransitioning, controller.transitionCoordinator == nil,
+              let scene = controller.viewIfLoaded?.window?.windowScene,
+              scene === localDisplayScene, scene.activationState == .foregroundActive else { return }
+        captureLocalDisplayEvidence()
+        let signature = prepareLocalDisplayGeometry(for: scene)
+        let plan = planDisplay(for: targetScreen)
+        guard localDisplayEvidence?.protocolSafeArea(for: signature, rasterWidth: plan.width, rasterHeight: plan.height) != nil else { return }
+        finishLocalCalibration(id, controller: controller, measured: true)
+    }
+
+    private func finishLocalCalibration(_ id: UUID, controller: NativeVideoFullscreenController, measured: Bool) {
+        guard localCalibrationID == id, localCalibrationController === controller else { return }
+        localCalibrationPresented = false
+        localCalibrationController = nil
+        controller.layoutChanged = nil
+        controller.geometryTransitionChanged = nil
+        log("R396 preconnection native landscape safe-area measurement=\(measured ? "verified" : "unavailable"); returning to home before connection")
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        let settled: () -> Void = { [weak self] in
+            guard let self, self.localCalibrationID == id else { return }
+            self.localCalibrationID = nil
+            guard self.localCalibrationMayResume else { return }
+            self.localCalibrationMayResume = false
+            self.localCalibrationResumeID = id
+            self.localCalibrationPortraitRequestID = nil
+            self.scheduleLocalCalibrationResumeIfNeeded()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                guard let self, self.localCalibrationResumeID == id else { return }
+                self.localCalibrationResumeID = nil
+                self.localCalibrationPortraitRequestID = nil
+                self.log("R396 preconnection portrait recovery not settled; explicit start required")
+            }
+        }
+        if controller.presentingViewController != nil {
+            controller.dismiss(animated: true, completion: settled)
+        } else { settled() }
+    }
+
+    private func scheduleLocalCalibrationResumeIfNeeded() {
+        guard let id = localCalibrationResumeID else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.localCalibrationResumeID == id,
+                  let scene = self.viewIfLoaded?.window?.windowScene,
+                  scene.activationState == .foregroundActive,
+                  self.inlineGeometryTransitionID == nil, self.transitionCoordinator == nil,
+                  self.presentedViewController == nil, self.navigationController?.presentedViewController == nil else { return }
+            // Let the actual home transition settle first. If UIKit did not
+            // restore portrait, request its native geometry once for this ID.
+            if scene.interfaceOrientation.isLandscape {
+                guard self.localCalibrationPortraitRequestID != id else { return }
+                self.localCalibrationPortraitRequestID = id
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { [weak self] error in
+                    DispatchQueue.main.async {
+                        guard let self, self.localCalibrationResumeID == id else { return }
+                        self.log("R396 preconnection portrait recovery rejected: \(error)")
+                    }
+                }
+                return
+            }
+            guard scene.interfaceOrientation == .portrait,
+                  self.view.bounds.width <= self.view.bounds.height else { return }
+            self.localCalibrationResumeID = nil
+            self.localCalibrationPortraitRequestID = nil
+            guard !self.running, !self.waitingForNetwork, self.usesLocalPhoneAutoGeometry,
+                  self.identity != nil else { return }
+            self.log("R396 preconnection home restored; resuming explicit connection request")
+            self.toggleReceiver()
+            self.scheduleSettingsPlaybackRefresh()
+        }
+    }
+
     private func localPhoneAutoRatio() -> (width: Int, height: Int)? {
-        guard usesLocalPhoneAutoGeometry, let scene = viewIfLoaded?.window?.windowScene else { return nil }
+        guard usesLocalPhoneAutoGeometry,
+              let scene = viewIfLoaded?.window?.windowScene ?? localDisplayScene else { return nil }
         // Device canvas metrics and measured landscape content insets are separate
         // inputs. The signature is captured at app layout, before CarPlay starts.
         let signature = prepareLocalDisplayGeometry(for: scene)
-        let canvasRatio = signature.landscapeCanvasRatio
-        // A known canvas is not proof of safe content layout. Keep the existing
-        // session fallback until a verified protocol rectangle is available.
-        if let evidence = localDisplayEvidence, evidence.protocolSafeArea(for: signature, rasterWidth: 1280, rasterHeight: 720) != nil {
-            return canvasRatio
-        }
-        return localDisplayEvidence?.ratio(for: localDisplaySignature(for: scene))
+        // R396: a verified screen ratio is available before any landscape
+        // safe-area measurement. Never substitute the smaller content ratio.
+        return signature.landscapeCanvasRatio
     }
 
     /// Size, frame rate and codec for the next session from the settings, the known head-unit
@@ -1495,7 +1711,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         antBMS.aspectRatio = outputMode == .ninebotSeven ? 1024 / 600 : 848 / 480
         guard videoHeight != nil else { return }
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
-        let width = plan.width, height = plan.height
+        let crop = eligibleInlineCrop
+        let width = crop?.width ?? plan.width, height = crop?.height ?? plan.height
         let aspect = min(1, CGFloat(height) / CGFloat(max(1, width)))
         // Both arranged views share the same target ratio. Keep the original
         // constraints when nothing changed (including placeholder/live swaps).
@@ -1508,7 +1725,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         // Automatic rebuilds update their raster while the placeholder is visible.
         // Manual choices behind settings, initial layout, fullscreen and Reduce
         // Motion retain the existing immediate layout path.
-        let animate = followsCarScreen && (running || restartingAutomatically)
+        let animate = crop == appliedInlineCrop && followsCarScreen && (running || restartingAutomatically)
             && settingsNavigation == nil && presentedViewController == nil
             && fullscreenContainer == nil && fullscreenEntryID == nil && fullscreenExitRotationID == nil
             && inlineGeometryTransitionID == nil
@@ -1752,10 +1969,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     @objc private func startPictureInPicture() {
         if !pictureInPicture.start() { statusLabel.text = CWL("暂时无法开启画中画") }
     }
+    private var eligibleInlineCrop: CarPlayGeometryWire.Rect? {
+        guard running, displayedVideo, usesLocalPhoneGeometry,
+              let crop = sessionPreviewOperation, let plan = liveDisplay,
+              FullscreenSafeAreaGeometry.matchesProtocolRaster(videoSurface.reportedVideoRaster, width: plan.width, height: plan.height),
+              FullscreenSafeAreaGeometry.matchesCanvasAspect(videoSurface.reportedVideoPresentationSize, width: plan.width, height: plan.height, relativeTolerance: 0.000001) else { return nil }
+        return crop
+    }
     private var displayAspectHeight: CGFloat {
         // Initial preview constraints must use the same active raster as later updates.
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
-        return min(1, CGFloat(plan.height) / CGFloat(max(1, plan.width)))
+        let crop = eligibleInlineCrop
+        return min(1, CGFloat(crop?.height ?? plan.height) / CGFloat(max(1, crop?.width ?? plan.width)))
     }
     private func configureDisplay(_ config: inout ReceiverConfiguration) {
         let screen = targetScreen
@@ -1796,7 +2021,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if outputMode == .browser, videoOutputSwitch.isOn, followsCarScreen, screen == nil {
             log("R242: browser initial geometry source=\(browserHistoricalRatio() == nil ? "default" : "saved viewport ratio") raster=\(plan.width)x\(plan.height)")
         }
-        let source = plan.localSafeAreaUsed ? "iPhone fullscreen safe area" : outputMode != .browser ? headUnitOutput.selectedTitle
+        let source = plan.localSafeAreaUsed ? "iPhone screen canvas" : outputMode != .browser ? headUnitOutput.selectedTitle
             : followsCarScreen ? (screen.map { CWL("车机屏幕 {1}", [String(describing: $0.title)]) } ?? (browserHistoricalRatio() == nil ? CWL("默认分辨率") : "saved browser viewport ratio")) : CWL("固定尺寸")
         if outputMode == .carLife && followsCarScreen && modeControl.selectedSegmentIndex == 1 {
             log("CarLife：等待接收端尺寸协商，尚未确定输出画面。")
@@ -1804,7 +2029,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
         }
         if usesLocalPhoneAutoGeometry {
-            log("R241: local automatic geometry source=\(plan.localSafeAreaUsed ? "measured landscape safe area" : "initial default; no usable landscape measurement")")
+            log("R241: local automatic geometry source=\(plan.localSafeAreaUsed ? "screen signature; safe area=" + (config.localProtocolSafeArea != nil ? "measured" : "unknown") : "initial default; no usable screen ratio")")
         }
         // Install a sink for incoming CarPlay audio, not a command to switch the phone route.
         config.browserAudio = config.audioEnabled && config.videoOutputPort != nil && outputMode == .browser
@@ -1882,7 +2107,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         updateVideoAspect()
         reloadVisibleSettings()
     }
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        // R396: let the root navigation interface participate in UIKit's
+        // landscape transition instead of keeping the source portrait-only.
+        if localCalibrationController != nil { return UIInterfaceOrientationMask.portrait.union(.landscape) }
+        guard let controller = fullscreenController, fullscreenExitRotationID == nil else { return .portrait }
+        return UIInterfaceOrientationMask.portrait.union(controller.orientationMask)
+    }
     private func refreshConnectionButtonMaterials() {
         // Preserve the discovered target title and existing menu/action bindings.
         var receiverConfiguration = DerPlayGlassPalette.nativeButtonConfiguration() ?? .bordered()
@@ -2018,9 +2249,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             if !controller.geometryTransitioning {
                 self.updateFullscreenSurfaceGeometry()
                 self.captureLocalDisplayEvidence()
+                self.retrySettledLocalDisplayCapture(controller)
             }
         }
-        // Register callbacks before the first destination layout.
+        // Register callbacks before the first destination layout. Update the
+        // root and navigation masks before UIKit resolves the native transition.
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         container.layoutIfNeeded()
         present(controller, animated: true) { [weak self, weak controller] in
             guard let self, let controller, self.fullscreenEntryID == entryID,
@@ -2037,21 +2272,51 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 self.hideFullscreen()
                 return
             }
-            // UIKit chooses the preferred orientation during full-screen presentation.
-            // Do not request a second rotation after the modal animation completes.
+            // UIKit gets the first opportunity to rotate the entire interface.
+            // Only recover a mismatched scene once the presentation has settled.
             self.updateFullscreenSurfaceGeometry(force: true)
             self.refreshFullscreenInteraction()
-            if let orientation = controller.view.window?.windowScene?.interfaceOrientation,
-               orientation != .unknown,
-               orientation.isLandscape != (mask == .landscape) {
-                self.log("R258: UIKit presented fullscreen in an unexpected orientation; verify on device")
-            }
+            self.recoverFullscreenSceneOrientation(controller)
+            self.captureLocalDisplayEvidence()
+            self.retrySettledLocalDisplayCapture(controller)
+        }
+    }
+
+    private func retrySettledLocalDisplayCapture(_ controller: NativeVideoFullscreenController) {
+        // UIKit's coordinator may still exist inside its completion callback.
+        // Recheck once on the next main-queue turn, with all measurement gates
+        // intact. No polling timer, no automatic reconnect, no guessed insets.
+        DispatchQueue.main.async { [weak self, weak controller] in
+            guard let self, let controller, self.fullscreenController === controller,
+                  self.fullscreenEntryID == nil, self.fullscreenExitRotationID == nil,
+                  !self.fullscreenStopPending, self.running, self.displayedVideo else { return }
             self.captureLocalDisplayEvidence()
         }
     }
 
+    private func recoverFullscreenSceneOrientation(_ controller: NativeVideoFullscreenController) {
+        // One call from the matching presentation completion only. Do not
+        // request from layout callbacks or invent a safe area on rejection.
+        guard fullscreenController === controller, fullscreenEntryID == nil,
+              fullscreenExitRotationID == nil, !fullscreenStopPending,
+              let scene = controller.viewIfLoaded?.window?.windowScene,
+              scene.interfaceOrientation != .unknown,
+              scene.interfaceOrientation.isLandscape != (controller.orientationMask == .landscape) else { return }
+        log("R396 fullscreen scene orientation mismatch: actual=\(scene.interfaceOrientation.rawValue) target=\(controller.orientationMask.rawValue); requesting native scene geometry")
+        controller.setNeedsUpdateOfSupportedInterfaceOrientations()
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: controller.orientationMask)) { [weak self, weak controller] error in
+            DispatchQueue.main.async {
+                guard let self, let controller, self.fullscreenController === controller,
+                      self.fullscreenExitRotationID == nil else { return }
+                self.log("R396 fullscreen scene geometry request rejected: \(error)")
+            }
+        }
+    }
+
     private func installFullscreenSurface(in container: UIView) {
+        antBMS.setPreviewCardSuppressed(false)
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
+        videoSurface.setPreviewClip(false)
         NSLayoutConstraint.deactivate(fullscreenSurfaceConstraints)
         videoSurface.transform = .identity
         videoSurface.layer.cornerRadius = 0
@@ -2315,6 +2580,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         stopLiveCards()
         videoSurface.releaseAllTouches()
         videoSurface.isUserInteractionEnabled = false
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         let layoutChanged = controller.layoutChanged
         let geometryTransitionChanged = controller.geometryTransitionChanged
         // Prepare the real Zoom return card before UIKit resolves its source.
@@ -2455,6 +2722,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         controller.view.layoutIfNeeded()
         guard fullscreenExitRotationID == id, fullscreenController === controller else { return }
         fullscreenExitRotationID = nil
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         refreshFullscreenInteraction()
         if fullscreenStopPending || !running || !displayedVideo {
             // Defer the nonanimated retry until UIKit finishes its cancellation callback.
@@ -2498,6 +2767,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         inlineGeometryTransitionID = nil
         connectionControlLayer?.reconcileSettledLayout()
         refreshInlineInteraction()
+        scheduleLocalCalibrationResumeIfNeeded()
         // Give UIKit the first opportunity to return the entire interface to
         // portrait. Only request fallback geometry after its active transition
         // has settled, and never issue a second request for the same recovery.
@@ -2510,6 +2780,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 DispatchQueue.main.async { self?.handleInlinePortraitRecoveryError(recoveryID, error: error) }
             }
         }
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === videoSurface.touchOwnershipGestureRecognizer else { return true }
+        // Do not claim the fullscreen button, unrelated controls, or a detached
+        // renderer. Raw UIKit touches continue to be delivered to the Surface.
+        guard fullscreenContainer == nil, videoSurface.superview === inlineVideoContainer,
+              videoSurface.isUserInteractionEnabled, let target = touch.view else { return false }
+        return target === videoSurface || target.isDescendant(of: videoSurface)
     }
 
     private func refreshInlineInteraction() {
@@ -2537,6 +2816,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if report != lastInlineTouchGateReport {
             lastInlineTouchGateReport = report
             log(report)
+            if enabled, let window = videoSurface.window {
+                let center = inlineVideoContainer.convert(CGPoint(x: inlineVideoContainer.bounds.midX, y: inlineVideoContainer.bounds.midY), to: window)
+                let hit = window.hitTest(center, with: nil)
+                let reachesSurface = hit === videoSurface || hit?.isDescendant(of: videoSurface) == true
+                log("R396 preview hit-test center reachesSurface=\(reachesSurface) target=\(hit.map { String(describing: type(of: $0)) } ?? "none") orientation=\(orientation?.rawValue ?? 0)")
+            }
         }
     }
 
@@ -2550,6 +2835,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
     private func restoreInlineVideoSurface() {
         restoreLivePanePlacement()
+        antBMS.setPreviewCardSuppressed(usesLocalPhoneGeometry)
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
         if videoSurface.superview !== inlineVideoContainer {
             if fullscreenButton.superview === inlineVideoContainer {
@@ -2568,7 +2854,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         // Use the same session-aware plan as updateVideoAspect. A stopped
         // session may retain liveDisplay while the user selects a new ratio.
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
-        let pictureRatio = CGFloat(max(1, plan.width)) / CGFloat(max(1, plan.height))
+        let crop = eligibleInlineCrop
+        let pictureRatio = crop.map { CGFloat($0.width) / CGFloat($0.height) }
+            ?? CGFloat(max(1, plan.width)) / CGFloat(max(1, plan.height))
         // R258: use the transmitted raster orientation, not a rotated UIView.
         // Portrait previews have a bounded height and a narrower, centered card.
         if inlineVideoContainer.superview === inlineVideoShadow {
@@ -2598,11 +2886,37 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         // for cancellation, but the live renderer may already own the preview.
         guard (fullscreenContainer == nil || fullscreenExitRotationID != nil),
               videoSurface.superview === inlineVideoContainer else { return }
+        antBMS.setPreviewCardSuppressed(usesLocalPhoneGeometry)
         // Reparenting into the preview is the only reason to rebuild these constraints.
-        if inlineVideoConstraints.allSatisfy({ $0.isActive }), !inlineVideoConstraints.isEmpty { return }
+        if inlineVideoConstraints.allSatisfy({ $0.isActive }), !inlineVideoConstraints.isEmpty,
+           appliedInlineCrop == crop { return }
         videoSurface.releaseAllTouches()
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
         videoSurface.transform = .identity
+        appliedInlineCrop = crop
+        videoSurface.setPreviewClip(crop != nil)
+        if let crop {
+            // The single surface keeps its entire raster. Offset it behind the
+            // clipped preview, so UIKit touch.location(in: surface) still uses
+            // the full video coordinates without a second HID transform.
+            inlineVideoConstraints = [
+                inlineCropLeft.rightAnchor.constraint(equalTo: inlineVideoContainer.leftAnchor),
+                inlineCropLeft.topAnchor.constraint(equalTo: inlineVideoContainer.topAnchor),
+                inlineCropLeft.heightAnchor.constraint(equalToConstant: 0),
+                inlineCropTop.bottomAnchor.constraint(equalTo: inlineVideoContainer.topAnchor),
+                inlineCropTop.leftAnchor.constraint(equalTo: inlineVideoContainer.leftAnchor),
+                inlineCropTop.widthAnchor.constraint(equalToConstant: 0),
+                videoSurface.leftAnchor.constraint(equalTo: inlineCropLeft.leftAnchor),
+                videoSurface.topAnchor.constraint(equalTo: inlineCropTop.topAnchor),
+                videoSurface.widthAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor, multiplier: CGFloat(plan.width) / CGFloat(crop.width)),
+                videoSurface.heightAnchor.constraint(equalTo: inlineVideoContainer.heightAnchor, multiplier: CGFloat(plan.height) / CGFloat(crop.height))
+            ]
+            inlineVideoConstraints.append(crop.x == 0 ? inlineCropLeft.widthAnchor.constraint(equalToConstant: 0) : inlineCropLeft.widthAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor, multiplier: CGFloat(crop.x) / CGFloat(crop.width)))
+            inlineVideoConstraints.append(crop.y == 0 ? inlineCropTop.heightAnchor.constraint(equalToConstant: 0) : inlineCropTop.heightAnchor.constraint(equalTo: inlineVideoContainer.heightAnchor, multiplier: CGFloat(crop.y) / CGFloat(crop.height)))
+            NSLayoutConstraint.activate(inlineVideoConstraints)
+            log("R396 preview crop=\(crop.x),\(crop.y),\(crop.width),\(crop.height) raster=\(plan.width)x\(plan.height); declaration only")
+            return
+        }
         inlineVideoConstraints = [
             videoSurface.leadingAnchor.constraint(equalTo: inlineVideoContainer.leadingAnchor),
             videoSurface.trailingAnchor.constraint(equalTo: inlineVideoContainer.trailingAnchor),
@@ -3030,6 +3344,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     @objc private func toggleReceiver() {
+        guard localCalibrationID == nil, localCalibrationResumeID == nil else { return }
         if pendingAutomaticRestart != nil {
             // The red stop control cancels, rather than starting another session.
             cancelAutomaticRestart()
@@ -3122,6 +3437,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 deviceID: ReceiverConfiguration.persistentDeviceID())
             if !restartingAutomatically { autoRestarts = 0; lightLevel = 0; reportedScreen = nil; primaryViewer = nil; browserGeometryResolvedForSession = false }
             browserReportSeenForSession = false
+            // Resolve a missing landscape measurement before the session snapshot
+            // and /info are built, never by restarting an established connection.
+            if beginLocalCalibrationIfNeeded() { return }
             configureDisplay(&config)
             do { try config.validate() } catch {
                 log(CWL("无法启动本机 CarPlay：{1}", [String(describing: error.localizedDescription)]))
@@ -3133,6 +3451,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             let dynamic = config.dynamicDisplayProfile != nil
             let decision = CarPlayGeometryWire.decide(config.officialGeometrySnapshot,
                 width: config.width, height: config.height, dynamic: dynamic)
+            sessionPreviewOperation = usesLocalPhoneGeometry ? CarPlayGeometryWire.previewOperation(
+                measured: measured, width: config.width, height: config.height, decision: decision, dynamic: dynamic) : nil
             localFullCanvasActive = CarPlayGeometryWire.permitsLocalFullCanvas(measured: measured,
                 width: config.width, height: config.height, decision: decision, dynamic: dynamic)
             liveDisplay = DisplayPlan(width: config.width, height: config.height, fps: config.maxFPS,
@@ -3142,6 +3462,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             saveSettings(config) { [self] in
             if usesLocalPhoneAutoGeometry {
                 lastFullscreenGeometryEvidence = nil
+                lastLocalDisplayCaptureReport = nil
                 fullscreenGeometryHistory.beginSession(configuration: CarPlayGeometryWire.startupEvidence(
                     measured: measured, width: config.width, height: config.height,
                     decision: decision, dynamic: dynamic))
@@ -3527,6 +3848,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         livePaneSnapshot = nil
         restoreLivePanePlacement()
         localFullCanvasActive = false
+        sessionPreviewOperation = nil
         fullscreenGeometryHistory.endSession()
         lastFullscreenGeometryEvidence = nil
         startupWiFiTicket = nil
@@ -3668,6 +3990,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     @objc private func willResignActive() {
         stopLiveCards()
+        // A background/interrupted measurement may not auto-start a receiver.
+        if localCalibrationID != nil { localCalibrationAttemptedSignature = nil }
+        localCalibrationMayResume = false
+        localCalibrationResumeID = nil
+        localCalibrationPortraitRequestID = nil
         // Native glass may lose its live tint in the app-switcher snapshot.
         // Use the same single button with an explicit filled background while inactive.
         if let configuration = startButton.configuration {
@@ -4591,6 +4918,7 @@ extension ReceiverViewController {
                     carPlayRows.append(.control(CWL("视频编码"), icon: ("film.fill", .systemIndigo), codecControl))
                 }
             }
+            carPlayRows.append(.page("CarPlay 区域定义", icon: ("rectangle.inset.filled", .systemIndigo)) { [unowned self] in self.officialGeometryPage() })
             carPlayRows.append(.page(CWL("车辆设置"), icon: vehicleSettingsIcon) { [unowned self] in self.vehiclePage() })
             if outputMode == .browser && videoOutputSwitch.isOn {
                 carPlayRows.append(.page(CWL("浏览器设置"), icon: ("globe", .systemCyan)) { [unowned self] in self.headUnitPage() })
@@ -4718,6 +5046,7 @@ extension ReceiverViewController {
 
     private var canAutomaticallyCheckUpdates: Bool {
         UIApplication.shared.applicationState == .active && !running && !waitingForNetwork
+            && localCalibrationID == nil && localCalibrationResumeID == nil
             && viewIfLoaded?.window != nil && presentedViewController == nil && settingsNavigation == nil
     }
 

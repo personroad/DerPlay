@@ -11,7 +11,7 @@ CONTROLLER = verify_bytes(ROOT, 'App/ReceiverViewController.swift', (ROOT / 'App
 
 
 def method(source: str, name: str) -> str:
-    match = re.search(r'(?m)^\s*(?:(?:override|@discardableResult|private)\s+)*func\s+' + re.escape(name) + r'\s*\(', source)
+    match = re.search(r'(?m)^\s*(?:(?:override|@objc|@discardableResult|private)\s+)*func\s+' + re.escape(name) + r'\s*\(', source)
     if not match:
         raise AssertionError(f'missing method {name}')
     start = source.find('{', match.end())
@@ -57,9 +57,9 @@ class R320LocalDisplayProfileTests(unittest.TestCase):
         self.assertIn('containerWidth - current.logicalLongSide', canvas)
         self.assertIn('containerHeight - current.logicalShortSide', canvas)
         ratio = method(CONTROLLER, 'localPhoneAutoRatio')
-        self.assertIn('let canvasRatio = signature.landscapeCanvasRatio', ratio)
-        self.assertIn('if let evidence = localDisplayEvidence, evidence.protocolSafeArea(for: signature', ratio)
-        self.assertIn('evidence.protocolSafeArea(for: signature', ratio)
+        self.assertIn('return signature.landscapeCanvasRatio', ratio)
+        self.assertNotIn('protocolSafeArea(', ratio)
+        self.assertNotIn('localDisplayEvidence?', ratio)
 
     def test_no_unmeasured_landscape_safe_area_is_invented(self):
         capture = method(CONTROLLER, 'captureLocalDisplayEvidence')
@@ -67,6 +67,68 @@ class R320LocalDisplayProfileTests(unittest.TestCase):
         self.assertIn('container.safeAreaInsets.right', capture)
         self.assertNotIn('view.safeAreaInsets.top *', capture)
         self.assertNotIn('requestGeometryUpdate', capture)
+
+    def test_native_orientation_recovery_and_settled_measurement_retry(self):
+        show = method(CONTROLLER, 'showFullscreen')
+        self.assertLess(show.index('setNeedsUpdateOfSupportedInterfaceOrientations()'),
+                        show.index('present(controller, animated: true)'))
+        self.assertIn('self.recoverFullscreenSceneOrientation(controller)', show)
+        self.assertIn('self.retrySettledLocalDisplayCapture(controller)', show)
+        recover = method(CONTROLLER, 'recoverFullscreenSceneOrientation')
+        for token in ('fullscreenController === controller', 'fullscreenEntryID == nil',
+                      'fullscreenExitRotationID == nil', '!fullscreenStopPending',
+                      'scene.interfaceOrientation.isLandscape != (controller.orientationMask == .landscape)',
+                      'scene.requestGeometryUpdate(.iOS(interfaceOrientations: controller.orientationMask))'):
+            self.assertIn(token, recover)
+        retry = method(CONTROLLER, 'retrySettledLocalDisplayCapture')
+        for token in ('DispatchQueue.main.async', 'self.fullscreenController === controller',
+                      'self.fullscreenEntryID == nil', 'self.fullscreenExitRotationID == nil',
+                      'self.captureLocalDisplayEvidence()'):
+            self.assertIn(token, retry)
+        self.assertNotIn('asyncAfter', retry)
+        self.assertNotIn('restartCarPlay', retry)
+        self.assertIn('R396 safe-area measurement deferred', method(CONTROLLER, 'captureLocalDisplayEvidence'))
+
+    def test_preconnection_calibration_is_cache_miss_only_and_precedes_wire_plan(self):
+        begin = method(CONTROLLER, 'beginLocalCalibrationIfNeeded')
+        for token in ('guard usesLocalPhoneAutoGeometry, !running, !waitingForNetwork, !restartingAutomatically',
+                      'localDisplayEvidence?.protocolSafeArea(for: signature, rasterWidth: plan.width, rasterHeight: plan.height) == nil',
+                      'localCalibrationAttemptedSignature != signature',
+                      'NativeVideoFullscreenController(orientationMask: .landscape)',
+                      'present(controller, animated: true)', 'self.localCalibrationPresented = true',
+                      'self.finishLocalCalibration(id, controller: controller, measured: false)'):
+            self.assertIn(token, begin)
+        toggle = method(CONTROLLER, 'toggleReceiver')
+        self.assertLess(toggle.index('if beginLocalCalibrationIfNeeded() { return }'), toggle.index('configureDisplay(&config)'))
+        self.assertNotIn('beginLocalCalibrationIfNeeded()', method(CONTROLLER, 'viewDidLayoutSubviews'))
+        self.assertNotIn('beginLocalCalibrationIfNeeded()', method(CONTROLLER, 'showFullscreen'))
+
+    def test_measurement_uses_attached_destination_not_detached_home(self):
+        capture = method(CONTROLLER, 'captureLocalDisplayEvidence')
+        for token in ('localCalibrationPresented, localCalibrationMayResume',
+                      'let window = container.window, let scene = window.windowScene',
+                      'scene === localDisplayScene', 'scene.interfaceOrientation.isLandscape',
+                      'container.bounds.size == window.bounds.size', 'controller.transitionCoordinator == nil'):
+            self.assertIn(token, capture)
+        self.assertNotIn('viewIfLoaded?.window?.windowScene', capture)
+        self.assertIn('localDisplayScene = scene', method(CONTROLLER, 'prepareLocalDisplayGeometry'))
+        self.assertIn('viewIfLoaded?.window?.windowScene ?? localDisplayScene', method(CONTROLLER, 'localPhoneAutoRatio'))
+
+    def test_preconnection_resume_is_single_foreground_generation(self):
+        resume = method(CONTROLLER, 'scheduleLocalCalibrationResumeIfNeeded')
+        for token in ('self.localCalibrationResumeID == id', 'scene.activationState == .foregroundActive',
+                      'self.inlineGeometryTransitionID == nil, self.transitionCoordinator == nil',
+                      'self.localCalibrationPortraitRequestID != id', 'scene.interfaceOrientation == .portrait',
+                      '!self.running, !self.waitingForNetwork, self.usesLocalPhoneAutoGeometry'):
+            self.assertIn(token, resume)
+        self.assertLess(resume.index('self.localCalibrationResumeID = nil'), resume.index('self.toggleReceiver()'))
+        resign = method(CONTROLLER, 'willResignActive')
+        self.assertIn('localCalibrationMayResume = false', resign)
+        self.assertIn('localCalibrationResumeID = nil', resign)
+        finish = method(CONTROLLER, 'finishLocalCalibration')
+        self.assertIn('controller.dismiss(animated: true, completion: settled)', finish)
+        self.assertIn('guard self.localCalibrationMayResume else { return }', finish)
+        self.assertNotIn('restartCarPlay', finish)
 
     def test_standalone_local_geometry_smoke_runner(self):
         result = subprocess.run(['python', str(ROOT / 'Tools/derplay/run_local_geometry_smoke.py')],

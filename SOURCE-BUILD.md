@@ -1,6 +1,6 @@
 # 源码构建说明 / Build from source
 
-当前开发检查点：DerPlay 0.0.1 Build18 R383。R383 在 UIKit 全屏进入、退出及方向切换期间保留本机安全边距；只有转场结束且实际容器比例匹配后，才允许启用完整画布。最终 Python 回归为 195 个模块、718 项测试全部通过；独立音频候选专项通过；Swift frontend 语法解析、Python compileall 与 Preflight 通过。用户最近确认完成 Apple 编译和安装的版本仍为 R370；R383 尚未使用 Xcode 编译，也未在 iPhone/CarPlay 车机上验收。本轮未修改 GitHub 线上仓库。 应用版本与构建号仅来自 `App/Info.plist`。
+当前开发检查点：DerPlay 0.0.1 Build18 R396（本地候选，未正式交付）。真实屏幕比例、连接前原生横屏安全区测量、App 原生方向协调、安全操作区预览与 HID 映射候选；本机预览抑制 BMS 卡片，首页滚动手势依赖固定在预览容器。Linux 206 个模块分 10 组回归 748/748 通过，成功组耗时 102.435s；Swift 触控模拟 2137 条断言、修改源码语法、Preflight、当前源码清单通过。R395 真机壁纸到边、整机方向、退出后触控及区域设置仍未验收；R396 未执行 Apple SDK 编译及真机，不代表修复已获验收。未修改线上仓库。应用版本与构建号仅来自 `App/Info.plist`。
 
 GitHub Actions 使用 iOS 26 SDK 或更新版本的 Xcode。工作流固定 `actions/checkout` v7.0.1（`3d3c42e5aac5ba805825da76410c181273ba90b1`）与 `actions/upload-artifact` v7.0.2（`cf430e030ddbb5b0abf93d22962f4752f3646cd9`）的完整提交 SHA。最低部署目标为 iOS/iPadOS 16.0。构建时必须使用同一版本源码与资源。
 

@@ -75,7 +75,8 @@ class NativePreviewTests(unittest.TestCase):
     def test_native_modal_owns_orientation(self):
         self.assertIn('private final class NativeVideoFullscreenController: UIViewController',CONTROLLER)
         self.assertIn('modalPresentationStyle = .fullScreen',CONTROLLER)
-        self.assertIn('supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }',CONTROLLER)
+        self.assertIn('guard let controller = fullscreenController, fullscreenExitRotationID == nil else { return .portrait }', CONTROLLER)
+        self.assertIn('UIInterfaceOrientationMask.portrait.union(controller.orientationMask)', CONTROLLER)
         body=method(CONTROLLER,'showFullscreen')
         self.assertIn('present(controller, animated: true)',body)
         self.assertNotIn('view.addSubview(container)',body)

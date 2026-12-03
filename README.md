@@ -6,7 +6,7 @@
 
 DerPlay 是一款面向 iPhone 的通用无线车机互联工具。项目旨在让用户直接在 iPhone 上使用原生 CarPlay，并通过兼容的无线互联协议将画面输出至车机，无需将特定汽车品牌或车型作为使用前提。
 
-> Current development checkpoint: DerPlay 0.0.1 Build18 R388. R388 adds process-local record ordinals and monotonic process-uptime timestamps to the bounded fullscreen geometry report, preserving session attribution and avoiding wall-clock/device identifiers. The final sharded Python regression run passed 727 tests across 200 modules; targeted geometry history tests and Preflight passed. Swift frontend parsing and Python compileall passed. The latest user-confirmed Apple-device build/install remains R370; R388 has not been built with Xcode or verified on an iPhone/CarPlay head unit. No GitHub repository was changed.
+> Current development checkpoint and evidence: [Build from source](SOURCE-BUILD.md). Candidate source is not device acceptance.
 
 ## 界面预览
 

@@ -4,6 +4,8 @@ import Foundation
 
 class UIView {
     var bounds = CGRect(x: 0, y: 0, width: 400, height: 300)
+    var frame = CGRect(x: 0, y: 0, width: 400, height: 300)
+    weak var superview: UIView?
     func layoutSubviews() {}
     func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {}
     func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {}
@@ -13,7 +15,16 @@ class UIView {
 final class UITouch: Hashable {
     var point: CGPoint
     init(_ x: CGFloat = 200, _ y: CGFloat = 150) { point = CGPoint(x: x, y: y) }
-    func location(in view: UIView) -> CGPoint { point }
+    weak var coordinateView: UIView?
+    func location(in view: UIView) -> CGPoint {
+        // The crop tests supply the translated Surface as the point's source.
+        // Older fixtures use an uncropped local coordinate.
+        if let source = coordinateView, view === source.superview {
+            return CGPoint(x: point.x - source.bounds.minX + source.frame.minX,
+                           y: point.y - source.bounds.minY + source.frame.minY)
+        }
+        return point
+    }
     static func == (lhs: UITouch, rhs: UITouch) -> Bool { lhs === rhs }
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
@@ -147,6 +158,41 @@ final class SurfaceHarness: UIView {
             surface.releaseAllTouches()
             check(events.last!.isEmpty, "full ID space releases")
         }
+        // A preview is a clipped window onto the original raster, not a new HID canvas.
+        let cropped = SurfaceHarness()
+        let parent = UIView()
+        parent.bounds = CGRect(x: 0, y: 0, width: 200, height: 175)
+        cropped.bounds = CGRect(x: 0, y: 0, width: 400, height: 225)
+        cropped.frame = CGRect(x: -100, y: -25, width: 400, height: 225)
+        var cropEvents: [[TouchPoint]] = []
+        cropped.onTouches = { cropEvents.append($0) }
+        cropped.setPreviewClip(true)
+        let inside = UITouch(120, 45); inside.coordinateView = cropped
+        cropped.touchesBegan([inside], with: nil)
+        check(cropEvents.isEmpty, "detached crop cannot begin")
+        cropped.superview = parent
+        let outside = UITouch(99, 45); outside.coordinateView = cropped
+        cropped.touchesBegan([outside], with: nil)
+        check(cropEvents.isEmpty, "hidden video pixels cannot begin")
+        cropped.touchesBegan([inside], with: nil)
+        check(cropEvents.count == 1 && cropEvents.last?.count == 1, "visible crop begins")
+        check(abs(cropEvents.last!.first!.x - 0.3) < 0.000001 && abs(cropEvents.last!.first!.y - 0.2) < 0.000001, "visible crop maps to original raster")
+        inside.point.x = 99
+        cropped.touchesMoved([inside], with: nil)
+        check(cropEvents.last!.isEmpty, "drag outside crop releases HID")
+        let released = cropEvents.count
+        inside.point.x = 120
+        cropped.touchesMoved([inside], with: nil)
+        cropped.touchesEnded([inside], with: nil)
+        check(cropEvents.count == released, "reentry does not resurrect cancelled finger")
+        let next = UITouch(250, 100); next.coordinateView = cropped
+        cropped.touchesBegan([next], with: nil)
+        check(cropEvents.last!.count == 1, "new finger after release works")
+        cropped.setPreviewClip(false)
+        check(cropEvents.last!.isEmpty, "fullscreen switch releases crop capture")
+        cropped.touchesBegan([outside], with: nil)
+        check(cropEvents.last!.count == 1, "full canvas admits previously hidden video pixel")
+        cropped.releaseAllTouches()
         print("R371 surface lifecycle PASS: \(assertions) assertions")
     }
 }

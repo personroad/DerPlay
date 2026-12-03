@@ -133,7 +133,7 @@ final class H264Surface: UIView {
         display.videoGravity = .resizeAspect
         isUserInteractionEnabled = true
         isMultipleTouchEnabled = true
-        addGestureRecognizer(touchOwnershipGestureRecognizer)
+        // Preview ownership is mounted by the home controller, not by the moving renderer.
         NotificationCenter.default.addObserver(self, selector: #selector(decodeFailed(_:)),
             name: .AVSampleBufferDisplayLayerFailedToDecode, object: display)
         NotificationCenter.default.addObserver(self, selector: #selector(rendererFlushChanged),
@@ -142,6 +142,8 @@ final class H264Surface: UIView {
 
     override func didMoveToSuperview() {
         super.didMoveToSuperview()
+        // A new mount must report its first touch even if the result matches the old mount.
+        lastTouchBeginReport = nil
         // Ignore initial attachment, removal and stopped sessions. No timers,
         // screenshots, extra decoding or renderer changes are needed.
         guard superview != nil, !suspended,
@@ -379,6 +381,12 @@ final class H264Surface: UIView {
     private var liveTouchMapping: CarPlayGeometrySession.LiveTouchMapping?
     private var liveRouter = CarPlayGeometrySession.TouchRouter()
     private var touchCaptureBounds: CGRect?
+    private var previewClip = false
+    func setPreviewClip(_ enabled: Bool) {
+        guard previewClip != enabled else { return }
+        releaseAllTouches()
+        previewClip = enabled
+    }
     private var lastTouchBeginReport: String?
 
     func setLiveTouchPlan(_ plan: CarPlayGeometrySession.LayerPlan?) {
@@ -408,6 +416,10 @@ final class H264Surface: UIView {
     private func normalized(_ touch: UITouch) -> CGPoint? {
         guard !suspended, !awaitingKeyframe, hasEnqueuedFrame,
               let presentationSize = reportedVideoPresentationSize else { return nil }
+        // A drag leaving the visible crop must release, not activate hidden pixels.
+        if previewClip {
+            guard let parent = superview, parent.bounds.contains(touch.location(in: parent)) else { return nil }
+        }
         let point = touch.location(in: self)
         return FullscreenSafeAreaGeometry.normalizedTouch(point, videoSize: presentationSize, in: bounds)
     }

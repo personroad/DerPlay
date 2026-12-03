@@ -78,6 +78,12 @@ final class BMSOverlayPresenter: NSObject {
         imageView.frame = frame
     }
 
+    // Presentation only: keep the telemetry cache and external bitmap callback alive.
+    func setPreviewSuppressed(_ suppressed: Bool) {
+        imageView.alpha = suppressed ? 0 : 1
+        imageView.accessibilityElementsHidden = suppressed
+    }
+
     func restorePlacement() {
         setReservedInteraction(false)
         guard independentRegion, let surface = legacySurface else { return }

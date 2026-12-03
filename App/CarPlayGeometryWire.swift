@@ -72,6 +72,22 @@ enum CarPlayGeometryWire {
         }
     }
 
+    /// Preview-only crop, in the immutable startup raster coordinate space.
+    /// Dynamic sessions have no fixed crop. Never infer a crop from black pixels.
+    static func previewOperation(measured: Rect?, width: Int, height: Int,
+                                 decision: Decision, dynamic: Bool) -> Rect? {
+        let raster = Rect(x: 0, y: 0, width: width, height: height)
+        guard !dynamic, raster.valid else { return nil }
+        let candidate: Rect?
+        switch decision {
+        case let .safeArea(safe, _): candidate = safe
+        case let .viewArea(view, safe, _): candidate = view.contains(safe) ? safe : nil
+        default: candidate = measured
+        }
+        guard let candidate, raster.contains(candidate), candidate != raster else { return nil }
+        return candidate
+    }
+
     /// Startup configuration evidence only, not a transmission or peer acknowledgement.
     static func startupEvidence(measured: Rect?, width: Int, height: Int,
                                 decision: Decision, dynamic: Bool) -> String {

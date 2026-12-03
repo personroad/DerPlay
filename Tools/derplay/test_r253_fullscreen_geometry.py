@@ -91,7 +91,7 @@ class FullscreenGeometryTests(unittest.TestCase):
     def test_geometry_cache_uses_new_semantics_without_reinterpreting_r241_data(self):
         self.assertIn('derplay.localPhoneFullscreenGeometry.v2', CONTROLLER)
         self.assertNotIn('derplay.localPhoneFullscreenGeometry.v1', CONTROLLER)
-        self.assertIn('localDisplayEvidence?.ratio(for: localDisplaySignature(for: scene))', method(CONTROLLER, 'localPhoneAutoRatio'))
+        self.assertIn('return signature.landscapeCanvasRatio', method(CONTROLLER, 'localPhoneAutoRatio'))
 
     def test_current_source_and_workflow_gates(self):
         manifest = ROOT / 'DerPlay/R337-current-source.json'

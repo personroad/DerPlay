@@ -20,8 +20,8 @@ class R321Tests(unittest.TestCase):
         self.assertIn('layoutChanged?()',method(native,'viewSafeAreaInsetsDidChange'))
         self.assertIn('self?.captureLocalDisplayEvidence()',src.split('func showFullscreen(',1)[1].split('private func installFullscreenSurface(',1)[0])
         auto=method(src,'localPhoneAutoRatio')
-        self.assertLess(auto.index('signature.landscapeCanvasRatio'),auto.index('evidence.protocolSafeArea'))
-        self.assertIn('return localDisplayEvidence?.ratio(for:',auto)
+        self.assertIn('return signature.landscapeCanvasRatio', auto)
+        self.assertNotIn('protocolSafeArea(', auto)
         self.assertIn('prepareLocalDisplayGeometry(for: scene)',method(src,'viewDidLayoutSubviews'))
 
     def test_actual_swift_signature_only(self):

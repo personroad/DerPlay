@@ -71,7 +71,8 @@ def check_entry(test, text, extract):
 
 def check_rotation(test, text, extract):
     native = text.split('private final class NativeVideoFullscreenController:', 1)[1]
-    contains(test, text, 'supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }')
+    contains(test, text, 'guard let controller = fullscreenController, fullscreenExitRotationID == nil else { return .portrait }',
+             'UIInterfaceOrientationMask.portrait.union(controller.orientationMask)')
     contains(test, native, 'modalPresentationStyle = .fullScreen',
              'supportedInterfaceOrientations: UIInterfaceOrientationMask { orientationMask }',
              'override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation')

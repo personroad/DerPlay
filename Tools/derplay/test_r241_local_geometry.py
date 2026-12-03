@@ -27,7 +27,7 @@ class LocalGeometryTests(unittest.TestCase):
         self.assertIn('data.count <= 4096', read)
         self.assertIn('localPhoneFullscreenGeometry.v2', CONTROLLER)
         self.assertIn('JSONDecoder().decode(LocalPhoneGeometryEvidence.self', read)
-        self.assertIn('localDisplayEvidence?.ratio(for: localDisplaySignature(for: scene))', method(CONTROLLER, 'localPhoneAutoRatio'))
+        self.assertIn('return signature.landscapeCanvasRatio', method(CONTROLLER, 'localPhoneAutoRatio'))
         self.assertIn('prepareLocalDisplayGeometry(for: scene)', method(CONTROLLER, 'viewDidLayoutSubviews'))
         self.assertIn('prepareLocalDisplayGeometry(for: scene)', method(CONTROLLER, 'captureLocalDisplayEvidence'))
         self.assertIn('localDisplayEvidence != evidence', method(CONTROLLER, 'captureLocalDisplayEvidence'))
@@ -38,7 +38,7 @@ class LocalGeometryTests(unittest.TestCase):
         self.assertIn('if let ratio = localRatio, localFit != nil', plan)
         self.assertIn('requestedRatio = (cap.width, cap.height)', plan)
         self.assertIn('localSafeAreaUsed: localFit != nil', plan)
-        self.assertIn('initial default; no usable landscape measurement', method(CONTROLLER, 'configureDisplay'))
+        self.assertIn('initial default; no usable screen ratio', method(CONTROLLER, 'configureDisplay'))
 
     def test_fullscreen_video_safe_area_without_button_relocation(self):
         # The approved full-canvas protocol path has zero outer video insets;
