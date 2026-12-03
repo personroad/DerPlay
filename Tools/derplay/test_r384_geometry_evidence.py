@@ -8,7 +8,11 @@ ROOT = Path(__file__).resolve().parents[2]
 class GeometryEvidenceTests(unittest.TestCase):
     def test_runtime_integration(self):
         source = (ROOT / 'App/ReceiverViewController.swift').read_text()
-        self.assertIn('recordFullscreenGeometryEvidence(in: container, insets: insets, multiRegion: frames != nil)', source)
+        # Both legacy live panes and startup-reserved strips count as multi-region.
+        body = source.split('private func updateFullscreenSurfaceGeometry(force:', 1)[1].split('private func exitFullscreenAnimated()', 1)[0]
+        self.assertIn('let reserved = startupReservedStrip(in: container, insets: insets)', body)
+        self.assertIn('let frames = partialStartup ? nil : livePaneFrames(in: container)', body)
+        self.assertIn('recordFullscreenGeometryEvidence(in: container, insets: insets, multiRegion: frames != nil || reserved != nil)', body)
         self.assertIn('guard evidence != lastFullscreenGeometryEvidence else { return }', source)
         self.assertIn('lastFullscreenGeometryEvidence = nil', source)
         self.assertIn('guard usesLocalPhoneAutoGeometry, fullscreenGeometryHistory.hasActiveSession, let liveDisplay else { return }', source)

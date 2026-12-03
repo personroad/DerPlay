@@ -453,7 +453,7 @@
   "Tools/derplay/test_r381_live_touch_aspect_fit.py": "1a9b4cb60bc3eed35da60beefcad0b6bfa22dc215aaf7dd95ae7fb86cb0e976d",
   "Tools/derplay/test_r382_viewport_geometry.py": "1287742c9ffe50f9255310a856b1b62ebbe658f371d535424bae9900e2196e7e",
   "Tools/derplay/test_r383_stable_fullscreen_viewport.py": "8e60cdeb2b847e732327906aa550f1f2015a058f8882a583d95690e85b7f499f",
-  "Tools/derplay/test_r384_geometry_evidence.py": "3f0013bb86da151411e79ed8cd4dd666613af01a64f2f75f225291023ad91aca",
+  "Tools/derplay/test_r384_geometry_evidence.py": "cbc214c18e81c17d5a376dd306e8fc005b000d5305919e7cfdca1462ae70d282",
   "Tools/derplay/test_r385_geometry_report.py": "e7896d863077841fc973eb24f61dcd2b0b167031de0cadec1349ef1995d24d4d",
   "Tools/derplay/test_r386_session_geometry.py": "4fa69f4c670ab8c17f621196cb3fab8e1c292ba53b570b458a8550ec97bb0c10",
   "Tools/derplay/test_r387_fullscreen_format_refresh.py": "2fd6c70896f2d82c284d40f665e665592dd8f1524a166b1c3c9113d8eef5375c",
