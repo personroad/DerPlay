@@ -18,7 +18,8 @@ class R320SuccessorTests(unittest.TestCase):
         capture = controller.split("private func captureLocalDisplayEvidence()", 1)[1].split("private func localPhoneAutoRatio()", 1)[0]
         self.assertIn("fullscreenEntryID == nil", capture)
         self.assertIn("scene.interfaceOrientation.isLandscape", capture)
-        self.assertIn("evidence.preservingVerifiedInsets(from: previous)", capture)
+        self.assertIn("localDisplayEvidence = evidence", capture)
+        self.assertNotIn("preservingVerifiedInsets", capture)
 
 
 if __name__ == "__main__":

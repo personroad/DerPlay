@@ -24,7 +24,7 @@ class OEMAlwaysOnTests(unittest.TestCase):
         self.assertIn('\n        config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()\n', display)
         self.assertIn('\n        config.oemIconLabel = ', display)
         branch = method(CONTROLLER, 'toggleReceiver').split('receiver.prepareCarLife(configuration:',1)[1].split('self.startPreparedCarLife',1)[0]
-        self.assertIn('\n                    negotiated.oemIconPNG = self.customVehicleIcon ?? self.defaultVehicleIcon(appearanceIndex: savedLayout?.appearance)\n', branch)
+        self.assertIn('\n                    negotiated.oemIconPNG = self.customVehicleIcon ?? self.defaultVehicleIcon()\n', branch)
         self.assertLess(branch.index('negotiated.oemIconPNG ='), branch.index('try negotiated.validate()'))
         self.assertNotIn('oemIconPNG = nil', CONTROLLER)
         self.assertEqual(CONTROLLER.count('oemIconPNG ='), 2)

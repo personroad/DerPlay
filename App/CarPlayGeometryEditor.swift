@@ -83,6 +83,7 @@ enum CarPlayGeometryEditor {
         next.localPolicy.display = try parse(display)
         next.layout = layout
         next.localPixels = pixels
+        if layout == .full { next.localBatterySplit = nil }
         if let display = next.localPolicy.display,
            G.Composition.plan(display: display, layout: layout, localPixels: pixels) == nil {
             throw EditError.invalidDefinition
@@ -91,6 +92,14 @@ enum CarPlayGeometryEditor {
         return next
     }
 
+    /// Enabling the preset requires explicit user intent; do not erase manual
+    /// pane definitions or change the independent protocol configuration.
+    static func replaceLocalBatterySplit(_ d: S.Definition, interaction: S.BatterySplitInteraction?) throws -> S.Definition {
+        var next = d
+        next.localBatterySplit = interaction
+        guard next.valid else { throw EditError.invalidDefinition }
+        return next
+    }
     /// Record user intent independently of live negotiation and local geometry.
     static func replaceAdvanced(_ d: S.Definition, preferences: S.AdvancedPreferences?) throws -> S.Definition {
         var next = d

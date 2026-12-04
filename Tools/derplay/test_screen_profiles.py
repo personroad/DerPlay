@@ -79,7 +79,7 @@ class ScreenProfilesTests(unittest.TestCase):
     def test_vehicle_button_and_sound_preference_isolation(self):
         ui=(ROOT/'App/ReceiverViewController.swift').read_text()
         branch=ui.split('receiver.prepareCarLife(configuration:',1)[1].split('self.startPreparedCarLife',1)[0]
-        for token in ('negotiated.oemIconPNG = self.customVehicleIcon ?? self.defaultVehicleIcon(appearanceIndex: savedLayout?.appearance)',
+        for token in ('negotiated.oemIconPNG = self.customVehicleIcon ?? self.defaultVehicleIcon()',
                       'try negotiated.validate()'):
             self.assertIn(token,branch)
         self.assertLess(branch.index('negotiated.oemIconPNG ='),branch.index('try negotiated.validate()'))

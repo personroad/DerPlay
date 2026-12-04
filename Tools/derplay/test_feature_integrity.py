@@ -16,6 +16,21 @@ class IntegrityTests(unittest.TestCase):
                     if row in current: continue
                     self.assertEqual(name,'App/ReceiverViewController.swift')
                     self.assertIn(row,BASE['approved_relocations'])
+                    # R453 explicitly changes the vehicle settings glyphs without
+                    # removing the original name field, import, or restore actions.
+                    if row == '.field(CWL("车辆名称"), nameField, placeholder: "CarWithin")':
+                        page = method(source, 'vehiclePage')
+                        self.assertIn('.field(CWL("车辆名称"), nameField, placeholder: "DerPlay", icon: ("tag", .systemGray))', page)
+                        self.assertIn('if modeControl.selectedSegmentIndex != 2', page)
+                        continue
+                    if row == '.action(CWL("恢复默认图标"))':
+                        page = method(source, 'vehiclePage')
+                        self.assertIn('button.append(.action(CWL("恢复默认图标"), icon: ("arrow.counterclockwise", .systemGray))', page)
+                        self.assertIn('if customVehicleIcon != nil', page)
+                        self.assertIn('guard !self.running, !self.waitingForNetwork else { return }', page)
+                        self.assertIn('UserDefaults.standard.removeObject(forKey: Self.customVehicleIconKey)', page)
+                        self.assertIn('self.reloadVisibleSettings()', page)
+                        continue
                     if row.startswith('.control(CWL("显示车辆按钮")'):
                         # The approved permanent OEM replaces the retired visibility switch.
                         self.assertNotIn('carButtonSwitch', source)
@@ -34,6 +49,26 @@ class IntegrityTests(unittest.TestCase):
                         # R251 replaces the binary menu with a native switch; the route remains.
                         if token == 'pictureInPictureTiming.selectedSegmentIndex == 0':
                             token = 'pictureInPictureTiming.isOn'
+                        # R432 publishes the whole dashboard atomically. Verify the
+                        # equivalent status pipeline, not the retired property setter.
+                        if token == 'glassDashboardState.statusLines = lines':
+                            refresh = method(source, 'refreshDashboardStatus')
+                            self.assertIn('var content = glassDashboardState.content', refresh)
+                            self.assertIn('content.statusLines = lines', refresh)
+                            self.assertIn('if glassDashboardState.content != content {', refresh)
+                            # R452: old geometry is settled before the transaction; publish
+                            # and invalidate the natural size inside that same transaction.
+                            transaction = method(source, 'performHomeLayoutMutation')
+                            self.assertLess(transaction.index('view.layoutIfNeeded()'), transaction.index('let applyLayout'))
+                            self.assertLess(transaction.index('mutation()', transaction.index('let applyLayout')), transaction.index('self.view.layoutIfNeeded()'))
+                            self.assertLess(refresh.index('performHomeLayoutMutation(animated:'), refresh.index('glassDashboardState.content = content'))
+                            self.assertLess(refresh.index('glassDashboardState.content = content'), refresh.index('homeDashboardHost?.view.invalidateIntrinsicContentSize()'))
+                            self.assertIn('self.homeDashboardHost?.view.layoutIfNeeded()', refresh)
+                            glass = (ROOT/'App/DerPlayGlassUI.swift').read_text()
+                            self.assertIn('@Published var content = Content()', glass)
+                            self.assertIn('var statusLines: [String] { content.statusLines }', glass)
+                            self.assertIn('ForEach(Array(state.statusLines.enumerated())', glass)
+                            continue
                         self.assertIn(token,source_for_tokens)
         for t in ['.control(CWL("驾驶位")','.externalLink(CWL("反馈与建议")']: self.assertNotIn(t,C)
     def test_instrument_settings(self):
@@ -59,8 +94,15 @@ class IntegrityTests(unittest.TestCase):
         self.assertIn('waitingForNetwork || carLifeNegotiationTimeout != nil',method(C,'refreshDerPlayPanel'))
         for button in ['carLifeSettings','zeehoSettings','cfmotoSettings','ninebotSettings','tailingSettings']:
             self.assertIn(button+'.addAction(UIAction { [weak self] _ in self?.revealSettings(output: true)',C)
-        for selector in ['connectionPlaybackTapped','copyVideoURL','copySecureVideoURL','toggleHTTPSAddress','showFullscreen']:
+        for selector in ['connectionPlaybackTapped','copyVideoURL','copySecureVideoURL','toggleHTTPSAddress']:
             self.assertIn('#selector('+selector+')',C)
+        # R413 retired the preview fullscreen button; OEM remains the entry/exit route.
+        self.assertNotIn('#selector(showFullscreen)', C)
+        self.assertNotIn('fullscreenButton', C)
+        route = method(C, 'handleCarPlayVehicleButtonRequest')
+        self.assertIn('vehicleButtonEnabled: sessionHasVehicleButton', route)
+        self.assertRegex(route, r'(?s)case \.enter:.*?showFullscreen\(\).*?case \.exit:.*?exitFullscreenAnimated\(\)')
+        self.assertIn('guard sessionHasVehicleButton else { return }', method(C, 'showFullscreen'))
         self.assertIn('toggleReceiver()', method(C, 'connectionPlaybackTapped'))
         self.assertIn('func startPictureInPicture()', C)
         self.assertIn('self.updatePictureInPicturePolicy()', C)

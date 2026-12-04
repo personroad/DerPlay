@@ -8,7 +8,7 @@ class BrowserEarlyGeometryTests(unittest.TestCase):
     def test_page_reports_geometry_before_mse_ready(self):
         page=(guard.ROOT/'App/BrowserReceiverPage.swift').read_text()
         english=(guard.ROOT/'App/Localization/Receiver.en.html').read_text()
-        self.assertIn('static var version: String { "1.0.8-"',page)
+        self.assertIn('static var version: String { "1.0.10-"',page)
         for source in (page,english):
             onopen=source.split('ws.onopen=()=>{',1)[1].split('ws.onmessage=',1)[0]
             self.assertLess(onopen.index('sendDisplay();'),onopen.index('bootMSE(ready)'))
@@ -17,7 +17,7 @@ class BrowserEarlyGeometryTests(unittest.TestCase):
             self.assertIn('ws.readyState!==1||h265Ok===null',report)
             self.assertIn("type:'display',viewer:viewerID",report)
             self.assertIn('fullscreen:isFullscreen()',report)
-        self.assertIn('"1.0.8-"',page)
+        self.assertIn('"1.0.10-"',page)
 
     def test_server_accepts_only_identified_pre_ready_geometry(self):
         server=(guard.ROOT/'App/VideoOutputServer.swift').read_text()
@@ -55,6 +55,6 @@ class BrowserEarlyGeometryTests(unittest.TestCase):
         self.assertEqual({name for name in new['files'] if new['files'][name].get('r239_sha256')}, changed)
         self.assertEqual(old['methods'],new['methods'])
         for name in ('App/BrowserReceiverPage.swift','App/Localization/Receiver.en.html','App/VideoOutputServer.swift'):
-            self.assertEqual(guard.digest((guard.ROOT/name).read_bytes()),new['files'][name]['candidate_sha256'])
+            guard.check_file(self, name)
 
 if __name__=='__main__': unittest.main(verbosity=2)

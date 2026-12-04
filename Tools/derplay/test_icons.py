@@ -23,11 +23,30 @@ class IconTests(unittest.TestCase):
             contents.append(data)
         self.assertNotEqual(*contents)
         source = (ROOT / 'App/ReceiverViewController.swift').read_text()
-        self.assertIn('night ? "DerPlayVehicleNight" : "DerPlayVehicleDay"', source)
-        self.assertIn('choice == .system && systemAppearanceIsDark', source)
         self.assertIn('config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()', source)
-        self.assertIn('self.customVehicleIcon ?? self.defaultVehicleIcon(appearanceIndex: savedLayout?.appearance)', source)
+        self.assertIn('self.customVehicleIcon ?? self.defaultVehicleIcon()', source)
         self.assertIn('if let data = customVehicleIcon ?? defaultVehicleIcon()', source)
+
+    def test_oem_fixed_dark_gray_asset_and_settings_preview(self):
+        folder = ASSETS.parent / 'DerPlayVehicleNight.imageset'
+        data = (folder / 'icon.png').read_bytes()
+        self.assertEqual(struct.unpack('>IIBB', data[16:26]), (120, 120, 8, 2))
+        self.assertFalse((ASSETS.parent / 'DerPlayVehicleOEMTemplate.imageset').exists())
+        source = (ROOT / 'App/ReceiverViewController.swift').read_text()
+        body = source.split('private func defaultVehicleIcon(', 1)[1].split('private func resumeLocalVideo', 1)[0]
+        self.assertLess(body.index('DerPlayVehicleScooterOEM'), body.index('DerPlayVehicleNight'))
+        self.assertIn('return UIImage(named: "DerPlayVehicleNight")?.pngData() ?? Self.carButtonIcon', body)
+        for token in ('appearanceIndex', 'systemAppearanceIsDark', 'DerPlayVehicleDay', 'DerPlayVehicleOEMTemplate'):
+            self.assertNotIn(token, body)
+        wire = (ROOT / 'App/CarPlayInfo.swift').read_text()
+        self.assertIn('"prerendered": true', wire)
+        self.assertIn('config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()', source)
+        page = source.split('fileprivate func vehiclePage()', 1)[1].split('private func pickVehicleIcon()', 1)[0]
+        for token in ('image.withRenderingMode(.alwaysOriginal)', 'thumbnail.backgroundColor = UIColor(white: 0.17, alpha: 1)', 'thumbnail.contentMode = .scaleAspectFit', 'icon: ("tag", .systemGray)', 'icon: ("photo", .systemBlue)', 'icon: ("arrow.counterclockwise", .systemGray)', 'self.pickVehicleIcon()', 'UserDefaults.standard.removeObject(forKey: Self.customVehicleIconKey)'):
+            self.assertIn(token, page)
+        renderer = (ROOT / 'App/SettingsUI.swift').read_text()
+        self.assertIn(': "DerPlayVehicleNight"', renderer)
+        self.assertNotIn('"DerPlayVehicleDay"', renderer)
 
     def test_interconnect_brand_assets(self):
         expected = {'CarLife': '5e4a76562da486b09e770c5095908f6b6ba722c2d215d5f5685d2e02715e42eb', 'Ninebot': 'f5dd84bd37286f9fdbf585f2ceb47f7534a5fcebbfdf3204bdcf9c45593d976a', 'Tailing': '12503b6d9d4abc0d1af672c2ec40087ce1a90d2085c6361da267c54556906107', 'Zeeho': 'a1ea8b3be1dbdc9fc2032535698241a6e09384afb7df1c4c4f59b9efded1e410', 'Cfmoto': 'a4bf80c4417116dd05e9340a1815ddb346e1e42990529ad835d7edf85b5e9df0'}

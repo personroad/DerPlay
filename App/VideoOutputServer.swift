@@ -42,6 +42,8 @@ final class VideoOutputServer {
         var gaps = 0
         var pendingBytes = 0
         var reportedMessages = 0
+        var playerStats: String?
+        var playerStatsAt: Date?
         var fragmentSequence: UInt32 = 1
         var decodeTime: UInt64 = 0
         /// True while this viewer holds at least one CarPlay finger.
@@ -109,6 +111,8 @@ final class VideoOutputServer {
     private var performance: BrowserPerformance = .auto
     private var showTouches = false
     private var browserAudio = false
+    private var browserAudioRouteID: UUID?
+    private var browserAudioRouteEnabled = false
     // Listener state is confined to the server queue. HTTP and HTTPS can become ready independently.
     private var readyBrowserListeners = Set<Bool>() // false: HTTP, true: HTTPS
     private var browserListenerWaiter: (id: UUID, completion: (Bool) -> Void)?
@@ -164,7 +168,32 @@ final class VideoOutputServer {
         queue.async { [weak self] in self?.appendOnQueue(accessUnit, codec: codec) }
     }
 
-    func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, stamp: UInt64) {
+    // Session tokens prevent delayed packets or route events from an old media
+    // session from changing the new browser's audio authorization.
+    func beginBrowserAudioRouteSession(_ id: UUID) {
+        queue.async { [weak self] in
+            guard let self, self.browserAudio else { return }
+            self.browserAudioRouteID = id
+            self.browserAudioRouteEnabled = true
+            for client in self.clients.values { self.refreshAudioGrant(client, force: true) }
+        }
+    }
+    func setBrowserAudioRoute(_ id: UUID, enabled: Bool) {
+        queue.async { [weak self] in
+            guard let self, self.browserAudioRouteID == id, self.browserAudioRouteEnabled != enabled else { return }
+            self.browserAudioRouteEnabled = enabled
+            for client in self.clients.values { self.refreshAudioGrant(client, force: true) }
+        }
+    }
+    func endBrowserAudioRouteSession(_ id: UUID) {
+        queue.async { [weak self] in
+            guard let self, self.browserAudioRouteID == id else { return }
+            self.browserAudioRouteID = nil
+            self.browserAudioRouteEnabled = false
+            for client in self.clients.values { self.refreshAudioGrant(client, force: true) }
+        }
+    }
+    func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, stamp: UInt64, routeID: UUID) {
         let frames = Int(buffer.frameLength)
         let channels = Int(buffer.format.channelCount)
         guard (1...4096).contains(frames), (1...2).contains(channels), let planes = buffer.floatChannelData else { return }
@@ -185,7 +214,8 @@ final class VideoOutputServer {
         samples.withUnsafeBytes { packet.append(contentsOf: $0) }
         let wire = packet
         queue.async { [weak self] in
-            guard let self, self.browserAudio else { return }
+            guard let self, self.browserAudio, self.browserAudioRouteID == routeID,
+                  self.browserAudioRouteEnabled else { return }
             // Video can wait for the next keyframe while the same connection still has
             // capacity for audio. Only the actual socket backlog limits audio writes.
             // CarPlay audio belongs to the current primary receiving screen, not every
@@ -209,6 +239,22 @@ final class VideoOutputServer {
             self.parameters = VideoParameterSets(codec: .h264)
             self.format = nil; self.decoderRecord = nil; self.gop.removeAll(); self.gopBytes = 0
             completion(true)
+        }
+    }
+
+    /// Snapshot only: no log spam, no persisted data, disconnected clients disappear.
+    func readPlayerStats(_ completion: @escaping (String) -> Void) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            let viewers = self.clients.values.filter { $0.mode == .webSocket }.sorted { $0.browserOrder < $1.browserOrder }
+            let result = viewers.map { client -> String in
+                let age = client.playerStatsAt.map { max(0, Int(Date().timeIntervalSince($0))) }
+                let freshness = age.map { "\($0) s ago" } ?? "—"
+                let protocolName = client.secure ? "HTTPS" : "HTTP"
+                let stream = client.streamStarted ? "\(self.width)×\(self.height) · \(self.fps) FPS · \(self.parameters.codec.displayName)" : "—"
+                return "\(client.peer) · \(protocolName) · \(stream)\n\(freshness)\n\(client.playerStats ?? "—")"
+            }.joined(separator: "\n\n")
+            DispatchQueue.main.async { completion(result) }
         }
     }
 
@@ -511,6 +557,11 @@ final class VideoOutputServer {
             // Browser decoder recovery (stall, decode error, buffer trim). The receiver throttles.
             let reason = (object["reason"] as? String).map { String($0.prefix(60)) } ?? CWL("浏览器请求")
             onKeyframeRequest?("\(client.peer)：\(reason)")
+        case "playerStats":
+            guard client.browserReady, let text = object["text"] as? String else { break }
+            let now = Date()
+            if let previous = client.playerStatsAt, now.timeIntervalSince(previous) < 2 { break }
+            client.playerStats = String(text.prefix(2000)); client.playerStatsAt = now
         case "error", "info":
             // Browser-side diagnostics land in the iPhone log; capped so a page cannot flood it.
             guard client.reportedMessages < 40, let text = object["text"] as? String else { break }
@@ -784,7 +835,7 @@ final class VideoOutputServer {
     // All grant changes and audio writes are ordered on the server queue.
     private func refreshAudioGrant(_ client: Client, force: Bool = false) {
         guard let request = client.audioRequest, clients[client.id] != nil else { return }
-        let granted = browserAudio && client.id == primaryBrowser && client.browserReady
+        let granted = browserAudio && browserAudioRouteEnabled && client.id == primaryBrowser && client.browserReady
             && client.usesAudioClock && client.wantsAudio
         guard force || granted != client.audioGranted else { return }
         client.audioGranted = granted
@@ -844,6 +895,7 @@ final class VideoOutputServer {
         generation = UUID(); listener?.cancel(); listener = nil
         secureListener?.cancel(); secureListener = nil; securePort = nil
         httpsRoot = nil; hls = nil; browserAudio = false
+        browserAudioRouteID = nil; browserAudioRouteEnabled = false
         readyBrowserListeners.removeAll(); browserListenerWaiter = nil
         lastHLSDiagnosticsAt = nil
         airPlayRequestDiagnostics.removeAll()

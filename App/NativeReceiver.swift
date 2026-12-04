@@ -86,6 +86,8 @@ final class NativeReceiver {
     private var touchSlots = TouchSlots(count: CarPlayInfo.touchContacts)
     private var startupTouchBoundary = StartupTouchBoundary()
     private var startupTouchView: CarPlayGeometryWire.Rect?
+    // Queue-confined, local-only diagnostic. No coordinates or device identity.
+    private var localTouchRouteEvidence = Set<String>()
     /// Queue-confined correlation marker: only a tap originating on the iPhone preview
     /// may bind the following OEM requestUI to the local fullscreen transition.
     private var lastLocalPreviewTouchUptime: TimeInterval?
@@ -138,6 +140,7 @@ final class NativeReceiver {
     var onVideo: ((Result<[Data], Error>, VideoCodec) -> Void)?
     var onAirPlayReady: ((UUID) -> Void)?
     var onVideoOutputState: ((String) -> Void)?
+    func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
     var onFailure: (() -> Void)?
 
     /// BMS updates are serialized with output startup; CoreGraphics images are
@@ -552,16 +555,32 @@ final class NativeReceiver {
         if case let .viewArea(view, _, _) = decision { startupTouchView = view }
         else { startupTouchView = CarPlayGeometryWire.sharedOperation(configuration.officialGeometrySnapshot, decision: decision, width: configuration.width, height: configuration.height) }
     }
+    // Ordered with HID on the receiver queue. Reset diagnostic de-duplication
+    // on presentation changes without changing slot ownership or OEM pairing.
+    func resetLocalTouchPresentationEvidence() {
+        queue.async { [weak self] in self?.localTouchRouteEvidence.removeAll() }
+    }
+
+    private func recordLocalTouchRoute(_ source: String, _ outcome: String) {
+        guard source == "local", localTouchRouteEvidence.insert(outcome).inserted else { return }
+        log("R398 local HID route: \(outcome)")
+    }
+
     /// All fingers currently held by `source` (normalized 0…1); an empty list releases them.
     func touches(source: String, _ points: [TouchPoint]) {
         queue.async { [weak self] in
             guard let self else { return }
-            guard let size = self.displaySize else { return }
+            guard let size = self.displaySize else {
+                self.recordLocalTouchRoute(source, "missing-display")
+                return
+            }
+            let hadContacts = !points.isEmpty
             var points = points
             if source == "local", let view = self.startupTouchView {
                 points = self.startupTouchBoundary.filter(points, width: size.width, height: size.height,
                     x: view.x, y: view.y, areaWidth: view.width, areaHeight: view.height)
             }
+            if hadContacts, points.isEmpty { self.recordLocalTouchRoute(source, "startup-boundary-rejected") }
             if source == "local" {
                 if !points.isEmpty {
                     self.localPreviewTouchInProgress = true
@@ -571,16 +590,29 @@ final class NativeReceiver {
                     self.lastLocalPreviewTouchUptime = ProcessInfo.processInfo.systemUptime
                 }
             }
-            guard !self.sessions.values.contains(where: { $0.displayProbe.blocksTouches }) else { return }
+            guard !self.sessions.values.contains(where: { $0.displayProbe.blocksTouches }) else {
+                self.recordLocalTouchRoute(source, "display-probe-blocked")
+                return
+            }
             let report = self.touchSlots.update(source: source, points: points)
-            guard !report.isEmpty else { return }
+            guard !report.isEmpty else {
+                if hadContacts { self.recordLocalTouchRoute(source, "no-slot-report") }
+                return
+            }
             let contacts = report.map { entry in
                 CarPlayInfo.TouchContact(slot: entry.slot,
                     x: UInt16(clamping: Int((min(max(entry.x, 0), 1) * Double(max(size.width - 1, 0))).rounded())),
                     y: UInt16(clamping: Int((min(max(entry.y, 0), 1) * Double(max(size.height - 1, 0))).rounded())),
                     down: entry.down)
             }
-            self.activeMedia?.touch(contacts)
+            // Preserve the exact contact report and original media selection.
+            // Submitted means local event-channel send accepted, not peer acknowledgement.
+            if let media = self.activeMedia {
+                let sent = media.touch(contacts)
+                self.recordLocalTouchRoute(source, sent ? (hadContacts ? "nonempty-input-report-submitted" : "empty-input-report-submitted") : "event-send-rejected")
+            } else {
+                self.recordLocalTouchRoute(source, "missing-active-media")
+            }
         }
     }
     func press(_ control: CarPlayControl) {
@@ -671,6 +703,7 @@ final class NativeReceiver {
         #endif
         localSkipping = false; keyframeWantedSince = nil; keyframeLastSent = nil; keyframeAttempts = 0
         touchSlots.reset()
+        localTouchRouteEvidence.removeAll()
         startupTouchBoundary = StartupTouchBoundary(); startupTouchView = nil
         lastLocalPreviewTouchUptime = nil
         localPreviewTouchInProgress = false
@@ -715,7 +748,10 @@ final class NativeReceiver {
         guard connections[id] === connection else { return }
         connections.removeValue(forKey: id)
         sessions[id]?.retire()
-        sessions.removeValue(forKey: id)?.media?.stop()
+        if let media = sessions.removeValue(forKey: id)?.media {
+            videoOutput.endBrowserAudioRouteSession(media.browserAudioRouteID)
+            media.stop()
+        }
         connection.cancel()
         let retiredGeneration = generation
         DispatchQueue.main.async { [weak self] in
@@ -773,8 +809,13 @@ final class NativeReceiver {
                                                 advertisedDisplayAreaCount: state.declaredDisplayAreaCount)
                 media.onLog = { [weak self] in self?.log($0) }
                 if configuration.browserAudio {
+                    let routeID = media.browserAudioRouteID
+                    videoOutput.beginBrowserAudioRouteSession(routeID)
+                    media.browserAudioRoute.onChange = { [weak self] destination in
+                        self?.videoOutput.setBrowserAudioRoute(routeID, enabled: destination == .browser)
+                    }
                     media.onBrowserAudio = { [weak self] stream, buffer, stamp in
-                        self?.videoOutput.appendAudio(buffer, stream: stream, stamp: stamp)
+                        self?.videoOutput.appendAudio(buffer, stream: stream, stamp: stamp, routeID: routeID)
                     }
                 }
                 if let nightMode { media.setNightMode(nightMode) }
@@ -973,6 +1014,7 @@ final class NativeReceiver {
                 log("CarPlay TEARDOWN details: no property-list dictionary; bytes=\(request.body.count)")
             }
             if try state.media?.teardown(request.body) == true {
+                if let media = state.media { videoOutput.endBrowserAudioRouteSession(media.browserAudioRouteID) }
                 state.media = nil
                 log("CarPlay TEARDOWN: all media stopped; control connection may remain open")
             }

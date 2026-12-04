@@ -17,56 +17,63 @@ class NativePreviewTests(unittest.TestCase):
                         body.index("constraint.constant = value"))
         self.assertNotIn("if livePaneActive && changed", body)
 
-    def test_initial_preview_ratio_uses_active_raster_in_all_modes(self):
+    def test_initial_preview_ratio_uses_stable_target_in_all_modes(self):
         start = CONTROLLER.index('private var displayAspectHeight: CGFloat')
         end = CONTROLLER.index('private func configureDisplay', start)
         body = CONTROLLER[start:end]
-        self.assertIn('let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)', body)
+        self.assertIn('let target = stableHomePreviewDimensions()', body)
+        self.assertNotIn('liveDisplay', body)
         self.assertNotIn('usesLocalPhoneGeometry', body)
 
     def test_preview_row_change_releases_only_inline_renderer_touches(self):
         body = method(CONTROLLER, 'updateVideoAspect')
-        release = 'if videoSurface.superview === inlineVideoContainer { videoSurface.releaseAllTouches() }'
+        release = 'if self.videoSurface.superview === self.inlineVideoContainer { self.videoSurface.releaseAllTouches() }'
         self.assertIn(release, body)
         self.assertLess(body.index('guard changed else'), body.index(release))
+        self.assertLess(body.index('let commit ='), body.index(release))
         self.assertLess(body.index(release), body.index('videoHeight.isActive = false'))
+        self.assertIn('performHomeLayoutMutation(animated: animate, commit)', body)
 
     def test_offscreen_preview_picture_resize_does_not_cancel_fullscreen_touch(self):
         body = method(CONTROLLER, 'updateInlineSurfaceGeometry')
         release = 'if videoSurface.superview === inlineVideoContainer { videoSurface.releaseAllTouches() }'
-        first = body[:body.index('if placeholderPicture.superview')]
+        first = body[:body.index('// During native dismissal')]
         self.assertIn(release, first)
-        self.assertLess(first.index(release), first.index('inlinePictureWidth?.isActive = false'))
+        self.assertLess(first.index(release), first.index('layoutPersistentVideoCard()'))
         self.assertEqual(first.count('videoSurface.releaseAllTouches()'), 1)
-        remaining = body[body.index('if placeholderPicture.superview'):]
+        remaining = body[body.index('// During native dismissal'):]
         self.assertLess(remaining.index('videoSurface.superview === inlineVideoContainer else { return }'),
                         remaining.index('videoSurface.releaseAllTouches()'))
 
-    def test_inline_raster_is_not_rotated(self):
+    def test_inline_rotation_only_when_presentation_requires_it(self):
         body=method(CONTROLLER,'updateInlineSurfaceGeometry')
         self.assertIn('videoSurface.transform = .identity',body)
-        self.assertNotIn('rotationAngle',body)
+        self.assertIn('if presentation.rotated {',body)
+        self.assertIn('CGAffineTransform(rotationAngle: .pi / 2)',body)
+        self.assertIn('videoSurface.widthAnchor.constraint(equalTo: inlineVideoContainer.heightAnchor',body)
         for edge in ('leading','trailing','top','bottom'):
             self.assertIn(f'videoSurface.{edge}Anchor.constraint(equalTo: inlineVideoContainer.{edge}Anchor)',body)
-    def test_portrait_card_is_centered_and_bounded(self):
-        self.assertIn('inlineVideoContainer.centerXAnchor.constraint(equalTo: inlineVideoShadow.centerXAnchor)',CONTROLLER)
-        self.assertIn('inlineVideoContainer.widthAnchor.constraint(lessThanOrEqualTo: inlineVideoShadow.widthAnchor)',CONTROLLER)
-        self.assertIn('min(1, CGFloat(height) / CGFloat(max(1, width)))',method(CONTROLLER,'updateVideoAspect'))
-        self.assertIn('multiplier: pictureRatio',method(CONTROLLER,'updateInlineSurfaceGeometry'))
+    def test_preview_card_fills_row_and_uses_presentation_ratio(self):
+        layout = method(CONTROLLER,'layoutPersistentVideoCard')
+        self.assertIn('inlineVideoShadow.convert(inlineVideoShadow.bounds, to: persistentVideoHost)',layout)
+        self.assertIn('target = inlineVideoShadow.convert(inlineVideoShadow.bounds, to: persistentVideoHost)',layout)
+        self.assertIn('let aspect = presentation.rowAspect',method(CONTROLLER,'updateVideoAspect'))
+        self.assertIn('homePreviewPresentation(width: target.width, height: target.height)',method(CONTROLLER,'updateInlineSurfaceGeometry'))
     def test_placeholder_uses_same_picture_geometry(self):
         body=method(CONTROLLER,'configureDerPlayPreview')
-        self.assertIn('placeholderPicture.centerXAnchor.constraint(equalTo: derPlayPreviewPlaceholder.centerXAnchor)',body)
-        self.assertIn('placeholderPicture.widthAnchor.constraint(lessThanOrEqualTo: derPlayPreviewPlaceholder.widthAnchor)',body)
-        self.assertIn('placeholderPicture.widthAnchor.constraint(equalTo: placeholderPicture.heightAnchor',method(CONTROLLER,'updateInlineSurfaceGeometry'))
+        self.assertIn('derPlayPreviewPlaceholder.leadingAnchor.constraint(equalTo: inlineVideoShadow.leadingAnchor)',body)
+        self.assertIn('derPlayPreviewPlaceholder.trailingAnchor.constraint(equalTo: inlineVideoShadow.trailingAnchor)',body)
+        self.assertNotIn('placeholderPicture',body)
     def test_picture_ratio_wins_over_preferred_row_height(self):
         body=method(CONTROLLER,'updateInlineSurfaceGeometry')
-        self.assertEqual(body.count('width.priority = UILayoutPriority(1000)'), 2)
+        self.assertIn('target = inlineVideoShadow.convert(inlineVideoShadow.bounds, to: persistentVideoHost)',method(CONTROLLER,'layoutPersistentVideoCard'))
+        self.assertIn('videoSurface.transform = .identity',body)
         self.assertIn('videoHeight.priority = UILayoutPriority(999)',method(CONTROLLER,'updateVideoAspect'))
-        self.assertIn('placeholderHeight.priority = UILayoutPriority(999)',method(CONTROLLER,'updateVideoAspect'))
-    def test_shadow_uses_actual_picture_rect(self):
+        self.assertNotIn('placeholderHeight',method(CONTROLLER,'updateVideoAspect'))
+    def test_shadow_uses_stable_outer_picture_rect(self):
         self.assertIn('updateInlinePreviewShadow()',method(CONTROLLER,'viewDidLayoutSubviews'))
         body=method(CONTROLLER,'updateInlinePreviewShadow')
-        self.assertIn('inlineVideoContainer.convert(inlineVideoContainer.bounds, to: inlineVideoShadow)',body)
+        self.assertIn('let rect = inlineVideoShadow.bounds',body)
         self.assertIn('inlineVideoShadow.layer.shadowPath',body)
     def test_home_layout_callback_is_preserved(self):
         body=method(CONTROLLER,'viewDidLayoutSubviews')
@@ -127,8 +134,8 @@ class NativePreviewTests(unittest.TestCase):
         self.assertIn('inlineGeometryTransitionID != nil || inlinePortraitRecoveryPending',method(CONTROLLER,'handleCarPlayVehicleButtonRequest'))
     def test_restore_preserves_button_z_order_after_initial_setup(self):
         body=method(CONTROLLER,'restoreInlineVideoSurface')
-        self.assertIn('fullscreenButton.superview === inlineVideoContainer',body)
-        self.assertIn('insertSubview(videoSurface, belowSubview: fullscreenButton)',body)
+        self.assertNotIn('fullscreenButton.superview === inlineVideoContainer',body)
+        self.assertNotIn('insertSubview(videoSurface, belowSubview: fullscreenButton)',body)
         self.assertIn('inlineVideoContainer.addSubview(videoSurface)',body)
     def test_orientation_rejection_releases_only_current_recovery(self):
         body=method(CONTROLLER,'handleInlinePortraitRecoveryError')
@@ -151,10 +158,12 @@ class NativePreviewTests(unittest.TestCase):
         self.assertIn('self.inlinePortraitRecoveryPending = recoveryScene?.interfaceOrientation.isLandscape == true',body)
         self.assertIn('if let scene = recoveryScene, scene.interfaceOrientation.isLandscape',body)
         self.assertIn('self.inlinePortraitRecoveryID = self.inlinePortraitRecoveryPending ? exitID : nil',body)
-    def test_inline_picture_and_row_use_same_session_plan(self):
+    def test_inline_picture_and_row_use_stable_target_but_crop_uses_session_plan(self):
         expected = 'let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)'
         self.assertIn(expected, method(CONTROLLER, 'updateInlineSurfaceGeometry'))
-        self.assertIn(expected, method(CONTROLLER, 'updateVideoAspect'))
+        self.assertNotIn(expected, method(CONTROLLER, 'updateVideoAspect'))
+        for name in ('updateVideoAspect','updateInlineSurfaceGeometry'):
+            self.assertIn('stableHomePreviewDimensions()', method(CONTROLLER, name))
     def test_fullscreen_evidence_waits_for_active_controller_and_settled_geometry(self):
         capture = method(CONTROLLER, 'captureLocalDisplayEvidence')
         for token in ('let controller = fullscreenController', '!controller.geometryTransitioning',

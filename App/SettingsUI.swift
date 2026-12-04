@@ -106,7 +106,7 @@ enum SettingsIcon {
             let dark = traits.userInterfaceStyle == .dark
             let name = symbol == "DerPlayVehicleScooter"
                 ? (dark ? "DerPlayVehicleScooterNight" : "DerPlayVehicleScooter")
-                : (dark ? "DerPlayVehicleNight" : "DerPlayVehicleDay")
+                : "DerPlayVehicleNight"
             if let artwork = UIImage(named: name) {
                 let bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
                 let artworkFormat = UIGraphicsImageRendererFormat()
@@ -188,6 +188,7 @@ struct SettingsRow {
     var opensExternalLink = false
     var checked: (() -> Bool)?
     var onDelete: (() -> Void)?
+    var onDetail: (() -> UIViewController)?
     var subtitle: (() -> String?)?
     var enabled: (() -> Bool)?
     var isEnabled: Bool { enabled?() ?? true }
@@ -265,6 +266,132 @@ struct SettingsSection {
     }
     init(footer: String?, _ rows: [SettingsRow]) { self.init(nil, footer: footer, rows) }
     init(_ rows: [SettingsRow]) { self.init(nil, footer: nil, rows) }
+}
+
+/// A runtime-lock notice that preserves the live CarPlay playback control's color.
+/// UIKit's UIAlertController dims the entire presenting hierarchy; this overlay instead
+/// cuts a visual hole around the persistent start/stop button while still intercepting taps.
+private final class RuntimeEditingNoticeOverlay: UIView {
+    private let dimmingView = UIView()
+    private let dimmingMask = CAShapeLayer()
+    private let card = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
+    private let titleLabel = UILabel()
+    private weak var highlightedView: UIView?
+
+    init(message: String, highlightedView: UIView?) {
+        self.highlightedView = highlightedView
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        isAccessibilityElement = true
+        accessibilityLabel = message
+        accessibilityHint = CWL("轻点任意位置关闭提示")
+        accessibilityTraits = .button
+        accessibilityViewIsModal = true
+
+        let dismissTap = UITapGestureRecognizer(target: self, action: #selector(dismissNotice))
+        dismissTap.cancelsTouchesInView = true
+        dismissTap.delaysTouchesBegan = false
+        addGestureRecognizer(dismissTap)
+
+        dimmingView.translatesAutoresizingMaskIntoConstraints = false
+        dimmingView.backgroundColor = UIColor.black.withAlphaComponent(0.42)
+        dimmingView.isUserInteractionEnabled = false
+        addSubview(dimmingView)
+        NSLayoutConstraint.activate([
+            dimmingView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            dimmingView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            dimmingView.topAnchor.constraint(equalTo: topAnchor),
+            dimmingView.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+        dimmingMask.fillRule = .evenOdd
+        dimmingMask.fillColor = UIColor.white.cgColor
+        dimmingView.layer.mask = dimmingMask
+
+        card.translatesAutoresizingMaskIntoConstraints = false
+        card.layer.cornerRadius = 32
+        card.layer.cornerCurve = .continuous
+        card.clipsToBounds = true
+        // The full-screen overlay owns every tap, including taps on the notice card
+        // and the visually highlighted playback-control cutout.
+        card.isUserInteractionEnabled = false
+        card.layer.borderWidth = 0.8
+        card.layer.borderColor = UIColor.white.withAlphaComponent(0.24).cgColor
+        card.layer.shadowColor = UIColor.black.cgColor
+        card.layer.shadowOpacity = 0.22
+        card.layer.shadowRadius = 22
+        card.layer.shadowOffset = CGSize(width: 0, height: 12)
+        addSubview(card)
+
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        titleLabel.text = message
+        titleLabel.textAlignment = .center
+        titleLabel.numberOfLines = 0
+        titleLabel.font = .preferredFont(forTextStyle: .title3)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = .label
+        titleLabel.isAccessibilityElement = false
+
+        card.contentView.addSubview(titleLabel)
+        NSLayoutConstraint.activate([
+            card.centerXAnchor.constraint(equalTo: centerXAnchor),
+            card.centerYAnchor.constraint(equalTo: centerYAnchor),
+            card.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 28),
+            card.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -28),
+            card.widthAnchor.constraint(lessThanOrEqualToConstant: 360),
+            titleLabel.topAnchor.constraint(equalTo: card.contentView.topAnchor, constant: 28),
+            titleLabel.leadingAnchor.constraint(equalTo: card.contentView.leadingAnchor, constant: 24),
+            titleLabel.trailingAnchor.constraint(equalTo: card.contentView.trailingAnchor, constant: -24),
+            titleLabel.bottomAnchor.constraint(equalTo: card.contentView.bottomAnchor, constant: -28)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func present(in window: UIWindow) {
+        guard superview == nil else { return }
+        translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(self)
+        NSLayoutConstraint.activate([
+            leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            trailingAnchor.constraint(equalTo: window.trailingAnchor),
+            topAnchor.constraint(equalTo: window.topAnchor),
+            bottomAnchor.constraint(equalTo: window.bottomAnchor)
+        ])
+        alpha = 0
+        setNeedsLayout()
+        layoutIfNeeded()
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
+            self.alpha = 1
+        }
+        UIAccessibility.post(notification: .screenChanged, argument: self)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        var path = UIBezierPath(rect: bounds)
+        if let highlightedView, highlightedView.window === window,
+           !highlightedView.isHidden, highlightedView.alpha > 0.01 {
+            let target = highlightedView.convert(highlightedView.bounds, to: self).insetBy(dx: -5, dy: -5)
+            if target.width > 0, target.height > 0, target.intersects(bounds) {
+                path.append(UIBezierPath(roundedRect: target, cornerRadius: min(target.width, target.height) / 2))
+            }
+        }
+        dimmingMask.frame = dimmingView.bounds
+        dimmingMask.path = path.cgPath
+    }
+
+    @objc private func dismissNotice() {
+        guard superview != nil else { return }
+        UIView.animate(withDuration: 0.16, animations: { self.alpha = 0 }) { _ in
+            self.removeFromSuperview()
+            UIAccessibility.post(notification: .screenChanged, argument: self.highlightedView)
+        }
+    }
+
+    override func accessibilityActivate() -> Bool {
+        dismissNotice()
+        return true
+    }
 }
 
 /// One settings page. Sections are rebuilt each time the page appears, so details stay current.
@@ -536,6 +663,13 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
                 break
             }
             if let checked = row.checked { cell.accessoryType = checked() ? .checkmark : .none }
+            if row.onDetail != nil, row.isEnabled {
+                cell.accessoryType = .detailButton
+                if row.checked?() == true {
+                    content.secondaryText = "✓ " + CWL("已选用")
+                    cell.accessibilityTraits.insert(.selected)
+                }
+            }
             if !row.isEnabled {
                 content.secondaryTextProperties.color = .tertiaryLabel
                 cell.selectionStyle = .none
@@ -578,12 +712,20 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     }
 
     private func showRuntimeEditingNotice() {
-        guard runtimeEditingLocked?() == true, viewIfLoaded?.window != nil,
+        guard runtimeEditingLocked?() == true, let window = viewIfLoaded?.window,
               navigationController?.topViewController === self,
-              presentedViewController == nil, navigationController?.presentedViewController == nil else { return }
-        let notice = UIAlertController(title: CWL("请停止 CarPlay 后再修改"), message: nil, preferredStyle: .alert)
-        notice.addAction(UIAlertAction(title: CWL("好"), style: .default))
-        present(notice, animated: true)
+              presentedViewController == nil, navigationController?.presentedViewController == nil,
+              !window.subviews.contains(where: { $0 is RuntimeEditingNoticeOverlay }) else { return }
+        func findPlaybackControl(in view: UIView) -> UIView? {
+            if view.accessibilityIdentifier == "derplay.connection.playback" { return view }
+            for child in view.subviews.reversed() {
+                if let found = findPlaybackControl(in: child) { return found }
+            }
+            return nil
+        }
+        let playbackControl = findPlaybackControl(in: window)
+        RuntimeEditingNoticeOverlay(message: CWL("请停止 CarPlay 后再修改"),
+                                    highlightedView: playbackControl).present(in: window)
     }
 
     func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
@@ -614,6 +756,14 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             if row.checked != nil || row.detail != nil { reload() }
         default: break
         }
+    }
+
+    func tableView(_ tableView: UITableView, accessoryButtonTappedForRowWith indexPath: IndexPath) {
+        let row = sections[indexPath.section].rows[indexPath.row]
+        guard row.isEnabled, let make = row.onDetail, let navigation = navigationController,
+              navigation.topViewController === self, navigation.transitionCoordinator == nil else { return }
+        view.endEditing(true)
+        navigation.pushViewController(make(), animated: true)
     }
 
     func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {

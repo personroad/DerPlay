@@ -7,12 +7,24 @@ S = (ROOT / 'App/H264Surface.swift').read_text()
 class PreviewInputTests(unittest.TestCase):
     def test_first_frame_reveals_and_lays_out_before_gate(self):
         body = C.split('if !self.displayedVideo {',1)[1].split('self.clearStartupHint()',1)[0]
-        tokens = ['self.displayedVideo = true','self.refreshDerPlayPanel()', 'self.view.layoutIfNeeded()', 'self.refreshInlineInteraction()']
-        self.assertEqual(sorted(body.index(t) for t in tokens), [body.index(t) for t in tokens])
+        tokens = ['self.displayedVideo = true', 'self.performHomeLayoutMutation(', 'self.refreshDerPlayPanel()', 'self.updateVideoAspect()', 'self.refreshInlineInteraction()']
+        positions = [body.index(t) for t in tokens]
+        self.assertEqual(positions, sorted(positions))
+        transaction = C.split('private func performHomeLayoutMutation(', 1)[1].split('private func finishHomeLayoutForSystemTransition()', 1)[0]
+        commit = transaction.split('let applyLayout =', 1)[1].split('if let animator =', 1)[0]
+        self.assertLess(commit.index('mutation()'), commit.index('self.view.layoutIfNeeded()'))
+        self.assertLess(commit.index('self.view.layoutIfNeeded()'), commit.index('self.layoutPersistentVideoCard()'))
+        completion = transaction.split('animator.addCompletion', 1)[1]
+        self.assertLess(completion.index('self.layoutPersistentVideoCard()'), completion.index('self.refreshInlineInteraction()'))
+        self.assertIn('homePreviewAnimationID == nil', C.split('private func refreshInlineInteraction()', 1)[1].split('private func updateInlinePreviewShadow()', 1)[0])
     def test_touch_delivery_does_not_wait_for_scroll_or_ownership(self):
         self.assertIn('scroll.delaysContentTouches = false', C)
-        self.assertIn('scroll.panGestureRecognizer.require(toFail: videoSurface.touchOwnershipGestureRecognizer)', C)
-        for token in ('gesture.cancelsTouchesInView = false','gesture.delaysTouchesBegan = false','gesture.delaysTouchesEnded = false'):
+        self.assertIn('homeVisualContainer.addSubview(scroll); scroll.addSubview(stack)',C)
+        self.assertIn('homeVisualContainer.addSubview(persistentVideoHost)',C)
+        self.assertIn('persistentVideoHost.addSubview(inlineVideoContainer)',C)
+        self.assertNotIn('touchOwnershipGestureRecognizer',C+S)
+        self.assertNotIn('scroll.panGestureRecognizer.require(toFail:',C)
+        for token in ('isMultipleTouchEnabled = true','override func touchesBegan','override func touchesMoved','override func touchesEnded','override func touchesCancelled'):
             self.assertIn(token,S)
     def test_gate_keeps_safety_and_deduplicates_reports(self):
         body = C.split('private func refreshInlineInteraction() {',1)[1].split('private func updateInlinePreviewShadow()',1)[0]

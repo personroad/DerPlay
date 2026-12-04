@@ -6,6 +6,8 @@ import CoreGraphics
 final class ANTBMSController: NSObject {
     var onImage: ((CGImage?, ANTBMSCardConfiguration) -> Void)?
     var onLog: ((String) -> Void)?
+    var onDisplayEnabledChanged: (() -> Void)?
+    var displayEnabled: Bool { bmsEnabledSwitch.isOn }
     var aspectRatio: CGFloat = 848 / 480 { didSet { if aspectRatio != oldValue { refreshBMS() } } }
     private weak var rootPage: SettingsPageController?
     private var lastSelectedID: UUID?
@@ -34,7 +36,8 @@ final class ANTBMSController: NSObject {
         refreshBMS()
     }
 
-    func placeLiveCard(in container: UIView, frame: CGRect) { bmsOverlay.place(in: container, frame: frame) }
+    func placeLiveCard(in container: UIView, frame: CGRect, adaptive: Bool = false) { bmsOverlay.place(in: container, frame: frame, adaptive: adaptive) }
+    func placeLiveStatus(in container: UIView, frame: CGRect?) { bmsOverlay.placeStatus(in: container, frame: frame) }
     func setReservedCardInteraction(_ enabled: Bool) { bmsOverlay.setReservedInteraction(enabled) }
     func setPreviewCardSuppressed(_ suppressed: Bool) { bmsOverlay.setPreviewSuppressed(suppressed) }
     func restoreLiveCardPlacement() { bmsOverlay.restorePlacement() }
@@ -95,6 +98,7 @@ final class ANTBMSController: NSObject {
         UserDefaults.standard.set(bmsEnabledSwitch.isOn, forKey: "antBMSEnabled")
         if bmsEnabledSwitch.isOn { bmsClient.start() } else { bmsClient.stop() }
         refreshBMS()
+        onDisplayEnabledChanged?()
         reloadVisibleSettings()
     }
 

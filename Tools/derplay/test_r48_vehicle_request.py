@@ -4,7 +4,7 @@ class R48Tests(unittest.TestCase):
     def test_r252_vehicle_request_replaces_r48_noop_without_opening_settings(self):
         s = (ROOT/'App/ReceiverViewController.swift').read_text()
         self.assertIn('receiver.onCarUIRequested = { [weak self] in self?.handleCarPlayVehicleButtonRequest() }', s)
-        handler = s.split('private func handleCarPlayVehicleButtonRequest()', 1)[1].split('@objc private func showFullscreen()', 1)[0]
+        handler = s.split('private func handleCarPlayVehicleButtonRequest()', 1)[1].split('private func showFullscreen()', 1)[0]
         self.assertIn('showFullscreen()', handler)
         self.assertIn('exitFullscreenAnimated()', handler)
         self.assertNotIn('revealSettings(', handler)
