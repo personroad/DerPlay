@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from current_source_integrity import DIRECTORIES, inventory, verify
+from current_source_integrity import DIRECTORIES, FILES, inventory, verify
 
 class CurrentSourceIntegrityTests(unittest.TestCase):
     def setUp(self):
@@ -10,7 +10,10 @@ class CurrentSourceIntegrityTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         for name in DIRECTORIES:
             (self.root / name).mkdir(parents=True)
-        (self.root / 'Package.swift').write_text('package')
+        for name in FILES:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('fixture: ' + name)
         self.source = self.root / 'App/A.swift'
         self.source.write_text('original')
         self.expected = inventory(self.root)
@@ -40,3 +43,13 @@ class CurrentSourceIntegrityTests(unittest.TestCase):
         (self.root / 'Tests').rmdir()
         with self.assertRaises(ValueError):
             inventory(self.root)
+
+    def test_required_translation_missing_rejected(self):
+        (self.root / 'docs/localization/en/Localizable.xcstrings').unlink()
+        with self.assertRaises(ValueError):
+            inventory(self.root)
+
+    def test_required_translation_edit_detected(self):
+        name = 'docs/localization/en/Localizable.xcstrings'
+        (self.root / name).write_text('changed')
+        self.assertEqual(verify(self.root, self.expected), [name])

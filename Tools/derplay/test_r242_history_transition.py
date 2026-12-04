@@ -44,7 +44,7 @@ class R242Tests(unittest.TestCase):
 
     def test_controls_hidden_and_touches_disabled_until_completion(self):
         show = method(CONTROLLER, 'showFullscreen')
-        self.assertLess(show.index('hidePreviewFullscreenButton()'), show.index('controller.entryWillAppear ='))
+        self.assertNotIn('hidePreviewFullscreenButton()', show)
         self.assertLess(show.index('videoSurface.isUserInteractionEnabled = false'), show.index('controller.entryWillAppear ='))
         self.assertIn('self.coordinateNativeZoomEntry(coordinator, controller: controller, id: entryID)', show)
         self.assertIn('videoSurface.isUserInteractionEnabled = false', show)

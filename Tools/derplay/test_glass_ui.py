@@ -7,7 +7,7 @@ GLASS=(ROOT/'App/DerPlayGlassUI.swift').read_text()
 SETTINGS=(ROOT/'App/SettingsUI.swift').read_text()
 from current_ui_method import method
 
-RUNTIME_METHOD_SHA256 = {'toggleReceiver': '780ae8ff2813543f5b5a343510ca03c1b6f880a4265460aef91c88e0cb2e6d7c', 'startPreparedCarLife': 'ca89a4efa201d33faae8fc1fe2043fcee4cb0cbdbbb8e02623236031e70ab079', 'stop': 'dfd61e0b31bf747caf3db3b6ec0198068e467cee587b1b608770049bdd242302', 'setEditing': '5b8a1c3a47e1efa2d23989f0832289d3958485b4779f3b6568794c6c03366a34', 'configureDisplay': '39a2d7da485b3c28a61ee042e83dd78a822b137071354194b291bbfade94bc04', 'planDisplay': '1fcec4106ce9f46900ac9562e2b015ac0a423a319ab97044b56f485bfb9cf0b8', 'saveSettings': 'bcf7e7aeb8ddecdd91dd4e542c9a1637ec0ddfa3f26f3083eeb5f0ca2c92df09', 'saveHeadUnitOutput': 'bff12f4c9896b600b4775a8d4a381a9421e64a5c2261e9f36dd5ce15c983e7b6', 'headUnitOutputChanged': '9c1c82777b555b4f58d2a7db21817947ee81fc5d89b2b1b789c50dca1b879824', 'videoOutputToggled': 'da2c8bd8eb963c1f6190065ba6531db6eafcaa1882315f6409ba0c031d017983', 'appearanceChanged': '04cf4ca3dcf163f276aed59dd96e4b18be516eb56d38f4e6835de2705d8f40b5', 'showFullscreen': '684d2ccc82162b5aea7388d17bb2136b91d0f8bd0926cfe5774075d7375e0fd9', 'hideFullscreen': 'c57af16f820ca4368d14b771deb13d0a3d36c926464ea3c04e29b216f10c0019', 'startPictureInPicture': '8585b4642f65754374292286905c8c02a6fabd9baab9319db8898acb6eb3d122', 'restoreInlineVideoSurface': 'e75284f630941f4915272fd35f0cb663583382538a65c959bd9019c29870bd79', 'updatePictureInPicturePolicy': '828530081d756e9fa2346ba6cf0e3187d5d552c80ca903063079fec0b022e46b', 'restartCarPlay': '4c96ca53eb10c5ea1364ddebab8f3ea275fd92f62c1732e3334f8ed1e7163347', 'configureSettingsControls': 'f178cdfb6cb0a3ce3d56c1850d0185303113ca5dd8a3ffed77d24283a3f40d0c', 'saveCurrentWiFiPreset': 'ea9d83bc4ec9dae0aa5da76ea1669638dfeff4a3e2abe17bffd12f292747f19e', 'derPlayIdentityPage': 'd43ae9c4778f4ae182413788b780c58327ad27442bc43e8e0fcdf152cc967e82', 'documentPickerWasCancelled': '60d1174d038c3c0ecbf67da4aa95d7204c293ec44d40340e9336029bf4097b97', 'loadIdentity': '61f701d44dc70709513e014aeded9707b87030b18845c4afe6933c43a4131d36'}
+RUNTIME_METHOD_SHA256 = {'toggleReceiver': '780ae8ff2813543f5b5a343510ca03c1b6f880a4265460aef91c88e0cb2e6d7c', 'startPreparedCarLife': 'ca89a4efa201d33faae8fc1fe2043fcee4cb0cbdbbb8e02623236031e70ab079', 'stop': 'dfd61e0b31bf747caf3db3b6ec0198068e467cee587b1b608770049bdd242302', 'setEditing': '5b8a1c3a47e1efa2d23989f0832289d3958485b4779f3b6568794c6c03366a34', 'configureDisplay': '39a2d7da485b3c28a61ee042e83dd78a822b137071354194b291bbfade94bc04', 'planDisplay': '1fcec4106ce9f46900ac9562e2b015ac0a423a319ab97044b56f485bfb9cf0b8', 'saveSettings': 'bcf7e7aeb8ddecdd91dd4e542c9a1637ec0ddfa3f26f3083eeb5f0ca2c92df09', 'saveHeadUnitOutput': 'bff12f4c9896b600b4775a8d4a381a9421e64a5c2261e9f36dd5ce15c983e7b6', 'headUnitOutputChanged': '9c1c82777b555b4f58d2a7db21817947ee81fc5d89b2b1b789c50dca1b879824', 'videoOutputToggled': 'da2c8bd8eb963c1f6190065ba6531db6eafcaa1882315f6409ba0c031d017983', 'appearanceChanged': '04cf4ca3dcf163f276aed59dd96e4b18be516eb56d38f4e6835de2705d8f40b5', 'showFullscreen': '29d19c41bf874358e2c76d38058f80ce42f592bf2de39e27d02f9c6e1ee3774f', 'hideFullscreen': 'c57af16f820ca4368d14b771deb13d0a3d36c926464ea3c04e29b216f10c0019', 'startPictureInPicture': '8585b4642f65754374292286905c8c02a6fabd9baab9319db8898acb6eb3d122', 'restoreInlineVideoSurface': 'e75284f630941f4915272fd35f0cb663583382538a65c959bd9019c29870bd79', 'updatePictureInPicturePolicy': '828530081d756e9fa2346ba6cf0e3187d5d552c80ca903063079fec0b022e46b', 'restartCarPlay': '4c96ca53eb10c5ea1364ddebab8f3ea275fd92f62c1732e3334f8ed1e7163347', 'configureSettingsControls': 'f178cdfb6cb0a3ce3d56c1850d0185303113ca5dd8a3ffed77d24283a3f40d0c', 'saveCurrentWiFiPreset': 'ea9d83bc4ec9dae0aa5da76ea1669638dfeff4a3e2abe17bffd12f292747f19e', 'derPlayIdentityPage': 'd43ae9c4778f4ae182413788b780c58327ad27442bc43e8e0fcdf152cc967e82', 'documentPickerWasCancelled': '60d1174d038c3c0ecbf67da4aa95d7204c293ec44d40340e9336029bf4097b97', 'loadIdentity': '61f701d44dc70709513e014aeded9707b87030b18845c4afe6933c43a4131d36'}
 
 R136_STARTUP_SHA256 = {'saveSettings': '7fb054bcccf498ebd4fc103e6acb3187f750afb194e9ff84f70d48b230b2553a', 'commitStartupSettings': '0068dd04cd2cf2acf5be4a08e8a03d35ad84975a0718ec20376ea8d285685764'}
 
@@ -28,7 +28,7 @@ class GlassUITests(unittest.TestCase):
         self.assertIn('navigationItem.rightBarButtonItem = nil',CONTROLLER)
         self.assertIn('dashboardHost.didMove(toParent: self)',CONTROLLER)
     def test_native_glass_and_fallback(self):
-        for token in ['#if compiler(>=6.2)','#available(iOS 26.0, macCatalyst 26.0, *)','rows.glassEffect','rows.background(.ultraThinMaterial','accessibilityReduceTransparency']:
+        for token in ['#if compiler(>=6.2)','#available(iOS 26.0, macCatalyst 26.0, *)','expandedRows.glassEffect','expandedRows.background(.ultraThinMaterial','accessibilityReduceTransparency']:
             self.assertIn(token,GLASS)
     def test_single_settings_sheet_and_playback_control(self):
         route=method(CONTROLLER,'revealSettings')
@@ -120,7 +120,7 @@ class GlassUITests(unittest.TestCase):
         stop = method(CONTROLLER, 'stop')
         for token in ('videoSurface.releaseAllTouches()', 'videoSurface.isUserInteractionEnabled = false',
                       'running = false', 'sessionHasVehicleButton = false',
-                      'hideFullscreen(); hidePreviewFullscreenButton()', 'videoSurface.reset()'):
+                      'hideFullscreen()', 'videoSurface.reset()'):
             self.assertIn(token, stop)
         self.assertLess(stop.index('videoSurface.releaseAllTouches()'), stop.index('videoSurface.reset()'))
 
@@ -132,8 +132,7 @@ class GlassUITests(unittest.TestCase):
         display = method(CONTROLLER, 'configureDisplay')
         for token in ('let plan = planDisplay(for: screen)',
                       'config.width = plan.width; config.height = plan.height',
-                      'config.officialGeometrySnapshot = CarPlayGeometrySession.Snapshot(',
-                      'config.localProtocolSafeArea = nil',
+                      'configureStartupGeometry(&config, plan: plan)',
                       'config.browserAutoAdaptBeforeCarPlay = false'):
             self.assertIn(token, display)
 
@@ -148,7 +147,7 @@ class GlassUITests(unittest.TestCase):
 
         restore = method(CONTROLLER, 'restoreInlineVideoSurface')
         self.assertIn('videoSurface.superview !== inlineVideoContainer', restore)
-        self.assertIn('inlineVideoContainer.insertSubview(videoSurface, belowSubview: fullscreenButton)', restore)
+        self.assertNotIn('inlineVideoContainer.insertSubview(videoSurface, belowSubview: fullscreenButton)', restore)
         self.assertIn('updateInlineSurfaceGeometry()', restore)
 
         settings = method(CONTROLLER, 'configureSettingsControls')
@@ -191,6 +190,10 @@ class GlassUITests(unittest.TestCase):
         for route in ['pictureInPictureTiming', 'softwareAppearanceMenu()', 'derPlayIdentityPage()', 'aboutPage()']:
             self.assertIn(route,root)
         self.assertEqual(root.count('.page('),3)
+        self.assertNotIn('audioOutputPage()',root)
+        self.assertNotIn('makeAudioRoutePicker()',root)
+        self.assertIn('carPlayAudioChannelSwitch()',connection)
+        self.assertNotIn('audioOutputPage()',connection)
         self.assertNotIn('diagnosticsPage()',root)
         self.assertNotIn('soundPage()',connection)
         self.assertLess(root.index('深色模式'), root.index('pictureInPictureTiming'))
@@ -235,7 +238,7 @@ class GlassUITests(unittest.TestCase):
         home = method(CONTROLLER, 'refreshDashboardStatus')
         for label in ['statusLabel', 'startupHint', 'carLifeStatus', 'airPlayStatus', 'browserViewersLabel', 'ninebotStatus', 'zeehoStatus', 'tailingStatus', 'cfmotoStatus']:
             self.assertIn(label, home)
-        self.assertIn('glassDashboardState.statusLines = lines', home)
+        self.assertIn('content.statusLines = lines', home)
         self.assertIn('if !state.statusLines.isEmpty', GLASS)
         self.assertIn('StatusLabel.didChange, object: nil', CONTROLLER)
         self.assertIn('browserAddressRow(secure: false)', method(CONTROLLER, 'browserOutputSections'))
@@ -282,8 +285,8 @@ class GlassUITests(unittest.TestCase):
     def test_control_buttons_keep_callbacks(self):
         self.assertIn('DerPlayGlassPalette.styleAction(button, radius: 16)',method(CONTROLLER,'makeControlButton'))
         self.assertIn('self?.receiver.press(control)',method(CONTROLLER,'makeControlButton'))
-        self.assertIn('inlineVideoContainer.addSubview(fullscreenButton)',CONTROLLER)
-        self.assertIn('#selector(showFullscreen)',CONTROLLER)
+        self.assertNotIn('inlineVideoContainer.addSubview(fullscreenButton)',CONTROLLER)
+        self.assertNotIn('#selector(showFullscreen)',CONTROLLER)
         self.assertIn('func startPictureInPicture()',CONTROLLER)
         self.assertIn('.home, .back, .siri, .previous, .playPause, .next, .hookSwitch',CONTROLLER)
 
@@ -295,10 +298,10 @@ class GlassUITests(unittest.TestCase):
         self.assertIn('if dock == .bottom',GLASS)
 
     def test_r29_primary_action_and_title(self):
-        for token in ['playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80)', 'derPlayTitle.font = UIFont.systemFont(ofSize: 36, weight: .bold)', 'inlineVideoShadow.addSubview(inlineVideoContainer)', 'inlineVideoContainer.clipsToBounds = true']:
+        for token in ['playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80)', 'derPlayTitle.font = UIFont.systemFont(ofSize: 36, weight: .bold)', 'persistentVideoHost.addSubview(inlineVideoContainer)', 'inlineVideoContainer.clipsToBounds = true']:
             self.assertIn(token, CONTROLLER)
         body = method(CONTROLLER, 'refreshDerPlayPanel')
-        for token in ['active ? CWL("停止") : CWL("启动")', 'active ? "stop.fill" : "play.fill"', 'active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen', 'inlineVideoShadow.isHidden = !displayedVideo']:
+        for token in ['active ? CWL("停止") : CWL("启动")', 'active ? "stop.fill" : "play.fill"', 'active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen', 'inlineVideoContainer.isHidden = !displayedVideo']:
             self.assertIn(token, body + method(GLASS, "updateButtonAppearance"))
         self.assertNotIn('startButton.setTitle(', CONTROLLER)
         self.assertIn('shadowOpacity = view.traitCollection.userInterfaceStyle == .dark ? 0.65 : 0.32', GLASS)

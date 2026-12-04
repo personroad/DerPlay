@@ -66,7 +66,7 @@ class VehicleButtonTests(unittest.TestCase):
         self.assertIn('sessionHasVehicleButton = CarPlayInfo.vehicleButtonSize(in: config) != nil', CONTROLLER)
 
     def test_legacy_exit_overlay_remains_removed_after_oem_validation(self):
-        self.assertIn('fullscreenButton.addTarget(self, action: #selector(showFullscreen)', CONTROLLER)
+        self.assertNotIn('fullscreenButton.addTarget(self, action: #selector(showFullscreen)', CONTROLLER)
         from r299_method_migration import check_oem_exit
         check_oem_exit(self, CONTROLLER, method)
         for retired in ('fullscreenExitButton', 'addFullscreenExitButton', 'refreshFullscreenExitButton'):

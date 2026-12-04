@@ -80,16 +80,6 @@ final class H264Surface: UIView {
         if #available(iOS 17.4, *) { return display.isReadyForDisplay }
         return hasEnqueuedFrame
     }
-    lazy var touchOwnershipGestureRecognizer: UILongPressGestureRecognizer = {
-        let gesture = UILongPressGestureRecognizer(target: self, action: #selector(holdTouchOwnership(_:)))
-        gesture.minimumPressDuration = 0
-        gesture.allowableMovement = 10_000
-        gesture.cancelsTouchesInView = false
-        gesture.delaysTouchesBegan = false
-        gesture.delaysTouchesEnded = false
-        return gesture
-    }()
-
     // Format evidence, not proof that a frame reached the compositor.
     var reportedVideoRaster: CGSize? {
         guard let format else { return nil }
@@ -133,7 +123,6 @@ final class H264Surface: UIView {
         display.videoGravity = .resizeAspect
         isUserInteractionEnabled = true
         isMultipleTouchEnabled = true
-        // Preview ownership is mounted by the home controller, not by the moving renderer.
         NotificationCenter.default.addObserver(self, selector: #selector(decodeFailed(_:)),
             name: .AVSampleBufferDisplayLayerFailedToDecode, object: display)
         NotificationCenter.default.addObserver(self, selector: #selector(rendererFlushChanged),
@@ -186,11 +175,6 @@ final class H264Surface: UIView {
     }
 
     required init?(coder: NSCoder) { fatalError(CWL("不支持从 Storyboard 创建 H264Surface")) }
-
-    @objc private func holdTouchOwnership(_ gesture: UILongPressGestureRecognizer) {
-        // The recognizer intentionally does no work. It prevents the parent scroll view
-        // from cancelling a CarPlay drag while raw touch callbacks keep their HID semantics.
-    }
 
     /// Frames were skipped while the app was in the background: start again at a fresh keyframe.
     func resumeAfterBackground(skippedFrames: Bool) {
@@ -380,8 +364,41 @@ final class H264Surface: UIView {
     private var nextFingerID = 0
     private var liveTouchMapping: CarPlayGeometrySession.LiveTouchMapping?
     private var liveRouter = CarPlayGeometrySession.TouchRouter()
-    private var touchCaptureBounds: CGRect?
+    // A captured finger belongs to one native window geometry and one decoded
+    // presentation. Bounds alone miss same-size moves and aperture changes.
+    private struct TouchCaptureGeometry: Equatable {
+        let window: ObjectIdentifier
+        let origin: CGPoint
+        let right: CGPoint
+        let bottom: CGPoint
+        let bounds: CGRect
+        let presentation: CGSize
+    }
+    private var touchCaptureGeometry: TouchCaptureGeometry?
+    private func currentTouchCaptureGeometry() -> TouchCaptureGeometry? {
+        guard let window, let presentation = reportedVideoPresentationSize else { return nil }
+        let origin = convert(CGPoint(x: bounds.minX, y: bounds.minY), to: window)
+        let right = convert(CGPoint(x: bounds.maxX, y: bounds.minY), to: window)
+        let bottom = convert(CGPoint(x: bounds.minX, y: bounds.maxY), to: window)
+        guard [origin.x, origin.y, right.x, right.y, bottom.x, bottom.y].allSatisfy(\.isFinite) else { return nil }
+        return TouchCaptureGeometry(window: ObjectIdentifier(window), origin: origin,
+            right: right, bottom: bottom, bounds: bounds, presentation: presentation)
+    }
+    private var touchCaptureGeometryChanged: Bool {
+        guard !fingers.isEmpty else { return false }
+        guard let captured = touchCaptureGeometry else { return true }
+        return captured != currentTouchCaptureGeometry()
+    }
     private var previewClip = false
+    // The root sibling is clipped by the scroll viewport. UIKit checks the
+    // mask only for the first hit; ongoing touches must honor the same clip.
+    // The rectangle is in the video card's coordinate space, not raster pixels.
+    private var previewInteractionViewport: CGRect?
+    func setPreviewInteractionViewport(_ rect: CGRect?) {
+        guard previewInteractionViewport != rect else { return }
+        releaseAllTouches()
+        previewInteractionViewport = rect
+    }
     func setPreviewClip(_ enabled: Bool) {
         guard previewClip != enabled else { return }
         releaseAllTouches()
@@ -389,18 +406,21 @@ final class H264Surface: UIView {
     }
     private var lastTouchBeginReport: String?
 
+    // Same-parent fullscreen changes do not trigger didMoveToSuperview.
+    // Reset only evidence; callers own release, presentation and input gates.
+    func resetTouchPresentationEvidence() { lastTouchBeginReport = nil }
+
     func setLiveTouchPlan(_ plan: CarPlayGeometrySession.LayerPlan?) {
         let mapping = plan.flatMap { CarPlayGeometrySession.LiveTouchMapping(plan: $0) }
         guard mapping != liveTouchMapping else { return }
         releaseAllTouches()
         liveTouchMapping = mapping
         _ = liveRouter.replacePlan(mapping?.plan)
-        touchCaptureBounds = nil
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if let old = touchCaptureBounds, old != bounds { releaseAllTouches() }
+        if touchCaptureGeometryChanged { releaseAllTouches() }
     }
 
     private func availableLiveFingerID() -> Int? {
@@ -420,35 +440,39 @@ final class H264Surface: UIView {
         if previewClip {
             guard let parent = superview, parent.bounds.contains(touch.location(in: parent)) else { return nil }
         }
+        if let viewport = previewInteractionViewport {
+            guard let parent = superview, viewport.contains(touch.location(in: parent)) else { return nil }
+        }
         let point = touch.location(in: self)
         return FullscreenSafeAreaGeometry.normalizedTouch(point, videoSize: presentationSize, in: bounds)
     }
 
     private func publish() {
-        if let old = touchCaptureBounds, old != bounds { releaseAllTouches(); return }
+        if touchCaptureGeometryChanged { releaseAllTouches(); return }
         let points = fingers.values.sorted { $0.id < $1.id }.compactMap { finger in
             normalized(finger.touch).map { TouchPoint(id: finger.id, x: $0.x, y: $0.y) }
         }
         // An invalid coordinate must not disappear and later re-enter as a fresh HID press.
         guard points.count == fingers.count else { releaseAllTouches(); return }
-        if fingers.isEmpty { touchCaptureBounds = nil }
+        if fingers.isEmpty { touchCaptureGeometry = nil }
         onTouches?(points)
     }
 
     /// Releases every finger, e.g. when the view leaves the screen mid-gesture.
     func releaseAllTouches() {
         _ = liveRouter.cancelAll()
-        touchCaptureBounds = nil
+        touchCaptureGeometry = nil
         guard !fingers.isEmpty else { return }
         fingers.removeAll(); onTouches?([])
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let old = touchCaptureBounds, old != bounds { releaseAllTouches() }
+        if touchCaptureGeometryChanged { releaseAllTouches() }
+        let capture = currentTouchCaptureGeometry()
         var accepted = false
         for touch in touches {
             let key = ObjectIdentifier(touch)
-            guard fingers[key] == nil, normalized(touch) != nil, let id = availableLiveFingerID() else { continue }
+            guard let capture, fingers[key] == nil, normalized(touch) != nil, let id = availableLiveFingerID() else { continue }
             if let mapping = liveTouchMapping {
                 guard let presentationSize = reportedVideoPresentationSize,
                       let pixel = mapping.pixel(point: touch.location(in: self), videoSize: presentationSize, bounds: bounds, clamp: false) else { continue }
@@ -458,7 +482,7 @@ final class H264Surface: UIView {
             } else {
                 fingers[key] = (id, touch)
             }
-            touchCaptureBounds = bounds
+            touchCaptureGeometry = capture
             accepted = true
         }
         let report = "R389 surface touch begin accepted=\(accepted) suspended=\(suspended) awaitingKeyframe=\(awaitingKeyframe) submitted=\(hasEnqueuedFrame) presentation=\(reportedVideoPresentationSize != nil) liveMapping=\(liveTouchMapping != nil)"
@@ -469,7 +493,7 @@ final class H264Surface: UIView {
         if accepted { publish() }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let old = touchCaptureBounds, old != bounds { releaseAllTouches(); return }
+        if touchCaptureGeometryChanged { releaseAllTouches(); return }
         guard touches.contains(where: { fingers[ObjectIdentifier($0)] != nil }) else { return }
         if let mapping = liveTouchMapping {
             for touch in touches {
@@ -484,7 +508,7 @@ final class H264Surface: UIView {
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         // Release before removing the final finger, otherwise the empty HID report can be lost.
-        if let old = touchCaptureBounds, old != bounds { releaseAllTouches(); return }
+        if touchCaptureGeometryChanged { releaseAllTouches(); return }
         var removed = false
         for touch in touches {
             guard let finger = fingers.removeValue(forKey: ObjectIdentifier(touch)) else { continue }
@@ -499,7 +523,7 @@ final class H264Surface: UIView {
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         // Release before removing the final finger, otherwise the empty HID report can be lost.
-        if let old = touchCaptureBounds, old != bounds { releaseAllTouches(); return }
+        if touchCaptureGeometryChanged { releaseAllTouches(); return }
         var removed = false
         for touch in touches {
             if let finger = fingers.removeValue(forKey: ObjectIdentifier(touch)) {

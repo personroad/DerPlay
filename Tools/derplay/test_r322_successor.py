@@ -19,7 +19,7 @@ class R322Tests(unittest.TestCase):
 
     def test_protocol_rectangle_reset_before_local_configuration(self):
         src=(ROOT/'App/ReceiverViewController.swift').read_text()
-        config=method(src,'configureDisplay')
+        config=method(src,'configureStartupGeometry')
         self.assertLess(config.index('config.localProtocolSafeArea = nil'),config.index('if usesLocalPhoneAutoGeometry, plan.localSafeAreaUsed'))
         self.assertIn('config.localProtocolSafeArea = localDisplayEvidence?.protocolSafeArea',config)
         history=method(src,'browserHistoricalRatio')

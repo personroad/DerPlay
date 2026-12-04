@@ -46,7 +46,12 @@ final class CarPlayMediaSession {
     private var advertisedDisplayAreaCount: Int
     private var videoPackets = 0
     private var videoBytes = 0
+    // R399: recovery belongs to one current video/event pair. Retire it
+    // before replacing either transport; delayed callbacks cannot affect successors.
+    private var firstVideoRecoveryID: UUID?
     var onLog: ((String) -> Void)?
+    let browserAudioRouteID = UUID()
+    let browserAudioRoute = BrowserMediaRouteState()
     var onBrowserAudio: ((Int, AVAudioPCMBuffer, UInt64) -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
     init(queue: DispatchQueue, secret: SymmetricKey, peerAddress: String, audioEnabled: Bool, hevc: Bool, mayLoopBackLocally: Bool = true, browserDisplayDiagnostics: Bool = false, advertisedDisplayAreaCount: Int = 1) {
@@ -131,6 +136,7 @@ final class CarPlayMediaSession {
                     // Keep calls and Siri on the iPhone; only intended playback goes to LAN viewers.
                     if let onBrowserAudio, !requestsMicrophone, !["telephony", "speechrecognition"].contains(audioType) {
                         let streamType = type.intValue
+                        output.browserRouteState = browserAudioRoute
                         output.onBrowserAudio = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }
                     }
                     onLog?("R173: audio SETUP staged type=\(type.intValue), category=\(["compatibility", "default", "media", "alert", "telephony", "speechrecognition"].contains(audioType) ? audioType : "other"), microphoneRequested=\(requestsMicrophone), browserForwarding=\(output.onBrowserAudio != nil)")
@@ -147,20 +153,24 @@ final class CarPlayMediaSession {
                     throw ProtocolError.malformed(CWL("不支持的媒体流类型 {1}", [String(describing: type)]))
                 }
                 guard eventListener != nil else { throw ProtocolError.malformed(CWL("初始 SETUP 前请求了屏幕流")) }
+                firstVideoRecoveryID = nil
                 video?.stop(); video = nil; videoListener?.stop()
                 screen = ScreenStream(secret: secret, connectionID: connectionID.uint64Value)
                 videoPackets = 0
                 videoBytes = 0
                 let listener = try MediaTCPListener(queue: queue, peerAddress: peerAddress); videoListener = listener
-                listener.onConnection = { [weak self] connection in
-                    guard let self, self.video == nil else { connection.stop(); return }
+                listener.onConnection = { [weak self, weak listener] connection in
+                    guard let self, let listener, self.videoListener === listener,
+                          self.video == nil else { connection.stop(); return }
                     self.video = connection; self.onLog?(CWL("视频 TCP 通道已连接"))
-                    connection.onBytes = { [weak self] bytes in
-                        guard let self, let screen = self.screen else { return }
+                    connection.onBytes = { [weak self, weak connection] bytes in
+                        guard let self, let connection, self.video === connection,
+                              let screen = self.screen else { return }
                         self.videoBytes += bytes.count
                         do {
                             for unit in try screen.append(bytes) {
                                 self.videoPackets += 1
+                                self.firstVideoRecoveryID = nil
                                 if self.videoPackets <= 2 {
                                     self.onLog?(CWL("已解码 {1} 访问单元 {2}（{3} 字节）", [String(describing: screen.codec.displayName), String(describing: self.videoPackets), String(describing: unit.count)]))
                                 }
@@ -168,9 +178,14 @@ final class CarPlayMediaSession {
                             }
                         } catch { self.onLog?(CWL("视频数据被拒绝：{1}", [String(describing: error)])); throw error }
                     }
-                    connection.onClose = { [weak self] in self?.video = nil; self?.onLog?(CWL("视频通道已关闭")) }
+                    connection.onClose = { [weak self, weak connection] in
+                        guard let self, let connection, self.video === connection else { return }
+                        self.firstVideoRecoveryID = nil
+                        self.video = nil
+                        self.onLog?(CWL("视频通道已关闭"))
+                    }
                     connection.start()
-                    self.recoverFirstVideoUnit(on: connection, attempt: 1)
+                    self.armFirstVideoRecovery()
                 }
                 replies.append(["type": 110, "dataPort": listener.port])
                 onLog?(CWL("视频监听器已在端口 {1} 就绪", [String(describing: listener.port)]))
@@ -202,12 +217,27 @@ final class CarPlayMediaSession {
         return encoded
     }
 
-    private func recoverFirstVideoUnit(on connection: MediaTCPConnection, attempt: Int) {
-        queue.asyncAfter(deadline: .now() + (attempt == 1 ? 2 : 3)) { [weak self, weak connection] in
-            guard let self, let connection, self.video === connection, self.videoPackets == 0 else { return }
+    // CarWithin main 427c759 waits until BOTH sockets exist before starting
+    // the bounded first-frame recovery. Preserve DerPlay's existing packet
+    // parser, display diagnostics, audio and HID behavior.
+    private func armFirstVideoRecovery() {
+        guard firstVideoRecoveryID == nil, videoPackets == 0,
+              let video, let event, hasEventChannel else { return }
+        let id = UUID()
+        firstVideoRecoveryID = id
+        recoverFirstVideoUnit(on: video, event: event, id: id, attempt: 1)
+    }
+
+    private func recoverFirstVideoUnit(on connection: MediaTCPConnection, event: MediaTCPConnection, id: UUID, attempt: Int) {
+        queue.asyncAfter(deadline: .now() + (attempt == 1 ? 2 : 3)) { [weak self, weak connection, weak event] in
+            guard let self, let connection, let event, self.firstVideoRecoveryID == id,
+                  self.video === connection, self.event === event, self.hasEventChannel,
+                  self.videoPackets == 0 else { return }
             let sent = self.requestKeyFrame()
             self.onLog?(CWL("等待首帧：视频 TCP 已读 {1} 字节，第 {2} 次关键帧请求{3}", [String(describing: self.videoBytes), String(describing: attempt), String(describing: sent ? CWL("已发送") : CWL("未发送"))]))
-            if attempt < 2 { self.recoverFirstVideoUnit(on: connection, attempt: attempt + 1) }
+            if attempt < 2 { self.recoverFirstVideoUnit(on: connection, event: event, id: id, attempt: attempt + 1) }
+            // Keep the completed generation until first unit, close or setup;
+            // repeated readiness notifications must not restart the budget.
         }
     }
     private func acceptEvent(_ connection: MediaTCPConnection) {
@@ -262,18 +292,21 @@ final class CarPlayMediaSession {
         }
         connection.onClose = { [weak self, weak connection] in
             guard let self, let connection, self.event === connection else { return }
+            self.firstVideoRecoveryID = nil
             self.event = nil; self.eventCipher = nil
             let done = self.displayReplies.finish(outcome: .channelClosed); done?()
             self.onLog?(CWL("事件通道已关闭"))
         }
         connection.start()
         flushNightMode()
+        armFirstVideoRecovery()
     }
     var hasEventChannel: Bool { event != nil && eventCipher != nil }
     var readyForDisplayProbe: Bool { browserDisplayDiagnostics && peerProposedViewAreas && advertisedDisplayAreaCount > 1 && hasEventChannel && video != nil && videoPackets > 0 }
     /// Full multitouch state: every slot is reported each time; missing slots report up.
-    func touch(_ contacts: [CarPlayInfo.TouchContact]) {
-        _ = sendHID(CarPlayInfo.HID.touch, CarPlayInfo.touchReport(contacts), label: CWL("触控"))
+    @discardableResult
+    func touch(_ contacts: [CarPlayInfo.TouchContact]) -> Bool {
+        sendHID(CarPlayInfo.HID.touch, CarPlayInfo.touchReport(contacts), label: CWL("触控"))
     }
     /// Momentary HID key: the press report followed by the all-released report.
     func pressHID(_ uuid: String, _ report: Data, release: Data) {
@@ -364,6 +397,7 @@ final class CarPlayMediaSession {
         }
     }
     func stop() {
+        firstVideoRecoveryID = nil
         audio.values.forEach { $0.stop() }; audio.removeAll()
         CarPlayAudio.endMediaSession()
         eventListener?.stop(); videoListener?.stop(); event?.stop(); video?.stop(); timing?.stop()
@@ -386,7 +420,7 @@ final class CarPlayMediaSession {
             guard let type = stream["type"] as? NSNumber,
                   CFGetTypeID(type) != CFBooleanGetTypeID(),
                   let exactType = Int(exactly: type.doubleValue) else { continue }
-            if exactType == 110 { video?.stop(); video = nil; videoListener?.stop(); videoListener = nil; screen = nil }
+            if exactType == 110 { firstVideoRecoveryID = nil; video?.stop(); video = nil; videoListener?.stop(); videoListener = nil; screen = nil }
             guard let current = audio[exactType] else { continue }
             // A delayed teardown for a replaced stream must not stop its successor.
             // Preserve legacy type-only requests when no connection ID is present.

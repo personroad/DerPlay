@@ -21,7 +21,7 @@ import Foundation
 enum BrowserReceiverPage {
     /// Sent with hello/format. An open page from an older app build reloads itself,
     /// because its in-page reconnect would otherwise keep running the old script.
-    static var version: String { "1.0.8-" + (CarWithinLanguage.isEnglish ? "en" : "zh") }
+    static var version: String { "1.0.10-" + (CarWithinLanguage.isEnglish ? "en" : "zh") }
     static var html: Data {
         if CarWithinLanguage.isEnglish,
            let url = Bundle.main.url(forResource: "Receiver.en", withExtension: "html"),
@@ -45,11 +45,11 @@ main{position:relative;width:100%;height:100%}video,canvas{position:absolute;ins
 #top{position:fixed;z-index:3;left:16px;right:16px;top:14px;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
 .badge{padding:9px 13px;border-radius:14px;background:rgba(18,24,36,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:14px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff9f0a;margin-right:8px}.ok .dot{background:#30d158}.bad .dot{background:#ff453a}
 .toolbar{display:flex;flex-direction:column;align-items:flex-end;gap:8px}.actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.actions>*{white-space:nowrap}button,a.chip{pointer-events:auto;border:0;border-radius:13px;padding:9px 13px;background:rgba(18,24,36,.82);color:#fff;font:inherit;font-size:14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;text-decoration:none}
-#stats{position:fixed;z-index:3;left:max(16px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 46px);font:12px/1.5 ui-monospace,Menlo,monospace;color:#d1d1d6;white-space:pre}
 .tp{position:fixed;z-index:4;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(10,132,255,.35);pointer-events:none}
-#status,#fast,#statsButton,#full{transition:opacity .3s,visibility .3s}
-.idle #top:not(:focus-within) :is(#status,#fast,#statsButton,#full){opacity:0;visibility:hidden}
-.fullscreen :is(#status,.actions,#stats,#startPlayback){display:none}
+
+
+#status.ok{display:none}
+.fullscreen #status.ok{display:none}
 .fullscreen #top{justify-content:flex-end}
 #geometryNotice{position:fixed;z-index:4;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;pointer-events:none}
 [hidden]{display:none!important}
@@ -57,10 +57,8 @@ main{position:relative;width:100%;height:100%}video,canvas{position:absolute;ins
 </head>
 <body><main><video id="video" muted autoplay playsinline disablepictureinpicture disableremoteplayback></video><canvas id="view" hidden></canvas><canvas id="hold" hidden></canvas><div id="touch"></div></main>
 <div id="top"><div id="status" class="badge"><span class="dot"></span><span>正在连接 DerPlay…</span></div><div class="toolbar">
-  <div class="actions"><a id="fast" class="chip" hidden>配置 HTTPS</a><button id="statsButton">统计</button><button id="full">全屏</button></div>
   <button id="enableAudio" hidden>开启声音</button>
 </div></div>
-<div id="stats" class="badge" hidden></div>
 <div id="geometryNotice" class="badge" role="status" hidden>屏幕比例与当前 CarPlay 画面不同。若要铺满，请选择自动适配并重新启动 CarPlay。</div>
 <button id="startPlayback" hidden>开始播放</button>
 <script>
@@ -80,7 +78,7 @@ main{position:relative;width:100%;height:100%}video,canvas{position:absolute;ins
 const PAGE_VERSION='\#(version)';
 const connectionProtocol=location.protocol==='https:'?'HTTPS':'HTTP';
 const $=s=>document.querySelector(s);
-const video=$('#video'),view=$('#view'),hold=$('#hold'),touchLayer=$('#touch'),statusEl=$('#status'),label=statusEl.querySelector('span:last-child'),statsEl=$('#stats'),fastLink=$('#fast');
+const video=$('#video'),view=$('#view'),hold=$('#hold'),touchLayer=$('#touch'),statusEl=$('#status'),label=statusEl.querySelector('span:last-child');
 const MS=(/iPhone|iPad|iPod/.test(navigator.userAgent)&&window.ManagedMediaSource)||window.MediaSource||window.ManagedMediaSource;
 const managedMSE=!!MS&&MS===window.ManagedMediaSource;
 const startPlayback=$('#startPlayback'),enableAudio=$('#enableAudio');
@@ -128,9 +126,10 @@ function holdFrame(){try{if(!useWebCodecs&&video.readyState>=2&&video.videoWidth
 const AudioContextClass=window.AudioContext||window.webkitAudioContext;
 const mseAudioClock=new Map(),activeAudio=new Set(),audioSchedule=new Map();
 let audioContext=null,audioOffered=false,audioPackets=[],videoStamp=null,videoStampAt=0;
-let audioGestureTimer=0;
+let audioGestureTimer=0,audioStarted=false;
 function audioPlaying(){return audioOffered&&audioContext&&audioContext.state==='running'}
-function canStartAudio(){return audioOffered&&shown&&(useWebCodecs||!video.paused)&&!document.hidden}
+// Once video has started, its visibility and pause state must not revoke audio.
+function canStartAudio(){return audioOffered&&(audioStarted||(shown&&(useWebCodecs||!video.paused)))}
 let audioDropped=0;
 let audioRequest=0,audioWanted=null,audioGranted=false;
 function wantsAudio(){return !!(receiverReady&&canStartAudio()&&audioPlaying())}
@@ -139,6 +138,7 @@ function requestAudio(){
  if(!receiverReady)return;
  const wanted=wantsAudio();
  if(wanted===audioWanted)return;
+ if(wanted)audioStarted=true;
  audioWanted=wanted;audioGranted=false;clearAudioPlayback();
  send({type:'audio',enabled:wanted,request:++audioRequest});
 }
@@ -192,8 +192,11 @@ function onAudioPacket(u){
  if(!acceptsAudio()||u.length<17)return;
  audioPackets.push({u,stamp:packetTimestamp(u),arrival:performance.now()/1000});
  if(audioPackets.length>180){audioPackets.shift();audioDropped++}
+ // Socket delivery drives audio even when background timers are throttled.
+ drainAudio();
 }
 function videoClock(){
+ if(document.hidden)return null;
  if(useWebCodecs)return videoStamp!==null&&performance.now()-videoStampAt<400?videoStamp:null;
  if(video.paused||!shown||video.readyState<2)return null;
  const index=Math.round(video.currentTime/frameSeconds);
@@ -272,7 +275,7 @@ function drainAudio(){
   const source=audioContext.createBufferSource();
   source.buffer=audio;source.playbackRate.value=speed;
   source.connect(audioContext.destination);activeAudio.add(source);
-  source.onended=()=>{activeAudio.delete(source);source.disconnect()};
+  source.onended=()=>{const wasActive=activeAudio.delete(source);source.disconnect();if(wasActive)drainAudio()};
   source.start(at);
   state.rate=rate;state.channels=channels;
   state.last={stamp:packet.stamp,arrival:packet.arrival,end:at+duration/speed,duration};
@@ -299,7 +302,7 @@ function teardown(){
  if(ws){ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null;try{ws.close()}catch(e){}ws=null}
  fmt=null;shown=false;receiverReady=false;clockOffset=null;bestRtt=Infinity;
  $('#geometryNotice').hidden=true;
- audioOffered=false;audioWanted=null;audioGranted=false;clearAudio();audioStateChanged();
+ audioOffered=false;audioStarted=false;audioWanted=null;audioGranted=false;clearAudio();audioStateChanged();
  teardownMSE();teardownWC();
 }
 function restart(reason,notify=true){
@@ -350,7 +353,6 @@ function onText(m){
   if(PERF[m.perf]){perfMode=m.perf;P=PERF[m.perf]}
   showTouches=!!m.showTouches;audioOffered=!!m.audio;ensureAudioPlayback();
   // Plain HTTP cannot run WebCodecs; offer the HTTPS page when DerPlay serves one.
-  if(!canWebCodecs&&location.protocol==='http:'&&m.securePort>0){fastLink.href='/https-setup';fastLink.hidden=false}
   return}
  if(m.type==='pong'){
   if(typeof m.t0!=='number')return;
@@ -600,10 +602,9 @@ setInterval(()=>{
 },250);
 
 // ---------- stats ----------
-let lastStatsAt=performance.now(),lastDrawn=0;
+let lastStatsAt=performance.now(),lastDrawn=0,settingsStatsTick=0;
 setInterval(()=>{
  const t=performance.now(),dt=(t-lastStatsAt)/1000;lastStatsAt=t;
- if(statsEl.hidden&&!debug){bytesIn=0;latencies=[];return}
  let lines;
  if(useWebCodecs){
   const sorted=latencies.slice().sort((a,b)=>a-b),p=q=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor(q*sorted.length))].toFixed(0):'-';
@@ -617,7 +618,8 @@ setInterval(()=>{
   lines=[`${connectionProtocol} · ${fmt?fmt.name+' '+fmt.codec:'-'} · 性能 ${perfMode}`,`显示 ${fps} fps · 丢帧 ${drop}`,`缓冲延迟 ${(lag*1000).toFixed(0)} ms · 倍速 ${video.playbackRate}`,`码率 ${(bytesIn*8/dt/1e6).toFixed(1)} Mbps · 缓存 ${span.toFixed(1)} s`];
  }
  const audio=audioStats();
- statsEl.textContent=lines.concat(audio).join('\n');bytesIn=0;latencies=[];
+ bytesIn=0;latencies=[];
+ if(++settingsStatsTick%5===0)send({type:'playerStats',text:[label.textContent,...lines,...audio,`Received ${received} · Hidden ${document.hidden}`].join('\n').slice(0,2000)});
  // ?debug=1 mirrors the stats into the iPhone log every 5 s.
  if(debug&&++debugTick%5===0){
   report('info',lines.join(' | ')+` | 收=${received} 隐藏=${document.hidden}`);
@@ -672,13 +674,10 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)cancelFingers()
  if(!document.hidden&&useWebCodecs&&decoder){wcWaiting=true;askKey('页面回到前台')}
 });
-$('#full').onclick=()=>{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d)};
 function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 function fullscreenChanged(){document.body.classList.toggle('fullscreen',isFullscreen());wake();clearTimeout(resizeTimer);resizeTimer=setTimeout(sendDisplay,300)}
 document.addEventListener('fullscreenchange',fullscreenChanged);
 document.addEventListener('webkitfullscreenchange',fullscreenChanged);
-$('#statsButton').onclick=()=>{statsEl.hidden=!statsEl.hidden;preference('localStorage','carplays.stats',statsEl.hidden?'0':'1')};
-if(preference('localStorage','carplays.stats')==='1'||debug)statsEl.hidden=false;
 if(!canWebCodecs&&location.protocol==='https:')report('info','HTTPS 页面但浏览器没有 WebCodecs，使用 MSE');
 
 // ---------- screen report ----------

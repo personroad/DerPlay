@@ -17,8 +17,10 @@ class R306Tests(unittest.TestCase):
         dismiss=method(source,'dismissNativeFullscreen')
         branch=dismiss.split('if systemInitiated {',1)[1].split('} else if alreadyDetached {',1)[0]
         self.assertNotIn('controller.dismiss(',branch)
+        shared=dismiss.split('controller.systemDismissalDidSettle =',1)[1].split('if systemInitiated {',1)[0]
         for token in ('self.fullscreenExitRotationID == exitID','self.fullscreenController === controller','self.cancelNativeFullscreenDismissal','finishDismissal(self, controller)'):
-            self.assertIn(token,branch)
+            self.assertIn(token,shared)
+        self.assertLess(dismiss.index('controller.systemDismissalDidSettle ='),dismiss.index('if systemInitiated {'))
         self.assertLess(dismiss.index('videoSurface.releaseAllTouches()'),dismiss.index('if systemInitiated {'))
         native=source.split('private final class NativeVideoFullscreenController:',1)[1]
         self.assertIn('isModalInPresentation = true',native)

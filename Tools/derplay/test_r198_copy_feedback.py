@@ -11,7 +11,7 @@ class CopyFeedback(unittest.TestCase):
             self.assertIn(token,body)
         refresh=method(CONTROLLER,'refreshDashboardStatus')
         self.assertIn('browserCopyFeedbackGeneration = UUID()',refresh)
-        self.assertIn('glassDashboardState.browserAddressCopied = false',refresh)
+        self.assertIn('content.browserAddressCopied = false',refresh)
     def test_localization_and_previous_lock(self):
         cat=json.loads((ROOT/'App/Localization/Localizable.xcstrings').read_text())['strings']
         self.assertEqual(cat['访问地址已复制']['localizations']['en']['stringUnit']['value'],'Access address copied')

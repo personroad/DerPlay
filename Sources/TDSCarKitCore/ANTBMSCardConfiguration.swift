@@ -83,6 +83,19 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         fields.insert(field, at: destination)
     }
 
+    /// Independent local panel: keep labels and one value per row so narrow
+    /// layouts can reflow. The instrument bitmap's compact lines stay unchanged.
+    public func localRows(for reading: ANTBMSReading, details: Bool) -> [String] {
+        let selected = details ? Field.allCases : fields
+        let header = (details ? "ANT BMS · 电池详情" : "ANT BMS") + (reading.hasAlarm ? " · 告警" : "")
+        return [header] + selected.map { field in
+            let value = field.text(reading)
+            // The shared compact cell-delta token already includes its label.
+            if field == .cellDelta { return value }
+            return "\(field.title)  \(value)"
+        }
+    }
+
     public func lines(for reading: ANTBMSReading) -> [String] {
         let tokens = fields.map { $0.text(reading) }
         let split = tokens.count <= 3 ? tokens.count : (tokens.count + 1) / 2
@@ -90,5 +103,24 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         if reading.hasAlarm { lines[0] += " · 告警" }
         if split < tokens.count { lines.append(tokens.dropFirst(split).joined(separator: "  ")) }
         return lines
+    }
+}
+
+/// Independent read-only panel derived exclusively from fresh ANT telemetry.
+/// Missing/stale telemetry must never be presented as an all-clear.
+public struct ANTBMSStatusPanel: Equatable {
+    public enum State: Equatable { case unavailable, reportedClear, reportedAlarm }
+    public let state: State
+    public let lines: [String]
+    public init(reading: ANTBMSReading?) {
+        guard let reading else {
+            state = .unavailable
+            lines = ["电池状态", "无实时数据"]
+            return
+        }
+        state = reading.hasAlarm ? .reportedAlarm : .reportedClear
+        lines = ["电池状态", reading.hasAlarm ? "BMS 报告告警" : "BMS 未报告告警",
+                 String(format: "保护 0x%llX", reading.protectionBits),
+                 String(format: "告警 0x%llX", reading.alarmBits)]
     }
 }

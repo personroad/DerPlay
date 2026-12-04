@@ -2,7 +2,21 @@
 // The Python driver inserts the actual H264Surface touch methods and TouchSlots.
 import Foundation
 
+// Minimal native coordinate-space test double. No UIKit rendering is simulated.
+final class TestWindow {}
 class UIView {
+    var attachedWindow: TestWindow?
+    var window: TestWindow? { superview?.window ?? attachedWindow }
+    func convert(_ point: CGPoint, to window: TestWindow) -> CGPoint {
+        var result = point
+        var current: UIView? = self
+        while let view = current {
+            result.x += view.frame.minX - view.bounds.minX
+            result.y += view.frame.minY - view.bounds.minY
+            current = view.superview
+        }
+        return result
+    }
     var bounds = CGRect(x: 0, y: 0, width: 400, height: 300)
     var frame = CGRect(x: 0, y: 0, width: 400, height: 300)
     weak var superview: UIView?
@@ -62,6 +76,7 @@ final class SurfaceHarness: UIView {
         func check(_ value: Bool, _ message: String) { precondition(value, message); assertions += 1 }
         for split in [false, true] {
             let surface = SurfaceHarness()
+            surface.attachedWindow = TestWindow()
             if split { surface.setLiveTouchPlan(plan) }
             var events: [[TouchPoint]] = []
             var slots = TouchSlots(count: 2)
@@ -120,7 +135,34 @@ final class SurfaceHarness: UIView {
             surface.bounds.size.height += 1
             surface.touchesMoved([b], with: nil)
             check(events.last!.isEmpty, "resize before move emits release")
+            // Same-size moves, presentation changes and window replacement
+            // invalidate capture even before a UIKit layout callback.
             surface.touchesBegan([b], with: nil)
+            surface.frame.origin.x += 8
+            surface.touchesMoved([b], with: nil)
+            check(events.last!.isEmpty, "same-size window position change releases")
+            let afterMove = events.count
+            surface.touchesMoved([b], with: nil)
+            check(events.count == afterMove, "old finger cannot reenter moved surface")
+            surface.touchesBegan([b], with: nil)
+            surface.format = .init(width: 1920, height: 1080)
+            surface.touchesEnded([b], with: nil)
+            check(events.last!.isEmpty, "presentation size change before end releases")
+            surface.format = .init(width: 1600, height: 900)
+            surface.touchesBegan([b], with: nil)
+            surface.attachedWindow = TestWindow()
+            surface.layoutSubviews()
+            check(events.last!.isEmpty, "window identity change releases")
+            surface.touchesBegan([b], with: nil)
+            surface.attachedWindow = nil
+            surface.touchesCancelled([b], with: nil)
+            check(events.last!.isEmpty, "window detachment releases")
+            let detachedCount = events.count
+            surface.touchesBegan([b], with: nil)
+            check(events.count == detachedCount, "detached window rejects new touch")
+            surface.attachedWindow = TestWindow()
+            surface.touchesBegan([b], with: nil)
+            check(events.last!.count == 1, "new capture after attachment")
             surface.setLiveTouchPlan(split ? nil : plan)
             check(events.last!.isEmpty, "plan switch releases capture")
             surface.setLiveTouchPlan(split ? plan : nil)
@@ -161,6 +203,7 @@ final class SurfaceHarness: UIView {
         // A preview is a clipped window onto the original raster, not a new HID canvas.
         let cropped = SurfaceHarness()
         let parent = UIView()
+        parent.attachedWindow = TestWindow()
         parent.bounds = CGRect(x: 0, y: 0, width: 200, height: 175)
         cropped.bounds = CGRect(x: 0, y: 0, width: 400, height: 225)
         cropped.frame = CGRect(x: -100, y: -25, width: 400, height: 225)

@@ -8,9 +8,13 @@ ROOT=guard.ROOT
 PAGE=(ROOT/'App/NetworkInspectionPage.swift').read_text()
 STATE=(ROOT/'App/NetworkInspectionState.swift').read_text()
 class NetworkInspectionTests(unittest.TestCase):
-    def test_all_connection_modes_have_read_only_entry(self):
+    def test_current_network_entry_removed_keep_wifi_settings(self):
         body=method(CONTROLLER,'connectionSettingsPage')
-        self.assertLess(body.index('DerPlayNetworkInspectionPage.make()'),body.index('if needsNetworkDetails'))
+        self.assertNotIn('DerPlayNetworkInspectionPage.make()',body)
+        self.assertNotIn('CWL("当前网络")',body)
+        self.assertIn('if needsNetworkDetails',body)
+        self.assertIn('CWL("Wi-Fi 网络")',body)
+        self.assertIn('self.wifiPage()',body)
         self.assertNotIn('canDetectWiFiName',PAGE)
         self.assertNotIn('runtimeEditingLocked =',PAGE)
     def test_no_network_mutation_or_persistence(self):
@@ -43,6 +47,6 @@ class NetworkInspectionTests(unittest.TestCase):
         self.assertEqual(old['methods'],new['methods'])
         for n,h in guard.LOCK['network_inspection_files'].items():
             actual=guard.digest((ROOT/n).read_bytes())
-            expected=guard.CURRENT_SOURCE_MANIFEST[n] if n == 'TDSCarKit.xcodeproj/project.pbxproj' else h
+            expected=guard.CURRENT_SOURCE_MANIFEST[n] if n in ('TDSCarKit.xcodeproj/project.pbxproj', 'docs/localization/en/Localizable.xcstrings', 'App/SettingsUI.swift', 'App/WiFiPresetStore.swift') else h
             self.assertEqual(actual,expected)
         self.assertEqual(PAGE.count('WiFiPresetStore.inspectionNames()'),1)
