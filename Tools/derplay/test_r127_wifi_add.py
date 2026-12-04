@@ -7,7 +7,7 @@ class WiFiAddTests(unittest.TestCase):
         self.add = self.source.split('private func addWiFiPage()',1)[1].split('/// Select, edit or remove',1)[0]
     def test_add_tap_does_not_save_or_reload(self):
         row = self.source.split('rows.append(.page(CWL("添加 Wi-Fi")',1)[1].split('})',1)[0]
-        self.assertIn('return self.addWiFiPage()',row)
+        self.assertIn('self.wifiEditorPage(preset: nil)',row)
         self.assertNotIn('saveCurrentWiFiPreset',row)
         before_leave = self.add.split('controller.onLeave =',1)[0]
         self.assertNotIn('saveCurrentWiFiPreset',before_leave)

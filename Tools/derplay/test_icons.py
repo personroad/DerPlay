@@ -29,6 +29,22 @@ class IconTests(unittest.TestCase):
         self.assertIn('self.customVehicleIcon ?? self.defaultVehicleIcon(appearanceIndex: savedLayout?.appearance)', source)
         self.assertIn('if let data = customVehicleIcon ?? defaultVehicleIcon()', source)
 
+    def test_oem_neutral_alpha_asset_precedes_legacy_appearance_fallback(self):
+        folder = ASSETS.parent / 'DerPlayVehicleOEMTemplate.imageset'
+        self.assertEqual(json.loads((folder / 'Contents.json').read_text())['images'],
+                         [{'filename': 'icon.png', 'idiom': 'universal'}])
+        data = (folder / 'icon.png').read_bytes()
+        self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
+        self.assertEqual(struct.unpack('>IIBB', data[16:26]), (120, 120, 8, 6))
+        source = (ROOT / 'App/ReceiverViewController.swift').read_text()
+        body = source.split('private func defaultVehicleIcon(', 1)[1].split('private func resumeLocalVideo', 1)[0]
+        self.assertLess(body.index('DerPlayVehicleScooterOEM'), body.index('DerPlayVehicleOEMTemplate'))
+        self.assertLess(body.index('DerPlayVehicleOEMTemplate'), body.index('systemAppearanceIsDark'))
+        self.assertIn('if let image = UIImage(named: "DerPlayVehicleOEMTemplate"), let png = image.pngData() { return png }', body)
+        wire = (ROOT / 'App/CarPlayInfo.swift').read_text()
+        self.assertIn('"prerendered": true', wire)
+        self.assertIn('config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()', source)
+
     def test_interconnect_brand_assets(self):
         expected = {'CarLife': '5e4a76562da486b09e770c5095908f6b6ba722c2d215d5f5685d2e02715e42eb', 'Ninebot': 'f5dd84bd37286f9fdbf585f2ceb47f7534a5fcebbfdf3204bdcf9c45593d976a', 'Tailing': '12503b6d9d4abc0d1af672c2ec40087ce1a90d2085c6361da267c54556906107', 'Zeeho': 'a1ea8b3be1dbdc9fc2032535698241a6e09384afb7df1c4c4f59b9efded1e410', 'Cfmoto': 'a4bf80c4417116dd05e9340a1815ddb346e1e42990529ad835d7edf85b5e9df0'}
         source = (ROOT / 'App/ReceiverViewController.swift').read_text()

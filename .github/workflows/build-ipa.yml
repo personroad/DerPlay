@@ -57,7 +57,7 @@ jobs:
           xcodebuild -version
           swiftc --version
           xcrun --sdk iphoneos --show-sdk-version
-      - name: Preflight and extension smoke test
+      - name: Preflight
         shell: bash
         run: |
           set -euo pipefail
@@ -65,76 +65,7 @@ jobs:
           exec > >(tee dist/preflight.log) 2>&1
           python3 Tools/derplay/preflight.py
           python3 Tools/derplay/current_source_integrity.py verify DerPlay/R337-current-source.json
-          python3 -m unittest discover -s Tools/derplay -p "test_*.py"
-          python3 Tools/derplay/test_build_workflow.py
-          python3 Tools/derplay/test_frozen_baseline.py
-          python3 Tools/derplay/test_carlife_startup.py
-          python3 Tools/derplay/test_branding.py
-          python3 Tools/derplay/test_browser_resize.py
-          swiftc -swift-version 5 DerPlay/Extensions/DisplayGeometry.swift Tools/derplay/DisplayGeometrySmoke.swift -o /tmp/derplay-display-geometry
-          /tmp/derplay-display-geometry
-          swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayState.swift Tools/derplay/DynamicDisplaySmoke.swift -o /tmp/derplay-dynamic-smoke
-          /tmp/derplay-dynamic-smoke
-          swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/NetworkRecoverySmoke.swift -o /tmp/derplay-network-recovery
-          /tmp/derplay-network-recovery
-          swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/AirPlayRecoverySmoke.swift -o /tmp/derplay-airplay-recovery
-          /tmp/derplay-airplay-recovery
-          swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/AirPlayBufferTelemetrySmoke.swift -o /tmp/derplay-airplay-buffer-telemetry
-          /tmp/derplay-airplay-buffer-telemetry
-          swiftc -swift-version 5 Sources/TDSCarKitCore/Binary.swift Sources/TDSCarKitCore/VideoCodec.swift Sources/TDSCarKitCore/AnnexB.swift Sources/TDSCarKitCore/Localization.swift App/FragmentedMP4.swift Tools/AirPlayHLSSmoke.swift -o /tmp/derplay-airplay-hls
-          /tmp/derplay-airplay-hls
-          swiftc -swift-version 5 App/BackgroundRecoveryPolicy.swift Tools/derplay/BackgroundRecoverySmoke.swift -o /tmp/derplay-background-recovery
-          /tmp/derplay-background-recovery
-          swiftc -swift-version 5 DerPlay/Extensions/NetworkIdentityGate.swift Tools/derplay/NetworkIdentitySmoke.swift -o /tmp/derplay-network-identity
-          /tmp/derplay-network-identity
-          swiftc -swift-version 5 DerPlay/Extensions/NetworkIdentityGate.swift DerPlay/Extensions/NetworkSessionProbe.swift Tools/derplay/NetworkSessionProbeSmoke.swift -o /tmp/derplay-network-session
-          /tmp/derplay-network-session
-          swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayWire.swift Tools/derplay/DynamicDisplayWireSmoke.swift -o /tmp/derplay-dynamic-wire
-          /tmp/derplay-dynamic-wire
-          swiftc -swift-version 5 App/CarPlayInfo.swift App/ModeRegionGeometry.swift App/CarPlayDisplayGeometry.swift App/CarPlayGeometrySession.swift App/CarPlayGeometryWire.swift DerPlay/Extensions/DynamicDisplayWire.swift Sources/TDSCarKitCore/Localization.swift Tools/derplay/DynamicDisplayInfoSmoke.swift -o /tmp/derplay-info-smoke
-          /tmp/derplay-info-smoke
-          swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayState.swift DerPlay/Extensions/DynamicDisplayWire.swift DerPlay/Extensions/DynamicDisplayCoordinator.swift Tools/derplay/DynamicDisplayCoordinatorSmoke.swift -o /tmp/derplay-dynamic-coordinator
-          /tmp/derplay-dynamic-coordinator
-          swiftc -swift-version 5 App/DerPlayDisplayEventReplies.swift Sources/TDSCarKitCore/Localization.swift Sources/TDSCarKitCore/Binary.swift Sources/TDSCarKitCore/RTSP.swift Tools/derplay/DisplayEventRepliesSmoke.swift -o /tmp/derplay-display-replies
-          /tmp/derplay-display-replies
-          python3 Tools/derplay/test_display_event_bridge.py
-          swiftc -swift-version 5 App/DerPlayCarLifeDisplay.swift Tools/derplay/CarLifeDisplaySmoke.swift -o /tmp/derplay-carlife-display
-          /tmp/derplay-carlife-display
-          swiftc -swift-version 5 App/ResolutionEvidence.swift Tools/derplay/ResolutionEvidenceSmoke.swift -o /tmp/derplay-resolution-evidence
-          /tmp/derplay-resolution-evidence
-          swiftc -swift-version 5 Sources/TDSCarKitCore/Localization.swift App/AppReleaseService.swift Tools/UpdateSmoke.swift -o /tmp/derplay-update-smoke
-          /tmp/derplay-update-smoke
-          swiftc -swift-version 5 Sources/TDSCarKitCore/Localization.swift App/CarScreenStore.swift Tools/derplay/CarScreenStoreSmoke.swift -o /tmp/derplay-screen-store-smoke
-          /tmp/derplay-screen-store-smoke
-          swiftc -swift-version 5 App/WiFiPresetStore.swift Tools/derplay/WiFiPresetSmoke.swift -o /tmp/derplay-wifi-preset
-          /tmp/derplay-wifi-preset
-          swiftc -swift-version 5 App/DerPlayProtocolPreferences.swift Tools/derplay/ProtocolPreferencesSmoke.swift -o /tmp/derplay-protocol-preferences
-          /tmp/derplay-protocol-preferences
-          swiftc -swift-version 5 App/CarPlayVehicleButtonPolicy.swift Tools/derplay/CarPlayVehicleButtonSmoke.swift -o /tmp/derplay-carplay-vehicle-button
-          /tmp/derplay-carplay-vehicle-button
-          swiftc -swift-version 5 App/FullscreenSafeAreaGeometry.swift DerPlay/Extensions/DisplayGeometry.swift Tools/derplay/FullscreenSafeAreaGeometrySmoke.swift -o /tmp/derplay-fullscreen-geometry
-          /tmp/derplay-fullscreen-geometry
-          swiftc -swift-version 5 DerPlay/Extensions/DeviceProfilePolicy.swift App/DerPlayCarLifeDisplay.swift App/DerPlayProtocolPreferences.swift Tools/derplay/DeviceProfilePolicySmoke.swift -o /tmp/derplay-device-profile
-          /tmp/derplay-device-profile
-          swift test --filter PairSetupTests
-          python3 Tools/derplay/test_dashboard.py
-          python3 Tools/derplay/test_feedback.py
-          python3 Tools/derplay/test_settings.py
-          python3 Tools/derplay/test_identity.py
-          python3 Tools/derplay/test_version.py
-          python3 Tools/derplay/test_icons.py
-          python3 Tools/derplay/test_upstream.py
-          swiftc -swift-version 5 App/DerPlayExtensionAPI.swift Tools/derplay/ExtensionSmoke.swift -o /tmp/derplay-extension-smoke
-          /tmp/derplay-extension-smoke
-          swiftc -swift-version 5 App/DerPlayExtensionAPI.swift App/DerPlayExtensionSession.swift Tools/derplay/SessionSmoke.swift -o /tmp/derplay-session-smoke
-          /tmp/derplay-session-smoke
-      - name: Validate isolated audio candidates
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          exec > >(tee dist/audio-validation.log) 2>&1
-          bash Tools/derplay/test_audio_candidates.sh
+          python3 Tools/derplay/test_project_consistency.py
       - name: Generate project
         shell: bash
         run: |
@@ -154,12 +85,96 @@ jobs:
             exit 1
           fi
           python3 Tools/generate_project.py
+          python3 Tools/derplay/current_source_integrity.py verify DerPlay/R337-current-source.json
       - name: Build
         shell: bash
         run: |
           set -o pipefail
           mkdir -p dist
-          xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/derplay CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 build 2>&1 | tee dist/build.log
+          xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/derplay CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -showBuildTimingSummary build 2>&1 | tee dist/build.log
+      - name: Full regression and independent Swift gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          # Two isolated lanes; every failure propagates before packaging.
+          # unittest discover imports test_identity.py (including its executable
+          # Apple identity smoke) and runs all other test_*.py modules once.
+          (
+            set -euo pipefail
+            SECONDS=0
+            python3 -m unittest discover -s Tools/derplay -p "test_*.py"
+            echo "Python regression elapsed: ${SECONDS}s"
+          ) > dist/regression.log 2>&1 &
+          regression_pid=$!
+          (
+            set -euo pipefail
+            SECONDS=0
+            swiftc -swift-version 5 DerPlay/Extensions/DisplayGeometry.swift Tools/derplay/DisplayGeometrySmoke.swift -o /tmp/derplay-display-geometry
+            /tmp/derplay-display-geometry
+            swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayState.swift Tools/derplay/DynamicDisplaySmoke.swift -o /tmp/derplay-dynamic-smoke
+            /tmp/derplay-dynamic-smoke
+            swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/NetworkRecoverySmoke.swift -o /tmp/derplay-network-recovery
+            /tmp/derplay-network-recovery
+            swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/AirPlayRecoverySmoke.swift -o /tmp/derplay-airplay-recovery
+            /tmp/derplay-airplay-recovery
+            swiftc -swift-version 5 DerPlay/Extensions/NetworkRecoveryPolicy.swift Tools/derplay/AirPlayBufferTelemetrySmoke.swift -o /tmp/derplay-airplay-buffer-telemetry
+            /tmp/derplay-airplay-buffer-telemetry
+            swiftc -swift-version 5 Sources/TDSCarKitCore/Binary.swift Sources/TDSCarKitCore/VideoCodec.swift Sources/TDSCarKitCore/AnnexB.swift Sources/TDSCarKitCore/Localization.swift App/FragmentedMP4.swift Tools/AirPlayHLSSmoke.swift -o /tmp/derplay-airplay-hls
+            /tmp/derplay-airplay-hls
+            swiftc -swift-version 5 App/BackgroundRecoveryPolicy.swift Tools/derplay/BackgroundRecoverySmoke.swift -o /tmp/derplay-background-recovery
+            /tmp/derplay-background-recovery
+            swiftc -swift-version 5 DerPlay/Extensions/NetworkIdentityGate.swift Tools/derplay/NetworkIdentitySmoke.swift -o /tmp/derplay-network-identity
+            /tmp/derplay-network-identity
+            swiftc -swift-version 5 DerPlay/Extensions/NetworkIdentityGate.swift DerPlay/Extensions/NetworkSessionProbe.swift Tools/derplay/NetworkSessionProbeSmoke.swift -o /tmp/derplay-network-session
+            /tmp/derplay-network-session
+            swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayWire.swift Tools/derplay/DynamicDisplayWireSmoke.swift -o /tmp/derplay-dynamic-wire
+            /tmp/derplay-dynamic-wire
+            swiftc -swift-version 5 App/CarPlayInfo.swift App/ModeRegionGeometry.swift App/CarPlayDisplayGeometry.swift App/CarPlayGeometrySession.swift App/CarPlayGeometryWire.swift DerPlay/Extensions/DynamicDisplayWire.swift Sources/TDSCarKitCore/Localization.swift Tools/derplay/DynamicDisplayInfoSmoke.swift -o /tmp/derplay-info-smoke
+            /tmp/derplay-info-smoke
+            swiftc -swift-version 5 DerPlay/Extensions/DynamicDisplayState.swift DerPlay/Extensions/DynamicDisplayWire.swift DerPlay/Extensions/DynamicDisplayCoordinator.swift Tools/derplay/DynamicDisplayCoordinatorSmoke.swift -o /tmp/derplay-dynamic-coordinator
+            /tmp/derplay-dynamic-coordinator
+            swiftc -swift-version 5 App/DerPlayDisplayEventReplies.swift Sources/TDSCarKitCore/Localization.swift Sources/TDSCarKitCore/Binary.swift Sources/TDSCarKitCore/RTSP.swift Tools/derplay/DisplayEventRepliesSmoke.swift -o /tmp/derplay-display-replies
+            /tmp/derplay-display-replies
+            swiftc -swift-version 5 App/DerPlayCarLifeDisplay.swift Tools/derplay/CarLifeDisplaySmoke.swift -o /tmp/derplay-carlife-display
+            /tmp/derplay-carlife-display
+            swiftc -swift-version 5 App/ResolutionEvidence.swift Tools/derplay/ResolutionEvidenceSmoke.swift -o /tmp/derplay-resolution-evidence
+            /tmp/derplay-resolution-evidence
+            swiftc -swift-version 5 Sources/TDSCarKitCore/Localization.swift App/AppReleaseService.swift Tools/UpdateSmoke.swift -o /tmp/derplay-update-smoke
+            /tmp/derplay-update-smoke
+            swiftc -swift-version 5 Sources/TDSCarKitCore/Localization.swift App/CarScreenStore.swift Tools/derplay/CarScreenStoreSmoke.swift -o /tmp/derplay-screen-store-smoke
+            /tmp/derplay-screen-store-smoke
+            swiftc -swift-version 5 App/WiFiPresetStore.swift Tools/derplay/WiFiPresetSmoke.swift -o /tmp/derplay-wifi-preset
+            /tmp/derplay-wifi-preset
+            swiftc -swift-version 5 App/DerPlayProtocolPreferences.swift Tools/derplay/ProtocolPreferencesSmoke.swift -o /tmp/derplay-protocol-preferences
+            /tmp/derplay-protocol-preferences
+            swiftc -swift-version 5 App/CarPlayVehicleButtonPolicy.swift Tools/derplay/CarPlayVehicleButtonSmoke.swift -o /tmp/derplay-carplay-vehicle-button
+            /tmp/derplay-carplay-vehicle-button
+            swiftc -swift-version 5 App/FullscreenSafeAreaGeometry.swift DerPlay/Extensions/DisplayGeometry.swift Tools/derplay/FullscreenSafeAreaGeometrySmoke.swift -o /tmp/derplay-fullscreen-geometry
+            /tmp/derplay-fullscreen-geometry
+            swiftc -swift-version 5 DerPlay/Extensions/DeviceProfilePolicy.swift App/DerPlayCarLifeDisplay.swift App/DerPlayProtocolPreferences.swift Tools/derplay/DeviceProfilePolicySmoke.swift -o /tmp/derplay-device-profile
+            /tmp/derplay-device-profile
+            swiftc -swift-version 5 App/DerPlayExtensionAPI.swift Tools/derplay/ExtensionSmoke.swift -o /tmp/derplay-extension-smoke
+            /tmp/derplay-extension-smoke
+            swiftc -swift-version 5 App/DerPlayExtensionAPI.swift App/DerPlayExtensionSession.swift Tools/derplay/SessionSmoke.swift -o /tmp/derplay-session-smoke
+            /tmp/derplay-session-smoke
+            echo "Extension smoke elapsed: ${SECONDS}s"
+            SECONDS=0
+            swift test --filter PairSetupTests --parallel --num-workers 2 --jobs 2
+            echo "PairSetup elapsed: ${SECONDS}s"
+            SECONDS=0
+            bash Tools/derplay/test_audio_candidates.sh > dist/audio-validation.log 2>&1
+            echo "Audio validation elapsed: ${SECONDS}s"
+          ) > dist/swift-validation.log 2>&1 &
+          swift_pid=$!
+          regression_status=0
+          swift_status=0
+          wait "$regression_pid" || regression_status=$?
+          wait "$swift_pid" || swift_status=$?
+          cat dist/regression.log dist/swift-validation.log
+          if [ -f dist/audio-validation.log ]; then cat dist/audio-validation.log; fi
+          printf 'Regression exit: %s; Swift validation exit: %s\n' "$regression_status" "$swift_status"
+          if (( regression_status != 0 || swift_status != 0 )); then exit 1; fi
       - name: Package
         shell: bash
         run: |

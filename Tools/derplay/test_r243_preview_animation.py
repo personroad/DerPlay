@@ -8,25 +8,33 @@ class PreviewAnimationTests(unittest.TestCase):
     def test_only_changed_ratio_replaces_constraints(self):
         body = method(CONTROLLER, 'updateVideoAspect')
         self.assertLess(body.index('guard changed else'), body.index('videoHeight.isActive = false'))
-        self.assertEqual(body.count('multiplier: aspect'), 2)
-        # The row is bounded to a square; the inner picture keeps the full raster ratio.
-        self.assertIn('min(1, CGFloat(height) / CGFloat(max(1, width)))', body)
+        self.assertEqual(body.count('multiplier: aspect'), 1)
+        self.assertIn('multiplier: aspect', body)
+        # The full-width row follows the chosen presentation aspect.
+        self.assertIn('let aspect = presentation.rowAspect', body)
         inline = method(CONTROLLER, 'updateInlineSurfaceGeometry')
-        self.assertIn('CGFloat(max(1, plan.width)) / CGFloat(max(1, plan.height))', inline)
-        self.assertEqual(inline.count('multiplier: pictureRatio'), 2)
-        self.assertIn('abs($0.multiplier - pictureRatio) > 0.0001', inline)
+        self.assertIn('homePreviewPresentation(width: target.width, height: target.height)', inline)
+        self.assertIn('homePreviewPresentation(width: target.width, height: target.height)', inline)
+        layout = method(CONTROLLER, 'layoutPersistentVideoCard')
+        self.assertIn('target = inlineVideoShadow.convert(inlineVideoShadow.bounds, to: persistentVideoHost)', layout)
+        self.assertNotIn('fitHomePreviewContent', layout)
+        self.assertIn('inlineVideoContainer.bounds =', layout)
         self.assertIn('inlineVideoConstraints.allSatisfy({ $0.isActive })', inline)
     def test_automatic_visible_home_scope(self):
         body = method(CONTROLLER, 'updateVideoAspect')
-        for token in ('followsCarScreen && (running || restartingAutomatically)', 'settingsNavigation == nil', 'presentedViewController == nil', 'fullscreenContainer == nil', 'fullscreenEntryID == nil', 'fullscreenExitRotationID == nil', 'viewIfLoaded?.window != nil', 'UIApplication.shared.applicationState == .active', '!UIAccessibility.isReduceMotionEnabled'):
+        body += CONTROLLER.split('private var homeDashboardCanAnimateContent:',1)[1].split('private func performHomeLayoutMutation',1)[0]
+        for token in ('!rootFullscreenMounted', 'presentedViewController == nil', 'fullscreenContainer == nil', 'fullscreenEntryID == nil', 'fullscreenExitRotationID == nil', 'viewIfLoaded?.window != nil', 'UIApplication.shared.applicationState == .active', '!UIAccessibility.isReduceMotionEnabled'):
             self.assertIn(token, body)
     def test_animate_common_ancestor_and_keep_immediate_path(self):
         body = method(CONTROLLER, 'updateVideoAspect')
-        self.assertLess(body.index('if animate { view.layoutIfNeeded() }'), body.index('videoHeight.isActive = false'))
-        self.assertIn('UIView.animate(withDuration: 0.4', body)
-        self.assertIn('[.beginFromCurrentState, .curveEaseInOut]', body)
-        self.assertIn('self.view.layoutIfNeeded()', body)
-        self.assertIn('} else {\n            updateInlineSurfaceGeometry()', body)
+        transaction = method(CONTROLLER, 'performHomeLayoutMutation')
+        self.assertLess(transaction.index('view.layoutIfNeeded()'), transaction.index('let applyLayout'))
+        self.assertLess(transaction.index('mutation()', transaction.index('let applyLayout')), transaction.index('self.view.layoutIfNeeded()'))
+        self.assertIn('UIViewPropertyAnimator(duration: 0.38', transaction)
+        self.assertIn('performHomeLayoutMutation(animated: animate, commit)', body)
+        self.assertIn('self.videoHeight.isActive = false', body)
+        self.assertIn('updateInlineSurfaceGeometry()', body)
+        self.assertIn('applyLayout()', transaction)
         for forbidden in ('snapshotView', 'restartCarPlay(', 'videoSurface.reset(', 'addSubview('):
             self.assertNotIn(forbidden, body)
     def test_automatic_restart_reaches_layout_path(self):

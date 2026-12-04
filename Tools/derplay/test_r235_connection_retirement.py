@@ -8,7 +8,9 @@ class ConnectionRetirementTests(unittest.TestCase):
         body=s.split('private func retireControlConnection(',1)[1].split('private func receive(',1)[0]
         self.assertIn('guard connections[id] === connection else { return }',body)
         self.assertLess(body.index('connections.removeValue'),body.index('connection.cancel()'))
-        self.assertIn('sessions.removeValue(forKey: id)?.media?.stop()',body)
+        self.assertIn('sessions.removeValue(forKey: id)?.media',body)
+        self.assertIn('media.stop()',body)
+        self.assertLess(body.index('endBrowserAudioRouteSession(media.browserAudioRouteID)'), body.index('media.stop()'))
         self.assertEqual(s.count('self.retireControlConnection(connection, id: id)'),3)
         self.assertNotIn('connection.cancel(); self.connections.removeValue',s)
     def test_lock_lineage(self):

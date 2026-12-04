@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DIRECTORIES = ('App', 'Sources', 'ThirdParty', 'Tests', 'TDSCarKit.xcodeproj', 'Tools', '.github/workflows')
-FILES = ('Package.swift',)
+FILES = ('Package.swift', 'docs/localization/en/Localizable.xcstrings')
 
 
 def inventory(root):

@@ -14,5 +14,5 @@ class HomeCardTests(unittest.TestCase):
         for token in ['menuRow(CWL("通用"), symbol: "gearshape", action: settings)', 'menuRow(CWL("连接设置"), symbol: "car", value: state.mode, action: connection)', 'Text(line).font(.subheadline)', '.disabled(!state.airPlayPickerReady)', '.padding(.horizontal, 16)']:
             self.assertIn(token, source)
         controller = (ROOT/'App/ReceiverViewController.swift').read_text()
-        for token in ['scroll.bottomAnchor.constraint(equalTo: footer.topAnchor)', 'footer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)', 'host.sizingOptions = [.intrinsicContentSize]', 'multiplier: displayAspectHeight']:
+        for token in ['scroll.bottomAnchor.constraint(equalTo: footer.topAnchor)', 'footer.bottomAnchor.constraint(equalTo: homeViewportGuide.bottomAnchor)', 'homeViewportGuide.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)', 'host.sizingOptions = [.intrinsicContentSize]', 'multiplier: displayAspectHeight']:
             self.assertIn(token, controller)

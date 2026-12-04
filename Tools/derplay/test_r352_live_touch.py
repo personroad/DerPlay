@@ -15,7 +15,7 @@ class LiveTouchTests(unittest.TestCase):
     def test_runtime_scope(self):
         s=(ROOT/'App/H264Surface.swift').read_text()
         c=(ROOT/'App/ReceiverViewController.swift').read_text()
-        for token in ('liveRouter.begin','liveRouter.move','liveRouter.end','liveRouter.cancelAll','FullscreenSafeAreaGeometry.normalizedTouch','availableLiveFingerID','old != bounds'):
+        for token in ('liveRouter.begin','liveRouter.move','liveRouter.end','liveRouter.cancelAll','FullscreenSafeAreaGeometry.normalizedTouch','availableLiveFingerID','touchCaptureGeometryChanged','return captured != currentTouchCaptureGeometry()','bounds: bounds, presentation: presentation'):
             self.assertIn(token,s)
         self.assertIn('videoSurface.setLiveTouchPlan(frames.touchPlan)',c)
         self.assertIn('videoSurface.setLiveTouchPlan(nil)',c)

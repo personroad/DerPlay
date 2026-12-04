@@ -85,23 +85,30 @@ def verify(path):
                             or re.fullmatch(r'R[0-9]+-START-HERE\.md', parts[-1], re.I)
                             or n.casefold().startswith('docs/project-knowledge/')):
                         raise ValueError(f'private path in public source: {n}')
+                # The deploy script expects a single versioned source root in the
+                # public ZIP (for example DerPlay-R451/). Compare files relative to
+                # that root, while preserving the root in the archive itself.
+                source_prefix = one(sn, r'[^/]+/App/Info\.plist').removesuffix('App/Info.plist')
+                source_rel = {n[len(source_prefix):]: n for n in sn if n.startswith(source_prefix)}
+                if len(source_rel) != len(sn):
+                    raise ValueError('public source ZIP must contain exactly one source root')
                 prefix = one(pn, r'[^/]+/App/Info\.plist').removesuffix('App/Info.plist')
                 for n in ('App/Info.plist', 'LICENSE', 'Package.swift'):
-                    if n not in sn or prefix+n not in pn:
+                    if n not in source_rel or prefix+n not in pn:
                         raise ValueError(f'missing required source file: {n}')
-                plist = plistlib.loads(s.read('App/Info.plist'))
+                plist = plistlib.loads(s.read(source_rel['App/Info.plist']))
                 if str(plist['CFBundleVersion']) != build:
                     raise ValueError('build number mismatch')
                 roots = ('App/', 'Sources/', '.github/', 'TDSCarKit.xcodeproj/')
-                runtime = {n for n in sn if n.startswith(roots)}
+                runtime = {n for n in source_rel if n.startswith(roots)}
                 private_runtime = {n[len(prefix):] for n in pn if n.startswith(prefix) and n[len(prefix):].startswith(roots)}
                 if runtime != private_runtime:
                     raise ValueError('public/private runtime file sets differ')
                 for n in sorted(runtime):
-                    if s.read(n) != p.read(prefix+n):
+                    if s.read(source_rel[n]) != p.read(prefix+n):
                         raise ValueError(f'public/private runtime mismatch: {n}')
-                for n in sorted(sn - runtime):
-                    if prefix+n not in pn or s.read(n) != p.read(prefix+n):
+                for n in sorted(set(source_rel) - runtime):
+                    if prefix+n not in pn or s.read(source_rel[n]) != p.read(prefix+n):
                         raise ValueError(f'public/private source mismatch: {n}')
                 for n in REQUIRED_PRIVATE_FILES | {f'R{revision}-START-HERE.md'}:
                     if prefix+n not in pn:

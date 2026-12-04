@@ -77,8 +77,8 @@ class FullscreenGeometryTests(unittest.TestCase):
             self.assertIn(token, update)
 
     def test_old_fullscreen_controls_and_nonlocal_modes_are_preserved(self):
-        self.assertIn('private let fullscreenButton', CONTROLLER)
-        self.assertIn('fullscreenButton.addTarget(self, action: #selector(showFullscreen)', CONTROLLER)
+        self.assertNotIn('private let fullscreenButton', CONTROLLER)
+        self.assertNotIn('fullscreenButton.addTarget(self, action: #selector(showFullscreen)', CONTROLLER)
         from r299_method_migration import check_oem_exit
         self.assertIn('guard usesLocalPhoneAutoGeometry', method(CONTROLLER, 'fullscreenVideoInsets'))
         check_oem_exit(self, CONTROLLER, method)
@@ -89,7 +89,7 @@ class FullscreenGeometryTests(unittest.TestCase):
             check_oem_exit(self, CONTROLLER.replace('            exitFullscreenAnimated()', ''), method)
 
     def test_geometry_cache_uses_new_semantics_without_reinterpreting_r241_data(self):
-        self.assertIn('derplay.localPhoneFullscreenGeometry.v2', CONTROLLER)
+        self.assertIn('derplay.localPhoneFullscreenGeometry.v3', CONTROLLER)
         self.assertNotIn('derplay.localPhoneFullscreenGeometry.v1', CONTROLLER)
         self.assertIn('return signature.landscapeCanvasRatio', method(CONTROLLER, 'localPhoneAutoRatio'))
 
@@ -99,8 +99,10 @@ class FullscreenGeometryTests(unittest.TestCase):
         workflow = (ROOT / '.github/workflows/build-ipa.yml').read_text()
         gates = ('python3 Tools/derplay/preflight.py',
                  'python3 Tools/derplay/current_source_integrity.py verify DerPlay/R337-current-source.json',
-                 'python3 -m unittest discover -s Tools/derplay -p "test_*.py"',
                  'python3 Tools/generate_project.py',
+                 '      - name: Build\n',
+                 'python3 -m unittest discover -s Tools/derplay -p "test_*.py"',
+                 '      - name: Package\n',
                  'python3 Tools/derplay/verify_ipa.py')
         for gate in gates:
             self.assertIn(gate, workflow)

@@ -23,11 +23,11 @@ class R192UIRestoration(unittest.TestCase):
         self.assertIn('shadow(view, radius: 8, offset: 10)', helper)
         self.assertIn('view.layer.shadowOpacity = 0.22', helper)
         self.assertIn('DerPlayGlassPalette.previewShadow(inlineVideoShadow)', CONTROLLER)
-        # R258: the centered portrait card, not its full-width wrapper, owns the placeholder shadow.
+        # R451: the permanent full-width row owns the shadow; the placeholder is an overlay.
         preview = method(CONTROLLER, 'configureDerPlayPreview')
-        self.assertIn('DerPlayGlassPalette.previewShadow(placeholderPicture)', preview)
-        self.assertIn('derPlayPreviewPlaceholder.addSubview(placeholderPicture)', preview)
-        self.assertIn('placeholderPicture.centerXAnchor.constraint(equalTo: derPlayPreviewPlaceholder.centerXAnchor)', preview)
+        self.assertIn('inlineVideoShadow.addSubview(derPlayPreviewPlaceholder)', preview)
+        self.assertIn('DerPlayGlassPalette.previewShadow(inlineVideoShadow)', CONTROLLER)
+        self.assertNotIn('placeholderPicture', CONTROLLER)
         self.assertNotIn('DerPlayGlassPalette.previewShadow(derPlayPreviewPlaceholder)', CONTROLLER)
         self.assertNotIn('shadow(inlineVideoShadow, radius: 16', CONTROLLER)
         self.assertNotIn('shadow(derPlayPreviewPlaceholder, radius: 16', CONTROLLER)

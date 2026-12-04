@@ -12,7 +12,11 @@ class SuccessorTests(unittest.TestCase):
         rotation=method(CONTROLLER,'viewWillTransition')
         self.assertLess(rotation.index('self.updateVideoAspect()'), rotation.index('self.view.layoutIfNeeded()'))
         aspect=method(CONTROLLER,'updateVideoAspect')
-        self.assertIn('&& inlineGeometryTransitionID == nil',aspect)
+        self.assertIn('homeDashboardCanAnimateContent',aspect)
+        gate=CONTROLLER.split('private var homeDashboardCanAnimateContent: Bool {',1)[1].split('private func performHomeLayoutMutation',1)[0]
+        self.assertIn('&& inlineGeometryTransitionID == nil',gate)
+        self.assertIn('&& fullscreenExitRotationID == nil',gate)
+        self.assertIn('!UIAccessibility.isReduceMotionEnabled',gate)
         completion=method(CONTROLLER,'finishInlineGeometryTransition')
         for a,b in zip(('updateVideoAspect()', 'view.layoutIfNeeded()', 'updateInlinePreviewShadow()', 'inlineGeometryTransitionID = nil'), ('view.layoutIfNeeded()', 'updateInlinePreviewShadow()', 'inlineGeometryTransitionID = nil', 'refreshInlineInteraction()')):
             self.assertLess(completion.index(a), completion.index(b))

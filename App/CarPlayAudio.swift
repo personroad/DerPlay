@@ -42,6 +42,81 @@ private final class AudioDatagramPort {
     deinit { stop() }
 }
 
+// Local preference only. Never use a saved identifier to command an iOS route.
+struct AudioOutputPreference: Codable, Equatable {
+    static let didSave = Notification.Name("derplay.audio.preference.saved")
+    let uid: String
+    let type: String
+    let name: String
+    static func enabled(_ scope: String, defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: "derplay.audio.remember." + scope) as? Bool ?? true
+    }
+    static func setEnabled(_ enabled: Bool, scope: String, defaults: UserDefaults = .standard) {
+        defaults.set(enabled, forKey: "derplay.audio.remember." + scope)
+        if !enabled { clear(scope, defaults: defaults) }
+    }
+    static func saved(_ scope: String, defaults: UserDefaults = .standard) -> Self? {
+        guard enabled(scope, defaults: defaults), let data = defaults.data(forKey: "derplay.audio.preference." + scope) else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
+    }
+    static func save(_ value: Self, scope: String, defaults: UserDefaults = .standard) {
+        guard enabled(scope, defaults: defaults), !value.uid.isEmpty, !value.type.isEmpty,
+              let data = try? JSONEncoder().encode(value) else { return }
+        defaults.set(data, forKey: "derplay.audio.preference." + scope)
+        NotificationCenter.default.post(name: didSave, object: scope)
+    }
+    static func clear(_ scope: String, defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: "derplay.audio.preference." + scope)
+    }
+    func matches(uid: String, type: String) -> Bool { self.uid == uid && self.type == type }
+}
+
+#if os(iOS)
+/// Read the OS-selected route only. Saved preferences never command a route.
+/// Both the picker and render queue classify the same native port types.
+struct SystemAudioRouteObservation {
+    let outputs: [AVAudioSessionPortDescription]
+    private static let physicalTypes: [AVAudioSession.Port] = [
+        .builtInSpeaker, .builtInReceiver, .headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE
+    ]
+    var isPhysical: Bool { !outputs.isEmpty && outputs.allSatisfy { Self.physicalTypes.contains($0.portType) } }
+    var signature: [String] { outputs.map { $0.portType.rawValue + ":" + $0.uid }.sorted() }
+    var rememberablePreference: AudioOutputPreference? {
+        guard outputs.count == 1, let port = outputs.first,
+              Self.physicalTypes.contains(port.portType) || port.portType == .carAudio || port.portType == .airPlay else { return nil }
+        return AudioOutputPreference(uid: port.uid, type: port.portType.rawValue, name: port.portName)
+    }
+}
+#endif
+
+// Shared by all browser-eligible streams in one media session. After setup,
+// only the shared audio render queue may observe or mutate this policy.
+final class BrowserMediaRouteState {
+    enum Observation { case carAudio, physical, other }
+    enum Destination: Equatable { case browser, local, hold }
+    private(set) var destination: Destination = .browser
+    private var sawCarAudio = false
+    var onChange: ((Destination) -> Void)?
+
+    @discardableResult
+    func observe(_ route: Observation, allowPhysicalSelection: Bool, matchesRememberedPhysical: Bool = false) -> Destination {
+        let before = destination
+        switch route {
+        case .carAudio:
+            sawCarAudio = true
+            destination = .browser
+        case .physical:
+            if (sawCarAudio || matchesRememberedPhysical) && allowPhysicalSelection { destination = .local }
+        case .other:
+            // Do not leak audio back to a browser on an unknown route after a
+            // local selection. A browser-only session keeps its default sink.
+            if destination == .local { destination = .hold }
+        }
+        if before != destination { onChange?(destination) }
+        return destination
+    }
+}
+
 final class CarPlayAudio {
     let dataPort: UInt16
     let controlPort: UInt16
@@ -64,7 +139,9 @@ final class CarPlayAudio {
     private var blockedMediaRoute = false
     #if os(iOS)
     private var routeObserver: NSObjectProtocol?
+    private var preferenceObserver: NSObjectProtocol?
     private var lastOutputRoute: [String]?
+    private var browserDestination: BrowserMediaRouteState.Destination = .browser
     #endif
     private var active = true
     // Render queue only: SETUP may construct sockets before committing the stream.
@@ -145,6 +222,7 @@ final class CarPlayAudio {
     #endif
     var onLog: ((String) -> Void)?
     var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
+    var browserRouteState: BrowserMediaRouteState?
     init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, mayLoopBackLocally: Bool = true) throws {
         if let microphonePort {
             guard microphonePort > 0, !format.isAAC, format.channels == 1 else {
@@ -168,11 +246,17 @@ final class CarPlayAudio {
             object: AVAudioSession.sharedInstance(), queue: nil) { [weak self] _ in
             self?.queue.async { [weak self] in self?.handleOutputRouteChange() }
         }
+        preferenceObserver = NotificationCenter.default.addObserver(forName: AudioOutputPreference.didSave,
+            object: nil, queue: nil) { [weak self] notification in
+            guard notification.object as? String == "browser" else { return }
+            self?.queue.async { [weak self] in self?.handleOutputRouteChange(preferenceSaved: true) }
+        }
         #endif
     }
     deinit {
         #if os(iOS)
         if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+        if let preferenceObserver { NotificationCenter.default.removeObserver(preferenceObserver) }
         #endif
     }
     func commitPlayback() {
@@ -198,7 +282,14 @@ final class CarPlayAudio {
                 reportedDecodedAudio = true
                 onLog?("R182: first decoded audio buffer")
             }
-            if let onBrowserAudio {
+            #if os(iOS)
+            handleOutputRouteChange()
+            if onBrowserAudio != nil && browserDestination == .hold { return }
+            let forwardBrowser = browserDestination == .browser
+            #else
+            let forwardBrowser = true
+            #endif
+            if let onBrowserAudio, forwardBrowser {
                 if !reportedBrowserHandoff {
                     reportedBrowserHandoff = true
                     onLog?("R182: first browser audio handoff (not delivery confirmation)")
@@ -207,9 +298,7 @@ final class CarPlayAudio {
                 return
             }
             #if os(iOS)
-            // A route notification is asynchronous. Reconcile the current output before
-            // accepting another local media buffer, even if that notification is queued.
-            handleOutputRouteChange()
+            // Route state was reconciled above, before choosing a sink.
             // Browser forwarding has already returned. Never render ordinary received media
             // into a CarAudio route: it may be this device's own virtual receiver.
             if microphone == nil, shouldGuardCarAudio(AVAudioSession.sharedInstance().currentRoute.outputs) {
@@ -242,7 +331,12 @@ final class CarPlayAudio {
                     let outputs = session.currentRoute.outputs
                     // Record the route before starting the graph, not afterward:
                     // a change during engine.start() must invalidate this graph.
-                    lastOutputRoute = Self.outputRouteSignature(outputs)
+                    if onBrowserAudio != nil {
+                        handleOutputRouteChange(observedOutputs: outputs)
+                        guard browserDestination == .local else { return }
+                    } else {
+                        lastOutputRoute = Self.outputRouteSignature(outputs)
+                    }
                     if shouldGuardCarAudio(outputs) {
                         suppressLocalMediaForCarAudio()
                         return
@@ -294,6 +388,10 @@ final class CarPlayAudio {
             // handler may destroy the graph, so obtain the player only afterward.
             handleOutputRouteChange()
             guard playing else { return }
+            if onBrowserAudio != nil && browserDestination != .local {
+                resetLocalPlaybackForRouteChange()
+                return
+            }
             if microphone == nil, shouldGuardCarAudio(AVAudioSession.sharedInstance().currentRoute.outputs) {
                 suppressLocalMediaForCarAudio()
                 return
@@ -336,14 +434,43 @@ final class CarPlayAudio {
         mayLoopBackLocally && outputs.contains(where: { $0.portType == .carAudio })
     }
     private static func outputRouteSignature(_ outputs: [AVAudioSessionPortDescription]) -> [String] {
-        outputs.map { $0.portType.rawValue + ":" + $0.uid }.sorted()
+        SystemAudioRouteObservation(outputs: outputs).signature
     }
-    private func handleOutputRouteChange() {
-        guard active, committed, microphone == nil, onBrowserAudio == nil else { return }
-        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+    private func handleOutputRouteChange(preferenceSaved: Bool = false, observedOutputs: [AVAudioSessionPortDescription]? = nil) {
+        guard active, committed, microphone == nil else { return }
+        let outputs = observedOutputs ?? AVAudioSession.sharedInstance().currentRoute.outputs
         let signature = Self.outputRouteSignature(outputs)
-        guard signature != lastOutputRoute else { return }
+        let changed = signature != lastOutputRoute
         lastOutputRoute = signature
+        if onBrowserAudio != nil {
+            // A remote sender's route is not observable here. Preserve forwarding.
+            guard mayLoopBackLocally, let browserRouteState else { return }
+            let isCarAudio = shouldGuardCarAudio(outputs)
+            let isPhysical = SystemAudioRouteObservation(outputs: outputs).isPhysical
+            let observation: BrowserMediaRouteState.Observation = isCarAudio ? .carAudio : (isPhysical ? .physical : .other)
+            let previous = browserDestination
+            // Do not interpret an existing voice-stream speaker override as a
+            // user's new media route. The existing microphone path is unchanged.
+            let allowPhysical = !Self.hasSpeakerOverride && Self.duplexOwners.isEmpty && Self.pendingMicrophoneStops == 0
+            if changed || preferenceSaved {
+                // Only an exact physical route already selected by iOS can resume a saved sink.
+                let remembered = AudioOutputPreference.saved("browser")
+                let matches = isPhysical && outputs.count == 1 && outputs.first.map {
+                    remembered?.matches(uid: $0.uid, type: $0.portType.rawValue) == true
+                } == true
+                browserRouteState.observe(observation, allowPhysicalSelection: allowPhysical,
+                                          matchesRememberedPhysical: matches)
+            }
+            browserDestination = browserRouteState.destination
+            if previous != browserDestination {
+                resetLocalPlaybackForRouteChange()
+                retryPlaybackAt = 0
+                blockedMediaRoute = false
+                onLog?("R417: browser media destination=\(browserDestination)")
+            }
+            guard browserDestination == .local else { return }
+        }
+        guard changed else { return }
         onLog?("R166: media route changed: " + outputs.map { $0.portType.rawValue }.joined(separator: ","))
         if shouldGuardCarAudio(outputs) {
             suppressLocalMediaForCarAudio()
@@ -427,7 +554,8 @@ final class CarPlayAudio {
         committed = false
         #if os(iOS)
         if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
-        routeObserver = nil; lastOutputRoute = nil
+        if let preferenceObserver { NotificationCenter.default.removeObserver(preferenceObserver) }
+        routeObserver = nil; preferenceObserver = nil; lastOutputRoute = nil
         #endif
         if let microphone {
             #if os(iOS)
