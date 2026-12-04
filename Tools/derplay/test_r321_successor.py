@@ -12,7 +12,14 @@ class R321Tests(unittest.TestCase):
     def test_current_geometry_wiring(self):
         src=(ROOT/'App/ReceiverViewController.swift').read_text()
         capture=method(src,'captureLocalDisplayEvidence')
-        for term in ('running','displayedVideo','requestGeometryUpdate','restartCarPlay','asyncAfter'):
+        # R444: exempt only the exact, standalone R442 diagnostic log.
+        # All other uses of running (including control flow) remain forbidden.
+        diagnostic = r'log("R442 measured orientation=\(scene.interfaceOrientation.rawValue) containerTLBR=\(container.safeAreaInsets) windowTLBR=\(window.safeAreaInsets) activeSession=\(running); measurement applies to next session")'
+        lines = capture.splitlines()
+        self.assertEqual(sum(line.strip() == diagnostic for line in lines), 1)
+        decision_source = '\n'.join(line for line in lines if line.strip() != diagnostic)
+        self.assertNotIn('running', decision_source)
+        for term in ('displayedVideo','requestGeometryUpdate','restartCarPlay','asyncAfter'):
             self.assertNotIn(term,capture)
         for term in ('scene.interfaceOrientation.isLandscape','container.bounds.size == window.bounds.size','scene.activationState == .foregroundActive','controller.transitionCoordinator == nil','fullscreenEntryID == nil','fullscreenExitRotationID == nil','scene.statusBarManager?.isStatusBarHidden == true'):
             self.assertIn(term,capture)

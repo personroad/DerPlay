@@ -11,14 +11,15 @@ final class CarPlayPictureInPicture: NSObject {
     private var startDeadline: DispatchWorkItem?
     private var waitingForReadiness = false
     private var awaitingSystemStart = false
-    private var acceptsStarts = true
+    private var acceptsStarts = false
+    private var policyGeneration = UUID()
     private(set) var isStarting = false
     var isActive: Bool { controller?.isPictureInPictureActive == true }
-    var canKeepSessionInBackground: Bool { isStarting || isActive || awaitingSystemStart }
+    var canKeepSessionInBackground: Bool { acceptsStarts && (isStarting || isActive || awaitingSystemStart) }
     var onLog: ((String) -> Void)?
     var onFailure: (() -> Void)?
     var onStopped: (() -> Void)?
-    var onRestore: (() -> Void)?
+    var onRestore: ((@escaping (Bool) -> Void) -> Void)?
 
     init(surface: H264Surface) {
         self.surface = surface
@@ -31,6 +32,7 @@ final class CarPlayPictureInPicture: NSObject {
         controller.delegate = self
         controller.requiresLinearPlayback = true
         self.controller = controller
+        controller.contentSource = nil
         possibleObservation = controller.observe(\.isPictureInPicturePossible, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { [weak self] in self?.sourceMayBeReady() }
         }
@@ -45,8 +47,19 @@ final class CarPlayPictureInPicture: NSObject {
     }
 
     func setAutomatic(_ enabled: Bool) {
-        if enabled { acceptsStarts = true }
-        guard let controller, controller.canStartPictureInPictureAutomaticallyFromInline != enabled else { return }
+        if acceptsStarts != enabled { policyGeneration = UUID() }
+        acceptsStarts = enabled
+        if !enabled {
+            clearStartState()
+            if isActive { controller?.stopPictureInPicture() }
+            controller?.contentSource = nil
+        }
+        guard let controller else { return }
+        if enabled, controller.contentSource == nil {
+            controller.contentSource = AVPictureInPictureController.ContentSource(
+                sampleBufferDisplayLayer: surface.pictureInPictureLayer, playbackDelegate: self)
+        }
+        guard controller.canStartPictureInPictureAutomaticallyFromInline != enabled else { return }
         if enabled { prepareAudioSession() }
         controller.canStartPictureInPictureAutomaticallyFromInline = enabled
     }
@@ -54,7 +67,7 @@ final class CarPlayPictureInPicture: NSObject {
     /// iOS owns the Home gesture transition. Allow its delegate callbacks to arrive before
     /// deciding whether a session without silent audio can survive in the background.
     func awaitAutomaticStart() {
-        guard let controller, controller.canStartPictureInPictureAutomaticallyFromInline,
+        guard acceptsStarts, let controller, controller.canStartPictureInPictureAutomaticallyFromInline,
               !isStarting, !isActive, !awaitingSystemStart, surface.isReadyForPictureInPicture else { return }
         waitingForReadiness = false
         awaitingSystemStart = true
@@ -75,12 +88,12 @@ final class CarPlayPictureInPicture: NSObject {
 
     @discardableResult
     func start() -> Bool {
+        guard acceptsStarts else { return false }
         guard controller != nil else {
             onLog?(CWL("当前设备不支持系统画中画"))
             return false
         }
         guard !isActive, !isStarting, !waitingForReadiness else { return true }
-        acceptsStarts = true
         prepareAudioSession()
         waitingForReadiness = true
         setStartDeadline(after: 6, message: CWL("画中画未就绪：系统尚未允许启动或首帧未渲染"))
@@ -89,7 +102,7 @@ final class CarPlayPictureInPicture: NSObject {
     }
 
     func sourceMayBeReady() {
-        guard waitingForReadiness, let controller, surface.isReadyForPictureInPicture,
+        guard acceptsStarts, waitingForReadiness, let controller, surface.isReadyForPictureInPicture,
               controller.isPictureInPicturePossible, UIApplication.shared.applicationState == .active else { return }
         waitingForReadiness = false
         isStarting = true
@@ -136,10 +149,7 @@ final class CarPlayPictureInPicture: NSObject {
     }
 
     func stop() {
-        acceptsStarts = false
         setAutomatic(false)
-        clearStartState()
-        if isActive { controller?.stopPictureInPicture() }
     }
 
 }
@@ -179,8 +189,14 @@ extension CarPlayPictureInPicture: AVPictureInPictureControllerDelegate {
 
     func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,
                                     restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
-        onRestore?()
-        completionHandler(true)
+        // The receiver already owns the live presentation. Report the actual
+        // restoration result; never claim success for a stopped session.
+        guard acceptsStarts else { completionHandler(false); return }
+        guard let onRestore else { completionHandler(false); return }
+        let generation = policyGeneration
+        onRestore { [weak self] restored in
+            completionHandler(restored && self?.acceptsStarts == true && self?.policyGeneration == generation)
+        }
     }
 }
 

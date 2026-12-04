@@ -36,13 +36,11 @@ def r307_controller(text):
 def check_oem_exit(test, text, extract):
     show = extract(text, 'showFullscreen')
     handler = extract(text, 'handleCarPlayVehicleButtonRequest')
-    preview = extract(text, 'refreshPreviewFullscreenButton')
     ordered(test, show, 'guard sessionHasVehicleButton else { return }',
             'controller.preferredTransition = .zoom(options: options)', 'present(controller, animated: true)')
     contains(test, show, 'options.interactiveDismissShouldBegin = { _ in false }')
     contains(test, text.split('private final class NativeVideoFullscreenController:', 1)[1], 'isModalInPresentation = true')
-    ordered(test, preview, 'guard sessionHasVehicleButton else { hidePreviewFullscreenButton(); return }',
-            'fullscreenButton.isHidden = false')
+    absent(test, text, 'fullscreenButton', 'previewFullscreenTimer', 'refreshPreviewFullscreenButton', 'hidePreviewFullscreenButton')
     contains(test, handler, 'vehicleButtonEnabled: sessionHasVehicleButton', 'case .enter:', 'showFullscreen()',
              'case .exit:', 'exitFullscreenAnimated()', 'case .ignore:')
     contains(test, extract(text, 'exitFullscreenAnimated'), 'dismissNativeFullscreen(animated: true)')
@@ -80,10 +78,18 @@ def check_rotation(test, text, extract):
     ordered(test, transition, 'inlineGeometryTransitionID = id', 'refreshInlineInteraction()',
             'coordinator.animate(alongsideTransition:', 'self.inlineGeometryTransitionID == id',
             'self.updateVideoAspect()', 'self.view.layoutIfNeeded()', 'self.updateInlinePreviewShadow()')
-    contains(test, transition, 'self?.finishInlineGeometryTransition(id)', 'if !registered { finishInlineGeometryTransition(id) }')
+    contains(test, transition, 'self.inlineGeometryTransitionID == id', 'self.finishInlineGeometryTransition(id)',
+             'if !registered {', 'finishInlineGeometryTransition(id)',
+             'if !rootFullscreenTransition { self.updateVideoAspect() }')
     ordered(test, extract(text, 'finishInlineGeometryTransition'), 'guard inlineGeometryTransitionID == id',
             'updateVideoAspect()', 'view.layoutIfNeeded()', 'updateInlinePreviewShadow()',
-            'inlineGeometryTransitionID = nil', 'connectionControlLayer?.reconcileSettledLayout()', 'refreshInlineInteraction()')
+            'inlineGeometryTransitionID = nil', 'refreshInlineInteraction()',
+            'connectionControlLayer?.setLayoutReconciliationSuspended(keepControlLayerFrozen)',
+            'scheduleLocalCalibrationResumeIfNeeded()')
+    # R445 keeps the backdrop mounted throughout native rotation.
+    absent(test, transition, 'homeBackdropController?.view.isHidden =', 'animateRootCardWithoutRotation(id: transition)')
+    contains(test, text, 'homeVisualContainer.insertSubview(backdrop.view, at: 0)')
+    ordered(test, transition, 'coordinator.animate(alongsideTransition:', 'self.applyRootFullscreenRotationDestination()', 'self.finishInlineGeometryTransition(id)')
     nt = extract(native, 'viewWillTransition')
     ordered(test, nt, 'geometryTransitionID = id', 'geometryTransitioning = true', 'geometryTransitionChanged?()',
             'coordinator.animate(alongsideTransition:', 'self?.layoutChanged?()', 'self?.view.layoutIfNeeded()')
@@ -169,7 +175,7 @@ def check_cleanup(test, text, extract):
             'self.refreshInlineInteraction()')
     stop = extract(text, 'stop')
     ordered(test, stop, 'videoSurface.releaseAllTouches()', 'videoSurface.isUserInteractionEnabled = false',
-            'running = false', 'hideFullscreen(); hidePreviewFullscreenButton()', 'displayedVideo = false', 'videoSurface.reset()')
+            'running = false', 'hideFullscreen()', 'displayedVideo = false', 'videoSurface.reset()')
     for name in ('refreshInlineInteraction', 'refreshFullscreenInteraction'):
         contains(test, extract(text, name), 'let enabled = running && displayedVideo', 'fullscreenExitRotationID == nil')
 
@@ -213,7 +219,6 @@ def check_corners(test, text, extract):
         contains(test, body, 'videoSurface.layer.cornerRadius = 0', 'videoSurface.clipsToBounds = false')
     restore = extract(text,'restoreInlineVideoSurface')
     contains(test, restore, 'videoSurface.superview !== inlineVideoContainer',
-             'inlineVideoContainer.insertSubview(videoSurface, belowSubview: fullscreenButton)',
              'inlineVideoContainer.addSubview(videoSurface)', 'updateInlineSurfaceGeometry()')
     contains(test, extract(text,'cancelNativeFullscreenDismissal'), 'installFullscreenSurface(in: controller.view)')
 

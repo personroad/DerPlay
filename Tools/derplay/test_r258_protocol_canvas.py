@@ -14,7 +14,7 @@ var e = LocalPhoneGeometryEvidence(signature: sig, width: 780, height: 402, cont
 precondition(e.protocolSafeArea(for: sig, rasterWidth: 1748, rasterHeight: 804) == nil)
 e.measuredInsets = .init(top: 0, left: 47, bottom: 21, right: 0)
 let a = e.protocolSafeArea(for: sig, rasterWidth: 1748, rasterHeight: 804)!
-precondition(a == LocalProtocolSafeArea(x:94,y:0,width:1560,height:762))
+precondition(a == LocalProtocolSafeArea(x:94,y:0,width:1560,height:804))
 precondition(a.fields["drawUIOutsideSafeArea"] as? Bool == true)
 precondition(a.fields["originXPixels"] as? Int == 94)
 e.measuredInsets = .init(top: 0, left: 0, bottom: 21, right: 47)
@@ -31,17 +31,19 @@ var first = LocalPhoneGeometryEvidence(signature: sig, width: 780, height: 402, 
 first.measuredInsets = .init(top: 3, left: 47, bottom: 21, right: 0)
 var second = first
 second.measuredInsets = .init(top: 0, left: 0, bottom: 10, right: 52)
-let merged = second.preservingVerifiedInsets(from: first)
-precondition(merged.measuredInsets == .init(top: 3, left: 47, bottom: 21, right: 52))
-precondition(merged.protocolSafeArea(for: sig, rasterWidth: 1748, rasterHeight: 804) == LocalProtocolSafeArea(x:104,y:6,width:1540,height:756))
-precondition(first.preservingVerifiedInsets(from: second).measuredInsets == merged.measuredInsets)
+// R442: a later valid sample may shrink top and side insets; no historical union.
+precondition(second.protocolSafeArea(for: sig, rasterWidth: 1748, rasterHeight: 804) == LocalProtocolSafeArea(x:104,y:0,width:1540,height:804))
+precondition(first.protocolSafeArea(for: sig, rasterWidth: 1748, rasterHeight: 804) == LocalProtocolSafeArea(x:94,y:6,width:1560,height:798))
+var smaller = second
+smaller.measuredInsets = .init(top: 0, left: 0, bottom: 10, right: 40)
+precondition(smaller.protocolSafeArea(for: sig, rasterWidth: 1748, rasterHeight: 804) == LocalProtocolSafeArea(x:80,y:0,width:1588,height:804))
 var invalid = first
 invalid.measuredInsets = .init(top: 0, left: .nan, bottom: 0, right: 0)
-precondition(second.preservingVerifiedInsets(from: invalid) == second)
+precondition(invalid.protocolSafeArea(for: sig, rasterWidth: 1748, rasterHeight: 804) == nil)
 let other = LocalPhoneGeometryEvidence.ScreenSignature(logicalShortSide: 402, logicalLongSide: 874, nativeShortSide: 1206, nativeLongSide: 2622, scale: 3, nativeScale: 3, systemVersion: "other")
 var stale = LocalPhoneGeometryEvidence(signature: other, width: 780, height: 402, containerWidth: 874, containerHeight: 402)
 stale.measuredInsets = first.measuredInsets
-precondition(second.preservingVerifiedInsets(from: stale) == second)
+precondition(stale.protocolSafeArea(for: sig, rasterWidth: 1748, rasterHeight: 804) == nil)
 print("R258 protocol geometry PASS")
 ''')
             subprocess.run(['swiftc',str(p/'Geometry.swift'),str(p/'main.swift'),'-o',str(p/'smoke')],check=True)

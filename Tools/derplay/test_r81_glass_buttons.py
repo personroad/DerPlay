@@ -8,10 +8,10 @@ class NativeButtonTests(unittest.TestCase):
         self.assertIn('native ?? UIButton.Configuration.filled()', GLASS)
         self.assertIn('nativeButtonConfiguration(prominent: true) ?? .filled()', CONTROLLER)
     def test_existing_targets_and_size(self):
-        self.assertIn('applyVideoButtonGlass(fullscreenButton', CONTROLLER)
+        self.assertNotIn('applyVideoButtonGlass(fullscreenButton', CONTROLLER)
         from r299_method_migration import check_oem_exit
         check_oem_exit(self, CONTROLLER, method)
         self.assertNotIn('fullscreenExitButton', CONTROLLER)
-        self.assertIn('#selector(showFullscreen)', CONTROLLER)
+        self.assertNotIn('#selector(showFullscreen)', CONTROLLER)
         self.assertIn('playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80)', CONTROLLER)
         self.assertIn('startButton.tintColor = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen', CONTROLLER)

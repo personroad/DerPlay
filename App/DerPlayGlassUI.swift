@@ -99,6 +99,68 @@ import AVKit
 
 /// The app preference must not override UIWindow or its navigation controller:
 /// their traits remain the unmodified system appearance source for CarPlay.
+/// A window-level copy of the home canvas. During native scene rotation the
+/// root SwiftUI backdrop can briefly be between old and new bounds; this layer
+/// keeps the exposed window backing on the same gradient instead of revealing
+/// UIWindow's flat fallback color at the edges.
+@MainActor final class DerPlayWindowBackdropView: UIView {
+    private let baseGradient = CAGradientLayer()
+    private let radialGlow = CAGradientLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        accessibilityElementsHidden = true
+        isOpaque = true
+        backgroundColor = DerPlayGlassPalette.canvas
+        baseGradient.startPoint = CGPoint(x: 0, y: 0)
+        baseGradient.endPoint = CGPoint(x: 1, y: 1)
+        radialGlow.type = .radial
+        radialGlow.startPoint = CGPoint(x: 0, y: 0.5)
+        layer.addSublayer(baseGradient)
+        layer.addSublayer(radialGlow)
+        updateGradientColors()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        baseGradient.frame = bounds
+        radialGlow.frame = bounds
+        radialGlow.endPoint = CGPoint(x: 380 / max(1, bounds.width), y: 0.5)
+        updateGradientColors()
+        CATransaction.commit()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
+            updateGradientColors()
+        }
+    }
+
+    private func updateGradientColors() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        let top = dark
+            ? UIColor(white: 0.25, alpha: 1)
+            : UIColor(red: 0.91, green: 0.94, blue: 0.96, alpha: 1)
+        let bottom = dark
+            ? UIColor(white: 0.08, alpha: 1)
+            : UIColor(red: 0.71, green: 0.75, blue: 0.79, alpha: 1)
+        baseGradient.colors = [top.cgColor, bottom.cgColor]
+        radialGlow.colors = [
+            UIColor(white: 0.75, alpha: dark ? 0.12 : 0.35).cgColor,
+            UIColor(white: 0.75, alpha: 0).cgColor
+        ]
+        baseGradient.locations = [0, 1]
+        radialGlow.locations = [0, 1]
+    }
+}
+
 enum DerPlaySoftwareAppearance: String, CaseIterable {
     case system, dark, light
     static let defaultsKey = "derplay.softwareAppearance"
@@ -145,15 +207,29 @@ struct DerPlayGlassBackdrop: View {
 }
 
 @MainActor final class DerPlayGlassDashboardState: ObservableObject {
+    struct Content: Equatable {
+        var statusLines: [String] = []
+        var needsCertificate = false
+        var browserCopyAddress: String?
+        var browserCopyAddressLabel: String?
+        var browserAddressCopied = false
+        var showsAirPlayPicker = false
+        var airPlayPickerReady = false
+    }
     @Published var mode = ""
     @Published var locked = false
-    @Published var statusLines: [String] = []
-    @Published var needsCertificate = false
-    @Published var browserCopyAddress: String?
-    @Published var browserCopyAddressLabel: String?
-    @Published var browserAddressCopied = false
-    @Published var showsAirPlayPicker = false
-    @Published var airPlayPickerReady = false
+    @Published var content = Content()
+    @Published var layoutWidth: CGFloat?
+    var statusLines: [String] { content.statusLines }
+    var needsCertificate: Bool { content.needsCertificate }
+    var browserCopyAddress: String? { content.browserCopyAddress }
+    var browserCopyAddressLabel: String? { content.browserCopyAddressLabel }
+    var browserAddressCopied: Bool {
+        get { content.browserAddressCopied }
+        set { if content.browserAddressCopied != newValue { content.browserAddressCopied = newValue } }
+    }
+    var showsAirPlayPicker: Bool { content.showsAirPlayPicker }
+    var airPlayPickerReady: Bool { content.airPlayPickerReady }
 }
 
 // Host the existing native route picker; never create a parallel discovery or playback session.
@@ -211,8 +287,9 @@ private extension UIView {
             Divider()
             menuRow(CWL("连接设置"), symbol: "car", value: state.mode, action: connection)
             if !state.statusLines.isEmpty {
-                Divider()
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(spacing: 0) {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 5) {
                     ForEach(Array(state.statusLines.enumerated()), id: \.offset) { index, line in
                         VStack(alignment: .leading, spacing: 5) {
                             if state.needsCertificate && line == CWL("需要导入 MFi 证书") {
@@ -240,6 +317,7 @@ private extension UIView {
                                     copyBrowserAddress(address)
                                 } label: {
                                     Text(state.browserAddressCopied ? CWL("访问地址已复制") : label)
+                                        
                                         .font(.subheadline)
                                         .underline(false)
                                         .foregroundStyle(.secondary)
@@ -252,7 +330,8 @@ private extension UIView {
                             }
                         }
                     }
-                }.padding(.vertical, 14)
+                    }.padding(.vertical, 14)
+                }
             }
             if state.showsAirPlayPicker {
                 Divider()
@@ -286,27 +365,40 @@ private extension UIView {
         .padding(.horizontal, 16)
         .foregroundStyle(.primary)
     }
+    // The dashboard is embedded in a UIKit vertical stack. Give SwiftUI an explicit
+    // flexible width before applying the material so its glass shape follows the
+    // available home-column width instead of the intrinsic width of its longest label.
+    private var expandedRows: some View {
+        // Only the horizontal dimension is flexible. The native hosting view
+        // must be able to shrink to the actual rows, including after removal.
+        rows.fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
     @ViewBuilder var body: some View {
-        // Compile old SDKs without referencing the iOS 26 API. Reduced transparency gets solid fill.
-        if reduceTransparency {
-            rows.background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 23))
-                .shadow(color: .black.opacity(scheme == .dark ? 0.60 : 0.25), radius: 20, x: 0, y: 12)
-        } else {
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, macCatalyst 26.0, *) {
-                // Regular glass keeps the menu text legible over the varying backdrop.
-                // Let the system supply depth; do not add another large drop shadow.
-                rows.glassEffect(.regular, in: .rect(cornerRadius: 23))
+        Group {
+            // Compile old SDKs without referencing the iOS 26 API. Reduced transparency gets solid fill.
+            if reduceTransparency {
+                expandedRows.background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 23))
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.60 : 0.25), radius: 20, x: 0, y: 12)
             } else {
+                #if compiler(>=6.2)
+                if #available(iOS 26.0, macCatalyst 26.0, *) {
+                    // Regular glass keeps the menu text legible over the varying backdrop.
+                    // Let the system supply depth; do not add another large drop shadow.
+                    expandedRows.glassEffect(.regular, in: .rect(cornerRadius: 23))
+                } else {
+                    fallback
+                }
+                #else
                 fallback
+                #endif
             }
-            #else
-            fallback
-            #endif
         }
+        .frame(width: state.layoutWidth, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
     }
     private var fallback: some View {
-        rows.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 23))
+        expandedRows.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 23))
             .overlay(RoundedRectangle(cornerRadius: 23).strokeBorder(.white.opacity(0.18), lineWidth: 0.8))
             .shadow(color: .black.opacity(scheme == .dark ? 0.65 : 0.25), radius: 20, x: 0, y: 12)
     }
@@ -585,6 +677,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private let playbackIcon = UIImageView()
     private let playbackTitle = UILabel()
     private var pendingLayout = false
+    private var layoutReconciliationSuspended = false
+    private var rootTransitionLayoutActive = false
     private lazy var buttonPan = UIPanGestureRecognizer(target: self, action: #selector(drag(_:)))
     private lazy var headerPan = UIPanGestureRecognizer(target: self, action: #selector(drag(_:)))
 
@@ -643,8 +737,25 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         button.accessibilityIdentifier = "derplay.connection.playback"
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-    var acceptsPlaybackTap: Bool { animator == nil && !dragging }
+    var acceptsPlaybackTap: Bool { !layoutReconciliationSuspended && animator == nil && !dragging }
     var isExpandedOrMoving: Bool { targetOpen || progress > 0 || animator != nil || dragging }
+
+    /// Freeze the manually positioned home/toolbar button while UIKit rotates
+    /// the owning root view. The button then participates in the same system
+    /// coordinate transform instead of being independently remeasured.
+    func setLayoutReconciliationSuspended(_ suspended: Bool) {
+        guard layoutReconciliationSuspended != suspended else { return }
+        layoutReconciliationSuspended = suspended
+        guard !suspended else { return }
+        guard animator == nil, !dragging else {
+            pendingLayout = true
+            return
+        }
+        pendingLayout = false
+        setNeedsLayout()
+        layoutIfNeeded()
+        reconcileSettledLayout()
+    }
     private var effectiveHeight: CGFloat {
         let maximum = max(1, bounds.height - safeAreaInsets.top - 8)
         return min(maximum, max(1, panelHeight > 0 ? panelHeight : maximum * 0.86))
@@ -655,16 +766,29 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     }
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard !layoutReconciliationSuspended else { return }
         reconcileSettledLayout()
     }
     // Also called after the root controller lays out the sibling home slot.
     func reconcileSettledLayout() {
+        guard !layoutReconciliationSuspended else { pendingLayout = true; return }
         if animator != nil || dragging { pendingLayout = true; return }
         UIView.performWithoutAnimation {
             preparePanelGeometry()
             render(progress)
         }
     }
+    // Called only from the root transition's animation block. Keep input
+    // suspended; do not disable implicit UIKit animations for this destination.
+    func reconcileRootTransitionLayout() {
+        guard animator == nil, !dragging else { pendingLayout = true; return }
+        rootTransitionLayoutActive = true
+        defer { rootTransitionLayoutActive = false }
+        preparePanelGeometry()
+        render(progress)
+        pendingLayout = false
+    }
+
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard let hit = super.hitTest(point, with: event), hit !== self else { return nil }
         return hit
@@ -750,6 +874,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     }
     private func render(_ value: CGFloat) {
         progress = min(1, max(0, value))
+        guard !layoutReconciliationSuspended || rootTransitionLayoutActive else { pendingLayout = true; return }
         guard let geometry = motionGeometry ?? captureGeometry() else { return }
         let height = geometry.height
         let top = geometry.bounds.maxY - height * progress

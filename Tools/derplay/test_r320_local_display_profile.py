@@ -47,7 +47,8 @@ class R320LocalDisplayProfileTests(unittest.TestCase):
                       'FullscreenSafeAreaGeometry.plan('):
             self.assertIn(token, capture)
         self.assertIn('prepareLocalDisplayGeometry(for: scene)', capture)
-        self.assertIn('evidence.preservingVerifiedInsets(from: previous)', capture)
+        self.assertIn('localDisplayEvidence = evidence', capture)
+        self.assertNotIn('preservingVerifiedInsets', capture)
 
     def test_canvas_ratio_is_derived_separately_from_content_ratio(self):
         evidence = CONTROLLER.split('struct LocalPhoneGeometryEvidence: Codable, Equatable {', 1)[1]

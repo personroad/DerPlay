@@ -83,6 +83,21 @@ enum CarPlayGeometrySession {
                 Set(items.compactMap { $0.layer?.z }).count == items.compactMap { $0.layer?.z }.count
         }
     }
+    /// Explicit opt-in for a locally rendered BMS split. Older definitions decode
+    /// with nil; selecting a layout alone never activates a new compositor.
+    enum BatterySplitInteraction: String, Codable, Equatable {
+        case readOnly, details, readOnlyWithStatus, detailsWithStatus
+        var touch: PaneItem.Layer.Touch { self == .details || self == .detailsWithStatus ? .receive : .passthrough }
+        var includesStatus: Bool { self == .readOnlyWithStatus || self == .detailsWithStatus }
+        var title: String {
+            switch self {
+            case .readOnly: return "启用 · 只读"
+            case .details: return "启用 · 可切换详情"
+            case .readOnlyWithStatus: return "三区域 · 电池与告警 · 只读"
+            case .detailsWithStatus: return "三区域 · 电池与告警 · 可切换详情"
+            }
+        }
+    }
     struct Definition: Codable, Equatable {
         var protocolPolicy: G.Policy = .init()
         var sharedWallpaper: Bool? = nil
@@ -91,6 +106,7 @@ enum CarPlayGeometrySession {
         var localPixels: Int = 0
         var advanced: AdvancedPreferences? = nil
         var panes: PanePreferences? = nil
+        var localBatterySplit: BatterySplitInteraction? = nil
         var valid: Bool {
             func validPolicy(_ p: G.Policy) -> Bool {
                 let regions = [p.display, p.viewArea, p.safeArea].compactMap { $0 }
@@ -100,6 +116,10 @@ enum CarPlayGeometrySession {
                 return true
             }
             guard (advanced?.valid ?? true), (panes?.valid ?? true) else { return false }
+            // A preset and manually bound regions cannot compete for ownership.
+            if localBatterySplit != nil {
+                guard layout != .full, !(panes?.items.contains { $0.region != nil } ?? false) else { return false }
+            }
             if let display = localPolicy.display, let panes,
                !panes.items.compactMap({ $0.region }).allSatisfy({ display.contains($0) }) { return false }
             if advanced?.cornerClipping == true && protocolPolicy.drawOutsideSafeArea == true { return false }
@@ -282,19 +302,84 @@ enum CarPlayGeometrySession {
             return .init(main: main.region, battery: battery.region)
         }
     }
-    /// Preserve the original two-surface plan; extra read-only cards must be
-    /// above both surfaces and outside the main video (including OEM exit).
+    private static func disjoint(_ a: G.Rect, _ b: G.Rect) -> Bool {
+        a.x >= b.x + b.width || b.x >= a.x + a.width ||
+        a.y >= b.y + b.height || b.y >= a.y + a.height
+    }
+    /// Preserve legacy passthrough plans. An interactive BMS is allowed only in
+    /// a truly separate region: it cannot intercept the main video or OEM exit.
+    /// Read-only metadata cards may not obscure an interactive BMS region.
     static func liveCardSurfacePlan(_ plan: LayerPlan, actualDisplay: G.Rect) -> LivePanePlan? {
-        let surfaces = Array(plan.backToFront.prefix(2))
-        guard let base = LivePanePlan.make(.init(display: plan.display, backToFront: surfaces), actualDisplay: actualDisplay) else { return nil }
+        guard actualDisplay.valid, actualDisplay.x == 0, actualDisplay.y == 0,
+              plan.display == actualDisplay, plan.backToFront.count >= 2,
+              Set(plan.backToFront.map { $0.content }).count == plan.backToFront.count,
+              plan.backToFront.allSatisfy({ $0.layer.valid && actualDisplay.contains($0.region) }),
+              zip(plan.backToFront, plan.backToFront.dropFirst()).allSatisfy({ $0.0.layer.z < $0.1.layer.z }) else { return nil }
+        let main = plan.backToFront[0], battery = plan.backToFront[1]
+        guard main.content == .carPlayMain, main.layer.touch == .receive,
+              battery.content == .batteryBMS else { return nil }
+        let interactive = battery.layer.touch == .receive
+        guard battery.layer.touch == .passthrough || (interactive && disjoint(main.region, battery.region)) else { return nil }
         for entry in plan.backToFront.dropFirst(2) {
+            if entry.content == .warning {
+                // Only a dedicated, read-only status region is supported; no overlay over video or BMS.
+                guard plan.backToFront.count == 3, entry.layer.touch == .passthrough,
+                      disjoint(main.region, battery.region), disjoint(entry.region, main.region),
+                      disjoint(entry.region, battery.region) else { return nil }
+                continue
+            }
             guard [.music, .phone, .navigationGuidance].contains(entry.content),
-                  entry.layer.touch == .passthrough, actualDisplay.contains(entry.region) else { return nil }
-            let r = entry.region, m = base.main
-            guard r.x >= m.x + m.width || m.x >= r.x + r.width ||
-                  r.y >= m.y + m.height || m.y >= r.y + r.height else { return nil }
+                  entry.layer.touch == .passthrough, disjoint(entry.region, main.region),
+                  !interactive || disjoint(entry.region, battery.region) else { return nil }
         }
-        return base
+        return .init(main: main.region, battery: battery.region)
+    }
+    /// Local-only preset. Split the usable physical rectangle, then translate the
+    /// resulting two disjoint regions back to the physical display pixel space.
+    /// The same LayerPlan is consumed by the renderer and existing touch router.
+    /// No protocol fields, raster resize, or metadata sources are synthesized.
+    static func batterySplitPlan(display: G.Rect, usable: G.Rect, layout: G.Layout,
+                                 localPixels: Int, interaction: BatterySplitInteraction,
+                                 minimumPixels: Int) -> LayerPlan? {
+        guard display.x == 0, display.y == 0, display.contains(usable),
+              minimumPixels > 0, minimumPixels <= 16384,
+              let split = G.Composition.plan(display: .init(x: 0, y: 0, width: usable.width, height: usable.height),
+                                              layout: layout, localPixels: localPixels),
+              let local = split.local else { return nil }
+        func physical(_ r: G.Rect) -> G.Rect {
+            .init(x: usable.x + r.x, y: usable.y + r.y, width: r.width, height: r.height)
+        }
+        let main = physical(split.carPlay), strip = physical(local)
+        var battery = strip
+        var status: G.Rect?
+        if interaction.includesStatus {
+            // Split the local strip perpendicular to its original division. Use
+            // one third for status, subject to the same minimum readable size.
+            let vertical = layout == .localLeft || layout == .localRight
+            let length = vertical ? strip.height : strip.width
+            guard length >= minimumPixels * 2 else { return nil }
+            let statusLength = max(minimumPixels, length / 3)
+            let batteryLength = length - statusLength
+            if vertical {
+                battery = .init(x: strip.x, y: strip.y, width: strip.width, height: batteryLength)
+                status = .init(x: strip.x, y: strip.y + batteryLength, width: strip.width, height: statusLength)
+            } else {
+                battery = .init(x: strip.x, y: strip.y, width: batteryLength, height: strip.height)
+                status = .init(x: strip.x + batteryLength, y: strip.y, width: statusLength, height: strip.height)
+            }
+        }
+        guard ([main, battery] + [status].compactMap { $0 }).allSatisfy({ $0.width >= minimumPixels && $0.height >= minimumPixels }) else { return nil }
+        var panes = PanePreferences(items: [
+            .init(content: .carPlayMain, source: .phoneMainVideo, renderer: .phone, role: .primary,
+                  region: main, layer: .init(z: 0, touch: .receive)),
+            .init(content: .batteryBMS, source: .vehicle, renderer: .receiver, role: .instrument,
+                  region: battery, layer: .init(z: 1, touch: interaction.touch))
+        ])
+        if let status {
+            panes.items.append(.init(content: .warning, source: .vehicle, renderer: .receiver, role: .instrument,
+                region: status, layer: .init(z: 2, touch: .passthrough)))
+        }
+        return LayerPlan.make(display: display, panes: panes)
     }
     struct Snapshot: Equatable {
         let mode: String
@@ -320,6 +405,23 @@ enum CarPlayGeometrySession {
                   let geometry = d.localPolicy.resolve(observed), let display = geometry.display?.region else { return nil }
             guard paneRegionCandidates != nil else { return nil }
             return LayerPlan.make(display: display, panes: panes)
+        }
+        /// Runtime physical bounds are required even when a user supplied a
+        /// canvas. Configured view/safe regions further restrict the usable area.
+        func localBatteryLayerPlan(actualDisplay: G.Rect, usable: G.Rect, minimumPixels: Int) -> LayerPlan? {
+            guard case let .defined(d) = definition, d.valid, let interaction = d.localBatterySplit,
+                  let geometry = d.localPolicy.resolve(observed),
+                  geometry.display?.region == actualDisplay, actualDisplay.contains(usable) else { return nil }
+            var available = usable
+            for limit in [geometry.viewArea?.region, geometry.safeArea?.region].compactMap({ $0 }) {
+                let x = max(available.x, limit.x), y = max(available.y, limit.y)
+                let right = min(available.x + available.width, limit.x + limit.width)
+                let bottom = min(available.y + available.height, limit.y + limit.height)
+                guard right > x, bottom > y else { return nil }
+                available = .init(x: x, y: y, width: right - x, height: bottom - y)
+            }
+            return CarPlayGeometrySession.batterySplitPlan(display: actualDisplay, usable: available,
+                layout: d.layout, localPixels: d.localPixels, interaction: interaction, minimumPixels: minimumPixels)
         }
         var localCandidate: G.Composition? {
             guard case let .defined(d) = definition,

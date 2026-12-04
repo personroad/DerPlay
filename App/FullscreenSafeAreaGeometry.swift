@@ -37,6 +37,37 @@ enum FullscreenSafeAreaGeometry {
         return matchesCanvasAspect(bounds.size, width: width, height: height)
     }
 
+    /// Model bounds must cover the actual full scene, not just have the same
+    /// aspect ratio. UIKit may animate the presentation transform separately.
+    static func matchesFullWindowDestination(_ viewport: CGRect, window: CGRect, scene: CGRect,
+                                             tolerance: CGFloat = 0.5) -> Bool {
+        func valid(_ rect: CGRect) -> Bool {
+            rect.width > 0 && rect.height > 0 &&
+            [rect.minX, rect.minY, rect.maxX, rect.maxY, rect.width, rect.height].allSatisfy(\.isFinite)
+        }
+        guard valid(viewport), valid(window), valid(scene), tolerance.isFinite,
+              tolerance >= 0, tolerance <= 1 else { return false }
+        func matches(_ a: CGSize, _ b: CGSize) -> Bool {
+            abs(a.width - b.width) <= tolerance && abs(a.height - b.height) <= tolerance
+        }
+        return matches(viewport.size, window.size) && matches(window.size, scene.size)
+    }
+
+    /// A native rotation callback supplies the target root size. The window or
+    /// scene may still report the opposite orientation, but the physical side
+    /// lengths must be identical. The viewport itself must already be the exact
+    /// target, not an intermediate or merely proportional rectangle.
+    static func matchesRotatingFullWindowDestination(_ viewport: CGRect, target: CGSize,
+                                                      window: CGRect, scene: CGRect) -> Bool {
+        let targetRect = CGRect(origin: .zero, size: target)
+        guard matchesFullWindowDestination(viewport, window: targetRect, scene: targetRect) else { return false }
+        func ordered(_ rect: CGRect) -> CGRect {
+            CGRect(origin: rect.origin, size: CGSize(width: max(rect.width, rect.height),
+                                                     height: min(rect.width, rect.height)))
+        }
+        return matchesFullWindowDestination(ordered(targetRect), window: ordered(window), scene: ordered(scene))
+    }
+
     /// Full-canvas layout is only safe after UIKit has settled the destination viewport.
     /// During presentation, dismissal or rotation, keep local safe-area protection even
     /// when an intermediate animation frame happens to have the target aspect ratio.
@@ -44,6 +75,42 @@ enum FullscreenSafeAreaGeometry {
                                          isStable: Bool) -> Bool {
         guard isStable else { return false }
         return matchesViewportAspect(bounds, width: width, height: height)
+    }
+
+    /// Separate the planned layout gap from the additional aspect-fit gap.
+    /// This is a geometry prediction, not a measurement of decoded pixels.
+    static func bottomGapEvidence(viewport: CGRect, surface: CGRect, presentation: CGSize?) -> String {
+        func valid(_ rect: CGRect) -> Bool {
+            rect.width > 0 && rect.height > 0 &&
+                [rect.minX, rect.minY, rect.maxX, rect.maxY, rect.width, rect.height].allSatisfy(\.isFinite)
+        }
+        func number(_ value: CGFloat) -> String {
+            String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), Double(value))
+        }
+        guard valid(viewport), valid(surface) else { return "layoutBottomGap=unknown aspectFitBottomGap=unknown" }
+        let layoutGap = max(0, viewport.maxY - surface.maxY)
+        guard let presentation, let picture = aspectFitRect(videoSize: presentation, in: surface), valid(picture) else {
+            return "layoutBottomGap=\(number(layoutGap)) aspectFitBottomGap=unknown"
+        }
+        return "layoutBottomGap=\(number(layoutGap)) aspectFitBottomGap=\(number(max(0, surface.maxY - picture.maxY)))"
+    }
+
+    /// Model-layer frame sampled before the next constraint update. Do not confuse
+    /// a pending layout pass, a transition, or decoded pixels with settled geometry.
+    static func observedBottomEvidence(viewport: CGRect, planned: CGRect, observed: CGRect, stable: Bool) -> String {
+        func valid(_ rect: CGRect) -> Bool {
+            rect.width > 0 && rect.height > 0 &&
+                [rect.minX, rect.minY, rect.maxX, rect.maxY, rect.width, rect.height].allSatisfy(\.isFinite)
+        }
+        guard stable, valid(viewport), valid(planned), valid(observed) else {
+            return "observedBottomGap=unknown frameMatchesPlan=unknown"
+        }
+        let gap = max(0, viewport.maxY - observed.maxY)
+        guard gap.isFinite else { return "observedBottomGap=unknown frameMatchesPlan=unknown" }
+        let matches = zip([planned.minX, planned.minY, planned.maxX, planned.maxY],
+                          [observed.minX, observed.minY, observed.maxX, observed.maxY]).allSatisfy { abs($0.0 - $0.1) <= 0.5 }
+        let number = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), Double(gap))
+        return "observedBottomGap=\(number) frameMatchesPlan=\(matches ? "yes" : "no")"
     }
 
     /// Rounded diagnostic values only; never use these strings for layout decisions.

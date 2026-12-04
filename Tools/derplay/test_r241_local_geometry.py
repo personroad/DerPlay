@@ -14,7 +14,7 @@ class LocalGeometryTests(unittest.TestCase):
 
     def test_capture_requires_real_settled_fullscreen(self):
         body = method(CONTROLLER, 'captureLocalDisplayEvidence')
-        for token in ('fullscreenEntryID == nil', 'fullscreenExitRotationID == nil', 'let controller = fullscreenController', 'controller.viewIfLoaded === container', 'scene.interfaceOrientation.isLandscape', 'scene.activationState == .foregroundActive', 'container.bounds.size == window.bounds.size', 'scene.statusBarManager?.isStatusBarHidden == true', 'transitionCoordinator == nil', 'FullscreenSafeAreaGeometry.plan(', 'let content = geometry.contentRect', 'evidence.ratio(for: signature) != nil'):
+        for token in ('fullscreenEntryID == nil', 'fullscreenExitRotationID == nil', 'let controller = fullscreenController', 'controller.viewIfLoaded === container', 'scene.interfaceOrientation.isLandscape', 'scene.activationState == .foregroundActive', 'container.bounds.size == window.bounds.size', 'scene.statusBarManager?.isStatusBarHidden == true', 'transitionCoordinator == nil', 'FullscreenSafeAreaGeometry.plan(', 'let content = geometry.contentRect', 'evidence.protocolSafeArea(for: signature, rasterWidth: 1280, rasterHeight: 720) != nil'):
             self.assertIn(token, body)
         for token in ('restartCarPlay(', 'toggleReceiver(', 'requestGeometryUpdate(', 'asyncAfter'):
             self.assertNotIn(token, body)
@@ -25,7 +25,7 @@ class LocalGeometryTests(unittest.TestCase):
             self.assertIn(token, sig)
         read = method(CONTROLLER, 'prepareLocalDisplayGeometry')
         self.assertIn('data.count <= 4096', read)
-        self.assertIn('localPhoneFullscreenGeometry.v2', CONTROLLER)
+        self.assertIn('localPhoneFullscreenGeometry.v3', CONTROLLER)
         self.assertIn('JSONDecoder().decode(LocalPhoneGeometryEvidence.self', read)
         self.assertIn('return signature.landscapeCanvasRatio', method(CONTROLLER, 'localPhoneAutoRatio'))
         self.assertIn('prepareLocalDisplayGeometry(for: scene)', method(CONTROLLER, 'viewDidLayoutSubviews'))
@@ -65,7 +65,7 @@ class LocalGeometryTests(unittest.TestCase):
                  'FullscreenSafeAreaGeometry.allowsFullCanvasViewport(',
                  'FullscreenSafeAreaGeometry.plan(', 'container.safeAreaInsets')
         absent(self, CONTROLLER, 'fullscreenExitButton', 'addFullscreenExitButton', 'refreshFullscreenExitButton')
-        contains(self, method(CONTROLLER, 'configureDisplay'), 'if usesLocalPhoneAutoGeometry, plan.localSafeAreaUsed',
+        contains(self, method(CONTROLLER, 'configureStartupGeometry'), 'if usesLocalPhoneAutoGeometry, plan.localSafeAreaUsed',
                  'config.localProtocolSafeArea = localDisplayEvidence?.protocolSafeArea')
         contains(self, method(CONTROLLER, 'toggleReceiver'), 'let measured = config.localProtocolSafeArea.map',
                  'let dynamic = config.dynamicDisplayProfile != nil',

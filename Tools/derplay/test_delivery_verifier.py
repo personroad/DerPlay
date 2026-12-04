@@ -21,8 +21,9 @@ def manifest(entries):
 
 
 def fixture(extra=None, mismatch=False, bad_manifest=False, revision=92, wrong_handover=False, tool_mismatch=False):
-    source = {'App/Info.plist': plistlib.dumps({'CFBundleVersion': '17'}), 'App/example.swift': b'original', 'LICENSE': b'license', 'Package.swift': b'package', 'Tools/example.py': b'original tool'}
-    private = {'project/'+n: v for n,v in source.items()}
+    source_root = f'DerPlay-R{revision}'
+    source = {f'{source_root}/App/Info.plist': plistlib.dumps({'CFBundleVersion': '17'}), f'{source_root}/App/example.swift': b'original', f'{source_root}/LICENSE': b'license', f'{source_root}/Package.swift': b'package', f'{source_root}/Tools/example.py': b'original tool'}
+    private = {'project/'+n.removeprefix(source_root+'/'): v for n,v in source.items()}
     private.update({'project/'+n: b'doc' for n in REQUIRED_PRIVATE_FILES})
     private[f'project/R{revision + int(wrong_handover)}-START-HERE.md'] = b'entry'
     if tool_mismatch:
