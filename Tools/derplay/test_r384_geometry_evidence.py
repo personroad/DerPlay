@@ -12,7 +12,7 @@ class GeometryEvidenceTests(unittest.TestCase):
         body = source.split('private func updateFullscreenSurfaceGeometry(force:', 1)[1].split('private func exitFullscreenAnimated()', 1)[0]
         self.assertIn('let reserved = startupReservedStrip(in: container, insets: insets)', body)
         self.assertIn('let frames = partialStartup ? nil : livePaneFrames(in: container)', body)
-        self.assertIn('recordFullscreenGeometryEvidence(in: container, insets: insets, multiRegion: frames != nil || reserved != nil)', body)
+        self.assertIn('recordFullscreenGeometryEvidence(in: container, insets: insets, multiRegion: frames != nil || reserved != nil, plannedSurface: plannedSurface)', body)
         self.assertIn('guard evidence != lastFullscreenGeometryEvidence else { return }', source)
         self.assertIn('lastFullscreenGeometryEvidence = nil', source)
         self.assertIn('guard usesLocalPhoneAutoGeometry, fullscreenGeometryHistory.hasActiveSession, let liveDisplay else { return }', source)

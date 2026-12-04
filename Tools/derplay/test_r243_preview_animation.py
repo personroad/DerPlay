@@ -9,16 +9,18 @@ class PreviewAnimationTests(unittest.TestCase):
         body = method(CONTROLLER, 'updateVideoAspect')
         self.assertLess(body.index('guard changed else'), body.index('videoHeight.isActive = false'))
         self.assertEqual(body.count('multiplier: aspect'), 2)
-        # The row is bounded to a square; the inner picture keeps the full raster ratio.
-        self.assertIn('min(1, CGFloat(height) / CGFloat(max(1, width)))', body)
+        # The full-width row follows the chosen presentation aspect.
+        self.assertIn('let aspect = presentation.rowAspect', body)
         inline = method(CONTROLLER, 'updateInlineSurfaceGeometry')
-        self.assertIn('CGFloat(max(1, plan.width)) / CGFloat(max(1, plan.height))', inline)
-        self.assertEqual(inline.count('multiplier: pictureRatio'), 2)
-        self.assertIn('abs($0.multiplier - pictureRatio) > 0.0001', inline)
+        self.assertIn('homePreviewPresentation(width: target.width, height: target.height)', inline)
+        self.assertIn('inlinePictureRatio = pictureRatio', inline)
+        layout = method(CONTROLLER, 'layoutPersistentVideoCard')
+        self.assertIn('let outer = row.isEmpty ? .zero : CGRect(x: row.midX - pictureWidth / 2,', layout)
+        self.assertIn('inlineVideoContainer.bounds =', layout)
         self.assertIn('inlineVideoConstraints.allSatisfy({ $0.isActive })', inline)
     def test_automatic_visible_home_scope(self):
         body = method(CONTROLLER, 'updateVideoAspect')
-        for token in ('followsCarScreen && (running || restartingAutomatically)', 'settingsNavigation == nil', 'presentedViewController == nil', 'fullscreenContainer == nil', 'fullscreenEntryID == nil', 'fullscreenExitRotationID == nil', 'viewIfLoaded?.window != nil', 'UIApplication.shared.applicationState == .active', '!UIAccessibility.isReduceMotionEnabled'):
+        for token in ('!rootFullscreenMounted', 'presentedViewController == nil', 'fullscreenContainer == nil', 'fullscreenEntryID == nil', 'fullscreenExitRotationID == nil', 'viewIfLoaded?.window != nil', 'UIApplication.shared.applicationState == .active', '!UIAccessibility.isReduceMotionEnabled'):
             self.assertIn(token, body)
     def test_animate_common_ancestor_and_keep_immediate_path(self):
         body = method(CONTROLLER, 'updateVideoAspect')

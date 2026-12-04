@@ -34,6 +34,20 @@ class IntegrityTests(unittest.TestCase):
                         # R251 replaces the binary menu with a native switch; the route remains.
                         if token == 'pictureInPictureTiming.selectedSegmentIndex == 0':
                             token = 'pictureInPictureTiming.isOn'
+                        # R432 publishes the whole dashboard atomically. Verify the
+                        # equivalent status pipeline, not the retired property setter.
+                        if token == 'glassDashboardState.statusLines = lines':
+                            refresh = method(source, 'refreshDashboardStatus')
+                            self.assertIn('var content = glassDashboardState.content', refresh)
+                            self.assertIn('content.statusLines = lines', refresh)
+                            self.assertIn('if glassDashboardState.content != content {', refresh)
+                            self.assertLess(refresh.index('glassDashboardState.animatesContentChanges = homeDashboardCanAnimateContent'), refresh.index('glassDashboardState.content = content'))
+                            self.assertIn('homeDashboardHost?.view.invalidateIntrinsicContentSize()', refresh)
+                            glass = (ROOT/'App/DerPlayGlassUI.swift').read_text()
+                            self.assertIn('@Published var content = Content()', glass)
+                            self.assertIn('var statusLines: [String] { content.statusLines }', glass)
+                            self.assertIn('ForEach(Array(state.statusLines.enumerated())', glass)
+                            continue
                         self.assertIn(token,source_for_tokens)
         for t in ['.control(CWL("驾驶位")','.externalLink(CWL("反馈与建议")']: self.assertNotIn(t,C)
     def test_instrument_settings(self):
@@ -59,8 +73,15 @@ class IntegrityTests(unittest.TestCase):
         self.assertIn('waitingForNetwork || carLifeNegotiationTimeout != nil',method(C,'refreshDerPlayPanel'))
         for button in ['carLifeSettings','zeehoSettings','cfmotoSettings','ninebotSettings','tailingSettings']:
             self.assertIn(button+'.addAction(UIAction { [weak self] _ in self?.revealSettings(output: true)',C)
-        for selector in ['connectionPlaybackTapped','copyVideoURL','copySecureVideoURL','toggleHTTPSAddress','showFullscreen']:
+        for selector in ['connectionPlaybackTapped','copyVideoURL','copySecureVideoURL','toggleHTTPSAddress']:
             self.assertIn('#selector('+selector+')',C)
+        # R413 retired the preview fullscreen button; OEM remains the entry/exit route.
+        self.assertNotIn('#selector(showFullscreen)', C)
+        self.assertNotIn('fullscreenButton', C)
+        route = method(C, 'handleCarPlayVehicleButtonRequest')
+        self.assertIn('vehicleButtonEnabled: sessionHasVehicleButton', route)
+        self.assertRegex(route, r'(?s)case \.enter:.*?showFullscreen\(\).*?case \.exit:.*?exitFullscreenAnimated\(\)')
+        self.assertIn('guard sessionHasVehicleButton else { return }', method(C, 'showFullscreen'))
         self.assertIn('toggleReceiver()', method(C, 'connectionPlaybackTapped'))
         self.assertIn('func startPictureInPicture()', C)
         self.assertIn('self.updatePictureInPicturePolicy()', C)

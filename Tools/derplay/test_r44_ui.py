@@ -10,12 +10,13 @@ class R44UI(unittest.TestCase):
         s=method(CONTROLLER,'aboutLinks'); tokens=['检查更新']; self.assertEqual([s.index(t) for t in tokens],sorted(s.index(t) for t in tokens)); self.assertNotIn('GitHub 项目',s); self.assertNotIn('版本记录',s); self.assertNotIn('使用说明',s)
         s=method(CONTROLLER,'aboutPage'); self.assertIn('centered: true',s); self.assertIn('AGPL-3.0',s); self.assertNotIn('关注上游作者',s); self.assertNotIn('支持上游作者',s)
     def test_local_geometry(self):
-        # R258 intentionally replaces the R44 90-degree view transform.
+        # R426 permits a local-only quarter turn on portrait overflow.
         s=method(CONTROLLER,'updateInlineSurfaceGeometry')
-        self.assertNotIn('rotationAngle',s)
+        self.assertIn('if presentation.rotated {',s)
+        self.assertIn('CGAffineTransform(rotationAngle: .pi / 2)',s)
         self.assertIn('videoSurface.transform = .identity',s)
         self.assertIn('releaseAllTouches()',s)
-        self.assertIn('multiplier: pictureRatio',s)
+        self.assertIn('videoSurface.widthAnchor.constraint(equalTo: inlineVideoContainer.heightAnchor',s)
         for edge in ('leading','trailing','top','bottom'):
             self.assertIn(f'videoSurface.{edge}Anchor.constraint(equalTo: inlineVideoContainer.{edge}Anchor)',s)
         show=method(CONTROLLER,'showFullscreen')

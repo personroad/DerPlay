@@ -6,7 +6,7 @@ class LocalAudioCapabilityTests(unittest.TestCase):
     def test_local_capability_only(self):
         s=(guard.ROOT/'App/ReceiverViewController.swift').read_text()
         body=s.split('private func supportsCarPlayAudio(',1)[1].split('private let videoOutputSwitch',1)[0]
-        self.assertIn('guard outputMode == .browser else { return false }',body)
+        self.assertIn('guard carPlayAudioChannelEnabled, outputMode == .browser else { return false }',body)
         self.assertIn('if outputPort != nil { return true }',body)
         self.assertIn('if modeControl.selectedSegmentIndex == 1 && !videoOutputSwitch.isOn { return true }',body)
         self.assertIn('return modeControl.selectedSegmentIndex == 0 && UIDevice.current.userInterfaceIdiom == .pad',body)

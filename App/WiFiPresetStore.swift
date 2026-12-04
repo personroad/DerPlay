@@ -53,7 +53,7 @@ enum WiFiPresetStore {
         return values.first { $0.ssid == selected } ?? values.first
     }
 
-    static func upsert(ssid: String, channel: UInt8, isOpen: Bool) {
+    static func upsert(ssid: String, channel: UInt8, isOpen: Bool, selectAfterSave: Bool = true) {
         var values = presets()
         if let index = values.firstIndex(where: { $0.ssid == ssid }) {
             values[index].channel = channel; values[index].isOpen = isOpen
@@ -61,9 +61,11 @@ enum WiFiPresetStore {
             values.append(WiFiPreset(ssid: ssid, channel: channel, isOpen: isOpen))
         }
         persist(values)
-        UserDefaults.standard.set(ssid, forKey: "wifiSSID")
-        UserDefaults.standard.set(Int(channel), forKey: "wifiChannel")
-        UserDefaults.standard.set(ssid, forKey: selectedKey)
+        if selectAfterSave {
+            UserDefaults.standard.set(ssid, forKey: "wifiSSID")
+            UserDefaults.standard.set(Int(channel), forKey: "wifiChannel")
+            UserDefaults.standard.set(ssid, forKey: selectedKey)
+        }
     }
 
     static func select(_ ssid: String) {

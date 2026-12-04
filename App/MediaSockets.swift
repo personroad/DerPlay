@@ -54,8 +54,8 @@ final class MediaTCPConnection {
         io.read(offset: 0, length: Int.max, queue: queue) { [weak self] done, data, error in
             guard let self, !self.stopped else { return }
             do { if let data, !data.isEmpty { try self.onBytes?(Data(data)) } }
-            catch { self.stop(); self.onClose?(); return }
-            if done || error != 0 { self.stop(); self.onClose?() }
+            catch { self.finish(); return }
+            if done || error != 0 { self.finish() }
         }
     }
     func send(_ data: Data, onWritten: (() -> Void)? = nil) throws {
@@ -63,15 +63,29 @@ final class MediaTCPConnection {
         pending += data.count
         let bytes = data.withUnsafeBytes { DispatchData(bytes: $0) }
         io.write(offset: 0, data: bytes, queue: queue) { [weak self] done, remaining, error in
-            guard let self else { return }
+            guard let self, !self.stopped else { return }
             if done {
                 self.pending -= data.count
                 if error == 0, remaining == nil || remaining?.isEmpty == true, !self.stopped { onWritten?() }
             }
-            if error != 0 { self.stop(); self.onClose?() }
+            if error != 0 { self.finish() }
         }
     }
-    func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil }
+    // All callbacks execute on the connection queue. Retire before notifying so
+    // cancellation and overlapping I/O failures cannot notify a newer session.
+    private func finish() {
+        guard !stopped else { return }
+        let notify = onClose
+        stop()
+        notify?()
+    }
+    func stop() {
+        guard !stopped else { return }
+        stopped = true
+        onBytes = nil
+        onClose = nil
+        io.close(flags: .stop)
+    }
     deinit { stop() }
 }
 

@@ -54,6 +54,8 @@ class BuildWorkflowTests(unittest.TestCase):
         for log_name in (
             'dist/toolchain.log',
             'dist/preflight.log',
+            'dist/regression.log',
+            'dist/swift-validation.log',
             'dist/audio-validation.log',
             'dist/project-generation.log',
             'dist/build.log',

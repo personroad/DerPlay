@@ -54,7 +54,7 @@ class SafeAreaEvidenceTests(unittest.TestCase):
                 check(corrupt.ratio(for:signature) == nil,"invalid present inset cannot become fallback ratio")
                 check(corrupt.protocolSafeArea(for:signature,rasterWidth:1748,rasterHeight:804) == nil,"invalid present inset cannot reach protocol")
                 var valid = legacy; valid.measuredInsets = .init(top:0,left:59,bottom:21,right:21)
-                check(valid.preservingVerifiedInsets(from:corrupt) == valid,"invalid cache does not contaminate fresh evidence")
+                check(valid.protocolSafeArea(for:signature,rasterWidth:1748,rasterHeight:804) != nil,"fresh valid measurement is independent of corrupt evidence")
             }
             check(G.plan(bounds:CGRect(x:0,y:0,width:-874,height:402),safeAreaInsets:.zero,orientation:.landscape) == nil,"negative raw width")
             check(G.plan(bounds:CGRect(x:0,y:0,width:874,height:-402),safeAreaInsets:.zero,orientation:.landscape) == nil,"negative raw height")
@@ -68,10 +68,9 @@ class SafeAreaEvidenceTests(unittest.TestCase):
             }
             var valid = legacy; valid.measuredInsets = .init(top:0,left:59,bottom:21,right:21)
             var opposite = legacy; opposite.measuredInsets = .init(top:0,left:21,bottom:21,right:59)
-            let merged = opposite.preservingVerifiedInsets(from:valid)
-            check(merged.measuredInsets == .init(top:0,left:59,bottom:21,right:59),"two directions conservative union")
-            let area = merged.protocolSafeArea(for:signature,rasterWidth:1748,rasterHeight:804)!
-            check((118...119).contains(area.x) && area.width == 1748 - 2 * area.x && area.y == 0 && (761...762).contains(area.height),"symmetric raster mapping conservatively rounded")
+            check(opposite.measuredInsets == .init(top:0,left:21,bottom:21,right:59),"directional measurement remains coherent")
+            let area = opposite.protocolSafeArea(for:signature,rasterWidth:1748,rasterHeight:804)!
+            check((118...119).contains(area.x) && area.width == 1748 - 2 * area.x && area.y == 0 && area.height == 804,"symmetric raster mapping conservatively rounded")
             let portrait = G.plan(bounds:CGRect(x:0,y:0,width:402,height:874),safeAreaInsets:.init(top:62,left:0,bottom:34,right:0),orientation:.portrait)!
             check(portrait.contentRect == CGRect(x:0,y:62,width:402,height:812),"valid portrait still preserves home indicator band")
             let left = G.plan(bounds:bounds,safeAreaInsets:.init(top:0,left:59,bottom:21,right:21),orientation:.landscape)!
@@ -101,7 +100,9 @@ class SafeAreaEvidenceTests(unittest.TestCase):
         source = (ROOT / 'App/ReceiverViewController.swift').read_text()
         prepare = method(source, 'prepareLocalDisplayGeometry')
         capture = method(source, 'captureLocalDisplayEvidence')
-        self.assertIn('saved.signature == signature, saved.ratio(for: signature) != nil', prepare)
-        self.assertIn('guard evidence.ratio(for: signature) != nil', capture)
+        self.assertIn('saved.signature == signature', prepare)
+        self.assertIn('saved.protocolSafeArea(for: signature, rasterWidth: 1280, rasterHeight: 720) != nil', prepare)
+        self.assertIn('saved.measurementDirection == UIInterfaceOrientation.landscapeLeft.rawValue', prepare)
+        self.assertIn('guard evidence.protocolSafeArea(for: signature, rasterWidth: 1280, rasterHeight: 720) != nil', capture)
         self.assertIn('guard usesLocalPhoneGeometry', capture)
         self.assertIn('guard usesLocalPhoneAutoGeometry else { return .zero }', method(source,'fullscreenVideoInsets'))

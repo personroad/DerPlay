@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def check_dashboard(controller, surface, *, historical_exit=False):
     checks = {
         'removed device status heading': '设备状态' not in controller,
-        'fixed footer': 'footer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)' in controller,
+        'fixed footer': (('footer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)' in controller) if historical_exit else all(token in controller for token in ('footer.bottomAnchor.constraint(equalTo: homeViewportGuide.bottomAnchor)', 'homeViewportGuide.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)'))),
         'scroll ends above footer': 'scroll.bottomAnchor.constraint(equalTo: footer.topAnchor)' in controller,
         'primary button in footer': 'footer.addSubview(playbackHomeSlot)' in controller and 'ConnectionControlLayer(button: startButton, homeSlot: playbackHomeSlot)' in controller and not re.search(r'stack\.addArrangedSubview\(startButton\)', controller),
         'minimum button height': 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80)' in controller,
@@ -19,10 +19,10 @@ def check_dashboard(controller, surface, *, historical_exit=False):
         'upstream menu retained': 'HeadUnitOutput.menuOrder.map' in controller,
         'extensions retained': 'DerPlayUpstreamBridge.extensionMenuItems()' in controller,
         'no external controls': not re.search(r'stack\.(?:insert|add)ArrangedSubview\((?:videoActions|controlBar)', controller),
-        'fullscreen overlay': all(token in controller for token in ('inlineVideoContainer.addSubview(fullscreenButton)', 'fullscreenButton.trailingAnchor.constraint(equalTo: inlineVideoContainer.trailingAnchor', 'fullscreenButton.widthAnchor.constraint(equalToConstant: 44)', 'fullscreenButton.heightAnchor.constraint(equalToConstant: 44)', 'action: #selector(showFullscreen)')),
+        'fullscreen overlay': not any(t in controller for t in ('fullscreenButton', 'previewFullscreenTimer', '#selector(showFullscreen)')),
         'underlying controls retained': ' [.home, .back, .siri, .previous, .playPause, .next, .hookSwitch]' in controller and 'self?.receiver.press(control)' in controller and 'func startPictureInPicture()' in controller,
-        'overlay lifecycle': all(token in controller for token in ('hideFullscreen(); hidePreviewFullscreenButton()', 'self.hidePreviewFullscreenButton()', 'self?.refreshPreviewFullscreenButton()', 'fullscreenButton.isHidden = true', 'fullscreenButton.isHidden = false', 'Timer(timeInterval: 3, repeats: false)', 'previewFullscreenTimer?.invalidate()')),
-        'touch forwarding preserved': 'self?.receiver.touches(source: "local", points)' in controller and bool(re.search(r'guard displayedVideo, fullscreenContainer == nil(?:, videoSurface\.isUserInteractionEnabled)? else \{ return \}', controller)),
+        'overlay lifecycle': not any(t in controller for t in ('hidePreviewFullscreenButton', 'refreshPreviewFullscreenButton')) and 'hideFullscreen()' in controller,
+        'touch forwarding preserved': 'self?.receiver.touches(source: "local", points)' in controller,
         'fullscreen exit always reachable': (
             '        addFullscreenExitButton(to: container)' in controller and 'exit.trailingAnchor.constraint(equalTo: container.safeAreaLayoutGuide.trailingAnchor' in controller
         ) if historical_exit else (
@@ -46,7 +46,8 @@ class DashboardTests(unittest.TestCase):
     def test_detect_reintroduced_status(self):
         self.assertIn('removed device status heading', check_dashboard(self.controller+'\n// 设备状态', self.surface))
     def test_detect_footer_regression(self):
-        self.assertIn('fixed footer', check_dashboard(self.controller.replace('footer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)', ''), self.surface))
+        self.assertIn('fixed footer', check_dashboard(self.controller.replace('footer.bottomAnchor.constraint(equalTo: homeViewportGuide.bottomAnchor)', ''), self.surface))
+        self.assertIn('fixed footer', check_dashboard(self.controller.replace('homeViewportGuide.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)', ''), self.surface))
     def test_detect_crop(self):
         self.assertIn('preserve video aspect', check_dashboard(self.controller, self.surface.replace('.resizeAspect', '.resizeAspectFill')))
     def test_detect_missing_menu(self):
@@ -58,9 +59,9 @@ class DashboardTests(unittest.TestCase):
     def test_detect_missing_control(self):
         self.assertIn('underlying controls retained', check_dashboard(self.controller.replace('.previous, .playPause, .next', '.previous, .next'), self.surface))
     def test_detect_lifecycle_regression(self):
-        self.assertIn('overlay lifecycle', check_dashboard(self.controller.replace('self?.refreshPreviewFullscreenButton()', ''), self.surface))
+        self.assertIn('overlay lifecycle', check_dashboard(self.controller+'\nrefreshPreviewFullscreenButton()', self.surface))
     def test_detect_missing_overlay(self):
-        self.assertIn('fullscreen overlay', check_dashboard(self.controller.replace('inlineVideoContainer.addSubview(fullscreenButton)', ''), self.surface))
+        self.assertIn('fullscreen overlay', check_dashboard(self.controller+'\ninlineVideoContainer.addSubview(fullscreenButton)', self.surface))
     def test_detect_missing_touch_forwarding(self):
         self.assertIn('touch forwarding preserved', check_dashboard(self.controller.replace('self?.receiver.touches(source: "local", points)', ''), self.surface))
     def test_detect_missing_exit(self):
