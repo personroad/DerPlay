@@ -349,6 +349,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let bluetoothSetupSwitch = UISwitch()
     private var needsNetworkDetails: Bool { modeControl.selectedSegmentIndex != 0 || bluetoothSetupSwitch.isOn }
     private let startButton = UIButton(type: .system)
+    private let playbackHomeSlot = UIView()
+    private var connectionControlLayer: ConnectionControlLayer?
+    private var pendingFullscreenAfterConnectionClose = false
+    private var playbackActionTitle = ""
     // R518 presentation only; Build25 remains the session and settings owner.
     private let glassDashboardState = DerPlayGlassDashboardState()
     private let systemAppearanceObserver = DerPlaySystemAppearanceObserver(frame: .zero)
@@ -912,8 +916,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         refreshVideoOutputSummary()
 
         startButton.configuration = DerPlayGlassPalette.nativeButtonConfiguration(prominent: true) ?? .filled()
-        startButton.setTitle(CWL("启动本机 CarPlay"), for: .normal)
-        startButton.addTarget(self, action: #selector(toggleReceiver), for: .touchUpInside)
+        setPlaybackActionTitle(CWL("启动本机 CarPlay"))
+        startButton.addTarget(self, action: #selector(connectionPlaybackTapped), for: .touchUpInside)
         startButton.configuration?.cornerStyle = .capsule
         startButton.configuration?.baseForegroundColor = .white
         startButton.configuration?.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
@@ -926,7 +930,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         startButton.configuration?.imagePadding = 8
         startButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 18, leading: 24, bottom: 18, trailing: 24)
         startButton.translatesAutoresizingMaskIntoConstraints = false
-        startButton.addAction(UIAction { _ in DerPlayHaptics.lightImpact() }, for: .touchUpInside)
 
         let browserIcon = UIImageView(image: UIImage(systemName: "globe"))
         browserIcon.tintColor = .systemGreen; browserIcon.contentMode = .scaleAspectFit
@@ -1147,15 +1150,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         scroll.keyboardDismissMode = .interactive
         scroll.panGestureRecognizer.require(toFail: videoSurface.touchOwnershipGestureRecognizer)
         view.addSubview(scroll); scroll.addSubview(stack)
-        view.addSubview(startButton)
+        playbackHomeSlot.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(playbackHomeSlot)
         let preferredWidth = stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48)
         preferredWidth.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: startButton.topAnchor, constant: -12),
-            startButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
-            startButton.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
-            startButton.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            scroll.bottomAnchor.constraint(equalTo: playbackHomeSlot.topAnchor, constant: -12),
+            playbackHomeSlot.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+            playbackHomeSlot.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
+            playbackHomeSlot.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
@@ -1163,6 +1168,25 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             preferredWidth, stack.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),
             stack.widthAnchor.constraint(lessThanOrEqualToConstant: 720)
         ])
+        // R518 persistent L2: one playback button, one panel, same upstream session.
+        let connectionLayer = ConnectionControlLayer(button: startButton, homeSlot: playbackHomeSlot)
+        connectionLayer.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(connectionLayer)
+        NSLayoutConstraint.activate([
+            connectionLayer.topAnchor.constraint(equalTo: view.topAnchor),
+            connectionLayer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            connectionLayer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            connectionLayer.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+        connectionControlLayer = connectionLayer
+        connectionLayer.onBeginOpening = { [weak self] in self?.prepareConnectionLayer() ?? false }
+        connectionLayer.onClosed = { [weak self] in self?.finishConnectionLayer() }
+        connectionLayer.canDrag = { [weak self] in
+            guard let self, self.presentedViewController == nil, self.fullscreenContainer == nil else { return false }
+            guard let navigation = self.settingsNavigation else { return true }
+            return navigation.parent === self && navigation.presentedViewController == nil && navigation.transitionCoordinator == nil
+        }
+        refreshHomePlaybackMaterial()
         receiver.onLog = { [weak self] in self?.log($0) }; bluetooth.onLog = { [weak self] in self?.log($0) }
         receiver.onControlVerified = { [weak self] in self?.sameDevice.didVerifyControl() }
         receiver.onFirstBrowserVideo = { [weak self] in
@@ -1960,6 +1984,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     @objc private func showFullscreen() {
         guard displayedVideo, fullscreenContainer == nil else { return }
+        if connectionControlLayer?.isExpandedOrMoving == true {
+            pendingFullscreenAfterConnectionClose = true
+            return
+        }
+        connectionControlLayer?.setLayoutReconciliationSuspended(true)
         view.endEditing(true)
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
         videoSurface.removeFromSuperview()
@@ -2049,6 +2078,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             setNeedsUpdateOfHomeIndicatorAutoHidden()
             view.layoutIfNeeded()
         }
+        connectionControlLayer?.setLayoutReconciliationSuspended(false)
         pictureInPicture.sourceMayBeReady()
     }
 
@@ -2293,6 +2323,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         log("无极 250RR · 已停止测试图案")
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if fullscreenContainer == nil { connectionControlLayer?.reconcileSettledLayout() }
+    }
+
+    @objc private func connectionPlaybackTapped() {
+        guard connectionControlLayer?.acceptsPlaybackTap == true,
+              presentedViewController == nil,
+              settingsNavigation?.presentedViewController == nil else { return }
+        DerPlayHaptics.lightImpact()
+        toggleReceiver()
+        reloadVisibleSettings()
+    }
+
     @objc private func toggleReceiver() {
         if running || waitingForNetwork { stop(); return }
         stopVogeTestPattern()
@@ -2375,7 +2419,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             antBMS.setReceiving(true)
             receiverPicker.isEnabled = false; receiverBrowser.stop()
             UIApplication.shared.isIdleTimerDisabled = true
-            startButton.setTitle(CWL("停止 iPad 连接"), for: .normal)
+            setPlaybackActionTitle(CWL("停止 iPad 连接"))
             log(CWL("正在请求把本机 CarPlay 投送到 {1}（{2}:{3}）", [String(describing: target.name), String(describing: target.address), String(describing: target.port)]))
             sameDevice.start(configuration: config, identity: identity, expectsLocalControl: false)
             return
@@ -2414,7 +2458,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             running = true; modeControl.isEnabled = false; setEditing(false)
             antBMS.recordingVehicleName = headUnitOutput.selectedTitle
             antBMS.setReceiving(true)
-            startButton.setTitle(CWL("停止 CarPlay"), for: .normal)
+            setPlaybackActionTitle(CWL("停止 CarPlay"))
             startButton.configuration?.image = UIImage(systemName: "stop.fill")
             statusLabel.text = CWL("正在启动本机 CarPlay…")
             updateProjectionActivity(restartingAutomatically ? "reconnecting" : "connecting")
@@ -2471,7 +2515,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         running = true; modeControl.isEnabled = false; setEditing(false)
         antBMS.recordingVehicleName = headUnitOutput.selectedTitle
         antBMS.setReceiving(true)
-        startButton.setTitle(CWL("停止接收"), for: .normal)
+        setPlaybackActionTitle(CWL("停止接收"))
         startButton.configuration?.image = UIImage(systemName: "stop.fill")
         UIApplication.shared.isIdleTimerDisabled = true; statusLabel.text = CWL("正在启动接收服务…")
         receiver.onListening = { [weak self] port in
@@ -2569,7 +2613,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         waitingForNetwork = true
         modeControl.isEnabled = false
         setEditing(false)
-        startButton.setTitle(CWL("取消连接"), for: .normal)
+        setPlaybackActionTitle(CWL("取消连接"))
         statusLabel.text = waitingForVehicle
             ? CWL("正在连接车辆。请在系统设置加入仪表 Wi-Fi。")
             : CWL("正在等待 Wi-Fi 分配 IP 地址…")
@@ -2672,6 +2716,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         skippedLocalVideo = false
         videoActions.isHidden = true; controlBar.isHidden = true
+        pendingFullscreenAfterConnectionClose = false
         displayedVideo = false; didRequestImmediatePiP = false
         receiver.onListening = nil; bluetooth.stop(); sameDevice.stop(); controlBrowser.stop(); receiver.stop()
         receiverBrowser.stop()
@@ -2834,7 +2879,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         refreshVideoOutputSummary()
         startButton.isEnabled = identity != nil
         startButton.configuration?.image = UIImage(systemName: "play.fill")
-        startButton.setTitle(remote ? CWL("连接到 iPad") : local ? CWL("启动本机 CarPlay") : CWL("启动 CarPlay 接收屏"), for: .normal)
+        setPlaybackActionTitle(remote ? CWL("连接到 iPad") : local ? CWL("启动本机 CarPlay") : CWL("启动 CarPlay 接收屏"))
         statusLabel.text = identity == nil ? CWL("需要导入 MFi 身份") : remote ? CWL("请选择接收端") : CWL("准备就绪")
         refreshCurrentNetwork(requestPermission: false)
     }
@@ -3549,9 +3594,16 @@ extension ReceiverViewController {
             if wifi, activeWiFiForm == nil {
                 navigation.popToRootViewController(animated: false)
                 navigation.pushViewController(wifiPage(), animated: true)
+            } else if output, navigation.parent === self {
+                navigation.popToRootViewController(animated: false)
+                navigation.pushViewController(headUnitPage(), animated: true)
+            } else if vehicle, supportsNinebotVehicle, navigation.parent === self {
+                navigation.popToRootViewController(animated: false)
+                navigation.pushViewController(ninebotVehiclePage(), animated: true)
             }
             return
         }
+        guard presentedViewController == nil else { return }
         let root = rootSettingsPage()
         let navigation = DerPlayGlassNavigationController(rootViewController: root)
         navigation.navigationBar.prefersLargeTitles = false
@@ -3560,12 +3612,69 @@ extension ReceiverViewController {
             self?.settingsNavigation?.dismiss(animated: true) { self?.settingsDismissed() }
         })
         navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
+        navigation.modalPresentationStyle = .pageSheet
+        if let sheet = navigation.sheetPresentationController {
+            sheet.detents = [.custom(identifier: .init("derplay-floating")) { [weak navigation] context in
+                navigation?.resolvedHeight(maximum: context.maximumDetentValue) ?? context.maximumDetentValue * 0.86
+            }]
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = 34
+            sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+            sheet.prefersEdgeAttachedInCompactHeight = true
+        }
         navigation.presentationController?.delegate = self
         if wifi { navigation.pushViewController(wifiPage(), animated: false) }
         if output { navigation.pushViewController(headUnitPage(), animated: false) }
         if vehicle, supportsNinebotVehicle { navigation.pushViewController(ninebotVehiclePage(), animated: false) }
         settingsNavigation = navigation
         present(navigation, animated: true)
+    }
+
+    private func openConnectionLayer() {
+        if prepareConnectionLayer() { connectionControlLayer?.setExpanded(true) }
+    }
+
+    private func prepareConnectionLayer() -> Bool {
+        guard settingsNavigation == nil, presentedViewController == nil,
+              fullscreenContainer == nil, let layer = connectionControlLayer else { return false }
+        view.endEditing(true)
+        let root = rootSettingsPage(connectionOnly: true)
+        let navigation = DerPlayGlassNavigationController(rootViewController: root)
+        navigation.reservesConnectionPlayback = true
+        navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
+        root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
+            self?.closeConnectionLayer()
+        })
+        addChild(navigation)
+        layer.installContent(navigation.view)
+        layer.playbackSlot = { [weak navigation] in navigation?.playbackSlot }
+        navigation.onPlaybackSlotChanged = { [weak layer] in layer?.setNeedsLayout() }
+        navigation.didMove(toParent: self)
+        settingsNavigation = navigation
+        layer.panelHeight = navigation.resolvedHeight(maximum: max(1, view.bounds.height - view.safeAreaInsets.top))
+        return true
+    }
+
+    private func closeConnectionLayer() {
+        guard let navigation = settingsNavigation, navigation.parent === self,
+              navigation.presentedViewController == nil else { return }
+        navigation.view.endEditing(true)
+        connectionControlLayer?.setExpanded(false)
+    }
+
+    private func finishConnectionLayer() {
+        guard let navigation = settingsNavigation, navigation.parent === self else { return }
+        navigation.willMove(toParent: nil)
+        (navigation as? DerPlayGlassNavigationController)?.onPlaybackSlotChanged = nil
+        connectionControlLayer?.playbackSlot = nil
+        connectionControlLayer?.uninstallContent(navigation.view)
+        navigation.removeFromParent()
+        settingsNavigation = nil
+        settingsDismissed()
+        if pendingFullscreenAfterConnectionClose {
+            pendingFullscreenAfterConnectionClose = false
+            if running, displayedVideo { showFullscreen() }
+        }
     }
 
     fileprivate func settingsDismissed() {
@@ -3665,6 +3774,7 @@ extension ReceiverViewController {
     private var canAutomaticallyCheckUpdates: Bool {
         UIApplication.shared.applicationState == .active && !running
             && viewIfLoaded?.window != nil && presentedViewController == nil
+            && connectionControlLayer?.isExpandedOrMoving != true
     }
 
     private func checkForUpdates(manual: Bool = true) {
@@ -3744,8 +3854,10 @@ extension ReceiverViewController {
 
     // MARK: Root
 
-    fileprivate func rootSettingsPage() -> SettingsPageController {
-        page(CWL("设置")) { [unowned self] in
+    fileprivate func rootSettingsPage(connectionOnly: Bool = false) -> SettingsPageController {
+        SettingsPageController(title: connectionOnly ? CWL("连接设置") : CWL("设置"),
+                               subtitle: connectionOnly ? CWL("仅对当前互联方式生效") : nil,
+                               firstCardTopSpacing: connectionOnly ? 12 : nil) { [unowned self] in
             var connection: [SettingsRow] = [
                 .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() }
             ]
@@ -3766,7 +3878,7 @@ extension ReceiverViewController {
             if outputMode == .browser {
                 connection.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
             }
-            return [
+            let sections = [
                 SettingsSection(CWL("通用"), [
                     .control(CWL("深色模式"), icon: ("moon.stars.fill", .systemBlue), self.softwareAppearanceMenu()),
                     .control(CWL("触感反馈"), icon: ("waveform", .systemPurple), self.hapticFeedbackSwitch())
@@ -3811,6 +3923,8 @@ extension ReceiverViewController {
                     .page(CWL("关于"), icon: ("info.circle.fill", .systemGray)) { [unowned self] in self.aboutPage() }
                 ])
             ]
+            // Same upstream rows and controls; L2 and L3 are mutually exclusive.
+            return connectionOnly ? Array(sections[1...2]) : sections
         }
     }
 
@@ -3841,7 +3955,7 @@ extension ReceiverViewController {
         // original dashboard supplies the two navigation rows, not another session.
         let host = UIHostingController(rootView: DerPlayGlassDashboard(state: glassDashboardState,
             settings: { [weak self] in DerPlayHaptics.lightImpact(); self?.revealSettings() },
-            connection: { [weak self] in DerPlayHaptics.lightImpact(); self?.revealSettings(output: true) },
+            connection: { [weak self] in DerPlayHaptics.lightImpact(); self?.openConnectionLayer() },
             importCertificate: { [weak self] in self?.revealSettings() },
             copyBrowserAddress: { [weak self] _ in self?.copyVideoURL() },
             airPlayPicker: airPlayRoutePicker))
@@ -3870,11 +3984,19 @@ extension ReceiverViewController {
         settingsNavigation?.overrideUserInterfaceStyle = style
     }
 
+    private func setPlaybackActionTitle(_ title: String) {
+        playbackActionTitle = title
+        startButton.accessibilityLabel = title
+    }
+
     private func refreshHomePlaybackMaterial() {
         guard isViewLoaded, startButton.configuration != nil else { return }
-        let color = running || waitingForNetwork ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
+        let active = running || waitingForNetwork
+        let color = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
         startButton.configuration?.baseBackgroundColor = color
         startButton.tintColor = color
+        connectionControlLayer?.active = active
+        if !playbackActionTitle.isEmpty { startButton.accessibilityLabel = playbackActionTitle }
     }
 
     // MARK: CarPlay 画面
@@ -4889,7 +5011,8 @@ extension ReceiverViewController {
             guard let self, let navigation, self.settingsNavigation === navigation else { return }
             if opened {
                 // A subsequent foreground launch can now run the usual dashboard detection.
-                navigation.dismiss(animated: false) { self.settingsDismissed() }
+                if navigation.parent === self { self.closeConnectionLayer() }
+                else { navigation.dismiss(animated: false) { self.settingsDismissed() } }
             } else {
                 self.alert(CWL("无法打开快捷指令"), CWL("请在 iPhone 上安装或打开 Apple 的「快捷指令」，然后在「自动化」中添加车辆。"))
             }
