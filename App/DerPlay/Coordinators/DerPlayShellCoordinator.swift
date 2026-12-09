@@ -140,18 +140,27 @@ import SwiftUI
         navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
         root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { _ in onClose() })
         owner.addChild(navigation)
+        // The persistent R518 panel is a custom child container, not a modal
+        // presentation. Forward appearance when mounting into the visible home.
+        navigation.beginAppearanceTransition(true, animated: false)
         layer.installContent(navigation.view)
         layer.playbackSlot = { [weak navigation] in navigation?.playbackSlot }
         navigation.onPlaybackSlotChanged = { [weak layer] in layer?.setNeedsLayout() }
         navigation.didMove(toParent: owner)
+        navigation.endAppearanceTransition()
         return navigation
     }
 
     func detachConnectionSettings(_ navigation: UINavigationController, layer: ConnectionControlLayer?) {
+        navigation.view.endEditing(true)
         navigation.willMove(toParent: nil)
+        // Let the visible SettingsPageController run its existing onLeave
+        // (e.g. saving a Wi-Fi preset) before the navigation session is removed.
+        navigation.beginAppearanceTransition(false, animated: false)
         (navigation as? DerPlayGlassNavigationController)?.onPlaybackSlotChanged = nil
         layer?.playbackSlot = nil
         layer?.uninstallContent(navigation.view)
+        navigation.endAppearanceTransition()
         navigation.removeFromParent()
     }
 }

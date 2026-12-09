@@ -3926,7 +3926,7 @@ extension ReceiverViewController {
 
     private func closeConnectionLayer() {
         guard let navigation = settingsNavigation, navigation.parent === self,
-              navigation.presentedViewController == nil else { return }
+              navigation.presentedViewController == nil, navigation.transitionCoordinator == nil else { return }
         navigation.view.endEditing(true)
         connectionControlLayer?.setExpanded(false)
     }
