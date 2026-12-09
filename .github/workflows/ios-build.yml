@@ -1,0 +1,74 @@
+name: iOS Build
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner (Apple Silicon / Intel)"
+        required: true
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-26-intel
+permissions:
+  contents: read
+concurrency:
+  group: ios-build-${{ github.ref }}-${{ inputs.runner }}
+  cancel-in-progress: true
+jobs:
+  baseline:
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Environment
+        run: |
+          uname -m
+          xcodebuild -version
+          swift --version
+          git rev-parse HEAD
+      - name: Verify Legacy 6.2
+        run: python3 Tools/verify_legacy62.py
+      - name: Swift core tests
+        run: bash Tools/test.sh
+      - name: Generate project
+        env:
+          TDS_BUNDLE_IDENTIFIER: com.personroad.derplay
+        run: python3 Tools/generate_project.py
+      - name: Verify DerPlay identity configuration
+        run: python3 Tools/verify_derplay_identity.py
+      - name: Build unsigned application
+        run: |
+          set -o pipefail
+          xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ios-build.log
+      - name: Verify built application identity
+        run: python3 Tools/verify_derplay_identity.py --built-app build/source/Build/Products/Release-iphoneos/TDSCarKit.app
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/package/Payload build/artifacts
+          ditto build/source/Build/Products/Release-iphoneos/TDSCarKit.app build/package/Payload/TDSCarKit.app
+          cd build/package
+          zip -qry ../artifacts/DerPlay-baseline-unsigned.ipa Payload
+          cd ../artifacts
+          unzip -t DerPlay-baseline-unsigned.ipa
+          shasum -a 256 DerPlay-baseline-unsigned.ipa > SHA256.txt
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-baseline-unsigned
+          path: build/artifacts/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iOS-build-log
+          path: ios-build.log
+          if-no-files-found: ignore
+          retention-days: 14
