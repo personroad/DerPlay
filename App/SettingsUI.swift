@@ -129,21 +129,69 @@ final class StatusLabel: UILabel {
 /// Rounded, colored icon tiles in the style of the iOS Settings app.
 enum SettingsIcon {
     private static var cache: [String: UIImage] = [:]
-    static func image(_ symbol: String, _ color: UIColor) -> UIImage {
-        let key = "\(symbol)|\(color.description)"
+    static func image(_ symbol: String, _ color: UIColor, traits: UITraitCollection = .current) -> UIImage {
+        if symbol == "DerPlayVehicleScooter" || symbol == "DerPlayVehicleCar" {
+            let dark = traits.userInterfaceStyle == .dark
+            let name = symbol == "DerPlayVehicleScooter"
+                ? (dark ? "DerPlayVehicleScooterNight" : "DerPlayVehicleScooter")
+                : "DerPlayVehicleNight"
+            if let artwork = UIImage(named: name) {
+                let bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
+                let artworkFormat = UIGraphicsImageRendererFormat()
+                artworkFormat.scale = max(1, traits.displayScale)
+                return UIGraphicsImageRenderer(size: bounds.size, format: artworkFormat).image { _ in
+                    UIBezierPath(roundedRect: bounds, cornerRadius: 8).addClip()
+                    artwork.draw(in: bounds)
+                }.withRenderingMode(.alwaysOriginal)
+            }
+        }
+        if symbol.hasPrefix("DerPlayBrand"), let logo = UIImage(named: symbol) {
+            let key = "brand|\(symbol)|\(traits.displayScale)"
+            if let cached = cache[key] { return cached }
+            let size = CGSize(width: 32, height: 32)
+            let bounds = CGRect(origin: .zero, size: size)
+            let outlined = ["DerPlayBrandZeeho", "DerPlayBrandCfmoto", "DerPlayBrandEasyConnection", "DerPlayBrandCarlink"].contains(symbol)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = max(1, traits.displayScale)
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                let shape = UIBezierPath(roundedRect: bounds, cornerRadius: 8)
+                shape.addClip()
+                (outlined ? UIColor.white : symbol == "DerPlayBrandNinebot" ? UIColor.black : symbol == "DerPlayBrandTailing" ? UIColor(red: 0.82, green: 0.09, blue: 0.13, alpha: 1) : UIColor(red: 0, green: 0.48, blue: 0.95, alpha: 1)).setFill()
+                shape.fill()
+                let scale = min(size.width / logo.size.width, size.height / logo.size.height)
+                let fitted = CGSize(width: logo.size.width * scale, height: logo.size.height * scale)
+                logo.draw(in: CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height))
+                if outlined {
+                    UIColor(white: 0.82, alpha: 1).setStroke()
+                    let border = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 7.5)
+                    border.lineWidth = 1
+                    border.stroke()
+                }
+            }.withRenderingMode(.alwaysOriginal)
+            cache[key] = image
+            return image
+        }
+        // Preserve the approved bright system palette in every settings tile.
+        // Resolve against the active appearance before rendering and caching.
+        let resolved = color.resolvedColor(with: traits)
+        let fill = resolved
+        let key = "\(symbol)|\(fill.description)|\(traits.displayScale)"
         if let cached = cache[key] { return cached }
-        let size = CGSize(width: 29, height: 29)
-        let image = UIGraphicsImageRenderer(size: size).image { _ in
-            color.setFill()
-            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 7).fill()
+        let size = CGSize(width: 32, height: 32)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = max(1, traits.displayScale)
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            fill.setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 8).fill()
             let configuration = UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
-            if let glyph = UIImage(systemName: symbol, withConfiguration: configuration)?.withTintColor(.white, renderingMode: .alwaysOriginal) {
+            if let glyph = (UIImage(systemName: symbol, withConfiguration: configuration) ?? UIImage(systemName: "gearshape", withConfiguration: configuration))?.withTintColor(.white, renderingMode: .alwaysOriginal) {
                 let fitted = glyph.size.width > 22 ? CGSize(width: 22, height: glyph.size.height * 22 / glyph.size.width) : glyph.size
                 glyph.draw(in: CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height))
             }
         }
-        cache[key] = image
-        return image
+        let original = image.withRenderingMode(.alwaysOriginal)
+        cache[key] = original
+        return original
     }
 }
 
@@ -168,7 +216,16 @@ struct SettingsRow {
     var opensExternalLink = false
     var checked: (() -> Bool)?
     var onDelete: (() -> Void)?
+    var onDetail: (() -> UIViewController)?
     var subtitle: (() -> String?)?
+    var enabled: (() -> Bool)?
+    var isEnabled: Bool { enabled?() ?? true }
+
+    func enabledWhen(_ predicate: @escaping () -> Bool) -> Self {
+        var row = self
+        row.enabled = predicate
+        return row
+    }
 
     static func page(_ title: String, icon: (String, UIColor)? = nil, detail: (() -> String?)? = nil, _ make: @escaping () -> UIViewController) -> Self {
         SettingsRow(title: title, icon: icon, detail: detail, kind: .page(make))
@@ -184,18 +241,27 @@ struct SettingsRow {
         SettingsRow(title: title, icon: icon, detail: { detail }, kind: .action(open), opensExternalLink: true)
     }
     static func view(_ view: UIView) -> Self { SettingsRow(title: "", kind: .view(view)) }
-    static func info(_ title: String, _ value: String) -> Self { SettingsRow(title: title, detail: { value }, kind: .info) }
+    static func info(_ title: String, _ value: String, icon: (String, UIColor)? = nil) -> Self { SettingsRow(title: title, icon: icon, detail: { value }, kind: .info) }
+    static func info(_ title: String, icon: (String, UIColor)? = nil, detail: @escaping () -> String?) -> Self {
+        SettingsRow(title: title, icon: icon, detail: detail, kind: .info)
+    }
 
     static func guide(_ title: String, icon: (String, UIColor), _ description: String) -> Self {
         SettingsRow(title: title, icon: icon, kind: .info, subtitle: { description })
     }
 
     /// "Title ............ [text field]" as a full-width row.
-    static func field(_ title: String, _ field: UITextField, placeholder: String? = nil) -> Self {
+    static func field(_ title: String, _ field: UITextField, placeholder: String? = nil, icon: (String, UIColor) = ("square.and.pencil", .systemBlue)) -> Self {
         let label = UILabel(); label.text = title
         label.setContentHuggingPriority(.required, for: .horizontal)
         label.setContentCompressionResistancePriority(.required, for: .horizontal)
         field.borderStyle = .none; field.textAlignment = .right; field.clearButtonMode = .whileEditing
+        // Keep the input inline to avoid squeezing long addresses on compact screens.
+        if !field.constraints.contains(where: { $0.identifier == "DerPlayInlineFieldMinimumHeight" }) {
+            let minimumHeight = field.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+            minimumHeight.identifier = "DerPlayInlineFieldMinimumHeight"
+            minimumHeight.isActive = true
+        }
         field.autocorrectionType = .no; field.autocapitalizationType = .none
         field.smartQuotesType = .no; field.smartDashesType = .no; field.spellCheckingType = .no
         field.accessibilityLabel = title
@@ -203,7 +269,10 @@ struct SettingsRow {
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         if let placeholder { field.placeholder = placeholder }
         field.textColor = .secondaryLabel
-        let row = UIStackView(arrangedSubviews: [label, field]); row.spacing = 12
+        let tile = UIImageView(image: SettingsIcon.image(icon.0, icon.1))
+        tile.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        tile.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        let row = UIStackView(arrangedSubviews: [tile, label, field]); row.spacing = 12; row.alignment = .center
         row.heightAnchor.constraint(greaterThanOrEqualToConstant: 28).isActive = true
         return .view(row)
     }
@@ -218,39 +287,240 @@ struct SettingsSection {
     var header: String?
     var footer: String?
     var rows: [SettingsRow]
-    init(_ header: String?, footer: String? = nil, _ rows: [SettingsRow]) {
+    var centered: Bool
+    init(_ header: String?, footer: String? = nil, centered: Bool = false, _ rows: [SettingsRow]) {
+        self.centered = centered
         self.header = header; self.footer = footer; self.rows = rows
     }
     init(footer: String?, _ rows: [SettingsRow]) { self.init(nil, footer: footer, rows) }
     init(_ rows: [SettingsRow]) { self.init(nil, footer: nil, rows) }
 }
 
+/// A runtime-lock notice that preserves the live CarPlay playback control's color.
+/// UIKit's UIAlertController dims the entire presenting hierarchy; this overlay instead
+/// cuts a visual hole around the persistent start/stop button while still intercepting taps.
+private final class RuntimeEditingNoticeOverlay: UIView {
+    private let dimmingView = UIView()
+    private let dimmingMask = CAShapeLayer()
+    private let card = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
+    private let titleLabel = UILabel()
+    private weak var highlightedView: UIView?
+
+    init(message: String, highlightedView: UIView?) {
+        self.highlightedView = highlightedView
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        isAccessibilityElement = true
+        accessibilityLabel = message
+        accessibilityHint = CWL("轻点任意位置关闭提示")
+        accessibilityTraits = .button
+        accessibilityViewIsModal = true
+
+        let dismissTap = UITapGestureRecognizer(target: self, action: #selector(dismissNotice))
+        dismissTap.cancelsTouchesInView = true
+        dismissTap.delaysTouchesBegan = false
+        addGestureRecognizer(dismissTap)
+
+        dimmingView.translatesAutoresizingMaskIntoConstraints = false
+        dimmingView.backgroundColor = UIColor.black.withAlphaComponent(0.42)
+        dimmingView.isUserInteractionEnabled = false
+        addSubview(dimmingView)
+        NSLayoutConstraint.activate([
+            dimmingView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            dimmingView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            dimmingView.topAnchor.constraint(equalTo: topAnchor),
+            dimmingView.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+        dimmingMask.fillRule = .evenOdd
+        dimmingMask.fillColor = UIColor.white.cgColor
+        dimmingView.layer.mask = dimmingMask
+
+        card.translatesAutoresizingMaskIntoConstraints = false
+        card.layer.cornerRadius = 32
+        card.layer.cornerCurve = .continuous
+        card.clipsToBounds = true
+        // The full-screen overlay owns every tap, including taps on the notice card
+        // and the visually highlighted playback-control cutout.
+        card.isUserInteractionEnabled = false
+        card.layer.borderWidth = 0.8
+        card.layer.borderColor = UIColor.white.withAlphaComponent(0.24).cgColor
+        card.layer.shadowColor = UIColor.black.cgColor
+        card.layer.shadowOpacity = 0.22
+        card.layer.shadowRadius = 22
+        card.layer.shadowOffset = CGSize(width: 0, height: 12)
+        addSubview(card)
+
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        titleLabel.text = message
+        titleLabel.textAlignment = .center
+        titleLabel.numberOfLines = 0
+        titleLabel.font = .preferredFont(forTextStyle: .title3)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = .label
+        titleLabel.isAccessibilityElement = false
+
+        card.contentView.addSubview(titleLabel)
+        NSLayoutConstraint.activate([
+            card.centerXAnchor.constraint(equalTo: centerXAnchor),
+            card.centerYAnchor.constraint(equalTo: centerYAnchor),
+            card.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 28),
+            card.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -28),
+            card.widthAnchor.constraint(lessThanOrEqualToConstant: 360),
+            titleLabel.topAnchor.constraint(equalTo: card.contentView.topAnchor, constant: 28),
+            titleLabel.leadingAnchor.constraint(equalTo: card.contentView.leadingAnchor, constant: 24),
+            titleLabel.trailingAnchor.constraint(equalTo: card.contentView.trailingAnchor, constant: -24),
+            titleLabel.bottomAnchor.constraint(equalTo: card.contentView.bottomAnchor, constant: -28)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func present(in window: UIWindow) {
+        guard superview == nil else { return }
+        translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(self)
+        NSLayoutConstraint.activate([
+            leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            trailingAnchor.constraint(equalTo: window.trailingAnchor),
+            topAnchor.constraint(equalTo: window.topAnchor),
+            bottomAnchor.constraint(equalTo: window.bottomAnchor)
+        ])
+        alpha = 0
+        setNeedsLayout()
+        layoutIfNeeded()
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
+            self.alpha = 1
+        }
+        UIAccessibility.post(notification: .screenChanged, argument: self)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        var path = UIBezierPath(rect: bounds)
+        if let highlightedView, highlightedView.window === window,
+           !highlightedView.isHidden, highlightedView.alpha > 0.01 {
+            let target = highlightedView.convert(highlightedView.bounds, to: self).insetBy(dx: -5, dy: -5)
+            if target.width > 0, target.height > 0, target.intersects(bounds) {
+                path.append(UIBezierPath(roundedRect: target, cornerRadius: min(target.width, target.height) / 2))
+            }
+        }
+        dimmingMask.frame = dimmingView.bounds
+        dimmingMask.path = path.cgPath
+    }
+
+    @objc private func dismissNotice() {
+        guard superview != nil else { return }
+        UIView.animate(withDuration: 0.16, animations: { self.alpha = 0 }) { _ in
+            self.removeFromSuperview()
+            UIAccessibility.post(notification: .screenChanged, argument: self.highlightedView)
+        }
+    }
+
+    override func accessibilityActivate() -> Bool {
+        dismissNotice()
+        return true
+    }
+}
+
 /// One settings page. Sections are rebuilt each time the page appears, so details stay current.
-final class SettingsPageController: UITableViewController {
+final class SettingsPageController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+    private(set) var tableView: UITableView!
+    private let pageSubtitle: String?
+    private let firstCardTopSpacing: CGFloat?
     private let build: () -> [SettingsSection]
     private var sections: [SettingsSection] = []
     private var cells: [IndexPath: UITableViewCell] = [:]
     private var reloadPending = false
     private var layoutPending = false
+    var runtimeEditingLocked: (() -> Bool)?
     var onAppear: (() -> Void)?
     var onLeave: (() -> Void)?
 
-    init(title: String, build: @escaping () -> [SettingsSection]) {
+    init(title: String, subtitle: String? = nil, firstCardTopSpacing: CGFloat? = nil, build: @escaping () -> [SettingsSection]) {
         self.build = build
-        super.init(style: .insetGrouped)
+        self.pageSubtitle = subtitle
+        self.firstCardTopSpacing = firstCardTopSpacing
+        super.init(nibName: nil, bundle: nil)
         self.title = title
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView = UITableView(frame: .zero, style: .insetGrouped)
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(tableView)
+        let safe = view.safeAreaLayoutGuide
+        var contentTop = safe.topAnchor
+        if let subtitle = pageSubtitle {
+            // Fixed sibling of the scrolling list, never a table header.
+            let note = UILabel()
+            note.text = subtitle
+            note.font = .systemFont(ofSize: 12)
+            note.textColor = .secondaryLabel
+            note.textAlignment = .center
+            note.adjustsFontSizeToFitWidth = true
+            note.minimumScaleFactor = 0.8
+            note.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(note)
+            NSLayoutConstraint.activate([
+                note.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 16),
+                note.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
+                note.topAnchor.constraint(equalTo: safe.topAnchor)
+            ])
+            contentTop = note.bottomAnchor
+            tableView.sectionHeaderTopPadding = 0
+        }
+        if firstCardTopSpacing != nil {
+            tableView.sectionHeaderTopPadding = 0
+            // The connection root changes its lock footer on start/stop. Measure
+            // section spacing instead of temporarily using estimated heights.
+            tableView.estimatedSectionHeaderHeight = 0
+            tableView.estimatedSectionFooterHeight = 0
+        }
+        NSLayoutConstraint.activate([
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.topAnchor.constraint(equalTo: contentTop, constant: pageSubtitle == nil ? 0 : 20),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
         tableView.keyboardDismissMode = .interactive
         navigationItem.largeTitleDisplayMode = .never
+        applyGlassSurface()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshCardMaterial), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(statusChanged(_:)), name: StatusLabel.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(editingEnded(_:)), name: UITextField.textDidEndEditingNotification, object: nil)
     }
+    private var settingsCardColor: UIColor {
+        if UIAccessibility.isReduceTransparencyEnabled { return .secondarySystemGroupedBackground }
+        return DerPlayGlassPalette.card
+    }
+    @objc private func refreshCardMaterial() {
+        guard isViewLoaded, navigationController is DerPlayGlassNavigationController else { return }
+        // Update existing cells without reparenting editing fields.
+        for cell in cells.values { cell.backgroundColor = settingsCardColor }
+    }
+    private func applyGlassSurface() {
+        if navigationController is DerPlayGlassNavigationController {
+            tableView.backgroundColor = DerPlayGlassPalette.sheetTint
+            tableView.backgroundView = nil
+            tableView.clipsToBounds = true
+            tableView.tintColor = DerPlayGlassPalette.accent
+            tableView.contentInsetAdjustmentBehavior = .automatic
+            edgesForExtendedLayout = []
+            extendedLayoutIncludesOpaqueBars = false
+        }
+    }
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if isViewLoaded, previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle { reload() }
+    }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        applyGlassSurface()
+        refreshCardMaterial()
         reload()
         onAppear?()
     }
@@ -263,11 +533,38 @@ final class SettingsPageController: UITableViewController {
         onLeave?()
     }
     func reload() {
+        guard isViewLoaded, tableView != nil else { return }
         // Reparenting shared fields mid-edit interrupts the cursor and marked text (e.g. Pinyin).
         guard !containsEditingField(tableView) else { reloadPending = true; return }
         reloadPending = false
-        sections = build(); cells.removeAll()
-        tableView.reloadData()
+        // Preserve the visible row's viewport position when the connection root
+        // rebuilds its controls and conditional lock footer.
+        let preservePosition = firstCardTopSpacing != nil && !sections.isEmpty
+        let anchor = preservePosition ? tableView.indexPathsForVisibleRows?.sorted().first : nil
+        let anchorDistance = anchor.map { tableView.rectForRow(at: $0).minY - tableView.contentOffset.y }
+        let nextSections = build()
+        let sameStructure = sections.count == nextSections.count && zip(sections, nextSections).allSatisfy { pair in
+            pair.0.header == pair.1.header && pair.0.rows.map(\.title) == pair.1.rows.map(\.title)
+        }
+        sections = nextSections; cells.removeAll()
+        if sections.contains(where: { $0.centered }) {
+            tableView.sectionHeaderTopPadding = 0
+            tableView.estimatedSectionHeaderHeight = 0
+            tableView.estimatedSectionFooterHeight = 0
+        }
+        if preservePosition && sameStructure, let anchor, let anchorDistance {
+            UIView.performWithoutAnimation {
+                tableView.reloadData()
+                tableView.layoutIfNeeded()
+                let inset = tableView.adjustedContentInset
+                let minimum = -inset.top
+                let maximum = max(minimum, tableView.contentSize.height - tableView.bounds.height + inset.bottom)
+                let y = tableView.rectForRow(at: anchor).minY - anchorDistance
+                tableView.setContentOffset(CGPoint(x: tableView.contentOffset.x, y: min(maximum, max(minimum, y))), animated: false)
+            }
+        } else {
+            tableView.reloadData()
+        }
     }
     private func containsEditingField(_ view: UIView) -> Bool {
         if let field = view as? UITextField, field.isFirstResponder { return true }
@@ -286,14 +583,11 @@ final class SettingsPageController: UITableViewController {
         }
     }
     func refreshDetails() {
-        for indexPath in tableView.indexPathsForVisibleRows ?? [] {
+        for (indexPath, cell) in cells {
             let row = sections[indexPath.section].rows[indexPath.row]
             guard let detail = row.subtitle ?? row.detail,
-                  let cell = tableView.cellForRow(at: indexPath),
                   var content = cell.contentConfiguration as? UIListContentConfiguration else { continue }
-            let updated = detail()
-            guard content.secondaryText != updated else { continue }
-            content.secondaryText = updated
+            content.secondaryText = detail()
             cell.contentConfiguration = content
         }
     }
@@ -303,17 +597,58 @@ final class SettingsPageController: UITableViewController {
         UIView.performWithoutAnimation { tableView.performBatchUpdates(nil) }
     }
 
-    override func numberOfSections(in tableView: UITableView) -> Int { sections.count }
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }
-    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }
-    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }
+    func numberOfSections(in tableView: UITableView) -> Int { sections.count }
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }
 
-    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        if section == 0, sections[section].header == nil, let spacing = firstCardTopSpacing { return spacing }
+        if section == 0, pageSubtitle != nil, sections[section].header == nil { return .leastNormalMagnitude }
+        return sections[section].centered ? UIFont.systemFont(ofSize: 15, weight: .medium).lineHeight + 24 : UITableView.automaticDimension
+    }
+    func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        guard sections[section].centered, let title = sections[section].header else { return nil }
+        let container = UIView()
+        let label = UILabel()
+        label.text = title
+        label.textColor = .secondaryLabel
+        label.font = .systemFont(ofSize: 15, weight: .medium)
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            label.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            label.centerYAnchor.constraint(equalTo: container.centerYAnchor)
+        ])
+        return container
+    }
+    func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
+        if sections[section].footer == nil, sections.indices.contains(section + 1), sections[section + 1].centered { return 0.01 }
+        return UITableView.automaticDimension
+    }
+
+    func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
+        if sections[section].centered, let header = view as? UITableViewHeaderFooterView {
+            header.textLabel?.textAlignment = .center
+        }
+    }
+    func tableView(_ tableView: UITableView, willDisplayFooterView view: UIView, forSection section: Int) {
+        if sections[section].centered, let footer = view as? UITableViewHeaderFooterView {
+            footer.textLabel?.textAlignment = .center
+        }
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         if let cell = cells[indexPath] { return cell }
         // Controls are shared objects owned by the main screen, so cells are never reused.
         let row = sections[indexPath.section].rows[indexPath.row]
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         cell.selectionStyle = .none
+        if navigationController is DerPlayGlassNavigationController {
+            cell.backgroundColor = settingsCardColor
+        }
         if case .view(let custom) = row.kind {
             custom.removeFromSuperview()
             custom.translatesAutoresizingMaskIntoConstraints = false
@@ -331,14 +666,16 @@ final class SettingsPageController: UITableViewController {
                 content.secondaryTextProperties.color = .secondaryLabel
                 content.secondaryTextProperties.numberOfLines = 0
             }
-            if let icon = row.icon { content.image = SettingsIcon.image(icon.symbol, icon.color) }
+            let fallback: (String, UIColor) = row.checked != nil ? ("checkmark.circle", .systemBlue) : ("gearshape", .systemGray)
+            let icon = row.icon ?? fallback
+            content.image = SettingsIcon.image(icon.0, icon.1, traits: tableView.traitCollection)
             if row.destructive { content.textProperties.color = .systemRed }
             switch row.kind {
             case .page:
                 cell.accessoryType = .disclosureIndicator; cell.selectionStyle = .default
             case .control(let control):
                 control.removeFromSuperview()
-                (control as? ChoiceMenu)?.fitAccessory(tableWidth: tableView.bounds.width, title: row.title, hasIcon: row.icon != nil)
+                (control as? ChoiceMenu)?.fitAccessory(tableWidth: tableView.bounds.width, title: row.title, hasIcon: true)
                 control.translatesAutoresizingMaskIntoConstraints = true
                 control.sizeToFit()
                 cell.accessoryView = control
@@ -356,17 +693,91 @@ final class SettingsPageController: UITableViewController {
                 break
             }
             if let checked = row.checked { cell.accessoryType = checked() ? .checkmark : .none }
+            if row.onDetail != nil, row.isEnabled {
+                cell.accessoryType = .detailButton
+                if row.checked?() == true {
+                    content.secondaryText = "✓ " + CWL("已选用")
+                    cell.accessibilityTraits.insert(.selected)
+                }
+            }
+            if !row.isEnabled {
+                content.secondaryTextProperties.color = .tertiaryLabel
+                cell.selectionStyle = .none
+                if case .page = row.kind {
+                    cell.accessoryType = .none
+                    let indicator = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)))
+                    indicator.tintColor = .tertiaryLabel
+                    indicator.sizeToFit()
+                    cell.accessoryView = indicator
+                }
+                cell.accessibilityTraits.insert(.notEnabled)
+            }
             cell.contentConfiguration = content
+        }
+        // Disabled controls keep their native appearance; the cell receives the explanatory tap.
+        if runtimeEditingLocked?() == true, hasLockedControl(row) {
+            cell.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(lockedControlTapped(_:))))
         }
         cells[indexPath] = cell
         return cell
     }
 
-    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+    private func hasLockedControl(_ row: SettingsRow) -> Bool {
+        switch row.kind {
+        case .control(let view): return (view as? UIControl)?.isEnabled == false
+        case .view(let view):
+            // Inline text fields are embedded in a stack; don't intercept unrelated custom views.
+            guard let stack = view as? UIStackView else { return false }
+            return stack.arrangedSubviews.contains { ($0 as? UITextField)?.isEnabled == false }
+        default: return false
+        }
+    }
+
+    @objc private func lockedControlTapped(_ gesture: UITapGestureRecognizer) {
+        guard gesture.state == .ended, runtimeEditingLocked?() == true,
+              let cell = gesture.view as? UITableViewCell,
+              let indexPath = tableView.indexPath(for: cell),
+              hasLockedControl(sections[indexPath.section].rows[indexPath.row]) else { return }
+        showRuntimeEditingNotice()
+    }
+
+    private func showRuntimeEditingNotice() {
+        guard runtimeEditingLocked?() == true, let window = viewIfLoaded?.window,
+              navigationController?.topViewController === self,
+              presentedViewController == nil, navigationController?.presentedViewController == nil,
+              !window.subviews.contains(where: { $0 is RuntimeEditingNoticeOverlay }) else { return }
+        func findPlaybackControl(in view: UIView) -> UIView? {
+            if view.accessibilityIdentifier == "derplay.connection.playback" { return view }
+            for child in view.subviews.reversed() {
+                if let found = findPlaybackControl(in: child) { return found }
+            }
+            return nil
+        }
+        let playbackControl = findPlaybackControl(in: window)
+        RuntimeEditingNoticeOverlay(message: CWL("请停止 CarPlay 后再修改"),
+                                    highlightedView: playbackControl).present(in: window)
+    }
+
+    func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
+        let row = sections[indexPath.section].rows[indexPath.row]
+        if !row.isEnabled {
+            // Read-only information is never editable and should not imply otherwise.
+            switch row.kind {
+            case .action, .page: showRuntimeEditingNotice()
+            default: break
+            }
+        }
+        return sections[indexPath.section].rows[indexPath.row].isEnabled ? indexPath : nil
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let row = sections[indexPath.section].rows[indexPath.row]
+        guard row.isEnabled else { return }
         switch row.kind {
         case .page(let make):
+            guard let navigation = navigationController, navigation.topViewController === self,
+                  navigation.transitionCoordinator == nil else { return }
             view.endEditing(true)
             navigationController?.pushViewController(make(), animated: true)
         case .action(let run):
@@ -377,11 +788,19 @@ final class SettingsPageController: UITableViewController {
         }
     }
 
-    override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+    func tableView(_ tableView: UITableView, accessoryButtonTappedForRowWith indexPath: IndexPath) {
+        let row = sections[indexPath.section].rows[indexPath.row]
+        guard row.isEnabled, let make = row.onDetail, let navigation = navigationController,
+              navigation.topViewController === self, navigation.transitionCoordinator == nil else { return }
+        view.endEditing(true)
+        navigation.pushViewController(make(), animated: true)
+    }
+
+    func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         guard let delete = sections[indexPath.section].rows[indexPath.row].onDelete else { return nil }
-        let title = sections[indexPath.section].rows[indexPath.row].title
         let configuration = UISwipeActionsConfiguration(actions: [UIContextualAction(style: .destructive, title: CWL("删除")) { [weak self] _, _, done in
             guard let self else { done(false); return }
+            let title = self.sections[indexPath.section].rows[indexPath.row].title
             let confirmation = UIAlertController(title: CWL("删除“{1}”？", [String(describing: title)]), message: CWL("删除后无法撤销。"), preferredStyle: .alert)
             confirmation.addAction(UIAlertAction(title: CWL("取消"), style: .cancel) { _ in done(false) })
             confirmation.addAction(UIAlertAction(title: CWL("删除"), style: .destructive) { _ in

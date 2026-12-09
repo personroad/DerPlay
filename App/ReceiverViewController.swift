@@ -3509,7 +3509,7 @@ extension ReceiverViewController {
             return
         }
         let root = rootSettingsPage()
-        let navigation = UINavigationController(rootViewController: root)
+        let navigation = DerPlayGlassNavigationController(rootViewController: root)
         navigation.navigationBar.prefersLargeTitles = false
         root.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in
             self?.settingsNavigation?.view.endEditing(true)

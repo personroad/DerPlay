@@ -33,6 +33,8 @@ jobs:
         run: python3 Tools/verify_legacy62.py
       - name: Swift core tests
         run: bash Tools/test.sh
+      - name: Verify directly transplanted models
+        run: bash Tools/test_derplay_transplants.sh
       - name: Generate project
         env:
           TDS_BUNDLE_IDENTIFIER: com.personroad.derplay
