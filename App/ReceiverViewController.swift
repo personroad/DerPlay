@@ -352,12 +352,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let playbackHomeSlot = UIView()
     private var connectionControlLayer: ConnectionControlLayer?
     private var pendingFullscreenAfterConnectionClose = false
-    private var playbackActionTitle = ""
-    // R518 presentation only; Build25 remains the session and settings owner.
-    private let glassDashboardState = DerPlayGlassDashboardState()
-    private let systemAppearanceObserver = DerPlaySystemAppearanceObserver(frame: .zero)
-    private var homeDashboardHost: UIHostingController<DerPlayGlassDashboard>?
-    private var homeBackdropController: UIHostingController<DerPlayGlassBackdrop>?
+    // DerPlay presentation only; Build25 remains the session and settings owner.
+    private let derPlayShell = DerPlayShellCoordinator()
+    private let derPlayAppearance = DerPlayAppearanceService()
     private let heading = UILabel()
     private let explanation = UILabel()
     private let statusLabel = UILabel()
@@ -832,21 +829,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         view.backgroundColor = .clear
         view.isOpaque = false
         view.tintColor = DerPlayGlassPalette.accent
-        let backdrop = UIHostingController(rootView: DerPlayGlassBackdrop())
-        homeBackdropController = backdrop
-        addChild(backdrop)
-        backdrop.view.backgroundColor = .clear
-        backdrop.view.isUserInteractionEnabled = false
-        backdrop.view.accessibilityElementsHidden = true
-        backdrop.view.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(backdrop.view)
-        NSLayoutConstraint.activate([
-            backdrop.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            backdrop.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            backdrop.view.topAnchor.constraint(equalTo: view.topAnchor),
-            backdrop.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        ])
-        backdrop.didMove(toParent: self)
+        derPlayShell.installBackdrop(on: self)
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "gearshape.fill"), style: .plain, target: self, action: #selector(toggleSettings))
         navigationItem.rightBarButtonItem?.accessibilityLabel = CWL("设置")
         locationManager.delegate = self
@@ -910,7 +893,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         heroStack.backgroundColor = .secondarySystemGroupedBackground
         heroStack.layer.cornerRadius = 24; heroStack.layer.cornerCurve = .continuous
         let dashboardHost = makeDerPlayConnectionPanel()
-        homeDashboardHost = dashboardHost
         let stack = UIStackView(arrangedSubviews: [dashboardHost.view, heroStack])
         dashboardHost.didMove(toParent: self)
         configureSettingsControls()
@@ -1176,15 +1158,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             stack.widthAnchor.constraint(lessThanOrEqualToConstant: 720)
         ])
         // R518 persistent L2: one playback button, one panel, same upstream session.
-        let connectionLayer = ConnectionControlLayer(button: startButton, homeSlot: playbackHomeSlot)
-        connectionLayer.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(connectionLayer)
-        NSLayoutConstraint.activate([
-            connectionLayer.topAnchor.constraint(equalTo: view.topAnchor),
-            connectionLayer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            connectionLayer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            connectionLayer.trailingAnchor.constraint(equalTo: view.trailingAnchor)
-        ])
+        let connectionLayer = derPlayShell.installConnectionLayer(on: self, button: startButton, homeSlot: playbackHomeSlot)
         connectionControlLayer = connectionLayer
         connectionLayer.onBeginOpening = { [weak self] in self?.prepareConnectionLayer() ?? false }
         connectionLayer.onClosed = { [weak self] in self?.finishConnectionLayer() }
@@ -1817,8 +1791,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     private func refreshVideoOutputSummary() {
-        let dashboardMode = headUnitOutput.selectedTitle
-        if glassDashboardState.mode != dashboardMode { glassDashboardState.mode = dashboardMode }
+        derPlayShell.updateOutputTitle(headUnitOutput.selectedTitle)
         videoOutputSwitch.isEnabled = !running && outputMode == .browser
         videoOutputPortField.isEnabled = !running && outputMode == .browser && videoOutputSwitch.isOn
         secureVideoOutputPortField.isEnabled = videoOutputPortField.isEnabled
@@ -2037,7 +2010,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             ? (orientationControl.selectedSegmentIndex == 1 ? .portrait : .landscape)
             : (plan.height > plan.width ? .portrait : .landscape)
         if #available(iOS 18.0, macCatalyst 18.0, *),
-           !UIAccessibility.isReduceMotionEnabled, canUseNativeZoom(mask: mask) {
+           !UIAccessibility.isReduceMotionEnabled, DerPlayFullscreenCoordinator.canUseNativeZoom(view: view, inlineVideoContainer: inlineVideoContainer, mask: mask) {
             presentNativeZoom(mask: mask)
             return
         }
@@ -2081,23 +2054,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
     }
 
-    private func canUseNativeZoom(mask: UIInterfaceOrientationMask) -> Bool {
-        guard let window = view.window, let scene = window.windowScene,
-              scene.activationState == .foregroundActive, inlineVideoContainer.window === window,
-              !inlineVideoContainer.isHidden, !inlineVideoContainer.bounds.isEmpty,
-              (mask == .portrait ? scene.interfaceOrientation.isPortrait : scene.interfaceOrientation.isLandscape),
-              (mask == .portrait ? view.bounds.height >= view.bounds.width : view.bounds.width >= view.bounds.height) else { return false }
-        let source = inlineVideoContainer.convert(inlineVideoContainer.bounds, to: window)
-        guard window.bounds.contains(source) else { return false }
-        // The upstream scroll view can clip a source even when it is inside the window.
-        var ancestor = inlineVideoContainer.superview
-        while let current = ancestor {
-            if current.clipsToBounds && !current.convert(current.bounds, to: window).contains(source) { return false }
-            ancestor = current.superview
-        }
-        return true
-    }
-
     @available(iOS 18.0, macCatalyst 18.0, *)
     private func presentNativeZoom(mask: UIInterfaceOrientationMask) {
         let controller = NativeVideoFullscreenController(orientationMask: mask)
@@ -2109,9 +2065,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         container.backgroundColor = .black
         fullscreenContainer = container
         videoSurface.isUserInteractionEnabled = false
-        let options = UIViewController.Transition.ZoomOptions()
-        options.interactiveDismissShouldBegin = { _ in false }
-        controller.preferredTransition = .zoom(options: options) { [weak self] _ in
+        DerPlayFullscreenCoordinator.configureZoom(controller) { [weak self] in
             guard let self, self.running, self.displayedVideo,
                   !self.inlineVideoContainer.isHidden, !self.inlineVideoContainer.bounds.isEmpty else { return nil }
             return self.inlineVideoContainer
@@ -3419,108 +3373,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 }
 
-// MARK: - R518 native fullscreen controller
-
-private final class NativeVideoFullscreenController: UIViewController {
-    let orientationMask: UIInterfaceOrientationMask
-    var entryWillAppear: ((UIViewControllerTransitionCoordinator?) -> Void)?
-    var systemDismissalWillBegin: ((UIViewControllerTransitionCoordinator) -> Void)?
-    var systemDismissalDidSettle: ((Bool) -> Void)?
-    var layoutChanged: (() -> Void)?
-    var geometryTransitionChanged: (() -> Void)?
-    private(set) var geometryTransitioning = false
-    private var geometryTransitionID: UUID?
-    init(orientationMask: UIInterfaceOrientationMask) {
-        self.orientationMask = orientationMask
-        super.init(nibName: nil, bundle: nil)
-        modalPresentationStyle = .fullScreen
-        modalTransitionStyle = .crossDissolve
-        modalPresentationCapturesStatusBarAppearance = true
-        isModalInPresentation = true
-    }
-    required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        // One-shot registration prevents repeated geometry callbacks from
-        // relocating the renderer again during the same presentation.
-        let callback = entryWillAppear
-        entryWillAppear = nil
-        callback?(transitionCoordinator)
-    }
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        guard isBeingDismissed, let coordinator = transitionCoordinator,
-              coordinator.viewController(forKey: .from) === self else { return }
-        systemDismissalWillBegin?(coordinator)
-    }
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        guard systemDismissalDidSettle != nil else { return }
-        // Defer until UIKit has updated the presentation relationship.
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.presentingViewController == nil,
-                  self.viewIfLoaded?.window == nil, !self.isBeingDismissed, !self.isBeingPresented else { return }
-            let callback = self.systemDismissalDidSettle
-            // Successful cleanup consumes the hook. The home controller may
-            // still need to reconcile a deferred detachment.
-            self.systemDismissalDidSettle = nil
-            callback?(false)
-        }
-    }
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { orientationMask }
-    override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
-        if orientationMask == .portrait { return .portrait }
-        if let current = presentingViewController?.viewIfLoaded?.window?.windowScene?.interfaceOrientation,
-           current.isLandscape { return current }
-        // Prefer the device's current landscape side when known, otherwise UIKit's
-        // standard landscape-right starting orientation. Both sides remain supported.
-        switch UIDevice.current.orientation {
-        case .landscapeLeft: return .landscapeRight
-        case .landscapeRight: return .landscapeLeft
-        default: return .landscapeRight
-        }
-    }
-    override var prefersStatusBarHidden: Bool { true }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        layoutChanged?()
-        // A cancelled UIKit dismissal restores the visible controller.
-        let callback = systemDismissalDidSettle
-        systemDismissalDidSettle = nil
-        callback?(true)
-    }
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        layoutChanged?()
-    }
-    override func viewSafeAreaInsetsDidChange() {
-        super.viewSafeAreaInsetsDidChange()
-        layoutChanged?()
-    }
-    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        super.viewWillTransition(to: size, with: coordinator)
-        let id = UUID()
-        geometryTransitionID = id
-        geometryTransitioning = true
-        geometryTransitionChanged?()
-        let registered = coordinator.animate(alongsideTransition: { [weak self] _ in
-            self?.layoutChanged?()
-            self?.view.layoutIfNeeded()
-        }, completion: { [weak self] _ in
-            self?.finishGeometryTransition(id)
-        })
-        if !registered { finishGeometryTransition(id) }
-    }
-    private func finishGeometryTransition(_ id: UUID) {
-        guard geometryTransitionID == id else { return }
-        geometryTransitionID = nil
-        geometryTransitioning = false
-        layoutChanged?()
-        geometryTransitionChanged?()
-    }
-}
-
 // MARK: - Settings pages
 
 extension ReceiverViewController {
@@ -3975,22 +3827,9 @@ extension ReceiverViewController {
         }
         guard presentedViewController == nil else { return }
         let root = rootSettingsPage()
-        let navigation = DerPlayGlassNavigationController(rootViewController: root)
-        navigation.navigationBar.prefersLargeTitles = false
-        root.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in
+        let navigation = derPlayShell.makeSettingsSheet(root: root) { [weak self] in
             self?.settingsNavigation?.view.endEditing(true)
             self?.settingsNavigation?.dismiss(animated: true) { self?.settingsDismissed() }
-        })
-        navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
-        navigation.modalPresentationStyle = .pageSheet
-        if let sheet = navigation.sheetPresentationController {
-            sheet.detents = [.custom(identifier: .init("derplay-floating")) { [weak navigation] context in
-                navigation?.resolvedHeight(maximum: context.maximumDetentValue) ?? context.maximumDetentValue * 0.86
-            }]
-            sheet.prefersGrabberVisible = true
-            sheet.preferredCornerRadius = 34
-            sheet.prefersScrollingExpandsWhenScrolledToEdge = false
-            sheet.prefersEdgeAttachedInCompactHeight = true
         }
         navigation.presentationController?.delegate = self
         if wifi { navigation.pushViewController(wifiPage(), animated: false) }
@@ -4009,17 +3848,9 @@ extension ReceiverViewController {
               fullscreenContainer == nil, let layer = connectionControlLayer else { return false }
         view.endEditing(true)
         let root = rootSettingsPage(connectionOnly: true)
-        let navigation = DerPlayGlassNavigationController(rootViewController: root)
-        navigation.reservesConnectionPlayback = true
-        navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
-        root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
+        let navigation = derPlayShell.embedConnectionSettings(root: root, on: self, layer: layer) { [weak self] in
             self?.closeConnectionLayer()
-        })
-        addChild(navigation)
-        layer.installContent(navigation.view)
-        layer.playbackSlot = { [weak navigation] in navigation?.playbackSlot }
-        navigation.onPlaybackSlotChanged = { [weak layer] in layer?.setNeedsLayout() }
-        navigation.didMove(toParent: self)
+        }
         settingsNavigation = navigation
         layer.panelHeight = navigation.resolvedHeight(maximum: max(1, view.bounds.height - view.safeAreaInsets.top))
         return true
@@ -4034,11 +3865,7 @@ extension ReceiverViewController {
 
     private func finishConnectionLayer() {
         guard let navigation = settingsNavigation, navigation.parent === self else { return }
-        navigation.willMove(toParent: nil)
-        (navigation as? DerPlayGlassNavigationController)?.onPlaybackSlotChanged = nil
-        connectionControlLayer?.playbackSlot = nil
-        connectionControlLayer?.uninstallContent(navigation.view)
-        navigation.removeFromParent()
+        derPlayShell.detachConnectionSettings(navigation, layer: connectionControlLayer)
         settingsNavigation = nil
         settingsDismissed()
         if pendingFullscreenAfterConnectionClose {
@@ -4225,52 +4052,55 @@ extension ReceiverViewController {
     // MARK: Root
 
     fileprivate func rootSettingsPage(connectionOnly: Bool = false) -> SettingsPageController {
-        SettingsPageController(title: connectionOnly ? CWL("连接设置") : CWL("设置"),
+        SettingsPageController(title: connectionOnly ? CWL("连接设置") : CWL("通用"),
                                subtitle: connectionOnly ? CWL("仅对当前互联方式生效") : nil,
                                firstCardTopSpacing: connectionOnly ? 12 : nil) { [unowned self] in
-            var connection: [SettingsRow] = [
-                .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() }
-            ]
-            if needsNetworkDetails {
-                connection.append(.page(CWL("Wi-Fi 与网络"), icon: ("wifi", .systemBlue), detail: { [unowned self] in
-                    self.running || self.waitingForNetwork ? nil : CWL("添加")
-                }) { [unowned self] in self.wifiForm(adding: true) })
+            if connectionOnly {
+                var connection: [SettingsRow] = []
+                if needsNetworkDetails {
+                    connection.append(.page(CWL("Wi-Fi 与网络"), icon: ("wifi", .systemBlue), detail: { [unowned self] in
+                        self.running || self.waitingForNetwork ? nil : CWL("添加")
+                    }) { [unowned self] in self.wifiForm(adding: true) })
+                }
+                connection.append(.page(CWL("Wi-Fi 预设"), icon: ("list.bullet", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
+                connection.append(.control(CWL("当前输出"), icon: ("point.3.connected.trianglepath.dotted", .systemIndigo), headUnitOutput))
+                if supportsNinebotVehicle {
+                    connection.append(.page(CWL("车辆配对"), icon: ("scooter", .systemBlue), detail: { [unowned self] in
+                        self.ninebotVehicle?.garage.selected?.name ?? CWL("未选车辆")
+                    }) { [unowned self] in self.ninebotVehiclePage() })
+                }
+                connection.append(.page(CWL("车型预设"), icon: ("shippingbox", .systemBlue)) { [unowned self] in self.vehiclePresetsPage() })
+                connection.append(.page(CWL("输出设置"), icon: ("slider.horizontal.3", .systemGray)) { [unowned self] in self.headUnitPage() })
+                if outputMode == .browser {
+                    connection.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
+                }
+                return [
+                    SettingsSection(CWL("连接与输出"), connection),
+                    SettingsSection("CarPlay", [
+                        .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
+                            if self.outputMode.isZXMoto { return "800×400 · H.264 · 30 FPS" }
+                            if self.outputMode.zeehoProfile.map({ $0 != .zeeho62 }) == true || (self.outputMode.motorcycleProfile != nil && self.outputMode.motorcycleProfile?.transport != .thinkerRide) { return "跟随仪表上报尺寸" }
+                            return self.outputMode.usesInstrumentWiFi ? CWL("仪表固定尺寸") : self.followsCarScreen ? CWL("跟随车机") : self.resolutionControl.selectedTitle.components(separatedBy: "（").first
+                        }) { [unowned self] in self.displayPage() },
+                        .control(CWL("CarPlay 外观"), icon: ("circle.lefthalf.filled", .systemBlue), appearanceControl),
+                        .page(CWL("声音"), icon: ("speaker.wave.2.fill", .systemOrange), detail: { [unowned self] in
+                            switch self.soundOutput {
+                            case .carWithin: return CWL("接收设备播放")
+                            case .phone: return CWL("iPhone 输出")
+                            case .browser: return CWL("Wi-Fi 伴音")
+                            }
+                        }) { [unowned self] in self.soundPage() },
+                        .control(CWL("驾驶位"), icon: ("steeringwheel", .systemTeal), driveControl),
+                        .page(CWL("车辆名称与按钮"), icon: ("car.fill", .systemTeal)) { [unowned self] in self.vehiclePage() },
+                        .page(CWL("车把按键（实验）"), icon: ("gamecontroller", .systemBlue)) { [unowned self] in self.handlebarPage() }
+                    ])
+                ]
             }
-            connection.append(.page(CWL("Wi-Fi 预设"), icon: ("list.bullet", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
-            connection.append(.control(CWL("当前输出"), icon: ("point.3.connected.trianglepath.dotted", .systemIndigo), headUnitOutput))
-            if supportsNinebotVehicle {
-                connection.append(.page(CWL("车辆配对"), icon: ("scooter", .systemBlue), detail: { [unowned self] in
-                    self.ninebotVehicle?.garage.selected?.name ?? CWL("未选车辆")
-                }) { [unowned self] in self.ninebotVehiclePage() })
-            }
-            connection.append(.page(CWL("车型预设"), icon: ("shippingbox", .systemBlue)) { [unowned self] in self.vehiclePresetsPage() })
-            connection.append(.page(CWL("输出设置"), icon: ("slider.horizontal.3", .systemGray)) { [unowned self] in self.headUnitPage() })
-            if outputMode == .browser {
-                connection.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
-            }
-            let sections = [
+            return [
                 SettingsSection(CWL("通用"), [
-                    .control(CWL("深色模式"), icon: ("moon.stars.fill", .systemBlue), self.softwareAppearanceMenu()),
-                    .control(CWL("触感反馈"), icon: ("waveform", .systemPurple), self.hapticFeedbackSwitch())
-                ]),
-                SettingsSection(CWL("连接与输出"), connection),
-                SettingsSection("CarPlay", [
-                    .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
-                        if self.outputMode.isZXMoto { return "800×400 · H.264 · 30 FPS" }
-                        if self.outputMode.zeehoProfile.map({ $0 != .zeeho62 }) == true || (self.outputMode.motorcycleProfile != nil && self.outputMode.motorcycleProfile?.transport != .thinkerRide) { return "跟随仪表上报尺寸" }
-                        return self.outputMode.usesInstrumentWiFi ? CWL("仪表固定尺寸") : self.followsCarScreen ? CWL("跟随车机") : self.resolutionControl.selectedTitle.components(separatedBy: "（").first
-                    }) { [unowned self] in self.displayPage() },
-                    .control(CWL("CarPlay 外观"), icon: ("circle.lefthalf.filled", .systemBlue), appearanceControl),
-                    .page(CWL("声音"), icon: ("speaker.wave.2.fill", .systemOrange), detail: { [unowned self] in
-                        switch self.soundOutput {
-                        case .carWithin: return CWL("接收设备播放")
-                        case .phone: return CWL("iPhone 输出")
-                        case .browser: return CWL("Wi-Fi 伴音")
-                        }
-                    }) { [unowned self] in self.soundPage() },
-                    .control(CWL("驾驶位"), icon: ("steeringwheel", .systemTeal), driveControl),
-                    .page(CWL("车辆名称与按钮"), icon: ("car.fill", .systemTeal)) { [unowned self] in self.vehiclePage() },
-                    .page(CWL("车把按键（实验）"), icon: ("gamecontroller", .systemBlue)) { [unowned self] in self.handlebarPage() }
+                    .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() },
+                    .control(CWL("深色模式"), icon: ("moon.stars.fill", .systemBlue), self.derPlayAppearance.softwareAppearanceMenu { [weak self] in self?.applySoftwareAppearance() }),
+                    .control(CWL("触感反馈"), icon: ("waveform", .systemPurple), self.derPlayAppearance.hapticFeedbackSwitch())
                 ]),
                 SettingsSection("电池", [
                     .page("电池与 BMS", icon: ("battery.100", .systemGreen)) { [unowned self] in self.antBMS.settingsPage() }
@@ -4293,80 +4123,34 @@ extension ReceiverViewController {
                     .page(CWL("关于"), icon: ("info.circle.fill", .systemGray)) { [unowned self] in self.aboutPage() }
                 ])
             ]
-            // Same upstream rows and controls; L2 and L3 are mutually exclusive.
-            return connectionOnly ? Array(sections[1...2]) : sections
         }
     }
 
-    private func hapticFeedbackSwitch() -> UISwitch {
-        let toggle = UISwitch()
-        toggle.isOn = DerPlayHaptics.isEnabled
-        toggle.addAction(UIAction { [weak toggle] _ in
-            guard let toggle else { return }
-            DerPlayHaptics.isEnabled = toggle.isOn
-        }, for: .valueChanged)
-        return toggle
-    }
-
-    private func softwareAppearanceMenu() -> ChoiceMenu {
-        let choices: [DerPlaySoftwareAppearance] = [.system, .dark, .light]
-        let menu = ChoiceMenu(items: choices.map { $0.title })
-        menu.selectedSegmentIndex = choices.firstIndex(of: DerPlaySoftwareAppearance.saved()) ?? 0
-        menu.addAction(UIAction { [weak self, weak menu] _ in
-            guard let menu, choices.indices.contains(menu.selectedSegmentIndex) else { return }
-            UserDefaults.standard.set(choices[menu.selectedSegmentIndex].rawValue, forKey: DerPlaySoftwareAppearance.defaultsKey)
-            self?.applySoftwareAppearance()
-        }, for: .valueChanged)
-        return menu
-    }
-
     private func makeDerPlayConnectionPanel() -> UIHostingController<DerPlayGlassDashboard> {
-        // Keep all upstream status/action cards for Build25-only functions. The
-        // original dashboard supplies the two navigation rows, not another session.
-        let host = UIHostingController(rootView: DerPlayGlassDashboard(state: glassDashboardState,
-            settings: { [weak self] in DerPlayHaptics.lightImpact(); self?.revealSettings() },
-            connection: { [weak self] in DerPlayHaptics.lightImpact(); self?.openConnectionLayer() },
+        derPlayShell.makeDashboard(on: self, actions: DerPlayHomeActions(
+            settings: { [weak self] in self?.revealSettings() },
+            connection: { [weak self] in self?.openConnectionLayer() },
             importCertificate: { [weak self] in self?.revealSettings() },
             copyBrowserAddress: { [weak self] _ in self?.copyVideoURL() },
             airPlayPicker: airPlayRoutePicker))
-        addChild(host)
-        host.view.backgroundColor = .clear
-        host.sizingOptions = [.intrinsicContentSize]
-        host.view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        host.view.setContentCompressionResistancePriority(.required, for: .vertical)
-        host.view.setContentHuggingPriority(.required, for: .vertical)
-        return host
     }
 
     private func installSystemAppearanceObserver() {
-        guard let parentView = navigationController?.viewIfLoaded,
-              systemAppearanceObserver.superview !== parentView else { return }
-        systemAppearanceObserver.onChange = { [weak self] in self?.applyAppearance() }
-        parentView.addSubview(systemAppearanceObserver)
+        derPlayAppearance.installSystemAppearanceObserver(on: self) { [weak self] in self?.applyAppearance() }
     }
 
     private func applySoftwareAppearance() {
-        let style = DerPlaySoftwareAppearance.saved().style
-        overrideUserInterfaceStyle = style
-        // Do not override the parent navigation controller or window's traits;
-        // CarPlay follow-system must remain independent of the app preference.
-        navigationController?.navigationBar.overrideUserInterfaceStyle = style
-        settingsNavigation?.overrideUserInterfaceStyle = style
+        derPlayAppearance.applySoftwareAppearance(to: self, settings: settingsNavigation)
     }
 
     private func setPlaybackActionTitle(_ title: String) {
-        playbackActionTitle = title
-        startButton.accessibilityLabel = title
+        derPlayShell.setPlaybackActionTitle(title, button: startButton)
     }
 
     private func refreshHomePlaybackMaterial() {
-        guard isViewLoaded, startButton.configuration != nil else { return }
-        let active = running || waitingForNetwork
-        let color = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
-        startButton.configuration?.baseBackgroundColor = color
-        startButton.tintColor = color
-        connectionControlLayer?.active = active
-        if !playbackActionTitle.isEmpty { startButton.accessibilityLabel = playbackActionTitle }
+        guard isViewLoaded else { return }
+        derPlayShell.refreshPlayback(button: startButton, layer: connectionControlLayer,
+                                     running: running, waitingForNetwork: waitingForNetwork)
     }
 
     // MARK: CarPlay 画面
