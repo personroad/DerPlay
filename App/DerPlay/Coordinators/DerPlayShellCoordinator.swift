@@ -8,6 +8,7 @@ import SwiftUI
     private var model = DerPlayHomeViewModel()
     let vehicleCard = DerPlayVehicleInformationCard(frame: .zero)
     private var dashboardHost: UIHostingController<DerPlayGlassDashboard>?
+    private var dashboardStatusRefreshPending = false
     private var backdropController: UIHostingController<DerPlayGlassBackdrop>?
 
     func installBackdrop(on owner: UIViewController) {
@@ -26,6 +27,37 @@ import SwiftUI
             backdrop.view.bottomAnchor.constraint(equalTo: owner.view.bottomAnchor)
         ])
         backdrop.didMove(toParent: owner)
+    }
+
+    // R518 title appearance (the home stack owns its geometry).
+    func makeHomeTitle() -> UILabel {
+        let derPlayTitle = UILabel()
+        derPlayTitle.text = "DerPlay"
+        derPlayTitle.font = UIFont.systemFont(ofSize: 36, weight: .bold)
+        derPlayTitle.textColor = DerPlayGlassPalette.accent
+        derPlayTitle.adjustsFontSizeToFitWidth = true
+        derPlayTitle.minimumScaleFactor = 0.75
+        DerPlayGlassPalette.shadow(derPlayTitle, radius: 6, offset: 3)
+        derPlayTitle.layer.shadowOpacity = 0.16
+        derPlayTitle.textAlignment = .center; derPlayTitle.accessibilityTraits = .header
+        return derPlayTitle
+    }
+
+    // The original R518 dashboard publishes its status region atomically.
+    // Read the latest labels on the next turn, not the first notification's value.
+    func scheduleDashboardStatus(readLines: @escaping () -> [String?]) {
+        guard !dashboardStatusRefreshPending else { return }
+        dashboardStatusRefreshPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.dashboardStatusRefreshPending = false
+            var content = self.dashboardState.content
+            content.statusLines = self.model.statusLines(readLines())
+            guard content != self.dashboardState.content else { return }
+            self.dashboardState.content = content
+            self.dashboardHost?.view.invalidateIntrinsicContentSize()
+            self.dashboardHost?.view.setNeedsLayout()
+        }
     }
 
     func makeDashboard(on owner: UIViewController, actions: DerPlayHomeActions) -> UIHostingController<DerPlayGlassDashboard> {

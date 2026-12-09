@@ -358,8 +358,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let derPlayAppearance = DerPlayAppearanceService()
     private let heading = UILabel()
     private let explanation = UILabel()
-    private let statusLabel = UILabel()
-    private let startupHint = UILabel()
+    private let statusLabel = StatusLabel()
+    private let startupHint = StatusLabel()
     private var startupHintTask: DispatchWorkItem?
     private var startupHintGeneration = UUID()
     private let connectionHelp = UILabel()
@@ -779,6 +779,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if clearPhase { refreshProjectionActivity() }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if navigationController?.topViewController === self {
+            navigationController?.setNavigationBarHidden(true, animated: false)
+        }
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         installSystemAppearanceObserver()
@@ -831,8 +838,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         view.isOpaque = false
         view.tintColor = DerPlayGlassPalette.accent
         derPlayShell.installBackdrop(on: self)
-        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "gearshape.fill"), style: .plain, target: self, action: #selector(toggleSettings))
-        navigationItem.rightBarButtonItem?.accessibilityLabel = CWL("设置")
+        // R518: the title belongs to the home layout; settings has its own navigation.
+        navigationController?.setNavigationBarHidden(true, animated: false)
+        navigationItem.rightBarButtonItem = nil
         locationManager.delegate = self
         heading.font = .systemFont(ofSize: 32, weight: .bold)
         heading.numberOfLines = 0
@@ -871,23 +879,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         heroIcon.heightAnchor.constraint(equalToConstant: 48).isActive = true
         let titleStack = UIStackView(arrangedSubviews: [heroIcon, heading])
         titleStack.axis = .horizontal; titleStack.alignment = .center; titleStack.spacing = 14
-        let statusIcon = UIImageView(image: UIImage(systemName: "circle.fill"))
-        statusIcon.tintColor = .systemBlue
-        statusIcon.contentMode = .scaleAspectFit
-        statusIcon.widthAnchor.constraint(equalToConstant: 9).isActive = true
-        statusIcon.heightAnchor.constraint(equalToConstant: 9).isActive = true
-        let statusRow = UIStackView(arrangedSubviews: [statusIcon, statusLabel])
-        statusRow.axis = .horizontal; statusRow.alignment = .center; statusRow.spacing = 8
-        statusRow.isLayoutMarginsRelativeArrangement = true
-        statusRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12)
-        statusRow.backgroundColor = UIColor.systemBlue.withAlphaComponent(0.1)
-        statusRow.layer.cornerRadius = 12; statusRow.layer.cornerCurve = .continuous
         startupHint.font = .preferredFont(forTextStyle: .footnote)
         startupHint.textColor = .secondaryLabel
         startupHint.numberOfLines = 0
         startupHint.adjustsFontForContentSizeCategory = true
         startupHint.isHidden = true
-        let heroStack = UIStackView(arrangedSubviews: [titleStack, explanation, statusRow, startupHint, connectionHelp, receiverPicker, networkSummary])
+        let heroStack = UIStackView(arrangedSubviews: [titleStack, explanation, connectionHelp, receiverPicker, networkSummary])
         heroStack.axis = .vertical; heroStack.spacing = 14
         heroStack.isLayoutMarginsRelativeArrangement = true
         heroStack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 22, leading: 20, bottom: 22, trailing: 20)
@@ -897,6 +894,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         derPlayShell.vehicleCard.isHidden = true
         let stack = UIStackView(arrangedSubviews: [dashboardHost.view, heroStack, derPlayShell.vehicleCard])
         dashboardHost.didMove(toParent: self)
+        NotificationCenter.default.addObserver(self, selector: #selector(dashboardStatusChanged(_:)),
+            name: StatusLabel.didChange, object: nil)
         configureSettingsControls()
         if #available(iOS 17.0, *) {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _: UITraitCollection) in self.applyAppearance() }
@@ -1132,6 +1131,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         controlBar.axis = .horizontal; controlBar.distribution = .fillEqually; controlBar.spacing = 8
         controlBar.isHidden = true
         stack.insertArrangedSubview(controlBar, at: 2)
+        stack.insertArrangedSubview(derPlayShell.makeHomeTitle(), at: 0)
         logView.isEditable = false; logView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         logView.backgroundColor = .secondarySystemBackground; logView.layer.cornerRadius = 12
         logView.heightAnchor.constraint(equalToConstant: 220).isActive = true
@@ -1815,7 +1815,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     private func refreshVideoOutputSummary() {
-        derPlayShell.updateOutputTitle(headUnitOutput.selectedTitle)
+        let modeTitle = modeControl.selectedSegmentIndex == 2 ? CWL("连接到 iPad")
+            : modeControl.selectedSegmentIndex == 0 ? CWL("CarPlay 接收屏") : headUnitOutput.selectedTitle
+        derPlayShell.updateOutputTitle(modeTitle)
         videoOutputSwitch.isEnabled = !running && outputMode == .browser
         videoOutputPortField.isEnabled = !running && outputMode == .browser && videoOutputSwitch.isOn
         secureVideoOutputPortField.isEnabled = videoOutputPortField.isEnabled
@@ -2016,10 +2018,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             guard let self, self.rootFullscreenGeometryID == id else { return }
             self.rootFullscreenGeometryID = nil
             self.videoSurface.isUserInteractionEnabled = true
+            self.scheduleSettledPhysicalSafeAreaCapture()
         }
         if !registered, rootFullscreenGeometryID == id {
             rootFullscreenGeometryID = nil
             videoSurface.isUserInteractionEnabled = true
+            scheduleSettledPhysicalSafeAreaCapture()
         }
     }
 
@@ -2039,6 +2043,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         let owner: UIViewController = fullscreenController.map { $0 as UIViewController } ?? self
         if physicalSafeArea.capture(owner: owner, container: container) {
             log("DerPlay measured local fullscreen safe area; available for next compatible start")
+        }
+    }
+
+    // UIKit may report its final layout before the transition IDs are cleared.
+    // Recheck once on the next main-loop turn; the original capture guards still apply.
+    private func scheduleSettledPhysicalSafeAreaCapture() {
+        guard usesLocalPhysicalSafeArea, let container = fullscreenContainer else { return }
+        DispatchQueue.main.async { [weak self, weak container] in
+            guard let self, let container, self.fullscreenContainer === container else { return }
+            self.capturePhysicalSafeArea()
         }
     }
 
@@ -2146,6 +2160,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 self.hideFullscreen()
             } else {
                 self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning
+                self.scheduleSettledPhysicalSafeAreaCapture()
             }
         }
     }
@@ -2326,7 +2341,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             container.removeFromSuperview()
             fullscreenContainer = nil
             restoreInlineVideoSurface()
-            navigationController?.setNavigationBarHidden(false, animated: false)
+            navigationController?.setNavigationBarHidden(true, animated: false)
             setNeedsUpdateOfSupportedInterfaceOrientations()
             setNeedsStatusBarAppearanceUpdate()
             setNeedsUpdateOfHomeIndicatorAutoHidden()
@@ -3865,15 +3880,16 @@ extension ReceiverViewController {
         guard fullscreenContainer == nil else { return }
         view.endEditing(true)
         if let navigation = settingsNavigation {
-            if wifi, activeWiFiForm == nil {
+            guard activeWiFiForm == nil, navigation.presentedViewController == nil,
+                  navigation.transitionCoordinator == nil else { return }
+            let destination: UIViewController?
+            if wifi { destination = wifiPage() }
+            else if output { destination = headUnitPage() }
+            else if vehicle, supportsNinebotVehicle { destination = ninebotVehiclePage() }
+            else { destination = nil }
+            if let destination {
                 navigation.popToRootViewController(animated: false)
-                navigation.pushViewController(wifiPage(), animated: true)
-            } else if output, navigation.parent === self {
-                navigation.popToRootViewController(animated: false)
-                navigation.pushViewController(headUnitPage(), animated: true)
-            } else if vehicle, supportsNinebotVehicle, navigation.parent === self {
-                navigation.popToRootViewController(animated: false)
-                navigation.pushViewController(ninebotVehiclePage(), animated: true)
+                navigation.pushViewController(destination, animated: true)
             }
             return
         }
@@ -4181,6 +4197,16 @@ extension ReceiverViewController {
                     .page(CWL("关于"), icon: ("info.circle.fill", .systemGray)) { [unowned self] in self.aboutPage() }
                 ])
             ]
+        }
+    }
+
+    // R518 status-region refresh, coalesced after upstream UILabel mutations.
+    @objc private func dashboardStatusChanged(_ notification: Notification) {
+        guard let label = notification.object as? StatusLabel,
+              label === statusLabel || label === startupHint else { return }
+        derPlayShell.scheduleDashboardStatus { [weak self] in
+            guard let self else { return [] }
+            return [self.statusLabel.text, self.startupHint.isHidden ? nil : self.startupHint.text]
         }
     }
 
