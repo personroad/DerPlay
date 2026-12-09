@@ -18,6 +18,8 @@ struct ReceiverConfiguration {
     var browserAudio = false
     var airPlayStreamID: UUID?
     var rightHandDrive = false
+    // Optional R518 Dock preference; automatic preserves upstream declaration.
+    var dockPosition: DerPlayDockPosition = .automatic
     var videoOutputPort: UInt16?
     /// HTTPS (WebCodecs) port; nil disables it. Defaults to the HTTP port + 1.
     var secureVideoOutputPort: UInt16?

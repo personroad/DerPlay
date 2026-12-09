@@ -15,4 +15,13 @@ enum DerPlayDockPosition: String, CaseIterable {
     func driverSide(legacy: Bool) -> Bool {
         switch self { case .left: return false; case .right: return true; default: return legacy }
     }
+    // Match the upstream DisplayViewArea output scope, not browser screen history.
+    static func saved(output: Int, in defaults: UserDefaults = .standard) -> Self {
+        Self(rawValue: defaults.string(forKey: "\(defaultsKey).\(output)") ?? "") ?? .automatic
+    }
+    func save(output: Int, in defaults: UserDefaults = .standard) {
+        let key = "\(Self.defaultsKey).\(output)"
+        if self == .automatic { defaults.removeObject(forKey: key) }
+        else { defaults.set(rawValue, forKey: key) }
+    }
 }

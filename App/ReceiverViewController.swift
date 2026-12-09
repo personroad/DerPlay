@@ -1878,6 +1878,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         let screen = targetScreen
         let plan = planDisplay(for: screen)
         config.rightHandDrive = driveControl.selectedSegmentIndex == 1
+        config.dockPosition = DerPlayDockPosition.saved(output: outputMode.rawValue)
         config.width = plan.width; config.height = plan.height
         config.maxFPS = plan.fps; config.videoCodec = plan.codec
         config.widthPhysicalMM = plan.iconWidthMM
@@ -4083,6 +4084,12 @@ extension ReceiverViewController {
                             return self.outputMode.usesInstrumentWiFi ? CWL("仪表固定尺寸") : self.followsCarScreen ? CWL("跟随车机") : self.resolutionControl.selectedTitle.components(separatedBy: "（").first
                         }) { [unowned self] in self.displayPage() },
                         .control(CWL("CarPlay 外观"), icon: ("circle.lefthalf.filled", .systemBlue), appearanceControl),
+                        .page(CWL("Dock 栏"), icon: ("rectangle.bottomthird.inset.filled", .systemIndigo), detail: { [unowned self] in
+                            CWL(DerPlayDockPosition.saved(output: self.outputMode.rawValue).title)
+                        }) { [unowned self] in self.dockPositionPage() }
+                            .enabledWhen { [weak self] in
+                                guard let self else { return false }; return self.modeControl.selectedSegmentIndex != 2
+                            },
                         .page(CWL("声音"), icon: ("speaker.wave.2.fill", .systemOrange), detail: { [unowned self] in
                             switch self.soundOutput {
                             case .carWithin: return CWL("接收设备播放")
@@ -4154,6 +4161,22 @@ extension ReceiverViewController {
     }
 
     // MARK: CarPlay 画面
+
+    private func dockPositionPage() -> SettingsPageController {
+        let output = outputMode.rawValue
+        return DerPlayDockSettingsPage.make(output: output, night: { [weak self] in
+            guard let self else { return false }
+            switch ReceiverConfiguration.Appearance(rawValue: self.appearanceControl.selectedSegmentIndex) ?? .system {
+            case .system: return (self.navigationController?.traitCollection.userInterfaceStyle ?? .light) == .dark
+            case .light: return false
+            case .dark: return true
+            }
+        }, legacyRight: { [weak self] in self?.driveControl.selectedSegmentIndex == 1 },
+        editable: { [weak self] in
+            guard let self else { return false }
+            return !self.running && !self.waitingForNetwork && self.modeControl.selectedSegmentIndex != 2 && self.outputMode.rawValue == output
+        }, onChange: { [weak self] in self?.reloadVisibleSettings() })
+    }
 
     fileprivate func displayPage() -> SettingsPageController {
         page(CWL("画面")) { [unowned self] in
