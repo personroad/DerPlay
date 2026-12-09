@@ -8,6 +8,7 @@ struct ReceiverConfiguration {
     var width = 1920, height = 1080, maxFPS = 30, widthPhysicalMM = 200
     var audioEnabled = false, rightHandDrive = false
     var dockPosition: DerPlayDockPosition = .automatic
+    var localProtocolSafeArea: LocalProtocolSafeArea? = nil
     var name = "DerPlay", deviceID = "00:11:22:33:44:55", oemIconLabel = "DerPlay"
     var oemIconPNG: Data? = nil
     var videoCodec: Codec = .h264
@@ -79,5 +80,64 @@ struct ReceiverConfiguration {
         defaults.set("bad", forKey: "derplay.dockPosition.4")
         check(DerPlayDockPosition.saved(output: 4, in: defaults) == .automatic, "invalid fallback")
         print("PASS \(count) Dock serialization and persistence assertions (actual builder, configuration test double)")
+        let dockCount = count
+        typealias E = LocalPhoneGeometryEvidence
+        typealias G = FullscreenSafeAreaGeometry
+        let signature = E.ScreenSignature(logicalShortSide: 402, logicalLongSide: 874,
+            nativeShortSide: 1206, nativeLongSide: 2622, scale: 3, nativeScale: 3, systemVersion: "test")
+        let evidence = E(signature: signature, width: 815, height: 402, containerWidth: 874, containerHeight: 402,
+            measuredInsets: .init(top: 0, left: 59, bottom: 21, right: 21), measurementDirection: 3)
+        let canvas = evidence.canvasRatio(for: signature)
+        check(canvas?.width == 437 && canvas?.height == 201, "original screen ratio")
+        let expected = evidence.protocolSafeArea(for: signature, rasterWidth: 1748, rasterHeight: 804)!
+        check((118...119).contains(expected.x) && expected.width == 1748 - 2 * expected.x && expected.y == 0 && expected.height == 804, "inward rounding and bottom retained")
+        for enabled in [false,true] { for local in [false,true] { for full in [false,true] {
+            for validEvidence in [false,true] { for validSignature in [false,true] { for matching in [false,true] {
+                let result = DerPlayPhysicalSafeAreaPolicy.declaration(enabled: enabled, localOnly: local,
+                    viewAreaIsFull: full, evidence: validEvidence ? evidence : nil, signature: validSignature ? signature : nil,
+                    width: matching ? 1748 : 1280, height: matching ? 804 : 720)
+                check(result == (enabled && local && full && validEvidence && validSignature && matching ? expected : nil), "safe area must fail closed: \(String(describing: result)), \(enabled) \(local) \(full) \(validEvidence) \(validSignature) \(matching)")
+            } } }
+        } } }
+        let changedSignature = E.ScreenSignature(logicalShortSide: 402, logicalLongSide: 874,
+            nativeShortSide: 1206, nativeLongSide: 2622, scale: 3, nativeScale: 3, systemVersion: "changed")
+        check(DerPlayPhysicalSafeAreaPolicy.declaration(enabled: true, localOnly: true, viewAreaIsFull: true,
+            evidence: evidence, signature: changedSignature, width: 1748, height: 804) == nil, "OS/screen change invalidates sample")
+        var bad = evidence; bad.measurementDirection = 1
+        check(DerPlayPhysicalSafeAreaPolicy.declaration(enabled: true, localOnly: true, viewAreaIsFull: true,
+            evidence: bad, signature: signature, width: 1748, height: 804) == nil, "portrait sample rejected")
+        bad = evidence; bad.measuredInsets = .init(top: 0, left: 500, bottom: 0, right: 10)
+        check(DerPlayPhysicalSafeAreaPolicy.declaration(enabled: true, localOnly: true, viewAreaIsFull: true,
+            evidence: bad, signature: signature, width: 1748, height: 804) == nil, "impossible symmetric inset rejected")
+        config.width = 1748; config.height = 804; config.dockPosition = .automatic
+        config.viewArea = .full; config.localProtocolSafeArea = nil
+        let baseline = try decode(CarPlayInfo.build(config))
+        config.localProtocolSafeArea = expected
+        var actual = try decode(CarPlayInfo.build(config))
+        var displays = actual["displays"] as! [[String: Any]]
+        var areas = displays[0]["viewAreas"] as! [[String: Any]]
+        let safe = areas[0]["safeArea"] as! [String: Any]
+        check(safe["originXPixels"] as? Int == expected.x && safe["originYPixels"] as? Int == expected.y &&
+            safe["widthPixels"] as? Int == expected.width && safe["heightPixels"] as? Int == expected.height &&
+            safe["drawUIOutsideSafeArea"] as? Bool == true, "real nested safe area")
+        check(areas[0]["widthPixels"] as? Int == config.width && areas[0]["heightPixels"] as? Int == config.height, "full video view area retained")
+        areas[0]["safeArea"] = ((baseline["displays"] as! [[String: Any]])[0]["viewAreas"] as! [[String: Any]])[0]["safeArea"]
+        displays[0]["viewAreas"] = areas; actual["displays"] = displays
+        check(NSDictionary(dictionary: actual).isEqual(to: baseline), "only nested safe area changed, HID and other fields unchanged")
+        config.viewArea = .init(left: 32, right: 40, top: 12, bottom: 16)
+        let withCustom = try decode(CarPlayInfo.build(config)); config.localProtocolSafeArea = nil
+        check(NSDictionary(dictionary: withCustom).isEqual(to: try decode(CarPlayInfo.build(config))), "custom View Area takes precedence")
+        config.viewArea = .full; config.localProtocolSafeArea = .init(x: -1, y: 0, width: 400, height: 400)
+        check(NSDictionary(dictionary: try decode(CarPlayInfo.build(config))).isEqual(to: baseline), "invalid declaration ignored")
+        let bounds = CGRect(x: 0, y: 0, width: 800, height: 600)
+        let presentation = CGSize(width: 1600, height: 900)
+        let raster = CGSize(width: 1440, height: 1080)
+        check(G.matchesProtocolRaster(raster, width: 1440, height: 1080), "original raster equality")
+        check(!G.matchesCanvasAspect(presentation, width: 1440, height: 1080), "presentation aspect differs from raster")
+        check(G.normalizedTouch(CGPoint(x: 400, y: 75), videoSize: presentation, in: bounds) == CGPoint(x: 0.5, y: 0), "presentation top touch matches rendered picture")
+        check(G.normalizedTouch(CGPoint(x: 400, y: 525), videoSize: presentation, in: bounds) == CGPoint(x: 0.5, y: 1), "presentation bottom touch matches rendered picture")
+        check(G.normalizedTouch(CGPoint(x: 400, y: 300), videoSize: presentation, in: bounds) == CGPoint(x: 0.5, y: 0.5), "center preserved")
+        check(G.plan(bounds: CGRect(x: 0, y: 0, width: 874, height: 402), safeAreaInsets: .init(top: 0, left: 59, bottom: 21, right: 21), orientation: .landscape)?.edge == .left, "original measured notch direction")
+        print("PASS \(count - dockCount) physical safe-area and presentation-touch assertions")
     }
 }

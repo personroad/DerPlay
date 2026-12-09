@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+  "物理安全区（实验）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Physical Safe Area (Experimental)"
+          }
+        }
+      }
+    },
+    "默认关闭。仅本机 iPhone：先进入真实横屏全屏完成测量；下次启动在固定尺寸的预设比例下尝试匹配屏幕，已有指定比例及显示区域优先。退出软件后需重新测量。实际壁纸及控件位置由 CarPlay 决定；不兼容时关闭。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default. Local iPhone only: enter actual landscape fullscreen to measure first. At the next start, the fixed-size preset aspect may match the screen; explicit aspect and view area take priority. Measure again after quitting. CarPlay controls the actual wallpaper and controls; turn off if incompatible."
+          }
+        }
+      }
+    },
     "布局示意 · 非实际输出": {
       "extractionState": "manual",
       "localizations": {

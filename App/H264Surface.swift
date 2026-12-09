@@ -18,6 +18,24 @@ final class H264Surface: UIView {
         return gesture
     }()
 
+    // Format evidence, not proof that a frame reached the compositor.
+    var reportedVideoRaster: CGSize? {
+        guard let format else { return nil }
+        let dimensions = CMVideoFormatDescriptionGetDimensions(format)
+        guard dimensions.width > 0, dimensions.height > 0 else { return nil }
+        return CGSize(width: Int(dimensions.width), height: Int(dimensions.height))
+    }
+
+    /// Display geometry after CoreMedia applies the clean aperture and pixel aspect ratio.
+    /// Keep this separate from `reportedVideoRaster`, which is used for protocol pixel coordinates.
+    var reportedVideoPresentationSize: CGSize? {
+        guard let format else { return nil }
+        let size = CMVideoFormatDescriptionGetPresentationDimensions(format,
+            usePixelAspectRatio: true, useCleanAperture: true)
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return nil }
+        return size
+    }
+
     private var format: CMVideoFormatDescription?
     private var parameters: VideoParameterSets?
     private var pending: [(CMSampleBuffer, Int)] = []
@@ -271,13 +289,8 @@ final class H264Surface: UIView {
     private var nextFingerID = 0
 
     private func normalized(_ touch: UITouch) -> CGPoint? {
-        guard let format else { return nil }
-        let dimensions = CMVideoFormatDescriptionGetDimensions(format)
-        let rect = AVMakeRect(aspectRatio: CGSize(width: Int(dimensions.width), height: Int(dimensions.height)), insideRect: bounds)
-        guard rect.width > 0, rect.height > 0 else { return nil }
-        let point = touch.location(in: self)
-        return CGPoint(x: min(max((point.x - rect.minX) / rect.width, 0), 1),
-                       y: min(max((point.y - rect.minY) / rect.height, 0), 1))
+        guard let presentation = reportedVideoPresentationSize else { return nil }
+        return FullscreenSafeAreaGeometry.normalizedTouch(touch.location(in: self), videoSize: presentation, in: bounds)
     }
 
     private func publish() {

@@ -354,6 +354,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var pendingFullscreenAfterConnectionClose = false
     // DerPlay presentation only; Build25 remains the session and settings owner.
     private let derPlayShell = DerPlayShellCoordinator()
+    private let physicalSafeArea = DerPlayPhysicalSafeAreaService()
     private let derPlayAppearance = DerPlayAppearanceService()
     private let heading = UILabel()
     private let explanation = UILabel()
@@ -1219,8 +1220,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 || (UIApplication.shared.applicationState == .background && !self.pictureInPicture.canKeepSessionInBackground) {
                 self.skippedLocalVideo = true; return
             }
+            let previousPresentation = self.videoSurface.reportedVideoPresentationSize
+            let previousRaster = self.videoSurface.reportedVideoRaster
             do {
                 try self.videoSurface.enqueue(accessUnit: data, codec: codec)
+                let geometryChanged = previousPresentation != self.videoSurface.reportedVideoPresentationSize ||
+                    previousRaster != self.videoSurface.reportedVideoRaster
+                if geometryChanged { self.videoSurface.releaseAllTouches() }
                 if !self.displayedVideo {
                     self.inlineVideoContainer.isHidden = false
                     self.displayedVideo = true; self.statusLabel.text = CWL("正在显示 CarPlay")
@@ -1230,9 +1236,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                     self.videoActions.isHidden = false; self.controlBar.isHidden = false
                     self.pictureInPictureButton.isHidden = self.pausesLocalPreviewWhenInactive
                     self.log(CWL("视频已送入本机显示层"))
+                    self.updateVideoAspect()
                     if UIDevice.current.userInterfaceIdiom == .pad { self.showFullscreen() }
                     self.updatePictureInPicturePolicy()
                 }
+                if geometryChanged { self.updateVideoAspect() }
+                self.capturePhysicalSafeArea()
                 self.pictureInPicture.sourceMayBeReady()
             } catch {
                 self.statusLabel.text = CWL("视频显示异常")
@@ -1591,6 +1600,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 maxWidth: outputMode == .browser ? 3840 : 1920,
                 maxHeight: outputMode == .browser ? 3840 : 1080)
         }
+        // Opt-in measured R518 canvas ratio, only for the upstream automatic preset.
+        // Explicit user ratios, follow-screen and custom View Areas take precedence.
+        if !followsCarScreen, selectedAspectRatio == nil,
+           let ratio = physicalSafeArea.canvasRatio(scene: viewIfLoaded?.window?.windowScene,
+               localOnly: usesLocalPhysicalSafeArea, viewAreaIsFull: DisplayViewArea.load(output: outputMode.rawValue).isFull) {
+            let candidate = ReceiverConfiguration.fixedDisplaySize(area: capArea,
+                ratio: .init(width: ratio.width, height: ratio.height), maxWidth: 3840, maxHeight: 3840)
+            if physicalSafeArea.declaration(scene: viewIfLoaded?.window?.windowScene,
+                localOnly: true, viewAreaIsFull: true, width: candidate.0, height: candidate.1) != nil {
+                (width, height) = candidate
+            }
+        }
         var fps: Int
         switch frameRateControl.selectedSegmentIndex {
         case 1: fps = 30
@@ -1633,10 +1654,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         guard videoHeight != nil else { return }
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
-        let width = plan.width, height = plan.height
+        let actual = running && displayedVideo ? videoSurface.reportedVideoPresentationSize : nil
+        let ratio = actual.map { $0.height / $0.width } ?? CGFloat(plan.height) / CGFloat(plan.width)
+        guard ratio.isFinite, ratio > 0, abs(videoHeight.multiplier - ratio) > 0.000001 else { return }
         videoHeight.isActive = false
         videoHeight = inlineVideoContainer.heightAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor,
-                                                           multiplier: CGFloat(height) / CGFloat(width))
+                                                           multiplier: ratio)
         videoHeight.priority = .defaultLow
         videoHeight.isActive = true
     }
@@ -1883,6 +1906,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         config.maxFPS = plan.fps; config.videoCodec = plan.codec
         config.widthPhysicalMM = plan.iconWidthMM
         config.viewArea = DisplayViewArea.load(output: outputMode.rawValue)
+        config.localProtocolSafeArea = physicalSafeArea.declaration(scene: viewIfLoaded?.window?.windowScene,
+            localOnly: usesLocalPhysicalSafeArea, viewAreaIsFull: config.viewArea.isFull,
+            width: config.width, height: config.height)
+        if let safe = config.localProtocolSafeArea {
+            log("DerPlay measured Safe Area: \(safe.x),\(safe.y) \(safe.width)x\(safe.height) / \(config.width)x\(config.height)")
+        }
         config.browserPerformance = selectedPerformance
         config.showTouches = showTouchesSwitch.isOn
         if carButtonSwitch.isOn {
@@ -1994,6 +2023,25 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
     }
 
+    private var usesLocalPhysicalSafeArea: Bool {
+        #if targetEnvironment(macCatalyst)
+        return false
+        #else
+        return UIDevice.current.userInterfaceIdiom == .phone && modeControl.selectedSegmentIndex == 1 &&
+            outputMode == .browser && !videoOutputSwitch.isOn
+        #endif
+    }
+
+    private func capturePhysicalSafeArea() {
+        guard usesLocalPhysicalSafeArea, running, displayedVideo, let container = fullscreenContainer,
+              videoSurface.superview === container, fullscreenEntryID == nil, fullscreenExitID == nil,
+              rootFullscreenGeometryID == nil, fullscreenController?.geometryTransitioning != true else { return }
+        let owner: UIViewController = fullscreenController.map { $0 as UIViewController } ?? self
+        if physicalSafeArea.capture(owner: owner, container: container) {
+            log("DerPlay measured local fullscreen safe area; available for next compatible start")
+        }
+    }
+
     @objc private func showFullscreen() {
         guard running, displayedVideo, fullscreenContainer == nil, presentedViewController == nil,
               navigationController?.presentedViewController == nil, view.window != nil,
@@ -2078,6 +2126,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 self.finishNativeFullscreen(controller)
             })
         }
+        controller.layoutChanged = { [weak self] in self?.capturePhysicalSafeArea() }
         controller.geometryTransitionChanged = { [weak self, weak controller] in
             guard let self, let controller, self.fullscreenController === controller else { return }
             if controller.geometryTransitioning { self.videoSurface.releaseAllTouches() }
@@ -2180,6 +2229,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         controller.systemDismissalWillBegin = nil
         controller.systemDismissalDidSettle = nil
         controller.geometryTransitionChanged = nil
+        controller.layoutChanged = nil
         fullscreenFadeTimer?.invalidate()
         fullscreenFadeTimer = nil
         fullscreenExitButton = nil
@@ -2537,6 +2587,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         if fullscreenContainer == nil { connectionControlLayer?.reconcileSettledLayout() }
+        else { capturePhysicalSafeArea() }
     }
 
     @objc private func connectionPlaybackTapped() {
@@ -4249,7 +4300,21 @@ extension ReceiverViewController {
                 size.append(.control(CWL("CarPlay 方向"), icon: ("rotate.right.fill", .systemGreen), orientationControl))
             }
             let plan = planDisplay(for: targetScreen)
-            return [
+            var physicalSections: [SettingsSection] = []
+            if usesLocalPhysicalSafeArea {
+                var row = SettingsRow.action(CWL("物理安全区（实验）"), icon: ("rectangle.inset.filled", .systemGreen)) { [weak self] in
+                    guard let self, self.usesLocalPhysicalSafeArea, !self.running, !self.waitingForNetwork else { return }
+                    self.physicalSafeArea.enabled.toggle()
+                    self.updateVideoAspect()
+                    self.reloadVisibleSettings()
+                }
+                row.checked = { [weak self] in self?.physicalSafeArea.enabled == true }
+                row = row.enabledWhen { [weak self] in
+                    guard let self else { return false }; return self.usesLocalPhysicalSafeArea && !self.running && !self.waitingForNetwork
+                }
+                physicalSections = [SettingsSection(footer: CWL("默认关闭。仅本机 iPhone：先进入真实横屏全屏完成测量；下次启动在固定尺寸的预设比例下尝试匹配屏幕，已有指定比例及显示区域优先。退出软件后需重新测量。实际壁纸及控件位置由 CarPlay 决定；不兼容时关闭。"), [row])]
+            }
+            return ([
                 SettingsSection(footer: (followsCarScreen
                     ? CWL("启动时先用勾选的屏幕或最近一次设置。第一个网页接管后，窗口尺寸变化会在 CarWithin 回到前台时应用。更大的窗口按最高分辨率等比缩小。")
                     : CWL("选择比例后按分辨率档位计算尺寸，短边至少 320 像素，实际值见下方。2K/4K 会增加发热和带宽。"))
@@ -4267,7 +4332,7 @@ extension ReceiverViewController {
                     .control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)
                 ]),
                 SettingsSection(footer: editingLockedFooter, [])
-            ].filter { !$0.rows.isEmpty || $0.footer != nil }
+            ] + physicalSections).filter { !$0.rows.isEmpty || $0.footer != nil }
         }
     }
 

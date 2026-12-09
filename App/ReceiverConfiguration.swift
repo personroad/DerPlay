@@ -20,6 +20,8 @@ struct ReceiverConfiguration {
     var rightHandDrive = false
     // Optional R518 Dock preference; automatic preserves upstream declaration.
     var dockPosition: DerPlayDockPosition = .automatic
+    // Optional, measured R518 local iPhone geometry. Nil preserves Build25.
+    var localProtocolSafeArea: LocalProtocolSafeArea? = nil
     var videoOutputPort: UInt16?
     /// HTTPS (WebCodecs) port; nil disables it. Defaults to the HTTP port + 1.
     var secureVideoOutputPort: UInt16?
