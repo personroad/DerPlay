@@ -893,7 +893,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         heroStack.backgroundColor = .secondarySystemGroupedBackground
         heroStack.layer.cornerRadius = 24; heroStack.layer.cornerCurve = .continuous
         let dashboardHost = makeDerPlayConnectionPanel()
-        let stack = UIStackView(arrangedSubviews: [dashboardHost.view, heroStack])
+        derPlayShell.vehicleCard.isHidden = true
+        let stack = UIStackView(arrangedSubviews: [dashboardHost.view, heroStack, derPlayShell.vehicleCard])
         dashboardHost.didMove(toParent: self)
         configureSettingsControls()
         if #available(iOS 17.0, *) {
@@ -2006,9 +2007,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         view.endEditing(true)
         view.layoutIfNeeded()
         let plan = liveDisplay ?? planDisplay(for: targetScreen)
-        let mask: UIInterfaceOrientationMask = UIDevice.current.userInterfaceIdiom == .pad
-            ? (orientationControl.selectedSegmentIndex == 1 ? .portrait : .landscape)
-            : (plan.height > plan.width ? .portrait : .landscape)
+        let mask = DerPlayFullscreenCoordinator.targetMask(isPad: UIDevice.current.userInterfaceIdiom == .pad,
+            padPortrait: orientationControl.selectedSegmentIndex == 1, videoPortrait: plan.height > plan.width)
         if #available(iOS 18.0, macCatalyst 18.0, *),
            !UIAccessibility.isReduceMotionEnabled, DerPlayFullscreenCoordinator.canUseNativeZoom(view: view, inlineVideoContainer: inlineVideoContainer, mask: mask) {
             presentNativeZoom(mask: mask)
@@ -2017,13 +2017,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         #if !targetEnvironment(macCatalyst)
         if let scene = view.window?.windowScene,
            UIDevice.current.userInterfaceIdiom == .phone || UIDevice.current.userInterfaceIdiom == .pad {
-            switch scene.interfaceOrientation {
-            case .portrait: fullscreenReturnMask = .portrait
-            case .portraitUpsideDown: fullscreenReturnMask = .portraitUpsideDown
-            case .landscapeLeft: fullscreenReturnMask = .landscapeLeft
-            case .landscapeRight: fullscreenReturnMask = .landscapeRight
-            default: fullscreenReturnMask = nil
-            }
+            fullscreenReturnMask = DerPlayFullscreenCoordinator.exactMask(for: scene.interfaceOrientation)
             rootFullscreenMask = mask
         }
         #endif
@@ -2041,15 +2035,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if !sessionHasVehicleButton { addFullscreenExitButton(to: container) }
         navigationController?.setNavigationBarHidden(true, animated: false)
         setNeedsStatusBarAppearanceUpdate(); setNeedsUpdateOfHomeIndicatorAutoHidden()
-        if let mask = rootFullscreenMask, let scene = view.window?.windowScene,
-           !(mask == .portrait ? scene.interfaceOrientation.isPortrait : scene.interfaceOrientation.isLandscape) {
-            setNeedsUpdateOfSupportedInterfaceOrientations()
-            navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { [weak self, weak container] error in
-                DispatchQueue.main.async {
-                    guard let self, let container, self.fullscreenContainer === container else { return }
-                    self.log("DerPlay fullscreen orientation: \(error.localizedDescription)")
-                }
+        if let mask = rootFullscreenMask {
+            DerPlayFullscreenCoordinator.requestOrientation(mask, on: self) { [weak self, weak container] error in
+                guard let self, let container, self.fullscreenContainer === container else { return }
+                // Refused geometry must not leave this session locked to an unavailable direction.
+                self.rootFullscreenMask = nil
+                self.setNeedsUpdateOfSupportedInterfaceOrientations()
+                self.navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+                self.log("DerPlay fullscreen orientation: \(error.localizedDescription)")
             }
         }
     }
@@ -2288,14 +2281,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             setNeedsUpdateOfHomeIndicatorAutoHidden()
             view.layoutIfNeeded()
         }
-        if let returnMask, let scene = view.window?.windowScene,
-           scene.interfaceOrientation != .unknown {
-            navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: returnMask)) { [weak self] error in
-                DispatchQueue.main.async {
-                    guard let self, self.fullscreenContainer == nil else { return }
-                    self.log("DerPlay restore orientation: \(error.localizedDescription)")
-                }
+        if let returnMask {
+            DerPlayFullscreenCoordinator.requestOrientation(returnMask, on: self) { [weak self] error in
+                guard let self, self.fullscreenContainer == nil else { return }
+                self.log("DerPlay restore orientation: \(error.localizedDescription)")
             }
         }
         connectionControlLayer?.setLayoutReconciliationSuspended(false)
@@ -2750,6 +2739,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         beginVehicleProjection()
     }
 
+    private func refreshDerPlayVehicleCard(pairedName: String? = nil, phase: String? = nil, published: Bool = false) {
+        derPlayShell.updateVehicleCard(DerPlayVehiclePresentation.make(
+            instrumentMode: outputMode.usesInstrumentWiFi, remoteMode: modeControl.selectedSegmentIndex == 2,
+            profileName: importedVehicle?.displayName ?? headUnitOutput.selectedTitle,
+            pairingEnabled: supportsNinebotVehicle,
+            pairedName: published ? pairedName : ninebotVehicle?.garage.selected?.name,
+            phase: published ? phase : ninebotVehicle?.phase.rawValue))
+    }
+
     private func refreshNinebotVehicleAutoWake() {
         let suffix = ninebotVehicleProfileSuffix
         if let current = ninebotVehicle, current.profileSuffix != suffix {
@@ -2773,6 +2771,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             ninebotVehicle = nil
         }
         refreshNinebotQuickRePairButton()
+        refreshDerPlayVehicleCard()
     }
 
     private func setUpNinebotVehicle() {
@@ -2786,8 +2785,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         ninebotVehicleObservation = ninebotVehicle.$status
             .combineLatest(ninebotVehicle.$garage, ninebotVehicle.$phase, ninebotVehicle.$readyForButtonPress)
-            .sink { [weak self] status, garage, _, readyForButton in
-                guard let self else { return }
+            .sink { [weak self, weak ninebotVehicle] status, garage, phase, readyForButton in
+                guard let self, let ninebotVehicle, self.ninebotVehicle === ninebotVehicle else { return }
+                self.refreshDerPlayVehicleCard(pairedName: garage.selected?.name, phase: phase.rawValue, published: true)
                 self.ninebotVehicleButton.configuration?.subtitle = garage.selected?.name
                 self.ninebotVehicleStatus.isHidden = garage.selected == nil && self.ninebotVehicle?.isPairing != true
                 self.ninebotVehicleStatus.text = status

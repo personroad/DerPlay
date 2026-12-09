@@ -3,6 +3,31 @@ import UIKit
 // R518 source geometry and UIKit Zoom configuration. Surface ownership and
 // lifecycle remain in the receiver until the Apple/real-device integration is validated.
 @MainActor enum DerPlayFullscreenCoordinator {
+    static func targetMask(isPad: Bool, padPortrait: Bool, videoPortrait: Bool) -> UIInterfaceOrientationMask {
+        (isPad ? padPortrait : videoPortrait) ? .portrait : .landscape
+    }
+
+    static func exactMask(for orientation: UIInterfaceOrientation) -> UIInterfaceOrientationMask? {
+        switch orientation {
+        case .portrait: return .portrait
+        case .portraitUpsideDown: return .portraitUpsideDown
+        case .landscapeLeft: return .landscapeLeft
+        case .landscapeRight: return .landscapeRight
+        default: return nil
+        }
+    }
+
+    static func requestOrientation(_ mask: UIInterfaceOrientationMask, on owner: UIViewController,
+                                   onFailure: @escaping (Error) -> Void) {
+        guard let scene = owner.viewIfLoaded?.window?.windowScene else { return }
+        owner.setNeedsUpdateOfSupportedInterfaceOrientations()
+        owner.navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        guard let current = exactMask(for: scene.interfaceOrientation), !mask.contains(current) else { return }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { error in
+            DispatchQueue.main.async { onFailure(error) }
+        }
+    }
+
     static func canUseNativeZoom(view: UIView, inlineVideoContainer: UIView, mask: UIInterfaceOrientationMask) -> Bool {
         guard let window = view.window, let scene = window.windowScene,
               scene.activationState == .foregroundActive, inlineVideoContainer.window === window,

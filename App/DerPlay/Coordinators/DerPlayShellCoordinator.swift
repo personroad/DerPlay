@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor final class DerPlayShellCoordinator {
     private let dashboardState = DerPlayGlassDashboardState()
     private var model = DerPlayHomeViewModel()
+    let vehicleCard = DerPlayVehicleInformationCard(frame: .zero)
     private var dashboardHost: UIHostingController<DerPlayGlassDashboard>?
     private var backdropController: UIHostingController<DerPlayGlassBackdrop>?
 
@@ -42,6 +43,12 @@ import SwiftUI
         host.view.setContentCompressionResistancePriority(.required, for: .vertical)
         host.view.setContentHuggingPriority(.required, for: .vertical)
         return host
+    }
+
+    func updateVehicleCard(_ presentation: DerPlayVehiclePresentation?) {
+        vehicleCard.isHidden = presentation == nil
+        vehicleCard.update(profileName: presentation?.profileName, pairedName: presentation?.pairedName,
+                           sessionTitle: presentation?.sessionTitleKey.map { CWL($0) })
     }
 
     func updateOutputTitle(_ title: String) {

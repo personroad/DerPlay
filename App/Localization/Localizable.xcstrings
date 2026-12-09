@@ -1,6 +1,171 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "车辆信息": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vehicle information"
+          }
+        }
+      }
+    },
+    "暂无实时车辆遥测数据": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live vehicle telemetry unavailable"
+          }
+        }
+      }
+    },
+    "所选车型：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected instrument: {1}"
+          }
+        }
+      }
+    },
+    "未选择仪表车型": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No instrument selected"
+          }
+        }
+      }
+    },
+    "已配对：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired: {1}"
+          }
+        }
+      }
+    },
+    "车辆会话未启动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vehicle session not started"
+          }
+        }
+      }
+    },
+    "正在查找车辆": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding vehicle"
+          }
+        }
+      }
+    },
+    "正在连接车辆": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to vehicle"
+          }
+        }
+      }
+    },
+    "等待车辆配对": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for vehicle pairing"
+          }
+        }
+      }
+    },
+    "正在认证车辆": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authenticating vehicle"
+          }
+        }
+      }
+    },
+    "等待仪表确认导航": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for instrument navigation confirmation"
+          }
+        }
+      }
+    },
+    "导航已确认": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation confirmed"
+          }
+        }
+      }
+    },
+    "正在重新连接车辆": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting vehicle"
+          }
+        }
+      }
+    },
+    "正在结束车辆会话": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ending vehicle session"
+          }
+        }
+      }
+    },
+    "车辆会话失败": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vehicle session failed"
+          }
+        }
+      }
+    },
     "可将触发条件改为「无线局域网」，选定车辆 Wi-Fi，再添加 CarWithin 的「启动本机 CarPlay」。动作会沿用 App 当前选中的输出档位。": {
       "extractionState": "manual",
       "localizations": {
