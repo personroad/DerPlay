@@ -50,6 +50,8 @@ final class NativeReceiver {
     private var keyframeAttempts = 0
     private var keyframeReason = ""
     private var touchSlots = TouchSlots(count: CarPlayInfo.touchContacts)
+    private var lastLocalPreviewTouchUptime: TimeInterval?
+    private var localPreviewTouchInProgress = false
     private var displaySize: (width: Int, height: Int)?
     private var nightMode: Bool?
     private var generation = UUID()
@@ -514,6 +516,18 @@ final class NativeReceiver {
     func touches(source: String, _ points: [TouchPoint]) {
         queue.async { [weak self] in
             guard let self, let size = self.displaySize else { return }
+            if source == "local" {
+                if !points.isEmpty {
+                    self.localPreviewTouchInProgress = true
+                    self.lastLocalPreviewTouchUptime = nil
+                } else if self.localPreviewTouchInProgress {
+                    self.localPreviewTouchInProgress = false
+                    self.lastLocalPreviewTouchUptime = ProcessInfo.processInfo.systemUptime
+                }
+            } else if !points.isEmpty {
+                // A known external touch invalidates the tentative local association.
+                self.lastLocalPreviewTouchUptime = nil
+            }
             let report = self.touchSlots.update(source: source, points: points)
             guard !report.isEmpty else { return }
             let contacts = report.map { entry in
@@ -680,6 +694,8 @@ final class NativeReceiver {
         #endif
         localSkipping = false; keyframeWantedSince = nil; keyframeLastSent = nil; keyframeAttempts = 0
         touchSlots.reset()
+        lastLocalPreviewTouchUptime = nil
+        localPreviewTouchInProgress = false
         for connection in connections.values { connection.cancel() }
         connections.removeAll()
         sessions.values.forEach { $0.media?.stop() }; sessions.removeAll()
@@ -956,11 +972,18 @@ final class NativeReceiver {
             if let command = try PropertyListSerialization.propertyList(from: request.body, format: nil) as? [String: Any] {
                 let type = command["type"] as? String ?? CWL("未知")
                 log(CWL("CarPlay 命令：{1}；字段：{2}", [String(describing: type), String(describing: command.keys.sorted().joined(separator: ", "))]))
-                if type == "requestUI" {
-                    let url = (command["params"] as? [String: Any])?["url"] as? String
-                    // "videoplayback:" is the parked-video player, which CarWithin does not offer.
-                    if url == nil || url?.hasPrefix("videoplayback") == false {
-                        DispatchQueue.main.async { [weak self] in self?.onCarUIRequested?() }
+                let url = (command["params"] as? [String: Any])?["url"] as? String
+                if CarPlayVehicleButtonPolicy.classify(commandType: type, url: url) == .vehicleButton {
+                    let pairedLocalTap = CarPlayVehicleButtonPolicy.hasRecentLocalPreviewTap(
+                        lastTouchUptime: lastLocalPreviewTouchUptime, now: ProcessInfo.processInfo.systemUptime)
+                    lastLocalPreviewTouchUptime = nil
+                    let activeMediaSessions = sessions.values.filter { $0.media != nil }
+                    if pairedLocalTap, activeMediaSessions.count == 1, activeMediaSessions.first === state {
+                        let run = generation
+                        DispatchQueue.main.async { [weak self] in
+                            guard let self, self.generation == run else { return }
+                            self.onCarUIRequested?()
+                        }
                     }
                 }
                 if type == "modesChanged", let params = command["params"] as? [String: Any] {

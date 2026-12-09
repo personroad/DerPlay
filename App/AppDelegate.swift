@@ -60,6 +60,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+final class ReceiverNavigationController: UINavigationController {
+    override var childForStatusBarHidden: UIViewController? { topViewController }
+    override var childForHomeIndicatorAutoHidden: UIViewController? { topViewController }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        topViewController?.supportedInterfaceOrientations ?? .portrait
+    }
+}
+
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private weak var receiverController: ReceiverViewController?
@@ -82,7 +90,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: scene)
         let controller = ReceiverViewController()
         receiverController = controller
-        let navigation = UINavigationController(rootViewController: controller)
+        let navigation = ReceiverNavigationController(rootViewController: controller)
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
         appearance.titleTextAttributes = [.foregroundColor: UIColor.label]

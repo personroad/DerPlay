@@ -600,6 +600,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let passwordStatus = StatusLabel()
     private var videoHeight: NSLayoutConstraint!
     private var fullscreenContainer: UIView?
+    private var fullscreenController: NativeVideoFullscreenController?
+    private var fullscreenEntryID: UUID?
+    private var fullscreenExitID: UUID?
+    private var fullscreenStopPending = false
+    private var fullscreenReturnMask: UIInterfaceOrientationMask?
+    private var rootFullscreenMask: UIInterfaceOrientationMask?
+    private var rootFullscreenGeometryID: UUID?
     private var fullscreenConstraints: [NSLayoutConstraint] = []
     private var sessionHasVehicleButton = false
     private weak var fullscreenExitButton: UIButton?
@@ -1342,7 +1349,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         receiver.onCarUIRequested = { [weak self] in
             guard let self else { return }
             self.log(CWL("在 CarPlay 中点按了 CarWithin 车辆按钮"))
-            self.hideFullscreen(); self.revealSettings()
+            let action = CarPlayVehicleButtonPolicy.fullscreenAction(
+                running: self.running, displayedVideo: self.displayedVideo,
+                vehicleButtonEnabled: self.sessionHasVehicleButton,
+                appActive: UIApplication.shared.applicationState == .active,
+                isFullscreen: self.fullscreenContainer != nil,
+                transitionInProgress: self.fullscreenEntryID != nil || self.fullscreenExitID != nil ||
+                    self.fullscreenController?.geometryTransitioning == true || self.rootFullscreenGeometryID != nil)
+            switch action {
+            case .enter: self.showFullscreen()
+            case .exit: self.exitFullscreen(animated: true)
+            case .ignore: break
+            }
         }
         receiver.onAirPlayReady = { [weak self] id in
             guard let self, self.airPlayStreamID == id else { return }
@@ -1979,17 +1997,63 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         reloadVisibleSettings()
     }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-        guard fullscreenContainer != nil, UIDevice.current.userInterfaceIdiom == .pad else { return .all }
-        return orientationControl.selectedSegmentIndex == 1 ? .portrait : .landscape
+        if let mask = rootFullscreenMask { return mask }
+        if let controller = fullscreenController { return controller.orientationMask }
+        return .all
     }
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        guard fullscreenController == nil, fullscreenContainer != nil else { return }
+        let id = UUID()
+        rootFullscreenGeometryID = id
+        videoSurface.releaseAllTouches()
+        videoSurface.isUserInteractionEnabled = false
+        let registered = coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            guard let self, self.rootFullscreenGeometryID == id else { return }
+            self.rootFullscreenGeometryID = nil
+            self.videoSurface.isUserInteractionEnabled = true
+        }
+        if !registered, rootFullscreenGeometryID == id {
+            rootFullscreenGeometryID = nil
+            videoSurface.isUserInteractionEnabled = true
+        }
+    }
+
     @objc private func showFullscreen() {
-        guard displayedVideo, fullscreenContainer == nil else { return }
+        guard running, displayedVideo, fullscreenContainer == nil, presentedViewController == nil,
+              navigationController?.presentedViewController == nil, view.window != nil,
+              videoSurface.superview === inlineVideoContainer, videoSurface.window != nil,
+              transitionCoordinator == nil, navigationController?.transitionCoordinator == nil else { return }
         if connectionControlLayer?.isExpandedOrMoving == true {
             pendingFullscreenAfterConnectionClose = true
             return
         }
         connectionControlLayer?.setLayoutReconciliationSuspended(true)
+        videoSurface.releaseAllTouches()
         view.endEditing(true)
+        view.layoutIfNeeded()
+        let plan = liveDisplay ?? planDisplay(for: targetScreen)
+        let mask: UIInterfaceOrientationMask = UIDevice.current.userInterfaceIdiom == .pad
+            ? (orientationControl.selectedSegmentIndex == 1 ? .portrait : .landscape)
+            : (plan.height > plan.width ? .portrait : .landscape)
+        if #available(iOS 18.0, macCatalyst 18.0, *),
+           !UIAccessibility.isReduceMotionEnabled, canUseNativeZoom(mask: mask) {
+            presentNativeZoom(mask: mask)
+            return
+        }
+        #if !targetEnvironment(macCatalyst)
+        if let scene = view.window?.windowScene,
+           UIDevice.current.userInterfaceIdiom == .phone || UIDevice.current.userInterfaceIdiom == .pad {
+            switch scene.interfaceOrientation {
+            case .portrait: fullscreenReturnMask = .portrait
+            case .portraitUpsideDown: fullscreenReturnMask = .portraitUpsideDown
+            case .landscapeLeft: fullscreenReturnMask = .landscapeLeft
+            case .landscapeRight: fullscreenReturnMask = .landscapeRight
+            default: fullscreenReturnMask = nil
+            }
+            rootFullscreenMask = mask
+        }
+        #endif
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
         videoSurface.removeFromSuperview()
         let container = UIView(); container.backgroundColor = .black; container.translatesAutoresizingMaskIntoConstraints = false
@@ -2004,12 +2068,188 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if !sessionHasVehicleButton { addFullscreenExitButton(to: container) }
         navigationController?.setNavigationBarHidden(true, animated: false)
         setNeedsStatusBarAppearanceUpdate(); setNeedsUpdateOfHomeIndicatorAutoHidden()
-        if UIDevice.current.userInterfaceIdiom == .pad {
+        if let mask = rootFullscreenMask, let scene = view.window?.windowScene,
+           !(mask == .portrait ? scene.interfaceOrientation.isPortrait : scene.interfaceOrientation.isLandscape) {
             setNeedsUpdateOfSupportedInterfaceOrientations()
-            view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: supportedInterfaceOrientations)) { [weak self] _ in
-                self?.log(CWL("请把 iPad 旋转到所选方向以获得全屏画面"))
+            navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { [weak self, weak container] error in
+                DispatchQueue.main.async {
+                    guard let self, let container, self.fullscreenContainer === container else { return }
+                    self.log("DerPlay fullscreen orientation: \(error.localizedDescription)")
+                }
             }
         }
+    }
+
+    private func canUseNativeZoom(mask: UIInterfaceOrientationMask) -> Bool {
+        guard let window = view.window, let scene = window.windowScene,
+              scene.activationState == .foregroundActive, inlineVideoContainer.window === window,
+              !inlineVideoContainer.isHidden, !inlineVideoContainer.bounds.isEmpty,
+              (mask == .portrait ? scene.interfaceOrientation.isPortrait : scene.interfaceOrientation.isLandscape),
+              (mask == .portrait ? view.bounds.height >= view.bounds.width : view.bounds.width >= view.bounds.height) else { return false }
+        let source = inlineVideoContainer.convert(inlineVideoContainer.bounds, to: window)
+        guard window.bounds.contains(source) else { return false }
+        // The upstream scroll view can clip a source even when it is inside the window.
+        var ancestor = inlineVideoContainer.superview
+        while let current = ancestor {
+            if current.clipsToBounds && !current.convert(current.bounds, to: window).contains(source) { return false }
+            ancestor = current.superview
+        }
+        return true
+    }
+
+    @available(iOS 18.0, macCatalyst 18.0, *)
+    private func presentNativeZoom(mask: UIInterfaceOrientationMask) {
+        let controller = NativeVideoFullscreenController(orientationMask: mask)
+        let entryID = UUID()
+        fullscreenEntryID = entryID
+        fullscreenStopPending = false
+        fullscreenController = controller
+        let container = controller.view!
+        container.backgroundColor = .black
+        fullscreenContainer = container
+        videoSurface.isUserInteractionEnabled = false
+        let options = UIViewController.Transition.ZoomOptions()
+        options.interactiveDismissShouldBegin = { _ in false }
+        controller.preferredTransition = .zoom(options: options) { [weak self] _ in
+            guard let self, self.running, self.displayedVideo,
+                  !self.inlineVideoContainer.isHidden, !self.inlineVideoContainer.bounds.isEmpty else { return nil }
+            return self.inlineVideoContainer
+        }
+        controller.entryWillAppear = { [weak self, weak controller] coordinator in
+            guard let self, let controller, self.fullscreenEntryID == entryID,
+                  self.fullscreenController === controller, let coordinator,
+                  coordinator.viewController(forKey: .to) === controller else { return }
+            coordinator.animate(alongsideTransition: { [weak self, weak controller] context in
+                guard let self, let controller, self.fullscreenEntryID == entryID,
+                      self.fullscreenController === controller, context.viewController(forKey: .to) === controller else { return }
+                self.installNativeFullscreenSurface(in: controller.view)
+            }, completion: { [weak self, weak controller] context in
+                guard context.isCancelled, let self, let controller, self.fullscreenEntryID == entryID,
+                      self.fullscreenController === controller else { return }
+                self.finishNativeFullscreen(controller)
+            })
+        }
+        controller.geometryTransitionChanged = { [weak self, weak controller] in
+            guard let self, let controller, self.fullscreenController === controller else { return }
+            if controller.geometryTransitioning { self.videoSurface.releaseAllTouches() }
+            self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning && self.fullscreenEntryID == nil && self.fullscreenExitID == nil
+        }
+        controller.systemDismissalWillBegin = { [weak self, weak controller] _ in
+            guard let self, let controller, self.fullscreenController === controller,
+                  self.fullscreenEntryID == nil, self.fullscreenExitID == nil else { return }
+            self.dismissNativeFullscreen(controller, animated: true, systemInitiated: true)
+        }
+        present(controller, animated: true) { [weak self, weak controller] in
+            guard let self, let controller, self.fullscreenController === controller, self.fullscreenEntryID == entryID else { return }
+            controller.entryWillAppear = nil
+            if self.videoSurface.superview !== container { self.installNativeFullscreenSurface(in: container) }
+            self.fullscreenEntryID = nil
+            if self.fullscreenStopPending || !self.running || !self.displayedVideo {
+                self.hideFullscreen()
+            } else {
+                self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning
+            }
+        }
+    }
+
+    private func installNativeFullscreenSurface(in container: UIView) {
+        NSLayoutConstraint.deactivate(inlineVideoConstraints)
+        NSLayoutConstraint.deactivate(fullscreenConstraints)
+        fullscreenConstraints = []
+        videoSurface.removeFromSuperview()
+        container.addSubview(videoSurface)
+        videoSurface.translatesAutoresizingMaskIntoConstraints = false
+        fullscreenConstraints = [videoSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            videoSurface.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            videoSurface.topAnchor.constraint(equalTo: container.topAnchor),
+            videoSurface.bottomAnchor.constraint(equalTo: container.bottomAnchor)]
+        NSLayoutConstraint.activate(fullscreenConstraints)
+        if !sessionHasVehicleButton {
+            fullscreenExitButton?.removeFromSuperview()
+            addFullscreenExitButton(to: container)
+        }
+        container.layoutIfNeeded()
+    }
+
+    private func dismissNativeFullscreen(_ controller: NativeVideoFullscreenController, animated: Bool, systemInitiated: Bool = false) {
+        guard fullscreenExitID == nil else { return }
+        let exitID = UUID()
+        fullscreenExitID = exitID
+        videoSurface.releaseAllTouches()
+        videoSurface.isUserInteractionEnabled = false
+        view.layoutIfNeeded()
+        controller.systemDismissalDidSettle = { [weak self, weak controller] cancelled in
+            guard let self, let controller, self.fullscreenController === controller, self.fullscreenExitID == exitID else { return }
+            if cancelled {
+                self.cancelNativeDismissal(controller, exitID: exitID)
+            } else {
+                self.finishNativeFullscreen(controller)
+            }
+        }
+        if !systemInitiated {
+            controller.dismiss(animated: animated) { [weak self, weak controller] in
+                guard let self, let controller, self.fullscreenExitID == exitID,
+                      self.fullscreenController === controller else { return }
+                guard controller.presentingViewController == nil,
+                      controller.viewIfLoaded?.window == nil else { return }
+                self.finishNativeFullscreen(controller)
+            }
+        }
+        guard animated, let coordinator = controller.transitionCoordinator,
+              coordinator.viewController(forKey: .from) === controller else { return }
+        coordinator.animate(alongsideTransition: { [weak self, weak controller] context in
+            guard let self, let controller, self.fullscreenController === controller, self.fullscreenExitID == exitID,
+                  context.viewController(forKey: .from) === controller,
+                  self.running, self.displayedVideo, !self.fullscreenStopPending else { return }
+            NSLayoutConstraint.deactivate(self.fullscreenConstraints)
+            self.fullscreenConstraints = []
+            self.restoreInlineVideoSurface()
+            self.view.layoutIfNeeded()
+        }, completion: { [weak self, weak controller] context in
+            guard context.isCancelled, let self, let controller else { return }
+            self.cancelNativeDismissal(controller, exitID: exitID)
+        })
+    }
+
+    private func cancelNativeDismissal(_ controller: NativeVideoFullscreenController, exitID: UUID) {
+        guard fullscreenExitID == exitID, fullscreenController === controller else { return }
+        controller.systemDismissalDidSettle = nil
+        if videoSurface.superview !== controller.view { installNativeFullscreenSurface(in: controller.view) }
+        fullscreenExitID = nil
+        videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning
+        if fullscreenStopPending || !running || !displayedVideo {
+            DispatchQueue.main.async { [weak self, weak controller] in
+                guard let self, let controller, self.fullscreenController === controller else { return }
+                self.hideFullscreen()
+            }
+        }
+    }
+
+    private func finishNativeFullscreen(_ controller: NativeVideoFullscreenController) {
+        guard fullscreenController === controller else { return }
+        controller.entryWillAppear = nil
+        controller.systemDismissalWillBegin = nil
+        controller.systemDismissalDidSettle = nil
+        controller.geometryTransitionChanged = nil
+        fullscreenFadeTimer?.invalidate()
+        fullscreenFadeTimer = nil
+        fullscreenExitButton = nil
+        NSLayoutConstraint.deactivate(fullscreenConstraints)
+        fullscreenConstraints = []
+        if videoSurface.superview !== inlineVideoContainer { restoreInlineVideoSurface() }
+        fullscreenContainer = nil
+        fullscreenController = nil
+        fullscreenEntryID = nil
+        fullscreenExitID = nil
+        fullscreenStopPending = false
+        videoSurface.isUserInteractionEnabled = true
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        setNeedsStatusBarAppearanceUpdate(); setNeedsUpdateOfHomeIndicatorAutoHidden()
+        view.layoutIfNeeded()
+        connectionControlLayer?.setLayoutReconciliationSuspended(false)
+        pictureInPicture.sourceMayBeReady()
     }
 
     private func addFullscreenExitButton(to container: UIView) {
@@ -2026,7 +2266,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         exit.layer.shadowRadius = 2
         exit.layer.shadowOffset = .zero
         exit.accessibilityLabel = CWL("退出全屏")
-        exit.addTarget(self, action: #selector(hideFullscreen), for: .touchUpInside)
+        exit.addAction(UIAction { [weak self] _ in self?.exitFullscreen(animated: true) }, for: .touchUpInside)
         exit.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(exit)
         fullscreenExitButton = exit
@@ -2060,8 +2300,24 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    @objc private func hideFullscreen() {
+    @objc private func hideFullscreen() { exitFullscreen(animated: false) }
+
+    private func exitFullscreen(animated: Bool) {
         guard let container = fullscreenContainer else { return }
+        if fullscreenEntryID != nil || fullscreenExitID != nil {
+            fullscreenStopPending = true
+            return
+        }
+        if let controller = fullscreenController {
+            dismissNativeFullscreen(controller, animated: animated)
+            return
+        }
+        videoSurface.releaseAllTouches()
+        let returnMask = fullscreenReturnMask
+        fullscreenReturnMask = nil
+        rootFullscreenMask = nil
+        rootFullscreenGeometryID = nil
+        videoSurface.isUserInteractionEnabled = true
         fullscreenFadeTimer?.invalidate()
         fullscreenFadeTimer = nil
         fullscreenExitButton = nil
@@ -2078,11 +2334,22 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             setNeedsUpdateOfHomeIndicatorAutoHidden()
             view.layoutIfNeeded()
         }
+        if let returnMask, let scene = view.window?.windowScene,
+           scene.interfaceOrientation != .unknown {
+            navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: returnMask)) { [weak self] error in
+                DispatchQueue.main.async {
+                    guard let self, self.fullscreenContainer == nil else { return }
+                    self.log("DerPlay restore orientation: \(error.localizedDescription)")
+                }
+            }
+        }
         connectionControlLayer?.setLayoutReconciliationSuspended(false)
         pictureInPicture.sourceMayBeReady()
     }
 
     private func restoreInlineVideoSurface() {
+        NSLayoutConstraint.deactivate(inlineVideoConstraints)
         inlineVideoContainer.addSubview(videoSurface)
         inlineVideoConstraints = [
             videoSurface.leadingAnchor.constraint(equalTo: inlineVideoContainer.leadingAnchor),
@@ -3152,6 +3419,108 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 }
 
+// MARK: - R518 native fullscreen controller
+
+private final class NativeVideoFullscreenController: UIViewController {
+    let orientationMask: UIInterfaceOrientationMask
+    var entryWillAppear: ((UIViewControllerTransitionCoordinator?) -> Void)?
+    var systemDismissalWillBegin: ((UIViewControllerTransitionCoordinator) -> Void)?
+    var systemDismissalDidSettle: ((Bool) -> Void)?
+    var layoutChanged: (() -> Void)?
+    var geometryTransitionChanged: (() -> Void)?
+    private(set) var geometryTransitioning = false
+    private var geometryTransitionID: UUID?
+    init(orientationMask: UIInterfaceOrientationMask) {
+        self.orientationMask = orientationMask
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .fullScreen
+        modalTransitionStyle = .crossDissolve
+        modalPresentationCapturesStatusBarAppearance = true
+        isModalInPresentation = true
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // One-shot registration prevents repeated geometry callbacks from
+        // relocating the renderer again during the same presentation.
+        let callback = entryWillAppear
+        entryWillAppear = nil
+        callback?(transitionCoordinator)
+    }
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        guard isBeingDismissed, let coordinator = transitionCoordinator,
+              coordinator.viewController(forKey: .from) === self else { return }
+        systemDismissalWillBegin?(coordinator)
+    }
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard systemDismissalDidSettle != nil else { return }
+        // Defer until UIKit has updated the presentation relationship.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.presentingViewController == nil,
+                  self.viewIfLoaded?.window == nil, !self.isBeingDismissed, !self.isBeingPresented else { return }
+            let callback = self.systemDismissalDidSettle
+            // Successful cleanup consumes the hook. The home controller may
+            // still need to reconcile a deferred detachment.
+            self.systemDismissalDidSettle = nil
+            callback?(false)
+        }
+    }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { orientationMask }
+    override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
+        if orientationMask == .portrait { return .portrait }
+        if let current = presentingViewController?.viewIfLoaded?.window?.windowScene?.interfaceOrientation,
+           current.isLandscape { return current }
+        // Prefer the device's current landscape side when known, otherwise UIKit's
+        // standard landscape-right starting orientation. Both sides remain supported.
+        switch UIDevice.current.orientation {
+        case .landscapeLeft: return .landscapeRight
+        case .landscapeRight: return .landscapeLeft
+        default: return .landscapeRight
+        }
+    }
+    override var prefersStatusBarHidden: Bool { true }
+    override var prefersHomeIndicatorAutoHidden: Bool { true }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        layoutChanged?()
+        // A cancelled UIKit dismissal restores the visible controller.
+        let callback = systemDismissalDidSettle
+        systemDismissalDidSettle = nil
+        callback?(true)
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        layoutChanged?()
+    }
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        layoutChanged?()
+    }
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        let id = UUID()
+        geometryTransitionID = id
+        geometryTransitioning = true
+        geometryTransitionChanged?()
+        let registered = coordinator.animate(alongsideTransition: { [weak self] _ in
+            self?.layoutChanged?()
+            self?.view.layoutIfNeeded()
+        }, completion: { [weak self] _ in
+            self?.finishGeometryTransition(id)
+        })
+        if !registered { finishGeometryTransition(id) }
+    }
+    private func finishGeometryTransition(_ id: UUID) {
+        guard geometryTransitionID == id else { return }
+        geometryTransitionID = nil
+        geometryTransitioning = false
+        layoutChanged?()
+        geometryTransitionChanged?()
+    }
+}
+
 // MARK: - Settings pages
 
 extension ReceiverViewController {
@@ -3589,6 +3958,7 @@ extension ReceiverViewController {
 
     /// Shows settings and, when needed, takes the user to the relevant connection settings.
     func revealSettings(wifi: Bool = false, output: Bool = false, vehicle: Bool = false) {
+        guard fullscreenContainer == nil else { return }
         view.endEditing(true)
         if let navigation = settingsNavigation {
             if wifi, activeWiFiForm == nil {
