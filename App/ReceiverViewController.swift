@@ -90,7 +90,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let orientationControl = ChoiceMenu(items: [CWL("横屏"), CWL("竖屏")])
     private let wifiPathMonitor = NWPathMonitor(requiredInterfaceType: .wifi)
     private var networkStartupTask: Task<Void, Never>?
-    private var waitingForNetwork = false
+    private var waitingForNetwork = false { didSet { refreshHomePlaybackMaterial() } }
     private var networkRestartCount = 0
     private var localStartupID: UUID?
     private let aspectRatioControl = ChoiceMenu(items: [CWL("预设比例")] + ReceiverConfiguration.aspectRatios.map(\.title))
@@ -349,6 +349,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let bluetoothSetupSwitch = UISwitch()
     private var needsNetworkDetails: Bool { modeControl.selectedSegmentIndex != 0 || bluetoothSetupSwitch.isOn }
     private let startButton = UIButton(type: .system)
+    // R518 presentation only; Build25 remains the session and settings owner.
+    private let glassDashboardState = DerPlayGlassDashboardState()
+    private let systemAppearanceObserver = DerPlaySystemAppearanceObserver(frame: .zero)
+    private var homeDashboardHost: UIHostingController<DerPlayGlassDashboard>?
+    private var homeBackdropController: UIHostingController<DerPlayGlassBackdrop>?
     private let heading = UILabel()
     private let explanation = UILabel()
     private let statusLabel = UILabel()
@@ -599,7 +604,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     override var prefersHomeIndicatorAutoHidden: Bool { fullscreenContainer != nil }
     private var displayedVideo = false
     private var identity: AccessoryIdentity?
-    private var running = false
+    private var running = false { didSet { refreshHomePlaybackMaterial() } }
     private var checkingForUpdates = false
     private var updateCheckTask: Task<Void, Never>?
     private var updateTimer: Timer?
@@ -767,6 +772,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        installSystemAppearanceObserver()
         if !running { modeChanged() }
         runPendingProjectionCommand()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
@@ -812,7 +818,24 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         super.viewDidLoad()
         title = "DerPlay"
         navigationItem.largeTitleDisplayMode = .never
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.tintColor = DerPlayGlassPalette.accent
+        let backdrop = UIHostingController(rootView: DerPlayGlassBackdrop())
+        homeBackdropController = backdrop
+        addChild(backdrop)
+        backdrop.view.backgroundColor = .clear
+        backdrop.view.isUserInteractionEnabled = false
+        backdrop.view.accessibilityElementsHidden = true
+        backdrop.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(backdrop.view)
+        NSLayoutConstraint.activate([
+            backdrop.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            backdrop.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            backdrop.view.topAnchor.constraint(equalTo: view.topAnchor),
+            backdrop.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        backdrop.didMove(toParent: self)
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "gearshape.fill"), style: .plain, target: self, action: #selector(toggleSettings))
         navigationItem.rightBarButtonItem?.accessibilityLabel = CWL("设置")
         locationManager.delegate = self
@@ -875,21 +898,35 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         heroStack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 22, leading: 20, bottom: 22, trailing: 20)
         heroStack.backgroundColor = .secondarySystemGroupedBackground
         heroStack.layer.cornerRadius = 24; heroStack.layer.cornerCurve = .continuous
-        let stack = UIStackView(arrangedSubviews: [heroStack])
+        let dashboardHost = makeDerPlayConnectionPanel()
+        homeDashboardHost = dashboardHost
+        let stack = UIStackView(arrangedSubviews: [dashboardHost.view, heroStack])
+        dashboardHost.didMove(toParent: self)
         configureSettingsControls()
         if #available(iOS 17.0, *) {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _: UITraitCollection) in self.applyAppearance() }
         }
+        applySoftwareAppearance()
+        installSystemAppearanceObserver()
         applyAppearance()
         refreshVideoOutputSummary()
 
-        startButton.configuration = .filled(); startButton.setTitle(CWL("启动本机 CarPlay"), for: .normal)
+        startButton.configuration = DerPlayGlassPalette.nativeButtonConfiguration(prominent: true) ?? .filled()
+        startButton.setTitle(CWL("启动本机 CarPlay"), for: .normal)
         startButton.addTarget(self, action: #selector(toggleReceiver), for: .touchUpInside)
-        startButton.configuration?.cornerStyle = .large
+        startButton.configuration?.cornerStyle = .capsule
+        startButton.configuration?.baseForegroundColor = .white
+        startButton.configuration?.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var attributes = incoming
+            attributes.font = .systemFont(ofSize: 22, weight: .semibold)
+            return attributes
+        }
+        refreshHomePlaybackMaterial()
         startButton.configuration?.image = UIImage(systemName: "play.fill")
         startButton.configuration?.imagePadding = 8
         startButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 18, leading: 24, bottom: 18, trailing: 24)
-        heroStack.addArrangedSubview(startButton)
+        startButton.translatesAutoresizingMaskIntoConstraints = false
+        startButton.addAction(UIAction { _ in DerPlayHaptics.lightImpact() }, for: .touchUpInside)
 
         let browserIcon = UIImageView(image: UIImage(systemName: "globe"))
         browserIcon.tintColor = .systemGreen; browserIcon.contentMode = .scaleAspectFit
@@ -1081,7 +1118,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                                                                     multiplier: displayAspectHeight)
         videoHeight.priority = .defaultLow
         videoHeight.isActive = true
-        stack.addArrangedSubview(inlineVideoContainer)
+        stack.insertArrangedSubview(inlineVideoContainer, at: 0)
         videoActions.addArrangedSubview(fullscreenButton)
         videoActions.addArrangedSubview(pictureInPictureButton)
         videoActions.axis = .horizontal; videoActions.distribution = .fillEqually; videoActions.spacing = 10
@@ -1096,11 +1133,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         videoActions.isHidden = true
         fullscreenButton.isHidden = false; pictureInPictureButton.isHidden = false
         videoActions.tag = 8801
-        stack.addArrangedSubview(videoActions)
+        stack.insertArrangedSubview(videoActions, at: 1)
         Self.barControls.forEach { controlBar.addArrangedSubview(makeControlButton($0)) }
         controlBar.axis = .horizontal; controlBar.distribution = .fillEqually; controlBar.spacing = 8
         controlBar.isHidden = true
-        stack.addArrangedSubview(controlBar)
+        stack.insertArrangedSubview(controlBar, at: 2)
         logView.isEditable = false; logView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         logView.backgroundColor = .secondarySystemBackground; logView.layer.cornerRadius = 12
         logView.heightAnchor.constraint(equalToConstant: 220).isActive = true
@@ -1110,10 +1147,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         scroll.keyboardDismissMode = .interactive
         scroll.panGestureRecognizer.require(toFail: videoSurface.touchOwnershipGestureRecognizer)
         view.addSubview(scroll); scroll.addSubview(stack)
+        view.addSubview(startButton)
         let preferredWidth = stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48)
         preferredWidth.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: startButton.topAnchor, constant: -12),
+            startButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+            startButton.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
+            startButton.widthAnchor.constraint(equalTo: stack.widthAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
@@ -1601,7 +1643,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         let choice = ReceiverConfiguration.Appearance(rawValue: appearanceControl.selectedSegmentIndex) ?? .system
         let night: Bool
         switch choice {
-        case .system: night = traitCollection.userInterfaceStyle == .dark
+        case .system: night = (navigationController?.traitCollection.userInterfaceStyle ?? viewIfLoaded?.window?.windowScene?.traitCollection.userInterfaceStyle ?? .light) == .dark
         case .light: night = false
         case .dark: night = true
         }
@@ -1613,7 +1655,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         configuration.cornerStyle = .capsule
         configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .body)
         let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            DerPlayHaptics.lightImpact()
             if control == .siri { self?.handlebarBluetooth.siriRequested() }
             self?.receiver.press(control)
         })
@@ -1733,6 +1775,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     private func refreshVideoOutputSummary() {
+        let dashboardMode = headUnitOutput.selectedTitle
+        if glassDashboardState.mode != dashboardMode { glassDashboardState.mode = dashboardMode }
         videoOutputSwitch.isEnabled = !running && outputMode == .browser
         videoOutputPortField.isEnabled = !running && outputMode == .browser && videoOutputSwitch.isOn
         secureVideoOutputPortField.isEnabled = videoOutputPortField.isEnabled
@@ -3515,6 +3559,7 @@ extension ReceiverViewController {
             self?.settingsNavigation?.view.endEditing(true)
             self?.settingsNavigation?.dismiss(animated: true) { self?.settingsDismissed() }
         })
+        navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
         navigation.presentationController?.delegate = self
         if wifi { navigation.pushViewController(wifiPage(), animated: false) }
         if output { navigation.pushViewController(headUnitPage(), animated: false) }
@@ -3722,6 +3767,10 @@ extension ReceiverViewController {
                 connection.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
             }
             return [
+                SettingsSection(CWL("通用"), [
+                    .control(CWL("深色模式"), icon: ("moon.stars.fill", .systemBlue), self.softwareAppearanceMenu()),
+                    .control(CWL("触感反馈"), icon: ("waveform", .systemPurple), self.hapticFeedbackSwitch())
+                ]),
                 SettingsSection(CWL("连接与输出"), connection),
                 SettingsSection("CarPlay", [
                     .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
@@ -3763,6 +3812,69 @@ extension ReceiverViewController {
                 ])
             ]
         }
+    }
+
+    private func hapticFeedbackSwitch() -> UISwitch {
+        let toggle = UISwitch()
+        toggle.isOn = DerPlayHaptics.isEnabled
+        toggle.addAction(UIAction { [weak toggle] _ in
+            guard let toggle else { return }
+            DerPlayHaptics.isEnabled = toggle.isOn
+        }, for: .valueChanged)
+        return toggle
+    }
+
+    private func softwareAppearanceMenu() -> ChoiceMenu {
+        let choices: [DerPlaySoftwareAppearance] = [.system, .dark, .light]
+        let menu = ChoiceMenu(items: choices.map { $0.title })
+        menu.selectedSegmentIndex = choices.firstIndex(of: DerPlaySoftwareAppearance.saved()) ?? 0
+        menu.addAction(UIAction { [weak self, weak menu] _ in
+            guard let menu, choices.indices.contains(menu.selectedSegmentIndex) else { return }
+            UserDefaults.standard.set(choices[menu.selectedSegmentIndex].rawValue, forKey: DerPlaySoftwareAppearance.defaultsKey)
+            self?.applySoftwareAppearance()
+        }, for: .valueChanged)
+        return menu
+    }
+
+    private func makeDerPlayConnectionPanel() -> UIHostingController<DerPlayGlassDashboard> {
+        // Keep all upstream status/action cards for Build25-only functions. The
+        // original dashboard supplies the two navigation rows, not another session.
+        let host = UIHostingController(rootView: DerPlayGlassDashboard(state: glassDashboardState,
+            settings: { [weak self] in DerPlayHaptics.lightImpact(); self?.revealSettings() },
+            connection: { [weak self] in DerPlayHaptics.lightImpact(); self?.revealSettings(output: true) },
+            importCertificate: { [weak self] in self?.revealSettings() },
+            copyBrowserAddress: { [weak self] _ in self?.copyVideoURL() },
+            airPlayPicker: airPlayRoutePicker))
+        addChild(host)
+        host.view.backgroundColor = .clear
+        host.sizingOptions = [.intrinsicContentSize]
+        host.view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        host.view.setContentCompressionResistancePriority(.required, for: .vertical)
+        host.view.setContentHuggingPriority(.required, for: .vertical)
+        return host
+    }
+
+    private func installSystemAppearanceObserver() {
+        guard let parentView = navigationController?.viewIfLoaded,
+              systemAppearanceObserver.superview !== parentView else { return }
+        systemAppearanceObserver.onChange = { [weak self] in self?.applyAppearance() }
+        parentView.addSubview(systemAppearanceObserver)
+    }
+
+    private func applySoftwareAppearance() {
+        let style = DerPlaySoftwareAppearance.saved().style
+        overrideUserInterfaceStyle = style
+        // Do not override the parent navigation controller or window's traits;
+        // CarPlay follow-system must remain independent of the app preference.
+        navigationController?.navigationBar.overrideUserInterfaceStyle = style
+        settingsNavigation?.overrideUserInterfaceStyle = style
+    }
+
+    private func refreshHomePlaybackMaterial() {
+        guard isViewLoaded, startButton.configuration != nil else { return }
+        let color = running || waitingForNetwork ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
+        startButton.configuration?.baseBackgroundColor = color
+        startButton.tintColor = color
     }
 
     // MARK: CarPlay 画面
