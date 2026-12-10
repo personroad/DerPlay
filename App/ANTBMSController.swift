@@ -80,6 +80,7 @@ final class ANTBMSController: NSObject {
 
     // Keep the original BMS data, renderer, switch and external onImage route.
     func setLocalReservedFrame(_ frame: CGRect?) { bmsOverlay.setLocalReservedFrame(frame) }
+    func setPreviewCardSuppressed(_ suppressed: Bool) { bmsOverlay.setPreviewCardSuppressed(suppressed) }
 
     private func page(_ title: String, _ build: @escaping () -> [SettingsSection]) -> SettingsPageController {
         SettingsPageController(title: title, build: build)

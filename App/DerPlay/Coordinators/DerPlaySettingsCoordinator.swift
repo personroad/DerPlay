@@ -96,7 +96,7 @@ import UIKit
             .info("安全区外绘制", draw.isEmpty ? "自动" : draw),
             .action("启动显示区域预设") {
                 guard isCurrent(snapshot) else { return }
-                let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。分辨率改变时，上游按实际画布限制边距。将替换当前协议区域（含独立安全区和外围绘制），不会修改本地卡片设置。共享壁纸声明全画布 View Area、内缩 Safe Area 和外围绘制，并保存本机预留意图；仅本机模式匹配画布后限制区域外触控，稳定横屏时复用已启用的只读 BMS 卡片。尚未接入首页裁剪，实际壁纸待验收。", preferredStyle: .alert)
+                let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。分辨率改变时，上游按实际画布限制边距。将替换当前协议区域（含独立安全区和外围绘制），不会修改本地卡片设置。共享壁纸声明全画布 View Area、内缩 Safe Area 和外围绘制，并保存本机预留意图；仅本机模式匹配画布后限制区域外触控，稳定横屏时复用已启用的只读 BMS 卡片。匹配画布后首页裁剪至 CarPlay 操作区；全屏恢复完整画布。实际壁纸与分屏效果待验收。", preferredStyle: .alert)
                 let choices: [(CarPlayDisplayGeometry.Layout, String, Bool)] = [(.full, "恢复自动", false), (.localLeft, "左侧预留", false), (.localRight, "右侧预留", false), (.localTop, "顶部预留", false), (.localBottom, "底部预留", false), (.localLeft, "共享壁纸 · 左侧", true), (.localRight, "共享壁纸 · 右侧", true), (.localTop, "共享壁纸 · 顶部", true), (.localBottom, "共享壁纸 · 底部", true)]
                 for (layout, title, shared) in choices {
                     let side = (layout == .localLeft || layout == .localRight) ? raster.width : raster.height
@@ -134,7 +134,7 @@ import UIKit
         ]
         return [SettingsSection("协议参数", protocolRows),
                 SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 View Area，蓝色轮廓为已配置的 Safe Area，黑色为留白。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
-                SettingsSection(footer: "支持独立 Safe Area 与外围绘制参数声明（并非对端已确认）。改变画布时旧独立参数暂停；重新编辑或重置后生效。共享预设保存本机意图；手动编辑协议会清除该意图。仅本机模式、匹配视频画布且稳定横屏时，单边预留区域复用已启用的只读 BMS 卡片；区域外触控不送入 CarPlay。实际壁纸、分屏效果及多来源布局仍待验收。", []),
+                SettingsSection(footer: "支持独立 Safe Area 与外围绘制参数声明（并非对端已确认）。改变画布时旧独立参数暂停；重新编辑或重置后生效。共享预设保存本机意图；手动编辑协议会清除该意图。仅本机模式、匹配视频画布且稳定横屏时，单边预留区域复用已启用的只读 BMS 卡片；首页仅显示操作区，区域外触控不送入 CarPlay；预留卡片优先按区域适配文字并保留告警标题。实际壁纸、分屏效果及多来源布局仍待验收。", []),
                 SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) {
                     guard isCurrent(snapshot) else { return }
                     DisplayViewArea.full.save(output: scope)

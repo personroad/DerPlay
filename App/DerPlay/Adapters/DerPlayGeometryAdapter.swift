@@ -129,6 +129,13 @@ extension DerPlayGeometryAdapter {
 // R518 startup reservedStrip/reservedFrame, using the existing CarWithin
 // declaration rather than a second protocol/session or a pixel-content guess.
 extension DerPlayGeometryAdapter {
+    struct PreviewPlacement: Equatable {
+        let widthMultiplier: CGFloat, heightMultiplier: CGFloat
+        let centerXFactor: CGFloat, centerYFactor: CGFloat
+        func centerOffset(cardSize: CGSize) -> CGPoint {
+            .init(x: cardSize.width * centerXFactor, y: cardSize.height * centerYFactor)
+        }
+    }
     struct StartupOperation: Equatable {
         let width: Int, height: Int
         let operation: G.Rect
@@ -142,6 +149,17 @@ extension DerPlayGeometryAdapter {
             let x = Int((point.x * CGFloat(width - 1)).rounded())
             let y = Int((point.y * CGFloat(height - 1)).rounded())
             return x >= operation.x && x < operation.x + operation.width && y >= operation.y && y < operation.y + operation.height
+        }
+        /// R518 preview crop: the original full raster is enlarged behind the
+        /// permanent clipped card. Ratios remain independent of UIKit layout.
+        var previewAspect: CGFloat { CGFloat(operation.height) / CGFloat(operation.width) }
+        func previewPlacement(rotated: Bool) -> PreviewPlacement {
+            let w = CGFloat(width), h = CGFloat(height)
+            let cw = CGFloat(operation.width), ch = CGFloat(operation.height)
+            let cx = CGFloat(operation.x) + cw / 2, cy = CGFloat(operation.y) + ch / 2
+            return .init(widthMultiplier: w / cw, heightMultiplier: h / ch,
+                centerXFactor: rotated ? (cy - h / 2) / ch : (w / 2 - cx) / cw,
+                centerYFactor: rotated ? (w / 2 - cx) / cw : (h / 2 - cy) / ch)
         }
         func reservedFrame(viewport: CGRect, safe: CGRect) -> CGRect? {
             DerPlayGeometryAdapter.reservedFrame(strip, width: width, height: height, viewport: viewport, safe: safe)

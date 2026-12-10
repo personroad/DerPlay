@@ -177,6 +177,30 @@ import Foundation
                     let manual = try CarPlayGeometryEditor.replaceProtocol(edit.definition, display: "0,0,1920,1080", viewArea: "0,0,1920,1080", safeArea: CarPlayGeometryEditor.text(edit.definition.protocolPolicy.safeArea), drawOutside: "1")
                     precondition(edit.settings(for: manual)?.protocolOverride?.sharedWallpaper == false)
                 }
+                // R518 crop projection for both quarter-turn and normal cards.
+                for rotated in [false, true] {
+                    for scale in [0.15, 0.25, 0.75] {
+                        let op = operation.operation
+                        let card = CGSize(width: CGFloat(rotated ? op.height : op.width) * scale,
+                                          height: CGFloat(rotated ? op.width : op.height) * scale)
+                        let placement = operation.previewPlacement(rotated: rotated)
+                        let offset = placement.centerOffset(cardSize: card)
+                        let video = CGSize(width: (rotated ? card.height : card.width) * placement.widthMultiplier,
+                                           height: (rotated ? card.width : card.height) * placement.heightMultiplier)
+                        precondition(abs(video.width - 1920 * scale) < 0.000001 && abs(video.height - 1080 * scale) < 0.000001)
+                        precondition(abs(operation.previewAspect - CGFloat(op.height) / CGFloat(op.width)) < 0.000001)
+                        // Project all four crop corners into the displayed card.
+                        for px in [op.x, op.x + op.width] {
+                            for py in [op.y, op.y + op.height] {
+                                let dx = (CGFloat(px) - 960) * scale, dy = (CGFloat(py) - 540) * scale
+                                let x = card.width / 2 + offset.x + (rotated ? -dy : dx)
+                                let y = card.height / 2 + offset.y + (rotated ? dx : dy)
+                                precondition(min(abs(x), abs(x - card.width)) < 0.000001)
+                                precondition(min(abs(y), abs(y - card.height)) < 0.000001)
+                            }
+                        }
+                    }
+                }
                 operationChecks += 1
             }
         }
@@ -185,6 +209,8 @@ import Foundation
         let corruptShared = DisplayViewArea.ProtocolOverride(width: 1920, height: 1080, safeArea: .init(x: 0, y: 0, width: Int.min, height: 1080), drawOutside: true, sharedWallpaper: true)
         precondition(!corruptShared.isApplicable(to: .full, width: 1920, height: 1080))
         print("PASS: \(operationChecks) local startup strip modes, aspect-fit/safe clipping, exact raster, touch boundary lifetime, legacy and manual intent isolation")
+
+        print("PASS: 48 R518 crop projections (192 corners), normal/rotated, full raster retained")
 
         // Compare extracted routing against the R23 branch precedence for every flag combination.
         for mask in 0..<2048 {

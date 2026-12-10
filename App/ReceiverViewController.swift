@@ -397,6 +397,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let videoSurface = H264Surface()
     private let inlineVideoContainer = UIView()
     private var inlinePreviewRotated = false
+    private var appliedInlineOperation: DerPlayGeometryAdapter.StartupOperation?
+    private var inlineCropCenterX: NSLayoutConstraint?
+    private var inlineCropCenterY: NSLayoutConstraint?
     private var homePreviewRecheckPending = false
     private var homePreviewHasAppeared = false
     private var inlineGeometryTransitionID: UUID?
@@ -1702,6 +1705,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard fullscreenContainer == nil, inlineGeometryTransitionID == nil else { mutation?(); return }
         let presentation = homePreviewPresentation(ratio: ratio)
         let changed = inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
+            || appliedInlineOperation != eligibleInlineOperation
         guard changed || mutation != nil else { layoutPersistentVideoCard(); return }
         let commit = { [weak self] in
             guard let self else { return }
@@ -1725,7 +1729,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }, commit)
     }
 
+    // R518 crops only after the actual raster and presentation match the
+    // captured startup declaration. This is not proof of peer layout.
+    private var eligibleInlineOperation: DerPlayGeometryAdapter.StartupOperation? {
+        guard running, displayedVideo, let operation = startupOperation,
+              operation.matches(raster: videoSurface.reportedVideoRaster,
+                                presentation: videoSurface.reportedVideoPresentationSize) else { return nil }
+        return operation
+    }
+
     private var homePreviewSourceAspect: CGFloat? {
+        if let operation = eligibleInlineOperation { return operation.previewAspect }
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
         let actual = running && displayedVideo ? videoSurface.reportedVideoPresentationSize : nil
         let ratio = actual.map { $0.height / $0.width } ?? CGFloat(plan.height) / CGFloat(plan.width)
@@ -1763,7 +1777,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
               inlineGeometryTransitionID == nil, !derPlayShell.isAnimatingHomePreview,
               let ratio = homePreviewSourceAspect else { return }
         let next = homePreviewPresentation(ratio: ratio)
-        guard next.rotated != inlinePreviewRotated || abs(videoHeight.multiplier - next.rowAspect) > 0.0001 else { return }
+        guard next.rotated != inlinePreviewRotated || abs(videoHeight.multiplier - next.rowAspect) > 0.0001
+              || appliedInlineOperation != eligibleInlineOperation else { return }
         homePreviewRecheckPending = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
@@ -1792,13 +1807,23 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if inlineVideoContainer.center != CGPoint(x: target.midX, y: target.midY) {
             inlineVideoContainer.center = CGPoint(x: target.midX, y: target.midY)
         }
+        if videoSurface.superview === inlineVideoContainer,
+           let operation = appliedInlineOperation {
+            let offset = operation.previewPlacement(rotated: inlinePreviewRotated)
+                .centerOffset(cardSize: inlineVideoContainer.bounds.size)
+            if inlineCropCenterX?.constant != offset.x || inlineCropCenterY?.constant != offset.y {
+                videoSurface.releaseAllTouches()
+                inlineCropCenterX?.constant = offset.x
+                inlineCropCenterY?.constant = offset.y
+            }
+        }
         inlineVideoContainer.layoutIfNeeded()
         row.layer.shadowPath = row.bounds.isEmpty ? nil : UIBezierPath(roundedRect: row.bounds, cornerRadius: 22).cgPath
         inlinePreviewVisibleRect = host.visibleRect(of: inlineVideoContainer)
         if videoSurface.superview === inlineVideoContainer {
             antBMS.setLocalReservedFrame(nil)
             videoSurface.setPreviewInteractionViewport(inlinePreviewVisibleRect.map {
-                host.convert($0, to: inlineVideoContainer)
+                host.convert($0, to: inlineVideoContainer).intersection(inlineVideoContainer.bounds)
             } ?? .zero)
         }
         refreshInlineInteraction()
@@ -1808,6 +1833,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard fullscreenContainer == nil, videoSurface.superview === inlineVideoContainer else { return }
         let enabled = running && displayedVideo && !inlineVideoContainer.isHidden
             && inlineGeometryTransitionID == nil && !derPlayShell.isAnimatingHomePreview
+            && appliedInlineOperation == eligibleInlineOperation
             && inlinePreviewVisibleRect != nil && videoSurface.window != nil
             && videoSurface.bounds.width > 0 && videoSurface.bounds.height > 0
         if !enabled && videoSurface.isUserInteractionEnabled { videoSurface.releaseAllTouches() }
@@ -2408,6 +2434,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         #endif
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
         videoSurface.setPreviewInteractionViewport(nil)
+        antBMS.setPreviewCardSuppressed(false)
         videoSurface.transform = .identity
         videoSurface.removeFromSuperview()
         let container = UIView(); container.backgroundColor = .black; container.translatesAutoresizingMaskIntoConstraints = false
@@ -2488,6 +2515,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 self.hideFullscreen()
             } else {
                 self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning
+                self.updateFullscreenSurfaceGeometry()
                 self.scheduleSettledPhysicalSafeAreaCapture()
             }
         }
@@ -2499,6 +2527,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         fullscreenConstraints = []
         fullscreenSurfaceConstraints = []
         videoSurface.setPreviewInteractionViewport(nil)
+        antBMS.setPreviewCardSuppressed(false)
         videoSurface.transform = .identity
         videoSurface.removeFromSuperview()
         container.addSubview(videoSurface)
@@ -2695,10 +2724,26 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func restoreInlineVideoSurface() {
         antBMS.setLocalReservedFrame(nil)
+        videoSurface.releaseAllTouches()
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
+        inlineCropCenterX = nil; inlineCropCenterY = nil
         videoSurface.transform = .identity
         if videoSurface.superview !== inlineVideoContainer { inlineVideoContainer.addSubview(videoSurface) }
-        if inlinePreviewRotated {
+        appliedInlineOperation = eligibleInlineOperation
+        antBMS.setPreviewCardSuppressed(appliedInlineOperation != nil)
+        if let operation = appliedInlineOperation {
+            // R518 full-raster crop. UIKit inverse-converts touches through the
+            // same surface transform; no secondary HID coordinate transform.
+            let placement = operation.previewPlacement(rotated: inlinePreviewRotated)
+            let offset = placement.centerOffset(cardSize: inlineVideoContainer.bounds.size)
+            let cx = videoSurface.centerXAnchor.constraint(equalTo: inlineVideoContainer.centerXAnchor, constant: offset.x)
+            let cy = videoSurface.centerYAnchor.constraint(equalTo: inlineVideoContainer.centerYAnchor, constant: offset.y)
+            inlineCropCenterX = cx; inlineCropCenterY = cy
+            inlineVideoConstraints = [cx, cy,
+                videoSurface.widthAnchor.constraint(equalTo: inlinePreviewRotated ? inlineVideoContainer.heightAnchor : inlineVideoContainer.widthAnchor, multiplier: placement.widthMultiplier),
+                videoSurface.heightAnchor.constraint(equalTo: inlinePreviewRotated ? inlineVideoContainer.widthAnchor : inlineVideoContainer.heightAnchor, multiplier: placement.heightMultiplier)]
+            if inlinePreviewRotated { videoSurface.transform = CGAffineTransform(rotationAngle: .pi / 2) }
+        } else if inlinePreviewRotated {
             // R518 quarter turn of the same surface; UIKit inverse-converts touch coordinates.
             inlineVideoConstraints = [
                 videoSurface.centerXAnchor.constraint(equalTo: inlineVideoContainer.centerXAnchor),
@@ -3437,6 +3482,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         running = false
         startupOperation = nil
         videoSurface.setStartupOperation(nil)
+        antBMS.setPreviewCardSuppressed(false)
         antBMS.setLocalReservedFrame(nil)
         localFullCanvasActive = false
         localFullscreenGeometryActive = false
