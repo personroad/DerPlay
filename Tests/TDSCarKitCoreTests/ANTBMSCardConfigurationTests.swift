@@ -1,4 +1,7 @@
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
+import Foundation
 import XCTest
 @testable import TDSCarKitCore
 
@@ -9,6 +12,62 @@ final class ANTBMSCardConfigurationTests: XCTestCase {
             stateOfHealth: 100, stateCode: 4, capacityAh: 170, remainingAh: 131.92,
             cells: cells, temperatures: temperatures, mosTemperature: 15,
             protectionBits: protection, warningBits: 0)
+    }
+
+    func testCustomSizeValidationAndLegacyFallback() {
+        typealias C = ANTBMSCardConfiguration
+        for saved in [[], [20], [20, 100, 20], [0, 100], [20, 105], [23, 100], [Int.max, 50]] {
+            XCTAssertNil(C(customSizeSaved: saved).customSize)
+        }
+        let old = C(sizeRawValue: 2, anchorX: 0.2, anchorY: 0.7)
+        XCTAssertNil(old.customSize)
+        let restored = C(sizeRawValue: 2, anchorX: 0.2, anchorY: 0.7, customSizeSaved: [55, 80])
+        XCTAssertEqual(restored.customSize?.saved, [55, 80])
+        XCTAssertEqual(restored.anchor, old.anchor)
+        var reset = restored; reset.customSize = nil
+        XCTAssertEqual(reset, old)
+    }
+
+    func testCustomSizeAllCombinationsAcrossOutputsAndReservedStrips() {
+        typealias C = ANTBMSCardConfiguration
+        let canvases = [CGRect(x: 0, y: 0, width: 480, height: 272), CGRect(x: 7, y: 13, width: 848, height: 480),
+                        CGRect(x: 0, y: 0, width: 1920, height: 1080), CGRect(x: 0, y: 0, width: 300, height: 600)]
+        let strips = [CGRect(x: 16, y: 10, width: 80, height: 300), CGRect(x: 280, y: 10, width: 90, height: 300),
+                      CGRect(x: 0, y: 0, width: 500, height: 64), CGRect(x: 0, y: 350, width: 500, height: 70),
+                      CGRect(x: 0, y: 0, width: 44, height: 44)]
+        let images = [CGSize(width: 640, height: 64), CGSize(width: 640, height: 122), CGSize(width: 640, height: 328)]
+        var checks = 0
+        for w in C.CustomSize.percentages {
+            for h in C.CustomSize.percentages {
+                for xy in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0), (0.3, 0.7)] {
+                    let c = C(anchorX: xy.0, anchorY: xy.1, customSizeSaved: [w, h])
+                    for bounds in canvases { for image in images {
+                        let r = c.overlayFrame(in: bounds, imageSize: image)
+                        XCTAssertGreaterThan(r.width, 0)
+                        XCTAssertTrue(bounds.insetBy(dx: -0.000001, dy: -0.000001).contains(r))
+                        XCTAssertLessThanOrEqual(r.width, bounds.width * CGFloat(w) / 100 + 0.000001)
+                        XCTAssertLessThanOrEqual(r.height, bounds.height * CGFloat(h) / 100 + 0.000001)
+                        XCTAssertEqual(r.width / r.height, image.width / image.height, accuracy: 0.000001)
+                        checks += 1
+                    } }
+                    for strip in strips {
+                        guard let r = c.reservedPanelFrame(in: strip) else { XCTFail("Valid strip rejected"); continue }
+                        XCTAssertTrue(strip.insetBy(dx: -0.000001, dy: -0.000001).contains(r))
+                        XCTAssertEqual(r.midX, strip.midX, accuracy: 0.000001)
+                        XCTAssertEqual(r.midY, strip.midY, accuracy: 0.000001)
+                        XCTAssertEqual(r.width, max(44, strip.width * CGFloat(w) / 100), accuracy: 0.000001)
+                        XCTAssertEqual(r.height, max(44, strip.height * CGFloat(h) / 100), accuracy: 0.000001)
+                        checks += 1
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(checks, 24565)
+        print("PASS: \(checks) custom BMS overlay/reserved rectangle cases")
+        XCTAssertNil(C().reservedPanelFrame(in: .zero))
+        XCTAssertNil(C().reservedPanelFrame(in: .null))
+        XCTAssertNil(C(customSizeSaved: [50, 50]).reservedPanelFrame(in: CGRect(x: 0, y: 0, width: 43, height: 100)))
+        for strip in strips { XCTAssertEqual(C().reservedPanelFrame(in: strip), strip) }
     }
 
     func testExistingUsersKeepAllMetricsInTwoLines() {

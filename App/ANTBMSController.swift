@@ -37,7 +37,11 @@ final class ANTBMSController: NSObject {
     private let bmsEnabledSwitch = UISwitch()
     private let bmsOverlaySwitch = UISwitch()
     private let bmsPosition = ChoiceMenu(items: ANTBMSCardConfiguration.Position.allCases.map(\.title))
-    private let bmsCardSize = ChoiceMenu(items: ANTBMSCardConfiguration.Size.allCases.map(\.title))
+    private static let customSizeIndex = ANTBMSCardConfiguration.Size.allCases.count
+    private static let sizePercentages = ANTBMSCardConfiguration.CustomSize.percentages
+    private let bmsCardSize = ChoiceMenu(items: ANTBMSCardConfiguration.Size.allCases.map(\.title) + ["自定义"])
+    private let bmsWidthControl = ChoiceMenu(items: ANTBMSCardConfiguration.CustomSize.percentages.map { "\($0)%" })
+    private let bmsHeightControl = ChoiceMenu(items: ANTBMSCardConfiguration.CustomSize.percentages.map { "\($0)%" })
     private let bmsCardBackground = ChoiceMenu(items: ANTBMSCardConfiguration.Background.allCases.map(\.title))
     private var bmsCardConfiguration = ANTBMSCardConfiguration()
     private let bmsCardStyleControl = ChoiceMenu(items: ANTBMSCardConfiguration.Style.allCases.map(\.title))
@@ -115,7 +119,8 @@ final class ANTBMSController: NSObject {
             styleRawValue: UserDefaults.standard.object(forKey: "antBMSCardStyle") as? Int,
             lossDisplayRawValue: UserDefaults.standard.object(forKey: "antBMSCardLoss") as? Int,
             anchorX: UserDefaults.standard.object(forKey: "antBMSCardAnchorX") as? Double,
-            anchorY: UserDefaults.standard.object(forKey: "antBMSCardAnchorY") as? Double)
+            anchorY: UserDefaults.standard.object(forKey: "antBMSCardAnchorY") as? Double,
+            customSizeSaved: UserDefaults.standard.array(forKey: "antBMSCardCustomSize") as? [Int])
         bmsCardStyleControl.selectedSegmentIndex = bmsCardConfiguration.style.rawValue
         bmsLossControl.selectedSegmentIndex = bmsCardConfiguration.lossDisplay.rawValue
         bmsCardStyleControl.addAction(UIAction { [weak self] _ in
@@ -133,10 +138,12 @@ final class ANTBMSController: NSObject {
             self.bmsCardConfiguration.customAnchor = anchor
             self.saveBMSCardConfiguration()
         }
-        bmsCardSize.selectedSegmentIndex = bmsCardConfiguration.size.rawValue
+        syncBMSSizeControls()
         bmsPosition.selectedSegmentIndex = bmsCardConfiguration.position.rawValue
         bmsCardBackground.selectedSegmentIndex = bmsCardConfiguration.background.rawValue
         bmsCardSize.addTarget(self, action: #selector(bmsCardSizeChanged), for: .valueChanged)
+        bmsWidthControl.addTarget(self, action: #selector(bmsCustomSizeChanged), for: .valueChanged)
+        bmsHeightControl.addTarget(self, action: #selector(bmsCustomSizeChanged), for: .valueChanged)
         for field in ANTBMSCardConfiguration.Field.allCases {
             let control = UISwitch()
             control.isOn = bmsCardConfiguration.fields.contains(field)
@@ -173,7 +180,29 @@ final class ANTBMSController: NSObject {
     }
 
     @objc private func bmsCardSizeChanged() {
-        bmsCardConfiguration.size = ANTBMSCardConfiguration.Size(rawValue: bmsCardSize.selectedSegmentIndex) ?? .medium
+        if bmsCardSize.selectedSegmentIndex == Self.customSizeIndex {
+            let width = Int((bmsCardConfiguration.size.widthFraction * 20).rounded()) * 5
+            bmsCardConfiguration.customSize = .init(widthPercent: width, heightPercent: 100)
+        } else {
+            bmsCardConfiguration.size = ANTBMSCardConfiguration.Size(rawValue: bmsCardSize.selectedSegmentIndex) ?? .medium
+            bmsCardConfiguration.customSize = nil
+        }
+        saveBMSCardConfiguration()
+    }
+
+    private func syncBMSSizeControls() {
+        let custom = bmsCardConfiguration.customSize
+        bmsCardSize.selectedSegmentIndex = custom == nil ? bmsCardConfiguration.size.rawValue : Self.customSizeIndex
+        bmsWidthControl.selectedSegmentIndex = Self.sizePercentages.firstIndex(of: custom?.widthPercent ?? 45) ?? 5
+        bmsHeightControl.selectedSegmentIndex = Self.sizePercentages.firstIndex(of: custom?.heightPercent ?? 100) ?? 16
+    }
+
+    @objc private func bmsCustomSizeChanged() {
+        guard bmsCardConfiguration.customSize != nil,
+              Self.sizePercentages.indices.contains(bmsWidthControl.selectedSegmentIndex),
+              Self.sizePercentages.indices.contains(bmsHeightControl.selectedSegmentIndex) else { return }
+        bmsCardConfiguration.customSize = .init(widthPercent: Self.sizePercentages[bmsWidthControl.selectedSegmentIndex],
+                                                heightPercent: Self.sizePercentages[bmsHeightControl.selectedSegmentIndex])
         saveBMSCardConfiguration()
     }
 
@@ -189,6 +218,9 @@ final class ANTBMSController: NSObject {
     private func saveBMSCardConfiguration() {
         UserDefaults.standard.set(bmsCardConfiguration.fields.map(\.rawValue), forKey: "antBMSCardFields")
         UserDefaults.standard.set(bmsCardConfiguration.size.rawValue, forKey: "antBMSCardSize")
+        if let custom = bmsCardConfiguration.customSize {
+            UserDefaults.standard.set(custom.saved, forKey: "antBMSCardCustomSize")
+        } else { UserDefaults.standard.removeObject(forKey: "antBMSCardCustomSize") }
         UserDefaults.standard.set(bmsCardConfiguration.position.rawValue, forKey: "antBMSPosition")
         UserDefaults.standard.set(bmsCardConfiguration.background.rawValue, forKey: "antBMSCardBackground")
         UserDefaults.standard.set(bmsCardConfiguration.style.rawValue, forKey: "antBMSCardStyle")
@@ -198,7 +230,7 @@ final class ANTBMSController: NSObject {
         bmsCardStyleControl.selectedSegmentIndex = bmsCardConfiguration.style.rawValue
         bmsLossControl.selectedSegmentIndex = bmsCardConfiguration.lossDisplay.rawValue
         bmsPosition.selectedSegmentIndex = bmsCardConfiguration.position.rawValue
-        bmsCardSize.selectedSegmentIndex = bmsCardConfiguration.size.rawValue
+        syncBMSSizeControls()
         bmsCardBackground.selectedSegmentIndex = bmsCardConfiguration.background.rawValue
         for (field, control) in bmsFieldSwitches { control.isOn = bmsCardConfiguration.fields.contains(field) }
         refreshBMS()
@@ -307,7 +339,8 @@ final class ANTBMSController: NSObject {
                     self.bmsClient.selectedFamily.title
                 }) { [unowned self] in self.bmsFamilyPage() },
                 .page("卡片显示", icon: ("rectangle.topthird.inset.filled", .systemBlue), detail: { [unowned self] in
-                    "\(self.bmsCardConfiguration.fields.count) 项 · \(self.bmsCardConfiguration.size.title)号"
+                    let size = self.bmsCardConfiguration.customSize.map { "\($0.widthPercent)% × \($0.heightPercent)%" } ?? "\(self.bmsCardConfiguration.size.title)号"
+                    return "\(self.bmsCardConfiguration.fields.count) 项 · \(size)"
                 }) { [unowned self] in self.bmsCardPage() },
                 .page("本次统计与记录", icon: ("chart.xyaxis.line", .systemGreen)) { [unowned self] in self.bmsStatisticsPage() },
                 .page("电池详情", icon: ("list.bullet.rectangle", .systemGray)) { [unowned self] in
@@ -502,7 +535,12 @@ final class ANTBMSController: NSObject {
                     }
                 }
             ])]
-            sections.append(SettingsSection("布局预览", footer: "拖动虚线框内的卡片调整位置，松手保存；也可用位置菜单与微调。背景为布局示意，比例随所选仪表变化。没有实时读数时使用示例数据，示例不会写入电池记录或投屏画面。", [
+            if self.bmsCardConfiguration.customSize != nil {
+                sections.append(SettingsSection("自定义尺寸", footer: "宽度、高度为可用区域的百分比。普通悬浮及仪表卡片等比缩放，不拉伸；本机预留区按尺寸重新排版、居中且不越界，最小44点。选择小、中、大恢复原有布局。", [
+                    .control("宽度上限", self.bmsWidthControl), .control("高度上限", self.bmsHeightControl)
+                ]))
+            }
+            sections.append(SettingsSection("布局预览", footer: "拖动虚线框内的卡片调整位置，松手保存；也可用位置菜单与微调。背景为普通悬浮卡片布局示意，比例随所选仪表变化；本机预留区不使用此位置预览。没有实时读数时使用示例数据，示例不会写入电池记录或投屏画面。", [
                 .note(self.bmsCardPreviewStatus), .view(self.bmsCardPreview)
             ]))
             sections.append(SettingsSection("场景预设", footer: "手动选择后保持固定，不随充放电自动切换。第一项为大字主值，可在字段顺序中调整。未提供的字段显示 --。", ANTBMSCardConfiguration.Scene.allCases.map { scene in

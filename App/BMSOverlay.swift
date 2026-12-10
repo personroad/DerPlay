@@ -30,9 +30,8 @@ private final class BMSOverlaySurface: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         if let reservedFrame {
-            let target = reservedFrame.intersection(bounds)
             imageView.isHidden = true
-            guard !target.isNull, target.width >= 44, target.height >= 44, !localRows.isEmpty else {
+            guard let target = configuration.reservedPanelFrame(in: reservedFrame.intersection(bounds)), !localRows.isEmpty else {
                 localLabel.isHidden = true; return
             }
             localLabel.frame = target

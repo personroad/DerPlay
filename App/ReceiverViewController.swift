@@ -1738,9 +1738,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return operation
     }
 
+    // Waiting-card estimate only. Never used to select the actual crop or HID.
+    private func plannedHomePreviewOperation(for plan: DisplayPlan) -> DerPlayGeometryAdapter.StartupOperation? {
+        let settings = DisplayViewArea.loadSettings(output: outputMode.rawValue)
+        return DerPlayGeometryAdapter.startupOperation(area: settings.area, override: settings.protocolOverride,
+            width: plan.width, height: plan.height, localOnly: usesLocalPhysicalSafeArea)
+    }
+
     private var homePreviewSourceAspect: CGFloat? {
         if let operation = eligibleInlineOperation { return operation.previewAspect }
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
+        if !displayedVideo {
+            let predicted = running ? startupOperation : plannedHomePreviewOperation(for: plan)
+            if let predicted { return predicted.previewAspect }
+        }
         let actual = running && displayedVideo ? videoSurface.reportedVideoPresentationSize : nil
         let ratio = actual.map { $0.height / $0.width } ?? CGFloat(plan.height) / CGFloat(plan.width)
         return ratio.isFinite && ratio > 0 ? ratio : nil
@@ -2085,7 +2096,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     private var displayAspectHeight: CGFloat {
         let plan = planDisplay(for: targetScreen)
-        return CGFloat(plan.height) / CGFloat(plan.width)
+        return plannedHomePreviewOperation(for: plan)?.previewAspect ?? CGFloat(plan.height) / CGFloat(plan.width)
     }
     private func configureDisplay(_ config: inout ReceiverConfiguration) {
         let screen = targetScreen
@@ -5032,7 +5043,7 @@ extension ReceiverViewController {
             }, isEditable: { [weak self] in self?.connectionSettingsEditable == true }, present: { [weak self] alert in
                 guard let self else { return }
                 (self.settingsNavigation ?? self).present(alert, animated: true)
-            }, didSave: { [weak self] in self?.reloadVisibleSettings() }, showError: { [weak self] title, message in self?.alert(title, message) })
+            }, didSave: { [weak self] in self?.updateVideoAspect(); self?.reloadVisibleSettings() }, showError: { [weak self] title, message in self?.alert(title, message) })
         }
     }
 

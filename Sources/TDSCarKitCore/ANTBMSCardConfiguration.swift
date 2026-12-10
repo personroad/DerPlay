@@ -1,4 +1,6 @@
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import Foundation
 
 /// Shared card content and scale for the phone and instrument video.
@@ -109,6 +111,22 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
             self.y = y.isFinite ? min(1, max(0, y)) : 0.5
         }
     }
+    /// Optional limits, relative to the available output area; old presets are unchanged.
+    public struct CustomSize: Equatable, Sendable {
+        public static let percentages = Array(stride(from: 20, through: 100, by: 5))
+        public let widthPercent: Int
+        public let heightPercent: Int
+        public init?(widthPercent: Int, heightPercent: Int) {
+            guard Self.percentages.contains(widthPercent), Self.percentages.contains(heightPercent) else { return nil }
+            self.widthPercent = widthPercent; self.heightPercent = heightPercent
+        }
+        public init?(saved: [Int]) {
+            guard saved.count == 2 else { return nil }
+            self.init(widthPercent: saved[0], heightPercent: saved[1])
+        }
+        public var saved: [Int] { [widthPercent, heightPercent] }
+    }
+    public var customSize: CustomSize?
     public var style: Style
     public var lossDisplay: LossDisplay
     public var customAnchor: Anchor?
@@ -117,15 +135,28 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
     }
     /// Top-left coordinates shared by settings and video; position is a fraction of available travel.
     public func overlayFrame(in bounds: CGRect, imageSize: CGSize) -> CGRect {
-        guard bounds.width > 0, bounds.height > 0, imageSize.width > 0, imageSize.height > 0 else { return .zero }
+        guard [bounds.minX, bounds.minY, bounds.width, bounds.height, imageSize.width, imageSize.height].allSatisfy({ $0.isFinite }),
+              bounds.width > 0, bounds.height > 0, imageSize.width > 0, imageSize.height > 0 else { return .zero }
         let margin = min(max(6, bounds.width * 0.007), min(bounds.width, bounds.height) / 4)
-        let scale = min(bounds.width * CGFloat(size.widthFraction) / imageSize.width,
-                        (bounds.height - 2 * margin) / imageSize.height,
+        let widthLimit = customSize.map { bounds.width * CGFloat($0.widthPercent) / 100 } ?? bounds.width * CGFloat(size.widthFraction)
+        let heightLimit = customSize.map { bounds.height * CGFloat($0.heightPercent) / 100 } ?? bounds.height
+        let scale = min(widthLimit / imageSize.width,
+                        min(heightLimit, bounds.height - 2 * margin) / imageSize.height,
                         (bounds.width - 2 * margin) / imageSize.width)
         let width = imageSize.width * scale, height = imageSize.height * scale
         return CGRect(x: bounds.minX + margin + (bounds.width - 2 * margin - width) * CGFloat(anchor.x),
                       y: bounds.minY + margin + (bounds.height - 2 * margin - height) * CGFloat(anchor.y),
                       width: width, height: height)
+    }
+    /// Local text reflows in the custom rectangle, rather than stretching a bitmap.
+    /// The preset behavior remains the entire safe reserved strip.
+    public func reservedPanelFrame(in bounds: CGRect) -> CGRect? {
+        guard [bounds.minX, bounds.minY, bounds.width, bounds.height].allSatisfy({ $0.isFinite }),
+              bounds.width >= 44, bounds.height >= 44 else { return nil }
+        guard let customSize else { return bounds }
+        let width = max(44, bounds.width * CGFloat(customSize.widthPercent) / 100)
+        let height = max(44, bounds.height * CGFloat(customSize.heightPercent) / 100)
+        return CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height)
     }
     public mutating func snap(to position: Position) { self.position = position; customAnchor = nil }
     public mutating func apply(_ scene: Scene) {
@@ -143,7 +174,8 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
     public init(savedFields: [String]? = nil, sizeRawValue: Int? = nil,
                 positionRawValue: Int? = nil, backgroundRawValue: Int? = nil, modeRawValue: Int? = nil,
                 styleRawValue: Int? = nil, lossDisplayRawValue: Int? = nil,
-                anchorX: Double? = nil, anchorY: Double? = nil) {
+                anchorX: Double? = nil, anchorY: Double? = nil, customSizeSaved: [Int]? = nil) {
+        customSize = customSizeSaved.flatMap(CustomSize.init(saved:))
         style = styleRawValue.flatMap(Style.init(rawValue:)) ?? .classic
         lossDisplay = lossDisplayRawValue.flatMap(LossDisplay.init(rawValue:)) ?? .legacy
         if let anchorX, let anchorY, anchorX.isFinite, anchorY.isFinite {
