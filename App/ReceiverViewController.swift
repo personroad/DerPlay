@@ -2147,6 +2147,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             guard let self, let controller, self.fullscreenController === controller else { return }
             if controller.geometryTransitioning { self.videoSurface.releaseAllTouches() }
             self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning && self.fullscreenEntryID == nil && self.fullscreenExitID == nil
+            if !controller.geometryTransitioning { self.scheduleSettledPhysicalSafeAreaCapture() }
         }
         controller.systemDismissalWillBegin = { [weak self, weak controller] _ in
             guard let self, let controller, self.fullscreenController === controller,
@@ -3245,6 +3246,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         resumeLocalVideo()
         pictureInPicture.contentDidChange()
         pictureInPicture.sourceMayBeReady()
+        scheduleSettledPhysicalSafeAreaCapture()
         if running, keepAliveSwitch.isOn { keepAlive.start() }
         if instrumentRecoveryDeferred, let instrument = instrumentSourceRecovery {
             instrumentRecoveryDeferred = false
