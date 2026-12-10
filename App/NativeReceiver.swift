@@ -57,6 +57,7 @@ final class NativeReceiver {
     private var generation = UUID()
     private var usesKoveVideoLifecycle = false
     private var airPlayIdentity: AirPlayCredentials?
+    func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
     private let videoOutput = VideoOutputServer()
     private let carLife = CarLifeOutput()
     private let zeeho = ZeehoOutput()

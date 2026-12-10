@@ -68,6 +68,30 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if selectedSoundOutput == .browser && !videoOutputSwitch.isOn { return .phone }
         return selectedSoundOutput
     }
+    private var carPlayAudioChannelEnabled: Bool {
+        UserDefaults.standard.object(forKey: "carPlayAudioChannelEnabled") as? Bool ?? true
+    }
+    private func carPlayAudioChannelSwitch() -> UISwitch {
+        let toggle = UISwitch()
+        toggle.isOn = audioRequiredForInstrument || carPlayAudioChannelEnabled
+        toggle.isEnabled = connectionSettingsEditable && !audioRequiredForInstrument
+        toggle.addAction(UIAction { [weak self, weak toggle] _ in
+            guard let self, let toggle else { return }
+            guard self.connectionSettingsEditable, !self.audioRequiredForInstrument else {
+                toggle.isOn = self.audioRequiredForInstrument || self.carPlayAudioChannelEnabled; return
+            }
+            UserDefaults.standard.set(toggle.isOn, forKey: "carPlayAudioChannelEnabled")
+        }, for: .valueChanged)
+        return toggle
+    }
+    private func supportsCarPlayAudio(outputPort: UInt16?) -> Bool {
+        let originalSupported = outputMode == .browser && (outputPort != nil ||
+            (modeControl.selectedSegmentIndex == 1 && !videoOutputSwitch.isOn) ||
+            (modeControl.selectedSegmentIndex == 0 && UIDevice.current.userInterfaceIdiom == .pad))
+        return DerPlayAudioCapability.enabled(userEnabled: carPlayAudioChannelEnabled,
+            originalSupported: originalSupported, upstreamSupported: soundOutput != .phone,
+            required: audioRequiredForInstrument)
+    }
     private let videoOutputSwitch = UISwitch()
     private let videoOutputPortField = UITextField()
     private let secureVideoOutputPortField = UITextField()
@@ -623,6 +647,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var localFullCanvasActive = false
     private var localFullscreenGeometryActive = false
     private var lastFullscreenGeometryEvidence: String?
+    private var fullscreenGeometryHistory = FullscreenSafeAreaGeometry.EvidenceHistory()
     private var sessionHasVehicleButton = false
     private weak var fullscreenExitButton: UIButton?
     private var fullscreenFadeTimer: Timer?
@@ -2056,7 +2081,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let source = outputMode != .browser ? headUnitOutput.selectedTitle
             : followsCarScreen ? (screen.map { CWL("车机屏幕 {1}", [String(describing: $0.title)]) } ?? CWL("尚无车机屏幕，用固定分辨率")) : CWL("固定尺寸")
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
-        config.browserAudio = soundOutput == .browser && config.videoOutputPort != nil && outputMode == .browser
+        config.browserAudio = config.audioEnabled && soundOutput == .browser && config.videoOutputPort != nil && outputMode == .browser
         if outputMode == .airPlay, config.videoOutputPort != nil { config.airPlayStreamID = UUID() }
         if let profile = outputMode.zeehoProfile {
             config.zeehoHandlebarInput = outputMode == .zeehoAE6
@@ -2289,7 +2314,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 protocolEligible: localFullCanvasActive,
                 measuredInsets: .init(top: container.safeAreaInsets.top, left: container.safeAreaInsets.left, bottom: container.safeAreaInsets.bottom, right: container.safeAreaInsets.right),
                 appliedInsets: .init(top: insets.top, left: insets.left, bottom: insets.bottom, right: insets.right), multiRegion: false)
-            if evidence != lastFullscreenGeometryEvidence { lastFullscreenGeometryEvidence = evidence; log(evidence) }
+                + " " + FullscreenSafeAreaGeometry.bottomGapEvidence(viewport: container.bounds, surface: container.bounds.inset(by: insets), presentation: videoSurface.reportedVideoPresentationSize)
+                + " " + FullscreenSafeAreaGeometry.observedBottomEvidence(viewport: container.bounds, planned: container.bounds.inset(by: insets), observed: videoSurface.frame, stable: fullscreenDestinationIsStable(in: container) && videoSurface.transform.isIdentity)
+            if evidence != lastFullscreenGeometryEvidence {
+                if !fullscreenGeometryHistory.hasActiveSession {
+                    fullscreenGeometryHistory.beginSession(configuration: "local fullscreen \(liveDisplay.width)x\(liveDisplay.height)")
+                }
+                lastFullscreenGeometryEvidence = evidence
+                fullscreenGeometryHistory.append(evidence)
+                log(evidence)
+            }
         }
     }
 
@@ -3095,7 +3129,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             if beginLocalCalibrationIfNeeded() { return }
             var config = ReceiverConfiguration(name: nameField.text ?? "DerPlay", address: address,
-                ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: soundOutput != .phone || audioRequiredForInstrument,
+                ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: supportsCarPlayAudio(outputPort: outputPort),
                 videoOutputPort: outputPort, secureVideoOutputPort: httpsPort,
                 deviceID: ReceiverConfiguration.persistentDeviceID())
             if !restartingAutomatically {
@@ -3164,7 +3198,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let addresses = ReceiverConfiguration.localIPv4Addresses()
         if !addresses.contains(ipField.text ?? "") { ipField.text = browserAddress ?? addresses.first }
         var config = ReceiverConfiguration(name: nameField.text ?? "DerPlay", address: ipField.text ?? "",
-            ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: soundOutput != .phone || audioRequiredForInstrument,
+            ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: supportsCarPlayAudio(outputPort: outputPort),
             videoOutputPort: outputPort, secureVideoOutputPort: httpsPort,
             deviceID: ReceiverConfiguration.persistentDeviceID())
         configureDisplay(&config)
@@ -3383,6 +3417,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         running = false
         localFullCanvasActive = false
         localFullscreenGeometryActive = false
+        fullscreenGeometryHistory.endSession()
         lastFullscreenGeometryEvidence = nil
         sessionHasVehicleButton = false
         screenAdaptation?.cancel(); screenAdaptation = nil
@@ -3568,6 +3603,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         setPlaybackActionTitle(remote ? CWL("连接到 iPad") : local ? CWL("启动本机 CarPlay") : CWL("启动 CarPlay 接收屏"))
         statusLabel.text = identity == nil ? CWL("需要导入 MFi 证书") : remote ? CWL("请选择接收端") : CWL("准备就绪")
         refreshCurrentNetwork(requestPermission: false)
+        reloadVisibleSettings()
     }
     private func setEditing(_ value: Bool) {
         [nameField, ipField, ssidField, passwordField, channelField, videoOutputPortField, secureVideoOutputPortField].forEach { $0.isEnabled = value }
@@ -4438,7 +4474,10 @@ extension ReceiverViewController {
         [
             .action(CWL("检查更新"), icon: ("arrow.clockwise.circle.fill", .systemBlue), detail: { [unowned self] in
                 self.checkingForUpdates ? CWL("检查中…") : nil
-            }) { [unowned self] in self.checkForUpdates() }
+            }) { [unowned self] in self.checkForUpdates() },
+            .externalLink(CWL("GitHub 项目"), icon: ("chevron.left.forwardslash.chevron.right", .systemIndigo)) { UIApplication.shared.open(URL(string: "https://github.com/xmz28/CarWithin")!) },
+            .action(CWL("版本记录"), icon: ("clock.arrow.circlepath", .systemPurple)) { [unowned self] in self.showVersionHistory() },
+            .page(CWL("赞赏与支持"), icon: ("hands.sparkles.fill", .systemOrange)) { ContributionsViewController() }
         ]
     }
 
@@ -4580,7 +4619,7 @@ extension ReceiverViewController {
                     networkRows.append(.page(CWL("Wi-Fi 网络"), icon: ("wifi", .systemBlue)) { [unowned self] in self.presetsPage() })
                 }
                 var carPlayRows: [SettingsRow] = [
-                    .page(CWL("声音"), icon: ("speaker.wave.2", .systemBlue)) { [unowned self] in self.soundPage() },
+                    .control(CWL("CarPlay音频通道"), icon: ("speaker.wave.2", .systemBlue), self.carPlayAudioChannelSwitch()),
                     .page(CWL("Dock 栏"), icon: ("rectangle.bottomthird.inset.filled", .systemIndigo), detail: { [unowned self] in
                         CWL(DerPlayDockPosition.saved(output: self.outputMode.rawValue).title)
                     }) { [unowned self] in self.dockPositionPage() },
@@ -4624,11 +4663,19 @@ extension ReceiverViewController {
                 if modeControl.selectedSegmentIndex == 2 { carPlayRows.append(.view(receiverPicker)) }
                 var sections = [SettingsSection(networkRows), SettingsSection(CWL("CarPlay 设置"), footer: editingLockedFooter, carPlayRows)]
                 if UIDevice.current.userInterfaceIdiom == .pad {
-                    sections.append(SettingsSection(CWL("iPad 模式"), [.view(modeControl)]))
+                    var padRows: [SettingsRow] = [.view(modeControl)]
+                    if modeControl.selectedSegmentIndex == 0 {
+                        padRows.append(.control(CWL("蓝牙引导"), icon: ("dot.radiowaves.right", .systemBlue), bluetoothSetupSwitch))
+                    }
+                    sections.append(SettingsSection(CWL("iPad 模式"), padRows))
                 }
-                return sections
+                return DerPlaySettingsCoordinator.connection(sections, appearance: appearanceControl, drivingSide: driveControl,
+                    showsScreens: outputMode == .browser && followsCarScreen && !usesLocalPhoneAutoGeometry && videoOutputSwitch.isOn,
+                    presets: { [unowned self] in self.vehiclePresetsPage() },
+                    screens: { [unowned self] in self.screensPage() },
+                    handlebar: { [unowned self] in self.handlebarPage() })
             }
-            return [SettingsSection([
+            let original = [SettingsSection([
                 .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() },
                 .control(CWL("深色模式"), icon: ("moon.stars.fill", .systemBlue), self.derPlayAppearance.softwareAppearanceMenu { [weak self] in self?.applySoftwareAppearance() }),
                 .control(CWL("画中画"), icon: ("pip.fill", .systemPurple), pictureInPictureTiming),
@@ -4636,6 +4683,9 @@ extension ReceiverViewController {
                 .page(CWL("MFi 证书管理"), icon: ("lock.shield", .systemGreen), detail: { [unowned self] in self.identity == nil ? CWL("未配置") : CWL("已载入") }) { [unowned self] in self.derPlayIdentityPage() },
                 .page(CWL("关于"), icon: ("info.circle.fill", .systemGray)) { [unowned self] in self.aboutPage() }
             ])]
+            return DerPlaySettingsCoordinator.general(original, activity: projectionActivitySettingsRow(),
+                bms: { [unowned self] in self.antBMS.settingsPage() },
+                diagnostics: { [unowned self] in self.diagnosticsPage() }, authorURL: Self.authorURL)
         }
     }
 
@@ -4898,52 +4948,71 @@ extension ReceiverViewController {
         ])
     }
 
-    /// Margins of the CarPlay area inside the output frame, saved per output.
+    /// R518 protocol editor on the existing upstream area store. Other original geometry
+    /// capabilities require real renderer/protocol support before exposing editable controls.
     fileprivate func viewAreaPage() -> SettingsPageController {
-        let output = outputMode.rawValue
-        let preview = ViewAreaPreview()
-        let summary = StatusLabel()
-        summary.numberOfLines = 0
-        summary.font = .preferredFont(forTextStyle: .footnote)
-        summary.textColor = .secondaryLabel
-        return page(CWL("CarPlay 显示区域")) { [unowned self] in
+        page("CarPlay 区域定义") { [unowned self] in
+            let scope = self.outputMode.rawValue
             let plan = self.planDisplay(for: self.targetScreen)
-            func refresh() {
-                let rect = DisplayViewArea.load(output: output).rect(width: plan.width, height: plan.height)
-                preview.update(width: plan.width, height: plan.height, area: rect)
-                summary.text = CWL("输出画面 {1}×{2}；CarPlay 区域 {3}×{4}，起点 ({5}, {6})。", [
-                    String(plan.width), String(plan.height), String(rect.width), String(rect.height),
-                    String(rect.x), String(rect.y)])
-            }
-            refresh()
-            let current = DisplayViewArea.load(output: output)
-            func margin(_ title: String, _ side: WritableKeyPath<DisplayViewArea, Int>, limit: Int) -> SettingsRow {
-                let stepper = MarginStepper(maximum: limit)
-                stepper.value = current[keyPath: side]
-                stepper.isEnabled = !self.running
-                stepper.addAction(UIAction { _ in
-                    var area = DisplayViewArea.load(output: output)
-                    area[keyPath: side] = stepper.value
-                    area.save(output: output)
-                    refresh()
-                }, for: .valueChanged)
-                return .control(title, stepper)
-            }
-            return [
-                SettingsSection(self.headUnitOutput.selectedTitle, [.view(preview), .view(summary)]),
-                SettingsSection(CWL("边距"), footer: (self.editingLockedFooter.map { $0 + "\n" } ?? "")
-                    + CWL("按输出画面的像素计算，每种输出分别保存，下次启动 CarPlay 时生效。区域每边至少保留 320 像素。"), [
-                    margin(CWL("左"), \.left, limit: plan.width),
-                    margin(CWL("右"), \.right, limit: plan.width),
-                    margin(CWL("上"), \.top, limit: plan.height),
-                    margin(CWL("下"), \.bottom, limit: plan.height)
-                ]),
-                SettingsSection([.action(CWL("恢复全屏"), icon: ("arrow.up.left.and.arrow.down.right", .systemGray)) { [unowned self] in
-                    guard !self.running else { return }
-                    DisplayViewArea.full.save(output: output)
-                    (self.settingsNavigation?.topViewController as? SettingsPageController)?.reload()
-                }])
+            let raster = CarPlayDisplayGeometry.Rect(x: 0, y: 0, width: plan.width, height: plan.height)
+            let saved = DisplayViewArea.load(output: scope)
+            let definition = DerPlayGeometryAdapter.definition(area: saved, width: plan.width, height: plan.height)
+            let policy = definition.protocolPolicy
+            let state = saved.isFull ? "自动（未自定义）" : "已保存"
+            let draw = policy.drawOutsideSafeArea.map { $0 ? "1" : "0" } ?? ""
+            let protocolRows: [SettingsRow] = [
+                .info("配置状态", state),
+                .info("共享壁纸", definition.sharedWallpaper == true ? "实验性启用" : "关闭"),
+                .info("Display", CarPlayGeometryEditor.text(policy.display).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.display)),
+                .info("View Area", CarPlayGeometryEditor.text(policy.viewArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.viewArea)),
+                .info("Safe Area", CarPlayGeometryEditor.text(policy.safeArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.safeArea)),
+                .info("安全区外绘制", draw.isEmpty ? "自动" : draw),
+                .action("启动显示区域预设") { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope, DisplayViewArea.load(output: scope) == saved, self.planDisplay(for: self.targetScreen).width == raster.width, self.planDisplay(for: self.targetScreen).height == raster.height else { return }
+                    let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。分辨率改变时，上游按实际画布限制边距。不会修改本地卡片设置。", preferredStyle: .alert)
+                    let choices: [(CarPlayDisplayGeometry.Layout, String, Bool)] = [(.full, "恢复自动", false), (.localLeft, "左侧预留", false), (.localRight, "右侧预留", false), (.localTop, "顶部预留", false), (.localBottom, "底部预留", false)]
+                    for (layout, title, shared) in choices {
+                        let side = (layout == .localLeft || layout == .localRight) ? raster.width : raster.height
+                        let pixels = layout == .full ? 0 : (side / 8) * 2
+                        guard let next = try? CarPlayGeometryEditor.startupPreset(definition, raster: raster, layout: layout, pixels: pixels, sharedWallpaper: shared) else { continue }
+                        chooser.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                            guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope, DisplayViewArea.load(output: scope) == saved, self.planDisplay(for: self.targetScreen).width == raster.width, self.planDisplay(for: self.targetScreen).height == raster.height else { return }
+                            guard let area = DerPlayGeometryAdapter.area(definition: next, width: raster.width, height: raster.height) else { return }
+                            area.save(output: scope)
+                            self.reloadVisibleSettings()
+                        })
+                    }
+                    chooser.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    (self.settingsNavigation ?? self).present(chooser, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
+                .action("编辑协议区域") { [weak self] in
+                    guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope, DisplayViewArea.load(output: scope) == saved, self.planDisplay(for: self.targetScreen).width == raster.width, self.planDisplay(for: self.targetScreen).height == raster.height else { return }
+                    let prompt = UIAlertController(title: "协议区域", message: "每行 x,y,宽,高；空白为自动。当前支持 Display（与编码画布一致）和 View Area；Safe Area、外围绘制请留空。", preferredStyle: .alert)
+                    for (hint, value) in [("Display", CarPlayGeometryEditor.text(policy.display)), ("View Area", CarPlayGeometryEditor.text(policy.viewArea)), ("Safe Area", CarPlayGeometryEditor.text(policy.safeArea)), ("外围绘制", draw)] {
+                        prompt.addTextField { field in field.placeholder = hint; field.text = value; field.keyboardType = .numbersAndPunctuation }
+                    }
+                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    prompt.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak prompt] _ in
+                        guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope, DisplayViewArea.load(output: scope) == saved, self.planDisplay(for: self.targetScreen).width == raster.width, self.planDisplay(for: self.targetScreen).height == raster.height, let fields = prompt?.textFields, fields.count == 4 else { return }
+                        do {
+                            let next = try CarPlayGeometryEditor.replaceProtocol(definition, display: fields[0].text ?? "", viewArea: fields[1].text ?? "", safeArea: fields[2].text ?? "", drawOutside: fields[3].text ?? "")
+                            guard let area = DerPlayGeometryAdapter.area(definition: next, width: raster.width, height: raster.height) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
+                            area.save(output: scope)
+                            self.reloadVisibleSettings()
+                        } catch {
+                            DispatchQueue.main.async { [weak self] in self?.alert("区域定义无效", "请检查坐标、尺寸及区域包含关系。当前底层仅支持与编码画布匹配的 View Area；独立 Safe Area 与外围绘制尚未适配。原配置未修改。") }
+                        }
+                    })
+                    (self.settingsNavigation ?? self).present(prompt, animated: true)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
             ]
+            return [SettingsSection("协议参数", protocolRows),
+                    SettingsSection(footer: "当前仅恢复协议 View Area 及启动区域预设。独立 Safe Area、共享壁纸、本地 BMS 分屏、可视化布局和多来源触控尚未接通；不会保存无效配置。", []),
+                    SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) { [weak self] in
+                        guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope else { return }
+                        DisplayViewArea.full.save(output: scope)
+                        self.reloadVisibleSettings()
+                    }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }])]
         }
     }
 
@@ -5502,6 +5571,13 @@ extension ReceiverViewController {
             var sections = headUnitConnectionSections()
             if supportsInstrumentAutoStart {
                 sections.append(instrumentAutoStartSection(control: connectionAutoStartSwitch))
+            }
+            if supportsNinebotVehicle {
+                sections = DerPlaySettingsCoordinator.append(sections, originalIDs: [], additions: [
+                    .init("ninebotPairing", .page(CWL("车辆配对"), icon: ("scooter", .systemBlue), detail: { [unowned self] in
+                        self.ninebotVehicle?.garage.selected?.name ?? CWL("未选车辆")
+                    }) { [unowned self] in self.ninebotVehiclePage() })
+                ])
             }
             return sections
         }
@@ -6176,8 +6252,28 @@ extension ReceiverViewController {
             SettingsSection(CWL("高级"), footer: CWL("浏览器性能默认自动。低延迟频繁跳帧时会回到兼容模式。"), [
                 .control(CWL("浏览器性能"), icon: ("speedometer", .systemBlue), performanceControl),
                 .control(CWL("显示触摸点"), icon: ("hand.tap.fill", .systemOrange), showTouchesSwitch)
-            ])
+            ]),
+            SettingsSection([.page(CWL("浏览器播放统计"), icon: ("chart.bar.xaxis", .systemBlue)) { [unowned self] in self.browserPlayerStatsPage() }])
         ]
+    }
+
+    private func browserPlayerStatsPage() -> SettingsPageController {
+        let stats = StatusLabel()
+        stats.numberOfLines = 0
+        stats.font = .preferredFont(forTextStyle: .footnote)
+        stats.textColor = .secondaryLabel
+        let refresh: () -> Void = { [weak self, weak stats] in
+            self?.receiver.readBrowserPlayerStats { [weak stats] text in
+                stats?.text = text.isEmpty ? CWL("暂无浏览器连接") : text
+            }
+        }
+        let controller = page(CWL("浏览器播放统计")) {
+            [SettingsSection(footer: CWL("统计由接收网页上报，后台冻结时可能停止更新。全屏请使用接收设备的浏览器原生全屏功能。"), [
+                .note(stats), .action(CWL("刷新")) { refresh() }
+            ])]
+        }
+        controller.onAppear = refresh
+        return controller
     }
 
     @objc private func httpsModeChanged() {
@@ -6281,7 +6377,20 @@ extension ReceiverViewController {
         let controller = page(CWL("日志")) { [unowned self] in
             [
                 SettingsSection(footer: CWL("最近 200 条，不含 Wi-Fi 密码和 MFi 私钥。"), [.view(logView)]),
-                SettingsSection([.action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
+                SettingsSection([.action("复制全屏几何报告", icon: ("doc.on.doc", .systemBlue)) { [unowned self] in
+                    guard let report = self.fullscreenGeometryHistory.report else {
+                        self.alert("无报告", "请停车后进入和退出一次本机 CarPlay 全屏，再复制报告。")
+                        return
+                    }
+                    UIPasteboard.general.setItems([["public.utf8-plain-text": report]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
+                    self.alert("已复制", "仅包含内存中的几何记录，最多128条；不会自动上传。剪贴板有效期10分钟。")
+                },
+                                 .action("清除全屏几何报告", icon: ("trash", .systemRed), destructive: true) { [unowned self] in
+                    self.fullscreenGeometryHistory.clear()
+                    self.lastFullscreenGeometryEvidence = nil
+                    self.alert("已清除", "内存中的几何报告已清除；已复制的内容不受影响。")
+                },
+                                 .action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
                     self.copyLog(); self.alert(CWL("已复制"), CWL("日志已复制到剪贴板。"))
                 }, .action(CWL("导出诊断日志"), icon: ("square.and.arrow.up", .systemBlue)) { [unowned self] in
                     LocalDiagnosticLog.export { [weak self] url in
@@ -6311,19 +6420,11 @@ extension ReceiverViewController {
     }
 
     private func experimentSections() -> [SettingsSection] {
-        var sections = [instrumentAutoStartSection(control: instrumentAutoStartSwitch), SettingsSection(CWL("实验性功能"), footer: CWL("检查这台 iPhone 是否允许 App 发布本机 iAP2 配件端点（本机 CarPlay 的前提）。CarPlay 运行中不能测试。"), [
+        let sections = [instrumentAutoStartSection(control: instrumentAutoStartSwitch), SettingsSection(CWL("实验性功能"), footer: CWL("检查这台 iPhone 是否允许 App 发布本机 iAP2 配件端点（本机 CarPlay 的前提）。CarPlay 运行中不能测试。"), [
             .action(CWL("测试本机传输能力"), icon: ("checkmark.shield.fill", .systemPink), detail: { [unowned self] in self.statusLabel.text }) { [unowned self] in
                 self.testSameDeviceTransport()
             }
         ])]
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            sections.append(SettingsSection(CWL("iPad 模式"), footer: CWL("接收其他 iPhone 的 CarPlay，或把这台设备的 CarPlay 投送到另一台 iPad。"), [.view(modeControl)]))
-            if modeControl.selectedSegmentIndex == 0 {
-                sections.append(SettingsSection(footer: CWL("用蓝牙通知 iPhone 连接这块接收屏。"), [
-                    .control(CWL("蓝牙引导"), icon: ("dot.radiowaves.right", .systemBlue), bluetoothSetupSwitch)
-                ]))
-            }
-        }
         return sections
     }
 
