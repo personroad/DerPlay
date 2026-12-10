@@ -1376,7 +1376,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 vehicleButtonEnabled: self.sessionHasVehicleButton,
                 appActive: UIApplication.shared.applicationState == .active,
                 isFullscreen: self.fullscreenContainer != nil,
-                transitionInProgress: self.fullscreenLifecycle.entryID != nil || self.fullscreenLifecycle.exitID != nil ||
+                transitionInProgress: self.fullscreenLifecycle.isTransitioning ||
                     self.fullscreenController?.geometryTransitioning == true || self.fullscreenLifecycle.geometryID != nil)
             switch action {
             case .enter: self.showFullscreen()
@@ -2323,7 +2323,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func capturePhysicalSafeArea() {
         guard usesLocalPhysicalSafeArea, running, displayedVideo, let container = fullscreenContainer,
-              videoSurface.superview === container, fullscreenLifecycle.entryID == nil, fullscreenLifecycle.exitID == nil,
+              videoSurface.superview === container, !fullscreenLifecycle.isTransitioning,
               fullscreenLifecycle.geometryID == nil, fullscreenController?.geometryTransitioning != true else { return }
         let owner: UIViewController = fullscreenController.map { $0 as UIViewController } ?? self
         if physicalSafeArea.capture(owner: owner, container: container) {
@@ -2441,13 +2441,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         controller.geometryTransitionChanged = { [weak self, weak controller] in
             guard let self, let controller, self.fullscreenController === controller else { return }
             if controller.geometryTransitioning { self.videoSurface.releaseAllTouches() }
-            self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning && self.fullscreenLifecycle.entryID == nil && self.fullscreenLifecycle.exitID == nil
+            self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning && !self.fullscreenLifecycle.isTransitioning
             self.updateFullscreenSurfaceGeometry()
             if !controller.geometryTransitioning { self.scheduleSettledPhysicalSafeAreaCapture() }
         }
         controller.systemDismissalWillBegin = { [weak self, weak controller] _ in
             guard let self, let controller, self.fullscreenController === controller,
-                  self.fullscreenLifecycle.entryID == nil, self.fullscreenLifecycle.exitID == nil else { return }
+                  !self.fullscreenLifecycle.isTransitioning else { return }
             self.dismissNativeFullscreen(controller, animated: true, systemInitiated: true)
         }
         present(controller, animated: true) { [weak self, weak controller] in

@@ -42,6 +42,27 @@ extension DerPlayGeometryAdapter {
         var raster: G.Rect { .init(x: 0, y: 0, width: width, height: height) }
         var definition: S.Definition { DerPlayGeometryAdapter.definition(area: saved, width: width, height: height) }
         func accepts(current: Self, editable: Bool) -> Bool { editable && self == current && raster.valid }
+        /// Effective margins are derived from the upstream clamp, not a second store.
+        var effectiveArea: DisplayViewArea {
+            guard raster.valid else { return .full }
+            let rect = saved.rect(width: width, height: height)
+            return .init(left: rect.x, right: width - rect.x - rect.width,
+                         top: rect.y, bottom: height - rect.y - rect.height)
+        }
+        /// A visual edit must round-trip exactly through the R518 protocol editor
+        /// and upstream renderer. Never silently save a clamped/rounded rectangle.
+        func visualArea(_ candidate: DisplayViewArea) -> DisplayViewArea? {
+            guard raster.valid, [candidate.left, candidate.right, candidate.top, candidate.bottom].allSatisfy({ (0...16384).contains($0) }) else { return nil }
+            if candidate.isFull { return .full }
+            let rect = G.Rect(x: candidate.left, y: candidate.top,
+                              width: width - candidate.left - candidate.right,
+                              height: height - candidate.top - candidate.bottom)
+            guard raster.contains(rect) else { return nil }
+            var next = S.Definition()
+            next.protocolPolicy = .init(display: raster, viewArea: rect)
+            guard let result = area(for: next), result == candidate else { return nil }
+            return result
+        }
         func area(for definition: S.Definition) -> DisplayViewArea? {
             DerPlayGeometryAdapter.area(definition: definition, width: width, height: height)
         }

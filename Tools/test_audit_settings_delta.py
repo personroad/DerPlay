@@ -31,4 +31,16 @@ func settings(value: Int) { .page("Same") { stablePage() } }
     assert delta['changed_containing_function'][0]['count'] == 2
     assert {item['file']:item['status'] for item in delta['changed_settings_navigation_files']} == {
         'App/Menu.swift':'modified','App/Dynamic.swift':'added','App/Removed.swift':'removed'}
+    current = root / 'current'; (current / 'App').mkdir(parents=True)
+    (current / 'App/Menu.swift').write_text(source + '\n// local customization')
+    (current / 'App/Dynamic.swift').write_bytes((new / 'App/Dynamic.swift').read_bytes())
+    (old / 'App/Custom.swift').write_text('func detail() { row.onDetail = { page() } }')
+    (new / 'App/Custom.swift').write_text('func detail() { row.onDetail = { nextPage() } }')
+    (current / 'App/Custom.swift').write_bytes((old / 'App/Custom.swift').read_bytes())
+    report = json.loads(subprocess.check_output([sys.executable, str(tool), str(old), str(new), '--current', str(current)]))
+    assert {v['file']: v['alignment'] for v in report['current_file_alignment']} == {
+        'App/Menu.swift':'diverged', 'App/Dynamic.swift':'matches_new', 'App/Removed.swift':'matches_new', 'App/Custom.swift':'matches_old'}
+    assert report['repeated_upstream_titles'][0]['title'] == 'Same'
+    assert report['repeated_upstream_titles'][0]['upstream'][0]['count'] == 2
+    print('PASS: current file alignment, custom detail handler change, repeated title locations')
     print('PASS: self comparison, overloaded duplicate title context, SwiftUI dynamic file, removed navigation, unrelated source ignored')

@@ -28,6 +28,7 @@ SIGNALS = {
     "swiftui": re.compile(r"\b(?:import SwiftUI|NavigationLink|NavigationStack|Form|Toggle|Picker|Section|Button|DisclosureGroup)\b"),
     "settings": re.compile(r"\b(?:SettingsRow|SettingsSection|SettingsPageController)\b"),
     "navigation": re.compile(r"\b(?:pushViewController|present|navigationDestination|sheet|fullScreenCover)\s*\("),
+    "custom_rows": re.compile(r"\.(?:view|note|onDetail|onDelete|enabledWhen)\b"),
 }
 def app_files(root):
     result = {}
@@ -46,6 +47,24 @@ def review_files(old, new):
         if not any(sum(item["signals"].values()) for item in (before, after) if item): continue
         result.append({"file": name, "status": "added" if before is None else "removed" if after is None else "modified", "before": before, "after": after})
     return result
+def current_file_alignment(changes, current):
+    """File alignment is byte evidence, never automatic conflict resolution."""
+    result = []
+    for change in changes:
+        candidate = current.get(change["file"])
+        before, after = change["before"], change["after"]
+        if candidate == after:
+            state = "matches_new"
+        elif candidate == before:
+            state = "matches_old"
+        elif candidate is None:
+            state = "absent"
+        else:
+            state = "diverged"
+        result.append({"file": change["file"], "alignment": state,
+                       "current_sha256": candidate["sha256"] if candidate else None})
+    return result
+
 def entries(counter):
     return [dict(file=k[0], function=k[1], type=k[2], title=k[3], count=n) for k,n in sorted(counter.items())]
 def main():
@@ -58,5 +77,14 @@ def main():
     report['changed_settings_navigation_files'] = review_files(app_files(args.old), app_files(args.new))
     if args.current:
         cur,_=inventory(args.current); titles={k[3] for k in cur}; missing=collections.Counter({k:n for k,n in new.items() if k[3] not in titles}); report['upstream_titles_not_found_literally_in_derplay']=entries(missing)
+        report['current_file_alignment'] = current_file_alignment(report['changed_settings_navigation_files'], app_files(args.current))
+        # Same title is not necessarily the same destination or feature. Include
+        # locations of every repeated title for manual semantic review.
+        duplicates = collections.Counter()
+        for key, count in new.items(): duplicates[key[3]] += count
+        report['repeated_upstream_titles'] = [
+            {"title": title, "upstream": entries(collections.Counter({k:n for k,n in new.items() if k[3] == title})),
+             "current": entries(collections.Counter({k:n for k,n in cur.items() if k[3] == title}))}
+            for title, count in sorted(duplicates.items()) if count > 1]
     print(json.dumps(report,ensure_ascii=False,indent=2))
 if __name__=='__main__': main()

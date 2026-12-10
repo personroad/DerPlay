@@ -38,6 +38,35 @@ import Foundation
             precondition(!snapshot.accepts(current: changed, editable: true))
         }
         precondition(snapshot.area(for: snapshot.definition) == area)
+        precondition(snapshot.visualArea(snapshot.effectiveArea) == area)
+        precondition(snapshot.visualArea(.full) == .full)
+        for invalid in [DisplayViewArea(left: -2), .init(left: 1), .init(right: 1), .init(left: 1602), .init(top: Int.max), .init(left: 1000, right: 1000)] {
+            precondition(snapshot.visualArea(invalid) == nil)
+        }
+        var visualChecks = 0
+        for width in [480, 640, 1024, 1920] {
+            for height in [320, 480, 720, 1080] {
+                let snap = DerPlayGeometryAdapter.EditSnapshot(output: 1, width: width, height: height, saved: .full)
+                for left in stride(from: 0, through: width, by: 16) {
+                    for top in stride(from: 0, through: height, by: 16) {
+                        let candidate = DisplayViewArea(left: left, top: top)
+                        let expected = width - left >= 320 && height - top >= 320
+                        precondition((snap.visualArea(candidate) != nil) == expected)
+                        visualChecks += 1
+                    }
+                }
+            }
+        }
+        let suite = "DerPlayFusionSmoke." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        precondition(DisplayViewArea.load(output: 46, defaults: defaults) == .init(bottom: 30))
+        snapshot.visualArea(area)!.save(output: 1, defaults: defaults)
+        precondition(DisplayViewArea.load(output: 1, defaults: defaults) == area)
+        precondition(DisplayViewArea.load(output: 2, defaults: defaults) == .full)
+        DisplayViewArea.full.save(output: 46, defaults: defaults)
+        precondition(DisplayViewArea.load(output: 46, defaults: defaults) == .full)
+        print("PASS: \(visualChecks) visual margin combinations, exact geometry and isolated output persistence")
         // Compare extracted routing against the R23 branch precedence for every flag combination.
         for mask in 0..<2048 {
             func bit(_ index: Int) -> Bool { mask & (1 << index) != 0 }
@@ -60,7 +89,7 @@ import Foundation
         var lifecycle = DerPlayFullscreenLifecycle()
         precondition(lifecycle.isGeometryStable && !lifecycle.deferStopIfTransitioning())
         let entry = lifecycle.beginEntry()
-        precondition(lifecycle.isTransitioning && lifecycle.deferStopIfTransitioning())
+        precondition(lifecycle.isTransitioning && lifecycle.beginExit() == nil && lifecycle.deferStopIfTransitioning())
         precondition(!lifecycle.finishEntry(UUID()) && lifecycle.finishEntry(entry))
         precondition(lifecycle.stopPending && !lifecycle.isGeometryStable)
         let exit = lifecycle.beginExit()!

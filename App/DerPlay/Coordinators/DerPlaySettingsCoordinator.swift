@@ -48,6 +48,45 @@ import UIKit
         let policy = definition.protocolPolicy
         let state = saved.isFull ? "自动（未自定义）" : "已保存"
         let draw = policy.drawOutsideSafeArea.map { $0 ? "1" : "0" } ?? ""
+        // Reuse Build25's existing preview and stepper UI. This draft is transient;
+        // only an explicit save writes the same upstream DisplayViewArea key.
+        var draft = snapshot.effectiveArea
+        let preview = ViewAreaPreview()
+        let summary = StatusLabel()
+        func refreshPreview() {
+            let rect = draft.rect(width: raster.width, height: raster.height)
+            preview.update(width: raster.width, height: raster.height, area: rect)
+            summary.text = CWL("输出画面 {1}×{2}；CarPlay 区域 {3}×{4}，起点 ({5}, {6})。", [String(raster.width), String(raster.height), String(rect.width), String(rect.height), String(rect.x), String(rect.y)])
+        }
+        refreshPreview()
+        func margin(_ title: String, _ side: WritableKeyPath<DisplayViewArea, Int>, limit: Int) -> SettingsRow {
+            let stepper = MarginStepper(maximum: max(0, limit))
+            stepper.value = draft[keyPath: side]
+            stepper.isEnabled = isEditable() && raster.valid
+            stepper.addAction(UIAction { [weak stepper] _ in
+                guard let stepper else { return }
+                var next = draft
+                next[keyPath: side] = stepper.value
+                guard isCurrent(snapshot), let accepted = snapshot.visualArea(next) else {
+                    stepper.value = draft[keyPath: side]; return
+                }
+                draft = accepted
+                refreshPreview()
+            }, for: .valueChanged)
+            return .control(title, stepper)
+        }
+        let visualRows: [SettingsRow] = [
+            .view(preview), .note(summary),
+            margin(CWL("左"), \.left, limit: raster.width), margin(CWL("右"), \.right, limit: raster.width),
+            margin(CWL("上"), \.top, limit: raster.height), margin(CWL("下"), \.bottom, limit: raster.height),
+            .action("保存可视化区域") {
+                guard isCurrent(snapshot), let area = snapshot.visualArea(draft) else {
+                    showError("区域定义无效", "画布或配置已变化，或区域不符合上游尺寸约束。原配置未修改。请重新打开页面。"); return
+                }
+                area.save(output: scope)
+                didSave()
+            }.enabledWhen { isEditable() && raster.valid }
+        ]
         let protocolRows: [SettingsRow] = [
             .info("配置状态", state),
             .info("共享壁纸", definition.sharedWallpaper == true ? "实验性启用" : "关闭"),
@@ -95,7 +134,8 @@ import UIKit
             }.enabledWhen { isEditable() }
         ]
         return [SettingsSection("协议参数", protocolRows),
-                SettingsSection(footer: "当前仅恢复协议 View Area 及启动区域预设。独立 Safe Area、共享壁纸、本地 BMS 分屏、可视化布局和多来源触控尚未接通；不会保存无效配置。", []),
+                SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 CarPlay，黑色为留白。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
+                SettingsSection(footer: "当前仅恢复协议 View Area 及启动区域预设。独立 Safe Area、共享壁纸、本地 BMS 分屏、多区域可视化布局和多来源触控尚未接通；不会保存无效配置。", []),
                 SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) {
                     guard isCurrent(snapshot) else { return }
                     DisplayViewArea.full.save(output: scope)

@@ -45,7 +45,7 @@ struct DerPlayFullscreenLifecycle {
         guard entryID == id else { return false }; entryID = nil; return true
     }
     mutating func beginExit() -> UUID? {
-        guard exitID == nil else { return nil }; let id = UUID(); exitID = id; return id
+        guard entryID == nil, exitID == nil else { return nil }; let id = UUID(); exitID = id; return id
     }
     mutating func cancelExit(_ id: UUID) -> Bool {
         guard exitID == id else { return false }; exitID = nil; return true
