@@ -67,6 +67,34 @@ import Foundation
         DisplayViewArea.full.save(output: 46, defaults: defaults)
         precondition(DisplayViewArea.load(output: 46, defaults: defaults) == .full)
         print("PASS: \(visualChecks) visual margin combinations, exact geometry and isolated output persistence")
+        let explicit = try CarPlayGeometryEditor.replaceProtocol(.init(), display: "0,0,1920,1080", viewArea: "100,40,1620,980", safeArea: "200,100,1400,800", drawOutside: "0")
+        let settings = snapshot.settings(for: explicit)!
+        precondition(settings.area == area && settings.protocolOverride?.drawOutside == false)
+        settings.save(output: 1, defaults: defaults)
+        precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == settings)
+        precondition(DisplayViewArea.load(output: 1, defaults: defaults) == area)
+        let manual = DerPlayGeometryAdapter.EditSnapshot(output: 1, width: 1920, height: 1080, saved: area, protocolOverride: settings.protocolOverride)
+        precondition(manual.definition.protocolPolicy == explicit.protocolPolicy)
+        precondition(!snapshot.accepts(current: manual, editable: true))
+        precondition(manual.visualSettings(.init(left: 300)) == nil)
+        precondition(manual.visualSettings(.full)?.protocolOverride == settings.protocolOverride)
+        let stale = DerPlayGeometryAdapter.EditSnapshot(output: 1, width: 1280, height: 720, saved: area, protocolOverride: settings.protocolOverride)
+        precondition(stale.applicableOverride == nil && stale.visualSettings(.full) == nil)
+        precondition(DisplayViewArea.loadSettings(output: 2, defaults: defaults).protocolOverride == nil)
+        for input in ["100,40,319,800", "0,40,500,500", "200,100,1600,800"] {
+            if let next = try? CarPlayGeometryEditor.replaceProtocol(.init(), display: "0,0,1920,1080", viewArea: "100,40,1620,980", safeArea: input, drawOutside: "1") {
+                precondition(snapshot.settings(for: next) == nil)
+            }
+        }
+        let flagOnly = try CarPlayGeometryEditor.replaceProtocol(.init(), display: "", viewArea: "", safeArea: "", drawOutside: "0")
+        let flagSettings = snapshot.settings(for: flagOnly)!
+        flagSettings.save(output: 2, defaults: defaults)
+        precondition(DisplayViewArea.loadSettings(output: 2, defaults: defaults) == flagSettings)
+        defaults.set([100,200,40,60,1920,1080,Int.max,100,400,400,1], forKey: "carPlayViewArea.1")
+        precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == .init(area: area))
+        DisplayViewArea.full.save(output: 1, defaults: defaults)
+        precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == .init(area: .full))
+        print("PASS: independent Safe Area editor/store, scoped resolution, visual containment, stale snapshot, corruption and reset")
         // Compare extracted routing against the R23 branch precedence for every flag combination.
         for mask in 0..<2048 {
             func bit(_ index: Int) -> Bool { mask & (1 << index) != 0 }

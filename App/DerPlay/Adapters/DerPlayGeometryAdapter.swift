@@ -1,4 +1,4 @@
-// R518's editor is pure; the sole persisted/live area remains CarWithin DisplayViewArea.
+// R518 editor maps to the one extended CarWithin DisplayViewArea record.
 enum DerPlayGeometryAdapter {
     typealias G = CarPlayDisplayGeometry
     typealias S = CarPlayGeometrySession
@@ -28,6 +28,22 @@ enum DerPlayGeometryAdapter {
         guard actual.x == v.x, actual.y == v.y, actual.width == v.width, actual.height == v.height else { return nil }
         return area
     }
+    /// Only the three wire regions and outside-drawing flag are supported here.
+    /// The R518 editor supplies coordinates; CarWithin supplies the wire builder.
+    static func settings(definition: S.Definition, width: Int, height: Int) -> DisplayViewArea.Settings? {
+        guard definition.valid else { return nil }
+        let policy = definition.protocolPolicy
+        var viewOnly = definition
+        viewOnly.protocolPolicy.safeArea = nil
+        viewOnly.protocolPolicy.drawOutsideSafeArea = nil
+        guard let area = area(definition: viewOnly, width: width, height: height) else { return nil }
+        guard policy.safeArea != nil || policy.drawOutsideSafeArea != nil else { return .init(area: area) }
+        let rect = policy.safeArea.map { DisplayViewArea.Rect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
+        let override = DisplayViewArea.ProtocolOverride(width: width, height: height, safeArea: rect, drawOutside: policy.drawOutsideSafeArea)
+        guard override.isApplicable(to: area, width: width, height: height) else { return nil }
+        return .init(area: area, protocolOverride: override)
+    }
+
 }
 
 extension DerPlayGeometryAdapter {
@@ -38,9 +54,29 @@ extension DerPlayGeometryAdapter {
         let width: Int
         let height: Int
         let saved: DisplayViewArea
+        var protocolOverride: DisplayViewArea.ProtocolOverride? = nil
 
         var raster: G.Rect { .init(x: 0, y: 0, width: width, height: height) }
-        var definition: S.Definition { DerPlayGeometryAdapter.definition(area: saved, width: width, height: height) }
+        var applicableOverride: DisplayViewArea.ProtocolOverride? {
+            guard let protocolOverride, protocolOverride.isApplicable(to: saved, width: width, height: height) else { return nil }
+            return protocolOverride
+        }
+        var definition: S.Definition {
+            var d = DerPlayGeometryAdapter.definition(area: saved, width: width, height: height)
+            if let override = applicableOverride {
+                d.protocolPolicy.safeArea = override.safeArea.map { .init(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
+                d.protocolPolicy.drawOutsideSafeArea = override.drawOutside
+            }
+            return d
+        }
+        func settings(for definition: S.Definition) -> DisplayViewArea.Settings? {
+            DerPlayGeometryAdapter.settings(definition: definition, width: width, height: height)
+        }
+        func visualSettings(_ candidate: DisplayViewArea) -> DisplayViewArea.Settings? {
+            guard let area = visualArea(candidate), protocolOverride == applicableOverride else { return nil }
+            if let override = applicableOverride, !override.isApplicable(to: area, width: width, height: height) { return nil }
+            return .init(area: area, protocolOverride: applicableOverride)
+        }
         func accepts(current: Self, editable: Bool) -> Bool { editable && self == current && raster.valid }
         /// Effective margins are derived from the upstream clamp, not a second store.
         var effectiveArea: DisplayViewArea {

@@ -2064,10 +2064,22 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         config.width = plan.width; config.height = plan.height
         config.maxFPS = plan.fps; config.videoCodec = plan.codec
         config.widthPhysicalMM = plan.iconWidthMM
-        config.viewArea = DisplayViewArea.load(output: outputMode.rawValue)
+        let regionSettings = DisplayViewArea.loadSettings(output: outputMode.rawValue)
+        config.viewArea = regionSettings.area
+        config.protocolAreaOverride = regionSettings.protocolOverride
+        if let override = config.protocolAreaOverride {
+            if override.isApplicable(to: config.viewArea, width: config.width, height: config.height) {
+                log("DerPlay configured protocol area: Safe Area=\(String(describing: override.safeArea)), drawOutside=\(String(describing: override.drawOutside)); declaration only")
+            } else {
+                log("DerPlay configured protocol area inactive: raster changed; reopen region settings")
+                config.protocolAreaOverride = nil
+            }
+        }
         config.localProtocolSafeArea = physicalSafeArea.declaration(scene: viewIfLoaded?.window?.windowScene,
             localOnly: usesLocalPhoneAutoGeometry, viewAreaIsFull: config.viewArea.isFull,
             width: config.width, height: config.height)
+        // Manual protocol geometry is not evidence of physical screen measurement.
+        if config.protocolAreaOverride?.safeArea != nil { config.localProtocolSafeArea = nil }
         if let safe = config.localProtocolSafeArea {
             log("DerPlay measured Safe Area: \(safe.x),\(safe.y) \(safe.width)x\(safe.height) / \(config.width)x\(config.height)")
         }
@@ -4938,7 +4950,8 @@ extension ReceiverViewController {
     private func currentAreaEditSnapshot() -> DerPlayGeometryAdapter.EditSnapshot {
         let scope = outputMode.rawValue
         let plan = planDisplay(for: targetScreen)
-        return .init(output: scope, width: plan.width, height: plan.height, saved: DisplayViewArea.load(output: scope))
+        let settings = DisplayViewArea.loadSettings(output: scope)
+        return .init(output: scope, width: plan.width, height: plan.height, saved: settings.area, protocolOverride: settings.protocolOverride)
     }
 
     fileprivate func viewAreaPage() -> SettingsPageController {
@@ -5370,6 +5383,8 @@ extension ReceiverViewController {
         let form = UUID()
         var draftActive = true
         var draftTouched = false
+        var draftRevision = 0
+        var manualReadPending = false
         var loading = preset != nil && !open.isOn
         weak var editor: SettingsPageController?
         func commit(connect: Bool) {
@@ -5433,6 +5448,30 @@ extension ReceiverViewController {
             fields.append(.field(CWL("兼容信道"), channel, placeholder: "36"))
             name.isEnabled = preset == nil && editable
             password.isEnabled = editable; channel.isEnabled = editable; open.isEnabled = editable
+            if preset == nil && self.canDetectWiFiName {
+                fields.insert(.action(CWL("读取当前 Wi-Fi"), icon: ("antenna.radiowaves.left.and.right", .systemBlue)) { [weak self] in
+                    guard let self, let controller = editor, draftActive, !manualReadPending,
+                          self.connectionSettingsEditable, !self.wifiAddSavePending, !self.wifiJoinPending else { return }
+                    draftTouched = true // invalidate the automatic draft fetch
+                    let revision = draftRevision
+                    manualReadPending = true
+                    self.detectDraftWiFiName { [weak self, weak controller] ssid in
+                        manualReadPending = false
+                        guard let self, let controller, self.settingsNavigation?.topViewController === controller,
+                              draftActive, draftRevision == revision, self.connectionSettingsEditable,
+                              !self.wifiAddSavePending, !self.wifiJoinPending else { return }
+                        guard let ssid, !ssid.isEmpty, ssid.utf8.count <= 32 else {
+                            self.alert(CWL("读取当前 Wi-Fi"), CWL("无法读取 Wi-Fi 名称，请手动填写。")); return
+                        }
+                        guard name.text == ssid || (password.text ?? "").isEmpty else {
+                            self.alert(CWL("读取当前 Wi-Fi"), "请先清空当前草稿密码，再读取其他网络名称。"); return
+                        }
+                        name.text = ssid
+                        if let saved = WiFiPresetStore.presets().first(where: { $0.ssid == ssid }) { channel.text = String(saved.channel) }
+                        controller.reload()
+                    }
+                }.enabledWhen { editable && !manualReadPending }, at: 0)
+            }
             var sections = [SettingsSection(footer: CWL("兼容信道通常保持 36。"), fields)]
             sections.append(SettingsSection([.action(preset == nil ? CWL("添加") : CWL("保存")) { commit(connect: false) }.enabledWhen { editable }]))
             if let preset {
@@ -5459,11 +5498,11 @@ extension ReceiverViewController {
         }
         editor = controller
         for field in [name, password, channel] {
-            field.addAction(UIAction { _ in draftTouched = true }, for: .editingChanged)
-            field.addAction(UIAction { _ in draftTouched = true }, for: .editingDidBegin)
+            field.addAction(UIAction { _ in draftTouched = true; draftRevision += 1 }, for: .editingChanged)
+            field.addAction(UIAction { _ in draftTouched = true; draftRevision += 1 }, for: .editingDidBegin)
         }
         open.addAction(UIAction { [weak controller] _ in
-            draftTouched = true
+            draftTouched = true; draftRevision += 1
             controller?.view.endEditing(true)
             controller?.reload()
         }, for: .valueChanged)

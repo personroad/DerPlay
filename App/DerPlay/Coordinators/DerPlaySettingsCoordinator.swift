@@ -46,7 +46,7 @@ import UIKit
         let saved = snapshot.saved
         let definition = snapshot.definition
         let policy = definition.protocolPolicy
-        let state = saved.isFull ? "自动（未自定义）" : "已保存"
+        let state = snapshot.protocolOverride != snapshot.applicableOverride ? "旧画布参数暂停；请重新编辑或重置" : (saved.isFull && snapshot.protocolOverride == nil ? "自动（未自定义）" : "已保存")
         let draw = policy.drawOutsideSafeArea.map { $0 ? "1" : "0" } ?? ""
         // Reuse Build25's existing preview and stepper UI. This draft is transient;
         // only an explicit save writes the same upstream DisplayViewArea key.
@@ -55,7 +55,7 @@ import UIKit
         let summary = StatusLabel()
         func refreshPreview() {
             let rect = draft.rect(width: raster.width, height: raster.height)
-            preview.update(width: raster.width, height: raster.height, area: rect)
+            preview.update(width: raster.width, height: raster.height, area: rect, safeArea: snapshot.applicableOverride?.safeArea)
             summary.text = CWL("输出画面 {1}×{2}；CarPlay 区域 {3}×{4}，起点 ({5}, {6})。", [String(raster.width), String(raster.height), String(rect.width), String(rect.height), String(rect.x), String(rect.y)])
         }
         refreshPreview()
@@ -67,7 +67,7 @@ import UIKit
                 guard let stepper else { return }
                 var next = draft
                 next[keyPath: side] = stepper.value
-                guard isCurrent(snapshot), let accepted = snapshot.visualArea(next) else {
+                guard isCurrent(snapshot), let accepted = snapshot.visualSettings(next)?.area else {
                     stepper.value = draft[keyPath: side]; return
                 }
                 draft = accepted
@@ -80,10 +80,10 @@ import UIKit
             margin(CWL("左"), \.left, limit: raster.width), margin(CWL("右"), \.right, limit: raster.width),
             margin(CWL("上"), \.top, limit: raster.height), margin(CWL("下"), \.bottom, limit: raster.height),
             .action("保存可视化区域") {
-                guard isCurrent(snapshot), let area = snapshot.visualArea(draft) else {
-                    showError("区域定义无效", "画布或配置已变化，或区域不符合上游尺寸约束。原配置未修改。请重新打开页面。"); return
+                guard isCurrent(snapshot), let settings = snapshot.visualSettings(draft) else {
+                    showError("区域定义无效", "画布或配置已变化，或区域不符合尺寸/安全区约束。原配置未修改。请重新打开页面。"); return
                 }
-                area.save(output: scope)
+                settings.save(output: scope)
                 didSave()
             }.enabledWhen { isEditable() && raster.valid }
         ]
@@ -96,7 +96,7 @@ import UIKit
             .info("安全区外绘制", draw.isEmpty ? "自动" : draw),
             .action("启动显示区域预设") {
                 guard isCurrent(snapshot) else { return }
-                let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。分辨率改变时，上游按实际画布限制边距。不会修改本地卡片设置。", preferredStyle: .alert)
+                let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。分辨率改变时，上游按实际画布限制边距。将替换当前协议区域（含独立安全区和外围绘制），不会修改本地卡片设置。", preferredStyle: .alert)
                 let choices: [(CarPlayDisplayGeometry.Layout, String, Bool)] = [(.full, "恢复自动", false), (.localLeft, "左侧预留", false), (.localRight, "右侧预留", false), (.localTop, "顶部预留", false), (.localBottom, "底部预留", false)]
                 for (layout, title, shared) in choices {
                     let side = (layout == .localLeft || layout == .localRight) ? raster.width : raster.height
@@ -104,8 +104,8 @@ import UIKit
                     guard let next = try? CarPlayGeometryEditor.startupPreset(definition, raster: raster, layout: layout, pixels: pixels, sharedWallpaper: shared) else { continue }
                     chooser.addAction(UIAlertAction(title: title, style: .default) { _ in
                         guard isCurrent(snapshot) else { return }
-                        guard let area = snapshot.area(for: next) else { return }
-                        area.save(output: scope)
+                        guard let settings = snapshot.settings(for: next) else { return }
+                        settings.save(output: scope)
                         didSave()
                     })
                 }
@@ -114,7 +114,7 @@ import UIKit
             }.enabledWhen { isEditable() },
             .action("编辑协议区域") {
                 guard isCurrent(snapshot) else { return }
-                let prompt = UIAlertController(title: "协议区域", message: "每行 x,y,宽,高；空白为自动。当前支持 Display（与编码画布一致）和 View Area；Safe Area、外围绘制请留空。", preferredStyle: .alert)
+                let prompt = UIAlertController(title: "协议区域", message: "每行 x,y,宽,高；空白为自动。Display 必须与编码画布一致；Safe Area 必须包含于 View Area（至少320×320）；外围绘制 1 开、0 关、空白自动。下次连接声明生效。", preferredStyle: .alert)
                 for (hint, value) in [("Display", CarPlayGeometryEditor.text(policy.display)), ("View Area", CarPlayGeometryEditor.text(policy.viewArea)), ("Safe Area", CarPlayGeometryEditor.text(policy.safeArea)), ("外围绘制", draw)] {
                     prompt.addTextField { field in field.placeholder = hint; field.text = value; field.keyboardType = .numbersAndPunctuation }
                 }
@@ -123,19 +123,19 @@ import UIKit
                     guard isCurrent(snapshot), let fields = prompt?.textFields, fields.count == 4 else { return }
                     do {
                         let next = try CarPlayGeometryEditor.replaceProtocol(definition, display: fields[0].text ?? "", viewArea: fields[1].text ?? "", safeArea: fields[2].text ?? "", drawOutside: fields[3].text ?? "")
-                        guard let area = snapshot.area(for: next) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
-                        area.save(output: scope)
+                        guard let settings = snapshot.settings(for: next) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
+                        settings.save(output: scope)
                         didSave()
                     } catch {
-                        DispatchQueue.main.async { showError("区域定义无效", "请检查坐标、尺寸及区域包含关系。当前底层仅支持与编码画布匹配的 View Area；独立 Safe Area 与外围绘制尚未适配。原配置未修改。") }
+                        DispatchQueue.main.async { showError("区域定义无效", "请检查坐标、尺寸及区域包含关系。Display 必须匹配画布，Safe Area 至少320×320并包含于 View Area。原配置未修改。") }
                     }
                 })
                 present(prompt)
             }.enabledWhen { isEditable() }
         ]
         return [SettingsSection("协议参数", protocolRows),
-                SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 CarPlay，黑色为留白。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
-                SettingsSection(footer: "当前仅恢复协议 View Area 及启动区域预设。独立 Safe Area、共享壁纸、本地 BMS 分屏、多区域可视化布局和多来源触控尚未接通；不会保存无效配置。", []),
+                SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 View Area，蓝色轮廓为已配置的 Safe Area，黑色为留白。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
+                SettingsSection(footer: "支持独立 Safe Area 与外围绘制参数声明（并非对端已确认）。改变画布时旧独立参数暂停；重新编辑或重置后生效。共享壁纸、本地 BMS 分屏、多区域布局和多来源触控尚未接通。", []),
                 SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) {
                     guard isCurrent(snapshot) else { return }
                     DisplayViewArea.full.save(output: scope)

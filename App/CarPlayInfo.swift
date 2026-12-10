@@ -36,6 +36,17 @@ enum CarPlayInfo {
         if config.viewArea.isFull, let local = config.localProtocolSafeArea,
            local.isValid(canvasWidth: config.width, canvasHeight: config.height),
            local.width >= 320, local.height >= 320 { safe = local.fields }
+        // Explicit valid parameters take priority over automatic measurement. Keep the
+        // original display, viewAreas array, HID raster and session builder unchanged.
+        if let override = config.protocolAreaOverride,
+           override.isApplicable(to: config.viewArea, width: config.width, height: config.height) {
+            if let rect = override.safeArea {
+                safe = ["originXPixels": rect.x, "originYPixels": rect.y,
+                        "widthPixels": rect.width, "heightPixels": rect.height,
+                        "drawUIOutsideSafeArea": true]
+            }
+            if let draw = override.drawOutside { safe["drawUIOutsideSafeArea"] = draw }
+        }
         view["safeArea"] = safe
         if let edge = config.dockPosition.edge { view["viewAreaStatusBarEdge"] = edge }
         let widthPhysical = config.widthPhysicalMM

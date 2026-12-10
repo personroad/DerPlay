@@ -38,9 +38,55 @@ struct DisplayViewArea: Equatable {
     private static let kove800XHardOutputID = 46
     private static func key(_ output: Int) -> String { "carPlayViewArea.\(output)" }
 
+    // Extend the existing output-scoped record, not a parallel geometry store.
+    // Legacy four margins remain readable. Extended records bind pixel overrides
+    // to the exact raster on which the user edited them.
+    struct ProtocolOverride: Equatable {
+        let width: Int, height: Int
+        let safeArea: Rect?
+        let drawOutside: Bool?
+
+        func isApplicable(to area: DisplayViewArea, width: Int, height: Int) -> Bool {
+            guard self.width == width, self.height == height,
+                  (1...16384).contains(width), (1...16384).contains(height),
+                  safeArea != nil || drawOutside != nil else { return false }
+            guard let safe = safeArea else { return true }
+            let view = area.rect(width: width, height: height)
+            return safe.width >= 320 && safe.height >= 320 &&
+                safe.x >= view.x && safe.y >= view.y && safe.x <= view.x + view.width && safe.y <= view.y + view.height &&
+                safe.width <= view.x + view.width - safe.x && safe.height <= view.y + view.height - safe.y
+        }
+    }
+    struct Settings: Equatable {
+        let area: DisplayViewArea
+        var protocolOverride: ProtocolOverride? = nil
+
+        func save(output: Int, defaults: UserDefaults = .standard) {
+            guard let override = protocolOverride else { area.save(output: output, defaults: defaults); return }
+            guard override.isApplicable(to: area, width: override.width, height: override.height) else { return }
+            let rect = override.safeArea
+            defaults.set([area.left, area.right, area.top, area.bottom, override.width, override.height,
+                          rect?.x ?? 0, rect?.y ?? 0, rect?.width ?? 0, rect?.height ?? 0,
+                          override.drawOutside.map { $0 ? 1 : 0 } ?? -1], forKey: DisplayViewArea.key(output))
+        }
+    }
+
+    static func loadSettings(output: Int, defaults: UserDefaults = .standard) -> Settings {
+        let fallback = output == kove800XHardOutputID ? DisplayViewArea(bottom: 30) : .full
+        guard let record = defaults.array(forKey: key(output)),
+              record.count == 4 || record.count == 11,
+              let margins = Array(record.prefix(4)) as? [Int],
+              margins.allSatisfy({ (0...16384).contains($0) }) else { return .init(area: fallback) }
+        let area = DisplayViewArea(left: margins[0], right: margins[1], top: margins[2], bottom: margins[3])
+        guard record.count == 11, let values = record as? [Int], (-1...1).contains(values[10]) else { return .init(area: area) }
+        let safe: Rect? = values[6...9].allSatisfy { $0 == 0 } ? nil : .init(x: values[6], y: values[7], width: values[8], height: values[9])
+        let override = ProtocolOverride(width: values[4], height: values[5], safeArea: safe,
+                                        drawOutside: values[10] == -1 ? nil : values[10] == 1)
+        return .init(area: area, protocolOverride: override.isApplicable(to: area, width: override.width, height: override.height) ? override : nil)
+    }
+
     static func load(output: Int, defaults: UserDefaults = .standard) -> DisplayViewArea {
-        guard let values = defaults.array(forKey: key(output)) as? [Int], values.count == 4 else { return output == kove800XHardOutputID ? DisplayViewArea(bottom: 30) : .full }
-        return DisplayViewArea(left: values[0], right: values[1], top: values[2], bottom: values[3])
+        loadSettings(output: output, defaults: defaults).area
     }
 
     func save(output: Int, defaults: UserDefaults = .standard) {
@@ -50,6 +96,7 @@ struct DisplayViewArea: Equatable {
             defaults.set([left, right, top, bottom], forKey: Self.key(output))
         }
     }
+
 }
 
 #if canImport(UIKit)
@@ -101,6 +148,7 @@ final class MarginStepper: UIControl {
 final class ViewAreaPreview: UIView {
     private var frameSize = (width: 16, height: 9)
     private var area = DisplayViewArea.Rect(x: 0, y: 0, width: 16, height: 9)
+    private var safeArea: DisplayViewArea.Rect?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -110,11 +158,13 @@ final class ViewAreaPreview: UIView {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    func update(width: Int, height: Int, area: DisplayViewArea.Rect) {
+    func update(width: Int, height: Int, area: DisplayViewArea.Rect, safeArea: DisplayViewArea.Rect? = nil) {
         frameSize = (max(1, width), max(1, height))
         self.area = area
+        self.safeArea = safeArea
         accessibilityLabel = CWL("CarPlay 区域 {1}×{2}，输出画面 {3}×{4}",
                                  [String(area.width), String(area.height), String(width), String(height)])
+        if let safeArea { accessibilityLabel = (accessibilityLabel ?? "") + "; Safe Area \(safeArea.x),\(safeArea.y) \(safeArea.width)×\(safeArea.height)" }
         setNeedsDisplay()
     }
 
@@ -134,6 +184,13 @@ final class ViewAreaPreview: UIView {
         UIColor.systemGreen.setStroke()
         path.lineWidth = 1.5
         path.stroke()
+        if let safeArea {
+            UIColor.systemBlue.setStroke()
+            let safe = UIBezierPath(rect: CGRect(x: outer.minX + CGFloat(safeArea.x) * scale,
+                y: outer.minY + CGFloat(safeArea.y) * scale, width: CGFloat(safeArea.width) * scale,
+                height: CGFloat(safeArea.height) * scale))
+            safe.lineWidth = 2; safe.stroke()
+        }
         UIColor.separator.setStroke()
         let border = UIBezierPath(roundedRect: outer, cornerRadius: 4)
         border.lineWidth = 1

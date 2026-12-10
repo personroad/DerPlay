@@ -22,6 +22,8 @@ struct ReceiverConfiguration {
     var dockPosition: DerPlayDockPosition = .automatic
     // Optional, measured R518 local iPhone geometry. Nil preserves Build25.
     var localProtocolSafeArea: LocalProtocolSafeArea? = nil
+    // Explicit R518 protocol parameters; separate from measured local geometry.
+    var protocolAreaOverride: DisplayViewArea.ProtocolOverride? = nil
     var videoOutputPort: UInt16?
     /// HTTPS (WebCodecs) port; nil disables it. Defaults to the HTTP port + 1.
     var secureVideoOutputPort: UInt16?
