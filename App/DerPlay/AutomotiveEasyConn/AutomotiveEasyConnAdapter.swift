@@ -47,7 +47,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
         var title: String { self == .standard ? "标准 PXC" : "Ford 普通明文（实验）" }
     }
     // The Ford reference uses an unauthenticated ordinary projection protocol.
-    // Explicit opt-in only; never fall back from a challenged/secure session.
+    // Selected explicitly or by the approved initial automotive preset; never fall back from a challenged/secure session.
     /// DashCast.Ford InstrumentDiscovery.matches: ordinary service names, including
     /// Bonjour collision suffixes. No requirement for a motorcycle package TXT.
     static func isFordServiceName(_ name: String) -> Bool {
@@ -520,6 +520,19 @@ struct AutomotiveEasyConnAdapter: Equatable {
     static func resolvedCanvas(_ canvas: Canvas, defaults: UserDefaults = .standard) -> (width: Int, height: Int) {
         guard canvas == .autoMatch else { return canvas.dimensions }
         return fittedSourceCanvas(width: defaults.integer(forKey: negotiatedWidthKey), height: defaults.integer(forKey: negotiatedHeightKey)) ?? canvas.dimensions
+    }
+    /// The single automotive entry explicitly defaults to the Ford reference on first use.
+    /// Never replace a stored protocol or any individually configured preference.
+    static func applyFordDefaultsIfUnconfigured(defaults: UserDefaults = .standard) {
+        guard defaults.object(forKey: handshakeKey) == nil else { return }
+        // If an earlier build already configured automotive parameters, preserve its
+        // original implicit standard-PXC protocol instead of silently changing it.
+        let existing = [canvasKey, fpsKey, touchKey, buttonsKey, headlinkButtonsKey, relayKey]
+        guard existing.allSatisfy({ defaults.object(forKey: $0) == nil }) else {
+            defaults.set(Handshake.standard.rawValue, forKey: handshakeKey)
+            return
+        }
+        applyFordReferencePreset(defaults: defaults)
     }
     /// Explicit reference preset: never automatically switch from authenticated PXC.
     static func applyFordReferencePreset(defaults: UserDefaults = .standard) {

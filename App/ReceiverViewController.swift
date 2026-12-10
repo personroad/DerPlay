@@ -445,8 +445,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         case easyConnGeneric = 203, easyConnGenericLegacy = 204, easyConnGenericAuto = 205
         case automotiveEasyConn = 206
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard, .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto, .automotiveEasyConn]
-        var menuIndex: Int { Self.menuOrder.firstIndex(of: self)! }
+        static let menuOrder: [Self] = [.browser, .airPlay, .carLinkDirect, .carLife, .automotiveEasyConn, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
+        // Retired DerPlay-only experiment IDs are reserved for preference migration, not selectable.
+        var selectableOutput: Self {
+            switch self {
+            case .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto: return .automotiveEasyConn
+            default: return self
+            }
+        }
+        var menuIndex: Int { Self.menuOrder.firstIndex(of: selectableOutput)! }
         var isZXMoto: Bool { self == .zxmoto25 || self == .zxmoto26 }
         var zxmotoPresetAddress: String? {
             switch self {
@@ -459,6 +466,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             switch self {
             case .browser: return CWL("浏览器")
             case .carLife: return "CarLife"
+            case .automotiveEasyConn: return CWL("亿连")
             case .carLinkDirect: return CWL("CarLink（实验）")
             case .airPlay: return "AirPlay"
             case .ninebot43: return CWL("九号 4.3 寸")
@@ -4449,9 +4457,7 @@ extension ReceiverViewController {
             (CWL("升仕"), [.zontes150D, .zontes368E, .zontes368G, .zontes703RR]),
             (CWL("钱江"), [.qjSRT550, .qjSaisai450, .qjSaisai600RS]),
             (CWL("凯越"), [.kove625X, .kove650, .kove450Rally, .kove450R, .kove450RR, .kove450RRManIsland2, .kove450RRHighPerf, .kove800X, .kove800XEasyConn, .kove800XTravel24, .kove800XHard]),
-            (CWL("摩托莫里尼"), [.moriniXCape1200]),
-            ("亿连仪表（实验）", [.easyConnGenericAuto, .easyConnGeneric, .easyConnGenericLegacy]),
-            ("汽车亿连（实验）", [.automotiveEasyConn])
+            (CWL("摩托莫里尼"), [.moriniXCape1200])
         ]
         headUnitOutput.groups = brands.map { ChoiceMenu.Group(title: $0.0, indices: $0.1.map(\.menuIndex)) }
 
@@ -4523,12 +4529,17 @@ extension ReceiverViewController {
         let previousOutput = defaults.object(forKey: "headUnitOutput") as? Int
         let legacyOutput: HeadUnitOutput = defaults.bool(forKey: "carLifeEnabled") ? .carLife : .browser
         let migratedOutput = previousOutput.map { $0 == 1 ? HeadUnitOutput.carLife : .browser } ?? legacyOutput
-        let restoredOutput = savedOutput.flatMap(HeadUnitOutput.init(rawValue:)) ?? migratedOutput
-        // Retired output IDs stay reserved so existing preferences cannot select a different vehicle.
+        let restoredOutput = (savedOutput.flatMap(HeadUnitOutput.init(rawValue:)) ?? migratedOutput).selectableOutput
+        // Map only the three retired DerPlay experiments to the single automotive entry; other IDs remain stable.
         headUnitOutput.selectedSegmentIndex = HeadUnitOutput.menuOrder.firstIndex(of: restoredOutput) ?? HeadUnitOutput.browser.menuIndex
         if let id = defaults.string(forKey: "importedVehiclePresetID"),
            let index = vehiclePresets.firstIndex(where: { $0.id == id }) {
             headUnitOutput.selectedSegmentIndex = HeadUnitOutput.menuOrder.count + index
+        }
+        if outputMode == .automotiveEasyConn {
+            AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured(defaults: defaults)
+            // Persist migration without transferring the retired motorcycle IP or profile.
+            defaults.set(HeadUnitOutput.automotiveEasyConn.rawValue, forKey: "headUnitOutputV2")
         }
         headUnitOutput.addTarget(self, action: #selector(headUnitOutputChanged), for: .valueChanged)
         for (field, key) in [(zeehoAddressField, "zeehoAddress"), (zeehoSEPlusAddressField, "zeehoSEPlusAddress"), (qjZeehoAddressField, "qjZeehoAddress")] {
@@ -4910,6 +4921,7 @@ extension ReceiverViewController {
     }
 
     @objc private func headUnitOutputChanged() {
+        if outputMode == .automotiveEasyConn { AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured() }
         easyConnDiscoveryToken = nil
         stopVogeTestPattern()
         saveMotorcycleAddress()
@@ -5347,7 +5359,9 @@ extension ReceiverViewController {
             var rows = [row(CWL("本机 CarPlay"), index: browserIndex, browser: false, icon: ("iphone", .systemOrange)),
                         row(HeadUnitOutput.browser.title, index: browserIndex, browser: true, icon: ("globe", .systemBlue)),
                         row(HeadUnitOutput.airPlay.title, index: HeadUnitOutput.airPlay.menuIndex, icon: ("airplay.video", .systemPurple)),
-                        row("百度 CarLife", index: HeadUnitOutput.carLife.menuIndex, icon: ("DerPlayBrandCarLife", .systemBlue))]
+                        row(HeadUnitOutput.carLinkDirect.title, index: HeadUnitOutput.carLinkDirect.menuIndex, icon: ("DerPlayBrandCarlink", .systemBlue)),
+                        row(HeadUnitOutput.carLife.title, index: HeadUnitOutput.carLife.menuIndex, icon: ("DerPlayBrandCarLife", .systemBlue)),
+                        row(HeadUnitOutput.automotiveEasyConn.title, index: HeadUnitOutput.automotiveEasyConn.menuIndex, icon: ("DerPlayBrandEasyConnection", .systemBlue))]
             // Presentation only: explicit stable mode groups, never infer brands from localized titles.
             // Imported presets and future unclassified modes remain reachable as individual rows.
             let brands: [(String, (String, UIColor), [HeadUnitOutput])] = [
@@ -5366,11 +5380,10 @@ extension ReceiverViewController {
                 ("升仕", ("display", .systemOrange), [.zontes150D, .zontes368E, .zontes368G, .zontes703RR]),
                 ("钱江", ("display", .systemOrange), [.qjSRT550, .qjSaisai450, .qjSaisai600RS]),
                 ("凯越", ("display", .systemOrange), [.kove625X, .kove450Rally, .kove800X, .kove650, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]),
-                ("摩托莫里尼", ("display", .systemOrange), [.moriniXCape1200]),
-                ("亿连", ("DerPlayBrandEasyConnection", .systemBlue), [.easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto, .automotiveEasyConn])
+                ("摩托莫里尼", ("display", .systemOrange), [.moriniXCape1200])
             ]
             var emitted = Set<String>()
-            for mode in HeadUnitOutput.menuOrder where mode != .browser && mode != .airPlay && mode != .carLife {
+            for mode in HeadUnitOutput.menuOrder where ![.browser, .airPlay, .carLinkDirect, .carLife, .automotiveEasyConn].contains(mode) {
                 if let brand = brands.first(where: { $0.2.contains(mode) }) {
                     guard emitted.insert(brand.0).inserted else { continue }
                     let choices = HeadUnitOutput.menuOrder.filter { brand.2.contains($0) }
@@ -5385,8 +5398,7 @@ extension ReceiverViewController {
                     rows.append(SettingsRow.control(CWL(brand.0), icon: brand.1, menu)
                         .enabledWhen { [weak self] in self?.running == false && self?.waitingForNetwork == false })
                 } else {
-                    let icon: (String, UIColor) = mode == .carLinkDirect ? ("DerPlayBrandCarlink", .systemBlue) : ("display", .systemOrange)
-                    rows.append(row(mode.title, index: mode.menuIndex, icon: icon))
+                    rows.append(row(mode.title, index: mode.menuIndex, icon: ("display", .systemOrange)))
                 }
             }
             for (index, entry) in self.vehiclePresets.enumerated() {

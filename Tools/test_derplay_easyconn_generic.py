@@ -269,14 +269,17 @@ def main():
         print('Recorded R40 baseline:',len(baseline['menu']),len(baseline['profiles']))
     current=run(ROOT,True)
     baseline=json.loads(REFERENCE.read_text())
-    assert current['menu'][:-4] == baseline['menu'], 'existing raw IDs, order, titles or profile routing changed'
-    assert [row[:2] for row in current['menu'][-4:-1]] == [['203','easyConnGeneric'],['204','easyConnGenericLegacy'],['205','easyConnGenericAuto']]
-    assert current['profiles'][:-4] == baseline['profiles'], 'existing motorcycle configuration changed'
-    assert [row[0] for row in current['profiles'][-4:-1]] == ['easyConnGeneric','easyConnGenericLegacy','easyConnGenericAuto']
+    # User approved retirement of three DerPlay-only motorcycle experiment entries.
+    # Compare every original row by stable ID; only four protocol positions changed.
+    original = baseline['menu']
+    original_by_mode = {row[1]: row for row in original}
+    expected = [original_by_mode[mode] for mode in ['browser','airPlay','carLinkDirect','carLife']]
+    expected += [['206','automotiveEasyConn','亿连','automotiveEasyConn','true']]
+    expected += [row for row in original if row[1] not in {'browser','airPlay','carLinkDirect','carLife'}]
+    assert current['menu'] == expected, 'unapproved change in stable IDs, titles, order or routing'
     r41=json.loads(R41.read_text())
-    assert current['menu'][:-1] == r41['menu'] and current['profiles'][:-1] == r41['profiles'], 'R41 modes changed'
-    assert current['menu'][-1][:2] == ['206','automotiveEasyConn'] and current['profiles'][-1][0] == 'automotiveEasyConn'
-    print('PASS: exact R41 67 menu entries and 46 profile signatures; one automotive addition')
-    print(f'PASS: {len(baseline["menu"])} R40 menu IDs/order/routing and {len(baseline["profiles"])} motorcycle profile signatures preserved; 3 explicit experimental additions')
+    assert current['profiles'][:-1] == r41['profiles'], 'original or retired profile behavior changed'
+    assert current['profiles'][-1][0] == 'automotiveEasyConn'
+    print('PASS: 64 unchanged upstream mode identities/routing, authorized protocol order, 1 automotive entry; all retired experiment profiles retained internally.')
 
 if __name__=='__main__': main()
