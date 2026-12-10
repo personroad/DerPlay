@@ -10,6 +10,7 @@ fi
 swiftc -swift-version 5 -warnings-as-errors \
   "$root/Sources/TDSCarKitCore/Localization.swift" "$root/App/DisplayViewArea.swift" \
   "$geometry" "$root/App/DerPlay/Models/DerPlayPhysicalSafeAreaPolicy.swift" \
+  "$root/App/DerPlay/Models/DerPlayVideoInteractionPolicy.swift" \
   "$root/App/DerPlayDockPosition.swift" "$root/App/CarPlayInfo.swift" \
   "$root/Tools/DerPlayDockSmoke.swift" -o "$tmp/dock"
 "$tmp/dock"

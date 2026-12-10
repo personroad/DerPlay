@@ -139,5 +139,28 @@ struct ReceiverConfiguration {
         check(G.normalizedTouch(CGPoint(x: 400, y: 300), videoSize: presentation, in: bounds) == CGPoint(x: 0.5, y: 0.5), "center preserved")
         check(G.plan(bounds: CGRect(x: 0, y: 0, width: 874, height: 402), safeAreaInsets: .init(top: 0, left: 59, bottom: 21, right: 21), orientation: .landscape)?.edge == .left, "original measured notch direction")
         print("PASS \(count - dockCount) physical safe-area and presentation-touch assertions")
+        let priorCount = count
+        let P = DerPlayVideoInteractionPolicy.self
+        for declaredPortrait in [false, true] {
+            let w = declaredPortrait ? 720 : 1280, h = declaredPortrait ? 1280 : 720
+            for (size, expected) in [(CGSize(width: 1920, height: 1080), false), (CGSize(width: 1080, height: 1920), true), (CGSize(width: 100, height: 100), declaredPortrait), (.zero, declaredPortrait), (CGSize(width: CGFloat.nan, height: 1), declaredPortrait)] {
+                check(P.videoIsPortrait(presentation: size, declaredWidth: w, declaredHeight: h) == expected, "actual presentation direction with declaration fallback")
+            }
+            check(P.videoIsPortrait(presentation: nil, declaredWidth: w, declaredHeight: h) == declaredPortrait, "unknown geometry fallback")
+        }
+        for size in [CGSize(width: 1600, height: 900), CGSize(width: 900, height: 1600), CGSize(width: 800, height: 600)] {
+            let picture = G.aspectFitRect(videoSize: size, in: bounds)!
+            for x in [picture.minX - 1, picture.minX, picture.midX, picture.maxX, picture.maxX + 1] {
+                for y in [picture.minY - 1, picture.minY, picture.midY, picture.maxY, picture.maxY + 1] {
+                    let inside = x >= picture.minX && x <= picture.maxX && y >= picture.minY && y <= picture.maxY
+                    check(P.acceptsNewTouch(CGPoint(x: x, y: y), presentation: size, bounds: bounds) == inside, "new contact only inside rendered picture")
+                }
+            }
+            check(G.normalizedTouch(CGPoint(x: picture.midX, y: picture.maxY + 1), videoSize: size, in: bounds)?.y == 1, "already-owned drag retains legacy edge clamp")
+        }
+        check(!P.acceptsNewTouch(.zero, presentation: nil, bounds: bounds), "unknown video rejects new contact")
+        check(!P.acceptsNewTouch(CGPoint(x: CGFloat.nan, y: 0), presentation: presentation, bounds: bounds), "invalid touch rejected")
+        check(!P.acceptsNewTouch(.zero, presentation: presentation, bounds: .zero), "empty viewport rejects touch")
+        print("PASS \(count - priorCount) video interaction policy assertions")
     }
 }

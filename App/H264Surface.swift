@@ -2,7 +2,7 @@ import UIKit
 import AVFoundation
 
 /// Receives complete Annex-B access units; transport decryption/demux precedes this layer.
-final class H264Surface: UIView {
+final class H264Surface: UIView, UIGestureRecognizerDelegate {
     private var display = AVSampleBufferDisplayLayer()
     var pictureInPictureLayer: AVSampleBufferDisplayLayer { display }
     var isReadyForPictureInPicture: Bool {
@@ -15,6 +15,7 @@ final class H264Surface: UIView {
         gesture.minimumPressDuration = 0
         gesture.allowableMovement = 10_000
         gesture.cancelsTouchesInView = false
+        gesture.delegate = self
         return gesture
     }()
 
@@ -306,17 +307,34 @@ final class H264Surface: UIView {
         fingers.removeAll(); onTouches?([])
     }
 
+    private func acceptsNewTouch(_ touch: UITouch) -> Bool {
+        DerPlayVideoInteractionPolicy.acceptsNewTouch(touch.location(in: self),
+            presentation: reportedVideoPresentationSize, bounds: bounds)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // A black-bar touch should not take ownership from the parent scroll view.
+        gestureRecognizer !== touchOwnershipGestureRecognizer || acceptsNewTouch(touch)
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches {
+        var changed = false
+        for touch in touches where acceptsNewTouch(touch) {
             fingers[ObjectIdentifier(touch)] = (nextFingerID, touch); nextFingerID = (nextFingerID + 1) & 0xff
+            changed = true
         }
-        publish()
+        if changed { publish() }
     }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { publish() }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touches.forEach { fingers.removeValue(forKey: ObjectIdentifier($0)) }; publish()
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if touches.contains(where: { fingers[ObjectIdentifier($0)] != nil }) { publish() }
     }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touches.forEach { fingers.removeValue(forKey: ObjectIdentifier($0)) }; publish()
+    private func finishTouches(_ touches: Set<UITouch>) {
+        var changed = false
+        for touch in touches {
+            if fingers.removeValue(forKey: ObjectIdentifier(touch)) != nil { changed = true }
+        }
+        if changed { publish() }
     }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { finishTouches(touches) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { finishTouches(touches) }
 }

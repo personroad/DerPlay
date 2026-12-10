@@ -2071,7 +2071,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         view.layoutIfNeeded()
         let plan = liveDisplay ?? planDisplay(for: targetScreen)
         let mask = DerPlayFullscreenCoordinator.targetMask(isPad: UIDevice.current.userInterfaceIdiom == .pad,
-            padPortrait: orientationControl.selectedSegmentIndex == 1, videoPortrait: plan.height > plan.width)
+            padPortrait: orientationControl.selectedSegmentIndex == 1,
+            videoPortrait: DerPlayVideoInteractionPolicy.videoIsPortrait(presentation: videoSurface.reportedVideoPresentationSize,
+                declaredWidth: plan.width, declaredHeight: plan.height))
         if #available(iOS 18.0, macCatalyst 18.0, *),
            !UIAccessibility.isReduceMotionEnabled, DerPlayFullscreenCoordinator.canUseNativeZoom(view: view, inlineVideoContainer: inlineVideoContainer, mask: mask) {
             presentNativeZoom(mask: mask)
