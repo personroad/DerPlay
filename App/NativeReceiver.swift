@@ -300,7 +300,7 @@ final class NativeReceiver {
                         : nil
                     var pxc = profile.pxcProfile
                     if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
-                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, touchEnabled: configuration.automotiveTouchEnabled, handshake: configuration.automotiveHandshake, buttonsEnabled: configuration.automotiveButtonsEnabled, canvas: configuration.automotiveCanvas, relayRequested: configuration.automotiveRelayRequested, sourceFPS: configuration.maxFPS, sourceWidth: configuration.width, sourceHeight: configuration.height) }
+                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, handshake: configuration.automotiveHandshake, canvas: configuration.automotiveCanvas, relayRequested: configuration.automotiveRelayRequested, sourceFPS: configuration.maxFPS, sourceWidth: configuration.width, sourceHeight: configuration.height) }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected,
@@ -553,15 +553,15 @@ final class NativeReceiver {
                 // A known external touch invalidates the tentative local association.
                 self.lastLocalPreviewTouchUptime = nil
             }
-            let report = self.touchSlots.update(source: source, points: points)
-            guard !report.isEmpty else { return }
-            let contacts = report.map { entry in
-                CarPlayInfo.TouchContact(slot: entry.slot,
-                    x: UInt16(clamping: Int((min(max(entry.x, 0), 1) * Double(max(size.width - 1, 0))).rounded())),
-                    y: UInt16(clamping: Int((min(max(entry.y, 0), 1) * Double(max(size.height - 1, 0))).rounded())),
-                    down: entry.down)
+            for report in self.touchSlots.update(source: source, points: points) {
+                let contacts = report.map { entry in
+                    CarPlayInfo.TouchContact(slot: entry.slot,
+                        x: UInt16(clamping: Int((min(max(entry.x, 0), 1) * Double(max(size.width - 1, 0))).rounded())),
+                        y: UInt16(clamping: Int((min(max(entry.y, 0), 1) * Double(max(size.height - 1, 0))).rounded())),
+                        down: entry.down)
+                }
+                self.activeMedia?.touch(contacts)
             }
-            self.activeMedia?.touch(contacts)
         }
     }
     private var zeehoConfirmHeld = false

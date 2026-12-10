@@ -1791,17 +1791,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }, for: .valueChanged)
         return menu
     }
-    private func automotiveInputSwitch(touch: Bool) -> UISwitch {
-        let control = UISwitch()
-        control.isOn = touch ? AutomotiveEasyConnAdapter.touchEnabled() : AutomotiveEasyConnAdapter.vehicleButtonsEnabled()
-        control.isEnabled = connectionSettingsEditable
-        control.addAction(UIAction { [weak self, weak control] _ in
-            guard let self, let control, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
-            if touch { AutomotiveEasyConnAdapter.setTouchEnabled(control.isOn) }
-            else { AutomotiveEasyConnAdapter.setVehicleButtonsEnabled(control.isOn) }
-        }, for: .valueChanged)
-        return control
-    }
     private func automotiveFeatureMenu(key: String, items: [String]) -> ChoiceMenu {
         let menu = ChoiceMenu(items: items)
         menu.selectedSegmentIndex = UserDefaults.standard.bool(forKey: key) ? 1 : 0
@@ -2416,9 +2405,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             if profile == .easyConnGeneric { config.genericEasyConnMaxFPS = genericEasyConnFPSLimit }
             if profile.isAutomotiveEasyConn {
                 config.genericEasyConnMaxFPS = automotiveFPS
-                config.automotiveTouchEnabled = AutomotiveEasyConnAdapter.touchEnabled()
                 config.automotiveHandshake = automotiveHandshake
-                config.automotiveButtonsEnabled = AutomotiveEasyConnAdapter.vehicleButtonsEnabled()
                 config.automotiveCanvas = automotiveCanvas
                 config.automotiveRelayRequested = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey)
             }
@@ -3375,8 +3362,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         var profile = automotive ? MotorcycleProfile.automotiveEasyConn.pxcProfile : MotorcycleProfile.voge250RR.pxcProfile
         if automotive {
-            profile.automotiveAdapter = .init(maxFPS: automotiveFPS, touchEnabled: AutomotiveEasyConnAdapter.touchEnabled(),
-                handshake: automotiveHandshake, buttonsEnabled: AutomotiveEasyConnAdapter.vehicleButtonsEnabled(),
+            profile.automotiveAdapter = .init(maxFPS: automotiveFPS, handshake: automotiveHandshake,
                 canvas: automotiveCanvas, relayRequested: UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey))
             instrumentAutoStartGeneration = UUID()
         }
@@ -5514,8 +5500,6 @@ extension ReceiverViewController {
                     rows.append(.control("汽车连接协议（实验）", icon: ("network", .systemBlue), automotiveHandshakeMenu()))
                     rows.append(.control("汽车初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
                     rows.append(.control("汽车协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
-                    rows.append(.control("中控触控", icon: ("hand.tap", .systemBlue), automotiveInputSwitch(touch: true)))
-                    rows.append(.control("车机按键", icon: ("steeringwheel", .systemBlue), automotiveInputSwitch(touch: false)))
                     rows.append(.control("汽车视频传输（实验）", icon: ("film", .systemBlue), automotiveFeatureMenu(key: AutomotiveEasyConnAdapter.relayKey, items: ["兼容转码", "优先 H.264 直传"])))
                 }
                 if profile.isGenericEasyConn {

@@ -64,7 +64,7 @@ struct StartupTouchBoundary {
 }
 
 /// Keeps each finger in one HID slot from press to release. Several sources (this iPhone,
-/// browser viewers) share the two CarPlay slots; a finger beyond the free slots is ignored.
+/// browser viewers) share the advertised CarPlay slots; excess contacts await free slots.
 /// A released finger is reported up at its last position, never at (0,0), which would first
 /// drag it into the corner.
 struct TouchSlots {
@@ -72,24 +72,36 @@ struct TouchSlots {
     private var slots: [Held?]
     init(count: Int) { slots = Array(repeating: nil, count: count) }
 
-    /// Replaces every finger of `source` with `points` and returns the report contents:
-    /// (slot, x, y, down) for each slot that is or just was in use.
-    mutating func update(source: String, points: [TouchPoint]) -> [(slot: Int, x: Double, y: Double, down: Bool)] {
-        var released: [(Int, Held)] = []
+    typealias Contact = (slot: Int, x: Double, y: Double, down: Bool)
+    /// Replaces every finger of `source` with `points`. If a slot is reused
+    /// within this update, emit its release first, then the new contact.
+    mutating func update(source: String, points: [TouchPoint]) -> [[Contact]] {
+        var released: [Contact] = []
         for (slot, held) in slots.enumerated() {
             guard let held, held.source == source, !points.contains(where: { $0.id == held.id }) else { continue }
-            released.append((slot, held)); slots[slot] = nil
+            released.append((slot, held.x, held.y, false)); slots[slot] = nil
         }
         for point in points {
             if let slot = slots.firstIndex(where: { $0?.source == source && $0?.id == point.id }) {
                 slots[slot]?.x = point.x; slots[slot]?.y = point.y
-            } else if let free = slots.firstIndex(where: { $0 == nil }) {
-                slots[free] = Held(source: source, id: point.id, x: point.x, y: point.y)
             }
         }
-        var report = slots.enumerated().compactMap { slot, held in held.map { (slot, $0.x, $0.y, true) } }
-        report += released.map { ($0.0, $0.1.x, $0.1.y, false) }
-        return report
+        let releaseReport = heldReport() + released
+        for point in points {
+            guard !slots.contains(where: { $0?.source == source && $0?.id == point.id }),
+                  let free = slots.firstIndex(where: { $0 == nil }) else { continue }
+            slots[free] = Held(source: source, id: point.id, x: point.x, y: point.y)
+        }
+        let current = heldReport()
+        if released.contains(where: { slots[$0.slot] != nil }) {
+            return [releaseReport, current]
+        }
+        let report = current + released
+        return report.isEmpty ? [] : [report]
+    }
+
+    private func heldReport() -> [Contact] {
+        slots.enumerated().compactMap { slot, held in held.map { (slot, $0.x, $0.y, true) } }
     }
 
     var isEmpty: Bool { slots.allSatisfy { $0 == nil } }

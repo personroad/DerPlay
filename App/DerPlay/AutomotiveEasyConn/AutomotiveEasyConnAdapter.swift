@@ -11,9 +11,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
     enum ProjectionState: String, CaseIterable { case disconnected, connecting, negotiated, transmitting }
     enum SourceState: String, CaseIterable { case stopped, starting, videoReceived }
     let maxFPS: Int
-    let touchEnabled: Bool
     let handshake: Handshake
-    let buttonsEnabled: Bool
     let canvas: Canvas
     let relayRequested: Bool
     let sourceFPS: Int?
@@ -21,11 +19,9 @@ struct AutomotiveEasyConnAdapter: Equatable {
     let sourceHeight: Int?
     static let relayKey = "derplay.automotiveEasyConn.relay"
     static let headlinkButtonsKey = "derplay.automotiveEasyConn.headlinkButtons"
-    init(maxFPS: Int = 30, touchEnabled: Bool = true, handshake: Handshake = .standard, buttonsEnabled: Bool = false, canvas: Canvas = .hd, relayRequested: Bool = false, sourceFPS: Int? = nil, sourceWidth: Int? = nil, sourceHeight: Int? = nil) {
+    init(maxFPS: Int = 30, handshake: Handshake = .standard, canvas: Canvas = .hd, relayRequested: Bool = false, sourceFPS: Int? = nil, sourceWidth: Int? = nil, sourceHeight: Int? = nil) {
         self.maxFPS = maxFPS == 60 ? 60 : 30
-        self.touchEnabled = touchEnabled
         self.handshake = handshake
-        self.buttonsEnabled = buttonsEnabled
         self.canvas = canvas
         self.relayRequested = relayRequested
         self.sourceFPS = sourceFPS
@@ -128,22 +124,10 @@ struct AutomotiveEasyConnAdapter: Equatable {
             && b[24] & 0xF0 == 0 && b[26] <= 4 && b[27] == 0 && b[28] == 0
     }
     static let touchKey = "derplay.automotiveEasyConn.touchDialect"
-    // Keep the v1 preference key and recorded integer format: 0=off, 1/2=on.
-    // A missing preference enables touch; no protocol choice survives at runtime.
-    static func touchEnabled(defaults: UserDefaults = .standard) -> Bool {
-        guard defaults.object(forKey: touchKey) != nil else { return true }
-        return (1...2).contains(defaults.integer(forKey: touchKey))
-    }
-    static func setTouchEnabled(_ enabled: Bool, defaults: UserDefaults = .standard) {
-        defaults.set(enabled ? 1 : 0, forKey: touchKey)
-    }
-    // Existing per-dialect opt-ins are interpreted as one vehicle-key preference.
-    static func vehicleButtonsEnabled(defaults: UserDefaults = .standard) -> Bool {
-        defaults.bool(forKey: buttonsKey) || defaults.bool(forKey: headlinkButtonsKey)
-    }
-    static func setVehicleButtonsEnabled(_ enabled: Bool, defaults: UserDefaults = .standard) {
-        defaults.set(enabled, forKey: buttonsKey)
-        defaults.set(enabled, forKey: headlinkButtonsKey)
+    // Retired preference keys: only used to detect a pre-existing configuration
+    // and remove it. Input is a protocol capability, not a user opt-in.
+    static func clearRetiredInputPreferences(defaults: UserDefaults = .standard) {
+        for key in [touchKey, buttonsKey, headlinkButtonsKey] { defaults.removeObject(forKey: key) }
     }
     // These are wire channels, not user modes. A packet's enclosing command
     // identifies its layout; never guess a phase from a payload alone.
@@ -159,7 +143,6 @@ struct AutomotiveEasyConnAdapter: Equatable {
     // (media: Headlink, CarAALink, AA-Bridge, OpenCfMoto). The latter shares
     // the first 8 bytes even when the trailing fields carry a timestamp.
     func parseTouch(_ payload: Data, channel: TouchChannel) -> TouchEvent? {
-        guard touchEnabled else { return nil }
         switch channel {
         case .business: guard payload.count == 10 else { return nil }
         case .media: guard payload.count >= 8 else { return nil }
@@ -170,7 +153,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
         let phase: TouchEvent.Phase
         switch channel {
         case .business:
-            guard slot == 0, u16(8) == 0 else { return nil }
+            guard u16(8) == 0 else { return nil }
             switch u16(0) & 0xff {
             case 0: phase = .down
             case 2: phase = .move
@@ -191,7 +174,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
     }
     // Media command 0x0020, type 4: HOME/BACK only. Independent of touch.
     func mediaKeyAction(_ payload: Data) -> String? {
-        guard buttonsEnabled, payload.count >= 10 else { return nil }
+        guard payload.count >= 10 else { return nil }
         let b = Array(payload.prefix(10))
         func u16(_ i: Int) -> Int { Int(b[i]) | (Int(b[i + 1]) << 8) }
         guard u16(0) == 4, u16(6) == 0 else { return nil }
@@ -208,7 +191,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
             guard (0...Int(UInt16.max)).contains(slot) else { return nil }
             switch event.phase {
             case .down:
-                guard held.count + rejected.count < 2, held[slot] == nil, !rejected.contains(slot) else { return nil }
+                guard held[slot] == nil, !rejected.contains(slot) else { return nil }
                 guard let point else { rejected.insert(slot); return nil }
                 held[slot] = point
             case .move:
@@ -265,7 +248,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
     // existing CarPlayControl raw values or existing MediaKey play/pause; no invented volume,
     // directional focus, double-click or long-press behavior.
     func buttonAction(code: Int32, type: Int32) -> String? {
-        guard handshake == .fordPlain, buttonsEnabled, type == 2 else { return nil }
+        guard handshake == .fordPlain, type == 2 else { return nil }
         switch code {
         case 4160: return "play"
         case 4163: return "pause"
@@ -353,6 +336,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
         let handshake: Int
         let canvas: Int
         let maxFPS: Int
+        // Kept solely for decoding and identifying legacy v1 vehicle records.
         let touchDialect: Int
         let buttonsEnabled: Bool
         let width: Int
@@ -383,10 +367,8 @@ struct AutomotiveEasyConnAdapter: Equatable {
                 AutomotiveEasyConnAdapter.saveAutoCanvas(width: width, height: height, defaults: defaults)
             }
             defaults.set(maxFPS, forKey: AutomotiveEasyConnAdapter.fpsKey)
-            defaults.set(touchDialect, forKey: AutomotiveEasyConnAdapter.touchKey)
-            defaults.set(buttonsEnabled, forKey: AutomotiveEasyConnAdapter.buttonsKey)
+            AutomotiveEasyConnAdapter.clearRetiredInputPreferences(defaults: defaults)
             defaults.set(relayRequested ?? false, forKey: AutomotiveEasyConnAdapter.relayKey)
-            defaults.set(headlinkButtonsEnabled ?? false, forKey: AutomotiveEasyConnAdapter.headlinkButtonsKey)
             if Handshake(rawValue: handshake) == .fordPlain, let invitationPort {
                 defaults.set(address, forKey: AutomotiveEasyConnAdapter.savedInvitationAddressKey)
                 defaults.set(Int(invitationPort), forKey: AutomotiveEasyConnAdapter.savedInvitationPortKey)
@@ -396,8 +378,11 @@ struct AutomotiveEasyConnAdapter: Equatable {
         fileprivate var legacySettingsKey: String {
             [address, package ?? "", String(handshake), String(canvas), String(maxFPS), String(touchDialect), String(buttonsEnabled), String(relayRequested ?? false), String(headlinkButtonsEnabled ?? false)].joined(separator: "|") + (testPattern == true ? "|testPattern" : "")
         }
-        fileprivate var settingsKey: String {
+        fileprivate var previousSettingsKey: String {
             legacySettingsKey + "|\(width)x\(height)|\(invitationPort ?? 10930)"
+        }
+        fileprivate var settingsKey: String {
+            [address, package ?? "", String(handshake), String(canvas), String(maxFPS), String(relayRequested ?? false), testPattern == true ? "testPattern" : "live", "\(width)x\(height)", String(invitationPort ?? 10930)].joined(separator: "|")
         }
     }
     private static let savedInvitationAddressKey = "derplay.automotiveEasyConn.savedInvitationAddress"
@@ -445,15 +430,20 @@ struct AutomotiveEasyConnAdapter: Equatable {
             let history = read(defaults)
             return Array(bindings.compactMap { binding -> Binding? in
                 guard binding.network.isValid else { return nil }
-                if let profile = binding.profile, profile.isValid, profile.settingsKey == binding.recordKey { return binding }
+                if let profile = binding.profile, profile.isValid,
+                   [profile.settingsKey, profile.previousSettingsKey, profile.legacySettingsKey].contains(binding.recordKey) {
+                    return Binding(network: binding.network, recordKey: profile.settingsKey, profile: profile)
+                }
                 if binding.profile != nil { return nil } // reject inconsistent new records
-                let matches = history.filter { $0.settingsKey == binding.recordKey || $0.legacySettingsKey == binding.recordKey }
+                let exact = history.filter { $0.previousSettingsKey == binding.recordKey || $0.legacySettingsKey == binding.recordKey }
+                let matches = exact.isEmpty ? history.filter { $0.settingsKey == binding.recordKey } : exact
                 guard matches.count == 1, let profile = matches.first else { return nil }
                 return Binding(network: binding.network, recordKey: profile.settingsKey, profile: profile)
             }.prefix(24))
         }
         private static func allRecords(_ defaults: UserDefaults) -> [SentProfile] {
-            var records = read(defaults)
+            var seen = Set<String>()
+            var records = read(defaults).filter { seen.insert($0.settingsKey).inserted }
             for binding in readBindings(defaults) {
                 if let profile = binding.profile, !records.contains(where: { $0.settingsKey == profile.settingsKey }) {
                     records.append(profile)
@@ -510,14 +500,14 @@ struct AutomotiveEasyConnAdapter: Equatable {
     }
     func recordTransmission(address: String, package: String?, invitationPort: UInt16? = nil, width: Int, height: Int, fps: Int, testPattern: Bool = false) {
         SentProfiles.record(.init(address: address, package: package.map { String($0.prefix(128)) }, handshake: handshake.rawValue,
-            canvas: canvas.rawValue, maxFPS: maxFPS, touchDialect: touchEnabled ? 1 : 0, buttonsEnabled: buttonsEnabled,
-            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: buttonsEnabled, testPattern: testPattern ? true : nil, invitationPort: invitationPort))
+            canvas: canvas.rawValue, maxFPS: maxFPS, touchDialect: 1, buttonsEnabled: true,
+            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: true, testPattern: testPattern ? true : nil, invitationPort: invitationPort))
         if canvas == .autoMatch { Self.saveAutoCanvas(width: width, height: height) }
     }
 
     static let title = "汽车亿连 PXC"
     static let detail = "无线 PXC 实验 · H.264 · 超宽屏协商 · 最高 30/60 FPS"
-    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入。搜索车机或填写 IP，再启动 CarPlay。可选择“使用 Ford 参考配置”，按 Ford 实测流程设置普通连接、自动匹配画布（首次默认 2016×756）、触控及兼容转码；也可保留原标准 PXC。先独立发送测试图案验证通道，无需启动 CarPlay；然后停止测试图案并启动 CarPlay。实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控默认开启，自动接收车机单指或多指报文（CarPlay 当前最多两个有效触点）；扫码后可请求系统加入 Wi-Fi（需签名能力）；可在发送记录中绑定当前车机 Wi-Fi，选择仅已绑定网络的前台自动启动；USB 与车机主动唤醒尚未接通。车机按键可统一开启，已知按键直接转发现有控制；直传仅在源尺寸、帧率、Baseline 编码兼容时尝试，失败回兼容转码。失败请导出日志。"
+    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入。搜索车机或填写 IP，再启动 CarPlay。可选择“使用 Ford 参考配置”，按 Ford 实测流程设置普通连接、自动匹配画布（首次默认 2016×756）、触控及兼容转码；也可保留原标准 PXC。先独立发送测试图案验证通道，无需启动 CarPlay；然后停止测试图案并启动 CarPlay。实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控自动接收车机有效触点并交由公共 CarPlay 输入处理；扫码后可请求系统加入 Wi-Fi（需签名能力）；可在发送记录中绑定当前车机 Wi-Fi，选择仅已绑定网络的前台自动启动；USB 与车机主动唤醒尚未接通。已知车机按键直接转发现有控制；直传仅在源尺寸、帧率、Baseline 编码兼容时尝试，失败回兼容转码。失败请导出日志。"
     static let canvasKey = "derplay.automotiveEasyConn.canvas"
     static let fpsKey = "derplay.automotiveEasyConn.maxFPS"
     private static let negotiatedWidthKey = "derplay.automotiveEasyConn.negotiatedWidth"
@@ -547,6 +537,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
     /// The single automotive entry explicitly defaults to the Ford reference on first use.
     /// Never replace a stored protocol or any individually configured preference.
     static func applyFordDefaultsIfUnconfigured(defaults: UserDefaults = .standard) {
+        defer { clearRetiredInputPreferences(defaults: defaults) }
         guard defaults.object(forKey: handshakeKey) == nil else { return }
         // If an earlier build already configured automotive parameters, preserve its
         // original implicit standard-PXC protocol instead of silently changing it.
@@ -564,8 +555,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
         defaults.set(Canvas.autoMatch.rawValue, forKey: canvasKey)
         resetAutoCanvas(defaults: defaults)
         defaults.set(30, forKey: fpsKey)
-        setTouchEnabled(true, defaults: defaults)
-        setVehicleButtonsEnabled(false, defaults: defaults)
+        clearRetiredInputPreferences(defaults: defaults)
         defaults.set(false, forKey: relayKey)
     }
 

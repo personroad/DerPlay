@@ -68,7 +68,11 @@ import Foundation
         let third = A.TouchEvent(phase: .down, x: 5, y: 6, slot: 99)
         precondition(tracker.update(a, point: (0.1,0.2))?.map { $0.0 } == [17])
         precondition(tracker.update(b, point: (0.3,0.4))?.map { $0.0 } == [17,42])
-        precondition(tracker.update(third, point: (0.5,0.6)) == nil)
+        precondition(tracker.update(third, point: (0.5,0.6))?.map { $0.0 } == [17,42,99])
+        for id in [100,101,65535] {
+            precondition(tracker.update(.init(phase: .down,x: 5,y: 6,slot: id), point: (0.5,0.6))?.contains(where: {$0.0 == id}) == true)
+        }
+        precondition(tracker.update(.init(phase: .up,x: 5,y: 6,slot: 99), point: nil)?.count == 5)
         precondition(tracker.update(a, point: (0.6,0.7)) == nil)
         precondition(tracker.reset() && !tracker.reset())
         precondition(tracker.update(a, point: nil) == nil)

@@ -2,6 +2,27 @@ import Foundation
 
 @main struct DerPlaySettingsFusionSmoke {
     static func main() throws {
+        // Actual public slot allocator: extra contacts never overwrite an UP in the same report.
+        var touchSlots = TouchSlots(count: 2)
+        let p0 = TouchPoint(id: 17, x: 0.1, y: 0.2), p1 = TouchPoint(id: 42, x: 0.3, y: 0.4), p2 = TouchPoint(id: 99, x: 0.5, y: 0.6)
+        let initial = touchSlots.update(source: "car", points: [p0,p1,p2])
+        precondition(initial.count == 1 && initial[0].count == 2)
+        let replacement = touchSlots.update(source: "car", points: [p1,p2])
+        precondition(replacement.count == 2 && replacement.allSatisfy { $0.count == 2 && Set($0.map { $0.slot }).count == 2 })
+        precondition(replacement[0].contains { $0.slot == 0 && !$0.down && $0.x == p0.x })
+        precondition(replacement[1].contains { $0.slot == 0 && $0.down && $0.x == p2.x })
+        precondition(touchSlots.update(source: "car", points: []).flatMap { $0 }.allSatisfy { !$0.down } && touchSlots.isEmpty)
+        precondition(touchSlots.update(source: "car", points: []).isEmpty)
+        let first = touchSlots.update(source: "local", points: [p0])
+        precondition(first.count == 1 && first[0].count == 1)
+        let second = touchSlots.update(source: "car", points: [p1,p2])
+        precondition(second.count == 1 && second[0].count == 2)
+        let otherRelease = touchSlots.update(source: "local", points: [])
+        precondition(otherRelease.count == 1 && otherRelease[0].contains { $0.slot == 0 && !$0.down })
+        let renewed = touchSlots.update(source: "car", points: [p1,p2])
+        precondition(renewed.count == 1 && renewed[0].count == 2)
+        touchSlots.reset()
+        print("PASS: shared input reports release before slot reuse, excess source contacts do not corrupt releases")
         let rows = [DerPlaySettingsEntry("same", "duplicate original"), .init("new1", "first"), .init("new1", "duplicate upstream"), .init("excluded", "excluded"), .init("new2", "second")]
         precondition(DerPlaySettingsComposer.additions(upstream: rows) == rows.map(\.value))
         print("PASS: settings collisions and duplicate IDs remain visible until owner review")

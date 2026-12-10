@@ -132,7 +132,6 @@ def run(root, validate):
             if extended { b.append(Data(repeating: 0, count: 8)) }; return b
         }
         let ford = AutomotiveEasyConnAdapter(maxFPS: 60, handshake: .fordPlain)
-        let disabled = AutomotiveEasyConnAdapter(touchEnabled: false)
         for type: UInt16 in [0,1,2,3,4,5,256,UInt16.max] {
             for extended in [false,true] {
                 let packet = eventBody(type, extended: extended)
@@ -140,12 +139,10 @@ def run(root, validate):
                 let mediaPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = [1:.up,2:.down,3:.move][type]
                 precondition(ford.parseTouch(packet, channel: .business)?.phase == fordPhase)
                 precondition(ford.parseTouch(packet, channel: .media)?.phase == mediaPhase)
-                precondition(disabled.parseTouch(packet, channel: .business) == nil)
-                precondition(disabled.parseTouch(packet, channel: .media) == nil)
-                referenceCases += 4
+                referenceCases += 2
             }
         }
-        precondition(ford.parseTouch(eventBody(2,1), channel: .business) == nil)
+        precondition(ford.parseTouch(eventBody(2,1), channel: .business)?.slot == 1)
         precondition(ford.parseTouch(eventBody(2,17), channel: .media)?.slot == 17)
         precondition(ford.parseTouch(eventBody(2,0,1042), channel: .business) == nil)
         for size in 0...24 {
@@ -153,18 +150,18 @@ def run(root, validate):
             precondition((ford.parseTouch(frame, channel: .media) != nil) == (size >= 8))
             referenceCases += 1
         }
-        let keys = AutomotiveEasyConnAdapter(touchEnabled: false, buttonsEnabled: true)
+        let keys = AutomotiveEasyConnAdapter()
         precondition(keys.mediaKeyAction(eventBody(4,0,1042)) == "home")
         precondition(keys.mediaKeyAction(eventBody(4,0,1044,extended: true)) == "back")
         precondition(keys.mediaKeyAction(eventBody(2,0,1042)) == nil)
         precondition(keys.mediaKeyAction(eventBody(4,0,1043)) == nil)
-        precondition(ford.mediaKeyAction(eventBody(4,0,1042)) == nil)
+        precondition(ford.mediaKeyAction(eventBody(4,0,1042)) == "home")
         let center = AutomotiveEasyConnAdapter.normalizedTouch(x: 2016, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720)!
         precondition(abs(center.0 - 0.5) < 0.002 && abs(center.1 - 0.5) < 0.002)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720) == nil)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 800, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 0, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
-        referenceCases += 4
+        referenceCases += 2
         for (rate,expected): (UInt32, Int?) in [(0,nil),(500_000,500_000),(8_000_000,8_000_000),(10_000_000,10_000_000),(50_000_000,50_000_000),(100_000_001,nil)] {
             var config = body(2016,756,60); config.append(Data(repeating: 0,count: 8)); config.appendLE(rate); config.append(Data(repeating: 0,count: 8))
             precondition(AutomotiveEasyConnAdapter.peerBitrate(config) == expected)
@@ -228,13 +225,13 @@ def run(root, validate):
             gateCases += 6
         }
         FileHandle.standardError.write(Data("PASS: automotive decode queue admission/recovery \\(gateCases)\\n".utf8))
-        let enabled = AutomotiveEasyConnAdapter(handshake: .fordPlain, buttonsEnabled: true)
+        let enabled = AutomotiveEasyConnAdapter(handshake: .fordPlain)
         let allowed: [Int32: String] = [4160:"play",4163:"pause",4161:"next",4162:"previous",4167:"playPause",4224:"back",4359:"select",4353:"knobPrevious",4354:"knobNext",4144:"siri"]
         for code: Int32 in [4160,4161,4162,4163,4167,4176,4177,4128,4144,4224,4353,4354,4355,4356,4357,4358,4359,-1] {
             for type: Int32 in [0,1,2,3,4,5] {
                 precondition(enabled.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))
-                precondition(ford.buttonAction(code:code,type:type) == nil)
-                precondition(AutomotiveEasyConnAdapter(buttonsEnabled:true).buttonAction(code:code,type:type) == nil)
+                precondition(ford.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))
+                precondition(AutomotiveEasyConnAdapter().buttonAction(code:code,type:type) == nil)
                 newCases += 3
             }
         }

@@ -983,7 +983,7 @@ final class PxcConnection: @unchecked Sendable {
             switch event.phase {
             case .down:
                 guard automotiveTouchOwner == nil || automotiveTouchOwner === socket,
-                      automotiveTouchSlots.count < 2, automotiveTouchSlots.insert(event.slot).inserted else { return }
+                      automotiveTouchSlots.insert(event.slot).inserted else { return }
                 automotiveTouchOwner = socket
             case .move, .up:
                 guard automotiveTouchOwner === socket, automotiveTouchSlots.contains(event.slot) else { return }
