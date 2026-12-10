@@ -126,6 +126,57 @@ def run(root, validate):
             catch { automotiveCases += 1 }
         }
         precondition(AutomotiveEasyConnAdapter().mediaPolicy(width: 2016, height: 756, peerFPS: 30).bitrate == 8_000_000)
+        var referenceCases = 0
+        func eventBody(_ phase: UInt16, _ slot: UInt16 = 0, _ key: UInt16 = 0, extended: Bool = false) -> Data {
+            var b = Data(); for field: UInt16 in [phase, 100, 200, slot, key] { b.appendLE(field) }
+            if extended { b.append(Data(repeating: 0, count: 8)) }; return b
+        }
+        let ford = AutomotiveEasyConnAdapter(maxFPS: 60, touchDialect: .ford, handshake: .fordPlain)
+        let headlink = AutomotiveEasyConnAdapter(touchDialect: .headlink)
+        let disabled = AutomotiveEasyConnAdapter()
+        for type: UInt16 in [0,1,2,3,4,5,256,UInt16.max] {
+            for extended in [false,true] {
+                let packet = eventBody(type, extended: extended)
+                let fordPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = extended ? nil : [0:.down,1:.up,2:.move,3:.up][type]
+                let headPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = [1:.up,2:.down,3:.move][type]
+                precondition(ford.parseTouch(packet)?.phase == fordPhase)
+                precondition(headlink.parseTouch(packet)?.phase == headPhase)
+                precondition(disabled.parseTouch(packet) == nil)
+                referenceCases += 3
+            }
+        }
+        for adapter in [ford,headlink] {
+            precondition(adapter.parseTouch(eventBody(2,1)) == nil)
+            precondition(adapter.parseTouch(eventBody(2,0,1042)) == nil)
+            precondition(adapter.parseTouch(Data(repeating: 0, count: 9)) == nil)
+            referenceCases += 3
+        }
+        let center = AutomotiveEasyConnAdapter.normalizedTouch(x: 2016, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720)!
+        precondition(abs(center.0 - 0.5) < 0.002 && abs(center.1 - 0.5) < 0.002)
+        precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720) == nil)
+        precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 800, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
+        precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 0, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
+        referenceCases += 4
+        for (rate,expected): (UInt32, Int?) in [(0,nil),(500_000,500_000),(8_000_000,8_000_000),(10_000_000,10_000_000),(50_000_000,50_000_000),(100_000_001,nil)] {
+            var config = body(2016,756,60); config.append(Data(repeating: 0,count: 8)); config.appendLE(rate); config.append(Data(repeating: 0,count: 8))
+            precondition(AutomotiveEasyConnAdapter.peerBitrate(config) == expected)
+            precondition(AutomotiveEasyConnAdapter.isFordOrdinaryCapture(config) == (rate <= 100_000_000))
+            let capture = try PxcConnection.captureConfiguration(config, automotiveAdapter: ford)
+            precondition(capture.peerBitrate == expected && capture.replyPayload.count == 8)
+            let old = try PxcConnection.captureConfiguration(body(800,480,30)); precondition(old.peerBitrate == nil)
+            let policy = ford.mediaPolicy(width: 2016,height: 756,peerFPS: 60,peerBitrate: expected)
+            precondition(policy.bitrate == (expected.map { max(1_000_000,min(10_000_000,$0)) } ?? 10_000_000))
+            config[29] = 1
+            let extended = try PxcConnection.captureConfiguration(config, automotiveAdapter: ford)
+            precondition(extended.replyPayload.count == 9 && extended.replyPayload.last == 0)
+            config[28] = 1; precondition(!AutomotiveEasyConnAdapter.isFordOrdinaryCapture(config))
+            referenceCases += 7
+        }
+        let reply = AutomotiveEasyConnAdapter.fordClientInfo(package: "com.personroad.derplay")
+        precondition(reply["phoneType"] as? String == "iPhone" && reply["packageName"] as? String == "com.personroad.derplay" && reply["pubkey"] == nil && reply["encryptedHUID"] == nil)
+        referenceCases += 1
+        FileHandle.standardError.write(Data("PASS: Ford/Headlink reference wire, touch phases, aspect mapping, bitrate, plain identity checks \\(referenceCases)\\n".utf8))
+
         FileHandle.standardError.write(Data("PASS: automotive media policy, wide capture bounds, source canvas and isolation checks \\(automotiveCases)\\n".utf8))
         FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 6 canvas choices, explicit protocol separation\\n".utf8))
     }

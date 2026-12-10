@@ -299,10 +299,11 @@ final class NativeReceiver {
                         : nil
                     var pxc = profile.pxcProfile
                     if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
-                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS) }
+                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, touchDialect: configuration.automotiveTouchDialect, handshake: configuration.automotiveHandshake) }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
-                        onGiveUp: onGiveUp, onReconnected: onReconnected)
+                        onGiveUp: onGiveUp, onReconnected: onReconnected,
+                        onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) })
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
                     let token = self.koveVideoSource.currentRevision
@@ -526,9 +527,9 @@ final class NativeReceiver {
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
     private var activeMedia: CarPlayMediaSession? { sessions.values.first(where: { $0.media != nil })?.media }
     /// All fingers currently held by `source` (normalized 0…1); an empty list releases them.
-    func touches(source: String, _ points: [TouchPoint]) {
+    func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {
         queue.async { [weak self] in
-            guard let self, let size = self.displaySize else { return }
+            guard let self, expectedGeneration == nil || self.generation == expectedGeneration, let size = self.displaySize else { return }
             if source == "local" {
                 if !points.isEmpty {
                     self.localPreviewTouchInProgress = true

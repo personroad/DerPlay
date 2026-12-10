@@ -48,6 +48,8 @@ struct ReceiverConfiguration {
     var cfmotoProfile: CfmotoProfile?
     var motorcycleProfile: MotorcycleProfile?
     var genericEasyConnMaxFPS = 30
+    var automotiveTouchDialect: AutomotiveEasyConnAdapter.TouchDialect = .disabled
+    var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake = .standard
     var motorcycleAddress: String?
     var eryaVideoPort: UInt16 = 11111
     var eryaControlPort: UInt16 = 11113

@@ -70,12 +70,13 @@ final class CfmotoOutput {
     func start(localAddress: String, targetAddress: String, phone: TailingPhoneInfo, profile: CfmotoProfile,
                onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
                requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)? = nil,
-               onReconnected: ((String) -> Void)? = nil, testPattern: Bool = false) {
+               onReconnected: ((String) -> Void)? = nil, testPattern: Bool = false,
+               onAutomotiveTouches: (([TouchPoint]) -> Void)? = nil) {
         stop()
         let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress,
                            phone: phone, profile: profile, testPattern: testPattern,
                            onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
-                           onReconnected: onReconnected)
+                           onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches)
         session = next
         next.start()
     }
@@ -100,6 +101,9 @@ final class CfmotoOutput {
         let requestKeyframe: () -> Void
         let onGiveUp: (() -> Void)?
         let onReconnected: ((String) -> Void)?
+        let onAutomotiveTouches: (([TouchPoint]) -> Void)?
+        private var automotiveTouchHeld = false
+        private var automotiveSourceSize: (Int, Int)?
         private let lock = NSLock()
         private var cancelled = false
         private var acceptingFrames = true
@@ -141,7 +145,7 @@ final class CfmotoOutput {
         init(queue: DispatchQueue, localAddress: String, targetAddress: String, phone: TailingPhoneInfo,
              profile: CfmotoProfile, testPattern: Bool, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
              requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)?,
-             onReconnected: ((String) -> Void)?) {
+             onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?) {
             self.queue = queue
             self.localAddress = localAddress
             self.targetAddress = targetAddress
@@ -157,6 +161,7 @@ final class CfmotoOutput {
             self.requestKeyframe = requestKeyframe
             self.onGiveUp = onGiveUp
             self.onReconnected = onReconnected
+            self.onAutomotiveTouches = onAutomotiveTouches
         }
 
         func start() {
@@ -213,8 +218,13 @@ final class CfmotoOutput {
                                              acknowledgesChannelAuth: profile.acknowledgesChannelAuth,
                                              acknowledgesInstrumentLog: profile.acknowledgesInstrumentLog,
                                              packageOverride: profile.packageOverride,
+                                             heartbeatInterval: profile.automotiveAdapter?.handshake == .fordPlain ? 4.0 : 2.0,
                                              restrictDiscoveryToLocalSubnet: profile.usesExperimentalDiscovery,
-                                             automaticBikeProfile: profile.automaticBikeProfile, automotiveAdapter: profile.automotiveAdapter, log: onLog)
+                                             automaticBikeProfile: profile.automaticBikeProfile, automotiveAdapter: profile.automotiveAdapter,
+                                             onAutomotiveTouch: { [weak self] event, size in
+                                                 guard let self else { return }
+                                                 self.queue.async { [weak self] in self?.handleAutomotiveTouch(event, size: size) }
+                                             }, log: onLog)
                     guard installConnection(conn) else { break }
                     do {
                         try conn.start()
@@ -222,6 +232,7 @@ final class CfmotoOutput {
                         let size = conn.mediaSize
                         let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery)
                         queue.sync {
+                            if profile.automotiveAdapter != nil { releaseAutomotiveTouch(); automotiveSourceSize = nil }
                             if recovered {
                                 latest = nil
                                 waitingForIDR = true
@@ -231,7 +242,7 @@ final class CfmotoOutput {
                             // 极核逻辑：用仪表报的 fps，码率按 2.5 Mbit/s @25 FPS 线性换算。
                             // 例：仪表报 25 → 2.5 Mbit/s，报 30 → 3.0 Mbit/s。
                             if let adapter = profile.automotiveAdapter {
-                                let policy = adapter.mediaPolicy(width: size.width, height: size.height, peerFPS: size.fps)
+                                let policy = adapter.mediaPolicy(width: size.width, height: size.height, peerFPS: size.fps, peerBitrate: conn.peerVideoBitrate)
                                 effectiveFps = policy.fps
                                 effectiveBitrate = policy.bitrate
                             } else if let policy = profile.genericMediaPolicy(peerFPS: size.fps) {
@@ -244,6 +255,9 @@ final class CfmotoOutput {
                             encoder?.invalidate()
                             encoder = nil
                             lastKeyframe = -.infinity
+                        }
+                        if profile.automotiveAdapter != nil {
+                            onLog("汽车亿连码率请求=\(conn.peerVideoBitrate.map(String.init) ?? "未声明或无效") bit/s，本地编码目标=\(effectiveBitrate) bit/s")
                         }
                         onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，编码 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
                         report(testPattern ? CWL("仪表已连接，正在准备测试图案…") : "仪表已连接，等待 CarPlay 画面…")
@@ -676,6 +690,11 @@ final class CfmotoOutput {
                         return encoded
                     }
                     let frame = try result?.get()
+                    if frame != nil, profile.automotiveAdapter != nil {
+                        let source = (CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image))
+                        if let old = automotiveSourceSize, old != source { releaseAutomotiveTouch() }
+                        automotiveSourceSize = source
+                    }
                     if frame?.isKeyframe == true { lastKeyframe = now }
                     return frame
                 } catch H264EncoderError.frameDropped {
@@ -701,6 +720,23 @@ final class CfmotoOutput {
             return true
         }
 
+        // Runs on the output queue, sharing the same source geometry as the encoder.
+        private func handleAutomotiveTouch(_ event: AutomotiveEasyConnAdapter.TouchEvent?, size: PxcConnection.MediaSize) {
+            guard profile.automotiveAdapter != nil else { return }
+            guard active, let event, event.phase != .up, let source = automotiveSourceSize,
+                  let point = AutomotiveEasyConnAdapter.normalizedTouch(x: event.x, y: event.y,
+                      outputWidth: size.width, outputHeight: size.height, sourceWidth: source.0, sourceHeight: source.1) else {
+                releaseAutomotiveTouch(); return
+            }
+            if event.phase == .down { automotiveTouchHeld = true }
+            guard automotiveTouchHeld else { return }
+            onAutomotiveTouches?([TouchPoint(id: 0, x: point.0, y: point.1)])
+        }
+        private func releaseAutomotiveTouch() {
+            guard automotiveTouchHeld else { return }
+            automotiveTouchHeld = false
+            onAutomotiveTouches?([])
+        }
         private func fittedImage(_ image: CVPixelBuffer) throws -> CVPixelBuffer {
             let width = encodeWidth, height = encodeHeight
             if CVPixelBufferGetWidth(image) == width, CVPixelBufferGetHeight(image) == height { return image }
@@ -747,6 +783,8 @@ final class CfmotoOutput {
         }
 
         func close() {
+            releaseAutomotiveTouch()
+            automotiveSourceSize = nil
             lock.withLock { acceptingFrames = false }
             closeCurrentConnection()
             decoder?.invalidate()

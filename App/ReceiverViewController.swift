@@ -1635,6 +1635,34 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var automotiveFPS: Int {
         AutomotiveEasyConnAdapter(maxFPS: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.fpsKey)).maxFPS
     }
+    private var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake {
+        .init(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.handshakeKey)) ?? .standard
+    }
+    private func automotiveHandshakeMenu() -> ChoiceMenu {
+        let menu = ChoiceMenu(items: AutomotiveEasyConnAdapter.Handshake.allCases.map(\.title))
+        menu.selectedSegmentIndex = automotiveHandshake.rawValue
+        menu.isEnabled = connectionSettingsEditable
+        menu.addAction(UIAction { [weak self, weak menu] _ in
+            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn,
+                  let value = AutomotiveEasyConnAdapter.Handshake(rawValue: menu.selectedSegmentIndex) else { return }
+            UserDefaults.standard.set(value.rawValue, forKey: AutomotiveEasyConnAdapter.handshakeKey)
+        }, for: .valueChanged)
+        return menu
+    }
+    private var automotiveTouchDialect: AutomotiveEasyConnAdapter.TouchDialect {
+        .init(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.touchKey)) ?? .disabled
+    }
+    private func automotiveTouchMenu() -> ChoiceMenu {
+        let menu = ChoiceMenu(items: AutomotiveEasyConnAdapter.TouchDialect.allCases.map(\.title))
+        menu.selectedSegmentIndex = automotiveTouchDialect.rawValue
+        menu.isEnabled = connectionSettingsEditable
+        menu.addAction(UIAction { [weak self, weak menu] _ in
+            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn,
+                  let value = AutomotiveEasyConnAdapter.TouchDialect(rawValue: menu.selectedSegmentIndex) else { return }
+            UserDefaults.standard.set(value.rawValue, forKey: AutomotiveEasyConnAdapter.touchKey)
+        }, for: .valueChanged)
+        return menu
+    }
     private func automotiveChoiceMenu(canvas: Bool) -> ChoiceMenu {
         let menu = ChoiceMenu(items: canvas ? AutomotiveEasyConnAdapter.Canvas.allCases.map(\.title) : ["30 FPS", "60 FPS"])
         menu.selectedSegmentIndex = canvas ? automotiveCanvas.rawValue : (automotiveFPS == 60 ? 1 : 0)
@@ -2237,7 +2265,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if let profile = outputMode.motorcycleProfile {
             config.motorcycleProfile = profile
             if profile == .easyConnGeneric { config.genericEasyConnMaxFPS = genericEasyConnFPSLimit }
-            if profile.isAutomotiveEasyConn { config.genericEasyConnMaxFPS = automotiveFPS }
+            if profile.isAutomotiveEasyConn {
+                config.genericEasyConnMaxFPS = automotiveFPS
+                config.automotiveTouchDialect = automotiveTouchDialect
+                config.automotiveHandshake = automotiveHandshake
+            }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
                 config.eryaControlPort = UInt16(eryaControlPortField.text ?? "") ?? 0
@@ -5153,8 +5185,10 @@ extension ReceiverViewController {
                 var rows: [SettingsRow] = [.info(CWL("仪表画面"), profile.detail)]
                 if profile.isAutomotiveEasyConn {
                     rows = [.info("车机画面", profile.detail)]
+                    rows.append(.control("汽车连接协议（实验）", icon: ("network", .systemBlue), automotiveHandshakeMenu()))
                     rows.append(.control("汽车初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
                     rows.append(.control("汽车协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
+                    rows.append(.control("中控触控协议（实验）", icon: ("hand.tap", .systemBlue), automotiveTouchMenu()))
                 }
                 if profile.isGenericEasyConn {
                     rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), genericEasyConnCanvasMenu()))

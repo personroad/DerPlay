@@ -169,3 +169,14 @@ CLIENT_INFO fields) were cross-checked against zanderp/open-cfmoto
 (https://github.com/zanderp/open-cfmoto, AGPL-3.0-or-later). Implemented
 independently on CarWithin's existing PxcConnection / CfmotoOutput (iOS) and
 TailingConnection (Android) stacks; subject to real-vehicle verification.
+
+Automotive EasyConn R43 protocol reference (experimental)
+--------------------------------------------------------
+Wire facts independently implemented on DerPlay's existing PXC and HID interfaces:
+DashCast.Ford (https://github.com/ccb6d/DashCast.Ford), GPL-3.0-or-later,
+App/EasyConnWire.swift and App/EasyConnSender.swift; upstream lineage
+shaoqilan/DashCast.Haojue and thomasdye12/tds-car-kit. GPL text in LICENSES/GPL-3.0.txt.
+Headlink (https://github.com/headlink-app/headlink), Apache-2.0, Messages.kt,
+Command.kt, Packet.kt and protocol input/PXC documents. Source archive licenses
+remain with the respective projects. No external credential or key material imported.
+See docs/automotive-easyconn-r43.md for actual scope and limitations.
