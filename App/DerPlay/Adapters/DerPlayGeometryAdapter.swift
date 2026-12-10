@@ -29,3 +29,21 @@ enum DerPlayGeometryAdapter {
         return area
     }
 }
+
+extension DerPlayGeometryAdapter {
+    /// One editing transaction targets the original output and effective raster.
+    /// This is not a second store; the caller reloads the upstream area before saving.
+    struct EditSnapshot: Equatable {
+        let output: Int
+        let width: Int
+        let height: Int
+        let saved: DisplayViewArea
+
+        var raster: G.Rect { .init(x: 0, y: 0, width: width, height: height) }
+        var definition: S.Definition { DerPlayGeometryAdapter.definition(area: saved, width: width, height: height) }
+        func accepts(current: Self, editable: Bool) -> Bool { editable && self == current && raster.valid }
+        func area(for definition: S.Definition) -> DisplayViewArea? {
+            DerPlayGeometryAdapter.area(definition: definition, width: width, height: height)
+        }
+    }
+}

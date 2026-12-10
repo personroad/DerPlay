@@ -27,3 +27,36 @@ enum DerPlayVideoInteractionPolicy {
         return point.x >= rect.minX && point.x <= rect.maxX && point.y >= rect.minY && point.y <= rect.maxY
     }
 }
+
+/// Owns the native transition tokens, not the upstream video surface or session.
+/// A delayed completion must match the current token before changing state.
+struct DerPlayFullscreenLifecycle {
+    private(set) var entryID: UUID?
+    private(set) var exitID: UUID?
+    private(set) var stopPending = false
+    private(set) var geometryID: UUID?
+    var isTransitioning: Bool { entryID != nil || exitID != nil }
+    var isGeometryStable: Bool { !isTransitioning && geometryID == nil && !stopPending }
+
+    mutating func beginEntry() -> UUID {
+        let id = UUID(); entryID = id; stopPending = false; return id
+    }
+    mutating func finishEntry(_ id: UUID) -> Bool {
+        guard entryID == id else { return false }; entryID = nil; return true
+    }
+    mutating func beginExit() -> UUID? {
+        guard exitID == nil else { return nil }; let id = UUID(); exitID = id; return id
+    }
+    mutating func cancelExit(_ id: UUID) -> Bool {
+        guard exitID == id else { return false }; exitID = nil; return true
+    }
+    mutating func deferStopIfTransitioning() -> Bool {
+        guard isTransitioning else { return false }; stopPending = true; return true
+    }
+    mutating func beginGeometry() -> UUID { let id = UUID(); geometryID = id; return id }
+    mutating func finishGeometry(_ id: UUID) -> Bool {
+        guard geometryID == id else { return false }; geometryID = nil; return true
+    }
+    mutating func resetNative() { entryID = nil; exitID = nil; stopPending = false }
+    mutating func resetGeometry() { geometryID = nil }
+}

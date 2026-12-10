@@ -634,12 +634,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var videoHeight: NSLayoutConstraint!
     private var fullscreenContainer: UIView?
     private var fullscreenController: NativeVideoFullscreenController?
-    private var fullscreenEntryID: UUID?
-    private var fullscreenExitID: UUID?
-    private var fullscreenStopPending = false
+    private var fullscreenLifecycle = DerPlayFullscreenLifecycle()
     private var fullscreenReturnMask: UIInterfaceOrientationMask?
     private var rootFullscreenMask: UIInterfaceOrientationMask?
-    private var rootFullscreenGeometryID: UUID?
     private weak var homeVideoScroll: UIScrollView?
     private var homeDashboardWidthConstraint: NSLayoutConstraint?
     private var fullscreenConstraints: [NSLayoutConstraint] = []
@@ -1379,8 +1376,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 vehicleButtonEnabled: self.sessionHasVehicleButton,
                 appActive: UIApplication.shared.applicationState == .active,
                 isFullscreen: self.fullscreenContainer != nil,
-                transitionInProgress: self.fullscreenEntryID != nil || self.fullscreenExitID != nil ||
-                    self.fullscreenController?.geometryTransitioning == true || self.rootFullscreenGeometryID != nil)
+                transitionInProgress: self.fullscreenLifecycle.entryID != nil || self.fullscreenLifecycle.exitID != nil ||
+                    self.fullscreenController?.geometryTransitioning == true || self.fullscreenLifecycle.geometryID != nil)
             switch action {
             case .enter: self.showFullscreen()
             case .exit: self.exitFullscreen(animated: true)
@@ -2194,18 +2191,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
         }
         guard fullscreenController == nil, fullscreenContainer != nil else { return }
-        let id = UUID()
-        rootFullscreenGeometryID = id
+        let id = fullscreenLifecycle.beginGeometry()
         videoSurface.releaseAllTouches()
         videoSurface.isUserInteractionEnabled = false
         let registered = coordinator.animate(alongsideTransition: nil) { [weak self] _ in
-            guard let self, self.rootFullscreenGeometryID == id else { return }
-            self.rootFullscreenGeometryID = nil
+            guard let self, self.fullscreenLifecycle.finishGeometry(id) else { return }
             self.videoSurface.isUserInteractionEnabled = true
             self.scheduleSettledPhysicalSafeAreaCapture()
         }
-        if !registered, rootFullscreenGeometryID == id {
-            rootFullscreenGeometryID = nil
+        if !registered, fullscreenLifecycle.finishGeometry(id) {
             videoSurface.isUserInteractionEnabled = true
             scheduleSettledPhysicalSafeAreaCapture()
         }
@@ -2251,8 +2245,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private func fullscreenDestinationIsStable(in container: UIView) -> Bool {
-        guard fullscreenEntryID == nil, fullscreenExitID == nil, rootFullscreenGeometryID == nil,
-              fullscreenController?.geometryTransitioning != true, !fullscreenStopPending,
+        guard fullscreenLifecycle.isGeometryStable,
+              fullscreenController?.geometryTransitioning != true,
               let window = container.window, let scene = window.windowScene,
               scene.activationState == .foregroundActive,
               FullscreenSafeAreaGeometry.matchesFullWindowDestination(container.bounds,
@@ -2329,8 +2323,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func capturePhysicalSafeArea() {
         guard usesLocalPhysicalSafeArea, running, displayedVideo, let container = fullscreenContainer,
-              videoSurface.superview === container, fullscreenEntryID == nil, fullscreenExitID == nil,
-              rootFullscreenGeometryID == nil, fullscreenController?.geometryTransitioning != true else { return }
+              videoSurface.superview === container, fullscreenLifecycle.entryID == nil, fullscreenLifecycle.exitID == nil,
+              fullscreenLifecycle.geometryID == nil, fullscreenController?.geometryTransitioning != true else { return }
         let owner: UIViewController = fullscreenController.map { $0 as UIViewController } ?? self
         if physicalSafeArea.capture(owner: owner, container: container) {
             log("DerPlay measured local fullscreen safe area; available for next compatible start")
@@ -2418,9 +2412,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     @available(iOS 18.0, macCatalyst 18.0, *)
     private func presentNativeZoom(mask: UIInterfaceOrientationMask) {
         let controller = NativeVideoFullscreenController(orientationMask: mask)
-        let entryID = UUID()
-        fullscreenEntryID = entryID
-        fullscreenStopPending = false
+        let entryID = fullscreenLifecycle.beginEntry()
         fullscreenController = controller
         let container = controller.view!
         container.backgroundColor = .black
@@ -2432,15 +2424,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             return self.inlineVideoContainer
         }
         controller.entryWillAppear = { [weak self, weak controller] coordinator in
-            guard let self, let controller, self.fullscreenEntryID == entryID,
+            guard let self, let controller, self.fullscreenLifecycle.entryID == entryID,
                   self.fullscreenController === controller, let coordinator,
                   coordinator.viewController(forKey: .to) === controller else { return }
             coordinator.animate(alongsideTransition: { [weak self, weak controller] context in
-                guard let self, let controller, self.fullscreenEntryID == entryID,
+                guard let self, let controller, self.fullscreenLifecycle.entryID == entryID,
                       self.fullscreenController === controller, context.viewController(forKey: .to) === controller else { return }
                 self.installNativeFullscreenSurface(in: controller.view)
             }, completion: { [weak self, weak controller] context in
-                guard context.isCancelled, let self, let controller, self.fullscreenEntryID == entryID,
+                guard context.isCancelled, let self, let controller, self.fullscreenLifecycle.entryID == entryID,
                       self.fullscreenController === controller else { return }
                 self.finishNativeFullscreen(controller)
             })
@@ -2449,21 +2441,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         controller.geometryTransitionChanged = { [weak self, weak controller] in
             guard let self, let controller, self.fullscreenController === controller else { return }
             if controller.geometryTransitioning { self.videoSurface.releaseAllTouches() }
-            self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning && self.fullscreenEntryID == nil && self.fullscreenExitID == nil
+            self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning && self.fullscreenLifecycle.entryID == nil && self.fullscreenLifecycle.exitID == nil
             self.updateFullscreenSurfaceGeometry()
             if !controller.geometryTransitioning { self.scheduleSettledPhysicalSafeAreaCapture() }
         }
         controller.systemDismissalWillBegin = { [weak self, weak controller] _ in
             guard let self, let controller, self.fullscreenController === controller,
-                  self.fullscreenEntryID == nil, self.fullscreenExitID == nil else { return }
+                  self.fullscreenLifecycle.entryID == nil, self.fullscreenLifecycle.exitID == nil else { return }
             self.dismissNativeFullscreen(controller, animated: true, systemInitiated: true)
         }
         present(controller, animated: true) { [weak self, weak controller] in
-            guard let self, let controller, self.fullscreenController === controller, self.fullscreenEntryID == entryID else { return }
+            guard let self, let controller, self.fullscreenController === controller, self.fullscreenLifecycle.entryID == entryID else { return }
             controller.entryWillAppear = nil
             if self.videoSurface.superview !== container { self.installNativeFullscreenSurface(in: container) }
-            self.fullscreenEntryID = nil
-            if self.fullscreenStopPending || !self.running || !self.displayedVideo {
+            _ = self.fullscreenLifecycle.finishEntry(entryID)
+            if self.fullscreenLifecycle.stopPending || !self.running || !self.displayedVideo {
                 self.hideFullscreen()
             } else {
                 self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning
@@ -2497,14 +2489,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private func dismissNativeFullscreen(_ controller: NativeVideoFullscreenController, animated: Bool, systemInitiated: Bool = false) {
-        guard fullscreenExitID == nil else { return }
-        let exitID = UUID()
-        fullscreenExitID = exitID
+        guard let exitID = fullscreenLifecycle.beginExit() else { return }
         videoSurface.releaseAllTouches()
         videoSurface.isUserInteractionEnabled = false
         view.layoutIfNeeded()
         controller.systemDismissalDidSettle = { [weak self, weak controller] cancelled in
-            guard let self, let controller, self.fullscreenController === controller, self.fullscreenExitID == exitID else { return }
+            guard let self, let controller, self.fullscreenController === controller, self.fullscreenLifecycle.exitID == exitID else { return }
             if cancelled {
                 self.cancelNativeDismissal(controller, exitID: exitID)
             } else {
@@ -2513,7 +2503,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         if !systemInitiated {
             controller.dismiss(animated: animated) { [weak self, weak controller] in
-                guard let self, let controller, self.fullscreenExitID == exitID,
+                guard let self, let controller, self.fullscreenLifecycle.exitID == exitID,
                       self.fullscreenController === controller else { return }
                 guard controller.presentingViewController == nil,
                       controller.viewIfLoaded?.window == nil else { return }
@@ -2523,9 +2513,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard animated, let coordinator = controller.transitionCoordinator,
               coordinator.viewController(forKey: .from) === controller else { return }
         coordinator.animate(alongsideTransition: { [weak self, weak controller] context in
-            guard let self, let controller, self.fullscreenController === controller, self.fullscreenExitID == exitID,
+            guard let self, let controller, self.fullscreenController === controller, self.fullscreenLifecycle.exitID == exitID,
                   context.viewController(forKey: .from) === controller,
-                  self.running, self.displayedVideo, !self.fullscreenStopPending else { return }
+                  self.running, self.displayedVideo, !self.fullscreenLifecycle.stopPending else { return }
             NSLayoutConstraint.deactivate(self.fullscreenConstraints)
             self.fullscreenConstraints = []
             self.fullscreenSurfaceConstraints = []
@@ -2538,13 +2528,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private func cancelNativeDismissal(_ controller: NativeVideoFullscreenController, exitID: UUID) {
-        guard fullscreenExitID == exitID, fullscreenController === controller else { return }
+        guard fullscreenLifecycle.exitID == exitID, fullscreenController === controller else { return }
         controller.systemDismissalDidSettle = nil
         if videoSurface.superview !== controller.view { installNativeFullscreenSurface(in: controller.view) }
-        fullscreenExitID = nil
+        _ = fullscreenLifecycle.cancelExit(exitID)
         updateFullscreenSurfaceGeometry()
         videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning
-        if fullscreenStopPending || !running || !displayedVideo {
+        if fullscreenLifecycle.stopPending || !running || !displayedVideo {
             DispatchQueue.main.async { [weak self, weak controller] in
                 guard let self, let controller, self.fullscreenController === controller else { return }
                 self.hideFullscreen()
@@ -2568,9 +2558,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if videoSurface.superview !== inlineVideoContainer { restoreInlineVideoSurface() }
         fullscreenContainer = nil
         fullscreenController = nil
-        fullscreenEntryID = nil
-        fullscreenExitID = nil
-        fullscreenStopPending = false
+        fullscreenLifecycle.resetNative()
         videoSurface.isUserInteractionEnabled = true
         setNeedsUpdateOfSupportedInterfaceOrientations()
         navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
@@ -2634,8 +2622,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func exitFullscreen(animated: Bool) {
         guard let container = fullscreenContainer else { return }
-        if fullscreenEntryID != nil || fullscreenExitID != nil {
-            fullscreenStopPending = true
+        if fullscreenLifecycle.deferStopIfTransitioning() {
             return
         }
         if let controller = fullscreenController {
@@ -2646,7 +2633,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let returnMask = fullscreenReturnMask
         fullscreenReturnMask = nil
         rootFullscreenMask = nil
-        rootFullscreenGeometryID = nil
+        fullscreenLifecycle.resetGeometry()
         videoSurface.isUserInteractionEnabled = true
         fullscreenFadeTimer?.invalidate()
         fullscreenFadeTimer = nil
@@ -4338,55 +4325,53 @@ extension ReceiverViewController {
     func revealSettings(wifi: Bool = false, output: Bool = false, vehicle: Bool = false,
                         connection: Bool = false, certificate: Bool = false) {
         guard !physicalSafeArea.isCalibrating, fullscreenContainer == nil, viewIfLoaded?.window != nil else { return }
-        let connectionRequested = connection || wifi || output || vehicle
-        // Construct the shared-control page only after all navigation guards pass.
-        func destination() -> UIViewController? {
-            if wifi { return wifiPage() }
-            if output { return headUnitPage() }
-            if vehicle, supportsNinebotVehicle { return ninebotVehiclePage() }
-            return nil
-        }
-        if let navigation = settingsNavigation {
-            guard activeWiFiForm == nil, navigation.presentedViewController == nil,
-                  navigation.transitionCoordinator == nil, !navigation.isBeingDismissed,
-                  navigation.parent !== self || connectionControlLayer?.acceptsPlaybackTap == true else { return }
-            if certificate {
-                if navigation.parent === self {
-                    opensCertificateAfterConnectionClose = true
-                    closeConnectionLayer()
-                } else if !(navigation.topViewController?.title == CWL("MFi 证书管理")) {
-                    navigation.view.endEditing(true)
-                    navigation.popToRootViewController(animated: false)
-                    navigation.pushViewController(derPlayIdentityPage(), animated: true)
-                }
-                return
+        let navigation = settingsNavigation
+        let embedded = navigation?.parent === self
+        let blocked = activeWiFiForm != nil || navigation?.presentedViewController != nil ||
+            navigation?.transitionCoordinator != nil || navigation?.isBeingDismissed == true ||
+            (embedded && connectionControlLayer?.acceptsPlaybackTap != true)
+        let action = DerPlaySettingsRoute.resolve(wifi: wifi, output: output, vehicle: vehicle,
+            connection: connection, certificate: certificate, supportsVehicle: supportsNinebotVehicle,
+            hasNavigation: navigation != nil, embedded: embedded, blocked: blocked,
+            certificateVisible: navigation?.topViewController?.title == CWL("MFi 证书管理"),
+            modalPresented: presentedViewController != nil)
+        // Build shared-control pages only after the route has been accepted.
+        func destination(_ target: DerPlaySettingsRoute.Destination) -> UIViewController? {
+            switch target {
+            case .wifi: return wifiPage()
+            case .output: return headUnitPage()
+            case .vehicle: return ninebotVehiclePage()
+            default: return nil
             }
-            guard connectionRequested else { return }
+        }
+        switch action {
+        case .none: return
+        case .closeConnectionForCertificate:
+            opensCertificateAfterConnectionClose = true
+            closeConnectionLayer()
+        case .pushCertificate:
+            guard let navigation else { return }
             navigation.view.endEditing(true)
             navigation.popToRootViewController(animated: false)
-            if let page = destination() {
-                navigation.pushViewController(page, animated: true)
-            } else if navigation.parent !== self {
-                // An existing L3 sheet must not be replaced underneath the user.
-                // Expose the same L2 menu inside its current navigation stack.
-                navigation.pushViewController(rootSettingsPage(connectionOnly: true), animated: true)
-            }
-            return
-        }
-        guard presentedViewController == nil else { return }
-        if connectionRequested {
+            navigation.pushViewController(derPlayIdentityPage(), animated: true)
+        case .showConnection(let target, let embedded):
+            guard let navigation else { return }
+            navigation.view.endEditing(true)
+            navigation.popToRootViewController(animated: false)
+            if let page = destination(target) { navigation.pushViewController(page, animated: true) }
+            else if !embedded { navigation.pushViewController(rootSettingsPage(connectionOnly: true), animated: true) }
+        case .openConnection(let target):
             guard prepareConnectionLayer(), let navigation = settingsNavigation else { return }
-            if let page = destination() { navigation.pushViewController(page, animated: false) }
+            if let page = destination(target) { navigation.pushViewController(page, animated: false) }
             connectionControlLayer?.setExpanded(true)
-            return
+        case .openGeneral(let certificate):
+            view.endEditing(true)
+            let navigation = derPlayShell.makeSettingsSheet(root: rootSettingsPage())
+            navigation.presentationController?.delegate = self
+            if certificate { navigation.pushViewController(derPlayIdentityPage(), animated: false) }
+            settingsNavigation = navigation
+            present(navigation, animated: true)
         }
-        view.endEditing(true)
-        let root = rootSettingsPage()
-        let navigation = derPlayShell.makeSettingsSheet(root: root)
-        navigation.presentationController?.delegate = self
-        if certificate { navigation.pushViewController(derPlayIdentityPage(), animated: false) }
-        settingsNavigation = navigation
-        present(navigation, animated: true)
     }
 
     private func openConnectionLayer() {
@@ -4950,69 +4935,21 @@ extension ReceiverViewController {
 
     /// R518 protocol editor on the existing upstream area store. Other original geometry
     /// capabilities require real renderer/protocol support before exposing editable controls.
+    private func currentAreaEditSnapshot() -> DerPlayGeometryAdapter.EditSnapshot {
+        let scope = outputMode.rawValue
+        let plan = planDisplay(for: targetScreen)
+        return .init(output: scope, width: plan.width, height: plan.height, saved: DisplayViewArea.load(output: scope))
+    }
+
     fileprivate func viewAreaPage() -> SettingsPageController {
         page("CarPlay 区域定义") { [unowned self] in
-            let scope = self.outputMode.rawValue
-            let plan = self.planDisplay(for: self.targetScreen)
-            let raster = CarPlayDisplayGeometry.Rect(x: 0, y: 0, width: plan.width, height: plan.height)
-            let saved = DisplayViewArea.load(output: scope)
-            let definition = DerPlayGeometryAdapter.definition(area: saved, width: plan.width, height: plan.height)
-            let policy = definition.protocolPolicy
-            let state = saved.isFull ? "自动（未自定义）" : "已保存"
-            let draw = policy.drawOutsideSafeArea.map { $0 ? "1" : "0" } ?? ""
-            let protocolRows: [SettingsRow] = [
-                .info("配置状态", state),
-                .info("共享壁纸", definition.sharedWallpaper == true ? "实验性启用" : "关闭"),
-                .info("Display", CarPlayGeometryEditor.text(policy.display).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.display)),
-                .info("View Area", CarPlayGeometryEditor.text(policy.viewArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.viewArea)),
-                .info("Safe Area", CarPlayGeometryEditor.text(policy.safeArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.safeArea)),
-                .info("安全区外绘制", draw.isEmpty ? "自动" : draw),
-                .action("启动显示区域预设") { [weak self] in
-                    guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope, DisplayViewArea.load(output: scope) == saved, self.planDisplay(for: self.targetScreen).width == raster.width, self.planDisplay(for: self.targetScreen).height == raster.height else { return }
-                    let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。分辨率改变时，上游按实际画布限制边距。不会修改本地卡片设置。", preferredStyle: .alert)
-                    let choices: [(CarPlayDisplayGeometry.Layout, String, Bool)] = [(.full, "恢复自动", false), (.localLeft, "左侧预留", false), (.localRight, "右侧预留", false), (.localTop, "顶部预留", false), (.localBottom, "底部预留", false)]
-                    for (layout, title, shared) in choices {
-                        let side = (layout == .localLeft || layout == .localRight) ? raster.width : raster.height
-                        let pixels = layout == .full ? 0 : (side / 8) * 2
-                        guard let next = try? CarPlayGeometryEditor.startupPreset(definition, raster: raster, layout: layout, pixels: pixels, sharedWallpaper: shared) else { continue }
-                        chooser.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
-                            guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope, DisplayViewArea.load(output: scope) == saved, self.planDisplay(for: self.targetScreen).width == raster.width, self.planDisplay(for: self.targetScreen).height == raster.height else { return }
-                            guard let area = DerPlayGeometryAdapter.area(definition: next, width: raster.width, height: raster.height) else { return }
-                            area.save(output: scope)
-                            self.reloadVisibleSettings()
-                        })
-                    }
-                    chooser.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
-                    (self.settingsNavigation ?? self).present(chooser, animated: true)
-                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
-                .action("编辑协议区域") { [weak self] in
-                    guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope, DisplayViewArea.load(output: scope) == saved, self.planDisplay(for: self.targetScreen).width == raster.width, self.planDisplay(for: self.targetScreen).height == raster.height else { return }
-                    let prompt = UIAlertController(title: "协议区域", message: "每行 x,y,宽,高；空白为自动。当前支持 Display（与编码画布一致）和 View Area；Safe Area、外围绘制请留空。", preferredStyle: .alert)
-                    for (hint, value) in [("Display", CarPlayGeometryEditor.text(policy.display)), ("View Area", CarPlayGeometryEditor.text(policy.viewArea)), ("Safe Area", CarPlayGeometryEditor.text(policy.safeArea)), ("外围绘制", draw)] {
-                        prompt.addTextField { field in field.placeholder = hint; field.text = value; field.keyboardType = .numbersAndPunctuation }
-                    }
-                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
-                    prompt.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak prompt] _ in
-                        guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope, DisplayViewArea.load(output: scope) == saved, self.planDisplay(for: self.targetScreen).width == raster.width, self.planDisplay(for: self.targetScreen).height == raster.height, let fields = prompt?.textFields, fields.count == 4 else { return }
-                        do {
-                            let next = try CarPlayGeometryEditor.replaceProtocol(definition, display: fields[0].text ?? "", viewArea: fields[1].text ?? "", safeArea: fields[2].text ?? "", drawOutside: fields[3].text ?? "")
-                            guard let area = DerPlayGeometryAdapter.area(definition: next, width: raster.width, height: raster.height) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
-                            area.save(output: scope)
-                            self.reloadVisibleSettings()
-                        } catch {
-                            DispatchQueue.main.async { [weak self] in self?.alert("区域定义无效", "请检查坐标、尺寸及区域包含关系。当前底层仅支持与编码画布匹配的 View Area；独立 Safe Area 与外围绘制尚未适配。原配置未修改。") }
-                        }
-                    })
-                    (self.settingsNavigation ?? self).present(prompt, animated: true)
-                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
-            ]
-            return [SettingsSection("协议参数", protocolRows),
-                    SettingsSection(footer: "当前仅恢复协议 View Area 及启动区域预设。独立 Safe Area、共享壁纸、本地 BMS 分屏、可视化布局和多来源触控尚未接通；不会保存无效配置。", []),
-                    SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) { [weak self] in
-                        guard let self, self.connectionSettingsEditable, self.outputMode.rawValue == scope else { return }
-                        DisplayViewArea.full.save(output: scope)
-                        self.reloadVisibleSettings()
-                    }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }])]
+            DerPlaySettingsCoordinator.region(self.currentAreaEditSnapshot(), isCurrent: { [weak self] snapshot in
+                guard let self else { return false }
+                return snapshot.accepts(current: self.currentAreaEditSnapshot(), editable: self.connectionSettingsEditable)
+            }, isEditable: { [weak self] in self?.connectionSettingsEditable == true }, present: { [weak self] alert in
+                guard let self else { return }
+                (self.settingsNavigation ?? self).present(alert, animated: true)
+            }, didSave: { [weak self] in self?.reloadVisibleSettings() }, showError: { [weak self] title, message in self?.alert(title, message) })
         }
     }
 
