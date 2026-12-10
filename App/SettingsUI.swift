@@ -19,7 +19,8 @@ final class ChoiceMenu: UIControl {
     /// Position pickers can reapply the selected corner after a free drag.
     var reappliesSelection = false
     var numberOfSegments: Int { items.count }
-    var selectedTitle: String { items.indices.contains(selectedSegmentIndex) ? items[selectedSegmentIndex] : "" }
+    var unselectedTitle = "" { didSet { refresh() } }
+    var selectedTitle: String { items.indices.contains(selectedSegmentIndex) ? items[selectedSegmentIndex] : unselectedTitle }
 
     init(items: [String], wrapsTitle: Bool = false) {
         self.items = items

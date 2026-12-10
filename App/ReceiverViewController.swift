@@ -5328,17 +5328,18 @@ extension ReceiverViewController {
     // R518 checked list; selection writes the same upstream menu index and invokes its existing save callbacks.
     private func interconnectPage() -> SettingsPageController {
         page(CWL("互联模式")) { [unowned self] in
+            let select: (Int, Bool?) -> Void = { [weak self] index, browser in
+                guard let self, !self.running, !self.waitingForNetwork, let navigation = self.settingsNavigation,
+                      navigation.transitionCoordinator == nil, navigation.viewControllers.count > 1 else { return }
+                self.headUnitOutput.selectedSegmentIndex = index
+                if let browser { self.videoOutputSwitch.isOn = browser }
+                self.headUnitOutputChanged()
+                if browser != nil { self.videoOutputToggled() }
+                navigation.popViewController(animated: true)
+            }
             func row(_ title: String, index: Int, browser: Bool? = nil, icon: (String, UIColor)) -> SettingsRow {
                 let selected = self.headUnitOutput.selectedSegmentIndex == index && (browser == nil || browser == self.videoOutputSwitch.isOn)
-                var row = SettingsRow.action(title, icon: icon) { [weak self] in
-                    guard let self, !self.running, !self.waitingForNetwork, let navigation = self.settingsNavigation,
-                          navigation.transitionCoordinator == nil, navigation.viewControllers.count > 1 else { return }
-                    self.headUnitOutput.selectedSegmentIndex = index
-                    if let browser { self.videoOutputSwitch.isOn = browser }
-                    self.headUnitOutputChanged()
-                    if browser != nil { self.videoOutputToggled() }
-                    navigation.popViewController(animated: true)
-                }
+                var row = SettingsRow.action(title, icon: icon) { select(index, browser) }
                 row.checked = { selected }
                 return row.enabledWhen { [weak self] in self?.running == false && self?.waitingForNetwork == false }
             }
@@ -5347,18 +5348,46 @@ extension ReceiverViewController {
                         row(HeadUnitOutput.browser.title, index: browserIndex, browser: true, icon: ("globe", .systemBlue)),
                         row(HeadUnitOutput.airPlay.title, index: HeadUnitOutput.airPlay.menuIndex, icon: ("airplay.video", .systemPurple)),
                         row("百度 CarLife", index: HeadUnitOutput.carLife.menuIndex, icon: ("DerPlayBrandCarLife", .systemBlue))]
-            // Existing vehicle/protocol choices belong to the original selector, not extra home or general menu items.
+            // Presentation only: explicit stable mode groups, never infer brands from localized titles.
+            // Imported presets and future unclassified modes remain reachable as individual rows.
+            let brands: [(String, (String, UIColor), [HeadUnitOutput])] = [
+                ("九号", ("DerPlayBrandNinebot", .systemBlue), [.ninebot43, .ninebot, .ninebotSeven]),
+                ("台铃", ("DerPlayBrandTailing", .systemRed), [.tailing, .tailingSeven]),
+                ("极核", ("DerPlayBrandZeeho", .systemOrange), [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]),
+                ("春风", ("DerPlayBrandCfmoto", .systemPurple), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR]),
+                ("首驱", ("display", .systemOrange), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
+                ("新大洲本田", ("display", .systemOrange), [.ns150la, .sundiroNS125LA, .ns150gx25]),
+                ("五羊本田", ("display", .systemOrange), [.wuyangNWG150, .nwt150Pro2025]),
+                ("赛科龙", ("display", .systemOrange), [.zongshenRT150E]),
+                ("豪爵", ("display", .systemOrange), [.ufr150vvl]),
+                ("张雪", ("display", .systemOrange), [.zxmoto820r, .zxmoto25, .zxmoto26]),
+                ("贝纳利", ("display", .systemOrange), [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK]),
+                ("无极", ("display", .systemOrange), [.vogeDS800X, .vogeSR150C, .voge250RR]),
+                ("升仕", ("display", .systemOrange), [.zontes150D, .zontes368E, .zontes368G, .zontes703RR]),
+                ("钱江", ("display", .systemOrange), [.qjSRT550, .qjSaisai450, .qjSaisai600RS]),
+                ("凯越", ("display", .systemOrange), [.kove625X, .kove450Rally, .kove800X, .kove650, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]),
+                ("摩托莫里尼", ("display", .systemOrange), [.moriniXCape1200]),
+                ("亿连", ("DerPlayBrandEasyConnection", .systemBlue), [.easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto, .automotiveEasyConn])
+            ]
+            var emitted = Set<String>()
             for mode in HeadUnitOutput.menuOrder where mode != .browser && mode != .airPlay && mode != .carLife {
-                let icon: (String, UIColor)
-                // R518 brand assets, not generic SF Symbols, for standalone interconnect protocols.
-                if mode == .carLinkDirect { icon = ("DerPlayBrandCarlink", .systemBlue) }
-                else if mode.motorcycleProfile?.isExperimentalEasyConn == true { icon = ("DerPlayBrandEasyConnection", .systemBlue) }
-                else if mode.ninebotMode != nil { icon = ("DerPlayBrandNinebot", .systemBlue) }
-                else if mode.zeehoProfile != nil { icon = ("DerPlayBrandZeeho", .systemOrange) }
-                else if mode == .tailing || mode == .tailingSeven { icon = ("DerPlayBrandTailing", .systemRed) }
-                else if mode.cfmoto { icon = ("DerPlayBrandCfmoto", .systemPurple) }
-                else { icon = ("display", .systemOrange) }
-                rows.append(row(mode.title, index: mode.menuIndex, icon: icon))
+                if let brand = brands.first(where: { $0.2.contains(mode) }) {
+                    guard emitted.insert(brand.0).inserted else { continue }
+                    let choices = HeadUnitOutput.menuOrder.filter { brand.2.contains($0) }
+                    let menu = ChoiceMenu(items: choices.map(\.title), wrapsTitle: true)
+                    menu.unselectedTitle = CWL("请选择")
+                    menu.selectedSegmentIndex = choices.firstIndex(where: { $0.menuIndex == self.headUnitOutput.selectedSegmentIndex }) ?? -1
+                    menu.isEnabled = !self.running && !self.waitingForNetwork
+                    menu.addAction(UIAction { [weak menu] _ in
+                        guard let menu, choices.indices.contains(menu.selectedSegmentIndex) else { return }
+                        select(choices[menu.selectedSegmentIndex].menuIndex, nil)
+                    }, for: .valueChanged)
+                    rows.append(SettingsRow.control(CWL(brand.0), icon: brand.1, menu)
+                        .enabledWhen { [weak self] in self?.running == false && self?.waitingForNetwork == false })
+                } else {
+                    let icon: (String, UIColor) = mode == .carLinkDirect ? ("DerPlayBrandCarlink", .systemBlue) : ("display", .systemOrange)
+                    rows.append(row(mode.title, index: mode.menuIndex, icon: icon))
+                }
             }
             for (index, entry) in self.vehiclePresets.enumerated() {
                 rows.append(row(entry.preset.displayName, index: HeadUnitOutput.menuOrder.count + index, icon: ("display", .systemBlue)))

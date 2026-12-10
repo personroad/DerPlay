@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Presentation coverage: every flat built-in mode must remain selectable exactly once."""
+from pathlib import Path
+import re, json
+root = Path(__file__).resolve().parents[1]
+s = (root/'App/ReceiverViewController.swift').read_text()
+order = re.findall(r'\.(\w+)', re.search(r'static let menuOrder: \[Self\] = \[([^\]]+)\]',s)[1])
+page = s.split('private func interconnectPage()',1)[1].split('private func originalPictureRatioMenu()',1)[0]
+block = page.split('let brands: [(String, (String, UIColor), [HeadUnitOutput])] = [',1)[1].split('var emitted',1)[0]
+groups = {m[1]:re.findall(r'\.(\w+)',m[2]) for m in re.finditer(r'\("([^\"]+)"[^\n]*?\[([^\]]+)\]\)',block)}
+flat = [mode for group in groups.values() for mode in group]
+assert len(flat)==len(set(flat)), 'duplicate mode in brand groups'
+assert set(flat)==set(order)-{'browser','airPlay','carLife','carLinkDirect'}, 'unclassified or lost built-in mode'
+assert groups['钱江']==['qjSRT550','qjSaisai450','qjSaisai600RS']
+assert set(groups['亿连'])=={'easyConnGeneric','easyConnGenericLegacy','easyConnGenericAuto','automotiveEasyConn'}
+assert 'HeadUnitOutput.menuOrder.filter { brand.2.contains($0) }' in page
+assert 'choices.map(\\.title)' in page
+assert 'select(choices[menu.selectedSegmentIndex].menuIndex, nil)' in page
+assert '?? -1' in page and 'menu.unselectedTitle = CWL("请选择")' in page
+assert 'self.headUnitOutputChanged()' in page and 'self.videoOutputToggled()' in page
+assert 'self.vehiclePresets.enumerated()' in page and 'HeadUnitOutput.menuOrder.count + index' in page
+assert 'DerPlayBrandCarlink' in page and 'DerPlayBrandEasyConnection' in page
+strings=json.loads((root/'App/Localization/Localizable.xcstrings').read_text())['strings']
+assert all(k in strings for k in [*groups,'请选择'])
+ui=(root/'App/SettingsUI.swift').read_text()
+assert 'button.showsMenuAsPrimaryAction = true' in ui and 'state: index == selectedSegmentIndex ? .on : .off' in ui
+assert 'items.indices.contains(selectedSegmentIndex) ? items[selectedSegmentIndex] : unselectedTitle' in ui
+print(f'PASS: {len(order)} stable built-in modes; {len(flat)} grouped choices in {len(groups)} brand rows; standalone protocols and imported presets retained.')
+for name, items in groups.items(): print(f'{name}: {len(items)}')
+print('PASS: native menu checkmark, unselected placeholder, original index/save callback, localization, brand icon routing (static).')
