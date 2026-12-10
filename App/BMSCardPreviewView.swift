@@ -159,11 +159,11 @@ final class BMSReservedPreviewView: UIView {
         savedConfiguration = configuration
         if self.operation != operation {
             self.operation = operation
-            if let operation {
-                aspectConstraint?.isActive = false
-                aspectConstraint = heightAnchor.constraint(equalTo: widthAnchor, multiplier: CGFloat(operation.height) / CGFloat(operation.width))
-                aspectConstraint?.isActive = true
-            }
+            // Dropping an old output reservation must also drop its old aspect.
+            aspectConstraint?.isActive = false
+            let ratio = operation.map { CGFloat($0.height) / CGFloat($0.width) } ?? (9.0 / 16.0)
+            aspectConstraint = heightAnchor.constraint(equalTo: widthAnchor, multiplier: ratio)
+            aspectConstraint?.isActive = true
             setNeedsDisplay(); setNeedsLayout()
         }
         var value = reading ?? BMSCardPreviewView.example

@@ -666,7 +666,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private weak var updateSheet: UIViewController?
     private var updateSheetAutomatic = false
     private static let projectURL = URL(string: "https://github.com/personroad/DerPlay")!
-    private static let releasesURL = projectURL.appendingPathComponent("releases")
     private static let authorURL = URL(string: "https://v.douyin.com/x64M2NbYj0A/")!
     private var lines: [String] = []
     private let logClock: DateFormatter = {
@@ -1514,9 +1513,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
     }
     deinit {
+        NotificationCenter.default.removeObserver(self)
         instrumentAutoStartTimer?.invalidate()
+        updateTimer?.invalidate()
+        airPlayHealthTimer?.invalidate()
+        fullscreenFadeTimer?.invalidate()
         wifiPathMonitor.cancel()
         networkStartupTask?.cancel()
+        updateCheckTask?.cancel()
+        vehiclePresetUpdateTask?.cancel()
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        projectionActivityTask?.cancel()
+        projectionBatteryWork?.cancel()
+        #endif
+        startupHintTask?.cancel()
+        screenAdaptation?.cancel()
     }
 
     /// Presets are listed on their own settings page; refresh it if it is open.
@@ -1530,26 +1541,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         passwordLoadedForSSID = nil
         loadWiFiPassword()
         refreshWiFiPresetMenu(); refreshNetworkSummary()
-    }
-    private func saveCurrentWiFiPreset() -> Bool {
-        let ssid = ssidField.text ?? ""
-        let channelText = channelField.text ?? ""
-        let channel = channelText.isEmpty ? UInt8(36) : UInt8(channelText)
-        guard !ssid.isEmpty, ssid.utf8.count <= 32, let channel, (1...196).contains(channel) else {
-            passwordStatus.text = CWL("请输入有效的 Wi-Fi 名称和 1–196 的兼容信道。"); return false
-        }
-        let password = openNetworkSwitch.isOn ? "" : (passwordField.text ?? "")
-        guard openNetworkSwitch.isOn || (8...63).contains(password.utf8.count) else {
-            passwordStatus.text = CWL("Wi-Fi 密码需要 8–63 字节。"); return false
-        }
-        do {
-            try WiFiCredentials.save(password, for: ssid)
-            WiFiPresetStore.upsert(ssid: ssid, channel: channel, isOpen: openNetworkSwitch.isOn)
-            passwordStatus.text = WiFiCredentials.isTemporary(for: ssid)
-                ? WiFiCredentials.temporaryNotice : CWL("已保存 Wi-Fi 预设“{1}”", [String(describing: ssid)])
-            refreshWiFiPresetMenu()
-            return true
-        } catch { passwordStatus.text = CWL("保存 Wi-Fi 预设失败：{1}", [String(describing: error.localizedDescription)]); return false }
     }
     @objc private func displaySettingChanged() {
         guard !running else { return }
@@ -1871,11 +1862,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         layoutPersistentVideoCard()
     }
 
-    @objc private func keepAliveChanged() {
-        UserDefaults.standard.set(keepAliveSwitch.isOn, forKey: "backgroundKeepAlive")
-        if !keepAliveSwitch.isOn { keepAlive.stop() }
-        else if running, UIApplication.shared.applicationState == .active { keepAlive.start() }
-    }
     @objc private func appearanceChanged() {
         UserDefaults.standard.set(appearanceControl.selectedSegmentIndex, forKey: "carPlayAppearance")
         applyAppearance()
@@ -2215,7 +2201,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let carLifeAddress = (carLifeAddressField.text ?? "").trimmingCharacters(in: .whitespaces)
         config.carLifeAddress = !config.carLifeEnabled || carLifeAddress.isEmpty ? nil : carLifeAddress
     }
-    @objc private func toggleSettings() { revealSettings() }
     @objc private func driveChanged() {
         UserDefaults.standard.set(driveControl.selectedSegmentIndex == 1, forKey: "rightHandDrive")
     }
@@ -2826,7 +2811,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             networkSummary.text = CWL("让两台设备连接同一个 Wi-Fi。")
         }
     }
-    @objc private func detectNetwork() { refreshCurrentNetwork(requestPermission: true) }
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         if manager.authorizationStatus != .notDetermined, let resume = wifiDraftPermissionCompletion {
             wifiDraftPermissionCompletion = nil
@@ -2907,10 +2891,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 self.reloadVisibleSettings()
             }
         }
-    }
-    @objc private func forgetWiFiPassword() {
-        guard !wifiAddSavePending else { return }
-        deleteWiFiPreset(ssidField.text ?? "")
     }
     private func deleteWiFiPreset(_ ssid: String, completion: ((Bool) -> Void)? = nil) {
         guard !ssid.isEmpty, !running, !waitingForNetwork, !wifiJoinPending, !wifiAddSavePending else { completion?(false); return }
@@ -4536,7 +4516,6 @@ extension ReceiverViewController {
     }
 
     private var editingLockedFooter: String? { running ? CWL("CarPlay 运行中，停止后才能修改这些设置。") : nil }
-    private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL("开") : CWL("关") } }
     private func page(_ title: String, _ build: @escaping () -> [SettingsSection]) -> SettingsPageController {
         SettingsPageController(title: title, build: build)
     }
