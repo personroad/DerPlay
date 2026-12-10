@@ -9,6 +9,7 @@ import SwiftUI
     let vehicleCard = DerPlayVehicleInformationCard(frame: .zero)
     private var dashboardHost: UIHostingController<DerPlayGlassDashboard>?
     private var dashboardStatusRefreshPending = false
+    private var browserCopyFeedbackGeneration = UUID()
     private var backdropController: UIHostingController<DerPlayGlassBackdrop>?
     private let idlePreview = UIView()
     private let idlePreviewMessage = UILabel()
@@ -103,29 +104,64 @@ import SwiftUI
 
     // The original R518 dashboard publishes its status region atomically.
     // Read the latest labels on the next turn, not the first notification's value.
-    func scheduleDashboardStatus(readLines: @escaping () -> [String?]) {
+    func scheduleDashboardStatus(readContent: @escaping () -> ([String?], String?, Bool, Bool)) {
         guard !dashboardStatusRefreshPending else { return }
         dashboardStatusRefreshPending = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.dashboardStatusRefreshPending = false
+            let (lines, address, showsAirPlay, airPlayReady) = readContent()
             var content = self.dashboardState.content
-            content.statusLines = self.model.statusLines(readLines())
+            content.statusLines = self.model.statusLines(lines)
+            if content.browserCopyAddress != address {
+                self.browserCopyFeedbackGeneration = UUID()
+                content.browserAddressCopied = false
+                content.browserCopyAddress = address
+            }
+            content.browserCopyAddressLabel = address.map { CWL("访问地址：{1}", [$0]) }
+            content.showsAirPlayPicker = showsAirPlay
+            content.airPlayPickerReady = airPlayReady
             guard content != self.dashboardState.content else { return }
-            self.dashboardState.content = content
+            // Original R518 atomic publication, respecting Reduce Motion.
+            var transaction = Transaction(animation: UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut(duration: 0.38))
+            transaction.disablesAnimations = UIAccessibility.isReduceMotionEnabled
+            withTransaction(transaction) { self.dashboardState.content = content }
             self.dashboardHost?.view.invalidateIntrinsicContentSize()
             self.dashboardHost?.view.setNeedsLayout()
         }
     }
 
+    func copyBrowserAccessAddress(_ address: String) {
+        guard dashboardState.browserCopyAddress == address else { return }
+        UIPasteboard.general.string = address
+        DerPlayHaptics.lightImpact()
+        dashboardState.browserAddressCopied = true
+        dashboardHost?.view.invalidateIntrinsicContentSize()
+        UIAccessibility.post(notification: .announcement, argument: CWL("访问地址已复制"))
+        let generation = UUID()
+        browserCopyFeedbackGeneration = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, self.browserCopyFeedbackGeneration == generation else { return }
+            self.dashboardState.browserAddressCopied = false
+            self.dashboardHost?.view.invalidateIntrinsicContentSize()
+        }
+    }
+
+    func updateHomeColumnWidth(_ width: CGFloat) {
+        guard width.isFinite, width > 0, dashboardState.layoutWidth != width else { return }
+        dashboardState.layoutWidth = width
+        dashboardHost?.view.invalidateIntrinsicContentSize()
+    }
+
     func makeDashboard(on owner: UIViewController, actions: DerPlayHomeActions) -> UIHostingController<DerPlayGlassDashboard> {
-        let host = UIHostingController(rootView: DerPlayGlassDashboard(state: dashboardState,
+        let host = HomeDashboardHostingController(rootView: DerPlayGlassDashboard(state: dashboardState,
             settings: { DerPlayHaptics.lightImpact(); actions.settings() },
             connection: { DerPlayHaptics.lightImpact(); actions.connection() },
             importCertificate: actions.importCertificate,
             copyBrowserAddress: actions.copyBrowserAddress,
             airPlayPicker: actions.airPlayPicker))
         dashboardHost = host
+        host.onSizeChanged = { [weak owner] in owner?.view.setNeedsLayout() }
         owner.addChild(host)
         host.view.backgroundColor = .clear
         host.sizingOptions = [.intrinsicContentSize]
@@ -224,5 +260,16 @@ import SwiftUI
         layer?.uninstallContent(navigation.view)
         navigation.endAppearanceTransition()
         navigation.removeFromParent()
+    }
+}
+
+private final class HomeDashboardHostingController: UIHostingController<DerPlayGlassDashboard> {
+    var onSizeChanged: (() -> Void)?
+    private var lastSize: CGSize?
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard lastSize != view.bounds.size else { return }
+        lastSize = view.bounds.size
+        onSizeChanged?()
     }
 }

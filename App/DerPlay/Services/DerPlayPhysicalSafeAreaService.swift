@@ -5,163 +5,203 @@ import UIKit
 /// geometry model is reused; only a validated measurement is cached, never guessed from a
 /// device model or a rotated portrait view. Changes apply on the next startup.
 @MainActor final class DerPlayPhysicalSafeAreaService {
-    private static let preferenceKey = "derplay.localPhysicalSafeArea.enabled"
     private static let measurementKey = "derplay.localPhysicalSafeArea.measurement.v1"
     private weak var measuredScene: UIWindowScene?
     private var loadedSignature: LocalPhoneGeometryEvidence.ScreenSignature?
     private var evidence: LocalPhoneGeometryEvidence?
     private var lastCaptureAttempt: TimeInterval = -.infinity
-    // Explicit, stopped-session calibration using R518's real native landscape
-    // controller. No receiver start/resume is owned by this service.
-    @MainActor private final class Calibration {
-        let controller: NativeVideoFullscreenController
-        weak var presenter: UIViewController?
-        weak var scene: UIWindowScene?
-        let originalOrientation: UIInterfaceOrientationMask?
-        let deadline: TimeInterval
-        let completion: (Bool) -> Void
-        var presented = false
-        var finishing = false
-        var cancelled = false
-        init(controller: NativeVideoFullscreenController, presenter: UIViewController,
-             scene: UIWindowScene, orientation: UIInterfaceOrientationMask?, completion: @escaping (Bool) -> Void) {
-            self.controller = controller; self.presenter = presenter; self.scene = scene
-            originalOrientation = orientation
-            deadline = ProcessInfo.processInfo.systemUptime + 8
-            self.completion = completion
-        }
-    }
-    private var calibration: Calibration?
-    var isCalibrating: Bool { calibration != nil }
-    private(set) var lastCalibrationResult: Bool?
 
-    func hasMeasurement(scene: UIWindowScene?) -> Bool {
-        guard let scene else { return false }
-        return measurement(for: scene) != nil
+    // R518 begin/check/finish/scheduleLocalCalibrationResumeIfNeeded, extracted
+    // to the existing service. Build25 remains owner of the receiver start.
+    private var localCalibrationController: NativeVideoFullscreenController?
+    private var localCalibrationID: UUID?
+    private var localCalibrationPresented = false
+    private var localCalibrationMayResume = false
+    private var localCalibrationAttemptedSignature: LocalPhoneGeometryEvidence.ScreenSignature?
+    private var localCalibrationResumeID: UUID?
+    private var localCalibrationPortraitRequestID: UUID?
+    private weak var calibrationOwner: UIViewController?
+    private weak var calibrationScene: UIWindowScene?
+    private var calibrationOrientation: UIInterfaceOrientationMask = .portrait
+    private var calibrationPlan: (width: Int, height: Int)?
+    private var resumeStart: (() -> Void)?
+    private var calibrationLog: ((String) -> Void)?
+    var isCalibrating: Bool { localCalibrationID != nil || localCalibrationResumeID != nil }
+
+    // Screen signature is available as soon as the real app window is attached.
+    // It does not depend on a landscape safe-area measurement.
+    func prepareLocalDisplayGeometry(for scene: UIWindowScene) {
+        _ = measurement(for: scene)
     }
 
     @discardableResult
-    func beginCalibration(from presenter: UIViewController, completion: @escaping (Bool) -> Void) -> Bool {
+    func beginLocalCalibrationIfNeeded(from owner: UIViewController,
+                                       width: Int, height: Int,
+                                       log: @escaping (String) -> Void,
+                                       resume: @escaping () -> Void) -> Bool {
         #if targetEnvironment(macCatalyst)
         return false
         #else
-        guard UIDevice.current.userInterfaceIdiom == .phone, calibration == nil,
-              let scene = presenter.viewIfLoaded?.window?.windowScene,
-              scene.activationState == .foregroundActive, presenter.presentedViewController == nil,
-              presenter.transitionCoordinator == nil, !presenter.isBeingDismissed,
-              !presenter.isBeingPresented else { return false }
+        guard UIDevice.current.userInterfaceIdiom == .phone, !isCalibrating,
+              let scene = owner.viewIfLoaded?.window?.windowScene,
+              scene.activationState == .foregroundActive else { return false }
+        let signature = self.signature(scene)
+        prepareLocalDisplayGeometry(for: scene)
+        guard FullscreenSafeAreaGeometry.matchesCanvasAspect(
+                CGSize(width: signature.logicalLongSide, height: signature.logicalShortSide), width: width, height: height),
+              declaration(scene: scene, localOnly: true, viewAreaIsFull: true, width: width, height: height) == nil,
+              localCalibrationAttemptedSignature != signature else { return false }
+        guard owner.presentedViewController == nil, owner.navigationController?.presentedViewController == nil,
+              owner.transitionCoordinator == nil, !owner.isBeingDismissed else { return false }
+        let id = UUID()
         let controller = NativeVideoFullscreenController(orientationMask: .landscape)
-        let session = Calibration(controller: controller, presenter: presenter, scene: scene,
-            orientation: DerPlayFullscreenCoordinator.exactMask(for: scene.interfaceOrientation), completion: completion)
-        calibration = session
-        lastCalibrationResult = nil
+        localCalibrationID = id
+        localCalibrationController = controller
+        localCalibrationAttemptedSignature = signature
+        localCalibrationMayResume = true
+        localCalibrationPresented = false
+        calibrationOwner = owner
+        calibrationScene = scene
+        calibrationOrientation = DerPlayFullscreenCoordinator.exactMask(for: scene.interfaceOrientation) ?? .portrait
+        calibrationPlan = (width, height)
+        resumeStart = resume
+        calibrationLog = log
+        log("R518 preconnection native landscape safe-area measurement started")
         let container = controller.view!
         container.backgroundColor = .systemBackground
         let indicator = UIActivityIndicatorView(style: .large)
+        indicator.translatesAutoresizingMaskIntoConstraints = false
         indicator.startAnimating()
-        indicator.accessibilityLabel = CWL("正在测量安全区…")
-        let title = UILabel()
-        title.text = CWL("正在测量安全区…")
-        title.font = .preferredFont(forTextStyle: .headline)
-        title.adjustsFontForContentSizeCategory = true
-        title.numberOfLines = 0; title.textAlignment = .center
-        let cancel = UIButton(type: .system)
-        cancel.setTitle(CWL("取消"), for: .normal)
-        cancel.addAction(UIAction { [weak self, weak session] _ in
-            guard let self, let session, self.calibration === session else { return }
-            self.cancelCalibration()
-        }, for: .touchUpInside)
-        let content = UIStackView(arrangedSubviews: [indicator, title, cancel])
-        content.axis = .vertical; content.alignment = .center; content.spacing = 16
-        content.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(content)
-        let safe = container.safeAreaLayoutGuide
+        indicator.accessibilityLabel = CWL("请稍候")
+        container.addSubview(indicator)
         NSLayoutConstraint.activate([
-            content.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
-            content.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
-            content.leadingAnchor.constraint(greaterThanOrEqualTo: safe.leadingAnchor, constant: 16),
-            content.trailingAnchor.constraint(lessThanOrEqualTo: safe.trailingAnchor, constant: -16),
-            cancel.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+            indicator.centerXAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerXAnchor),
+            indicator.centerYAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerYAnchor)
         ])
-        presenter.present(controller, animated: true) { [weak self, weak session] in
-            guard let self, let session, self.calibration === session else {
-                if controller.presentingViewController != nil, !controller.isBeingDismissed {
-                    controller.dismiss(animated: false)
-                }
-                return
+        let recheck: () -> Void = { [weak self, weak controller] in
+            DispatchQueue.main.async {
+                guard let self, let controller else { return }
+                self.checkLocalCalibration(id, controller: controller)
             }
-            guard !session.finishing else { return }
-            session.presented = true
-            guard !session.cancelled, controller.viewIfLoaded?.window?.windowScene === scene,
-                  scene.activationState == .foregroundActive else {
-                self.finishCalibration(session, measured: false); return
+        }
+        controller.layoutChanged = recheck
+        controller.geometryTransitionChanged = recheck
+        owner.setNeedsUpdateOfSupportedInterfaceOrientations()
+        owner.navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        owner.present(controller, animated: true) { [weak self, weak controller] in
+            guard let self, let controller, self.localCalibrationID == id,
+                  self.localCalibrationController === controller else { return }
+            self.localCalibrationPresented = true
+            guard let actualScene = controller.viewIfLoaded?.window?.windowScene,
+                  actualScene === self.calibrationScene, self.localCalibrationMayResume else {
+                self.finishLocalCalibration(id, controller: controller, measured: false); return
             }
-            // As in R518, request actual UIKit landscape geometry if presentation
-            // itself did not rotate. Capture still requires a settled full window.
-            if !scene.interfaceOrientation.isLandscape {
+            if !actualScene.interfaceOrientation.isLandscape, actualScene.activationState == .foregroundActive {
                 DerPlayFullscreenCoordinator.requestOrientation(.landscape, on: controller) { _ in }
             }
-            self.checkCalibration(session)
+            recheck()
+            // R518 bounded fallback after UIKit finishes presenting.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak controller] in
+                guard let self, let controller, self.localCalibrationID == id,
+                      self.localCalibrationController === controller else { return }
+                self.finishLocalCalibration(id, controller: controller, measured: false)
+            }
         }
-        // Also handle a rejected presentation that never calls its completion.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self, weak session] in
-            guard let self, let session, self.calibration === session, !session.finishing else { return }
-            session.cancelled = true
-            self.finishCalibration(session, measured: false)
+        // R518: only release a rejected presentation after there is no relationship or transition.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak controller] in
+            guard let self, let controller, self.localCalibrationID == id,
+                  self.localCalibrationController === controller, !self.localCalibrationPresented,
+                  controller.presentingViewController == nil, !controller.isBeingPresented else { return }
+            self.finishLocalCalibration(id, controller: controller, measured: false)
         }
         return true
         #endif
     }
 
-    func cancelCalibration() {
-        guard let session = calibration, !session.finishing else { return }
-        session.cancelled = true
-        // During entry, wait for UIKit's presentation completion before dismissal.
-        if session.presented || !session.controller.isBeingPresented {
-            finishCalibration(session, measured: false)
-        }
+    private func checkLocalCalibration(_ id: UUID, controller: NativeVideoFullscreenController) {
+        guard localCalibrationID == id, localCalibrationController === controller,
+              localCalibrationPresented, localCalibrationMayResume,
+              !controller.geometryTransitioning, controller.transitionCoordinator == nil,
+              let scene = controller.viewIfLoaded?.window?.windowScene,
+              scene === calibrationScene, scene.activationState == .foregroundActive,
+              let container = controller.viewIfLoaded, let plan = calibrationPlan else { return }
+        capture(owner: controller, container: container, acceptUnchanged: true)
+        guard declaration(scene: scene, localOnly: true, viewAreaIsFull: true,
+                          width: plan.width, height: plan.height) != nil else { return }
+        finishLocalCalibration(id, controller: controller, measured: true)
     }
 
-    private func checkCalibration(_ session: Calibration) {
-        guard calibration === session, !session.finishing else { return }
-        let controller = session.controller
-        guard !session.cancelled, let scene = session.scene,
-              scene.activationState == .foregroundActive,
-              controller.viewIfLoaded?.window?.windowScene === scene,
-              ProcessInfo.processInfo.systemUptime < session.deadline else {
-            finishCalibration(session, measured: false); return
-        }
-        if !controller.geometryTransitioning, let container = controller.viewIfLoaded,
-           capture(owner: controller, container: container, acceptUnchanged: true) {
-            finishCalibration(session, measured: true); return
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self, weak session] in
-            guard let self, let session else { return }
-            self.checkCalibration(session)
-        }
-    }
-
-    private func finishCalibration(_ session: Calibration, measured: Bool) {
-        guard calibration === session, !session.finishing else { return }
-        session.finishing = true
-        let settled = { [weak self, weak session] in
-            guard let self, let session, self.calibration === session else { return }
-            self.calibration = nil
-            self.lastCalibrationResult = measured
-            if let presenter = session.presenter, let scene = session.scene,
-               presenter.viewIfLoaded?.window?.windowScene === scene,
-               scene.activationState == .foregroundActive, let mask = session.originalOrientation {
-                DerPlayFullscreenCoordinator.requestOrientation(mask, on: presenter) { _ in }
+    private func finishLocalCalibration(_ id: UUID, controller: NativeVideoFullscreenController, measured: Bool) {
+        guard localCalibrationID == id, localCalibrationController === controller else { return }
+        calibrationLog?("R518 preconnection native landscape safe-area measurement=\(measured ? "verified" : "unavailable"); returning to home before connection")
+        localCalibrationPresented = false
+        localCalibrationController = nil
+        controller.layoutChanged = nil
+        controller.geometryTransitionChanged = nil
+        calibrationOwner?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        calibrationOwner?.navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        let settled: () -> Void = { [weak self] in
+            guard let self, self.localCalibrationID == id else { return }
+            self.localCalibrationID = nil
+            guard self.localCalibrationMayResume else { self.resumeStart = nil; return }
+            self.localCalibrationMayResume = false
+            self.localCalibrationResumeID = id
+            self.localCalibrationPortraitRequestID = nil
+            self.scheduleLocalCalibrationResumeIfNeeded()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                guard let self, self.localCalibrationResumeID == id else { return }
+                self.localCalibrationResumeID = nil
+                self.localCalibrationPortraitRequestID = nil
+                self.resumeStart = nil
+                self.calibrationLog?("R518 preconnection home geometry not settled; explicit start required")
             }
-            session.completion(measured)
         }
-        if session.controller.presentingViewController != nil {
-            session.controller.dismiss(animated: true, completion: settled)
+        if controller.presentingViewController != nil {
+            controller.dismiss(animated: true, completion: settled)
         } else { settled() }
     }
-    var enabled: Bool {
-        get { UserDefaults.standard.bool(forKey: Self.preferenceKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.preferenceKey) }
+
+    func scheduleLocalCalibrationResumeIfNeeded() {
+        guard let id = localCalibrationResumeID else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.localCalibrationResumeID == id,
+                  let owner = self.calibrationOwner, let scene = owner.viewIfLoaded?.window?.windowScene,
+                  scene === self.calibrationScene, scene.activationState == .foregroundActive,
+                  owner.transitionCoordinator == nil, owner.presentedViewController == nil,
+                  owner.navigationController?.presentedViewController == nil else { return }
+            // R518 waits for the actual home geometry; Build25 also permits a landscape home.
+            if let current = DerPlayFullscreenCoordinator.exactMask(for: scene.interfaceOrientation),
+               !self.calibrationOrientation.contains(current) {
+                guard self.localCalibrationPortraitRequestID != id else { return }
+                self.localCalibrationPortraitRequestID = id
+                DerPlayFullscreenCoordinator.requestOrientation(self.calibrationOrientation, on: owner) { _ in }
+                return
+            }
+            guard let current = DerPlayFullscreenCoordinator.exactMask(for: scene.interfaceOrientation),
+                  self.calibrationOrientation.contains(current),
+                  scene.interfaceOrientation.isLandscape == (owner.view.bounds.width > owner.view.bounds.height) else { return }
+            self.localCalibrationResumeID = nil
+            self.localCalibrationPortraitRequestID = nil
+            self.calibrationLog?("R518 preconnection home restored; resuming explicit connection request")
+            let resume = self.resumeStart
+            self.resumeStart = nil
+            resume?()
+        }
+    }
+
+    func cancelCalibration() {
+        // R518 stop invalidates the pending start. A background event cannot restart it.
+        if isCalibrating {
+            localCalibrationAttemptedSignature = nil
+            calibrationLog?("R518 pending local start cancelled")
+        }
+        localCalibrationMayResume = false
+        localCalibrationResumeID = nil
+        localCalibrationPortraitRequestID = nil
+        resumeStart = nil
+        if localCalibrationPresented, let id = localCalibrationID, let controller = localCalibrationController {
+            finishLocalCalibration(id, controller: controller, measured: false)
+        }
     }
 
     private func signature(_ scene: UIWindowScene) -> LocalPhoneGeometryEvidence.ScreenSignature {
@@ -188,15 +228,6 @@ import UIKit
             }
         }
         return evidence
-    }
-
-    func clearMeasurement() {
-        UserDefaults.standard.removeObject(forKey: Self.measurementKey)
-        measuredScene = nil
-        loadedSignature = nil
-        evidence = nil
-        lastCaptureAttempt = -.infinity
-        lastCalibrationResult = nil
     }
 
     @discardableResult
@@ -239,16 +270,17 @@ import UIKit
     }
 
     func canvasRatio(scene: UIWindowScene?, localOnly: Bool, viewAreaIsFull: Bool) -> (width: Int, height: Int)? {
-        guard enabled, localOnly, viewAreaIsFull, let scene,
-              scene.activationState == .foregroundActive, let evidence = measurement(for: scene) else { return nil }
-        return evidence.canvasRatio(for: signature(scene))
+        guard localOnly, viewAreaIsFull, let scene,
+              scene.activationState == .foregroundActive else { return nil }
+        // R518 localPhoneAutoRatio: never substitute measured content ratio.
+        return signature(scene).landscapeCanvasRatio
     }
 
     func declaration(scene: UIWindowScene?, localOnly: Bool, viewAreaIsFull: Bool,
                      width: Int, height: Int) -> LocalProtocolSafeArea? {
-        guard enabled, localOnly, viewAreaIsFull, let scene,
+        guard localOnly, viewAreaIsFull, let scene,
               scene.activationState == .foregroundActive, let evidence = measurement(for: scene) else { return nil }
-        return DerPlayPhysicalSafeAreaPolicy.declaration(enabled: enabled, localOnly: localOnly,
+        return DerPlayPhysicalSafeAreaPolicy.declaration(enabled: true, localOnly: localOnly,
             viewAreaIsFull: viewAreaIsFull, evidence: evidence, signature: signature(scene), width: width, height: height)
     }
 }
