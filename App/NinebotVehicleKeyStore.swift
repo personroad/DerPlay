@@ -50,10 +50,17 @@ struct NinebotVehicleKeyStore {
         if status == errSecItemNotFound { return Record() }
         guard status == errSecSuccess else { throw Failure.system(status) }
         guard let data = result as? Data,
-              let record = try? JSONDecoder().decode(Record.self, from: data),
-              [record.confirmedKey, record.pendingKey].allSatisfy({ $0 == nil || $0!.count == 32 || $0!.count == 16 })
+              let record = try? JSONDecoder().decode(Record.self, from: data)
+        else { throw Failure.invalidRecord }
+        guard Self.isValidKey(record.confirmedKey), Self.isValidKey(record.pendingKey)
         else { throw Failure.invalidRecord }
         return record
+    }
+
+    private static func isValidKey(_ key: Data?) -> Bool {
+        guard let key else { return true }
+        let length = key.count
+        return length == 32 || length == 16
     }
 
     /// Reuse a pending key on an explicitly requested retry instead of overwriting it,

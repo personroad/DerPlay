@@ -12,6 +12,9 @@ on:
           - macos-26-intel
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 concurrency:
   group: ios-build-${{ github.ref }}-${{ inputs.runner }}
   cancel-in-progress: true
@@ -25,20 +28,29 @@ jobs:
           persist-credentials: false
       - name: Environment
         run: |
-          uname -m
-          xcodebuild -version
-          swift --version
-          git rev-parse HEAD
+          mkdir -p ios-validation
+          {
+            printf 'run_id=%s\nrun_attempt=%s\nref=%s\nexpected_commit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_REF" "$GITHUB_SHA"
+            git rev-parse HEAD
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            uname -m
+            xcodebuild -version
+            swift --version
+          } 2>&1 | tee ios-validation/environment.log
       - name: Verify Legacy 6.2
-        run: python3 Tools/verify_legacy62.py
+        run: python3 Tools/verify_legacy62.py 2>&1 | tee ios-validation/legacy62.log
       - name: Swift core tests
-        run: bash Tools/test.sh
+        run: bash Tools/test.sh 2>&1 | tee ios-validation/swift-core.log
+      - name: Verify directly transplanted models
+        run: bash Tools/test_derplay_transplants.sh 2>&1 | tee ios-validation/derplay-shell.log
       - name: Generate project
         env:
           TDS_BUNDLE_IDENTIFIER: com.personroad.derplay
-        run: python3 Tools/generate_project.py
+        run: python3 Tools/generate_project.py 2>&1 | tee ios-validation/project-generation.log
       - name: Verify DerPlay identity configuration
-        run: python3 Tools/verify_derplay_identity.py
+        run: |
+          python3 Tools/verify_derplay_identity.py 2>&1 | tee ios-validation/identity.log
+          shasum -a 256 TDSCarKit.xcodeproj/project.pbxproj | tee ios-validation/project-sha256.log
       - name: Build unsigned application
         run: |
           set -o pipefail
@@ -47,7 +59,7 @@ jobs:
             -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ios-build.log
       - name: Verify built application identity
-        run: python3 Tools/verify_derplay_identity.py --built-app build/source/Build/Products/Release-iphoneos/TDSCarKit.app
+        run: python3 Tools/verify_derplay_identity.py --built-app build/source/Build/Products/Release-iphoneos/TDSCarKit.app 2>&1 | tee ios-validation/built-identity.log
       - name: Package unsigned IPA
         run: |
           mkdir -p build/package/Payload build/artifacts
@@ -56,7 +68,8 @@ jobs:
           zip -qry ../artifacts/DerPlay-baseline-unsigned.ipa Payload
           cd ../artifacts
           unzip -t DerPlay-baseline-unsigned.ipa
-          shasum -a 256 DerPlay-baseline-unsigned.ipa > SHA256.txt
+          shasum -a 256 DerPlay-baseline-unsigned.ipa | tee SHA256.txt
+          cp SHA256.txt "$GITHUB_WORKSPACE/ios-validation/ipa-sha256.log"
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v7
         with:
@@ -69,6 +82,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: iOS-build-log
-          path: ios-build.log
+          path: |
+            ios-build.log
+            ios-validation/
           if-no-files-found: ignore
           retention-days: 14

@@ -2,7 +2,7 @@ import UIKit
 import AVFoundation
 
 /// Receives complete Annex-B access units; transport decryption/demux precedes this layer.
-final class H264Surface: UIView {
+final class H264Surface: UIView, UIGestureRecognizerDelegate {
     private var display = AVSampleBufferDisplayLayer()
     var pictureInPictureLayer: AVSampleBufferDisplayLayer { display }
     var isReadyForPictureInPicture: Bool {
@@ -15,8 +15,27 @@ final class H264Surface: UIView {
         gesture.minimumPressDuration = 0
         gesture.allowableMovement = 10_000
         gesture.cancelsTouchesInView = false
+        gesture.delegate = self
         return gesture
     }()
+
+    // Format evidence, not proof that a frame reached the compositor.
+    var reportedVideoRaster: CGSize? {
+        guard let format else { return nil }
+        let dimensions = CMVideoFormatDescriptionGetDimensions(format)
+        guard dimensions.width > 0, dimensions.height > 0 else { return nil }
+        return CGSize(width: Int(dimensions.width), height: Int(dimensions.height))
+    }
+
+    /// Display geometry after CoreMedia applies the clean aperture and pixel aspect ratio.
+    /// Keep this separate from `reportedVideoRaster`, which is used for protocol pixel coordinates.
+    var reportedVideoPresentationSize: CGSize? {
+        guard let format else { return nil }
+        let size = CMVideoFormatDescriptionGetPresentationDimensions(format,
+            usePixelAspectRatio: true, useCleanAperture: true)
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return nil }
+        return size
+    }
 
     private var format: CMVideoFormatDescription?
     private var parameters: VideoParameterSets?
@@ -167,9 +186,11 @@ final class H264Surface: UIView {
         return description
     }
 
-    func enqueue(accessUnit: Data, codec: VideoCodec) throws {
+    /// True only when this call appended a picture-bearing sample to the existing queue.
+    /// This is not compositor/display readiness; parameter-only and recovery exits are false.
+    func enqueue(accessUnit: Data, codec: VideoCodec) throws -> Bool {
         dispatchPrecondition(condition: .onQueue(.main))
-        guard !suspended else { return }
+        guard !suspended else { return false }
         let units = try AnnexB.units(in: accessUnit)
         if parameters?.codec != codec { parameters = VideoParameterSets(codec: codec); format = nil }
         var picture: [Data] = []
@@ -185,19 +206,19 @@ final class H264Surface: UIView {
             display.flush(); format = newFormat
             onLog?(CWL("本机显示层使用 {1}", [String(describing: codec.displayName)]))
         }
-        guard !picture.isEmpty else { return }
+        guard !picture.isEmpty else { return false }
         guard let format else {
             // Parameter sets were lost (e.g. after a reset); only a new IDR carries them again.
             if !awaitingKeyframe { awaitingKeyframe = true; onKeyframeNeeded?(CWL("缺少参数集")) }
-            return
+            return false
         }
         let keyframe = picture.contains { codec.isRandomAccess($0) }
         let now = ProcessInfo.processInfo.systemUptime
         if rendererNeedsRecovery {
             // During lock transitions the decoder may stay unavailable for a short time.
-            guard now - lastRecovery >= 0.5 else { return }
+            guard now - lastRecovery >= 0.5 else { return false }
             recover(reason: CWL("显示层需要恢复：{1}", [String(describing: display.error?.localizedDescription ?? CWL("系统状态变化"))]))
-            guard !rendererNeedsRecovery else { return }
+            guard !rendererNeedsRecovery else { return false }
         } else if pending.count >= 30 || pendingBytes > 16 * 1024 * 1024 {
             recover(reason: CWL("显示积压 {1} 帧", [String(describing: pending.count)]))
         } else if #available(iOS 17.4, *) {
@@ -212,7 +233,7 @@ final class H264Surface: UIView {
             }
         }
         if awaitingKeyframe {
-            guard keyframe else { return }
+            guard keyframe else { return false }
             awaitingKeyframe = false
         }
         let bytes = try AnnexB.lengthPrefixed(picture)
@@ -245,6 +266,9 @@ final class H264Surface: UIView {
                 self.drain()
             }
         }
+        return picture.contains {
+            DerPlayVideoInteractionPolicy.isPictureNALType(codec.nalType($0), isHEVC: codec == .h265)
+        }
     }
 
     func suspendForExternalOutput() {
@@ -270,20 +294,27 @@ final class H264Surface: UIView {
     private var fingers: [ObjectIdentifier: (id: Int, touch: UITouch)] = [:]
     private var nextFingerID = 0
 
+    // R518: the viewport is in the video card's coordinate space, not raster pixels.
+    private var previewInteractionViewport: CGRect?
+    func setPreviewInteractionViewport(_ rect: CGRect?) {
+        guard previewInteractionViewport != rect else { return }
+        releaseAllTouches()
+        previewInteractionViewport = rect
+    }
+
     private func normalized(_ touch: UITouch) -> CGPoint? {
-        guard let format else { return nil }
-        let dimensions = CMVideoFormatDescriptionGetDimensions(format)
-        let rect = AVMakeRect(aspectRatio: CGSize(width: Int(dimensions.width), height: Int(dimensions.height)), insideRect: bounds)
-        guard rect.width > 0, rect.height > 0 else { return nil }
-        let point = touch.location(in: self)
-        return CGPoint(x: min(max((point.x - rect.minX) / rect.width, 0), 1),
-                       y: min(max((point.y - rect.minY) / rect.height, 0), 1))
+        if let viewport = previewInteractionViewport {
+            guard let parent = superview, viewport.contains(touch.location(in: parent)) else { return nil }
+        }
+        guard let presentation = reportedVideoPresentationSize else { return nil }
+        return FullscreenSafeAreaGeometry.normalizedTouch(touch.location(in: self), videoSize: presentation, in: bounds)
     }
 
     private func publish() {
         let points = fingers.values.sorted { $0.id < $1.id }.compactMap { finger in
             normalized(finger.touch).map { TouchPoint(id: finger.id, x: $0.x, y: $0.y) }
         }
+        guard points.count == fingers.count else { releaseAllTouches(); return }
         onTouches?(points)
     }
 
@@ -293,17 +324,37 @@ final class H264Surface: UIView {
         fingers.removeAll(); onTouches?([])
     }
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches {
-            fingers[ObjectIdentifier(touch)] = (nextFingerID, touch); nextFingerID = (nextFingerID + 1) & 0xff
+    private func acceptsNewTouch(_ touch: UITouch) -> Bool {
+        if let viewport = previewInteractionViewport {
+            guard let parent = superview, viewport.contains(touch.location(in: parent)) else { return false }
         }
-        publish()
+        return DerPlayVideoInteractionPolicy.acceptsNewTouch(touch.location(in: self),
+            presentation: reportedVideoPresentationSize, bounds: bounds)
     }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { publish() }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touches.forEach { fingers.removeValue(forKey: ObjectIdentifier($0)) }; publish()
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // A black-bar touch should not take ownership from the parent scroll view.
+        gestureRecognizer !== touchOwnershipGestureRecognizer || acceptsNewTouch(touch)
     }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touches.forEach { fingers.removeValue(forKey: ObjectIdentifier($0)) }; publish()
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        var changed = false
+        for touch in touches where acceptsNewTouch(touch) {
+            fingers[ObjectIdentifier(touch)] = (nextFingerID, touch); nextFingerID = (nextFingerID + 1) & 0xff
+            changed = true
+        }
+        if changed { publish() }
     }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if touches.contains(where: { fingers[ObjectIdentifier($0)] != nil }) { publish() }
+    }
+    private func finishTouches(_ touches: Set<UITouch>) {
+        var changed = false
+        for touch in touches {
+            if fingers.removeValue(forKey: ObjectIdentifier(touch)) != nil { changed = true }
+        }
+        if changed { publish() }
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { finishTouches(touches) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { finishTouches(touches) }
 }
