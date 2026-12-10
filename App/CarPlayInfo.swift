@@ -111,6 +111,23 @@ enum CarPlayInfo {
         return info
     }
 
+    /// Inspect only geometry in the actual serialized response, never identifiers or credentials.
+    static func declarationEvidence(_ body: Data) -> String {
+        guard let info = (try? PropertyListSerialization.propertyList(from: body, options: [], format: nil)) as? [String: Any],
+              let display = (info["displays"] as? [[String: Any]])?.first,
+              let areas = display["viewAreas"] as? [[String: Any]] else { return "unavailable" }
+        func rect(_ fields: [String: Any]) -> String {
+            guard let w = fields["widthPixels"] as? Int, let h = fields["heightPixels"] as? Int else { return "unknown" }
+            return "\(fields["originXPixels"] as? Int ?? 0),\(fields["originYPixels"] as? Int ?? 0),\(w),\(h)"
+        }
+        let initial = display["initialViewArea"] as? Int ?? -1
+        guard areas.indices.contains(initial) else { return "displayXYWH=\(rect(display)) areas=\(areas.count) initial=unknown" }
+        let view = areas[initial]
+        let safe = (view["safeArea"] as? [String: Any]).map(rect) ?? "unknown"
+        let draw = (view["safeArea"] as? [String: Any])?["drawUIOutsideSafeArea"] as? Bool
+        return "displayXYWH=\(rect(display)) areas=\(areas.count) initial=\(initial) viewXYWH=\(rect(view)) safeXYWH=\(safe) drawOutside=\(draw.map { $0 ? "true" : "false" } ?? "unknown")"
+    }
+
     /// Width of a square PNG from its IHDR chunk; nil unless it is square and at most 192 px.
     static func vehicleButtonSize(in config: ReceiverConfiguration) -> Int? {
         guard let png = config.oemIconPNG else { return nil }

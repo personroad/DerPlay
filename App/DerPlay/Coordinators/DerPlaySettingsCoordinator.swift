@@ -89,22 +89,21 @@ import UIKit
         ]
         let protocolRows: [SettingsRow] = [
             .info("配置状态", state),
-            .info("共享壁纸", definition.sharedWallpaper == true ? "实验性启用" : "关闭"),
+            .info("共享壁纸", "仅协议预设；实际效果待验证"),
             .info("Display", CarPlayGeometryEditor.text(policy.display).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.display)),
             .info("View Area", CarPlayGeometryEditor.text(policy.viewArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.viewArea)),
             .info("Safe Area", CarPlayGeometryEditor.text(policy.safeArea).isEmpty ? "自动" : CarPlayGeometryEditor.text(policy.safeArea)),
             .info("安全区外绘制", draw.isEmpty ? "自动" : draw),
             .action("启动显示区域预设") {
                 guard isCurrent(snapshot) else { return }
-                let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。分辨率改变时，上游按实际画布限制边距。将替换当前协议区域（含独立安全区和外围绘制），不会修改本地卡片设置。", preferredStyle: .alert)
-                let choices: [(CarPlayDisplayGeometry.Layout, String, Bool)] = [(.full, "恢复自动", false), (.localLeft, "左侧预留", false), (.localRight, "右侧预留", false), (.localTop, "顶部预留", false), (.localBottom, "底部预留", false)]
+                let chooser = UIAlertController(title: "启动显示区域", message: "按当前计划编码画布设置，预留约四分之一；下次连接生效。分辨率改变时，上游按实际画布限制边距。将替换当前协议区域（含独立安全区和外围绘制），不会修改本地卡片设置。共享壁纸预设仅声明全画布 View Area、内缩 Safe Area 和外围绘制；不启用本地裁剪或 BMS 分屏。", preferredStyle: .alert)
+                let choices: [(CarPlayDisplayGeometry.Layout, String, Bool)] = [(.full, "恢复自动", false), (.localLeft, "左侧预留", false), (.localRight, "右侧预留", false), (.localTop, "顶部预留", false), (.localBottom, "底部预留", false), (.localLeft, "共享壁纸 · 左侧", true), (.localRight, "共享壁纸 · 右侧", true), (.localTop, "共享壁纸 · 顶部", true), (.localBottom, "共享壁纸 · 底部", true)]
                 for (layout, title, shared) in choices {
                     let side = (layout == .localLeft || layout == .localRight) ? raster.width : raster.height
                     let pixels = layout == .full ? 0 : (side / 8) * 2
-                    guard let next = try? CarPlayGeometryEditor.startupPreset(definition, raster: raster, layout: layout, pixels: pixels, sharedWallpaper: shared) else { continue }
+                    guard let settings = DerPlayGeometryAdapter.startupSettings(definition: definition, width: raster.width, height: raster.height, layout: layout, pixels: pixels, sharedWallpaper: shared) else { continue }
                     chooser.addAction(UIAlertAction(title: title, style: .default) { _ in
                         guard isCurrent(snapshot) else { return }
-                        guard let settings = snapshot.settings(for: next) else { return }
                         settings.save(output: scope)
                         didSave()
                     })
@@ -135,7 +134,7 @@ import UIKit
         ]
         return [SettingsSection("协议参数", protocolRows),
                 SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 View Area，蓝色轮廓为已配置的 Safe Area，黑色为留白。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
-                SettingsSection(footer: "支持独立 Safe Area 与外围绘制参数声明（并非对端已确认）。改变画布时旧独立参数暂停；重新编辑或重置后生效。共享壁纸、本地 BMS 分屏、多区域布局和多来源触控尚未接通。", []),
+                SettingsSection(footer: "支持独立 Safe Area 与外围绘制参数声明（并非对端已确认）。改变画布时旧独立参数暂停；重新编辑或重置后生效。共享壁纸协议预设已接入；实际壁纸显示、本地 BMS 分屏、多区域布局和多来源触控尚未验收或接通。", []),
                 SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) {
                     guard isCurrent(snapshot) else { return }
                     DisplayViewArea.full.save(output: scope)

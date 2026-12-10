@@ -95,6 +95,34 @@ import Foundation
         DisplayViewArea.full.save(output: 1, defaults: defaults)
         precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == .init(area: .full))
         print("PASS: independent Safe Area editor/store, scoped resolution, visual containment, stale snapshot, corruption and reset")
+        var presetChecks = 0
+        for (w, h) in [(1920,1080), (1080,1920), (480,320), (320,320), (319,320), (1921,1080)] {
+            let canvas = CarPlayDisplayGeometry.Rect(x: 0, y: 0, width: w, height: h)
+            for layout in [CarPlayDisplayGeometry.Layout.full, .localLeft, .localRight, .localTop, .localBottom] {
+                let pixels = layout == .full ? 0 : ((layout == .localLeft || layout == .localRight ? w : h) / 8) * 2
+                for shared in [false,true] {
+                    let original = try? CarPlayGeometryEditor.startupPreset(.init(), raster: canvas, layout: layout, pixels: pixels, sharedWallpaper: shared)
+                    let projected = DerPlayGeometryAdapter.startupSettings(definition: .init(), width: w, height: h, layout: layout, pixels: pixels, sharedWallpaper: shared)
+                    if let original, let projected {
+                        let actual = projected.area.rect(width: w, height: h)
+                        let view = original.protocolPolicy.viewArea ?? canvas
+                        precondition(actual == .init(x: view.x, y: view.y, width: view.width, height: view.height))
+                        if let safe = original.protocolPolicy.safeArea {
+                            precondition(projected.area.isFull && projected.protocolOverride?.safeArea == .init(x: safe.x, y: safe.y, width: safe.width, height: safe.height))
+                            precondition(projected.protocolOverride?.drawOutside == true)
+                        } else { precondition(projected.protocolOverride == nil) }
+                        projected.save(output: 3, defaults: defaults)
+                        precondition(DisplayViewArea.loadSettings(output: 3, defaults: defaults) == projected)
+                    } else { precondition(original == nil && projected == nil) }
+                    presetChecks += 1
+                }
+            }
+        }
+        var unrelated = CarPlayGeometrySession.Definition()
+        unrelated.advanced = .init()
+        precondition(DerPlayGeometryAdapter.startupSettings(definition: unrelated, width: 1920, height: 1080, layout: .localLeft, pixels: 480, sharedWallpaper: true) == nil)
+        print("PASS: \(presetChecks) R518 startup preset cases (wire-only), storage and unsupported intent guard")
+
         // Compare extracted routing against the R23 branch precedence for every flag combination.
         for mask in 0..<2048 {
             func bit(_ index: Int) -> Bool { mask & (1 << index) != 0 }

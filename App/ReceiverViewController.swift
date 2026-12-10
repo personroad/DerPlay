@@ -1278,7 +1278,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                     if UIDevice.current.userInterfaceIdiom == .pad { self.showFullscreen() }
                     self.updatePictureInPicturePolicy()
                 }
-                if geometryChanged { self.updateVideoAspect(); self.updateFullscreenSurfaceGeometry() }
+                if geometryChanged {
+                    self.log("DerPlay video format evidence: raster=\(String(describing: self.videoSurface.reportedVideoRaster)), presentation=\(String(describing: self.videoSurface.reportedVideoPresentationSize)); peer View/Safe Area unverified")
+                    self.updateVideoAspect(); self.updateFullscreenSurfaceGeometry()
+                }
                 self.capturePhysicalSafeArea()
                 self.pictureInPicture.sourceMayBeReady()
             } catch {

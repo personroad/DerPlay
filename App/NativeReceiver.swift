@@ -956,8 +956,9 @@ final class NativeReceiver {
             return RTSPResponse(body: try verify.handle(request.body), contentType: "application/pairing+tlv8")
         case ("GET", "/info"), ("POST", "/info"):
             let info = CarPlayInfo.build(configuration)
-            return RTSPResponse(body: try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0),
-                                contentType: "application/x-apple-binary-plist")
+            let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+            log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; peer presentation unverified")
+            return RTSPResponse(body: body, contentType: "application/x-apple-binary-plist")
         case ("POST", "/auth-setup"):
             let body = try MFiSAP.respond(to: request.body, identity: identity)
             state.authenticated = true

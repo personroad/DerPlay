@@ -42,5 +42,9 @@ func settings(value: Int) { .page("Same") { stablePage() } }
         'App/Menu.swift':'diverged', 'App/Dynamic.swift':'matches_new', 'App/Removed.swift':'matches_new', 'App/Custom.swift':'matches_old'}
     assert report['repeated_upstream_titles'][0]['title'] == 'Same'
     assert report['repeated_upstream_titles'][0]['upstream'][0]['count'] == 2
+    (current / 'App/Menu.swift').write_text('func settings() { .page("Same") { oldPage() } }')
+    deficit = json.loads(subprocess.check_output([sys.executable, str(tool), str(old), str(new), '--current', str(current)]))['upstream_title_count_deficits']
+    assert len(deficit) == 1 and deficit[0]['title'] == 'Same' and deficit[0]['upstream_count'] == 2 and deficit[0]['current_count'] == 1
+    print('PASS: partial duplicate title deficit evidence')
     print('PASS: current file alignment, custom detail handler change, repeated title locations')
     print('PASS: self comparison, overloaded duplicate title context, SwiftUI dynamic file, removed navigation, unrelated source ignored')

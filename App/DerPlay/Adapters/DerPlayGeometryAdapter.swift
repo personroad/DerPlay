@@ -28,6 +28,17 @@ enum DerPlayGeometryAdapter {
         guard actual.x == v.x, actual.y == v.y, actual.width == v.width, actual.height == v.height else { return nil }
         return area
     }
+    /// Explicit wire-only projection of R518's startup preset. The original
+    /// sharedWallpaper flag also requests local preview/touch behavior, which
+    /// is not connected here. Persist only its existing wire parameters.
+    static func startupSettings(definition: S.Definition, width: Int, height: Int,
+                                layout: G.Layout, pixels: Int, sharedWallpaper: Bool) -> DisplayViewArea.Settings? {
+        let raster = G.Rect(x: 0, y: 0, width: width, height: height)
+        guard var next = try? CarPlayGeometryEditor.startupPreset(definition, raster: raster,
+                       layout: layout, pixels: pixels, sharedWallpaper: sharedWallpaper) else { return nil }
+        next.sharedWallpaper = nil
+        return settings(definition: next, width: width, height: height)
+    }
     /// Only the three wire regions and outside-drawing flag are supported here.
     /// The R518 editor supplies coordinates; CarWithin supplies the wire builder.
     static func settings(definition: S.Definition, width: Int, height: Int) -> DisplayViewArea.Settings? {

@@ -82,6 +82,13 @@ def main():
         # locations of every repeated title for manual semantic review.
         duplicates = collections.Counter()
         for key, count in new.items(): duplicates[key[3]] += count
+        current_counts = collections.Counter()
+        for key, count in cur.items(): current_counts[key[3]] += count
+        report['upstream_title_count_deficits'] = [
+            {"title": title, "upstream_count": count, "current_count": current_counts[title],
+             "upstream": entries(collections.Counter({k:n for k,n in new.items() if k[3] == title})),
+             "current": entries(collections.Counter({k:n for k,n in cur.items() if k[3] == title}))}
+            for title, count in sorted(duplicates.items()) if 0 < current_counts[title] < count]
         report['repeated_upstream_titles'] = [
             {"title": title, "upstream": entries(collections.Counter({k:n for k,n in new.items() if k[3] == title})),
              "current": entries(collections.Counter({k:n for k,n in cur.items() if k[3] == title}))}
