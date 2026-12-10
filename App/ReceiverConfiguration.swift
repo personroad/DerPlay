@@ -47,6 +47,7 @@ struct ReceiverConfiguration {
     var cfmotoAddress: String?
     var cfmotoProfile: CfmotoProfile?
     var motorcycleProfile: MotorcycleProfile?
+    var genericEasyConnMaxFPS = 30
     var motorcycleAddress: String?
     var eryaVideoPort: UInt16 = 11111
     var eryaControlPort: UInt16 = 11113
@@ -215,6 +216,9 @@ struct ReceiverConfiguration {
                       !ip.hasPrefix("127."), !ip.hasPrefix("0."), !ip.hasPrefix("169.254."),
                       UInt32(bigEndian: target.s_addr) < 0xe0000000,
                       !ip.hasSuffix(".0"), !ip.hasSuffix(".255") else { throw ConfigurationError(CWL("请输入有效的仪表 IPv4 地址。")) }
+                if profile.isGenericEasyConn && !TailingDiscovery.isOnSameSubnet(localIP: address, peerIP: ip) {
+                    throw ConfigurationError("亿连实验档仅支持当前 Wi-Fi 同网段仪表。")
+                }
             }
             if profile.transport == .thinkerRide && motorcycleBluetoothID == nil { throw ConfigurationError(CWL("请先扫描并选择仪表蓝牙。")) }
         }

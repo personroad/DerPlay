@@ -73,6 +73,7 @@ final class PxcConnection: @unchecked Sendable {
     private var discoveryPackage: String?
     private let packageOverride: String?
     private let discoversEasyConn: Bool
+    private let restrictDiscoveryToLocalSubnet: Bool
     private let variant: Variant
     private let acknowledgesChannelAuth: Bool
     private let acknowledgesInstrumentLog: Bool
@@ -112,6 +113,9 @@ final class PxcConnection: @unchecked Sendable {
     }
     private var negotiated = MediaSize(width: 800, height: 384, fps: 30)
     private var framesSent = 0
+    private var genericStatsStart: TimeInterval?
+    private var genericStatsFrames = 0
+    private var genericStatsBytes = 0
 
     init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,
          identityProvider: @escaping () throws -> TailingIdentity = TailingIdentity.load,
@@ -121,10 +125,13 @@ final class PxcConnection: @unchecked Sendable {
          acknowledgesInstrumentLog: Bool = false,
          packageOverride: String? = nil,
          heartbeatInterval: TimeInterval = 2.0,
+         restrictDiscoveryToLocalSubnet: Bool = false,
+         automaticBikeProfile: Bool = false,
          log: @escaping (String) -> Void) {
         self.heartbeatInterval = heartbeatInterval
         self.packageOverride = packageOverride
         self.discoversEasyConn = discoversEasyConn
+        self.restrictDiscoveryToLocalSubnet = restrictDiscoveryToLocalSubnet
         self.variant = variant
         self.acknowledgesChannelAuth = acknowledgesChannelAuth
         self.acknowledgesInstrumentLog = acknowledgesInstrumentLog
@@ -138,7 +145,7 @@ final class PxcConnection: @unchecked Sendable {
         if variant == .easyConnLegacy {
             let destination = targetIP.isEmpty ? (Self.gateway(for: localIP) ?? "") : targetIP
             legacy = EasyConnLegacyBridge(localIP: localIP, targetIP: destination, port: Port.probe,
-                                          phone: phone, log: log)
+                                          phone: phone, automaticProfile: automaticBikeProfile, log: log)
         }
         #endif
     }
@@ -242,7 +249,7 @@ final class PxcConnection: @unchecked Sendable {
             // NS150LA and NS150GX (2025) hotspots use the fixed PXC probe port without mDNS.
             if !variant.skipsEasyConnDiscovery, let endpoint = EasyConnDiscovery.find(
                 expected: targetIP.isEmpty ? nil : targetIP, decodesVogeTXT: variant == .voge250RR),
-                variant != .nwt150Pro2025 || TailingDiscovery.isOnSameSubnet(localIP: localIP, peerIP: endpoint.address) {
+                (!restrictDiscoveryToLocalSubnet && variant != .nwt150Pro2025) || TailingDiscovery.isOnSameSubnet(localIP: localIP, peerIP: endpoint.address) {
                 targetIP = endpoint.address; probePort = endpoint.port; discoveryPackage = endpoint.package
                 log("EasyConn mDNS：\(endpoint.address):\(endpoint.port)，\(endpoint.package)")
             } else {
@@ -251,7 +258,7 @@ final class PxcConnection: @unchecked Sendable {
             }
             guard !targetIP.isEmpty, targetIP != localIP else { throw TailingError.protocolFailure("未找到仪表地址") }
         }
-        if variant == .nwt150Pro2025, !TailingDiscovery.isOnSameSubnet(localIP: localIP, peerIP: targetIP) {
+        if (variant == .nwt150Pro2025 || restrictDiscoveryToLocalSubnet), !TailingDiscovery.isOnSameSubnet(localIP: localIP, peerIP: targetIP) {
             throw TailingError.protocolFailure(CWL("仪表 IP 不在当前 Wi-Fi 网段，请清空仪表 IP 后重试。"))
         }
         let loaded = try identityProvider()
@@ -901,7 +908,25 @@ final class PxcConnection: @unchecked Sendable {
         condition.lock()
         let sentCount = framesSent + 1
         framesSent = sentCount
+        var stats: String?
+        if restrictDiscoveryToLocalSubnet {
+            let now = ProcessInfo.processInfo.systemUptime
+            let start = genericStatsStart ?? now
+            genericStatsStart = start
+            genericStatsFrames += 1
+            genericStatsBytes += accessUnit.count
+            let elapsed = now - start
+            if elapsed >= 5 {
+                let fps = Double(genericStatsFrames) / elapsed
+                let mbps = Double(genericStatsBytes) * 8 / elapsed / 1_000_000
+                stats = String(format: "亿连实际发送 %.1f FPS / %.2f Mbit/s（H.264 有效载荷，非仪表显示帧率）", fps, mbps)
+                genericStatsStart = now
+                genericStatsFrames = 0
+                genericStatsBytes = 0
+            }
+        }
         condition.unlock()
+        if let stats { log(stats) }
         if sentCount <= 3 {
             let head = accessUnit.prefix(8).map { String(format: "%02x", $0) }.joined(separator: " ")
             log("\(dashboard) 第 \(sentCount) 帧 \(accessUnit.count) 字节 关键帧=\(keyframe) 头=[\(head)]")

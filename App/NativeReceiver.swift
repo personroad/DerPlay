@@ -268,7 +268,14 @@ final class NativeReceiver {
                         width: configuration.width, height: configuration.height, rotation: 1)
                     let generation = self.generation
                     let onGiveUp: (() -> Void)?
-                    if profile == .ns150la || profile.pxcProfile.pxcVariant == .easyConnLegacy {
+                    if profile.isGenericEasyConn {
+                        onGiveUp = { [weak self] in
+                            self?.queue.async { [weak self] in
+                                guard let self, self.generation == generation else { return }
+                                self.fail("亿连实验连接失败，已停止。请查看日志或手动切换协议档。")
+                            }
+                        }
+                    } else if profile == .ns150la || profile.pxcProfile.pxcVariant == .easyConnLegacy {
                         onGiveUp = { [weak self] in
                             self?.queue.async { [weak self] in
                                 guard let self, self.generation == generation else { return }
@@ -290,8 +297,10 @@ final class NativeReceiver {
                     let onReconnected: ((String) -> Void)? = profile == .cfmoto800MTX
                         ? { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: generation) }
                         : nil
+                    var pxc = profile.pxcProfile
+                    if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
-                        profile: profile.pxcProfile, onState: state, onLog: log, requestKeyframe: keyframe,
+                        profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected)
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.

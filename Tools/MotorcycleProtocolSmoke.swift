@@ -21,6 +21,8 @@ struct CfmotoProfile {
     var acknowledgesInstrumentLog = false
     var requiresFreshVideoAfterCodecFailure = false
     var packageOverride: String? = nil
+    var negotiatedFPSLimit: Int? = nil
+    var automaticBikeProfile = false
 }
 struct ConfigurationError: Error { let message: String; init(_ message: String) { self.message = message } }
 final class ThinkerRideBLE {
@@ -34,7 +36,7 @@ final class ThinkerRideBLE {
             (.easyConn, [.cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .benelliTRK, .vogeDS800X,
                          .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .ns150la, .sundiroNS125LA,
                          .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR,
-                         .kove800XEasyConn, .kove450RRHighPerf, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .zontes150D]),
+                         .kove800XEasyConn, .kove450RRHighPerf, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .zontes150D, .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto]),
             (.yunmo, [.kove625X, .moriniXCape1200]),
             (.thinkerRide, [.kove450Rally, .kove800X, .kove450R]),
             (.shouqu, [.shouqu, .shouqu5, .shouqu62, .shouqu5JPEG]),
@@ -62,8 +64,8 @@ final class ThinkerRideBLE {
             try expect(profile.defaultAddress == "192.168.0.1", "552X default dashboard address")
         }
         try expect(benelli.allSatisfy(\.isExperimental), "new upstream integration requires vehicle retesting")
-        try expect(MotorcycleProfile.allCases.filter { $0.pxcProfile.pxcVariant == .easyConnLegacy } == Array(benelli.dropFirst()),
-                   "legacy engine is restricted to the three explicit 552X compatibility presets")
+        try expect(MotorcycleProfile.allCases.filter { $0.pxcProfile.pxcVariant == .easyConnLegacy } == Array(benelli.dropFirst()) + [.easyConnGenericLegacy, .easyConnGenericAuto],
+                   "legacy engine is restricted to explicit compatibility presets")
         let mtx800 = MotorcycleProfile.cfmoto800MTX.pxcProfile
         try expect(mtx800.width == 672 && mtx800.height == 1104 && mtx800.fps == 30 && mtx800.bitrate == 3_500_000
                    && mtx800.discoversEasyConn && mtx800.pxcVariant == .cfmoto800MTX
@@ -94,8 +96,8 @@ final class ThinkerRideBLE {
         let rt150e = MotorcycleProfile.zongshenRT150E.pxcProfile
         try expect(rt150e.width == 480 && rt150e.height == 720 && rt150e.fps == 24 && rt150e.pxcVariant == .ns125la && rt150e.packageOverride == "net.easyconn.carman.easyride", "RT150E portrait PXC settings")
         try expect(MotorcycleProfile.allCases.filter { $0.pxcProfile.packageOverride != nil } == [.zongshenRT150E, .ufr150vvl, .zontes150D], "PXC package override limited to the designated profiles")
-        try expect(MotorcycleProfile.allCases.filter { $0.pxcProfile.pxcVariant != .standard } == [.cfmoto800MTX, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .qjSaisai600RS, .kove800XEasyConn, .voge250RR, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .zontes150D],
-                   "only known profiles use nonstandard PXC variants")
+        try expect(MotorcycleProfile.allCases.filter { $0.pxcProfile.pxcVariant != .standard } == [.cfmoto800MTX, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .qjSaisai600RS, .kove800XEasyConn, .voge250RR, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .zontes150D, .easyConnGenericLegacy, .easyConnGenericAuto],
+                   "only explicit profiles use nonstandard PXC variants")
         try expect(MotorcycleProfile.cfmoto700MT.autoStartPxcProfile != nil
                    && MotorcycleProfile.benelli552X2025.autoStartPxcProfile == nil
                    && MotorcycleProfile.kove450RR.autoStartPxcProfile == nil,

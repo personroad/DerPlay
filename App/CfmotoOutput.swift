@@ -25,6 +25,15 @@ struct CfmotoProfile: Equatable {
     var requiresFreshVideoAfterCodecFailure = false
     /// 覆盖探测/身份回包里的 packageName（部分亿连车机只认特定包名）。
     var packageOverride: String? = nil
+    /// Non-nil only for DerPlay generic PXC; original presets keep their exact policy.
+    var negotiatedFPSLimit: Int? = nil
+    var automaticBikeProfile = false
+
+    func genericMediaPolicy(peerFPS: Int) -> (fps: Int, bitrate: Int)? {
+        guard let limit = negotiatedFPSLimit else { return nil }
+        let fps = min(limit == 60 ? 60 : 30, max(1, peerFPS))
+        return (fps, max(1_000_000, min(6_000_000, Self.bitrate(for: fps))))
+    }
 
     static let fiveInch = CfmotoProfile(width: 800, height: 386, fps: 25, bitrate: 2_500_000, label: "春风 5 寸")
     static let sixInch = CfmotoProfile(width: 1024, height: 515, fps: 30, bitrate: 4_500_000, label: "春风 6.2 寸")
@@ -172,7 +181,7 @@ final class CfmotoOutput {
                             continue
                         }
                     }
-                    if let since = disconnectedSince, profile.pxcVariant.usesWakeProbe || onReconnected != nil || isNWT150 {
+                    if let since = disconnectedSince, profile.pxcVariant.usesWakeProbe || onReconnected != nil || isNWT150 || profile.negotiatedFPSLimit != nil {
                         if reconnectExpired(since: since) { break }
                         let current = ReceiverConfiguration.wifiIPv4Address()
                         let retryAddress = profile.pxcVariant.usesWakeProbe
@@ -201,13 +210,15 @@ final class CfmotoOutput {
                                              variant: profile.pxcVariant,
                                              acknowledgesChannelAuth: profile.acknowledgesChannelAuth,
                                              acknowledgesInstrumentLog: profile.acknowledgesInstrumentLog,
-                                             packageOverride: profile.packageOverride, log: onLog)
+                                             packageOverride: profile.packageOverride,
+                                             restrictDiscoveryToLocalSubnet: profile.negotiatedFPSLimit != nil,
+                                             automaticBikeProfile: profile.automaticBikeProfile, log: onLog)
                     guard installConnection(conn) else { break }
                     do {
                         try conn.start()
                         guard active else { break }
                         let size = conn.mediaSize
-                        let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150)
+                        let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.negotiatedFPSLimit != nil)
                         queue.sync {
                             if recovered {
                                 latest = nil
@@ -217,8 +228,13 @@ final class CfmotoOutput {
                             encodeHeight = size.height
                             // 极核逻辑：用仪表报的 fps，码率按 2.5 Mbit/s @25 FPS 线性换算。
                             // 例：仪表报 25 → 2.5 Mbit/s，报 30 → 3.0 Mbit/s。
-                            effectiveFps = profile.pxcVariant == .easyConnLegacy ? 30 : ((profile == .fiveInch || isVoge250RR) ? size.fps : profile.fps)
-                            effectiveBitrate = profile.pxcVariant == .easyConnLegacy ? 6_000_000 : (profile == .fiveInch ? CfmotoProfile.bitrate(for: size.fps) : profile.bitrate)
+                            if let policy = profile.genericMediaPolicy(peerFPS: size.fps) {
+                                effectiveFps = policy.fps
+                                effectiveBitrate = policy.bitrate
+                            } else {
+                                effectiveFps = profile.pxcVariant == .easyConnLegacy ? 30 : ((profile == .fiveInch || isVoge250RR) ? size.fps : profile.fps)
+                                effectiveBitrate = profile.pxcVariant == .easyConnLegacy ? 6_000_000 : (profile == .fiveInch ? CfmotoProfile.bitrate(for: size.fps) : profile.bitrate)
+                            }
                             encoder?.invalidate()
                             encoder = nil
                             lastKeyframe = -.infinity
@@ -228,7 +244,7 @@ final class CfmotoOutput {
                         if recovered {
                             onLog("\(profile.label)已重新握手（本机 Wi-Fi \(attemptAddress)），等待新画面")
                             onReconnected?(attemptAddress)
-                            if isNWT150 { requestKeyframe() }
+                            if isNWT150 || profile.negotiatedFPSLimit != nil { requestKeyframe() }
                         }
                         if isVoge250RR {
                             try pumpVoge250RR(conn)
@@ -298,7 +314,7 @@ final class CfmotoOutput {
                         }
                     } catch {
                         if active {
-                            if profile.discoversEasyConn && !profile.pxcVariant.respondsToEveryPull
+                            if profile.discoversEasyConn && profile.negotiatedFPSLimit == nil && !profile.pxcVariant.respondsToEveryPull
                                 && profile.pxcVariant != .easyConnLegacy && profile.pxcVariant != .cfmoto800MTX && !isNWT150 {
                                 onLog("\(profile.label)输出失败：\(error.localizedDescription)")
                                 break
@@ -332,7 +348,7 @@ final class CfmotoOutput {
             while active {
                 if queue.sync(execute: { latest != nil }) { return active }
                 if ProcessInfo.processInfo.systemUptime >= deadline {
-                    onLog("552X：45 秒内未收到可解码的 CarPlay 首帧，尚未连接仪表")
+                    onLog("\(profile.label)：45 秒内未收到可解码的 CarPlay 首帧，尚未连接仪表")
                     report("CarPlay 未提供可用画面，请重新启动")
                     onGiveUp?()
                     return false

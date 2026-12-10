@@ -25,6 +25,8 @@ struct CfmotoProfile {
     var acknowledgesInstrumentLog = false
     var requiresFreshVideoAfterCodecFailure = false
     var packageOverride: String? = nil
+    var negotiatedFPSLimit: Int? = nil
+    var automaticBikeProfile = false
 }
 
 @main struct Kove450RRTests {

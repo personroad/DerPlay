@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Linux/macOS pure-source fixture: actual profile, menu enum and PXC capture parser.
+No UIKit, sockets, hardware encoder or real instrument is exercised.
+--record-baseline reads the supplied pre-extension source tree, never the current tree.
+"""
+import argparse, json, subprocess, tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = ROOT / 'Tools/Reference/derplay-r40-motorcycle-profiles.json'
+
+def extract(text, begin, end):
+    i = text.index(begin)
+    return text[i:text.index(end, i)].strip()
+
+def run(root, validate):
+    app = root / 'App'
+    pxc = (app/'PxcConnection.swift').read_text()
+    cfmoto = (app/'CfmotoOutput.swift').read_text()
+    controller = (app/'ReceiverViewController.swift').read_text()
+    menu = extract(controller, '    private enum HeadUnitOutput: Int {', '    private var airPlayStreamID:')
+    variant = extract(pxc, '    enum Variant:', '    private enum Port')
+    capture = extract(pxc, '    struct CaptureConfiguration', '    func start() throws')
+    profile = extract(cfmoto, 'struct CfmotoProfile:', '/// 春风仪表投屏输出')
+    stubs = '''import Foundation
+    enum NinebotOutput { enum Mode { case fiveInch, sevenInch, fourThreeInch } }
+    enum TailingDisplayProfile { case tailing43, zeeho62, zeehoSEPlus, zeehoAE2, zeehoAE4i, zeehoAE5i, zeehoAE3 }
+    struct InstrumentFrameSize { let width: Int; let height: Int }
+    '''
+    signature = '''
+    static func menuSnapshot() -> [[String]] {
+        HeadUnitOutput.menuOrder.map { mode in
+            [String(mode.rawValue), String(describing: mode), mode.title,
+             mode.motorcycleProfile?.rawValue ?? "", String(mode.usesInstrumentWiFi)]
+        }
+    }
+    }
+    func signature(_ profile: MotorcycleProfile) -> [String] {
+        let p = profile.pxcProfile
+        return [profile.rawValue, profile.title, profile.menuTitle, String(describing: profile.transport),
+            String(profile.width), String(profile.height), String(profile.fps), profile.defaultAddress,
+            String(profile.usesEryaPorts), String(profile.byteCatBLE), profile.detail, profile.instructions,
+            String(p.width), String(p.height), String(p.fps), String(p.bitrate), p.label,
+            String(p.discoversEasyConn), String(describing: p.pxcVariant), String(p.acknowledgesChannelAuth),
+            String(p.acknowledgesInstrumentLog), String(p.requiresFreshVideoAfterCodecFailure), p.packageOverride ?? "",
+            String(profile.autoStartPxcProfile != nil)]
+    }
+    '''
+    checks = '''
+    func verify() throws {
+        let standard = MotorcycleProfile.easyConnGeneric, legacy = MotorcycleProfile.easyConnGenericLegacy
+        let auto = MotorcycleProfile.easyConnGenericAuto
+        precondition(auto.isExperimental && auto.isGenericEasyConn && auto.pxcProfile.automaticBikeProfile && auto.pxcProfile.pxcVariant == .easyConnLegacy)
+        precondition(auto.autoStartPxcProfile == nil && auto.pxcProfile.fps == 30 && auto.pxcProfile.bitrate == 6_000_000)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automaticBikeProfile } == [auto])
+        precondition(standard.isExperimental && legacy.isExperimental && standard.transport == .easyConn && legacy.transport == .easyConn)
+        precondition(standard.rawValue != legacy.rawValue && standard.defaultAddress.isEmpty && legacy.defaultAddress.isEmpty)
+        precondition(standard.pxcProfile.pxcVariant == .standard && legacy.pxcProfile.pxcVariant == .easyConnLegacy)
+        precondition(standard.pxcProfile.discoversEasyConn && legacy.pxcProfile.discoversEasyConn)
+        precondition(standard.autoStartPxcProfile == nil && legacy.autoStartPxcProfile == nil)
+        precondition(legacy.pxcProfile.fps == 30 && legacy.pxcProfile.bitrate == 6_000_000 && legacy.pxcProfile.genericMediaPolicy(peerFPS: 60) == nil)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard])
+        var cases = 0
+        for limit in [30, 60, 0, 999] {
+            var p = standard.pxcProfile; p.negotiatedFPSLimit = limit
+            for raw in -5...70 {
+                let policy = p.genericMediaPolicy(peerFPS: raw)!
+                precondition(policy.fps == min(limit == 60 ? 60 : 30, max(1, raw)))
+                precondition(policy.bitrate == max(1_000_000, min(6_000_000, policy.fps * 100_000)))
+                cases += 1
+            }
+        }
+        for canvas in EasyConnGenericCanvas.allCases {
+            let size = canvas.dimensions
+            precondition(size.width >= 320 && size.height >= 320 && size.width % 2 == 0 && size.height % 2 == 0)
+            precondition(EasyConnGenericCanvas(rawValue: canvas.rawValue) == canvas)
+        }
+        precondition(Set(EasyConnGenericCanvas.allCases.map(\\.title)).count == 6)
+        func body(_ width: UInt16, _ height: UInt16, _ fps: UInt32) -> Data {
+            var data = Data(); data.appendLE(width); data.appendLE(height); data.appendLE(fps); data.appendLE(UInt32(2)); return data
+        }
+        for (w,h) in [(800,480),(1024,515),(480,720),(1920,1080),(240,240)] {
+            for rate: UInt32 in [0,1,24,25,30,45,60,61,UInt32.max] {
+                let capture = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),rate))
+                precondition(capture.size.width == w && capture.size.height == h + h % 2)
+                precondition(capture.size.fps == ((1...60).contains(rate) ? Int(rate) : 30))
+                precondition(capture.encoder == 2 && capture.replyPayload.count == 9)
+                cases += 1
+            }
+        }
+        for bad in [body(239,480,30),body(1921,480,30),body(800,1081,30),Data([1,2,3])] {
+            do { _ = try PxcConnection.captureConfiguration(bad); preconditionFailure("invalid dimensions accepted") }
+            catch { cases += 1 }
+        }
+        FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 6 canvas choices, explicit protocol separation\\n".utf8))
+    }
+    ''' if validate else ''
+    # In Swift 5 mode the fixture's main is synchronous. Production networking is not mocked as successful.
+    entry = '''
+    @main struct Main {
+        static func main() throws {
+            ''' + ('try verify()' if validate else '') + '''
+            let result = ["menu": MenuFixture.menuSnapshot(), "profiles": MotorcycleProfile.allCases.map(signature)]
+            let data = try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
+            print(String(decoding: data, as: UTF8.self))
+        }
+    }
+    '''
+    with tempfile.TemporaryDirectory() as td:
+        temp = Path(td)
+        src = temp/'Fixture.swift'
+        src.write_text(stubs+'\nenum PxcConnection {\n'+variant+'\n'+capture+'\n}\n'+profile+'\nstruct MenuFixture {\n'+menu+'\n'+signature+checks+entry)
+        subprocess.run(['swiftc','-swift-version','5',str(src),str(app/'MotorcycleProfile.swift'),str(app/'TailingProtocol.swift'),str(root/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(temp/'test')],check=True)
+        return json.loads(subprocess.check_output([str(temp/'test')],text=True))
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--record-baseline',type=Path)
+    a=parser.parse_args()
+    if a.record_baseline:
+        baseline = run(a.record_baseline,False)
+        assert len(baseline['menu']) == 64 and all('easyConnGeneric' not in row[1] for row in baseline['menu'])
+        REFERENCE.write_text(json.dumps(baseline,ensure_ascii=False,indent=2)+'\n')
+        print('Recorded R40 baseline:',len(baseline['menu']),len(baseline['profiles']))
+    current=run(ROOT,True)
+    baseline=json.loads(REFERENCE.read_text())
+    assert current['menu'][:-3] == baseline['menu'], 'existing raw IDs, order, titles or profile routing changed'
+    assert [row[:2] for row in current['menu'][-3:]] == [['203','easyConnGeneric'],['204','easyConnGenericLegacy'],['205','easyConnGenericAuto']]
+    assert current['profiles'][:-3] == baseline['profiles'], 'existing motorcycle configuration changed'
+    assert [row[0] for row in current['profiles'][-3:]] == ['easyConnGeneric','easyConnGenericLegacy','easyConnGenericAuto']
+    print(f'PASS: {len(baseline["menu"])} R40 menu IDs/order/routing and {len(baseline["profiles"])} motorcycle profile signatures preserved; 3 explicit experimental additions')
+
+if __name__=='__main__': main()
