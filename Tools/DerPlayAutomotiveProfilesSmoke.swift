@@ -74,6 +74,34 @@ import Foundation
         precondition(loaded.count == 12 && loaded.first?.address == "192.168.43.25")
         defaults.set(Data([255]), forKey: "derplay.automotiveEasyConn.sentProfiles.v1")
         precondition(A.SentProfiles.load(defaults: defaults).isEmpty)
+        defaults.removePersistentDomain(forName: suite)
+        let a = record()
+        let b = A.SentProfile(address: a.address, package: a.package, handshake: a.handshake, canvas: a.canvas,
+            maxFPS: a.maxFPS, touchDialect: a.touchDialect, buttonsEnabled: a.buttonsEnabled,
+            width: 4032, height: 756, fps: 30, sentAt: Date(timeIntervalSince1970: 200), invitationPort: 10932)
+        A.SentProfiles.record(a, defaults: defaults)
+        precondition(A.SentProfiles.bind(car1, to: a, defaults: defaults))
+        A.SentProfiles.record(b, defaults: defaults)
+        precondition(A.SentProfiles.bind(car2, to: b, defaults: defaults))
+        precondition(A.SentProfiles.match(car1, defaults: defaults) == a)
+        precondition(A.SentProfiles.match(car2, defaults: defaults) == b)
+        precondition(b.restorePreferences(defaults: defaults))
+        precondition(A.savedInvitationPort(for: b.address, defaults: defaults) == 10932)
+        precondition(A.savedInvitationPort(for: "192.168.43.2", defaults: defaults) == nil)
+        for i in 1...15 { A.SentProfiles.record(record("192.168.43.\(i+10)", date: Double(i+400)), defaults: defaults) }
+        precondition(A.SentProfiles.match(car1, defaults: defaults) == a && A.SentProfiles.match(car2, defaults: defaults) == b)
+        precondition(A.SentProfiles.load(defaults: defaults).contains(a) && A.SentProfiles.load(defaults: defaults).contains(b))
+        A.SentProfiles.remove(b, defaults: defaults)
+        precondition(A.SentProfiles.match(car2, defaults: defaults) == nil && A.SentProfiles.match(car1, defaults: defaults) == a)
+        defaults.removePersistentDomain(forName: suite)
+        A.SentProfiles.record(a, defaults: defaults)
+        struct OldBinding: Encodable { let network: A.NetworkKey; let recordKey: String }
+        let oldKey = [a.address, a.package ?? "", String(a.handshake), String(a.canvas), String(a.maxFPS), String(a.touchDialect), String(a.buttonsEnabled), "false", "false"].joined(separator: "|")
+        defaults.set(try! JSONEncoder().encode([OldBinding(network: car1, recordKey: oldKey)]), forKey: "derplay.automotiveEasyConn.networkBindings.v1")
+        precondition(A.SentProfiles.match(car1, defaults: defaults) == a)
+        for i in 1...15 { A.SentProfiles.record(record("192.168.43.\(i+10)", date: Double(i+400)), defaults: defaults) }
+        precondition(A.SentProfiles.match(car1, defaults: defaults) == a)
+        print("PASS: same-IP different displays, bound profile survives eviction, explicit nondefault port and legacy binding migration")
         print("PASS: transmission history persists, replaces equivalent records, preserves protocol choices, explicit restore, removal, bounded storage, corrupt-data rejection; exact SSID/BSSID bindings, different cars on same subnet, re-record and unbind/remove")
     }
 }

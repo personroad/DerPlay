@@ -22,26 +22,37 @@ enum EasyConnDiscovery {
     struct Endpoint { let address: String; let port: UInt16; let package: String }
     static func find(expected: String?, decodesVogeTXT: Bool, fordLocalIP: String? = nil) -> Endpoint? { fatalError("discovery not enabled in fixture") }
 }
-enum TailingDiscovery { static func isOnSameSubnet(localIP: String, peerIP: String) -> Bool { fatalError("discovery not enabled in fixture") } }
+enum TailingDiscovery { static func isOnSameSubnet(localIP: String, peerIP: String) -> Bool { localIP == "127.0.0.1" && peerIP == "127.0.0.2" } }
 '''
 DRIVER='''import Foundation
 @main struct Driver {
     static func main() {
         let headlink = CommandLine.arguments.contains("headlink")
-        let conn = PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
+        let candidate = CommandLine.arguments.contains("candidate")
+        func makeConn(_ endpoint: EasyConnDiscovery.Endpoint? = nil) -> PxcConnection {
+            PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
             phone: TailingPhoneInfo(package: "com.personroad.derplay", versionCode: 24, model: "fixture", systemVersion: "fixture", width: 1280, height: 720, rotation: 0),
             dashboard: "TCP fixture", heartbeatInterval: 0.2,
             automotiveAdapter: .init(maxFPS: 60, touchDialect: headlink ? .headlink : .ford, handshake: .fordPlain, buttonsEnabled: CommandLine.arguments.contains("buttons"), headlinkButtonsEnabled: headlink),
-            onAutomotiveTouch: { event, size in
+            fordEndpoint: endpoint, onAutomotiveTouch: { event, size in
                 if let event { print("TOUCH \\(event.phase) \\(event.x) \\(event.y) \\(size.width)x\\(size.height) slot=\\(event.slot)") }
                 else { print("TOUCH RELEASE") }
             }, onAutomotiveButton: { action, _ in print("BUTTON \\(action)") }, log: { print($0) })
+        }
+        if candidate {
+            let first = makeConn(.init(address: "127.0.0.2", port: 10931, package: ""))
+            do { try first.start(); fatalError("unavailable first candidate unexpectedly connected") }
+            catch { print("FIRST CANDIDATE FAILED") }
+            first.close()
+        }
+        let conn = makeConn(candidate ? .init(address: "127.0.0.2", port: 10932, package: "fixture") : nil)
         defer { conn.close() }
         if CommandLine.arguments.contains("cancelProbe") {
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) { conn.close() }
         }
         do {
             try conn.start()
+            if candidate { precondition(conn.automotiveResolvedEndpoint.port == 10932); print("EXPLICIT PORT ACCEPTED") }
             print("READY \\(conn.mediaSize.width)x\\(conn.mediaSize.height)@\\(conn.mediaSize.fps) bitrate=\\(conn.peerVideoBitrate ?? 0)")
             _ = try conn.waitForH264Request()
             try conn.sendEmptyFrame()
@@ -116,8 +127,8 @@ def touches(phase,x=100,y=100,slot=0,key=0):return struct.pack('<HHHHH',phase,x,
 def run(driver,case):
     sockets=[]
     with socket.socket() as probe:
-        probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);probe.bind((CAR,10930));probe.listen();probe.settimeout(5)
-        p=subprocess.Popen([str(driver)]+([case] if case in ['headlink','buttons','cancelProbe','rate'] else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);probe.bind((CAR,10932 if case=='candidate' else 10930));probe.listen();probe.settimeout(5)
+        p=subprocess.Popen([str(driver)]+([case] if case in ['headlink','buttons','cancelProbe','rate','candidate'] else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         try:
             with probe.accept()[0] as invite:
                 invite.settimeout(4);cmd,token,body=readctrl(invite);assert cmd==0x70000010 and json.loads(body)['phoneType']=='iPhone'
@@ -211,6 +222,7 @@ def run(driver,case):
                     assert 'READY 4032x756@60 bitrate=8000000' in out and 'TOUCH down 100 100' in out and 'TOUCH move 101 102' in out and 'TOUCH RELEASE' in out
                     if case=='headlink':assert 'TOUCH down 300 400' in out and 'TOUCH move 303 404' in out and 'slot=1' in out and 'TOUCH move 999 999' not in out
                     if case=='rate':assert 'NEW RATE ACCEPTED' in out
+                    if case=='candidate':assert 'FIRST CANDIDATE FAILED' in out and 'EXPLICIT PORT ACCEPTED' in out
                     if case!='headlink':assert 'code=4161 type=2' in out and 'DO_NOT_LOG' not in out and 'TOUCH down 999 999' not in out
                     actions=[line.split(' ',1)[1] for line in out.splitlines() if line.startswith('BUTTON ')]
                     assert actions==(['next','play','pause','back','select','playPause'] if case=='buttons' else ['home','back'] if case=='headlink' else []), (case,actions,out)
@@ -223,4 +235,4 @@ def run(driver,case):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td:
         driver=build(pathlib.Path(td))
-        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe','rate','auxBusiness']:run(driver,case)
+        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe','rate','auxBusiness']+(['candidate'] if sys.platform.startswith('linux') else []):run(driver,case)

@@ -75,6 +75,7 @@ final class PxcConnection: @unchecked Sendable {
     private let discoversEasyConn: Bool
     private let restrictDiscoveryToLocalSubnet: Bool
     private let automotiveAdapter: AutomotiveEasyConnAdapter?
+    private let fordEndpoint: EasyConnDiscovery.Endpoint?
     private let variant: Variant
     private let acknowledgesChannelAuth: Bool
     private let acknowledgesInstrumentLog: Bool
@@ -147,7 +148,7 @@ final class PxcConnection: @unchecked Sendable {
         }
     }
     // Read by the session worker after start() has resolved the endpoint.
-    var automotiveResolvedEndpoint: (address: String, package: String?) { (targetIP, discoveryPackage) }
+    var automotiveResolvedEndpoint: (address: String, package: String?, port: UInt16) { (targetIP, discoveryPackage, probePort) }
     private var automotiveTouchMediaSeen = false
 
     init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,
@@ -161,6 +162,7 @@ final class PxcConnection: @unchecked Sendable {
          restrictDiscoveryToLocalSubnet: Bool = false,
          automaticBikeProfile: Bool = false,
          automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
+         fordEndpoint: EasyConnDiscovery.Endpoint? = nil,
          onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)? = nil,
          onAutomotiveButton: ((String, Int) -> Void)? = nil,
          log: @escaping (String) -> Void) {
@@ -169,6 +171,7 @@ final class PxcConnection: @unchecked Sendable {
         self.discoversEasyConn = discoversEasyConn
         self.restrictDiscoveryToLocalSubnet = restrictDiscoveryToLocalSubnet
         self.automotiveAdapter = automotiveAdapter
+        self.fordEndpoint = automotiveAdapter?.handshake == .fordPlain ? fordEndpoint : nil
         self.onAutomotiveTouch = onAutomotiveTouch
         self.onAutomotiveButton = onAutomotiveButton
         self.variant = variant
@@ -292,7 +295,16 @@ final class PxcConnection: @unchecked Sendable {
         #if !canImport(OpenCfMotoCore)
         if variant == .easyConnLegacy { throw TailingError.protocolFailure("EasyConn legacy requires OpenCfMotoCore") }
         #endif
-        if discoversEasyConn {
+        if let endpoint = fordEndpoint {
+            guard targetIP.isEmpty || targetIP == endpoint.address,
+                  endpoint.port > 0, endpoint.address != localIP,
+                  TailingDiscovery.isOnSameSubnet(localIP: localIP, peerIP: endpoint.address) else {
+                throw TailingError.protocolFailure("Ford 候选不符合当前网络或手动地址")
+            }
+            targetIP = endpoint.address; probePort = endpoint.port
+            discoveryPackage = endpoint.package.isEmpty ? nil : endpoint.package
+            log("Ford 连接候选：\(targetIP):\(probePort)，尚未完成握手")
+        } else if discoversEasyConn {
             // NS150LA and NS150GX (2025) hotspots use the fixed PXC probe port without mDNS.
             if !variant.skipsEasyConnDiscovery, let endpoint = EasyConnDiscovery.find(
                 expected: targetIP.isEmpty ? nil : targetIP, decodesVogeTXT: variant == .voge250RR,
@@ -355,7 +367,8 @@ final class PxcConnection: @unchecked Sendable {
 
     private func probe() throws {
         var lastError: Error?
-        for attempt in 1...4 {
+        let attempts = fordEndpoint == nil ? 4 : 1
+        for attempt in 1...attempts {
             do {
                 if automotiveAdapter != nil { try checkHealth() }
                 let socket = try TailingSocket.create()
@@ -370,13 +383,13 @@ final class PxcConnection: @unchecked Sendable {
                 return
             } catch {
                 lastError = error
-                log("\(dashboard) 探测仪表\(targetIP):\(Port.probe) 第 \(attempt) 次失败：\(error.localizedDescription)")
+                log("\(dashboard) 探测仪表\(targetIP):\(probePort) 第 \(attempt) 次失败：\(error.localizedDescription)")
                 if let tailing = error as? TailingError, case .system(_, let code) = tailing, code == EPERM {
                     log("系统拒绝访问局域网（EPERM）。请到 iPhone「设置 → 隐私与安全性 → 本地网络」把 CarWithin 打开后重试。")
                 }
                 if automotiveAdapter != nil {
                     try checkHealth()
-                    if attempt < 4 {
+                    if attempt < attempts {
                         let deadline = Date().addingTimeInterval(1.2)
                         condition.lock()
                         while !closed && failure == nil && deadline.timeIntervalSinceNow > 0 {
@@ -385,7 +398,7 @@ final class PxcConnection: @unchecked Sendable {
                         condition.unlock()
                         try checkHealth()
                     }
-                } else if attempt < 4 { Thread.sleep(forTimeInterval: 1.2) }
+                } else if attempt < attempts { Thread.sleep(forTimeInterval: 1.2) }
             }
         }
         throw lastError ?? TailingError.timeout("探测仪表")

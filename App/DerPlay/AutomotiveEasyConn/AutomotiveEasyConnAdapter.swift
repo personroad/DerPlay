@@ -5,6 +5,11 @@ import CoreFoundation
 /// Wire evidence: DashCast.Ford App/EasyConnWire.swift (GPL-3.0-or-later),
 /// Headlink Messages.kt (Apache-2.0). See docs/automotive-easyconn-r43.md.
 struct AutomotiveEasyConnAdapter: Equatable {
+    // Reference DashCastAutomation: expose live session state only; never persist
+    // a previous connection as current. "transmitting" means a TCP video write,
+    // not that the car actually displayed the picture.
+    enum ProjectionState: String, CaseIterable { case disconnected, connecting, negotiated, transmitting }
+    enum SourceState: String, CaseIterable { case stopped, starting, videoReceived }
     let maxFPS: Int
     let touchDialect: TouchDialect
     let handshake: Handshake
@@ -334,16 +339,17 @@ struct AutomotiveEasyConnAdapter: Equatable {
         var relayRequested: Bool? = nil
         var headlinkButtonsEnabled: Bool? = nil
         var testPattern: Bool? = nil
+        var invitationPort: UInt16? = nil // optional for existing v1 records
         var isValid: Bool {
             let fields = address.split(separator: ".", omittingEmptySubsequences: false)
             guard fields.count == 4, fields.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } && UInt8($0) != nil }),
                   let first = UInt8(fields[0]), first != 0, first != 127, first < 224,
                   Handshake(rawValue: handshake) != nil, Canvas(rawValue: canvas) != nil,
                   TouchDialect(rawValue: touchDialect) != nil, [30, 60].contains(maxFPS),
-                  AutomotiveEasyConnAdapter.allowsOutput(width: width, height: height), (1...60).contains(fps) else { return false }
+                  AutomotiveEasyConnAdapter.allowsOutput(width: width, height: height), (1...60).contains(fps), invitationPort != 0 else { return false }
             return true
         }
-        var detail: String { "\(width)×\(height) @ \(fps) FPS · \(Handshake(rawValue: handshake)?.title ?? "未知")" + (testPattern == true ? " · 测试图案发送" : "") }
+        var detail: String { "\(width)×\(height) @ \(fps) FPS · \(Handshake(rawValue: handshake)?.title ?? "未知")" + (invitationPort.map { " · TCP \($0)" } ?? "") + (testPattern == true ? " · 测试图案发送" : "") }
         /// Call only after explicit confirmation or an explicitly enabled saved network binding; never on unknown discovery or authentication failure.
         @discardableResult
         func restorePreferences(defaults: UserDefaults = .standard) -> Bool {
@@ -358,11 +364,29 @@ struct AutomotiveEasyConnAdapter: Equatable {
             defaults.set(buttonsEnabled, forKey: AutomotiveEasyConnAdapter.buttonsKey)
             defaults.set(relayRequested ?? false, forKey: AutomotiveEasyConnAdapter.relayKey)
             defaults.set(headlinkButtonsEnabled ?? false, forKey: AutomotiveEasyConnAdapter.headlinkButtonsKey)
+            if Handshake(rawValue: handshake) == .fordPlain, let invitationPort {
+                defaults.set(address, forKey: AutomotiveEasyConnAdapter.savedInvitationAddressKey)
+                defaults.set(Int(invitationPort), forKey: AutomotiveEasyConnAdapter.savedInvitationPortKey)
+            } else { AutomotiveEasyConnAdapter.clearSavedInvitation(defaults: defaults) }
             return true
         }
-        fileprivate var settingsKey: String {
+        fileprivate var legacySettingsKey: String {
             [address, package ?? "", String(handshake), String(canvas), String(maxFPS), String(touchDialect), String(buttonsEnabled), String(relayRequested ?? false), String(headlinkButtonsEnabled ?? false)].joined(separator: "|") + (testPattern == true ? "|testPattern" : "")
         }
+        fileprivate var settingsKey: String {
+            legacySettingsKey + "|\(width)x\(height)|\(invitationPort ?? 10930)"
+        }
+    }
+    private static let savedInvitationAddressKey = "derplay.automotiveEasyConn.savedInvitationAddress"
+    private static let savedInvitationPortKey = "derplay.automotiveEasyConn.savedInvitationPort"
+    static func savedInvitationPort(for address: String, defaults: UserDefaults = .standard) -> UInt16? {
+        guard !address.isEmpty, defaults.string(forKey: savedInvitationAddressKey) == address,
+              let port = UInt16(exactly: defaults.integer(forKey: savedInvitationPortKey)), port > 0 else { return nil }
+        return port
+    }
+    static func clearSavedInvitation(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: savedInvitationAddressKey)
+        defaults.removeObject(forKey: savedInvitationPortKey)
     }
     /// An explicit Wi-Fi binding is a local network hint, not an authenticated car ID.
     /// No automatic discovery or authentication downgrade is inferred from IP/package.
@@ -384,12 +408,35 @@ struct AutomotiveEasyConnAdapter: Equatable {
         private static let key = "derplay.automotiveEasyConn.sentProfiles.v1"
         private static let lock = NSLock()
         private static let bindingsKey = "derplay.automotiveEasyConn.networkBindings.v1"
-        private struct Binding: Codable { let network: NetworkKey; let recordKey: String }
+        // v1 contained only recordKey. Keep the actual bound profile as an
+        // independent snapshot so a recent transmission or history eviction does
+        // not change an unrelated explicitly bound vehicle.
+        private struct Binding: Codable {
+            let network: NetworkKey
+            let recordKey: String
+            let profile: SentProfile?
+        }
         private static func readBindings(_ defaults: UserDefaults) -> [Binding] {
             guard let data = defaults.data(forKey: bindingsKey), data.count <= 65_536,
                   let bindings = try? JSONDecoder().decode([Binding].self, from: data) else { return [] }
-            let valid = Set(read(defaults).map(\.settingsKey))
-            return Array(bindings.filter { $0.network.isValid && valid.contains($0.recordKey) }.prefix(24))
+            let history = read(defaults)
+            return Array(bindings.compactMap { binding -> Binding? in
+                guard binding.network.isValid else { return nil }
+                if let profile = binding.profile, profile.isValid, profile.settingsKey == binding.recordKey { return binding }
+                if binding.profile != nil { return nil } // reject inconsistent new records
+                let matches = history.filter { $0.settingsKey == binding.recordKey || $0.legacySettingsKey == binding.recordKey }
+                guard matches.count == 1, let profile = matches.first else { return nil }
+                return Binding(network: binding.network, recordKey: profile.settingsKey, profile: profile)
+            }.prefix(24))
+        }
+        private static func allRecords(_ defaults: UserDefaults) -> [SentProfile] {
+            var records = read(defaults)
+            for binding in readBindings(defaults) {
+                if let profile = binding.profile, !records.contains(where: { $0.settingsKey == profile.settingsKey }) {
+                    records.append(profile)
+                }
+            }
+            return records.sorted { $0.sentAt > $1.sentAt }
         }
         private static func writeBindings(_ bindings: [Binding], _ defaults: UserDefaults) {
             if let data = try? JSONEncoder().encode(Array(bindings.prefix(24))) { defaults.set(data, forKey: bindingsKey) }
@@ -397,14 +444,14 @@ struct AutomotiveEasyConnAdapter: Equatable {
         @discardableResult
         static func bind(_ network: NetworkKey, to value: SentProfile, defaults: UserDefaults = .standard) -> Bool {
             lock.lock(); defer { lock.unlock() }
-            guard network.isValid, read(defaults).contains(where: { $0.settingsKey == value.settingsKey }) else { return false }
-            writeBindings([Binding(network: network, recordKey: value.settingsKey)] + readBindings(defaults).filter { $0.network != network }, defaults)
+            guard network.isValid, value.isValid, allRecords(defaults).contains(where: { $0.settingsKey == value.settingsKey }) else { return false }
+            writeBindings([Binding(network: network, recordKey: value.settingsKey, profile: value)] + readBindings(defaults).filter { $0.network != network }, defaults)
             return true
         }
         static func match(_ network: NetworkKey, defaults: UserDefaults = .standard) -> SentProfile? {
             lock.lock(); defer { lock.unlock() }
             guard network.isValid, let binding = readBindings(defaults).first(where: { $0.network == network }) else { return nil }
-            return read(defaults).first { $0.settingsKey == binding.recordKey }
+            return binding.profile
         }
         static func bindingCount(_ value: SentProfile, defaults: UserDefaults = .standard) -> Int {
             lock.lock(); defer { lock.unlock() }
@@ -416,7 +463,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
         }
         static func load(defaults: UserDefaults = .standard) -> [SentProfile] {
             lock.lock(); defer { lock.unlock() }
-            return read(defaults)
+            return allRecords(defaults)
         }
         private static func read(_ defaults: UserDefaults) -> [SentProfile] {
             guard let data = defaults.data(forKey: key), data.count <= 65_536,
@@ -426,18 +473,22 @@ struct AutomotiveEasyConnAdapter: Equatable {
         static func record(_ value: SentProfile, defaults: UserDefaults = .standard) {
             guard value.isValid else { return }
             lock.lock(); defer { lock.unlock() }
+            let bindings = readBindings(defaults).map { binding in
+                binding.recordKey == value.settingsKey ? Binding(network: binding.network, recordKey: value.settingsKey, profile: value) : binding
+            }
             let records = [value] + read(defaults).filter { $0.settingsKey != value.settingsKey }
-            if let data = try? JSONEncoder().encode(Array(records.prefix(12))) { defaults.set(data, forKey: key); writeBindings(readBindings(defaults), defaults) }
+            if let data = try? JSONEncoder().encode(Array(records.prefix(12))) { defaults.set(data, forKey: key); writeBindings(bindings, defaults) }
         }
         static func remove(_ value: SentProfile, defaults: UserDefaults = .standard) {
             lock.lock(); defer { lock.unlock() }
-            if let data = try? JSONEncoder().encode(read(defaults).filter { $0.settingsKey != value.settingsKey }) { defaults.set(data, forKey: key); writeBindings(readBindings(defaults), defaults) }
+            let bindings = readBindings(defaults).filter { $0.recordKey != value.settingsKey }
+            if let data = try? JSONEncoder().encode(read(defaults).filter { $0.settingsKey != value.settingsKey }) { defaults.set(data, forKey: key); writeBindings(bindings, defaults) }
         }
     }
-    func recordTransmission(address: String, package: String?, width: Int, height: Int, fps: Int, testPattern: Bool = false) {
+    func recordTransmission(address: String, package: String?, invitationPort: UInt16? = nil, width: Int, height: Int, fps: Int, testPattern: Bool = false) {
         SentProfiles.record(.init(address: address, package: package.map { String($0.prefix(128)) }, handshake: handshake.rawValue,
             canvas: canvas.rawValue, maxFPS: maxFPS, touchDialect: touchDialect.rawValue, buttonsEnabled: buttonsEnabled,
-            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: headlinkButtonsEnabled, testPattern: testPattern ? true : nil))
+            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: headlinkButtonsEnabled, testPattern: testPattern ? true : nil, invitationPort: invitationPort))
         if canvas == .autoMatch { Self.saveAutoCanvas(width: width, height: height) }
     }
 
@@ -472,6 +523,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
     }
     /// Explicit reference preset: never automatically switch from authenticated PXC.
     static func applyFordReferencePreset(defaults: UserDefaults = .standard) {
+        clearSavedInvitation(defaults: defaults)
         defaults.set(Handshake.fordPlain.rawValue, forKey: handshakeKey)
         defaults.set(Canvas.autoMatch.rawValue, forKey: canvasKey)
         resetAutoCanvas(defaults: defaults)

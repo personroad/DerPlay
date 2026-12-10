@@ -697,7 +697,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return formatter
     }()
     private var launchedTransportTest = false
-    enum ProjectionCommand { case start, stop }
+    enum ProjectionCommand { case start, stop, automotiveTestStart, automotiveTestStop }
+    private var automotiveConnectionState: AutomotiveEasyConnAdapter.ProjectionState = .disconnected
+    private var sourceVideoReadyForAutomation = false
+    var automotiveAutomationState: AutomotiveEasyConnAdapter.ProjectionState {
+        guard isViewLoaded, outputMode == .automotiveEasyConn, running || automotiveTestActive else { return .disconnected }
+        return automotiveConnectionState
+    }
+    var carPlayAutomationState: AutomotiveEasyConnAdapter.SourceState {
+        guard isViewLoaded else { return .stopped }
+        if running { return sourceVideoReadyForAutomation || displayedVideo ? .videoReceived : .starting }
+        return waitingForNetwork ? .starting : .stopped
+    }
     private var pendingProjectionCommand: ProjectionCommand?
     #if os(iOS) && !targetEnvironment(macCatalyst)
     private var projectionActivity: (any Sendable)?
@@ -755,6 +766,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         case .stop:
             pendingRestartReason = nil
             stop()
+        case .automotiveTestStart:
+            guard outputMode == .automotiveEasyConn, !automotiveTestActive,
+                  !running, !waitingForNetwork, !physicalSafeArea.isCalibrating,
+                  !wifiJoinPending, !wifiAddSavePending, easyConnDiscoveryToken == nil else { return }
+            if presentedViewController != nil { dismiss(animated: false) }
+            modeControl.selectedSegmentIndex = 1
+            modeChanged()
+            toggleVogeTestPattern()
+            log("[快捷指令] 汽车亿连独立连接请求；状态=\(automotiveAutomationState.rawValue)")
+        case .automotiveTestStop:
+            guard automotiveTestActive else { return }
+            stopVogeTestPattern()
+            log("[快捷指令] 汽车亿连独立连接已取消")
         }
     }
 
@@ -3366,6 +3390,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let id = UUID()
         vogeTestSessionID = id
         automotiveTestActive = automotive
+        if automotive { automotiveConnectionState = .connecting }
         vogeTestPatternButton.configuration?.title = CWL("停止测试图案")
         UIApplication.shared.isIdleTimerDisabled = true
         log("\(automotive ? "汽车亿连" : "无极 250RR") · 开始 PXC 测试图案 · Wi-Fi IP \(address)")
@@ -3386,7 +3411,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                     self.stopVogeTestPattern()
                     self.updateMotorcycleStatus("车机测试连接未完成；请核对协议、Wi-Fi 和车机互联页面，详细原因见日志。")
                 }
-            }, testPattern: true)
+            }, testPattern: true, onAutomotiveState: { [weak self] state in
+                guard automotive, let self, self.vogeTestSessionID == id else { return }
+                self.automotiveConnectionState = state
+            })
         if automotive { reloadVisibleSettings() }
     }
 
@@ -3395,6 +3423,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let automotive = automotiveTestActive
         vogeTestSessionID = nil
         automotiveTestActive = false
+        if automotive { automotiveConnectionState = .disconnected }
         vogeTestOutput.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         vogeTestPatternButton.configuration?.title = CWL("发送测试图案")
@@ -3588,11 +3617,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             UIApplication.shared.isIdleTimerDisabled = true
             let startupID = UUID()
             localStartupID = startupID
+            sourceVideoReadyForAutomation = false
+            if outputMode == .automotiveEasyConn {
+                automotiveConnectionState = .connecting
+                receiver.onAutomotiveState = { [weak self] state in
+                    guard let self, self.running, self.localStartupID == startupID, self.outputMode == .automotiveEasyConn else { return }
+                    self.automotiveConnectionState = state
+                }
+            } else { receiver.onAutomotiveState = nil }
             receiver.onProjectionVideoReady = { [weak self] in
                 guard let self, self.running, self.localStartupID == startupID else { return }
                 let elapsed = Int((ProcessInfo.processInfo.systemUptime - startupAt) * 1000)
                 self.log("本机 CarPlay 启动计时：收到首个视频关键帧，累计 \(elapsed) ms")
                 self.sameDevice.didReceiveVideo()
+                self.sourceVideoReadyForAutomation = true
                 self.updateProjectionActivity("video")
             }
             receiver.onListening = { [weak self] port in
@@ -3819,6 +3857,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             antBMS.setReceiving(false)
         }
         localStartupID = nil
+        sourceVideoReadyForAutomation = false
+        automotiveConnectionState = .disconnected
+        receiver.onAutomotiveState = nil
         receiver.onProjectionVideoReady = nil
         networkStartupTask?.cancel()
         networkStartupTask = nil
@@ -4671,14 +4712,32 @@ extension ReceiverViewController {
         easyConnDiscoveryToken = token
         updateMotorcycleStatus("正在搜索亿连 mDNS 服务…")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let endpoint = EasyConnDiscovery.find(expected: original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : original.trimmingCharacters(in: .whitespacesAndNewlines), fordLocalIP: fordLocalIP)
+            let expected = original.trimmingCharacters(in: .whitespacesAndNewlines)
+            let endpoints: [EasyConnDiscovery.Endpoint]
+            if let fordLocalIP {
+                endpoints = EasyConnDiscovery.findFordCandidates(localIP: fordLocalIP, expected: expected.isEmpty ? nil : expected)
+            } else {
+                endpoints = EasyConnDiscovery.find(expected: expected.isEmpty ? nil : expected).map { [$0] } ?? []
+            }
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.easyConnDiscoveryToken == token else { return }
                 self.easyConnDiscoveryToken = nil
                 guard self.connectionSettingsEditable, self.outputMode == mode,
                       self.localCarPlayAddress == local,
                       (self.motorcycleAddressField.text ?? "") == original else { return }
-                guard let endpoint, endpoint.address != local,
+                if fordLocalIP != nil {
+                    // Discovery is not a successful invitation. Do not persist the
+                    // first candidate and thereby disable the runtime fallback list.
+                    guard !endpoints.isEmpty else {
+                        self.updateMotorcycleStatus("未发现车机候选；请确认车机互联页面、Wi-Fi 及本地网络权限，或手动填写 IP。")
+                        return
+                    }
+                    self.updateMotorcycleStatus("发现 \(endpoints.count) 个亿连候选；启动时依次握手验证，不自动改变协议。")
+                    self.log("汽车亿连候选（未验证）：" + endpoints.map { "\($0.address):\($0.port)" }.joined(separator: "、"))
+                    self.reloadVisibleSettings()
+                    return
+                }
+                guard let endpoint = endpoints.first, endpoint.address != local,
                       TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: endpoint.address) else {
                     self.updateMotorcycleStatus("未发现同网段亿连服务；可留空尝试网关，或填写实际 IP。")
                     return
@@ -6573,6 +6632,7 @@ extension ReceiverViewController {
                     guard let self else { return false }; return self.automotiveTestActive || self.connectionSettingsEditable && !self.wifiJoinPending && !self.wifiAddSavePending
                 })
                 rows.append(.guide("无线亿连连接顺序", icon: ("info.circle", .systemBlue), "停车测试：车机打开无线亿连，iPhone 加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入；允许本地网络，蓝牙连接车机播放声音。可先独立发送测试图案，无需 MFi。看到图案后停止测试，再按启动 CarPlay；已有证书沿用原配置。"))
+                rows.append(.guide("汽车亿连快捷指令", icon: ("bolt.circle", .systemBlue), "可在快捷指令查询实时 CarPlay / 汽车亿连状态；通过「连接汽车亿连测试图案」「停止汽车亿连测试图案」独立验证车机通道，或使用原有「启动本机 CarPlay」。状态查询不打开 App；控制动作沿用前台授权流程。"))
                 rows.append(.control("车机 Wi-Fi 自动启动（实验）", icon: ("bolt.circle", .systemBlue), automotiveAutoStartMenu()))
                 rows.append(.action("匹配当前车机 Wi-Fi", icon: ("wifi", .systemBlue)) { [weak self] in self?.matchAutomotiveNetwork() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
                 if UIDevice.current.userInterfaceIdiom == .phone {

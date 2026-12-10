@@ -118,6 +118,7 @@ final class NativeReceiver {
     var onControlRetired: (() -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
     var onProjectionVideoReady: (() -> Void)?
+    var onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?
     var onFirstBrowserVideo: (() -> Void)?
     private var receivedBrowserVideo = false
     var onAirPlayReady: ((UUID) -> Void)?
@@ -313,7 +314,7 @@ final class NativeReceiver {
                                     media.pressHID(CarPlayInfo.HID.media, Data([key.rawValue]), release: Data([0]))
                                 }
                             }
-                        })
+                        }, onAutomotiveState: self.onAutomotiveState)
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
                     let token = self.koveVideoSource.currentRevision

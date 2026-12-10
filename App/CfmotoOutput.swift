@@ -72,12 +72,13 @@ final class CfmotoOutput {
                requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)? = nil,
                onReconnected: ((String) -> Void)? = nil, testPattern: Bool = false,
                onAutomotiveTouches: (([TouchPoint]) -> Void)? = nil,
-               onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)? = nil) {
+               onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)? = nil,
+               onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)? = nil) {
         stop()
         let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress,
                            phone: phone, profile: profile, testPattern: testPattern,
                            onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
-                           onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches, onAutomotiveButton: onAutomotiveButton)
+                           onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches, onAutomotiveButton: onAutomotiveButton, onAutomotiveState: onAutomotiveState)
         session = next
         next.start()
     }
@@ -104,6 +105,8 @@ final class CfmotoOutput {
         let onReconnected: ((String) -> Void)?
         let onAutomotiveTouches: (([TouchPoint]) -> Void)?
         let onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?
+        private let onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?
+        private var lastAutomotiveState: AutomotiveEasyConnAdapter.ProjectionState? // worker only
         private var automotiveAttempt: UUID? // protected by lock
         private var automotiveTouches = AutomotiveEasyConnAdapter.TouchTracker()
         private var automotiveSourceSize: (Int, Int)?
@@ -160,7 +163,8 @@ final class CfmotoOutput {
         init(queue: DispatchQueue, localAddress: String, targetAddress: String, phone: TailingPhoneInfo,
              profile: CfmotoProfile, testPattern: Bool, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
              requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)?,
-             onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?, onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?) {
+             onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?, onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?,
+             onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?) {
             self.queue = queue
             self.localAddress = localAddress
             self.targetAddress = targetAddress
@@ -178,6 +182,7 @@ final class CfmotoOutput {
             self.onReconnected = onReconnected
             self.onAutomotiveTouches = onAutomotiveTouches
             self.onAutomotiveButton = onAutomotiveButton
+            self.onAutomotiveState = onAutomotiveState
         }
 
         func start() {
@@ -188,6 +193,12 @@ final class CfmotoOutput {
                 var retryAttempt = 0
                 let retryDelays = isVoge250RR ? [3.0, 5.0, 10.0, 30.0] : [1.5, 3.0, 5.0]
                 var disconnectedSince: TimeInterval?
+                // Ford reference iterates discovered endpoints. Each attempt owns
+                // fresh listeners and reverse channels, never retargets a live session.
+                let usesFordCandidates = profile.automotiveAdapter?.handshake == .fordPlain
+                var fordCandidates: [EasyConnDiscovery.Endpoint] = []
+                var fordCandidateLocalIP: String?
+                var preferredFordEndpoint: EasyConnDiscovery.Endpoint?
                 let identityProvider: () throws -> TailingIdentity =
                     profile.pxcVariant == .ns150la ? NS150LAIdentity.load : TailingIdentity.load
                 if profile.pxcVariant == .easyConnLegacy, !waitForFirstVideoFrame() {
@@ -195,6 +206,7 @@ final class CfmotoOutput {
                     return
                 }
                 while active {
+                    publishAutomotiveState(.connecting)
                     var attemptAddress = localAddress
                     if profile.pxcVariant == .easyConnLegacy, let since = disconnectedSince {
                         if reconnectExpired(since: since) { break }
@@ -226,6 +238,40 @@ final class CfmotoOutput {
                         }
                         attemptAddress = current
                     }
+                    var fordEndpoint: EasyConnDiscovery.Endpoint?
+                    if usesFordCandidates {
+                        if fordCandidateLocalIP != attemptAddress {
+                            fordCandidates.removeAll(); preferredFordEndpoint = nil
+                            fordCandidateLocalIP = attemptAddress
+                        }
+                        if fordCandidates.isEmpty {
+                            report("正在搜索汽车亿连连接候选…")
+                            fordCandidates = EasyConnDiscovery.findFordCandidates(localIP: attemptAddress,
+                                expected: targetAddress.isEmpty ? nil : targetAddress,
+                                cancelled: { !self.active })
+                            if let port = AutomotiveEasyConnAdapter.savedInvitationPort(for: targetAddress),
+                               !fordCandidates.contains(where: { $0.address == targetAddress && $0.port == port }),
+                               targetAddress != attemptAddress,
+                               TailingDiscovery.isOnSameSubnet(localIP: attemptAddress, peerIP: targetAddress) {
+                                fordCandidates.insert(.init(address: targetAddress, port: port, package: ""), at: 0)
+                            }
+                            if let preferred = preferredFordEndpoint,
+                               let index = fordCandidates.firstIndex(where: { $0.address == preferred.address && $0.port == preferred.port }) {
+                                let candidate = fordCandidates.remove(at: index)
+                                fordCandidates.insert(candidate, at: 0)
+                            }
+                        }
+                        guard active else { break }
+                        guard !fordCandidates.isEmpty else {
+                            let now = ProcessInfo.processInfo.systemUptime
+                            if disconnectedSince == nil { disconnectedSince = now }
+                            if let since = disconnectedSince, reconnectExpired(since: since, now: now) { break }
+                            report("未发现汽车亿连候选，等待车机 Wi-Fi…")
+                            sleepWhileActive(retryDelays[0]); continue
+                        }
+                        fordEndpoint = fordCandidates.removeFirst()
+                        if let endpoint = fordEndpoint { onLog("汽车亿连：尝试 \(endpoint.address):\(endpoint.port)，剩余候选 \(fordCandidates.count)") }
+                    }
                     let attempt = UUID()
                     let conn = PxcConnection(localIP: attemptAddress, targetIP: targetAddress,
                                              phone: phone, dashboard: profile.label,
@@ -238,6 +284,7 @@ final class CfmotoOutput {
                                              heartbeatInterval: profile.automotiveAdapter?.handshake == .fordPlain ? 4.0 : 2.0,
                                              restrictDiscoveryToLocalSubnet: profile.usesExperimentalDiscovery,
                                              automaticBikeProfile: profile.automaticBikeProfile, automotiveAdapter: profile.automotiveAdapter,
+                                             fordEndpoint: fordEndpoint,
                                              onAutomotiveTouch: { [weak self] event, size in
                                                  guard let self else { return }
                                                  self.queue.async { [weak self] in
@@ -259,8 +306,16 @@ final class CfmotoOutput {
                         let size = conn.mediaSize
                         let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery)
                         if profile.automotiveAdapter != nil {
+                            publishAutomotiveState(.negotiated)
                             try pumpAutomotive(conn, recovered: recovered, address: attemptAddress) {
+                                publishAutomotiveState(.transmitting)
                                 retryAttempt = 0; disconnectedSince = nil
+                                if let endpoint = fordEndpoint {
+                                    preferredFordEndpoint = endpoint
+                                    // A successful stream keeps its endpoint on reconnect;
+                                    // stale alternatives are rediscovered on the next failure.
+                                    fordCandidates.removeAll()
+                                }
                             }
                             clearConnection(conn); conn.close()
                             break
@@ -366,6 +421,7 @@ final class CfmotoOutput {
                             // Stop rather than repeatedly requesting an incompatible handshake.
                             if profile.automotiveAdapter != nil,
                                error is AutomotiveEasyConnAdapter.ConnectionError {
+                                publishAutomotiveState(.disconnected)
                                 clearConnection(conn)
                                 conn.close()
                                 onLog(error.localizedDescription)
@@ -378,12 +434,13 @@ final class CfmotoOutput {
                                 onLog("\(profile.label)输出失败：\(error.localizedDescription)")
                                 break
                             }
+                            publishAutomotiveState(.connecting)
                             let now = ProcessInfo.processInfo.systemUptime
                             if disconnectedSince == nil { disconnectedSince = now }
                             clearConnection(conn)
                             conn.close()
                             if !isVoge250RR, let since = disconnectedSince, reconnectExpired(since: since, now: now) { break }
-                            let delay = retryDelays[min(retryAttempt, retryDelays.count - 1)]
+                            let delay = usesFordCandidates && !fordCandidates.isEmpty ? 0.25 : retryDelays[min(retryAttempt, retryDelays.count - 1)]
                             retryAttempt += 1
                             onLog("\(profile.label)输出中断（\(error.localizedDescription)），\(String(format: "%.1f", delay)) 秒后自动重连（第 \(retryAttempt) 次）")
                             report("\(profile.label)断开，正在重连…")
@@ -394,6 +451,7 @@ final class CfmotoOutput {
                     clearConnection(conn)
                     conn.close()
                 }
+                publishAutomotiveState(.disconnected)
                 closeCurrentConnection()
                 queue.async { [self] in close() }
             }
@@ -773,7 +831,7 @@ final class CfmotoOutput {
                         if frame.isKeyframe, recordedRevision != snapshot.revision {
                             recordedRevision = snapshot.revision
                             let endpoint = conn.automotiveResolvedEndpoint
-                            adapter.recordTransmission(address: endpoint.address, package: endpoint.package,
+                            adapter.recordTransmission(address: endpoint.address, package: endpoint.package, invitationPort: endpoint.port,
                                 width: snapshot.size.width, height: snapshot.size.height, fps: settings.0, testPattern: testPattern)
                         }
                         let writeDuration = ProcessInfo.processInfo.systemUptime - writeStarted
@@ -1024,6 +1082,16 @@ final class CfmotoOutput {
             let now = ProcessInfo.processInfo.systemUptime
             if now - lastCodecFailure > 4 { onLog("\(profile.label)\(stage)恢复：\(error.localizedDescription)") }
             lastCodecFailure = now
+        }
+
+        private func publishAutomotiveState(_ state: AutomotiveEasyConnAdapter.ProjectionState) {
+            guard profile.automotiveAdapter != nil, active, state != lastAutomotiveState,
+                  let callback = onAutomotiveState else { return }
+            lastAutomotiveState = state
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.active else { return }
+                callback(state)
+            }
         }
 
         private func report(_ message: String) {
