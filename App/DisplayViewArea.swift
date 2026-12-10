@@ -65,11 +65,24 @@ struct DisplayViewArea: Equatable {
                 safe.width <= view.x + view.width - safe.x && safe.height <= view.y + view.height - safe.y
         }
     }
+    // R518 independent physical-pixel split. This is an alternate record in the
+    // existing output-scoped store, never a protocol margin or a second store.
+    struct LocalSplit: Equatable {
+        let side: Int, percent: Int
+        let details: Bool
+        var valid: Bool { (1...4).contains(side) && [25, 33, 50].contains(percent) }
+    }
     struct Settings: Equatable {
         let area: DisplayViewArea
         var protocolOverride: ProtocolOverride? = nil
+        var localSplit: LocalSplit? = nil
 
         func save(output: Int, defaults: UserDefaults = .standard) {
+            if let split = localSplit {
+                guard area.isFull, protocolOverride == nil, split.valid else { return }
+                defaults.set([0, 0, 0, 0, -1, split.side, split.percent, split.details ? 1 : 0], forKey: DisplayViewArea.key(output))
+                return
+            }
             guard let override = protocolOverride else { area.save(output: output, defaults: defaults); return }
             guard override.isApplicable(to: area, width: override.width, height: override.height) else { return }
             let rect = override.safeArea
@@ -84,10 +97,16 @@ struct DisplayViewArea: Equatable {
     static func loadSettings(output: Int, defaults: UserDefaults = .standard) -> Settings {
         let fallback = output == kove800XHardOutputID ? DisplayViewArea(bottom: 30) : .full
         guard let record = defaults.array(forKey: key(output)),
-              [4, 11, 12].contains(record.count),
+              [4, 8, 11, 12].contains(record.count),
               let margins = Array(record.prefix(4)) as? [Int],
               margins.allSatisfy({ (0...16384).contains($0) }) else { return .init(area: fallback) }
         let area = DisplayViewArea(left: margins[0], right: margins[1], top: margins[2], bottom: margins[3])
+        if record.count == 8 {
+            guard area.isFull, let values = record as? [Int], values[4] == -1,
+                  (0...1).contains(values[7]) else { return .init(area: fallback) }
+            let split = LocalSplit(side: values[5], percent: values[6], details: values[7] == 1)
+            return .init(area: .full, localSplit: split.valid ? split : nil)
+        }
         guard record.count >= 11, let values = record as? [Int], (-1...1).contains(values[10]),
               record.count == 11 || values[11] == 1 else { return .init(area: area) }
         let safe: Rect? = values[6...9].allSatisfy { $0 == 0 } ? nil : .init(x: values[6], y: values[7], width: values[8], height: values[9])

@@ -11,8 +11,20 @@ final class BMSOverlaySurface: UIView {
     private let statusLabel = UILabel()
     var statusPanel = ANTBMSStatusPanel(reading: nil) { didSet { if oldValue != statusPanel { setNeedsLayout() } } }
     var reservedVertical = false { didSet { if oldValue != reservedVertical { collapseDetails(); setNeedsLayout() } } }
-    private var regions: ANTBMSCardConfiguration.ReservedRegions? {
-        reservedFrame.flatMap { configuration.reservedRegions(in: $0.intersection(bounds), vertical: reservedVertical) }
+    private var physicalBattery: CGRect?
+    private var physicalStatus: CGRect?
+    func setPhysicalRegions(battery: CGRect?, status: CGRect?) {
+        guard physicalBattery != battery || physicalStatus != status else { return }
+        physicalBattery = battery; physicalStatus = status
+        collapseDetails(); setNeedsLayout()
+    }
+    private var regions: (battery: CGRect, status: CGRect?)? {
+        if let battery = physicalBattery {
+            guard bounds.contains(battery), physicalStatus.map({ bounds.contains($0) }) ?? true else { return nil }
+            return (battery, physicalStatus)
+        }
+        guard let r = reservedFrame.flatMap({ configuration.reservedRegions(in: $0.intersection(bounds), vertical: reservedVertical) }) else { return nil }
+        return (r.battery, r.status)
     }
     private var panelTarget: CGRect? { regions.flatMap { configuration.reservedPanelFrame(in: $0.battery) } }
     private var expanded = false
@@ -165,17 +177,41 @@ final class BMSOverlayPresenter {
     private var cachedConfiguration: ANTBMSCardConfiguration?
     var onImage: ((CGImage?, ANTBMSCardConfiguration) -> Void)?
 
+    private weak var normalHost: UIView?
+    private var hostConstraints: [NSLayoutConstraint] = []
     func attach(to view: UIView) {
-        surface.removeFromSuperview()
-        surface.translatesAutoresizingMaskIntoConstraints = false
+        normalHost = view
         surface.isHidden = true
-        view.addSubview(surface)
-        NSLayoutConstraint.activate([surface.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            surface.trailingAnchor.constraint(equalTo: view.trailingAnchor), surface.topAnchor.constraint(equalTo: view.topAnchor),
-            surface.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
+        moveSurface(to: view)
         cachedConfiguration = nil
     }
-    func setLocalReservedFrame(_ frame: CGRect?, vertical: Bool = false) { surface.reservedVertical = vertical; surface.reservedFrame = frame }
+    private func moveSurface(to host: UIView) {
+        guard surface.superview !== host else { return }
+        surface.collapseDetails()
+        NSLayoutConstraint.deactivate(hostConstraints)
+        surface.removeFromSuperview()
+        surface.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(surface)
+        hostConstraints = [surface.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            surface.trailingAnchor.constraint(equalTo: host.trailingAnchor), surface.topAnchor.constraint(equalTo: host.topAnchor),
+            surface.bottomAnchor.constraint(equalTo: host.bottomAnchor)]
+        NSLayoutConstraint.activate(hostConstraints)
+    }
+    // R518 host migration: the existing overlay, data and bitmap cache are shared.
+    func setLocalComposition(_ placement: CarPlayPanePlacement?, in host: UIView?) {
+        if let placement, let host {
+            moveSurface(to: host)
+            surface.setPhysicalRegions(battery: placement.battery, status: placement.status)
+            surface.reservedFrame = placement.battery
+        } else {
+            surface.setPhysicalRegions(battery: nil, status: nil)
+            surface.reservedFrame = nil
+            if let normalHost { moveSurface(to: normalHost) }
+        }
+    }
+    func setLocalReservedFrame(_ frame: CGRect?, vertical: Bool = false) {
+        surface.reservedVertical = vertical; surface.reservedFrame = frame
+    }
     func setReservedInteractionGuard(_ guardBlock: @escaping () -> Bool) { surface.permitsDetails = guardBlock }
     func collapseDetails() { surface.collapseDetails() }
     // Presentation-only suppression: the cached bitmap and external onImage

@@ -119,6 +119,35 @@ import Foundation
         DisplayViewArea.full.save(output: 1, defaults: defaults)
         precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == .init(area: .full))
         print("PASS: independent Safe Area editor/store, scoped resolution, visual containment, stale snapshot, corruption and reset")
+        var localChecks = 0
+        let physicalBounds = CGRect(x: 0, y: 0, width: 960, height: 540)
+        let physicalSafe = CGRect(x: 30, y: 0, width: 900, height: 520)
+        for side in 1...4 { for percent in [25,33,50] { for details in [false,true] { for status in [false,true] {
+            let split = DisplayViewArea.LocalSplit(side: side, percent: percent, details: details)
+            let record = DisplayViewArea.Settings(area: .full, localSplit: split)
+            record.save(output: 1, defaults: defaults)
+            precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == record)
+            let edit = DerPlayGeometryAdapter.EditSnapshot(output: 1, width: 1920, height: 1080, saved: .full, localSplit: split)
+            precondition(edit.visualSettings(.full) == record)
+            precondition(!edit.accepts(current: .init(output: 1, width: 1920, height: 1080, saved: .full), editable: true))
+            precondition(edit.visualSettings(.init(left: 100))?.localSplit == nil)
+            let placement = DerPlayGeometryAdapter.localPlacement(split, nativeSize: .init(width: 1080,height: 1920), bounds: physicalBounds, scale: 2, safe: physicalSafe, videoViewport: physicalBounds, batteryEnabled: true, statusEnabled: status)
+            precondition(placement != nil)
+            let pane = placement!
+            precondition(physicalSafe.contains(pane.main) && physicalSafe.contains(pane.battery) && pane.main.intersection(pane.battery).isEmpty)
+            precondition((pane.status != nil) == status)
+            if let strip = pane.status { precondition(physicalSafe.contains(strip) && strip.intersection(pane.main).isEmpty && strip.intersection(pane.battery).isEmpty) }
+            let mapping = CarPlayGeometrySession.LiveTouchMapping(plan: pane.touchPlan)!
+            let point = mapping.pixel(point: CGPoint(x: pane.main.width/2,y: pane.main.height/2), videoSize: .init(width: 1920,height: 1080), bounds: CGRect(origin: .zero,size: pane.main.size), clamp: false)!
+            precondition(point.0 >= mapping.main.x && point.0 < mapping.main.x + mapping.main.width && point.1 >= mapping.main.y && point.1 < mapping.main.y + mapping.main.height)
+            precondition(DerPlayGeometryAdapter.localPlacement(split, nativeSize: .init(width: 1080,height: 1920), bounds: physicalBounds, scale: 3, safe: physicalSafe, videoViewport: physicalBounds, batteryEnabled: true, statusEnabled: status) == nil)
+            precondition(DerPlayGeometryAdapter.localPlacement(split, nativeSize: .init(width: 1080,height: 1920), bounds: physicalBounds, scale: 2, safe: physicalSafe, videoViewport: physicalBounds, batteryEnabled: false, statusEnabled: status) == nil)
+            localChecks += 1
+        } } } }
+        defaults.set([0,0,0,0,-1,9,25,1], forKey: "carPlayViewArea.1")
+        precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == .init(area: .full))
+        DisplayViewArea.full.save(output: 1, defaults: defaults)
+        print("PASS: \(localChecks) independent physical-pixel BMS split combinations, persistence, touch mapping, stale edits and fail-closed geometry")
         var presetChecks = 0
         for (w, h) in [(1920,1080), (1080,1920), (480,320), (320,320), (319,320), (1921,1080)] {
             let canvas = CarPlayDisplayGeometry.Rect(x: 0, y: 0, width: w, height: h)

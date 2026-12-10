@@ -27,7 +27,7 @@ import UIKit
             .init("bms", .page("电池与 BMS", icon: ("battery.100", .systemGreen), bms))
         ]
         rows += activity.map { .init("activity", $0) }
-        rows.append(.init("diagnostics", .page(CWL("诊断与实验"), icon: ("stethoscope", .systemTeal), diagnostics)))
+        rows.append(.init("diagnostics", .page(CWL("诊断与实验"), icon: ("stethoscope", .systemTeal), detail: { LocalDiagnosticLog.isDebugModeEnabled ? CWL("调试模式已开启") : nil }, diagnostics)))
         let sections = append(original, originalIDs: ["usage", "softwareAppearance", "pip", "haptics", "identity", "about"], additions: rows)
         return append(sections, originalIDs: ["about", "diagnostics"], additions: [
             .init("author", .externalLink(CWL("关注作者"), icon: ("heart.fill", .systemRed), detail: CWL("抖音")) { UIApplication.shared.open(authorURL) }),
@@ -37,7 +37,7 @@ import UIKit
     }
     // R518 protocol editor presentation. The caller supplies the live edit guard and
     // upstream session reload; the only save target is the existing DisplayViewArea.
-    static func region(_ snapshot: DerPlayGeometryAdapter.EditSnapshot,
+    static func region(_ snapshot: DerPlayGeometryAdapter.EditSnapshot, allowsLocalSplit: Bool,
                        isCurrent: @escaping (DerPlayGeometryAdapter.EditSnapshot) -> Bool,
                        isEditable: @escaping () -> Bool, present: @escaping (UIViewController) -> Void,
                        didSave: @escaping () -> Void, showError: @escaping (String, String) -> Void) -> [SettingsSection] {
@@ -154,7 +154,7 @@ import UIKit
                 present(prompt)
             }.enabledWhen { isEditable() }
         ]
-        return [SettingsSection("协议参数", protocolRows),
+        var sections = [SettingsSection("协议参数", protocolRows),
                 SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 View Area，蓝色轮廓为已配置的 Safe Area，黑色为留白。可直接进入原版移动、缩放及撤销编辑器。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
                 SettingsSection(footer: "支持独立 Safe Area 与外围绘制参数声明（并非对端已确认）。改变画布时旧独立参数暂停；重新编辑或重置后生效。共享预设保存本机意图；手动编辑协议会清除该意图。仅本机模式、匹配视频画布且稳定横屏时，单边预留区域复用已启用的 BMS 面板（稳定全屏时支持轻点详情）；首页仅显示操作区，区域外触控不送入 CarPlay；预留卡片优先按区域适配文字并保留告警标题。实际壁纸、分屏效果及多来源布局仍待验收。", []),
                 SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) {
@@ -162,5 +162,41 @@ import UIKit
                     DisplayViewArea.full.save(output: scope)
                     didSave()
                 }.enabledWhen { isEditable() }])]
+        if allowsLocalSplit {
+            let current = snapshot.localSplit
+            let available = snapshot.saved.isFull && snapshot.protocolOverride == nil
+            let canEdit = { isEditable() && available }
+            let layout = current.map { DerPlayGeometryAdapter.localSplitLayouts[$0.side] } ?? .full
+            let rows: [SettingsRow] = [
+                .info("分屏布局", CarPlayGeometryEditor.layoutTitle(layout)),
+                .info("本地 BMS 分屏", current.map { "安全区域的 \($0.percent)%（实时自适应）" } ?? "关闭"),
+                .action("本地 BMS 分屏") {
+                    guard isCurrent(snapshot), canEdit() else { return }
+                    let choose = UIAlertController(title: "分屏布局", message: "独立本机物理像素布局，仅在已启用 BMS 且稳定本机横屏时生效。不会改变协议画布；电池尺寸、位置、详情和状态区仍使用现有 BMS 配置。", preferredStyle: .alert)
+                    for side in 1...4 {
+                        for percent in [25, 33, 50] {
+                            let title = CarPlayGeometryEditor.layoutTitle(DerPlayGeometryAdapter.localSplitLayouts[side]) + " · \(percent)%"
+                            choose.addAction(UIAlertAction(title: title, style: .default) { _ in
+                                guard isCurrent(snapshot), canEdit() else { return }
+                                DisplayViewArea.Settings(area: .full, localSplit: .init(side: side, percent: percent, details: current?.details ?? true)).save(output: scope)
+                                didSave()
+                            })
+                        }
+                    }
+                    choose.addAction(UIAlertAction(title: CWL("取消"), style: .cancel)); present(choose)
+                }.enabledWhen { canEdit() },
+                .action(current?.details == true ? "启用 · 只读" : "启用 · 可切换详情") {
+                    guard isCurrent(snapshot), canEdit(), let current else { return }
+                    DisplayViewArea.Settings(area: .full, localSplit: .init(side: current.side, percent: current.percent, details: !current.details)).save(output: scope)
+                    didSave()
+                }.enabledWhen { canEdit() && current != nil },
+                .action("关闭本地 BMS 分屏") {
+                    guard isCurrent(snapshot), canEdit(), current != nil else { return }
+                    DisplayViewArea.full.save(output: scope); didSave()
+                }.enabledWhen { canEdit() && current != nil }
+            ]
+            sections.append(SettingsSection("本机物理像素分屏", footer: "独立分屏与手工协议区域不叠加。选择协议区域预设或修改协议区域时将退出本地分屏；需要时先重置区域。仅真实安全区域足够时安装，其他情况恢复原有布局。下次连接生效。", rows))
+        }
+        return sections
     }
 }

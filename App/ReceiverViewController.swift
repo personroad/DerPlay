@@ -394,6 +394,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var startupHintGeneration = UUID()
     private let connectionHelp = UILabel()
     private let logView = UITextView()
+    private let debugModeSwitch = UISwitch()
     private let videoSurface = H264Surface()
     private let inlineVideoContainer = UIView()
     private var inlinePreviewRotated = false
@@ -428,10 +429,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         case zontes150D = 60
         case cfmoto800MTX = 61
         case voge250RR = 62
+        case nwt150Pro2025 = 63
         case carLinkDirect = 201
         case declaredProtocol = 202
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
+        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
         var menuIndex: Int { Self.menuOrder.firstIndex(of: self)! }
         var isZXMoto: Bool { self == .zxmoto25 || self == .zxmoto26 }
         var zxmotoPresetAddress: String? {
@@ -521,6 +523,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             case .sundiroNS125LA: return .sundiroNS125LA
             case .ns150gx25: return .ns150gx25
             case .wuyangNWG150: return .wuyangNWG150
+            case .nwt150Pro2025: return .nwt150Pro2025
             case .zongshenRT150E: return .zongshenRT150E
             case .kove650: return .kove650
             case .qjSaisai600RS: return .qjSaisai600RS
@@ -646,6 +649,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var fullscreenConstraints: [NSLayoutConstraint] = []
     private var fullscreenSurfaceConstraints: [NSLayoutConstraint] = []
     private var localFullCanvasActive = false
+    private var sessionLocalSplit: DisplayViewArea.LocalSplit?
+    private var localComposition: CarPlayPanePlacement?
     private var localFullscreenGeometryActive = false
     private var lastFullscreenGeometryEvidence: String?
     private var fullscreenGeometryHistory = FullscreenSafeAreaGeometry.EvidenceHistory()
@@ -863,7 +868,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 "display": displayPage, "screens": screensPage, "wifi": wifiPage, "presets": presetsPage,
                 "vehicle": vehiclePage, "sound": soundPage, "output": headUnitPage,
                 "tailing": { [unowned self] in self.headUnitOutput.selectedSegmentIndex = HeadUnitOutput.tailing.menuIndex; self.refreshVideoOutputSummary(); return self.headUnitPage() },
-                "web": headUnitPage, "log": logPage, "lab": diagnosticsPage, "about": aboutPage,
+                "web": headUnitPage, "log": logPage, "debug": debugModePage, "lab": diagnosticsPage, "about": aboutPage,
                 "usage": usagePage, "updates": aboutPage, "https": httpsSettingsPage,
                 "thanks": { ContributionsViewController() }, "support": { DeveloperSupportViewController(openAlipayOnEntry: false) }, "support-auto": { DeveloperSupportViewController() },
                 "support-info": { SupportInformationViewController() }]
@@ -1308,7 +1313,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         antBMS.onLog = { [weak self] in self?.log($0) }
         antBMS.onImage = { [weak self] image, configuration in
-            self?.receiver.setBMSOverlay(image, configuration: configuration)
+            guard let self else { return }
+            self.receiver.setBMSOverlay(image, configuration: configuration)
+            if self.sessionLocalSplit != nil { self.updateFullscreenSurfaceGeometry() }
+        }
+        antBMS.hasLocalComposition = { [weak self] in
+            guard let self, self.usesLocalPhysicalSafeArea else { return false }
+            return self.running ? self.sessionLocalSplit != nil : DisplayViewArea.loadSettings(output: self.outputMode.rawValue).localSplit != nil
         }
         antBMS.reservedPreviewOperation = { [weak self] in
             guard let self else { return nil }
@@ -1319,8 +1330,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                   self.videoSurface.superview === container, self.videoSurface.isUserInteractionEnabled,
                   self.videoSurface.transform.isIdentity,
                   self.fullscreenDestinationIsStable(in: container),
-                  container.window?.windowScene?.interfaceOrientation.isLandscape == true,
-                  let operation = self.startupOperation else { return false }
+                  container.window?.windowScene?.interfaceOrientation.isLandscape == true else { return false }
+            if let placement = self.localComposition {
+                return placement.touchPlan.backToFront[1].layer.touch == .receive
+            }
+            guard let operation = self.startupOperation else { return false }
             return operation.matches(raster: self.videoSurface.reportedVideoRaster,
                                      presentation: self.videoSurface.reportedVideoPresentationSize)
         }
@@ -1591,11 +1605,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             return DisplayPlan(width: 800, height: 400, fps: 30, codec: .h264, iconWidthMM: icon)
         }
         if let profile = outputMode.motorcycleProfile {
-            let baseIcon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
-            // 800MT-X 为 7 寸竖屏，将横屏语义的图标宽度按比例折算为竖屏物理宽，避免 CarPlay 按 15 寸竖屏缩小图标与字号。
-            let icon = profile == .cfmoto800MTX
-                ? max(100, min(400, Int((Double(baseIcon) * Double(profile.width) / Double(profile.height)).rounded())))
-                : baseIcon
+            let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
             return DisplayPlan(width: profile.width, height: profile.height, fps: 30, codec: .h264, iconWidthMM: icon)
         }
         if let cfmoto = cfmotoProfile {
@@ -2342,12 +2352,41 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             right: max(0, bounds.maxX - rect.maxX))
     }
 
-    private func updateFullscreenSurfaceGeometry() {
+    private func restoreLocalComposition() {
+        guard localComposition != nil else { return }
+        videoSurface.releaseAllTouches()
+        videoSurface.setLiveTouchPlan(nil)
+        antBMS.setLocalComposition(nil, in: nil)
+        localComposition = nil
+    }
+
+    private func updateFullscreenSurfaceGeometry(allowLocal: Bool = true) {
         guard running, displayedVideo, let container = fullscreenContainer, videoSurface.superview === container,
               fullscreenSurfaceConstraints.count == 4,
-              fullscreenSurfaceConstraints.allSatisfy(\.isActive) else { return }
+              fullscreenSurfaceConstraints.allSatisfy(\.isActive) else { restoreLocalComposition(); return }
         let insets = fullscreenVideoInsets(in: container)
-        let constants = [insets.left, -insets.right, insets.top, -insets.bottom]
+        let surface = container.bounds.inset(by: insets)
+        let placement: CarPlayPanePlacement? = {
+            guard allowLocal, let split = sessionLocalSplit, usesLocalPhysicalSafeArea, startupOperation == nil,
+                  UIApplication.shared.applicationState == .active, fullscreenDestinationIsStable(in: container),
+                  let scene = container.window?.windowScene, scene.interfaceOrientation.isLandscape,
+                  let liveDisplay,
+                  FullscreenSafeAreaGeometry.matchesProtocolRaster(videoSurface.reportedVideoRaster, width: liveDisplay.width, height: liveDisplay.height),
+                  FullscreenSafeAreaGeometry.matchesCanvasAspect(videoSurface.reportedVideoPresentationSize, width: liveDisplay.width, height: liveDisplay.height) else { return nil }
+            return DerPlayGeometryAdapter.localPlacement(split, nativeSize: scene.screen.nativeBounds.size,
+                bounds: container.bounds, scale: scene.screen.nativeScale,
+                safe: container.bounds.inset(by: container.safeAreaInsets).intersection(container.bounds), videoViewport: surface,
+                batteryEnabled: antBMS.localDisplayEnabled, statusEnabled: antBMS.localStatusEnabled)
+        }()
+        if let placement {
+            videoSurface.setLiveTouchPlan(placement.touchPlan)
+            antBMS.setLocalComposition(placement, in: container)
+            localComposition = placement
+            if let exit = fullscreenExitButton, exit.superview === container { container.bringSubviewToFront(exit) }
+        } else { restoreLocalComposition() }
+        let plannedSurface = placement?.main ?? surface
+        let constants = [plannedSurface.minX - container.bounds.minX, plannedSurface.maxX - container.bounds.maxX,
+                         plannedSurface.minY - container.bounds.minY, plannedSurface.maxY - container.bounds.maxY]
         // R518 releases old gestures before the constraint/touch coordinate space changes.
         let changed = zip(fullscreenSurfaceConstraints, constants).contains { abs($0.0.constant - $0.1) > 0.01 }
         if changed {
@@ -2357,7 +2396,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         // R518 reserved strip placement, using the one existing BMS overlay.
         // Never resize the video a second time or infer a peer layout from black pixels.
-        let surface = container.bounds.inset(by: insets)
         let safe = container.bounds.inset(by: container.safeAreaInsets)
             .offsetBy(dx: -surface.minX, dy: -surface.minY)
         let reserved: CGRect? = {
@@ -2366,16 +2404,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                   operation.matches(raster: videoSurface.reportedVideoRaster, presentation: videoSurface.reportedVideoPresentationSize) else { return nil }
             return operation.reservedFrame(viewport: CGRect(origin: .zero, size: surface.size), safe: safe)
         }()
-        antBMS.setLocalReservedFrame(reserved, vertical: startupOperation?.verticalStrip == true)
+        if placement == nil { antBMS.setLocalReservedFrame(reserved, vertical: startupOperation?.verticalStrip == true) }
         if localFullscreenGeometryActive, let liveDisplay, container.window != nil {
             let evidence = FullscreenSafeAreaGeometry.evidenceLine(width: liveDisplay.width, height: liveDisplay.height,
                 raster: videoSurface.reportedVideoRaster, presentation: videoSurface.reportedVideoPresentationSize,
                 viewport: container.bounds, stable: fullscreenDestinationIsStable(in: container),
                 protocolEligible: localFullCanvasActive,
                 measuredInsets: .init(top: container.safeAreaInsets.top, left: container.safeAreaInsets.left, bottom: container.safeAreaInsets.bottom, right: container.safeAreaInsets.right),
-                appliedInsets: .init(top: insets.top, left: insets.left, bottom: insets.bottom, right: insets.right), multiRegion: false)
-                + " " + FullscreenSafeAreaGeometry.bottomGapEvidence(viewport: container.bounds, surface: container.bounds.inset(by: insets), presentation: videoSurface.reportedVideoPresentationSize)
-                + " " + FullscreenSafeAreaGeometry.observedBottomEvidence(viewport: container.bounds, planned: container.bounds.inset(by: insets), observed: videoSurface.frame, stable: fullscreenDestinationIsStable(in: container) && videoSurface.transform.isIdentity)
+                appliedInsets: .init(top: insets.top, left: insets.left, bottom: insets.bottom, right: insets.right), multiRegion: placement != nil)
+                + " " + FullscreenSafeAreaGeometry.bottomGapEvidence(viewport: container.bounds, surface: plannedSurface, presentation: videoSurface.reportedVideoPresentationSize)
+                + " " + FullscreenSafeAreaGeometry.observedBottomEvidence(viewport: container.bounds, planned: plannedSurface, observed: videoSurface.frame, stable: fullscreenDestinationIsStable(in: container) && videoSurface.transform.isIdentity)
             if evidence != lastFullscreenGeometryEvidence {
                 if !fullscreenGeometryHistory.hasActiveSession {
                     fullscreenGeometryHistory.beginSession(configuration: "local fullscreen \(liveDisplay.width)x\(liveDisplay.height)")
@@ -2559,6 +2597,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func dismissNativeFullscreen(_ controller: NativeVideoFullscreenController, animated: Bool, systemInitiated: Bool = false) {
         guard let exitID = fullscreenLifecycle.beginExit() else { return }
+        updateFullscreenSurfaceGeometry(allowLocal: false)
         antBMS.collapseReservedDetails()
         videoSurface.releaseAllTouches()
         videoSurface.isUserInteractionEnabled = false
@@ -2614,6 +2653,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func finishNativeFullscreen(_ controller: NativeVideoFullscreenController) {
         guard fullscreenController === controller else { return }
+        restoreLocalComposition()
         controller.entryWillAppear = nil
         controller.systemDismissalWillBegin = nil
         controller.systemDismissalDidSettle = nil
@@ -2700,6 +2740,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             dismissNativeFullscreen(controller, animated: animated)
             return
         }
+        restoreLocalComposition()
         videoSurface.releaseAllTouches()
         let returnMask = fullscreenReturnMask
         fullscreenReturnMask = nil
@@ -2736,6 +2777,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private func restoreInlineVideoSurface() {
+        restoreLocalComposition()
         antBMS.setLocalReservedFrame(nil)
         videoSurface.releaseAllTouches()
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
@@ -3220,6 +3262,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                                       codec: config.videoCodec, iconWidthMM: config.widthPhysicalMM)
             updateVideoAspect()
             guard saveSettings(config) else { stopVehicleProjection(); return }
+            sessionLocalSplit = usesLocalPhysicalSafeArea && config.videoOutputPort == nil && config.secureVideoOutputPort == nil && config.viewArea.isFull && config.protocolAreaOverride == nil
+                ? DisplayViewArea.loadSettings(output: outputMode.rawValue).localSplit : nil
             startupOperation = DerPlayGeometryAdapter.startupOperation(area: config.viewArea, override: config.protocolAreaOverride,
                 width: config.width, height: config.height, localOnly: usesLocalPhysicalSafeArea && config.videoOutputPort == nil && config.secureVideoOutputPort == nil)
             videoSurface.setStartupOperation(startupOperation)
@@ -3488,6 +3532,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         updateCarLinkStatus(CWL("等待启动 CarPlay。"))
         carLinkPairingAlert?.dismiss(animated: true)
         running = false
+        restoreLocalComposition()
+        sessionLocalSplit = nil
         startupOperation = nil
         videoSurface.setStartupOperation(nil)
         antBMS.setPreviewCardSuppressed(false)
@@ -3576,6 +3622,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             return nil
         }
         guard !targets.isEmpty else { return nil }
+        if outputMode == .nwt150Pro2025,
+           !targets.allSatisfy({ $0 != local && TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: $0) }) { return nil }
         return (local, targets, "\(outputMode.rawValue):\(local):\(targets.joined(separator: ","))",
                 outputMode.cfmoto ? .android : .iOS, ninebot, shouqu, easyConn)
     }
@@ -3725,6 +3773,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         carLinkHeadUnitAddressField.isEnabled = value
     }
     @objc private func willResignActive() {
+        updateFullscreenSurfaceGeometry(allowLocal: false)
         antBMS.collapseReservedDetails()
         physicalSafeArea.cancelCalibration()
         guard running else { return }
@@ -3758,6 +3807,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         pictureInPicture.contentDidChange()
         pictureInPicture.sourceMayBeReady()
         scheduleSettledPhysicalSafeAreaCapture()
+        updateFullscreenSurfaceGeometry()
         if running, keepAliveSwitch.isOn { keepAlive.start() }
         if instrumentRecoveryDeferred, let instrument = instrumentSourceRecovery {
             instrumentRecoveryDeferred = false
@@ -3959,14 +4009,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     @objc private func copyLog() { UIPasteboard.general.string = lines.joined(separator: "\n") }
     private func log(_ message: String) {
+        log(message, completion: nil)
+    }
+    private func log(_ message: String, completion: (() -> Void)?) {
         let timestamp = logClock.string(from: Date())
         lines.append("\(timestamp)  \(message)"); if lines.count > 200 { lines.removeFirst(lines.count - 200) }
         if logView.window != nil {
             logView.text = lines.joined(separator: "\n")
             if !logView.text.isEmpty { logView.scrollRangeToVisible(NSRange(location: logView.text.utf16.count - 1, length: 1)) }
         }
-        LocalDiagnosticLog.append("\(timestamp)  \(message)")
-        NSLog("[CarWithin] %@", message)
+        LocalDiagnosticLog.append("\(timestamp)  \(message)", completion: completion)
+        NSLog("[DerPlay] %@", message)
     }
 }
 
@@ -3982,7 +4035,7 @@ extension ReceiverViewController {
             (CWL("极核"), [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]),
             (CWL("春风"), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR]),
             (CWL("首驱"), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
-            (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150]),
+            (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025]),
             (CWL("赛科龙"), [.zongshenRT150E]),
             (CWL("豪爵"), [.ufr150vvl]),
             (CWL("张雪"), [.zxmoto820r, .zxmoto25, .zxmoto26]),
@@ -3999,6 +4052,8 @@ extension ReceiverViewController {
             control.isOn = automaticStartEnabled
             control.addTarget(self, action: #selector(instrumentAutoStartChanged(_:)), for: .valueChanged)
         }
+        debugModeSwitch.isOn = LocalDiagnosticLog.isDebugModeEnabled
+        debugModeSwitch.addTarget(self, action: #selector(debugModeChanged), for: .valueChanged)
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: "didApplyLeftHandDefaultV2") {
             defaults.set(false, forKey: "rightHandDrive"); defaults.set(true, forKey: "didApplyLeftHandDefaultV2")
@@ -5030,12 +5085,12 @@ extension ReceiverViewController {
         let scope = outputMode.rawValue
         let plan = planDisplay(for: targetScreen)
         let settings = DisplayViewArea.loadSettings(output: scope)
-        return .init(output: scope, width: plan.width, height: plan.height, saved: settings.area, protocolOverride: settings.protocolOverride)
+        return .init(output: scope, width: plan.width, height: plan.height, saved: settings.area, protocolOverride: settings.protocolOverride, localSplit: settings.localSplit)
     }
 
     fileprivate func viewAreaPage() -> SettingsPageController {
         page("CarPlay 区域定义") { [unowned self] in
-            DerPlaySettingsCoordinator.region(self.currentAreaEditSnapshot(), isCurrent: { [weak self] snapshot in
+            DerPlaySettingsCoordinator.region(self.currentAreaEditSnapshot(), allowsLocalSplit: self.usesLocalPhysicalSafeArea, isCurrent: { [weak self] snapshot in
                 guard let self else { return false }
                 return snapshot.accepts(current: self.currentAreaEditSnapshot(), editable: self.connectionSettingsEditable)
             }, isEditable: { [weak self] in self?.connectionSettingsEditable == true }, present: { [weak self] alert in
@@ -6483,8 +6538,12 @@ extension ReceiverViewController {
 
     fileprivate func logPage() -> SettingsPageController {
         let controller = page(CWL("日志")) { [unowned self] in
-            [
-                SettingsSection(footer: CWL("最近 200 条，不含 Wi-Fi 密码和 MFi 私钥。"), [.view(logView)]),
+            let debugEnabled = LocalDiagnosticLog.isDebugModeEnabled
+            let footer = debugEnabled
+                ? CWL("最近 200 条。调试模式已开启，可以查看和分享已存储的日志。")
+                : CWL("最近 200 条。调试模式已关闭，诊断日志仍可导出。")
+            return [
+                SettingsSection(footer: footer, [.view(logView)]),
                 SettingsSection([.page("iAP2 结构诊断", icon: ("waveform", .systemBlue)) { [unowned self] in self.mediaEvidencePage() },
                                  .action("复制全屏几何报告", icon: ("doc.on.doc", .systemBlue)) { [unowned self] in
                     guard let report = self.fullscreenGeometryHistory.report else {
@@ -6502,16 +6561,13 @@ extension ReceiverViewController {
                                  .action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
                     self.copyLog(); self.alert(CWL("已复制"), CWL("日志已复制到剪贴板。"))
                 }, .action(CWL("导出诊断日志"), icon: ("square.and.arrow.up", .systemBlue)) { [unowned self] in
-                    LocalDiagnosticLog.export { [weak self] url in
-                        guard let self, let url else { return }
-                        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-                        sheet.popoverPresentationController?.sourceView = self.view
-                        sheet.popoverPresentationController?.sourceRect = CGRect(x: self.view.bounds.midX, y: self.view.bounds.midY, width: 1, height: 1)
-                        var presenter: UIViewController = self
-                        while let next = presenter.presentedViewController { presenter = next }
-                        presenter.present(sheet, animated: true)
+                    self.exportOrShareSessionLogs()
+                }, .page(CWL("调试模式"), icon: ("ant.fill", .systemOrange), detail: {
+                    LocalDiagnosticLog.isDebugModeEnabled ? CWL("已开启") : CWL("已关闭")
+                }) { [unowned self] in
+                    self.debugModePage()
                     }
-                }])
+                ])
             ]
         }
         logView.constraints.filter { $0.firstAttribute == .height }.forEach { $0.constant = 380 }
@@ -6520,6 +6576,103 @@ extension ReceiverViewController {
             if !self.logView.text.isEmpty { self.logView.scrollRangeToVisible(NSRange(location: self.logView.text.utf16.count - 1, length: 1)) }
         }
         return controller
+    }
+
+    fileprivate func debugModePage() -> SettingsPageController {
+        page(CWL("调试模式")) { [unowned self] in
+            let sizeDetail: () -> String? = {
+                DiagnosticLogStore.formatByteCount(LocalDiagnosticLog.storageSummary().totalBytes)
+            }
+            let fileDetail: () -> String? = {
+                let count = LocalDiagnosticLog.storageSummary().fileCount
+                return count > 0 ? CWL("{1} 个文件", [String(count)]) : CWL("暂无文件")
+            }
+            return [
+                SettingsSection(
+                    footer: CWL("开启后最多保留 4 天的日志，每天最多 4 MB，达到上限时保留较新的记录。关闭后继续保留简短的诊断日志。"),
+                    [
+                        .control(CWL("调试模式"), icon: ("ant.fill", .systemOrange), self.debugModeSwitch)
+                    ]
+                ),
+                SettingsSection(
+                    CWL("日志存储"),
+                    footer: CWL("清理将删除已保留在存储中的全部日志文件。"),
+                    [
+                        SettingsRow(title: CWL("日志存储占用"), detail: sizeDetail, kind: .info),
+                        .page(CWL("查看日志"), icon: ("doc.text.magnifyingglass", .systemBlue), detail: fileDetail) {
+                            DebugLogViewerController()
+                        },
+                        .action(CWL("分享日志"), icon: ("square.and.arrow.up", .systemBlue)) { [unowned self] in
+                            self.shareStoredLogs()
+                        },
+                        .action(CWL("一键清理日志"), icon: ("trash.fill", .systemRed), destructive: true) { [unowned self] in
+                            self.clearStoredLogs()
+                        }
+                    ]
+                )
+            ]
+        }
+    }
+
+    @objc private func debugModeChanged() {
+        let enabled = debugModeSwitch.isOn
+        LocalDiagnosticLog.isDebugModeEnabled = enabled
+        if enabled {
+            log(CWL("调试模式已开启，正在保留更多诊断日志")) { [weak self] in
+                (self?.settingsNavigation?.topViewController as? SettingsPageController)?.refreshDetails()
+            }
+        } else {
+            log(CWL("调试模式已关闭，继续保留简短的诊断日志"))
+            (settingsNavigation?.topViewController as? SettingsPageController)?.refreshDetails()
+        }
+    }
+
+    private func shareStoredLogs() {
+        LocalDiagnosticLog.export { [weak self] url in
+            guard let self else { return }
+            guard let url else {
+                self.alert(CWL("暂无已存储的日志"), CWL("请先开启「调试模式」并运行后再分享，或在「日志」页面复制当前会话日志。"))
+                return
+            }
+            self.presentShareSheet(for: url)
+        }
+    }
+
+    private func exportOrShareSessionLogs() {
+        LocalDiagnosticLog.export { [weak self] url in
+            guard let self else { return }
+            if let url {
+                self.presentShareSheet(for: url)
+                return
+            }
+            LocalDiagnosticLog.exportTransientLines(self.lines) { [weak self] transientURL in
+                guard let self else { return }
+                guard let transientURL else {
+                    self.alert(CWL("暂无日志"), CWL("当前没有可导出的日志。"))
+                    return
+                }
+                self.presentShareSheet(for: transientURL)
+            }
+        }
+    }
+
+    private func presentShareSheet(for url: URL) {
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        var presenter: UIViewController = self
+        while let next = presenter.presentedViewController { presenter = next }
+        sheet.popoverPresentationController?.sourceView = presenter.view
+        sheet.popoverPresentationController?.sourceRect = CGRect(
+            x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1
+        )
+        presenter.present(sheet, animated: true)
+    }
+
+    private func clearStoredLogs() {
+        LocalDiagnosticLog.clear { [weak self] in
+            guard let self else { return }
+            self.reloadVisibleSettings()
+            self.alert(CWL("已清理"), CWL("已清空全部存储日志。"))
+        }
     }
 
     private func instrumentAutoStartSection(control: UISwitch) -> SettingsSection {
@@ -6543,6 +6696,14 @@ extension ReceiverViewController {
             String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self)
         }
         var rows: [SettingsRow] = [
+            .page(CWL("调试模式"), icon: ("ant.fill", .systemOrange), detail: {
+                let summary = LocalDiagnosticLog.storageSummary()
+                let state = LocalDiagnosticLog.isDebugModeEnabled ? CWL("已开启") : CWL("已关闭")
+                if summary.totalBytes > 0 {
+                    return "\(state) · \(DiagnosticLogStore.formatByteCount(summary.totalBytes))"
+                }
+                return state
+            }) { [unowned self] in self.debugModePage() },
             .page(CWL("日志"), icon: ("doc.text.fill", .systemGray)) { [unowned self] in self.logPage() }
         ]
         if supportsNinebotVehicle {

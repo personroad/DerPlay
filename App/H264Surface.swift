@@ -295,6 +295,16 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
     private var nextFingerID = 0
     private var startupOperation: DerPlayGeometryAdapter.StartupOperation?
     private var startupTouchBoundary = StartupTouchBoundary()
+    private var liveTouchMapping: CarPlayGeometrySession.LiveTouchMapping?
+
+    // Original R518 pane mapping is a gate only: the existing continuous,
+    // normalized HID coordinates remain the only output to the phone.
+    func setLiveTouchPlan(_ plan: CarPlayGeometrySession.LayerPlan?) {
+        let mapping = plan.flatMap { CarPlayGeometrySession.LiveTouchMapping(plan: $0) }
+        guard mapping != liveTouchMapping else { return }
+        releaseAllTouches()
+        liveTouchMapping = mapping
+    }
 
     // Only local presentation is affected; external touch sources retain upstream routing.
     func setStartupOperation(_ operation: DerPlayGeometryAdapter.StartupOperation?) {
@@ -347,6 +357,11 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         }
         guard DerPlayVideoInteractionPolicy.acceptsNewTouch(touch.location(in: self),
             presentation: reportedVideoPresentationSize, bounds: bounds) else { return false }
+        if let mapping = liveTouchMapping {
+            guard let presentation = reportedVideoPresentationSize,
+                  let pixel = mapping.pixel(point: touch.location(in: self), videoSize: presentation, bounds: bounds, clamp: false),
+                  case let .target(content, _, _) = mapping.plan.hit(x: pixel.0, y: pixel.1), content == .carPlayMain else { return false }
+        }
         if let operation = startupOperation {
             guard operation.matches(raster: reportedVideoRaster, presentation: reportedVideoPresentationSize),
                   let point = normalized(touch) else { return false }

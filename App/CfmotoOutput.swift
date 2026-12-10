@@ -20,6 +20,7 @@ struct CfmotoProfile: Equatable {
 
     var discoversEasyConn = false
     var pxcVariant: PxcConnection.Variant = .standard
+    var acknowledgesChannelAuth = false
     var acknowledgesInstrumentLog = false
     var requiresFreshVideoAfterCodecFailure = false
     /// 覆盖探测/身份回包里的 packageName（部分亿连车机只认特定包名）。
@@ -149,6 +150,7 @@ final class CfmotoOutput {
 
         func start() {
             let isVoge250RR = profile.pxcVariant == .voge250RR
+            let isNWT150 = profile.pxcVariant == .nwt150Pro2025
             report("正在连接\(profile.label)仪表…")
             DispatchQueue.global(qos: .userInitiated).async { [self] in
                 var retryAttempt = 0
@@ -170,7 +172,7 @@ final class CfmotoOutput {
                             continue
                         }
                     }
-                    if let since = disconnectedSince, profile.pxcVariant.usesWakeProbe || onReconnected != nil {
+                    if let since = disconnectedSince, profile.pxcVariant.usesWakeProbe || onReconnected != nil || isNWT150 {
                         if reconnectExpired(since: since) { break }
                         let current = ReceiverConfiguration.wifiIPv4Address()
                         let retryAddress = profile.pxcVariant.usesWakeProbe
@@ -197,6 +199,7 @@ final class CfmotoOutput {
                                              identityProvider: identityProvider,
                                              discoversEasyConn: profile.discoversEasyConn,
                                              variant: profile.pxcVariant,
+                                             acknowledgesChannelAuth: profile.acknowledgesChannelAuth,
                                              acknowledgesInstrumentLog: profile.acknowledgesInstrumentLog,
                                              packageOverride: profile.packageOverride, log: onLog)
                     guard installConnection(conn) else { break }
@@ -204,7 +207,7 @@ final class CfmotoOutput {
                         try conn.start()
                         guard active else { break }
                         let size = conn.mediaSize
-                        let recovered = disconnectedSince != nil && onReconnected != nil
+                        let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150)
                         queue.sync {
                             if recovered {
                                 latest = nil
@@ -225,6 +228,7 @@ final class CfmotoOutput {
                         if recovered {
                             onLog("\(profile.label)已重新握手（本机 Wi-Fi \(attemptAddress)），等待新画面")
                             onReconnected?(attemptAddress)
+                            if isNWT150 { requestKeyframe() }
                         }
                         if isVoge250RR {
                             try pumpVoge250RR(conn)
@@ -294,7 +298,8 @@ final class CfmotoOutput {
                         }
                     } catch {
                         if active {
-                            if profile.discoversEasyConn && !profile.pxcVariant.respondsToEveryPull && profile.pxcVariant != .easyConnLegacy && profile.pxcVariant != .cfmoto800MTX {
+                            if profile.discoversEasyConn && !profile.pxcVariant.respondsToEveryPull
+                                && profile.pxcVariant != .easyConnLegacy && profile.pxcVariant != .cfmoto800MTX && !isNWT150 {
                                 onLog("\(profile.label)输出失败：\(error.localizedDescription)")
                                 break
                             }
@@ -340,14 +345,20 @@ final class CfmotoOutput {
         private func pumpVoge250RR(_ conn: PxcConnection) throws {
             var generation = -1
             var nextFrame = -Double.infinity
-            var previousFrame: H264EncodedFrame?
+            var first = true
+            var needsKeyframe = true
+            var missingFrameSince: TimeInterval?
+            var stats = VogeVideoStats()
+            let interval = 1.0 / Double(effectiveFps)
             while active {
-                try conn.waitForH264Request()
-                let current = conn.streamGeneration
+                let current = try conn.waitForH264Request()
                 if current != generation {
                     generation = current
                     nextFrame = -.infinity
-                    previousFrame = nil
+                    first = true
+                    needsKeyframe = true
+                    missingFrameSince = nil
+                    stats = VogeVideoStats()
                     queue.sync {
                         latest = nil
                         waitingForIDR = true
@@ -357,37 +368,88 @@ final class CfmotoOutput {
                     }
                     if !testPattern { requestKeyframe() }
                 }
-                let needsKeyframe = previousFrame == nil
-                let deadline = ProcessInfo.processInfo.systemUptime + 5
-                var frame: H264EncodedFrame?
                 while active, conn.streamGeneration == generation {
-                    let now = ProcessInfo.processInfo.systemUptime
-                    if now >= nextFrame {
-                        frame = queue.sync {
-                            let image = testPattern ? renderTestPattern(at: now) : latest
-                            guard let image else { return nil }
-                            // Match the Android sender's 500 ms sync frame cadence.
-                            return encode(image, at: now, forceKeyframe: needsKeyframe || now - lastKeyframe >= 0.5)
-                        }
-                    }
-                    if !needsKeyframe || frame?.isKeyframe == true { break }
                     try conn.checkHealth()
-                    if now >= deadline { throw TailingError.timeout("等待无极 250RR 的首个 H.264 关键帧") }
-                    Thread.sleep(forTimeInterval: 0.01)
-                }
-                guard active, conn.streamGeneration == generation else { continue }
-                if let frame, !needsKeyframe || frame.isKeyframe {
-                    try conn.sendH264(frame.data, keyframe: frame.isKeyframe)
-                    previousFrame = frame
-                    nextFrame = ProcessInfo.processInfo.systemUptime + 1.0 / Double(effectiveFps)
-                    if needsKeyframe {
+                    let now = ProcessInfo.processInfo.systemUptime
+                    if let since = missingFrameSince, now - since >= 5 {
+                        throw TailingError.timeout("等待无极 250RR 的 H.264 画面")
+                    }
+                    if now < nextFrame {
+                        // A lone pull can wait for the next frame. When the dashboard
+                        // pipelines pulls, acknowledge the surplus without replaying H.264.
+                        if conn.hasQueuedVogePull(generation: generation) {
+                            if try conn.sendVogeVideo(nil, generation: generation) { stats.emptyReplies += 1 }
+                            break
+                        }
+                        Thread.sleep(forTimeInterval: min(nextFrame - now, 0.01))
+                        continue
+                    }
+                    // Pace from the start of encoding, so encoding and TCP writes do not
+                    // add to the frame interval. Do not send catch-up bursts after a delay.
+                    let encodeStarted = ProcessInfo.processInfo.systemUptime
+                    let frame = queue.sync { () -> H264EncodedFrame? in
+                        let image = testPattern ? renderTestPattern(at: encodeStarted) : latest
+                        guard let image else { return nil }
+                        return encode(image, at: encodeStarted, forceKeyframe: needsKeyframe || encodeStarted - lastKeyframe >= 0.5)
+                    }
+                    guard active, conn.streamGeneration == generation else { break }
+                    guard let frame, !needsKeyframe || (frame.isKeyframe && H264AnnexB.containsNAL(type: 5, in: frame.data)) else {
+                        needsKeyframe = true
+                        if missingFrameSince == nil { missingFrameSince = encodeStarted }
+                        stats.retries += 1
+                        if conn.hasQueuedVogePull(generation: generation) {
+                            if try conn.sendVogeVideo(nil, generation: generation) { stats.emptyReplies += 1 }
+                            break
+                        }
+                        Thread.sleep(forTimeInterval: 0.01)
+                        continue
+                    }
+                    let writeStarted = ProcessInfo.processInfo.systemUptime
+                    guard try conn.sendVogeVideo(frame.data, keyframe: frame.isKeyframe, generation: generation) else { break }
+                    needsKeyframe = false
+                    missingFrameSince = nil
+                    let sent = ProcessInfo.processInfo.systemUptime
+                    nextFrame = encodeStarted + interval
+                    if let summary = stats.record(frame, at: sent, encodeTime: writeStarted - encodeStarted, writeTime: sent - writeStarted) {
+                        onLog(summary)
+                    }
+                    if first {
+                        first = false
                         if testPattern { onLog("无极 250RR 测试图案：已发送首个 H.264 关键帧（\(encodeWidth)×\(encodeHeight)）") }
                         report(testPattern ? CWL("测试图案发送中 · {1}×{2}", [String(encodeWidth), String(encodeHeight)])
                                            : "正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")
                     }
-                } else if let previousFrame {
-                    try conn.sendH264(previousFrame.data, keyframe: previousFrame.isKeyframe)
+                    break
                 }
+            }
+        }
+
+        private struct VogeVideoStats {
+            private var start: TimeInterval?
+            private var frames = 0
+            private var bytes = 0
+            private var largestFrame = 0
+            private var maxEncode: TimeInterval = 0
+            private var maxWrite: TimeInterval = 0
+            var retries = 0
+            var emptyReplies = 0
+
+            mutating func record(_ frame: H264EncodedFrame, at now: TimeInterval,
+                                 encodeTime: TimeInterval, writeTime: TimeInterval) -> String? {
+                let start = self.start ?? now
+                self.start = start
+                frames += 1
+                bytes += frame.data.count
+                largestFrame = max(largestFrame, frame.data.count)
+                maxEncode = max(maxEncode, encodeTime)
+                maxWrite = max(maxWrite, writeTime)
+                let elapsed = now - start
+                guard elapsed >= 5 else { return nil }
+                let summary = String(format: "无极 250RR 视频 %.1f FPS / %.2f Mbit/s，最大帧 %.1f KiB，最长编码 %.0f ms / 写入 %.0f ms，等待新帧 %d 次，空响应 %d",
+                                     Double(frames) / elapsed, Double(bytes) * 8 / elapsed / 1_000_000,
+                                     Double(largestFrame) / 1024, maxEncode * 1000, maxWrite * 1000, retries, emptyReplies)
+                self = VogeVideoStats(start: now)
+                return summary
             }
         }
 

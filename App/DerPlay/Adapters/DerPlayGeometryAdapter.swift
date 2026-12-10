@@ -75,6 +75,7 @@ extension DerPlayGeometryAdapter {
         let height: Int
         let saved: DisplayViewArea
         var protocolOverride: DisplayViewArea.ProtocolOverride? = nil
+        var localSplit: DisplayViewArea.LocalSplit? = nil
 
         var raster: G.Rect { .init(x: 0, y: 0, width: width, height: height) }
         var applicableOverride: DisplayViewArea.ProtocolOverride? {
@@ -105,7 +106,7 @@ extension DerPlayGeometryAdapter {
             let policy = definition.protocolPolicy
             let old = field == .view ? policy.viewArea : policy.safeArea
             // Saving an unchanged draft must not silently disable shared wallpaper.
-            if old == region { return .init(area: saved, protocolOverride: applicableOverride) }
+            if old == region { return .init(area: saved, protocolOverride: applicableOverride, localSplit: localSplit) }
             let view = field == .view ? region : policy.viewArea
             let safe = field == .safe ? region : policy.safeArea
             guard let next = try? CarPlayGeometryEditor.replaceProtocol(definition,
@@ -117,7 +118,7 @@ extension DerPlayGeometryAdapter {
         func visualSettings(_ candidate: DisplayViewArea) -> DisplayViewArea.Settings? {
             guard let area = visualArea(candidate), protocolOverride == applicableOverride else { return nil }
             if let override = applicableOverride, !override.isApplicable(to: area, width: width, height: height) { return nil }
-            return .init(area: area, protocolOverride: applicableOverride)
+            return .init(area: area, protocolOverride: applicableOverride, localSplit: area.isFull && applicableOverride == nil ? localSplit : nil)
         }
         func accepts(current: Self, editable: Bool) -> Bool { editable && self == current && raster.valid }
         /// Effective margins are derived from the upstream clamp, not a second store.
@@ -228,4 +229,31 @@ extension DerPlayGeometryAdapter {
         return frame
     }
 
+}
+
+// Direct R518 placement and adaptive split policy; only a measured native
+// fullscreen can activate it. The existing wire declaration remains unchanged.
+extension DerPlayGeometryAdapter {
+    static let localSplitLayouts: [G.Layout] = [.full, .localLeft, .localRight, .localTop, .localBottom]
+    static func localPlacement(_ split: DisplayViewArea.LocalSplit, nativeSize: CGSize,
+                               bounds: CGRect, scale: CGFloat, safe: CGRect,
+                               videoViewport: CGRect, batteryEnabled: Bool, statusEnabled: Bool) -> CarPlayPanePlacement? {
+        guard split.valid, batteryEnabled,
+              nativeSize.width.isFinite, nativeSize.height.isFinite,
+              (1...16384).contains(nativeSize.width), (1...16384).contains(nativeSize.height),
+              nativeSize.width.rounded() == nativeSize.width, nativeSize.height.rounded() == nativeSize.height else { return nil }
+        let display = G.Rect(x: 0, y: 0, width: Int(max(nativeSize.width, nativeSize.height)), height: Int(min(nativeSize.width, nativeSize.height)))
+        guard let projection = CarPlayPaneProjection(display: display, bounds: bounds, scale: scale, pixelTolerance: 2),
+              let usable = projection.containedPixels(in: safe),
+              let minimumPixels = projection.minimumPixels(forPoints: 44) else { return nil }
+        let interaction: S.BatterySplitInteraction = statusEnabled
+            ? (split.details ? .detailsWithStatus : .readOnlyWithStatus)
+            : (split.details ? .details : .readOnly)
+        guard let definition = try? CarPlayGeometryEditor.adaptiveBatterySplit(.init(), layout: localSplitLayouts[split.side], percent: split.percent, interaction: interaction),
+              let pixels = definition.effectiveLocalPixels(in: usable),
+              let plan = S.batterySplitPlan(display: display, usable: usable, layout: definition.layout,
+                                           localPixels: pixels, interaction: interaction, minimumPixels: minimumPixels) else { return nil }
+        return CarPlayPanePlacement.make(plan: plan, projection: projection, videoViewport: videoViewport,
+                                         safe: safe, preset: true, batteryEnabled: batteryEnabled)
+    }
 }

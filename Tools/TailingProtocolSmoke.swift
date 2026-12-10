@@ -56,6 +56,7 @@ struct TailingTests {
         let fourthRefusal = DispatchSemaphore(value: 0)
         let connection = PxcConnection(localIP: address, targetIP: address, phone: phone, dashboard: "NS150LA",
                                        identityProvider: { identity }, variant: .ns150la,
+                                       acknowledgesChannelAuth: !delayedProbe,
                                        acknowledgesInstrumentLog: !delayedProbe, log: { message in
             if delayedProbe {
                 print(message)
@@ -115,6 +116,11 @@ struct TailingTests {
         try expect(weatherAck.command == 0x10631 && weatherAck.payload.isEmpty,
                    "NS150LA retains the previously road-tested control acknowledgement")
         if !delayedProbe {
+            try main.write(TailingProtocol.control(0x103b0, identifier: 41,
+                                                   payload: Data(repeating: 0, count: 128)))
+            let authAck = try TailingProtocol.readControl { try main.readExactly($0, timeout: 2) }
+            try expect(authAck.command == 0x103b1 && authAck.identifier == 41 && authAck.payload.isEmpty,
+                       "NWG150 acknowledges channel authentication with the original request identifier")
             try main.write(TailingProtocol.control(0x10780, identifier: 42, payload: Data(repeating: 0, count: 89)))
             let receipt = try TailingProtocol.readControl { try main.readExactly($0, timeout: 2) }
             try expect(receipt.command == 0x10781 && receipt.identifier == 42 && receipt.payload.isEmpty,
@@ -257,6 +263,26 @@ struct TailingTests {
             try expect(try video.readExactly(4, timeout: 2).uint32LE(0) == UInt32(accessUnit.count), "250RR pull response length")
             try expect(try video.readExactly(accessUnit.count, timeout: 2) == accessUnit, "250RR pull response data")
         }
+        // Reopening the stream discards old queued pulls. A frame being prepared
+        // for an earlier pull must not be sent after the restart acknowledgement.
+        try media.write(TailingProtocol.auxiliary(114) + TailingProtocol.auxiliary(114))
+        let oldGeneration = try connection.waitForH264Request()
+        let restartToken: UInt32 = 7
+        try media.write(TailingProtocol.auxiliary(112, token: restartToken))
+        let restart = try TailingProtocol.readAuxiliary { try media.readExactly($0, timeout: 2) }
+        try expect(restart.command == 113 && restart.token == restartToken, "250RR restart acknowledgement")
+        let newGeneration = connection.streamGeneration
+        try expect(newGeneration == oldGeneration + 1, "250RR increments stream generation")
+        try expect(!connection.hasQueuedVogePull(generation: newGeneration), "250RR restart clears old pulls")
+        try expect(try !connection.sendVogeVideo(accessUnit, keyframe: true, generation: oldGeneration), "250RR rejects stale reply")
+        try media.write(TailingProtocol.auxiliary(114) + TailingProtocol.auxiliary(114))
+        try expect(try connection.waitForH264Request() == newGeneration, "250RR first pull belongs to restarted stream")
+        try connection.sendVogeVideo(accessUnit, keyframe: true, generation: newGeneration)
+        try expect(try video.readExactly(4 + accessUnit.count, timeout: 2).suffix(accessUnit.count) == accessUnit,
+                   "250RR restarted stream begins with the new video reply")
+        try expect(try connection.waitForH264Request() == newGeneration, "250RR second restart pull is retained")
+        try connection.sendVogeVideo(nil, generation: newGeneration)
+        try expect(try video.readExactly(4, timeout: 2) == Data(repeating: 0, count: 4), "250RR empty reply framing")
         _ = try readControl(0x70000000, from: secondControl)
         control.close()
         // Keep pulling past the approximately five-second reset observed on the bike.

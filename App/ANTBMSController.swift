@@ -6,6 +6,10 @@ import CoreGraphics
 final class ANTBMSController: NSObject {
     var liveActivityRows: (() -> [SettingsRow])?
     var isReadingEnabled: Bool { bmsEnabledSwitch.isOn }
+    var localDisplayEnabled: Bool { bmsEnabledSwitch.isOn && bmsOverlaySwitch.isOn }
+    var localStatusEnabled: Bool { bmsCardConfiguration.reservedStatusEnabled }
+    var hasLocalComposition: (() -> Bool)?
+    func setLocalComposition(_ placement: CarPlayPanePlacement?, in host: UIView?) { bmsOverlay.setLocalComposition(placement, in: host) }
     var onLiveReading: ((ANTBMSReading?) -> Void)?
     var onImage: ((CGImage?, ANTBMSCardConfiguration) -> Void)?
     var onLog: ((String) -> Void)?
@@ -600,6 +604,22 @@ final class ANTBMSController: NSObject {
                     rows.append(.action("预留区向下微调") { [unowned self] in self.bmsReservedPreview.nudge(dx: 0, dy: 0.05) })
                 }
                 sections.append(SettingsSection("本机预留区预览", footer: "绿色为当前配置的预留区；自定义大小时拖动框或使用微调，松手保存。尺寸、位置和文字排版复用实际面板计算。示例读数不进入记录。预览未计入真机安全区，过窄时不显示面板。启用独立状态区后预留区分为电池与告警，过小则恢复单面板；尺寸与位置相对于电池子区域。小、中、大填满电池区域。全屏稳定且有实时数据时可轻点面板切换详情。", rows))
+            }
+            if self.reservedPreviewOperation?() == nil, self.hasLocalComposition?() == true {
+                // Use the very same frozen BMS settings for an independent local pane.
+                var rows: [SettingsRow] = [
+                    .action(self.bmsCardConfiguration.reservedStatusEnabled ? "关闭独立电池状态区" : "启用独立电池状态区") { [unowned self] in
+                        self.bmsCardConfiguration.reservedStatusEnabled.toggle(); self.saveBMSCardConfiguration()
+                    }
+                ]
+                if self.bmsCardConfiguration.customSize != nil {
+                    rows.append(.control("预留区位置", self.bmsReservedPosition))
+                    rows.append(.action("恢复预留区居中") { [unowned self] in
+                        self.bmsCardConfiguration.snapReserved(to: .center)
+                        self.bmsReservedPosition.selectedSegmentIndex = 0; self.saveBMSCardConfiguration()
+                    })
+                }
+                sections.append(SettingsSection("本机物理像素分屏", footer: "使用现有电池尺寸与位置配置；实际区域由本机横屏安全区决定。", rows))
             }
             sections.append(SettingsSection("场景预设", footer: "手动选择后保持固定，不随充放电自动切换。第一项为大字主值，可在字段顺序中调整。未提供的字段显示 --。", ANTBMSCardConfiguration.Scene.allCases.map { scene in
                 var row = SettingsRow.action(scene.title, icon: (scene == .riding ? "bicycle" : scene == .monitoring ? "waveform.path.ecg" : "bolt", .systemBlue)) { [unowned self] in
