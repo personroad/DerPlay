@@ -93,6 +93,27 @@ extension DerPlayGeometryAdapter {
         func settings(for definition: S.Definition) -> DisplayViewArea.Settings? {
             DerPlayGeometryAdapter.settings(definition: definition, width: width, height: height)
         }
+        /// Use R518 visual editing with the same protocol validation and save
+        /// path as the coordinate form. No second local layout store.
+        enum ProtocolRegion { case view, safe }
+        var effectiveView: G.Rect {
+            let v = saved.rect(width: width, height: height)
+            return .init(x: v.x, y: v.y, width: v.width, height: v.height)
+        }
+        func editedProtocolRegion(_ field: ProtocolRegion, region: G.Rect?) -> DisplayViewArea.Settings? {
+            guard raster.valid, protocolOverride == applicableOverride else { return nil }
+            let policy = definition.protocolPolicy
+            let old = field == .view ? policy.viewArea : policy.safeArea
+            // Saving an unchanged draft must not silently disable shared wallpaper.
+            if old == region { return .init(area: saved, protocolOverride: applicableOverride) }
+            let view = field == .view ? region : policy.viewArea
+            let safe = field == .safe ? region : policy.safeArea
+            guard let next = try? CarPlayGeometryEditor.replaceProtocol(definition,
+                display: CarPlayGeometryEditor.text(policy.display), viewArea: CarPlayGeometryEditor.text(view),
+                safeArea: CarPlayGeometryEditor.text(safe),
+                drawOutside: policy.drawOutsideSafeArea.map { $0 ? "1" : "0" } ?? "") else { return nil }
+            return settings(for: next)
+        }
         func visualSettings(_ candidate: DisplayViewArea) -> DisplayViewArea.Settings? {
             guard let area = visualArea(candidate), protocolOverride == applicableOverride else { return nil }
             if let override = applicableOverride, !override.isApplicable(to: area, width: width, height: height) { return nil }

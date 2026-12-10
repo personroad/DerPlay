@@ -30,6 +30,30 @@ import Foundation
         let odd = try CarPlayGeometryEditor.replaceProtocol(.init(), display: "0,0,1920,1080", viewArea: "1,0,1919,1080", safeArea: "", drawOutside: "")
         precondition(DerPlayGeometryAdapter.area(definition: odd, width: 1920, height: 1080) == nil)
         let snapshot = DerPlayGeometryAdapter.EditSnapshot(output: 1, width: 1920, height: 1080, saved: area)
+        // The transplanted original editor's geometry must enter the same wire settings.
+        let view = snapshot.effectiveView
+        let moved = CarPlayPaneLayoutEditor.adjusted(view, in: raster, dx: 8, dy: 8, operation: .move)!
+        let movedSettings = snapshot.editedProtocolRegion(.view, region: moved)!
+        precondition(movedSettings.area.rect(width: 1920, height: 1080).x == moved.x)
+        let oddMoved = CarPlayPaneLayoutEditor.adjusted(view, in: raster, dx: 1, dy: 0, operation: .move)!
+        precondition(snapshot.editedProtocolRegion(.view, region: oddMoved) == nil)
+        let safe = CarPlayDisplayGeometry.Rect(x: 120, y: 80, width: 1000, height: 800)
+        let safeSettings = snapshot.editedProtocolRegion(.safe, region: safe)!
+        precondition(safeSettings.area == area && safeSettings.protocolOverride?.safeArea?.width == 1000)
+        precondition(snapshot.editedProtocolRegion(.safe, region: raster) == nil)
+        let sharedSettings = DerPlayGeometryAdapter.startupSettings(definition: .init(), width: 1920, height: 1080, layout: .localLeft, pixels: 240, sharedWallpaper: true)!
+        let sharedSnapshot = DerPlayGeometryAdapter.EditSnapshot(output: 1, width: 1920, height: 1080, saved: sharedSettings.area, protocolOverride: sharedSettings.protocolOverride)
+        precondition(sharedSnapshot.editedProtocolRegion(.safe, region: sharedSnapshot.definition.protocolPolicy.safeArea) == sharedSettings)
+        precondition(sharedSnapshot.editedProtocolRegion(.safe, region: safe)?.protocolOverride?.sharedWallpaper == false)
+        let staleVisual = DerPlayGeometryAdapter.EditSnapshot(output: 1, width: 1280, height: 720, saved: sharedSettings.area, protocolOverride: sharedSettings.protocolOverride)
+        precondition(staleVisual.editedProtocolRegion(.safe, region: nil) == nil)
+        var edits = CarPlayPaneLayoutEditor.EditHistory()
+        edits.record(from: view, to: moved)
+        precondition(edits.undo(moved) == view && edits.redo(view) == moved)
+        for alignment in CarPlayPaneLayoutEditor.Alignment.allCases { precondition(raster.contains(CarPlayPaneLayoutEditor.aligned(view, in: raster, to: alignment)!)) }
+        for partition in CarPlayPaneLayoutEditor.Partition.allCases { precondition(raster.contains(CarPlayPaneLayoutEditor.partition(in: raster, preset: partition)!)) }
+        print("PASS: R518 visual editor drag/alignment/partition/history, protocol save, safe containment, stale raster, shared intent")
+
         precondition(snapshot.accepts(current: snapshot, editable: true))
         precondition(!snapshot.accepts(current: snapshot, editable: false))
         for changed in [DerPlayGeometryAdapter.EditSnapshot(output: 2, width: 1920, height: 1080, saved: area),

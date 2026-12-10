@@ -39,7 +39,7 @@ import UIKit
     // upstream session reload; the only save target is the existing DisplayViewArea.
     static func region(_ snapshot: DerPlayGeometryAdapter.EditSnapshot,
                        isCurrent: @escaping (DerPlayGeometryAdapter.EditSnapshot) -> Bool,
-                       isEditable: @escaping () -> Bool, present: @escaping (UIAlertController) -> Void,
+                       isEditable: @escaping () -> Bool, present: @escaping (UIViewController) -> Void,
                        didSave: @escaping () -> Void, showError: @escaping (String, String) -> Void) -> [SettingsSection] {
         let scope = snapshot.output
         let raster = snapshot.raster
@@ -75,8 +75,30 @@ import UIKit
             }, for: .valueChanged)
             return .control(title, stepper)
         }
+        func openVisualEditor(_ field: DerPlayGeometryAdapter.EditSnapshot.ProtocolRegion) {
+            guard isCurrent(snapshot), snapshot.protocolOverride == snapshot.applicableOverride else {
+                showError("区域定义无效", "当前配置已变化或旧画布参数暂停，请重新编辑或重置。"); return
+            }
+            let isView = field == .view
+            let editor = CarPlayPanePreviewController(
+                display: isView ? raster : snapshot.effectiveView,
+                title: isView ? "View Area" : "Safe Area",
+                region: isView ? policy.viewArea : policy.safeArea,
+                others: isView ? policy.safeArea.map { [("Safe Area", $0)] } ?? [] : [],
+                commit: { region in
+                    guard isCurrent(snapshot), let settings = snapshot.editedProtocolRegion(field, region: region) else { return false }
+                    settings.save(output: scope)
+                    didSave()
+                    return true
+                })
+            let navigation = UINavigationController(rootViewController: editor)
+            navigation.modalPresentationStyle = .fullScreen
+            present(navigation)
+        }
         let visualRows: [SettingsRow] = [
             .view(preview), .note(summary),
+            .action("可视化编辑 · View Area") { openVisualEditor(.view) }.enabledWhen { isEditable() && raster.valid },
+            .action("可视化编辑 · Safe Area") { openVisualEditor(.safe) }.enabledWhen { isEditable() && raster.valid },
             margin(CWL("左"), \.left, limit: raster.width), margin(CWL("右"), \.right, limit: raster.width),
             margin(CWL("上"), \.top, limit: raster.height), margin(CWL("下"), \.bottom, limit: raster.height),
             .action("保存可视化区域") {
@@ -133,7 +155,7 @@ import UIKit
             }.enabledWhen { isEditable() }
         ]
         return [SettingsSection("协议参数", protocolRows),
-                SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 View Area，蓝色轮廓为已配置的 Safe Area，黑色为留白。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
+                SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 View Area，蓝色轮廓为已配置的 Safe Area，黑色为留白。可直接进入原版移动、缩放及撤销编辑器。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
                 SettingsSection(footer: "支持独立 Safe Area 与外围绘制参数声明（并非对端已确认）。改变画布时旧独立参数暂停；重新编辑或重置后生效。共享预设保存本机意图；手动编辑协议会清除该意图。仅本机模式、匹配视频画布且稳定横屏时，单边预留区域复用已启用的 BMS 面板（稳定全屏时支持轻点详情）；首页仅显示操作区，区域外触控不送入 CarPlay；预留卡片优先按区域适配文字并保留告警标题。实际壁纸、分屏效果及多来源布局仍待验收。", []),
                 SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) {
                     guard isCurrent(snapshot) else { return }

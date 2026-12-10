@@ -6330,13 +6330,13 @@ extension ReceiverViewController {
     }
 
     @objc private func httpsModeChanged() {
-        guard !running else { httpsMode.selectedSegmentIndex = HTTPSConfiguration.mode.rawValue; return }
+        guard connectionSettingsEditable else { httpsMode.selectedSegmentIndex = HTTPSConfiguration.mode.rawValue; return }
         HTTPSConfiguration.mode = HTTPSConfiguration.Mode(rawValue: httpsMode.selectedSegmentIndex) ?? .local
         refreshVideoOutputSummary(); reloadVisibleSettings()
     }
 
     @objc private func saveHTTPSFields() {
-        guard !running else { return }
+        guard connectionSettingsEditable else { return }
         let input = httpsDomainField.text ?? ""
         if let domain = HTTPSConfiguration.normalizedDomain(input) {
             HTTPSConfiguration.domain = domain
@@ -6351,12 +6351,18 @@ extension ReceiverViewController {
 
     fileprivate func httpsSettingsPage() -> SettingsPageController {
         let controller = page(CWL("HTTPS 设置")) { [unowned self] in
-            self.httpsMode.isEnabled = !self.running
-            self.httpsDomainField.isEnabled = !self.running
-            self.httpsTokenField.isEnabled = !self.running
+            self.httpsMode.isEnabled = self.connectionSettingsEditable
+            self.httpsDomainField.isEnabled = self.connectionSettingsEditable
+            self.httpsTokenField.isEnabled = self.connectionSettingsEditable
             var sections = [SettingsSection(CWL("地址与证书"), footer: self.editingLockedFooter ?? CWL("本地 IP 和 sslip.io 使用这台设备的本地根证书。DuckDNS 可使用自行申请的公开 CA 证书。"), [
                 .control(CWL("地址方案"), icon: ("globe", .systemTeal), self.httpsMode),
-                .field(CWL("HTTPS 端口"), self.secureVideoOutputPortField), self.browserAddressRow(secure: true)
+                .field(CWL("HTTPS 端口"), self.secureVideoOutputPortField), self.browserAddressRow(secure: true),
+                .action(CWL("复制证书配置地址")) { [unowned self] in
+                    guard self.running, self.videoOutputSwitch.isOn, let address = self.browserURL else {
+                        self.alert(CWL("无法复制地址"), CWL("请先启动 CarPlay 并连接 Wi-Fi。")); return
+                    }
+                    UIPasteboard.general.string = address + "/https-setup"
+                }
             ])]
             switch HTTPSConfiguration.mode {
             case .local:
@@ -6387,7 +6393,7 @@ extension ReceiverViewController {
     }
 
     private func updateDuckDNS() {
-        guard !running, let address = browserAddress else { httpsStatus.text = CWL("请先停止 CarPlay，并连接 Wi-Fi。"); return }
+        guard connectionSettingsEditable, let address = browserAddress else { httpsStatus.text = CWL("请先停止 CarPlay，并连接 Wi-Fi。"); return }
         saveHTTPSFields()
         guard HTTPSConfiguration.normalizedDomain(httpsDomainField.text ?? "") != nil else { return }
         httpsStatus.text = CWL("正在更新解析…")
@@ -6398,7 +6404,7 @@ extension ReceiverViewController {
     }
 
     private func chooseHTTPSCertificate() {
-        guard !running else { return }
+        guard connectionSettingsEditable else { return }
         saveHTTPSFields()
         guard HTTPSConfiguration.normalizedDomain(httpsDomainField.text ?? "") != nil else { httpsStatus.text = CWL("请先填写有效域名。"); return }
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType(filenameExtension: "p12") ?? .data, UTType(filenameExtension: "pfx") ?? .data], asCopy: true)
