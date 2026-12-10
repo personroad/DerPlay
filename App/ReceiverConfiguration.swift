@@ -51,6 +51,8 @@ struct ReceiverConfiguration {
     var automotiveTouchDialect: AutomotiveEasyConnAdapter.TouchDialect = .disabled
     var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake = .standard
     var automotiveButtonsEnabled = false
+    var automotiveHeadlinkButtonsEnabled = false
+    var automotiveRelayRequested = false
     var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas = .hd
     var motorcycleAddress: String?
     var eryaVideoPort: UInt16 = 11111

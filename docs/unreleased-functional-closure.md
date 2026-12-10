@@ -1,4 +1,6 @@
-# 未发布开发工作区（Build47 基线）
+# 历史：第一次未发布开发工作区（Build47 基线）
+
+**后续已更新：请以 `unreleased-automotive-functional-completion.md` 和交付包 `AI-Handoff/16-ACTIVE-SCOPE.md` 为现行状态。以下记录仅保留第一次工作提交的证据。**
 
 不是可安装的 Build48，不更改主版本或构建号。本记录仅说明实际改动与真实验证边界。
 

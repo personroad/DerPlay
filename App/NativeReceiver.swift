@@ -299,15 +299,19 @@ final class NativeReceiver {
                         : nil
                     var pxc = profile.pxcProfile
                     if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
-                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, touchDialect: configuration.automotiveTouchDialect, handshake: configuration.automotiveHandshake, buttonsEnabled: configuration.automotiveButtonsEnabled, canvas: configuration.automotiveCanvas) }
+                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, touchDialect: configuration.automotiveTouchDialect, handshake: configuration.automotiveHandshake, buttonsEnabled: configuration.automotiveButtonsEnabled, canvas: configuration.automotiveCanvas, relayRequested: configuration.automotiveRelayRequested, headlinkButtonsEnabled: configuration.automotiveHeadlinkButtonsEnabled, sourceFPS: configuration.maxFPS, sourceWidth: configuration.width, sourceHeight: configuration.height) }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected,
                         onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) },
                         onAutomotiveButton: { [weak self] action, isCurrent in
                             self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation, isCurrent(), let control = CarPlayControl(rawValue: action) else { return }
-                                self.pressOnQueue(control)
+                                guard let self, self.generation == generation, isCurrent() else { return }
+                                if let control = CarPlayControl(rawValue: action) { self.pressOnQueue(control) }
+                                else if let media = self.activeMedia, action == "play" || action == "pause" {
+                                    let key: CarPlayInfo.MediaKey = action == "play" ? .play : .pause
+                                    media.pressHID(CarPlayInfo.HID.media, Data([key.rawValue]), release: Data([0]))
+                                }
                             }
                         })
                 } else if profile.transport == .kove450RRH264 {

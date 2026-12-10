@@ -146,7 +146,8 @@ def run(root, validate):
             }
         }
         for adapter in [ford,headlink] {
-            precondition(adapter.parseTouch(eventBody(2,1)) == nil)
+            precondition(adapter.parseTouch(eventBody(2,1))?.slot == (adapter.touchDialect == .headlink ? 1 : nil))
+            precondition(adapter.parseTouch(eventBody(2,2)) == nil)
             precondition(adapter.parseTouch(eventBody(2,0,1042)) == nil)
             precondition(adapter.parseTouch(Data(repeating: 0, count: 9)) == nil)
             referenceCases += 3
@@ -221,7 +222,7 @@ def run(root, validate):
         }
         FileHandle.standardError.write(Data("PASS: automotive decode queue admission/recovery \\(gateCases)\\n".utf8))
         let enabled = AutomotiveEasyConnAdapter(handshake: .fordPlain, buttonsEnabled: true)
-        let allowed: [Int32: String] = [4161:"next",4162:"previous",4167:"playPause",4224:"back",4359:"select",4353:"knobPrevious",4354:"knobNext",4144:"siri"]
+        let allowed: [Int32: String] = [4160:"play",4163:"pause",4161:"next",4162:"previous",4167:"playPause",4224:"back",4359:"select",4353:"knobPrevious",4354:"knobNext",4144:"siri"]
         for code: Int32 in [4160,4161,4162,4163,4167,4176,4177,4128,4144,4224,4353,4354,4355,4356,4357,4358,4359,-1] {
             for type: Int32 in [0,1,2,3,4,5] {
                 precondition(enabled.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))

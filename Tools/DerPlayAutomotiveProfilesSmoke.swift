@@ -20,6 +20,22 @@ import Foundation
         precondition(A.SentProfiles.load(defaults: defaults) == [replacement])
         let standard = record(handshake: .standard, date: 300); A.SentProfiles.record(standard, defaults: defaults)
         precondition(A.SentProfiles.load(defaults: defaults) == [standard, replacement])
+        let car1 = A.NetworkKey(ssid: "Same name", bssid: "12:34:56:78:9A:01")!
+        let car2 = A.NetworkKey(ssid: "Same name", bssid: "12:34:56:78:9A:02")!
+        let unknown = A.NetworkKey(ssid: "Same name", bssid: "12:34:56:78:9A:03")!
+        precondition(A.SentProfiles.match(car1, defaults: defaults) == nil)
+        precondition(A.NetworkKey(ssid: "Same name", bssid: "02:00:00:00:00:00") == nil)
+        precondition(A.NetworkKey(ssid: "Same name", bssid: "ff:ff:ff:ff:ff:ff") == nil)
+        precondition(A.SentProfiles.bind(car1, to: replacement, defaults: defaults))
+        precondition(A.SentProfiles.bind(car2, to: standard, defaults: defaults))
+        precondition(A.SentProfiles.match(car1, defaults: defaults) == replacement)
+        precondition(A.SentProfiles.match(car2, defaults: defaults) == standard)
+        precondition(A.SentProfiles.match(unknown, defaults: defaults) == nil)
+        precondition(A.SentProfiles.bindingCount(replacement, defaults: defaults) == 1)
+        let updated = record(date: 350); A.SentProfiles.record(updated, defaults: defaults)
+        precondition(A.SentProfiles.match(car1, defaults: defaults) == updated)
+        A.SentProfiles.unbind(standard, defaults: defaults)
+        precondition(A.SentProfiles.match(car2, defaults: defaults) == nil)
         precondition(replacement.restorePreferences(defaults: defaults))
         precondition(defaults.integer(forKey: A.handshakeKey) == A.Handshake.fordPlain.rawValue)
         precondition(defaults.integer(forKey: A.canvasKey) == A.Canvas.halfWide.rawValue)
@@ -29,11 +45,12 @@ import Foundation
         precondition(A.SentProfiles.load(defaults: defaults).count == 2)
         A.SentProfiles.remove(replacement, defaults: defaults)
         precondition(A.SentProfiles.load(defaults: defaults) == [standard])
+        precondition(A.SentProfiles.match(car1, defaults: defaults) == nil)
         for i in 1...15 { A.SentProfiles.record(record("192.168.43.\(i+10)", date: Double(i+400)), defaults: defaults) }
         let loaded = A.SentProfiles.load(defaults: defaults)
         precondition(loaded.count == 12 && loaded.first?.address == "192.168.43.25")
         defaults.set(Data([255]), forKey: "derplay.automotiveEasyConn.sentProfiles.v1")
         precondition(A.SentProfiles.load(defaults: defaults).isEmpty)
-        print("PASS: transmission history persists, replaces equivalent records, preserves protocol choices, explicit restore, removal, bounded storage, corrupt-data rejection")
+        print("PASS: transmission history persists, replaces equivalent records, preserves protocol choices, explicit restore, removal, bounded storage, corrupt-data rejection; exact SSID/BSSID bindings, different cars on same subnet, re-record and unbind/remove")
     }
 }

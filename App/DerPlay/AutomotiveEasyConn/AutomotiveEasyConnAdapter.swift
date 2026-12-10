@@ -10,12 +10,24 @@ struct AutomotiveEasyConnAdapter: Equatable {
     let handshake: Handshake
     let buttonsEnabled: Bool
     let canvas: Canvas
-    init(maxFPS: Int = 30, touchDialect: TouchDialect = .disabled, handshake: Handshake = .standard, buttonsEnabled: Bool = false, canvas: Canvas = .hd) {
+    let relayRequested: Bool
+    let sourceFPS: Int?
+    let sourceWidth: Int?
+    let sourceHeight: Int?
+    static let relayKey = "derplay.automotiveEasyConn.relay"
+    static let headlinkButtonsKey = "derplay.automotiveEasyConn.headlinkButtons"
+    let headlinkButtonsEnabled: Bool
+    init(maxFPS: Int = 30, touchDialect: TouchDialect = .disabled, handshake: Handshake = .standard, buttonsEnabled: Bool = false, canvas: Canvas = .hd, relayRequested: Bool = false, headlinkButtonsEnabled: Bool = false, sourceFPS: Int? = nil, sourceWidth: Int? = nil, sourceHeight: Int? = nil) {
         self.maxFPS = maxFPS == 60 ? 60 : 30
         self.touchDialect = touchDialect
         self.handshake = handshake
         self.buttonsEnabled = buttonsEnabled
         self.canvas = canvas
+        self.relayRequested = relayRequested
+        self.headlinkButtonsEnabled = headlinkButtonsEnabled
+        self.sourceFPS = sourceFPS
+        self.sourceWidth = sourceWidth
+        self.sourceHeight = sourceHeight
     }
     enum ConnectionError: LocalizedError {
         case authenticationRequired
@@ -58,13 +70,15 @@ struct AutomotiveEasyConnAdapter: Equatable {
         let phase: Phase
         let x: Int
         let y: Int
+        var slot: Int = 0
     }
     // Dialects disagree on phase numbers. Never infer one from the other.
     func parseTouch(_ payload: Data) -> TouchEvent? {
         guard touchDialect != .disabled, payload.count == 10 || (touchDialect == .headlink && payload.count == 18) else { return nil }
         let b = Array(payload)
         func u16(_ i: Int) -> Int { Int(b[i]) | (Int(b[i + 1]) << 8) }
-        guard u16(6) == 0, u16(8) == 0 else { return nil }
+        let slot = u16(6)
+        guard u16(8) == 0, (touchDialect == .ford ? slot == 0 : (0...1).contains(slot)) else { return nil }
         let phase: TouchEvent.Phase
         // Ford defines the phase in the low byte; Headlink uses the whole field.
         let eventType = touchDialect == .ford ? u16(0) & 0xff : u16(0)
@@ -74,8 +88,48 @@ struct AutomotiveEasyConnAdapter: Equatable {
         case (.ford, 1), (.ford, 3), (.headlink, 1): phase = .up
         default: return nil
         }
-        return TouchEvent(phase: phase, x: u16(2), y: u16(4))
+        return TouchEvent(phase: phase, x: u16(2), y: u16(4), slot: slot)
     }
+    // Headlink docs/protocol/input.md: 0x20 type 4, keyValue=1042 HOME / 1044 BACK.
+    // MENU has no equivalent in the existing HID enum. Only opt-in and exact matches.
+    func headlinkKeyAction(_ payload: Data) -> String? {
+        guard touchDialect == .headlink, headlinkButtonsEnabled, [10, 18].contains(payload.count) else { return nil }
+        let b = Array(payload)
+        func u16(_ i: Int) -> Int { Int(b[i]) | (Int(b[i + 1]) << 8) }
+        guard u16(0) == 4, u16(6) == 0 else { return nil }
+        switch u16(8) { case 1042: return "home"; case 1044: return "back"; default: return nil }
+    }
+
+    /// Same per-finger state semantics as Headlink TouchTracker, with black-bar rejection.
+    /// A rejected finger cannot re-enter until a new DOWN; repeat DOWN does not move it.
+    struct TouchTracker {
+        private var held: [Int: (Double, Double)] = [:]
+        private var rejected = Set<Int>()
+        mutating func update(_ event: TouchEvent, point: (Double, Double)?) -> [(Int, Double, Double)]? {
+            let slot = event.slot
+            guard (0...1).contains(slot) else { return nil }
+            switch event.phase {
+            case .down:
+                guard held[slot] == nil, !rejected.contains(slot) else { return nil }
+                guard let point else { rejected.insert(slot); return nil }
+                held[slot] = point
+            case .move:
+                guard held[slot] != nil else { return nil }
+                if let point { held[slot] = point }
+                else { held.removeValue(forKey: slot); rejected.insert(slot) }
+            case .up:
+                rejected.remove(slot)
+                guard held.removeValue(forKey: slot) != nil else { return nil }
+            }
+            return held.keys.sorted().compactMap { key in held[key].map { (key, $0.0, $0.1) } }
+        }
+        mutating func reset() -> Bool {
+            let hadTouches = !held.isEmpty
+            held.removeAll(); rejected.removeAll()
+            return hadTouches
+        }
+    }
+
     // Inverse of CfmotoOutput's centered aspect fit. Black bars are not input targets.
     static func normalizedTouch(x: Int, y: Int, outputWidth: Int, outputHeight: Int,
                                 sourceWidth: Int, sourceHeight: Int) -> (Double, Double)? {
@@ -110,11 +164,13 @@ struct AutomotiveEasyConnAdapter: Equatable {
     }
 
     // Ford EasyConnWire: type=2 is a single click. Only map semantically identical
-    // existing CarPlayControl raw values; no invented discrete play/pause, volume,
+    // existing CarPlayControl raw values or existing MediaKey play/pause; no invented volume,
     // directional focus, double-click or long-press behavior.
     func buttonAction(code: Int32, type: Int32) -> String? {
         guard handshake == .fordPlain, buttonsEnabled, type == 2 else { return nil }
         switch code {
+        case 4160: return "play"
+        case 4163: return "pause"
         case 4161: return "next"
         case 4162: return "previous"
         case 4167: return "playPause"
@@ -155,8 +211,44 @@ struct AutomotiveEasyConnAdapter: Equatable {
         }
     }
 
+    /// Conservative closed loop for the automotive encoder only. Observe real socket
+    /// write time over full windows; two congested windows decrease, five clean windows
+    /// recover. Do not claim receiver-rendered throughput. Never exceed peer/local target.
+    struct CongestionPolicy {
+        private var start: TimeInterval?
+        private var writes = 0
+        private var slowWrites = 0
+        private var slowWindows = 0
+        private var cleanWindows = 0
+        mutating func observe(now: TimeInterval, writeSeconds: TimeInterval, fps: Int,
+                              current: Int, ceiling: Int) -> Int? {
+            guard now.isFinite, writeSeconds.isFinite, writeSeconds >= 0, fps > 0,
+                  ceiling >= 1_000_000, current >= 1_000_000, current <= ceiling else { return nil }
+            if start == nil { start = now }
+            writes += 1
+            if writeSeconds > 1 / Double(fps) { slowWrites += 1 }
+            guard let start, now - start >= 2 else { return nil }
+            defer { self.start = now; writes = 0; slowWrites = 0 }
+            guard writes >= 5 else { slowWindows = 0; cleanWindows = 0; return nil }
+            if slowWrites * 4 >= writes { slowWindows += 1; cleanWindows = 0 }
+            else if slowWrites == 0 { cleanWindows += 1; slowWindows = 0 }
+            else { slowWindows = 0; cleanWindows = 0 }
+            if slowWindows >= 2 {
+                slowWindows = 0
+                let target = max(1_000_000, current * 3 / 4)
+                return target == current ? nil : target
+            }
+            if cleanWindows >= 5 {
+                cleanWindows = 0
+                let target = min(ceiling, current + max(250_000, current / 8))
+                return target == current ? nil : target
+            }
+            return nil
+        }
+    }
+
     /// A successful socket write is evidence of transmission, not of decoded/displayed video.
-    /// The same private IP may belong to many cars; records are never auto-applied.
+    /// The same private IP may belong to many cars; only explicitly bound Wi-Fi records may be auto-applied.
     struct SentProfile: Codable, Equatable {
         let address: String
         let package: String?
@@ -169,6 +261,8 @@ struct AutomotiveEasyConnAdapter: Equatable {
         let height: Int
         let fps: Int
         let sentAt: Date
+        var relayRequested: Bool? = nil
+        var headlinkButtonsEnabled: Bool? = nil
         var isValid: Bool {
             let fields = address.split(separator: ".", omittingEmptySubsequences: false)
             guard fields.count == 4, fields.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } && UInt8($0) != nil }),
@@ -179,7 +273,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
             return true
         }
         var detail: String { "\(width)×\(height) @ \(fps) FPS · \(Handshake(rawValue: handshake)?.title ?? "未知")" }
-        /// Call only after an explicit user confirmation; never on discovery or failure.
+        /// Call only after explicit confirmation or an explicitly enabled saved network binding; never on unknown discovery or authentication failure.
         @discardableResult
         func restorePreferences(defaults: UserDefaults = .standard) -> Bool {
             guard isValid else { return false }
@@ -188,15 +282,64 @@ struct AutomotiveEasyConnAdapter: Equatable {
             defaults.set(maxFPS, forKey: AutomotiveEasyConnAdapter.fpsKey)
             defaults.set(touchDialect, forKey: AutomotiveEasyConnAdapter.touchKey)
             defaults.set(buttonsEnabled, forKey: AutomotiveEasyConnAdapter.buttonsKey)
+            defaults.set(relayRequested ?? false, forKey: AutomotiveEasyConnAdapter.relayKey)
+            defaults.set(headlinkButtonsEnabled ?? false, forKey: AutomotiveEasyConnAdapter.headlinkButtonsKey)
             return true
         }
         fileprivate var settingsKey: String {
-            [address, package ?? "", String(handshake), String(canvas), String(maxFPS), String(touchDialect), String(buttonsEnabled)].joined(separator: "|")
+            [address, package ?? "", String(handshake), String(canvas), String(maxFPS), String(touchDialect), String(buttonsEnabled), String(relayRequested ?? false), String(headlinkButtonsEnabled ?? false)].joined(separator: "|")
         }
     }
+    /// An explicit Wi-Fi binding is a local network hint, not an authenticated car ID.
+    /// No automatic discovery or authentication downgrade is inferred from IP/package.
+    struct NetworkKey: Codable, Equatable {
+        let ssid: String
+        let bssid: String
+        init?(ssid: String, bssid: String) {
+            let parts = bssid.lowercased().split(separator: ":", omittingEmptySubsequences: false)
+            guard !ssid.isEmpty, ssid.utf8.count <= 32, parts.count == 6,
+                  parts.allSatisfy({ $0.count == 2 && UInt8($0, radix: 16) != nil }),
+                  let first = UInt8(parts[0], radix: 16), first & 1 == 0,
+                  bssid.lowercased() != "00:00:00:00:00:00", bssid.lowercased() != "02:00:00:00:00:00" else { return nil }
+            self.ssid = ssid; self.bssid = parts.joined(separator: ":")
+        }
+        var isValid: Bool { Self(ssid: ssid, bssid: bssid) == self }
+    }
+    static let autoStartKey = "derplay.automotiveEasyConn.boundNetworkAutoStart"
     enum SentProfiles {
         private static let key = "derplay.automotiveEasyConn.sentProfiles.v1"
         private static let lock = NSLock()
+        private static let bindingsKey = "derplay.automotiveEasyConn.networkBindings.v1"
+        private struct Binding: Codable { let network: NetworkKey; let recordKey: String }
+        private static func readBindings(_ defaults: UserDefaults) -> [Binding] {
+            guard let data = defaults.data(forKey: bindingsKey), data.count <= 65_536,
+                  let bindings = try? JSONDecoder().decode([Binding].self, from: data) else { return [] }
+            let valid = Set(read(defaults).map(\.settingsKey))
+            return Array(bindings.filter { $0.network.isValid && valid.contains($0.recordKey) }.prefix(24))
+        }
+        private static func writeBindings(_ bindings: [Binding], _ defaults: UserDefaults) {
+            if let data = try? JSONEncoder().encode(Array(bindings.prefix(24))) { defaults.set(data, forKey: bindingsKey) }
+        }
+        @discardableResult
+        static func bind(_ network: NetworkKey, to value: SentProfile, defaults: UserDefaults = .standard) -> Bool {
+            lock.lock(); defer { lock.unlock() }
+            guard network.isValid, read(defaults).contains(where: { $0.settingsKey == value.settingsKey }) else { return false }
+            writeBindings([Binding(network: network, recordKey: value.settingsKey)] + readBindings(defaults).filter { $0.network != network }, defaults)
+            return true
+        }
+        static func match(_ network: NetworkKey, defaults: UserDefaults = .standard) -> SentProfile? {
+            lock.lock(); defer { lock.unlock() }
+            guard network.isValid, let binding = readBindings(defaults).first(where: { $0.network == network }) else { return nil }
+            return read(defaults).first { $0.settingsKey == binding.recordKey }
+        }
+        static func bindingCount(_ value: SentProfile, defaults: UserDefaults = .standard) -> Int {
+            lock.lock(); defer { lock.unlock() }
+            return readBindings(defaults).filter { $0.recordKey == value.settingsKey }.count
+        }
+        static func unbind(_ value: SentProfile, defaults: UserDefaults = .standard) {
+            lock.lock(); defer { lock.unlock() }
+            writeBindings(readBindings(defaults).filter { $0.recordKey != value.settingsKey }, defaults)
+        }
         static func load(defaults: UserDefaults = .standard) -> [SentProfile] {
             lock.lock(); defer { lock.unlock() }
             return read(defaults)
@@ -210,22 +353,22 @@ struct AutomotiveEasyConnAdapter: Equatable {
             guard value.isValid else { return }
             lock.lock(); defer { lock.unlock() }
             let records = [value] + read(defaults).filter { $0.settingsKey != value.settingsKey }
-            if let data = try? JSONEncoder().encode(Array(records.prefix(12))) { defaults.set(data, forKey: key) }
+            if let data = try? JSONEncoder().encode(Array(records.prefix(12))) { defaults.set(data, forKey: key); writeBindings(readBindings(defaults), defaults) }
         }
         static func remove(_ value: SentProfile, defaults: UserDefaults = .standard) {
             lock.lock(); defer { lock.unlock() }
-            if let data = try? JSONEncoder().encode(read(defaults).filter { $0.settingsKey != value.settingsKey }) { defaults.set(data, forKey: key) }
+            if let data = try? JSONEncoder().encode(read(defaults).filter { $0.settingsKey != value.settingsKey }) { defaults.set(data, forKey: key); writeBindings(readBindings(defaults), defaults) }
         }
     }
     func recordTransmission(address: String, package: String?, width: Int, height: Int, fps: Int) {
         SentProfiles.record(.init(address: address, package: package.map { String($0.prefix(128)) }, handshake: handshake.rawValue,
             canvas: canvas.rawValue, maxFPS: maxFPS, touchDialect: touchDialect.rawValue, buttonsEnabled: buttonsEnabled,
-            width: width, height: height, fps: fps, sentAt: Date()))
+            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: headlinkButtonsEnabled))
     }
 
     static let title = "汽车亿连 PXC"
     static let detail = "无线 PXC 实验 · H.264 · 超宽屏协商 · 最高 30/60 FPS"
-    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi。搜索车机或填写 IP，再启动 CarPlay。初始画布默认 1280×720，可选择超宽屏；实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控默认关闭，停车时按车机协议选择 Ford 或 Headlink 单指实验；USB、自动配网尚未接通；失败请导出日志。"
+    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi。搜索车机或填写 IP，再启动 CarPlay。初始画布默认 1280×720，可选择超宽屏；实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控默认关闭，停车时按车机协议选择 Ford 单指或 Headlink 双指实验；扫码后可请求系统加入 Wi-Fi（需签名能力）；可在发送记录中绑定当前车机 Wi-Fi，选择仅已绑定网络的前台自动启动；USB 与车机主动唤醒尚未接通。Headlink 支持两指及可选 HOME/BACK；直传仅在源尺寸、帧率、Baseline 编码兼容时尝试，失败回兼容转码。失败请导出日志。"
     static let canvasKey = "derplay.automotiveEasyConn.canvas"
     static let fpsKey = "derplay.automotiveEasyConn.maxFPS"
 

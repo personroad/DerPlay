@@ -105,7 +105,7 @@ final class CfmotoOutput {
         let onAutomotiveTouches: (([TouchPoint]) -> Void)?
         let onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?
         private var automotiveAttempt: UUID? // protected by lock
-        private var automotiveTouchHeld = false
+        private var automotiveTouches = AutomotiveEasyConnAdapter.TouchTracker()
         private var automotiveSourceSize: (Int, Int)?
         private let lock = NSLock()
         private var cancelled = false
@@ -115,6 +115,12 @@ final class CfmotoOutput {
         private var skipping = false
         private var automotiveInputGate = AutomotiveEasyConnAdapter.InputGate() // protected by lock
         private var automotiveDecodedGeneration: Int? // output queue only
+        private var automotiveRelay: AutomotiveH264Relay? // output queue only
+        private var automotiveRelayKeyframeAt = -Double.infinity
+        private var automotiveRelayWaitingSince: TimeInterval?
+        private var automotiveAppliedRevision = -1
+        private var automotiveCongestion = AutomotiveEasyConnAdapter.CongestionPolicy()
+        private var automotiveTargetBitrate = 0
         private var automotiveFrameIsCurrent: Bool {
             guard profile.automotiveAdapter != nil else { return true }
             return lock.withLock { !automotiveInputGate.waiting && automotiveDecodedGeneration == automotiveInputGate.generation }
@@ -238,12 +244,12 @@ final class CfmotoOutput {
                                                      guard let self, self.isCurrentAutomotiveAttempt(attempt) else { return }
                                                      self.handleAutomotiveTouch(event, size: size)
                                                  }
-                                             }, onAutomotiveButton: { [weak self] action in
+                                             }, onAutomotiveButton: { [weak self] action, revision in
                                                  guard let self else { return }
                                                  self.queue.async { [weak self] in
-                                                     guard let self, self.isCurrentAutomotiveAttempt(attempt),
+                                                     guard let self, self.isCurrentAutomotiveAttempt(attempt, revision: revision),
                                                            self.automotiveSourceSize != nil, self.automotiveFrameIsCurrent else { return }
-                                                     self.onAutomotiveButton?(action, { [weak self] in self?.isCurrentAutomotiveAttempt(attempt) == true })
+                                                     self.onAutomotiveButton?(action, { [weak self] in self?.isCurrentAutomotiveAttempt(attempt, revision: revision) == true })
                                                  }
                                              }, log: onLog)
                     guard installConnection(conn, attempt: attempt) else { break }
@@ -252,8 +258,14 @@ final class CfmotoOutput {
                         guard active else { break }
                         let size = conn.mediaSize
                         let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery)
+                        if profile.automotiveAdapter != nil {
+                            try pumpAutomotive(conn, recovered: recovered, address: attemptAddress) {
+                                retryAttempt = 0; disconnectedSince = nil
+                            }
+                            clearConnection(conn); conn.close()
+                            break
+                        }
                         queue.sync {
-                            if profile.automotiveAdapter != nil { releaseAutomotiveTouch(); automotiveSourceSize = nil }
                             if recovered {
                                 latest = nil
                                 waitingForIDR = true
@@ -262,11 +274,7 @@ final class CfmotoOutput {
                             encodeHeight = size.height
                             // 极核逻辑：用仪表报的 fps，码率按 2.5 Mbit/s @25 FPS 线性换算。
                             // 例：仪表报 25 → 2.5 Mbit/s，报 30 → 3.0 Mbit/s。
-                            if let adapter = profile.automotiveAdapter {
-                                let policy = adapter.mediaPolicy(width: size.width, height: size.height, peerFPS: size.fps, peerBitrate: conn.peerVideoBitrate)
-                                effectiveFps = policy.fps
-                                effectiveBitrate = policy.bitrate
-                            } else if let policy = profile.genericMediaPolicy(peerFPS: size.fps) {
+                            if let policy = profile.genericMediaPolicy(peerFPS: size.fps) {
                                 effectiveFps = policy.fps
                                 effectiveBitrate = policy.bitrate
                             } else {
@@ -276,9 +284,6 @@ final class CfmotoOutput {
                             encoder?.invalidate()
                             encoder = nil
                             lastKeyframe = -.infinity
-                        }
-                        if profile.automotiveAdapter != nil {
-                            onLog("汽车亿连码率请求=\(conn.peerVideoBitrate.map(String.init) ?? "未声明或无效") bit/s，本地编码目标=\(effectiveBitrate) bit/s")
                         }
                         onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，编码 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
                         report(testPattern ? CWL("仪表已连接，正在准备测试图案…") : "仪表已连接，等待 CarPlay 画面…")
@@ -292,26 +297,14 @@ final class CfmotoOutput {
                             break
                         }
                         var first = true
-                        var recordedAutomotiveTransmission = false
-                        func rememberTransmission(_ frame: H264EncodedFrame) {
-                            guard !recordedAutomotiveTransmission, frame.isKeyframe, active, let adapter = profile.automotiveAdapter else { return }
-                            recordedAutomotiveTransmission = true
-                            let endpoint = conn.automotiveResolvedEndpoint
-                            adapter.recordTransmission(address: endpoint.address, package: endpoint.package, width: size.width, height: size.height, fps: effectiveFps)
-                        }
                         var nextFrame = ProcessInfo.processInfo.systemUptime
-                        // Ford reference expects a length-prefixed empty reply when no frame is ready.
-                        let respondsToEveryPull = profile.pxcVariant.respondsToEveryPull || profile.automotiveAdapter?.handshake == .fordPlain
+                        let respondsToEveryPull = profile.pxcVariant.respondsToEveryPull
                         let usesPacedFrameReplies = usesFreshVideoRecovery
                         let interval = 1.0 / Double(effectiveFps)
                         while active {
                             try conn.checkHealth()
                             if respondsToEveryPull { try conn.waitForH264Request() }
                             let ready = queue.sync {
-                                if profile.automotiveAdapter != nil, !automotiveFrameIsCurrent {
-                                    releaseAutomotiveTouch(); automotiveSourceSize = nil
-                                    return false
-                                }
                                 return profile.pxcVariant == .ufr150vvl ? !pendingUFRFrames.isEmpty : latest != nil
                             }
                             if usesPacedFrameReplies {
@@ -357,14 +350,12 @@ final class CfmotoOutput {
                                 }
                                 guard let recovered else { throw TailingError.timeout("等待 H.264 编码画面") }
                                 try conn.sendH264(recovered.data, keyframe: recovered.isKeyframe)
-                                rememberTransmission(recovered)
                                 retryAttempt = 0; disconnectedSince = nil
                                 first = false
                                 report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")
                                 continue
                             }
                             try conn.sendH264(result.data, keyframe: result.isKeyframe)
-                            rememberTransmission(result)
                             retryAttempt = 0; disconnectedSince = nil
                             first = false
                             report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")
@@ -575,8 +566,12 @@ final class CfmotoOutput {
             return true
         }
 
-        private func isCurrentAutomotiveAttempt(_ token: UUID) -> Bool {
-            lock.withLock { !cancelled && automotiveAttempt == token }
+        private func isCurrentAutomotiveAttempt(_ token: UUID, revision: Int? = nil) -> Bool {
+            if let revision {
+                guard let current = lock.withLock({ !cancelled && automotiveAttempt == token ? connection : nil }),
+                      current.automotiveMediaSnapshot.revision == revision else { return false }
+            }
+            return lock.withLock { !cancelled && automotiveAttempt == token }
         }
 
         private func installConnection(_ next: PxcConnection, attempt: UUID) -> Bool {
@@ -598,7 +593,7 @@ final class CfmotoOutput {
             // The closing connection's queued release may now be stale. Explicitly
             // release its held touch before the next attempt can be installed.
             if profile.automotiveAdapter != nil {
-                queue.sync { releaseAutomotiveTouch(); automotiveSourceSize = nil }
+                queue.sync { releaseAutomotiveTouch(); automotiveSourceSize = nil; automotiveRelay = nil; automotiveDecodedGeneration = nil }
             }
         }
 
@@ -670,14 +665,168 @@ final class CfmotoOutput {
                 guard lock.withLock({ !cancelled && acceptingFrames && (generation == nil || generation == automotiveInputGate.generation) }) else { return }
                 if resetDecoder {
                     decoder?.invalidate(); decoder = nil
+                    automotiveRelay?.reset()
                     lock.withLock { decoded = nil; decodeError = nil }
                     waitingForIDR = true
                     discardStaleFrame()
                     automotiveDecodedGeneration = nil
                     onLog("汽车亿连解码队列恢复：丢弃过期画面，从新关键帧重建")
                 }
-                decode(data, keyframe: keyframe, automotiveGeneration: generation)
+                if !appendAutomotiveRelay(data, generation: generation) {
+                    decode(data, keyframe: keyframe, automotiveGeneration: generation)
+                }
             }
+        }
+
+        // Automotive only: apply media revisions without breaking the pull connection.
+        // Size changes still reconnect in PxcConnection; rate/bitrate changes reopen the
+        // existing encoder and start with IDR. Never send an old-revision frame after ACK.
+        private func applyAutomotiveMedia(_ snapshot: (size: PxcConnection.MediaSize, bitrate: Int?, revision: Int), opening: Bool) {
+            guard let adapter = profile.automotiveAdapter else { return }
+            let size = snapshot.size
+            let policy = adapter.mediaPolicy(width: size.width, height: size.height, peerFPS: size.fps, peerBitrate: snapshot.bitrate)
+            releaseAutomotiveTouch(); automotiveSourceSize = nil
+            if opening || automotiveRelay != nil {
+                decoder?.invalidate(); decoder = nil; latest = nil
+                waitingForIDR = true; automotiveDecodedGeneration = nil
+            }
+            encoder?.invalidate(); encoder = nil; lastKeyframe = -.infinity
+            encodeWidth = size.width; encodeHeight = size.height
+            effectiveFps = policy.fps; effectiveBitrate = policy.bitrate
+            automotiveTargetBitrate = policy.bitrate
+            automotiveCongestion = .init()
+            automotiveAppliedRevision = snapshot.revision
+            // Reuse the configured source fps and actual H.264 SPS dimensions. After any
+            // mid-session renegotiation, stay in transcode until the next connection.
+            if opening, !testPattern, adapter.relayRequested,
+               AutomotiveH264Relay.compatible(sourceWidth: adapter.sourceWidth ?? 0, sourceHeight: adapter.sourceHeight ?? 0,
+                 sourceFPS: adapter.sourceFPS ?? 0, width: size.width, height: size.height, fps: policy.fps) {
+                automotiveRelay = .init(width: size.width, height: size.height, bitrate: policy.bitrate)
+                automotiveRelayKeyframeAt = -.infinity
+                automotiveRelayWaitingSince = ProcessInfo.processInfo.systemUptime
+                onLog("汽车亿连：等待 Baseline SPS/PPS 与 IDR，尝试原码流直传")
+            } else {
+                automotiveRelay = nil
+                onLog("汽车亿连：兼容转码 \(size.width)×\(size.height) @\(policy.fps) FPS / \(policy.bitrate) bit/s")
+            }
+            requestKeyframe()
+        }
+
+        private func pumpAutomotive(_ conn: PxcConnection, recovered: Bool, address: String, onTransmission: () -> Void) throws {
+            guard let adapter = profile.automotiveAdapter else { return }
+            let initial = conn.automotiveMediaSnapshot
+            queue.sync { applyAutomotiveMedia(initial, opening: true) }
+            if recovered { onReconnected?(address) }
+            var first = true
+            var recordedRevision = -1
+            var nextFrame = ProcessInfo.processInfo.systemUptime
+            report("车机已连接，等待 CarPlay 画面…")
+            while active {
+                try conn.checkHealth()
+                _ = try conn.waitForH264Request()
+                let deadline = ProcessInfo.processInfo.systemUptime + 3
+                var answered = false
+                while active && !answered {
+                    try conn.checkHealth()
+                    let snapshot = conn.automotiveMediaSnapshot
+                    let settings = queue.sync { () -> (Int, Bool) in
+                        if automotiveAppliedRevision != snapshot.revision {
+                            applyAutomotiveMedia(snapshot, opening: false)
+                            first = true
+                            nextFrame = ProcessInfo.processInfo.systemUptime
+                        }
+                        return (effectiveFps, automotiveRelay != nil)
+                    }
+                    let now = ProcessInfo.processInfo.systemUptime
+                    if now < nextFrame {
+                        // Ford expects an immediate empty reply when no new frame is due.
+                        if adapter.handshake == .fordPlain { try conn.sendEmptyFrame(); break }
+                        Thread.sleep(forTimeInterval: min(nextFrame - now, 0.02)); continue
+                    }
+                    let result = queue.sync { () -> H264EncodedFrame? in
+                        guard active else { return nil }
+                        if automotiveRelay != nil, let since = automotiveRelayWaitingSince, now - since >= 3 {
+                            leaveAutomotiveRelay(reason: "未及时收到完整直传关键帧")
+                        }
+                        if automotiveRelay != nil {
+                            guard automotiveFrameIsCurrent, let data = automotiveRelay?.pop() else { return nil }
+                            let idr = H264AnnexB.containsNAL(type: 5, in: data)
+                            if first && !idr { requestKeyframe(); return nil }
+                            automotiveSourceSize = (encodeWidth, encodeHeight)
+                            return H264EncodedFrame(data: data, isKeyframe: idr,
+                                presentationTime: CMTime(seconds: now, preferredTimescale: 1_000_000))
+                        }
+                        guard let image = nextImage() else { return nil }
+                        return encode(image, at: now, forceKeyframe: first)
+                    }
+                    guard let frame = result else {
+                        if adapter.handshake == .fordPlain { try conn.sendEmptyFrame(); break }
+                        guard now < deadline else { throw TailingError.timeout("等待汽车 H.264 画面") }
+                        Thread.sleep(forTimeInterval: 0.02); continue
+                    }
+                    let writeStarted = ProcessInfo.processInfo.systemUptime
+                    if try conn.sendAutomotiveH264(frame.data, keyframe: frame.isKeyframe, revision: snapshot.revision) {
+                        answered = true; first = false
+                        nextFrame = now + 1.0 / Double(settings.0)
+                        onTransmission()
+                        if frame.isKeyframe, recordedRevision != snapshot.revision {
+                            recordedRevision = snapshot.revision
+                            let endpoint = conn.automotiveResolvedEndpoint
+                            adapter.recordTransmission(address: endpoint.address, package: endpoint.package,
+                                width: snapshot.size.width, height: snapshot.size.height, fps: settings.0)
+                        }
+                        let writeDuration = ProcessInfo.processInfo.systemUptime - writeStarted
+                        queue.sync {
+                            if let target = automotiveCongestion.observe(now: ProcessInfo.processInfo.systemUptime,
+                                writeSeconds: writeDuration, fps: effectiveFps,
+                                current: effectiveBitrate, ceiling: automotiveTargetBitrate) {
+                                if automotiveRelay != nil {
+                                    leaveAutomotiveRelay(reason: "持续写入拥塞")
+                                }
+                                effectiveBitrate = target
+                                encoder?.invalidate(); encoder = nil; lastKeyframe = -.infinity
+                                onLog("汽车亿连网络拥塞自适应：编码目标 \(target) bit/s")
+                            }
+                        }
+                        report("正在投屏 · \(snapshot.size.width)×\(snapshot.size.height) · \(settings.1 ? "H.264 直传" : "H.264 转码")")
+                    } else {
+                        // A new config was ACKed during encode: the same pull is still pending.
+                        // Never put an old-revision dependent picture on the wire.
+                        if adapter.handshake == .fordPlain { try conn.sendEmptyFrame(); break }
+                        guard ProcessInfo.processInfo.systemUptime < deadline else { throw TailingError.timeout("汽车媒体参数连续变化") }
+                    }
+                }
+            }
+        }
+
+        private func leaveAutomotiveRelay(reason: String) {
+            guard automotiveRelay != nil else { return }
+            automotiveRelay = nil; automotiveRelayWaitingSince = nil
+            decoder?.invalidate(); decoder = nil; latest = nil
+            encoder?.invalidate(); encoder = nil; lastKeyframe = -.infinity
+            parameters = VideoParameterSets(codec: .h264); waitingForIDR = true
+            automotiveDecodedGeneration = nil; automotiveSourceSize = nil; releaseAutomotiveTouch()
+            onLog("汽车亿连直传不适用（\(reason)），本次连接改用兼容转码")
+            requestKeyframe()
+        }
+
+        private func appendAutomotiveRelay(_ data: Data, generation: Int?) -> Bool {
+            guard automotiveRelay != nil else { return false }
+            let now = ProcessInfo.processInfo.systemUptime
+            let result = automotiveRelay?.append(data, now: now, validate: AutomotiveH264Relay.validateDimensions)
+            switch result {
+            case .accepted?: automotiveDecodedGeneration = generation; automotiveRelayWaitingSince = nil
+            case .waiting?:
+                guard automotiveRelay?.waitingForKeyframe == true else { return true }
+                automotiveDecodedGeneration = nil; automotiveSourceSize = nil; releaseAutomotiveTouch()
+                if automotiveRelayWaitingSince == nil { automotiveRelayWaitingSince = now }
+                if now - automotiveRelayKeyframeAt >= 0.5 {
+                    automotiveRelayKeyframeAt = now; requestKeyframe()
+                }
+            case .incompatible?: leaveAutomotiveRelay(reason: "源尺寸、编码或实测码率不兼容")
+            case nil: break
+            }
+            return true
         }
 
         private func nextImage() -> CVPixelBuffer? {
@@ -825,19 +974,20 @@ final class CfmotoOutput {
         // Runs on the output queue, sharing the same source geometry as the encoder.
         private func handleAutomotiveTouch(_ event: AutomotiveEasyConnAdapter.TouchEvent?, size: PxcConnection.MediaSize) {
             guard profile.automotiveAdapter != nil else { return }
-            guard active, automotiveFrameIsCurrent, let event, event.phase != .up, let source = automotiveSourceSize,
-                  let point = AutomotiveEasyConnAdapter.normalizedTouch(x: event.x, y: event.y,
-                      outputWidth: size.width, outputHeight: size.height, sourceWidth: source.0, sourceHeight: source.1) else {
+            guard let event else {
+                releaseAutomotiveTouch(); automotiveSourceSize = nil; return
+            }
+            guard active, automotiveFrameIsCurrent, let source = automotiveSourceSize else {
                 releaseAutomotiveTouch(); return
             }
-            if event.phase == .down { automotiveTouchHeld = true }
-            guard automotiveTouchHeld else { return }
-            onAutomotiveTouches?([TouchPoint(id: 0, x: point.0, y: point.1)])
+            let point = AutomotiveEasyConnAdapter.normalizedTouch(x: event.x, y: event.y,
+                outputWidth: size.width, outputHeight: size.height, sourceWidth: source.0, sourceHeight: source.1)
+            if let points = automotiveTouches.update(event, point: point) {
+                onAutomotiveTouches?(points.map { TouchPoint(id: $0.0, x: $0.1, y: $0.2) })
+            }
         }
         private func releaseAutomotiveTouch() {
-            guard automotiveTouchHeld else { return }
-            automotiveTouchHeld = false
-            onAutomotiveTouches?([])
+            if automotiveTouches.reset() { onAutomotiveTouches?([]) }
         }
         private func fittedImage(_ image: CVPixelBuffer) throws -> CVPixelBuffer {
             let width = encodeWidth, height = encodeHeight
@@ -887,6 +1037,7 @@ final class CfmotoOutput {
         func close() {
             releaseAutomotiveTouch()
             automotiveSourceSize = nil
+            automotiveRelay = nil
             lock.withLock { acceptingFrames = false }
             closeCurrentConnection()
             decoder?.invalidate()

@@ -31,11 +31,11 @@ DRIVER='''import Foundation
         let conn = PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
             phone: TailingPhoneInfo(package: "com.personroad.derplay", versionCode: 24, model: "fixture", systemVersion: "fixture", width: 1280, height: 720, rotation: 0),
             dashboard: "TCP fixture", heartbeatInterval: 0.2,
-            automotiveAdapter: .init(maxFPS: 60, touchDialect: headlink ? .headlink : .ford, handshake: .fordPlain, buttonsEnabled: CommandLine.arguments.contains("buttons")),
+            automotiveAdapter: .init(maxFPS: 60, touchDialect: headlink ? .headlink : .ford, handshake: .fordPlain, buttonsEnabled: CommandLine.arguments.contains("buttons"), headlinkButtonsEnabled: headlink),
             onAutomotiveTouch: { event, size in
-                if let event { print("TOUCH \\(event.phase) \\(event.x) \\(event.y) \\(size.width)x\\(size.height)") }
+                if let event { print("TOUCH \\(event.phase) \\(event.x) \\(event.y) \\(size.width)x\\(size.height) slot=\\(event.slot)") }
                 else { print("TOUCH RELEASE") }
-            }, onAutomotiveButton: { print("BUTTON \\($0)") }, log: { print($0) })
+            }, onAutomotiveButton: { action, _ in print("BUTTON \\(action)") }, log: { print($0) })
         defer { conn.close() }
         if CommandLine.arguments.contains("cancelProbe") {
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) { conn.close() }
@@ -49,6 +49,17 @@ DRIVER='''import Foundation
             try conn.sendH264(Data([0,0,0,1,0x65,0x42]), keyframe: true)
             _ = try conn.waitForH264Request()
             try conn.sendEmptyFrame()
+            if CommandLine.arguments.contains("rate") {
+                let old = conn.automotiveMediaSnapshot
+                _ = try conn.waitForH264Request()
+                let current = conn.automotiveMediaSnapshot
+                precondition(current.revision > old.revision && current.size.fps == 30 && current.bitrate == 4_000_000)
+                let stale = try conn.sendAutomotiveH264(Data([0,0,0,1,0x65,0x41]), keyframe: true, revision: old.revision)
+                let nonIDR = try conn.sendAutomotiveH264(Data([0,0,0,1,0x41,0x42]), keyframe: false, revision: current.revision)
+                let idr = try conn.sendAutomotiveH264(Data([0,0,0,1,0x65,0x43]), keyframe: true, revision: current.revision)
+                precondition(!stale && !nonIDR && idr)
+                print("NEW RATE ACCEPTED")
+            }
             while true { try conn.checkHealth(); Thread.sleep(forTimeInterval: 0.01) }
         } catch { print("TERMINAL \\(error.localizedDescription)") }
     }
@@ -100,13 +111,13 @@ def connected(port):
 def capture(w=4032,h=756,rate=60,bitrate=8_000_000,encoder=2):
     b=bytearray(32);struct.pack_into('<HHII',b,0,w,h,rate,encoder);struct.pack_into('<I',b,20,bitrate);return bytes(b)
 
-def touches(phase,x=100,y=100):return struct.pack('<HHHHH',phase,x,y,0,0)
+def touches(phase,x=100,y=100,slot=0,key=0):return struct.pack('<HHHHH',phase,x,y,slot,key)
 
 def run(driver,case):
     sockets=[]
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);probe.bind((CAR,10930));probe.listen();probe.settimeout(5)
-        p=subprocess.Popen([str(driver)]+(['headlink'] if case=='headlink' else ['buttons'] if case=='buttons' else ['cancelProbe'] if case=='cancelProbe' else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        p=subprocess.Popen([str(driver)]+([case] if case in ['headlink','buttons','cancelProbe','rate'] else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         try:
             with probe.accept()[0] as invite:
                 invite.settimeout(4);cmd,token,body=readctrl(invite);assert cmd==0x70000010 and json.loads(body)['phoneType']=='iPhone'
@@ -169,25 +180,33 @@ def run(driver,case):
                     assert exact(video,4)==b'\0'*4
                     if case=='headlink':
                         media.sendall(aux(32,touches(2)));media.sendall(aux(32,touches(3,101,102)))
+                        media.sendall(aux(32,touches(2,300,400,1)));media.sendall(aux(32,touches(1,100,100)))
+                        media.sendall(aux(32,touches(3,303,404,1)));media.sendall(aux(32,touches(3,999,999)))
+                        for key in (1042,1043,1044): media.sendall(aux(32,touches(4,key=key)))
                     else:
                         media.sendall(aux(32,touches(2,999,999))) # wrong dialect: ignore
                         c.sendall(ctrl(0x40010,touches(0x100)));c.sendall(ctrl(0x40010,touches(2,101,102)))
                         c.sendall(ctrl(0x10350,b'{"code":4161,"type":2,"private":"DO_NOT_LOG"}'));assert readctrl(c)==(0x10351,123,b'')
                         c.sendall(ctrl(0x10350,b'{"code":true,"type":2}'));assert readctrl(c)[0]==0x80000020
                         if case=='buttons':
-                            for key,kind in [(4161,3),(4161,4),(4176,2),(4160,2),(4224,2),(4359,2),(4167,2)]:
+                            for key,kind in [(4161,3),(4161,4),(4176,2),(4160,2),(4163,2),(4224,2),(4359,2),(4167,2)]:
                                 c.sendall(ctrl(0x10350,json.dumps(dict(code=key,type=kind)).encode()));assert readctrl(c)==(0x10351,123,b'')
                     # Barrier on the same socket ensures touch callbacks are processed before close.
                     if case=='headlink':media.sendall(aux(64));assert readaux(media)[0]==65
                     else:c.sendall(ctrl(0x70000000));assert readctrl(c)[0]==0x70000001
+                    if case=='rate':
+                        media.sendall(aux(16,capture(rate=30,bitrate=4_000_000)));assert readaux(media)==(17,456,struct.pack('<IHH',2,4032,756))
+                        video.sendall(aux(114));assert exact(video,4)==struct.pack('<I',6) and exact(video,6)==b'\0\0\0\1\x65\x43'
                     if case=='resize':
                         media.sendall(aux(16,capture(2016,756)));out=p.communicate(timeout=5)[0];assert '媒体参数变化' in out
                     else:
                         media.shutdown(socket.SHUT_RDWR);media.close();out=p.communicate(timeout=5)[0]
                     assert 'READY 4032x756@60 bitrate=8000000' in out and 'TOUCH down 100 100' in out and 'TOUCH move 101 102' in out and 'TOUCH RELEASE' in out
+                    if case=='headlink':assert 'TOUCH down 300 400' in out and 'TOUCH move 303 404' in out and 'slot=1' in out and 'TOUCH move 999 999' not in out
+                    if case=='rate':assert 'NEW RATE ACCEPTED' in out
                     if case!='headlink':assert 'code=4161 type=2' in out and 'DO_NOT_LOG' not in out and 'TOUCH down 999 999' not in out
                     actions=[line.split(' ',1)[1] for line in out.splitlines() if line.startswith('BUTTON ')]
-                    assert actions==(['next','back','select','playPause'] if case=='buttons' else []), (case,actions,out)
+                    assert actions==(['next','play','pause','back','select','playPause'] if case=='buttons' else ['home','back'] if case=='headlink' else []), (case,actions,out)
             assert p.returncode==0
             print('PASS TCP',case,flush=True)
         finally:
@@ -197,4 +216,4 @@ def run(driver,case):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td:
         driver=build(pathlib.Path(td))
-        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe']:run(driver,case)
+        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe','rate']:run(driver,case)

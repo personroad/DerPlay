@@ -266,6 +266,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var instrumentAutoStartProbing = false
     private var instrumentAutoStartSuppressed: String?
     private var instrumentAutoStartGeneration = UUID()
+    private var automotiveObservedNetwork: AutomotiveEasyConnAdapter.NetworkKey?
+    private var automotiveSuppressedNetwork: AutomotiveEasyConnAdapter.NetworkKey?
+    private var automotiveSuppressUntilDisconnect = false
+    private var automotiveAutoStartEnabled: Bool { UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.autoStartKey) }
 
     /// 春风 5 寸 / 6.2 寸共用地址与端口，只有画面规格不同。
     private var cfmotoProfile: CfmotoProfile? {
@@ -1638,33 +1642,94 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake {
         .init(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.handshakeKey)) ?? .standard
     }
+    @discardableResult
+    private func applyAutomotiveProfile(_ record: AutomotiveEasyConnAdapter.SentProfile) -> Bool {
+        guard connectionSettingsEditable, !wifiJoinPending, outputMode == .automotiveEasyConn, record.restorePreferences() else { return false }
+        motorcycleAddressField.text = record.address
+        saveMotorcycleAddress()
+        updateVideoAspect(); refreshVideoOutputSummary(); reloadVisibleSettings()
+        return true
+    }
     private func restoreAutomotiveProfile(_ record: AutomotiveEasyConnAdapter.SentProfile) {
         guard connectionSettingsEditable, !wifiJoinPending, outputMode == .automotiveEasyConn, record.isValid else { return }
-        // A saved address is not a verified car identity. Reuse requires an explicit selection.
         let confirmation = UIAlertController(title: "使用发送记录？", message: "\(record.address) · \(record.detail)\n请确认当前车辆及协议。记录只证明曾发送视频，不代表车机已出画。", preferredStyle: .alert)
         confirmation.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
         confirmation.addAction(UIAlertAction(title: "使用配置", style: .default) { [weak self] _ in
-            guard let self, self.connectionSettingsEditable, !self.wifiJoinPending, self.outputMode == .automotiveEasyConn else { return }
-            guard record.restorePreferences() else { return }
-            self.motorcycleAddressField.text = record.address
-            self.saveMotorcycleAddress()
+            guard let self, self.applyAutomotiveProfile(record) else { return }
             self.updateMotorcycleStatus("已选择发送记录；请连接对应车机 Wi-Fi 后启动。")
-            self.updateVideoAspect()
-            self.refreshVideoOutputSummary()
-            self.reloadVisibleSettings()
         })
         (settingsNavigation?.topViewController ?? self).present(confirmation, animated: true)
+    }
+    private func fetchAutomotiveNetwork(_ completion: @escaping (AutomotiveEasyConnAdapter.NetworkKey?) -> Void) {
+        NEHotspotNetwork.fetchCurrent { network in
+            let key = network.flatMap { AutomotiveEasyConnAdapter.NetworkKey(ssid: $0.ssid, bssid: $0.bssid) }
+            DispatchQueue.main.async { completion(key) }
+        }
+    }
+    private func bindAutomotiveProfile(_ record: AutomotiveEasyConnAdapter.SentProfile) {
+        guard connectionSettingsEditable, !wifiJoinPending, outputMode == .automotiveEasyConn else { return }
+        fetchAutomotiveNetwork { [weak self] network in
+            guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+            guard let network else {
+                self.updateMotorcycleStatus("无法读取当前 Wi-Fi：需 Wi-Fi 信息签名能力及系统授权。")
+                let alert = UIAlertController(title: "无法读取当前 Wi-Fi", message: "请先加入车机网络，并检查 Wi-Fi 信息签名能力及系统授权。", preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "好", style: .default))
+                (self.settingsNavigation?.topViewController ?? self).present(alert, animated: true); return
+            }
+            let alert = UIAlertController(title: "绑定当前车机 Wi-Fi？", message: "\(network.ssid) · \(record.detail)\n此操作明确授权今后在相同 SSID 和 BSSID 的网络中使用本记录的协议及参数；网络匹配不是车辆身份认证。", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+            alert.addAction(UIAlertAction(title: "绑定", style: .default) { [weak self] _ in
+                self?.fetchAutomotiveNetwork { [weak self] current in
+                    guard let self, self.connectionSettingsEditable, !self.wifiJoinPending, self.outputMode == .automotiveEasyConn, current == network else { return }
+                    if AutomotiveEasyConnAdapter.SentProfiles.bind(network, to: record) {
+                        self.instrumentAutoStartGeneration = UUID()
+                        self.updateMotorcycleStatus("已绑定当前车机 Wi-Fi。")
+                        self.reloadVisibleSettings()
+                    }
+                }
+            })
+            (self.settingsNavigation?.topViewController ?? self).present(alert, animated: true)
+        }
+    }
+    private func matchAutomotiveNetwork() {
+        guard connectionSettingsEditable, !wifiJoinPending, outputMode == .automotiveEasyConn else { return }
+        fetchAutomotiveNetwork { [weak self] network in
+            guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+            if let network, let record = AutomotiveEasyConnAdapter.SentProfiles.match(network) { self.restoreAutomotiveProfile(record) }
+            else {
+                let alert = UIAlertController(title: "没有可匹配的车机配置", message: "请在汽车发送记录中绑定当前 Wi-Fi，或检查 Wi-Fi 信息读取权限。未知车机仍需手动选择协议。", preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "好", style: .default)); (self.settingsNavigation?.topViewController ?? self).present(alert, animated: true)
+            }
+        }
+    }
+    private func automotiveAutoStartMenu() -> ChoiceMenu {
+        let menu = ChoiceMenu(items: ["关闭", "仅已绑定车机（前台）"])
+        menu.selectedSegmentIndex = automotiveAutoStartEnabled ? 1 : 0
+        menu.isEnabled = connectionSettingsEditable
+        menu.addAction(UIAction { [weak self, weak menu] _ in
+            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+            UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: AutomotiveEasyConnAdapter.autoStartKey)
+            self.instrumentAutoStartGeneration = UUID()
+            self.automotiveSuppressedNetwork = nil; self.automotiveSuppressUntilDisconnect = false
+            self.ensureInstrumentAutoStartTimer()
+        }, for: .valueChanged)
+        return menu
     }
     private func automotiveSentProfilesPage() -> SettingsPageController {
         page("汽车发送记录") { [weak self] in
             guard let self else { return [] }
             let records = AutomotiveEasyConnAdapter.SentProfiles.load()
-            return [SettingsSection(footer: "仅在 H.264 关键帧成功写入车机 TCP 后保存。IP 不是车机身份，不自动切换协议；无出画验收含义。", records.isEmpty ? [.guide("暂无发送记录", icon: ("clock", .systemGray), "完成首次视频发送后自动记录。")]: records.flatMap { record in
-                [SettingsRow.action(record.address, icon: ("car", .systemBlue), detail: { record.detail }) { [weak self] in self?.restoreAutomotiveProfile(record) }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
+            return [SettingsSection(footer: "仅在 H.264 关键帧成功写入车机 TCP 后保存。IP 不是车机身份。仅用户绑定的精确 Wi-Fi 网络可自动复用配置；无出画验收含义。", records.isEmpty ? [.guide("暂无发送记录", icon: ("clock", .systemGray), "完成首次视频发送后自动记录。")]: records.flatMap { record in
+                [SettingsRow.action(record.address, icon: ("car", .systemBlue), detail: { record.detail + " · 已绑定 \(AutomotiveEasyConnAdapter.SentProfiles.bindingCount(record)) 个网络" }) { [weak self] in self?.restoreAutomotiveProfile(record) }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
+                 SettingsRow.action("绑定当前车机 Wi-Fi", icon: ("wifi", .systemBlue)) { [weak self] in self?.bindAutomotiveProfile(record) }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
+                 SettingsRow.action("解除此记录的网络绑定") { [weak self] in
+                     guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+                     AutomotiveEasyConnAdapter.SentProfiles.unbind(record); self.instrumentAutoStartGeneration = UUID(); self.reloadVisibleSettings()
+                 }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
                  SettingsRow.action("删除此记录", destructive: true) { [weak self] in
                      guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
                      AutomotiveEasyConnAdapter.SentProfiles.remove(record)
-                     self.reloadVisibleSettings()
+                     self.instrumentAutoStartGeneration = UUID(); self.reloadVisibleSettings()
                  }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }]
             })]
         }
@@ -1687,6 +1752,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         menu.addAction(UIAction { [weak self, weak menu] _ in
             guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
             UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: AutomotiveEasyConnAdapter.buttonsKey)
+        }, for: .valueChanged)
+        return menu
+    }
+    private func automotiveFeatureMenu(key: String, items: [String]) -> ChoiceMenu {
+        let menu = ChoiceMenu(items: items)
+        menu.selectedSegmentIndex = UserDefaults.standard.bool(forKey: key) ? 1 : 0
+        menu.isEnabled = connectionSettingsEditable
+        menu.addAction(UIAction { [weak self, weak menu] _ in
+            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+            UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: key)
         }, for: .valueChanged)
         return menu
     }
@@ -2312,6 +2387,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 config.automotiveHandshake = automotiveHandshake
                 config.automotiveButtonsEnabled = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.buttonsKey)
                 config.automotiveCanvas = automotiveCanvas
+                config.automotiveRelayRequested = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey)
+                config.automotiveHeadlinkButtonsEnabled = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.headlinkButtonsKey)
             }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
@@ -3686,6 +3763,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if !keepVehicleNavigation { stopVehicleProjection() }
         instrumentAutoStartGeneration = UUID()
         instrumentAutoStartSuppressed = allowInstrumentAutoRestart ? nil : instrumentAutoStartEndpoint()?.key
+        if outputMode == .automotiveEasyConn && !allowInstrumentAutoRestart {
+            automotiveSuppressedNetwork = automotiveObservedNetwork
+            automotiveSuppressUntilDisconnect = automotiveObservedNetwork == nil
+        }
         if !keepVehicleNavigation {
             antBMS.setReceiving(false)
         }
@@ -3818,7 +3899,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         ensureInstrumentAutoStartTimer()
     }
     private func ensureInstrumentAutoStartTimer() {
-        guard instrumentAutoStartSwitch.isOn, UIApplication.shared.applicationState == .active else {
+        guard (instrumentAutoStartSwitch.isOn || automotiveAutoStartEnabled), UIApplication.shared.applicationState == .active else {
             instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
             return
         }
@@ -3827,7 +3908,41 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             self?.probeInstrumentAutoStart()
         }
     }
+    private func probeAutomotiveAutoStart() {
+        guard automotiveAutoStartEnabled else { return }
+        guard let local = ReceiverConfiguration.wifiIPv4Address() else {
+            automotiveObservedNetwork = nil; automotiveSuppressedNetwork = nil; automotiveSuppressUntilDisconnect = false; return
+        }
+        guard !instrumentAutoStartProbing, UIApplication.shared.applicationState == .active else { return }
+        // Observe the network while running too, so manual stop can suppress that exact car.
+        instrumentAutoStartProbing = true
+        let generation = instrumentAutoStartGeneration
+        fetchAutomotiveNetwork { [weak self] network in
+            guard let self else { return }; self.instrumentAutoStartProbing = false
+            guard generation == self.instrumentAutoStartGeneration, self.outputMode == .automotiveEasyConn,
+                  self.automotiveAutoStartEnabled, let network,
+                  UIApplication.shared.applicationState == .active, ReceiverConfiguration.wifiIPv4Address() == local else { return }
+            if let previous = self.automotiveObservedNetwork, previous != network { self.automotiveSuppressUntilDisconnect = false; self.automotiveSuppressedNetwork = nil }
+            self.automotiveObservedNetwork = network
+            guard !self.automotiveSuppressUntilDisconnect, self.automotiveSuppressedNetwork != network,
+                  self.connectionSettingsEditable, !self.wifiJoinPending, !self.wifiAddSavePending,
+                  !self.physicalSafeArea.isCalibrating, self.derPlayIdentityPicker == nil,
+                  self.modeControl.selectedSegmentIndex == 1, self.identity != nil, self.presentedViewController == nil,
+                  !self.needsNetworkDetails || (self.ssidField.text == network.ssid && (self.openNetworkSwitch.isOn || !(self.passwordField.text ?? "").isEmpty)),
+                  (1...196).contains(Int(self.channelField.text ?? "") ?? 36),
+                  let record = AutomotiveEasyConnAdapter.SentProfiles.match(network), record.address != local,
+                  TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: record.address) else { return }
+            // Start the real PXC lifecycle exactly once, rather than a speculative probe followed
+            // by a second handshake. No protocol fallback on rejection; retry requires user action
+            // or observing a different network. Wi-Fi association itself cannot wake a sleeping car.
+            self.automotiveSuppressedNetwork = network
+            guard self.applyAutomotiveProfile(record) else { return }
+            self.log("汽车亿连：已授权的车机 Wi-Fi 配置匹配，前台启动本机 CarPlay")
+            self.toggleReceiver()
+        }
+    }
     private func probeInstrumentAutoStart() {
+        if outputMode == .automotiveEasyConn { probeAutomotiveAutoStart(); return }
         if !outputMode.cfmoto, ReceiverConfiguration.wifiIPv4Address() == nil {
             instrumentAutoStartSuppressed = nil
         }
@@ -5260,6 +5375,8 @@ extension ReceiverViewController {
                     rows.append(.control("汽车协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
                     rows.append(.control("中控触控协议（实验）", icon: ("hand.tap", .systemBlue), automotiveTouchMenu()))
                     rows.append(.control("Ford 方向盘按键（实验）", icon: ("steeringwheel", .systemBlue), automotiveButtonsMenu()))
+                    rows.append(.control("Headlink 车机按键（实验）", icon: ("steeringwheel", .systemBlue), automotiveFeatureMenu(key: AutomotiveEasyConnAdapter.headlinkButtonsKey, items: ["关闭", "主页 / 返回"])))
+                    rows.append(.control("汽车视频传输（实验）", icon: ("film", .systemBlue), automotiveFeatureMenu(key: AutomotiveEasyConnAdapter.relayKey, items: ["兼容转码", "优先 H.264 直传"])))
                 }
                 if profile.isGenericEasyConn {
                     rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), genericEasyConnCanvasMenu()))
@@ -6397,6 +6514,8 @@ extension ReceiverViewController {
                 .field(CWL("仪表 IP 地址"), motorcycleAddressField, placeholder: profile.defaultAddress.isEmpty ? CWL("留空自动查找") : profile.defaultAddress), .note(motorcycleStatus)]
             if profile.isAutomotiveEasyConn {
                 rows = [.info("车机画面", profile.detail), .field("车机 IP 地址", motorcycleAddressField, placeholder: CWL("留空自动查找")), .note(motorcycleStatus)]
+                rows.append(.control("车机 Wi-Fi 自动启动（实验）", icon: ("bolt.circle", .systemBlue), automotiveAutoStartMenu()))
+                rows.append(.action("匹配当前车机 Wi-Fi", icon: ("wifi", .systemBlue)) { [weak self] in self?.matchAutomotiveNetwork() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
                 rows.append(.page("汽车发送记录", icon: ("clock.arrow.circlepath", .systemBlue)) { [unowned self] in self.automotiveSentProfilesPage() })
                 rows.append(.action("加入车机 Wi-Fi", icon: ("wifi", .systemBlue), detail: { [weak self] in self?.ssidField.text }) { [weak self] in self?.confirmAutomotiveWiFiJoin() }.enabledWhen { [weak self] in
                     guard let self else { return false }; return self.connectionSettingsEditable && !self.wifiJoinPending

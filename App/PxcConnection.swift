@@ -122,15 +122,30 @@ final class PxcConnection: @unchecked Sendable {
     private var automotiveMaxWrite: TimeInterval = 0
     private var automotiveTouchControlSeen = false
     private var automotiveTouchOwner: TailingSocket?
+    private var automotiveTouchSlots = Set<Int>()
+    private let automotiveMediaLock = NSLock()
+    private var automotiveMediaRevision = 0
     private var fordC2P: TailingSocket?
     private var fordP2C: TailingSocket?
     private var fordClientReady = false
     private var fordMediaSocket: TailingSocket?
     private var usesFordPlain: Bool { automotiveAdapter?.handshake == .fordPlain }
     private var automotivePeerBitrate: Int?
-    private let onAutomotiveButton: ((String) -> Void)?
+    private let onAutomotiveButton: ((String, Int) -> Void)?
     private let onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)?
     var peerVideoBitrate: Int? { condition.withLock { automotivePeerBitrate } }
+    var automotiveMediaSnapshot: (size: MediaSize, bitrate: Int?, revision: Int) {
+        condition.withLock { (negotiated, automotivePeerBitrate, automotiveMediaRevision) }
+    }
+    /// Serialize media configuration acknowledgement with frame writes. A frame encoded
+    /// against the old rate is never sent after the new configuration is accepted.
+    func sendAutomotiveH264(_ data: Data, keyframe: Bool, revision: Int) throws -> Bool {
+        try automotiveMediaLock.withLock {
+            guard condition.withLock({ automotiveMediaRevision == revision && (framesSent > 0 || keyframe) }) else { return false }
+            try sendH264(data, keyframe: keyframe)
+            return true
+        }
+    }
     // Read by the session worker after start() has resolved the endpoint.
     var automotiveResolvedEndpoint: (address: String, package: String?) { (targetIP, discoveryPackage) }
     private var automotiveTouchMediaSeen = false
@@ -147,7 +162,7 @@ final class PxcConnection: @unchecked Sendable {
          automaticBikeProfile: Bool = false,
          automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
          onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)? = nil,
-         onAutomotiveButton: ((String) -> Void)? = nil,
+         onAutomotiveButton: ((String, Int) -> Void)? = nil,
          log: @escaping (String) -> Void) {
         self.heartbeatInterval = heartbeatInterval
         self.packageOverride = packageOverride
@@ -545,6 +560,7 @@ final class PxcConnection: @unchecked Sendable {
                 condition.withLock {
                     if automotiveTouchOwner === socket {
                         automotiveTouchOwner = nil
+                        automotiveTouchSlots.removeAll()
                         onAutomotiveTouch?(nil, negotiated)
                     }
                 }
@@ -927,7 +943,7 @@ final class PxcConnection: @unchecked Sendable {
                     guard !closed, mediaStarted, framesSent > 0, fordC2P === socket,
                           let action = automotiveAdapter?.buttonAction(code: key.code, type: key.type),
                           let onAutomotiveButton else { return false }
-                    onAutomotiveButton(action)
+                    onAutomotiveButton(action, automotiveMediaRevision)
                     return true
                 }
                 log("汽车亿连按键诊断：code=\(key.code) type=\(key.type)，\(forwarded ? "转发现有控制" : "仅采集，不执行")")
@@ -948,11 +964,15 @@ final class PxcConnection: @unchecked Sendable {
             guard !closed, mediaStarted, framesSent > 0 else { return }
             switch event.phase {
             case .down:
-                guard automotiveTouchOwner == nil else { return }
+                guard automotiveTouchOwner == nil || automotiveTouchOwner === socket,
+                      automotiveTouchSlots.insert(event.slot).inserted else { return }
                 automotiveTouchOwner = socket
             case .move, .up:
-                guard automotiveTouchOwner === socket else { return }
-                if event.phase == .up { automotiveTouchOwner = nil }
+                guard automotiveTouchOwner === socket, automotiveTouchSlots.contains(event.slot) else { return }
+                if event.phase == .up {
+                    automotiveTouchSlots.remove(event.slot)
+                    if automotiveTouchSlots.isEmpty { automotiveTouchOwner = nil }
+                }
             }
             onAutomotiveTouch?(event, negotiated)
         }
@@ -999,10 +1019,28 @@ final class PxcConnection: @unchecked Sendable {
             let width = Int(body.uint16LE(0)), height = Int(body.uint16LE(2))
             let fps = size.fps, encoder = capture.encoder
             let alignedWidth = size.width, alignedHeight = size.height
+            // Automotive capture changes and video writes share a serialization boundary.
+            if automotiveAdapter != nil { automotiveMediaLock.lock() }
+            defer { if automotiveAdapter != nil { automotiveMediaLock.unlock() } }
             condition.lock()
-            let changed = configured && (negotiated.width != size.width || negotiated.height != size.height || (automotiveAdapter != nil && (negotiated.fps != size.fps || automotivePeerBitrate != capture.peerBitrate)))
+            let changed = configured && (negotiated.width != size.width || negotiated.height != size.height)
             condition.unlock()
             guard !changed else { throw TailingError.protocolFailure(automotiveAdapter != nil ? "汽车车机会话内媒体参数变化，重新协商" : "仪表会话内媒体尺寸发生变化，请重新连接") }
+            let nextMedia = MediaSize(width: alignedWidth, height: alignedHeight, fps: fps > 0 ? fps : 30)
+            if automotiveAdapter != nil {
+                condition.withLock {
+                    if !configured || negotiated != nextMedia || automotivePeerBitrate != capture.peerBitrate {
+                        automotiveMediaRevision += 1
+                        framesSent = 0
+                        automotiveTouchOwner = nil
+                        automotiveTouchSlots.removeAll()
+                        if configured { onAutomotiveTouch?(nil, negotiated) }
+                    }
+                    negotiated = nextMedia
+                    automotivePeerBitrate = capture.peerBitrate
+                    configured = true
+                }
+            }
             try socket.write(TailingProtocol.auxiliary(Command.configCapture + 1, token: variant == .yilianTravel ? 0 : request.token, payload: capture.replyPayload))
             if variant == .ns125la {
                 condition.lock()
@@ -1013,9 +1051,11 @@ final class PxcConnection: @unchecked Sendable {
                 else { log("\(dashboard) P2C 通道尚未就绪，SWITCH_FRONT 待补发") }
             }
             condition.lock()
-            negotiated = MediaSize(width: alignedWidth, height: alignedHeight, fps: fps > 0 ? fps : 30)
-            automotivePeerBitrate = capture.peerBitrate
-            configured = true
+            if automotiveAdapter == nil {
+                negotiated = nextMedia
+                automotivePeerBitrate = capture.peerBitrate
+                configured = true
+            }
             condition.broadcast()
             condition.unlock()
             log("\(dashboard) 仪表要求 \(width)×\(height)，原始帧率=\(capture.reportedFPS.map(String.init) ?? "缺省")，帧率参考=\(fps)，回应编码字段=\(encoder) → 回 17（\(alignedWidth)×\(alignedHeight)）")
@@ -1086,7 +1126,12 @@ final class PxcConnection: @unchecked Sendable {
             }
             if first { log("汽车亿连：收到媒体通道 cmd32（\(request.payload.count) 字节）") }
             if port == variant.reverseMediaPorts.media, automotiveAdapter?.touchDialect == .headlink {
-                forwardAutomotiveTouch(socket, payload: request.payload)
+                if let action = automotiveAdapter?.headlinkKeyAction(request.payload) {
+                    condition.withLock {
+                        guard !closed, mediaStarted, framesSent > 0 else { return }
+                        onAutomotiveButton?(action, automotiveMediaRevision)
+                    }
+                } else { forwardAutomotiveTouch(socket, payload: request.payload) }
             }
         default:
             log(String(format: "\(dashboard) 媒体通道 TCP%d 未命名命令 %d（%d 字节）",
@@ -1308,6 +1353,7 @@ final class PxcConnection: @unchecked Sendable {
         closed = true
         if automotiveTouchOwner != nil {
             automotiveTouchOwner = nil
+            automotiveTouchSlots.removeAll()
             onAutomotiveTouch?(nil, negotiated)
         }
         p2cChannel = nil
