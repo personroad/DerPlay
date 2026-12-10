@@ -125,6 +125,34 @@ struct AutomotiveEasyConnAdapter: Equatable {
         }
     }
 
+    /// Called under the output session lock. A lost inter-frame reference invalidates
+    /// queued decode work; recover only at a new keyframe. Re-request it at a bounded
+    /// cadence if the first requested keyframe was itself dropped under load.
+    struct InputGate {
+        struct Admission {
+            let accept: Bool
+            let requestKeyframe: Bool
+            let resetDecoder: Bool
+            let generation: Int
+        }
+        private(set) var generation = 0
+        private(set) var waiting = false
+        private var lastRequest = -Double.infinity
+
+        mutating func admit(queued: Int, keyframe: Bool, now: TimeInterval) -> Admission {
+            if queued >= 6 {
+                if !waiting { generation += 1; waiting = true; lastRequest = -.infinity }
+            } else if !waiting || keyframe {
+                let reset = waiting
+                waiting = false
+                return Admission(accept: true, requestKeyframe: false, resetDecoder: reset, generation: generation)
+            }
+            let request = now - lastRequest >= 0.5
+            if request { lastRequest = now }
+            return Admission(accept: false, requestKeyframe: request, resetDecoder: false, generation: generation)
+        }
+    }
+
     static let title = "汽车亿连 PXC"
     static let detail = "无线 PXC 实验 · H.264 · 超宽屏协商 · 最高 30/60 FPS"
     static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi。搜索车机或填写 IP，再启动 CarPlay。初始画布默认 1280×720，可选择超宽屏；实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控默认关闭，停车时按车机协议选择 Ford 或 Headlink 单指实验；USB、自动配网尚未接通；失败请导出日志。"

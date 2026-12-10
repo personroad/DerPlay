@@ -113,6 +113,12 @@ final class CfmotoOutput {
         private var queued = 0
         private var receivedFrames = 0
         private var skipping = false
+        private var automotiveInputGate = AutomotiveEasyConnAdapter.InputGate() // protected by lock
+        private var automotiveDecodedGeneration: Int? // output queue only
+        private var automotiveFrameIsCurrent: Bool {
+            guard profile.automotiveAdapter != nil else { return true }
+            return lock.withLock { !automotiveInputGate.waiting && automotiveDecodedGeneration == automotiveInputGate.generation }
+        }
         private var decoded: CVPixelBuffer?
         private var decodeError: Error?
         private var encoded: Result<H264EncodedFrame, Error>?
@@ -236,7 +242,7 @@ final class CfmotoOutput {
                                                  guard let self else { return }
                                                  self.queue.async { [weak self] in
                                                      guard let self, self.isCurrentAutomotiveAttempt(attempt),
-                                                           self.automotiveSourceSize != nil else { return }
+                                                           self.automotiveSourceSize != nil, self.automotiveFrameIsCurrent else { return }
                                                      self.onAutomotiveButton?(action, { [weak self] in self?.isCurrentAutomotiveAttempt(attempt) == true })
                                                  }
                                              }, log: onLog)
@@ -294,7 +300,13 @@ final class CfmotoOutput {
                         while active {
                             try conn.checkHealth()
                             if respondsToEveryPull { try conn.waitForH264Request() }
-                            let ready = queue.sync { profile.pxcVariant == .ufr150vvl ? !pendingUFRFrames.isEmpty : latest != nil }
+                            let ready = queue.sync {
+                                if profile.automotiveAdapter != nil, !automotiveFrameIsCurrent {
+                                    releaseAutomotiveTouch(); automotiveSourceSize = nil
+                                    return false
+                                }
+                                return profile.pxcVariant == .ufr150vvl ? !pendingUFRFrames.isEmpty : latest != nil
+                            }
                             if usesPacedFrameReplies {
                                 if !ready {
                                     try conn.sendEmptyFrame()
@@ -613,37 +625,60 @@ final class CfmotoOutput {
 
         func append(_ data: Data, keyframe: Bool) {
             var firstFrame = false
-            let (accepted, needsKeyframe) = lock.withLock {
-                guard !cancelled, acceptingFrames else { return (false, false) }
+            let (accepted, needsKeyframe, resetDecoder, generation): (Bool, Bool, Bool, Int?) = lock.withLock {
+                guard !cancelled, acceptingFrames else { return (false, false, false, nil) }
                 receivedFrames += 1
                 if receivedFrames == 1 { firstFrame = true }
+                if profile.automotiveAdapter != nil {
+                    let decision = automotiveInputGate.admit(queued: queued, keyframe: keyframe,
+                        now: ProcessInfo.processInfo.systemUptime)
+                    if decision.accept { queued += 1 }
+                    return (decision.accept, decision.requestKeyframe, decision.resetDecoder, decision.generation)
+                }
                 if queued >= 6 {
                     let request = !skipping
                     skipping = true
-                    return (false, request)
+                    return (false, request, false, nil)
                 }
-                guard !skipping || keyframe else { return (false, false) }
+                guard !skipping || keyframe else { return (false, false, false, nil) }
                 skipping = false
                 queued += 1
-                return (true, false)
+                return (true, false, false, nil)
             }
             if firstFrame { onLog("\(profile.label) 已收到 CarPlay 视频帧（首帧 \(data.count) 字节，关键帧=\(keyframe)）") }
-            if needsKeyframe { requestKeyframe() }
+            if needsKeyframe {
+                requestKeyframe()
+                if profile.automotiveAdapter != nil {
+                    queue.async { [weak self] in
+                        guard let self, !self.automotiveFrameIsCurrent else { return }
+                        self.releaseAutomotiveTouch(); self.automotiveSourceSize = nil
+                    }
+                }
+            }
             guard accepted else { return }
             queue.async { [self] in
                 defer { lock.withLock { queued -= 1 } }
-                guard lock.withLock({ !cancelled && acceptingFrames }) else { return }
-                decode(data, keyframe: keyframe)
+                guard lock.withLock({ !cancelled && acceptingFrames && (generation == nil || generation == automotiveInputGate.generation) }) else { return }
+                if resetDecoder {
+                    decoder?.invalidate(); decoder = nil
+                    lock.withLock { decoded = nil; decodeError = nil }
+                    waitingForIDR = true
+                    discardStaleFrame()
+                    automotiveDecodedGeneration = nil
+                    onLog("汽车亿连解码队列恢复：丢弃过期画面，从新关键帧重建")
+                }
+                decode(data, keyframe: keyframe, automotiveGeneration: generation)
             }
         }
 
         private func nextImage() -> CVPixelBuffer? {
+            guard automotiveFrameIsCurrent else { return nil }
             guard profile.pxcVariant == .ufr150vvl else { return latest }
             guard !pendingUFRFrames.isEmpty else { return nil }
             return pendingUFRFrames.removeFirst()
         }
 
-        private func decode(_ data: Data, keyframe: Bool) {
+        private func decode(_ data: Data, keyframe: Bool, automotiveGeneration: Int? = nil) {
             autoreleasepool {
                 do {
                     var picture: [Data] = []
@@ -692,6 +727,7 @@ final class CfmotoOutput {
                             }
                         } else {
                             latest = image
+                            if profile.automotiveAdapter != nil { automotiveDecodedGeneration = automotiveGeneration }
                         }
                     }
                 } catch {
@@ -729,6 +765,17 @@ final class CfmotoOutput {
                         return encoded
                     }
                     let frame = try result?.get()
+                    if profile.automotiveAdapter != nil, !automotiveFrameIsCurrent {
+                        // The source queue may have lost a reference during encoding.
+                        // Discard this frame and reset the encoder chain before resuming.
+                        encoder.invalidate(); self.encoder = nil
+                        releaseAutomotiveTouch(); automotiveSourceSize = nil
+                        lastKeyframe = -.infinity
+                        return nil
+                    }
+                    if profile.automotiveAdapter != nil, let frame, forceKeyframe || lastKeyframe == -.infinity {
+                        guard frame.isKeyframe, H264AnnexB.containsNAL(type: 5, in: frame.data) else { return nil }
+                    }
                     if frame != nil, profile.automotiveAdapter != nil {
                         let source = (CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image))
                         if let old = automotiveSourceSize, old != source { releaseAutomotiveTouch() }
@@ -757,6 +804,7 @@ final class CfmotoOutput {
             if profile.automotiveAdapter != nil {
                 releaseAutomotiveTouch()
                 automotiveSourceSize = nil
+                automotiveDecodedGeneration = nil
             }
             guard latest != nil else { return false }
             latest = nil
@@ -768,7 +816,7 @@ final class CfmotoOutput {
         // Runs on the output queue, sharing the same source geometry as the encoder.
         private func handleAutomotiveTouch(_ event: AutomotiveEasyConnAdapter.TouchEvent?, size: PxcConnection.MediaSize) {
             guard profile.automotiveAdapter != nil else { return }
-            guard active, let event, event.phase != .up, let source = automotiveSourceSize,
+            guard active, automotiveFrameIsCurrent, let event, event.phase != .up, let source = automotiveSourceSize,
                   let point = AutomotiveEasyConnAdapter.normalizedTouch(x: event.x, y: event.y,
                       outputWidth: size.width, outputHeight: size.height, sourceWidth: source.0, sourceHeight: source.1) else {
                 releaseAutomotiveTouch(); return

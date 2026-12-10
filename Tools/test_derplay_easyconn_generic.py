@@ -189,6 +189,37 @@ def run(root, validate):
             precondition((AutomotiveEasyConnAdapter.buttonDiagnostic(Data(raw.utf8)) != nil) == valid)
             newCases += 1
         }
+        // Automotive-only bounded decode queue: lost inter-frame references
+        // invalidate older queued work and require a fresh IDR before resuming.
+        var gateCases = 0
+        for capacity in 0...10 {
+            for key in [false, true] {
+                var gate = AutomotiveEasyConnAdapter.InputGate()
+                let a = gate.admit(queued: capacity, keyframe: key, now: 0)
+                precondition(a.accept == (capacity < 6) && a.requestKeyframe == (capacity >= 6))
+                precondition(a.generation == (capacity >= 6 ? 1 : 0) && !a.resetDecoder)
+                gateCases += 1
+            }
+        }
+        for cycle in 1...50 {
+            var gate = AutomotiveEasyConnAdapter.InputGate()
+            let t = Double(cycle)
+            let old = gate.admit(queued: 0, keyframe: true, now: t)
+            let loss = gate.admit(queued: 6, keyframe: false, now: t)
+            precondition(!loss.accept && loss.requestKeyframe && old.generation != loss.generation)
+            let lostIDR = gate.admit(queued: 6, keyframe: true, now: t + 0.25)
+            precondition(!lostIDR.accept && !lostIDR.requestKeyframe && gate.waiting)
+            let retry = gate.admit(queued: 0, keyframe: false, now: t + 0.5)
+            precondition(!retry.accept && retry.requestKeyframe && retry.generation == loss.generation)
+            let recovered = gate.admit(queued: 0, keyframe: true, now: t + 0.51)
+            precondition(recovered.accept && recovered.resetDecoder && !gate.waiting)
+            let next = gate.admit(queued: 1, keyframe: false, now: t + 0.52)
+            precondition(next.accept && !next.resetDecoder && next.generation == recovered.generation)
+            let repeatLoss = gate.admit(queued: 6, keyframe: true, now: t + 0.53)
+            precondition(!repeatLoss.accept && repeatLoss.requestKeyframe && repeatLoss.generation == recovered.generation + 1)
+            gateCases += 6
+        }
+        FileHandle.standardError.write(Data("PASS: automotive decode queue admission/recovery \\(gateCases)\\n".utf8))
         let enabled = AutomotiveEasyConnAdapter(handshake: .fordPlain, buttonsEnabled: true)
         let allowed: [Int32: String] = [4161:"next",4162:"previous",4167:"playPause",4224:"back",4359:"select",4353:"knobPrevious",4354:"knobNext",4144:"siri"]
         for code: Int32 in [4160,4161,4162,4163,4167,4176,4177,4128,4144,4224,4353,4354,4355,4356,4357,4358,4359,-1] {

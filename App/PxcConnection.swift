@@ -117,6 +117,9 @@ final class PxcConnection: @unchecked Sendable {
     private var genericStatsStart: TimeInterval?
     private var genericStatsFrames = 0
     private var genericStatsBytes = 0
+    private var automotiveEmptyReplies = 0
+    private var automotivePeakPulls = 0
+    private var automotiveMaxWrite: TimeInterval = 0
     private var automotiveTouchControlSeen = false
     private var automotiveTouchOwner: TailingSocket?
     private var fordC2P: TailingSocket?
@@ -335,8 +338,14 @@ final class PxcConnection: @unchecked Sendable {
         var lastError: Error?
         for attempt in 1...4 {
             do {
+                if automotiveAdapter != nil { try checkHealth() }
                 let socket = try TailingSocket.create()
-                defer { socket.close() }
+                // Automotive cancellation must also interrupt an in-flight outbound probe.
+                if automotiveAdapter != nil { _ = try tracked(socket) }
+                defer {
+                    if automotiveAdapter != nil { condition.withLock { resources.removeAll { $0 === socket } } }
+                    socket.close()
+                }
                 try socket.connect(localIP: localIP, remoteIP: targetIP, port: probePort, timeout: 3)
                 try exchangeProbe(on: socket, attempt: attempt)
                 return
@@ -346,7 +355,18 @@ final class PxcConnection: @unchecked Sendable {
                 if let tailing = error as? TailingError, case .system(_, let code) = tailing, code == EPERM {
                     log("系统拒绝访问局域网（EPERM）。请到 iPhone「设置 → 隐私与安全性 → 本地网络」把 CarWithin 打开后重试。")
                 }
-                if attempt < 4 { Thread.sleep(forTimeInterval: 1.2) }
+                if automotiveAdapter != nil {
+                    try checkHealth()
+                    if attempt < 4 {
+                        let deadline = Date().addingTimeInterval(1.2)
+                        condition.lock()
+                        while !closed && failure == nil && deadline.timeIntervalSinceNow > 0 {
+                            _ = condition.wait(until: deadline)
+                        }
+                        condition.unlock()
+                        try checkHealth()
+                    }
+                } else if attempt < 4 { Thread.sleep(forTimeInterval: 1.2) }
             }
         }
         throw lastError ?? TailingError.timeout("探测仪表")
@@ -532,11 +552,17 @@ final class PxcConnection: @unchecked Sendable {
             if port == Port.control {
                 var readingHeader = true
                 while true {
+                    let provisional = usesFordPlain && !condition.withLock { fordC2P === socket || fordP2C === socket }
                     let request = try TailingProtocol.readControl { count in
                         defer { readingHeader = false }
-                        return try socket.readExactly(count, waitForFirstByte: readingHeader)
+                        // An unassigned socket has no right to wait indefinitely for its first byte.
+                        return try socket.readExactly(count, timeout: provisional ? 3 : 10,
+                            waitForFirstByte: readingHeader && !provisional)
                     }
                     readingHeader = true
+                    if provisional, request.command != Command.channelControl, request.command != Command.channelData {
+                        throw TailingError.protocolFailure("Ford 临时控制通道必须先完成角色握手")
+                    }
                     try control(socket, request)
                 }
             } else {
@@ -1046,6 +1072,7 @@ final class PxcConnection: @unchecked Sendable {
                 throw TailingError.protocolFailure(usesFordPlain ? "Ford 拉帧请求积压" : "无极 250RR 拉帧请求积压")
             }
             pendingFrameRequests = (variant.respondsToEveryPull || usesFordPlain) ? pendingFrameRequests + 1 : 1
+            if automotiveAdapter != nil { automotivePeakPulls = max(automotivePeakPulls, pendingFrameRequests) }
             condition.broadcast()
             condition.unlock()
         case 32 where automotiveAdapter != nil:
@@ -1116,8 +1143,10 @@ final class PxcConnection: @unchecked Sendable {
             packet.appendLE(UInt32(accessUnit.count))
             packet.append(accessUnit)
         }
+        let writeStarted = ProcessInfo.processInfo.systemUptime
         try writeVideo(packet)
         condition.lock()
+        if automotiveAdapter != nil { automotiveMaxWrite = max(automotiveMaxWrite, ProcessInfo.processInfo.systemUptime - writeStarted) }
         let sentCount = framesSent + 1
         framesSent = sentCount
         var stats: String?
@@ -1132,6 +1161,11 @@ final class PxcConnection: @unchecked Sendable {
                 let fps = Double(genericStatsFrames) / elapsed
                 let mbps = Double(genericStatsBytes) * 8 / elapsed / 1_000_000
                 stats = String(format: "亿连实际发送 %.1f FPS / %.2f Mbit/s（H.264 有效载荷，非仪表显示帧率）", fps, mbps)
+                if automotiveAdapter != nil {
+                    stats = (stats ?? "") + String(format: "，空回复 %d，峰值待回复拉帧 %d，最长视频写入 %.1f ms",
+                        automotiveEmptyReplies, automotivePeakPulls, automotiveMaxWrite * 1000)
+                    automotiveEmptyReplies = 0; automotivePeakPulls = pendingFrameRequests; automotiveMaxWrite = 0
+                }
                 genericStatsStart = now
                 genericStatsFrames = 0
                 genericStatsBytes = 0
@@ -1155,7 +1189,14 @@ final class PxcConnection: @unchecked Sendable {
         #if canImport(OpenCfMotoCore)
         if let legacy { try legacy.checkHealth(); return }
         #endif
+        let started = ProcessInfo.processInfo.systemUptime
         try writeVideo(Data(repeating: 0, count: 4))
+        if automotiveAdapter != nil {
+            condition.withLock {
+                automotiveEmptyReplies += 1
+                automotiveMaxWrite = max(automotiveMaxWrite, ProcessInfo.processInfo.systemUptime - started)
+            }
+        }
     }
 
     private func writeVideo(_ packet: Data) throws {

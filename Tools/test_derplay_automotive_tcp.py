@@ -4,7 +4,7 @@ Uses original TailingSocket on macOS and temporary POSIX spelling adaptations on
 Discovery and signed identity are unavailable in this fixture and deliberately fail closed.
 Synthetic Annex B bytes test framing only, not decoding/encoding or HID delivery.
 """
-import pathlib, socket, struct, subprocess, tempfile, sys, json
+import pathlib, socket, struct, subprocess, tempfile, sys, json, time
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 APP=ROOT/'App'
 PHONE='127.0.0.1'; CAR='127.0.0.2' if sys.platform.startswith('linux') else PHONE
@@ -37,6 +37,9 @@ DRIVER='''import Foundation
                 else { print("TOUCH RELEASE") }
             }, onAutomotiveButton: { print("BUTTON \\($0)") }, log: { print($0) })
         defer { conn.close() }
+        if CommandLine.arguments.contains("cancelProbe") {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) { conn.close() }
+        }
         do {
             try conn.start()
             print("READY \\(conn.mediaSize.width)x\\(conn.mediaSize.height)@\\(conn.mediaSize.fps) bitrate=\\(conn.peerVideoBitrate ?? 0)")
@@ -103,10 +106,18 @@ def run(driver,case):
     sockets=[]
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);probe.bind((CAR,10930));probe.listen();probe.settimeout(5)
-        p=subprocess.Popen([str(driver)]+(['headlink'] if case=='headlink' else ['buttons'] if case=='buttons' else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        p=subprocess.Popen([str(driver)]+(['headlink'] if case=='headlink' else ['buttons'] if case=='buttons' else ['cancelProbe'] if case=='cancelProbe' else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         try:
             with probe.accept()[0] as invite:
                 invite.settimeout(4);cmd,token,body=readctrl(invite);assert cmd==0x70000010 and json.loads(body)['phoneType']=='iPhone'
+                if case=='cancelProbe':
+                    start=time.monotonic()
+                    assert invite.recv(1)==b''
+                    out=p.communicate(timeout=3)[0]
+                    assert time.monotonic()-start < 3 and 'TERMINAL' in out and 'READY' not in out and '探测#2' not in out
+                    assert p.returncode==0
+                    print('PASS TCP',case,flush=True)
+                    return
                 send_fragmented(invite,ctrl(0x70000011,b'{"status":true}',token))
             c=connected(10922);sockets.append(c)
             send_fragmented(c,ctrl(0x10000));assert readctrl(c)==(0x10001,123,b'')
@@ -131,6 +142,18 @@ def run(driver,case):
                                 extra.sendall(ctrl(0x10000)); assert extra.recv(1)==b''
                         with connected(10922) as extra:
                             extra.sendall(ctrl(0x10010,b'not-json'));assert extra.recv(1)==b''
+                        push=connected(10922);sockets.append(push)
+                        push.sendall(ctrl(0x20000)); assert readctrl(push)==(0x20001,123,b'')
+                        c.sendall(ctrl(0x70000000));assert readctrl(c)[0]==0x70000001
+                    if case=='idleProvisional':
+                        # Unassigned connection cannot keep itself alive with heartbeats.
+                        with connected(10922) as extra:
+                            extra.sendall(ctrl(0x70000000)); assert extra.recv(1)==b''
+                        # An idle or partial first header must time out without harming the session.
+                        with connected(10922) as idle, connected(10922) as partial:
+                            partial.sendall(ctrl(0x20000)[:3])
+                            idle.settimeout(5); partial.settimeout(5)
+                            assert idle.recv(1)==b'' and partial.recv(1)==b''
                         push=connected(10922);sockets.append(push)
                         push.sendall(ctrl(0x20000)); assert readctrl(push)==(0x20001,123,b'')
                         c.sendall(ctrl(0x70000000));assert readctrl(c)[0]==0x70000001
@@ -174,4 +197,4 @@ def run(driver,case):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td:
         driver=build(pathlib.Path(td))
-        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional']:run(driver,case)
+        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe']:run(driver,case)
