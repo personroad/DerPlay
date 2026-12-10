@@ -483,7 +483,7 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         // Measure the initial root only. Child pages scroll inside the existing sheet.
         guard !heightLocked, viewControllers.count == 1,
               let page = topViewController as? SettingsPageController, let table = page.tableView else { return }
-        let height = table.contentSize.height + navigationBar.bounds.height + 32
+        let height = table.contentSize.height + navigationBar.bounds.height + page.rootHeaderInset + 32
         guard height.isFinite, height > 80, abs(height - contentHeight) > 12 else { return }
         contentHeight = height
         guard !detentUpdatePending else { return }

@@ -4740,8 +4740,7 @@ extension ReceiverViewController {
 
     fileprivate func rootSettingsPage(connectionOnly: Bool = false) -> SettingsPageController {
         SettingsPageController(title: connectionOnly ? CWL("连接设置") : CWL("通用"),
-                               subtitle: connectionOnly ? CWL("仅对当前互联方式生效") : nil,
-                               firstCardTopSpacing: connectionOnly ? 12 : nil) { [unowned self] in
+                               balancesRootHeader: true) { [unowned self] in
             if connectionOnly {
                 let selector = SettingsRow.page(CWL("互联模式"), icon: ("car", .systemBlue), detail: { [unowned self] in
                     self.outputMode == .browser && !self.videoOutputSwitch.isOn ? CWL("本机 CarPlay") : self.headUnitOutput.selectedTitle
