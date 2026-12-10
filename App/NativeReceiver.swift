@@ -115,6 +115,7 @@ final class NativeReceiver {
     var onLog: ((String) -> Void)?
     var onListening: ((UInt16) -> Void)?
     var onControlVerified: (() -> Void)?
+    var onControlRetired: (() -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
     var onProjectionVideoReady: (() -> Void)?
     var onFirstBrowserVideo: (() -> Void)?
@@ -479,6 +480,7 @@ final class NativeReceiver {
                         self.log(CWL("收到控制连接"))
                         self.receive(connection, id: id, state: state, configuration: configuration, identity: identity)
                     case .failed, .cancelled:
+                        if self.sessions[id] === state { self.retireDiagnosticControl(state) }
                         if self.usesKoveVideoLifecycle { self.closeMediaSession(id: id, state: state) }
                         else { state.media?.stop(); self.sessions.removeValue(forKey: id); self.connections.removeValue(forKey: id) }
                     default: break
@@ -705,6 +707,7 @@ final class NativeReceiver {
         let verifiedStreams = CarPlayMediaSession.VerifiedMediaStreams()
         var parser = RTSPParser()
         var authenticated = false
+        var diagnosticControlVerified = false
         var setup: PairSetup?
         var verify: PairVerify?
         var cipher: ControlCipher?
@@ -743,6 +746,7 @@ final class NativeReceiver {
                         if state.cipher == nil, let keys = state.verify?.keys {
                             // M4 is plaintext. Only subsequent bytes use the negotiated record keys.
                             state.cipher = ControlCipher(readKey: keys.read, writeKey: keys.write)
+                            state.diagnosticControlVerified = true
                             input = state.parser.takeBufferedData()
                             self.log(CWL("Pair-Verify 已通过，已启用加密控制"))
                             let run = self.generation
@@ -764,8 +768,19 @@ final class NativeReceiver {
         }
     }
     private func finishReceive(_ connection: NWConnection, id: UUID, state: SessionState) {
+        retireDiagnosticControl(state)
         if usesKoveVideoLifecycle { closeMediaSession(id: id, state: state); connection.cancel() }
         else { connection.cancel(); connections.removeValue(forKey: id) }
+    }
+    // Called on the receiver queue; never retain a capture beyond a retired control.
+    private func retireDiagnosticControl(_ state: SessionState) {
+        guard state.diagnosticControlVerified else { return }
+        state.diagnosticControlVerified = false
+        let run = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == run else { return }
+            self.onControlRetired?()
+        }
     }
     private func closeMediaSession(id: UUID, state: SessionState) {
         // Stop on the actual terminal receive event, even if NWConnection's later

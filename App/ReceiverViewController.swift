@@ -1210,6 +1210,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         refreshHomePlaybackMaterial()
         receiver.onLog = { [weak self] in self?.log($0) }; bluetooth.onLog = { [weak self] in self?.log($0) }
         receiver.onControlVerified = { [weak self] in self?.sameDevice.didVerifyControl() }
+        receiver.onControlRetired = { [weak self] in self?.sameDevice.didRetireControl() }
         receiver.onFirstBrowserVideo = { [weak self] in
             guard let self, self.running, self.outputMode == .browser, self.browserBackgroundRecovery != .ready else { return }
             self.browserBackgroundRecovery = .ready
@@ -2946,9 +2947,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return true
     }
     @objc private func testSameDeviceTransport() {
-        guard !running else {
+        guard connectionSettingsEditable else {
             statusLabel.text = CWL("请先停止 CarPlay，再测试本机传输。")
-            saveTransportProbeResult(CWL("blocked: CarPlay 正在运行"))
+            saveTransportProbeResult("blocked: connection or identity editing in progress")
             return
         }
         transportProbeButton.isEnabled = false
@@ -3939,6 +3940,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
     }
     @objc private func backgrounded() {
+        sameDevice.endMediaEvidence()
         stopVogeTestPattern()
         instrumentAutoStartGeneration = UUID()
         instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
@@ -5051,16 +5053,28 @@ extension ReceiverViewController {
                 return [SettingsSection(footer: CWL("启动 CarPlay 后，在车机浏览器打开接收页，屏幕会自动记录在这里。"), [])]
             }
             var rows: [SettingsRow] = screens.map { screen in
-                var row = SettingsRow.action(screen.title) { CarScreenStore.setDefault(screen.key) }
+                var row = SettingsRow.action(screen.title) { [unowned self] in
+                    guard self.connectionSettingsEditable else { return }
+                    CarScreenStore.setDefault(screen.key)
+                    self.updateVideoAspect()
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
                 row.subtitle = { screen.subtitle }
                 row.checked = { CarScreenStore.defaultKeyValue == screen.key }
-                row.onDelete = { [unowned self] in
-                    CarScreenStore.remove(screen.key)
-                    if self.reportedScreen?.key == screen.key { self.reportedScreen = nil }
+                if connectionSettingsEditable {
+                    row.onDelete = { [unowned self] in
+                        guard self.connectionSettingsEditable else { return }
+                        CarScreenStore.remove(screen.key)
+                        if self.reportedScreen?.key == screen.key { self.reportedScreen = nil }
+                        self.updateVideoAspect()
+                    }
                 }
                 return row
             }
-            var latest = SettingsRow.action(CWL("不勾选，使用最近一次")) { CarScreenStore.setDefault(nil) }
+            var latest = SettingsRow.action(CWL("不勾选，使用最近一次")) { [unowned self] in
+                guard self.connectionSettingsEditable else { return }
+                CarScreenStore.setDefault(nil)
+                self.updateVideoAspect()
+            }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
             latest.checked = { CarScreenStore.defaultKeyValue == nil }
             rows.append(latest)
             let iconRows = screens.map { screen in
@@ -5078,12 +5092,15 @@ extension ReceiverViewController {
     }
 
     private func screenIconSizePage(key: String, title: String) -> SettingsPageController {
-        page(title) {
+        page(title) { [unowned self] in
             guard let screen = CarScreenStore.screens().first(where: { $0.key == key }) else { return [] }
             let choices: [(title: String, width: Int?)] =
                 [(CWL("跟随默认"), nil)] + ReceiverConfiguration.iconSizes.map { ($0.title, Optional($0.widthMM)) }
             let rows = choices.map { choice in
-                var row = SettingsRow.action(choice.title) { CarScreenStore.setIconWidth(choice.width, for: key) }
+                var row = SettingsRow.action(choice.title) { [unowned self] in
+                    guard self.connectionSettingsEditable else { return }
+                    CarScreenStore.setIconWidth(choice.width, for: key)
+                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
                 row.checked = { screen.iconWidthMM == choice.width }
                 return row
             }
@@ -6432,11 +6449,44 @@ extension ReceiverViewController {
 
     // MARK: 日志 / 实验 / 关于
 
+    private func mediaEvidencePage() -> SettingsPageController {
+        page("iAP2 结构诊断") { [unowned self] in
+            [SettingsSection(footer: "仅本机已建立 CarPlay 控制连接时使用。手动开始，最多采集120秒；仅记录未知消息编号、字段编号、长度和次数。不会订阅音乐或保存载荷。请停车后操作。", [
+                .action("开始采集", icon: ("waveform", .systemBlue)) { [unowned self] in
+                    let prompt = UIAlertController(title: "开始结构诊断？", message: "仅在当前连接内采集；再次开始会清除上次结果。不会自动上传。", preferredStyle: .alert)
+                    prompt.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+                    prompt.addAction(UIAlertAction(title: "开始", style: .default) { [weak self] _ in
+                        guard let self else { return }
+                        guard self.running, self.outputMode == .browser, !self.videoOutputSwitch.isOn, self.sameDevice.beginMediaEvidence() else {
+                            self.alert("无法开始", "需要已连接的本机 CarPlay，且不能重复启动正在进行的采集。")
+                            return
+                        }
+                        self.alert("采集已开始", "120秒后自动停止；请在连接仍保持时回到此页复制结果。")
+                    })
+                    (self.settingsNavigation ?? self).present(prompt, animated: true)
+                },
+                .action("停止并复制结构报告", icon: ("doc.on.doc", .systemBlue)) { [unowned self] in
+                    guard self.running, self.outputMode == .browser, !self.videoOutputSwitch.isOn, let report = self.sameDevice.freezeMediaEvidence() else {
+                        self.alert("无报告", "请先开始采集，并保持当前连接。")
+                        return
+                    }
+                    UIPasteboard.general.setItems([["public.utf8-plain-text": report]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
+                    self.alert("已复制", "结构报告已复制到本机剪贴板，有效期10分钟。空报告不代表协议不支持音乐。")
+                },
+                .action("清除采集结果", icon: ("trash", .systemRed), destructive: true) { [unowned self] in
+                    self.sameDevice.endMediaEvidence()
+                    self.alert("已清除", "内存中的报告已清除；已复制的内容不受影响。")
+                }
+            ])]
+        }
+    }
+
     fileprivate func logPage() -> SettingsPageController {
         let controller = page(CWL("日志")) { [unowned self] in
             [
                 SettingsSection(footer: CWL("最近 200 条，不含 Wi-Fi 密码和 MFi 私钥。"), [.view(logView)]),
-                SettingsSection([.action("复制全屏几何报告", icon: ("doc.on.doc", .systemBlue)) { [unowned self] in
+                SettingsSection([.page("iAP2 结构诊断", icon: ("waveform", .systemBlue)) { [unowned self] in self.mediaEvidencePage() },
+                                 .action("复制全屏几何报告", icon: ("doc.on.doc", .systemBlue)) { [unowned self] in
                     guard let report = self.fullscreenGeometryHistory.report else {
                         self.alert("无报告", "请停车后进入和退出一次本机 CarPlay 全屏，再复制报告。")
                         return
