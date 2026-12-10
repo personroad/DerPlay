@@ -45,6 +45,10 @@ func settings(value: Int) { .page("Same") { stablePage() } }
     (current / 'App/Menu.swift').write_text('func settings() { .page("Same") { oldPage() } }')
     deficit = json.loads(subprocess.check_output([sys.executable, str(tool), str(old), str(new), '--current', str(current)]))['upstream_title_count_deficits']
     assert len(deficit) == 1 and deficit[0]['title'] == 'Same' and deficit[0]['upstream_count'] == 2 and deficit[0]['current_count'] == 1
+    (current / 'App/Menu.swift').write_text('func settings() { .info("Same", "read only") }')
+    kind_deficits = json.loads(subprocess.check_output([sys.executable, str(tool), str(old), str(new), '--current', str(current)]))['upstream_row_kind_count_deficits']
+    assert any(v['type'] == 'page' and v['title'] == 'Same' and v['current_count'] == 0 for v in kind_deficits)
+    print('PASS: identical title with different row kind remains a coverage deficit')
     print('PASS: partial duplicate title deficit evidence')
     print('PASS: current file alignment, custom detail handler change, repeated title locations')
     print('PASS: self comparison, overloaded duplicate title context, SwiftUI dynamic file, removed navigation, unrelated source ignored')

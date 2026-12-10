@@ -137,6 +137,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var importingVehicleIcon = false
     // R518: the native switch controls automatic PiP on leaving the app.
     private let pictureInPictureTiming = UISwitch()
+    private let upstreamPiPTiming = ChoiceMenu(items: [CWL("关闭"), CWL("离开 App 时"), CWL("出画面后立即")])
+    private var didRequestImmediatePiP = false
+    private let carButtonSwitch = UISwitch()
     /// What the running session was started with; compared against what the head unit reports.
     private var liveDisplay: DisplayPlan?
     private var startupOperation: DerPlayGeometryAdapter.StartupOperation?
@@ -1575,7 +1578,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         defaults.set(selectedPerformance.rawValue, forKey: "browserPerformance")
         defaults.set(autoRestartSwitch.isOn, forKey: "autoRestart")
         defaults.set(showTouchesSwitch.isOn, forKey: "showTouches")
-        defaults.set(true, forKey: "carButton")
+        defaults.set(carButtonSwitch.isOn, forKey: "carButton")
     }
     private var selectedPerformance: BrowserPerformance { BrowserPerformance.allCases[max(0, performanceControl.selectedSegmentIndex)] }
     private var followsCarScreen: Bool { sizeModeControl.selectedSegmentIndex == 0 }
@@ -2140,8 +2143,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         config.browserPerformance = selectedPerformance
         config.showTouches = showTouchesSwitch.isOn
-        config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()
-        config.oemIconLabel = String((nameField.text ?? "").prefix(12)).isEmpty ? "DerPlay" : String((nameField.text ?? "").prefix(12))
+        if carButtonSwitch.isOn {
+            config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()
+            config.oemIconLabel = String((nameField.text ?? "").prefix(12)).isEmpty ? "DerPlay" : String((nameField.text ?? "").prefix(12))
+        } else {
+            config.oemIconPNG = nil
+        }
         let source = outputMode != .browser ? headUnitOutput.selectedTitle
             : followsCarScreen ? (screen.map { CWL("车机屏幕 {1}", [String(describing: $0.title)]) } ?? CWL("尚无车机屏幕，用固定分辨率")) : CWL("固定尺寸")
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
@@ -2982,8 +2989,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         audioSettingChanged()
         UserDefaults.standard.set(resolutionControl.selectedSegmentIndex, forKey: "displayResolutionIndex")
         saveDisplaySettings()
-        UserDefaults.standard.set(pictureInPictureTiming.isOn, forKey: "pictureInPictureEnabled")
-        UserDefaults.standard.set(pictureInPictureTiming.isOn ? 1 : 0, forKey: "pictureInPictureTiming")
+        UserDefaults.standard.set(upstreamPiPTiming.selectedSegmentIndex != 0, forKey: "pictureInPictureEnabled")
+        UserDefaults.standard.set(upstreamPiPTiming.selectedSegmentIndex, forKey: "pictureInPictureTiming")
         UserDefaults.standard.set(videoOutputSwitch.isOn, forKey: "videoOutputEnabled")
         saveHeadUnitOutput()
         if config.videoOutputPort != nil { saveBrowserPorts() }
@@ -3558,7 +3565,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         skippedLocalVideo = false
         pendingFullscreenAfterConnectionClose = false
-        displayedVideo = false
+        displayedVideo = false; didRequestImmediatePiP = false
         receiver.onListening = nil; bluetooth.stop(); sameDevice.stop(); controlBrowser.stop(); receiver.stop()
         receiverBrowser.stop()
         modeControl.isEnabled = true
@@ -3741,7 +3748,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         frameRateControl.isEnabled = value
         codecControl.isEnabled = value
         [sizeModeControl, iconSizeControl, performanceControl].forEach { $0.isEnabled = value }
-        [autoRestartSwitch, showTouchesSwitch].forEach { $0.isEnabled = value }
+        [autoRestartSwitch, showTouchesSwitch, carButtonSwitch].forEach { $0.isEnabled = value }
         driveControl.isEnabled = value
         bluetoothSetupSwitch.isEnabled = value
         transportProbeButton.isEnabled = value
@@ -3821,15 +3828,34 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
     }
     @objc private func pictureInPictureTimingChanged() {
-        UserDefaults.standard.set(pictureInPictureTiming.isOn ? 1 : 0, forKey: "pictureInPictureTiming")
-        UserDefaults.standard.set(pictureInPictureTiming.isOn, forKey: "pictureInPictureEnabled")
+        upstreamPiPTiming.selectedSegmentIndex = pictureInPictureTiming.isOn ? 1 : 0
+        upstreamPiPTimingChanged()
+    }
+
+    @objc private func upstreamPiPTimingChanged() {
+        let timing = upstreamPiPTiming.selectedSegmentIndex
+        pictureInPictureTiming.isOn = timing != 0
+        UserDefaults.standard.set(timing, forKey: "pictureInPictureTiming")
+        UserDefaults.standard.set(timing != 0, forKey: "pictureInPictureEnabled")
+        didRequestImmediatePiP = false
         pictureInPicture.cancelPendingStart()
-        if !pictureInPictureTiming.isOn { pictureInPicture.stop() }
+        if timing == 0 { pictureInPicture.stop() }
         updatePictureInPicturePolicy()
     }
 
     private func updatePictureInPicturePolicy() {
-        pictureInPicture.setAutomatic(running && displayedVideo && pictureInPictureTiming.isOn && !pausesLocalPreviewWhenInactive)
+        let timing = upstreamPiPTiming.selectedSegmentIndex
+        pictureInPicture.setAutomatic(running && displayedVideo && timing != 0 && !pausesLocalPreviewWhenInactive)
+        guard !pausesLocalPreviewWhenInactive, running, displayedVideo, timing == 2, !didRequestImmediatePiP,
+              presentedViewController == nil else { return }
+        didRequestImmediatePiP = true
+        _ = pictureInPicture.start()
+    }
+
+    @objc private func keepAliveChanged() {
+        UserDefaults.standard.set(keepAliveSwitch.isOn, forKey: "backgroundKeepAlive")
+        if !keepAliveSwitch.isOn { keepAlive.stop() }
+        else if running, UIApplication.shared.applicationState == .active { keepAlive.start() }
     }
 
     // MARK: Follow the head unit
@@ -4081,9 +4107,9 @@ extension ReceiverViewController {
             BrowserPerformance(rawValue: defaults.string(forKey: "browserPerformance") ?? "") ?? .auto) ?? 0
         autoRestartSwitch.isOn = defaults.object(forKey: "autoRestart") as? Bool ?? false
         showTouchesSwitch.isOn = defaults.bool(forKey: "showTouches")
-        defaults.set(true, forKey: "carButton")
+        carButtonSwitch.isOn = defaults.object(forKey: "carButton") as? Bool ?? true
         let displayControls: [UIControl] = [resolutionControl, aspectRatioControl, sizeModeControl, frameRateControl, codecControl, iconSizeControl,
-                                            performanceControl, autoRestartSwitch, showTouchesSwitch]
+                                            performanceControl, autoRestartSwitch, showTouchesSwitch, carButtonSwitch]
         displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) }
         appearanceControl.selectedSegmentIndex = defaults.integer(forKey: "carPlayAppearance")
         appearanceControl.addTarget(self, action: #selector(appearanceChanged), for: .valueChanged)
@@ -4099,18 +4125,14 @@ extension ReceiverViewController {
         httpsTokenField.addTarget(self, action: #selector(saveHTTPSFields), for: .editingDidEnd)
         passwordField.textContentType = .password
         ipField.keyboardType = .decimalPad
-        // A first install defaults OFF; the obsolete three-state preference is reset once.
-        if !defaults.bool(forKey: "derplay.originalPiPDefaultApplied") {
-            defaults.set(false, forKey: "pictureInPictureEnabled")
-            defaults.set(0, forKey: "pictureInPictureTiming")
-            defaults.set(true, forKey: "derplay.originalPiPDefaultApplied")
-        }
-        pictureInPictureTiming.isOn = defaults.bool(forKey: "pictureInPictureEnabled")
-        defaults.set(pictureInPictureTiming.isOn ? 1 : 0, forKey: "pictureInPictureTiming")
+        // First install defaults OFF; preserve any existing upstream timing selection.
+        let savedPiPTiming = defaults.object(forKey: "pictureInPictureTiming") as? Int ?? (defaults.bool(forKey: "pictureInPictureEnabled") ? 1 : 0)
+        upstreamPiPTiming.selectedSegmentIndex = min(2, max(0, savedPiPTiming))
+        pictureInPictureTiming.isOn = upstreamPiPTiming.selectedSegmentIndex != 0
         pictureInPictureTiming.addTarget(self, action: #selector(pictureInPictureTimingChanged), for: .valueChanged)
-        // User requirement: no background switch, always enable existing keep-alive policy.
-        keepAliveSwitch.isOn = true
-        defaults.set(true, forKey: "backgroundKeepAlive")
+        upstreamPiPTiming.addTarget(self, action: #selector(upstreamPiPTimingChanged), for: .valueChanged)
+        keepAliveSwitch.isOn = defaults.object(forKey: "backgroundKeepAlive") as? Bool ?? true
+        keepAliveSwitch.addTarget(self, action: #selector(keepAliveChanged), for: .valueChanged)
         automaticVehiclePresetUpdate.isOn = defaults.object(forKey: Self.vehiclePresetAutoUpdateKey) as? Bool ?? true
         automaticVehiclePresetUpdate.addTarget(self, action: #selector(vehiclePresetUpdateSwitchChanged), for: .valueChanged)
         reloadVehiclePresets()
@@ -4620,7 +4642,9 @@ extension ReceiverViewController {
                     .guide(CWL("让 iPhone 加入 Wi-Fi"), icon: ("wifi", .systemBlue),
                            CWL("路由器、车机 Wi-Fi 或另一台手机的热点都可以。有网、没网都能投屏。运行 DerPlay 的 iPhone 需要实际加入 Wi-Fi，自己开热点不能代替这一步。")),
                     .guide(CWL("确认当前网络"), icon: ("list.bullet", .systemBlue),
-                           CWL("回到 DerPlay，在「连接设置 → Wi-Fi 网络」选择网络，编辑后点击保存。"))
+                           CWL("回到 DerPlay，在「连接设置 → Wi-Fi 网络」选择网络，编辑后点击保存。")),
+                    .guide(CWL("选择同名预设"), icon: ("list.bullet", .systemBlue),
+                           "在「Wi-Fi 预设」选择刚连的网络。第一次使用可在「Wi-Fi 与网络」添加。")
                 ]),
                 SettingsSection(CWL("2. 选一种输出"), [
                     .guide(CWL("浏览器"), icon: ("globe", .systemTeal),
@@ -4766,12 +4790,13 @@ extension ReceiverViewController {
                     if UIDevice.current.userInterfaceIdiom == .pad, modeControl.selectedSegmentIndex != 2 {
                         carPlayRows.append(.control(CWL("CarPlay 方向"), icon: ("rotate.right.fill", .systemGreen), orientationControl))
                     }
-                    if outputMode == .carLife || outputMode == .airPlay {
-                        carPlayRows.append(.info(CWL("视频帧率"), CWL("最高 30 FPS"), icon: ("gauge.with.dots.needle.67percent", .systemOrange)))
-                        carPlayRows.append(.info(CWL("视频编码"), "H.264", icon: ("film", .systemIndigo)))
-                    } else {
-                        carPlayRows.append(.control(CWL("视频帧率"), icon: ("gauge.with.dots.needle.67percent", .systemOrange), frameRateControl))
-                        carPlayRows.append(.control(CWL("视频编码"), icon: ("film.fill", .systemIndigo), codecControl))
+                    carPlayRows.append(.control(CWL("视频帧率"), icon: ("gauge.with.dots.needle.67percent", .systemOrange), frameRateControl))
+                    carPlayRows.append(.control(CWL("视频编码"), icon: ("film.fill", .systemIndigo), codecControl))
+                    if outputMode != .browser {
+                        carPlayRows.append(.info("实际计划帧率与编码", icon: ("film", .systemIndigo), detail: { [unowned self] in
+                            let plan = self.planDisplay(for: self.targetScreen)
+                            return "\(plan.fps) FPS · \(plan.codec.displayName)"
+                        }))
                     }
                 }
                 carPlayRows.append(.page(CWL("CarPlay 区域定义"), icon: ("rectangle.inset.filled", .systemIndigo)) { [unowned self] in self.viewAreaPage() })
@@ -4792,7 +4817,40 @@ extension ReceiverViewController {
                     }
                 }
                 if modeControl.selectedSegmentIndex == 2 { carPlayRows.append(.view(receiverPicker)) }
-                var sections = [SettingsSection(networkRows), SettingsSection(CWL("CarPlay 设置"), footer: editingLockedFooter, carPlayRows)]
+                // Preserve upstream entries even when DerPlay has a similar presentation.
+                // Shared UIControls only appear once on this page; child pages reload on return.
+                var upstreamNetwork: [SettingsRow] = []
+                if needsNetworkDetails {
+                    upstreamNetwork.append(.page(CWL("Wi-Fi 与网络"), icon: ("wifi", .systemBlue), detail: { [unowned self] in
+                        self.connectionSettingsEditable ? CWL("添加") : nil
+                    }) { [unowned self] in
+                        self.connectionSettingsEditable ? self.wifiEditorPage(preset: nil) : self.wifiListPage()
+                    })
+                }
+                upstreamNetwork.append(.page(CWL("Wi-Fi 预设"), icon: ("list.bullet", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
+                upstreamNetwork.append(.control(CWL("当前输出"), icon: ("point.3.connected.trianglepath.dotted", .systemIndigo), headUnitOutput))
+                if supportsNinebotVehicle {
+                    upstreamNetwork.append(.page(CWL("车辆配对"), icon: ("scooter", .systemBlue), detail: { [unowned self] in
+                        self.ninebotVehicle?.garage.selected?.name ?? CWL("未选车辆")
+                    }) { [unowned self] in self.ninebotVehiclePage() })
+                }
+                upstreamNetwork.append(.page(CWL("输出设置"), icon: ("slider.horizontal.3", .systemGray)) { [unowned self] in self.headUnitPage() })
+                if outputMode == .browser && !videoOutputSwitch.isOn {
+                    upstreamNetwork.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
+                }
+                let upstreamCarPlay: [SettingsRow] = [
+                    .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
+                        let plan = self.planDisplay(for: self.targetScreen)
+                        return "\(plan.width)×\(plan.height) · \(plan.fps) FPS"
+                    }) { [unowned self] in self.displayPage() },
+                    .page(CWL("声音"), icon: ("speaker.wave.2.fill", .systemOrange), detail: { [unowned self] in
+                        self.soundOutput.title
+                    }) { [unowned self] in self.soundPage() },
+                    .page(CWL("车辆名称与按钮"), icon: ("car.fill", .systemTeal)) { [unowned self] in self.vehiclePage() }
+                ]
+                var sections = [SettingsSection(networkRows), SettingsSection(CWL("CarPlay 设置"), footer: editingLockedFooter, carPlayRows),
+                    SettingsSection("CarWithin · 连接与输出", upstreamNetwork),
+                    SettingsSection("CarWithin · CarPlay", footer: "保留上游画面及声音选项。原版音频通道开关与上游声音路由共同生效；协议固定参数仍由上游决定。", upstreamCarPlay)]
                 if UIDevice.current.userInterfaceIdiom == .pad {
                     var padRows: [SettingsRow] = [.view(modeControl)]
                     if modeControl.selectedSegmentIndex == 0 {
@@ -4817,6 +4875,10 @@ extension ReceiverViewController {
             return DerPlaySettingsCoordinator.general(original, activity: projectionActivitySettingsRow(),
                 bms: { [unowned self] in self.antBMS.settingsPage() },
                 diagnostics: { [unowned self] in self.diagnosticsPage() }, authorURL: Self.authorURL)
+                + [SettingsSection(CWL("后台与画中画"), footer: "原版画中画开关与此处开启时机使用同一个设置；部分仪表仍按原有策略暂停后台预览。锁屏前请在系统 CarPlay 设置允许锁定时使用。", [
+                    .control(CWL("锁屏与后台继续运行"), icon: ("lock.fill", .systemPurple), keepAliveSwitch),
+                    .control(CWL("画中画开启时机"), icon: ("pip.fill", .systemIndigo), upstreamPiPTiming)
+                ])]
         }
     }
 
@@ -5028,7 +5090,7 @@ extension ReceiverViewController {
                 ]
             }
             var size: [SettingsRow] = [.control(CWL("画面尺寸"), icon: ("aspectratio.fill", .systemGreen), sizeModeControl)]
-            if followsCarScreen && !usesLocalPhoneAutoGeometry {
+            if followsCarScreen {
                 size.append(.page(CWL("车机屏幕"), icon: ("display", .systemGreen), detail: { [unowned self] in
                     self.targetScreen?.title ?? CWL("尚未记录")
                 }) { [unowned self] in self.screensPage() })
@@ -5052,7 +5114,7 @@ extension ReceiverViewController {
                     : CWL("选择比例后按分辨率档位计算尺寸，短边至少 320 像素，实际值见下方。2K/4K 会增加发热和带宽。"))
                     + (!followsCarScreen && outputMode != .browser ? CWL("\n此输出受 1920×1080 限制，较长的竖屏比例以实际尺寸为准。") : "")
                     + CWL("\n下次启动：{1}×{2} · {3} FPS · {4}", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName)]), size),
-                SettingsSection(footer: CWL("自动帧率根据主网页选择 30 或 60 FPS。支持 H.265 的主网页会优先使用 H.265。"), [
+                SettingsSection(footer: CWL("自动帧率根据主网页选择 30 或 60 FPS。支持 H.265 的主网页会优先使用 H.265。") + (outputMode == .browser ? "" : "\n当前输出仍按上游协议限制实际帧率、编码及分辨率；保存的通用选项不代表车机支持。"), [
                     .control(CWL("视频编码"), icon: ("film.fill", .systemGreen), codecControl),
                     .control(CWL("帧率"), icon: ("gauge.with.dots.needle.67percent", .systemGreen), frameRateControl)
                 ]),
@@ -5368,7 +5430,7 @@ extension ReceiverViewController {
                     .field(CWL("车辆名称"), nameField, placeholder: "DerPlay")
                 ]))
             }
-            var button: [SettingsRow] = []
+            var button: [SettingsRow] = [.control(CWL("显示车辆按钮"), icon: ("car.side.fill", .systemTeal), carButtonSwitch)]
             if let data = customVehicleIcon ?? defaultVehicleIcon(), let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image.withRenderingMode(.alwaysOriginal))
                 // R518: legible transparent OEM artwork without altering the transmitted PNG.
@@ -5482,10 +5544,15 @@ extension ReceiverViewController {
                 self.wifiEditorPage(preset: nil)
             }.enabledWhen { editable })
             var sections = [SettingsSection(CWL("已保存的网络"), footer: CWL("轻点选用，点击信息按钮编辑，左滑后确认删除。"), rows)]
-            if WiFiPresetStore.selected() != nil {
-                sections.append(SettingsSection([.action(CWL("连接所选 Wi-Fi"), icon: ("wifi", .systemBlue)) { [weak self] in
-                    self?.joinConfiguredWiFi()
-                }.enabledWhen { editable }]))
+            if let selected = WiFiPresetStore.selected() {
+                sections.append(SettingsSection([
+                    .action(CWL("连接所选 Wi-Fi"), icon: ("wifi", .systemBlue)) { [weak self] in
+                        self?.joinConfiguredWiFi()
+                    }.enabledWhen { editable },
+                    .page(CWL("编辑当前预设"), icon: ("pencil", .systemBlue)) { [unowned self] in
+                        self.wifiEditorPage(preset: selected)
+                    }.enabledWhen { editable }
+                ]))
             }
             if self.modeControl.selectedSegmentIndex == 0 {
                 sections.append(SettingsSection([.field(CWL("本机 IP 地址"), self.ipField)]))
@@ -5700,7 +5767,7 @@ extension ReceiverViewController {
                 sections.append(instrumentAutoStartSection(control: connectionAutoStartSwitch))
             }
             if supportsNinebotVehicle {
-                sections = DerPlaySettingsCoordinator.append(sections, originalIDs: [], additions: [
+                sections = DerPlaySettingsCoordinator.append(sections, additions: [
                     .init("ninebotPairing", .page(CWL("车辆配对"), icon: ("scooter", .systemBlue), detail: { [unowned self] in
                         self.ninebotVehicle?.garage.selected?.name ?? CWL("未选车辆")
                     }) { [unowned self] in self.ninebotVehiclePage() })
@@ -6684,11 +6751,19 @@ extension ReceiverViewController {
     }
 
     private func experimentSections() -> [SettingsSection] {
-        let sections = [instrumentAutoStartSection(control: instrumentAutoStartSwitch), SettingsSection(CWL("实验性功能"), footer: CWL("检查这台 iPhone 是否允许 App 发布本机 iAP2 配件端点（本机 CarPlay 的前提）。CarPlay 运行中不能测试。"), [
+        var sections = [instrumentAutoStartSection(control: instrumentAutoStartSwitch), SettingsSection(CWL("实验性功能"), footer: CWL("检查这台 iPhone 是否允许 App 发布本机 iAP2 配件端点（本机 CarPlay 的前提）。CarPlay 运行中不能测试。"), [
             .action(CWL("测试本机传输能力"), icon: ("checkmark.shield.fill", .systemPink), detail: { [unowned self] in self.statusLabel.text }) { [unowned self] in
                 self.testSameDeviceTransport()
             }
         ])]
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            sections.append(SettingsSection(CWL("iPad 模式"), footer: CWL("接收其他 iPhone 的 CarPlay，或把这台设备的 CarPlay 投送到另一台 iPad。"), [.view(modeControl)]))
+            if modeControl.selectedSegmentIndex == 0 {
+                sections.append(SettingsSection(footer: CWL("用蓝牙通知 iPhone 连接这块接收屏。"), [
+                    .control(CWL("蓝牙引导"), icon: ("dot.radiowaves.right", .systemBlue), bluetoothSetupSwitch)
+                ]))
+            }
+        }
         return sections
     }
 

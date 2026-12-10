@@ -7,11 +7,10 @@ struct DerPlaySettingsEntry<Value> {
 }
 
 enum DerPlaySettingsComposer {
-    static func additions<Value>(originalIDs: Set<String>, upstream: [DerPlaySettingsEntry<Value>], excludedIDs: Set<String> = []) -> [Value] {
-        var seen = originalIDs.union(excludedIDs)
-        return upstream.compactMap { entry in
-            seen.insert(entry.id).inserted ? entry.value : nil
-        }
+    // R40 owner decision: collisions are visible until device testing and explicit
+    // owner approval. An ID is provenance, not permission to discard an entry.
+    static func additions<Value>(upstream: [DerPlaySettingsEntry<Value>]) -> [Value] {
+        upstream.map(\.value)
     }
 }
 

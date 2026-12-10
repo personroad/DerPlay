@@ -2,8 +2,8 @@ import UIKit
 
 /// Composes only the additional cards. Original R518 cards are never sorted or rewritten.
 @MainActor enum DerPlaySettingsCoordinator {
-    static func append(_ original: [SettingsSection], originalIDs: Set<String>, additions: [DerPlaySettingsEntry<SettingsRow>], excludedIDs: Set<String> = []) -> [SettingsSection] {
-        let rows = DerPlaySettingsComposer.additions(originalIDs: originalIDs, upstream: additions, excludedIDs: excludedIDs)
+    static func append(_ original: [SettingsSection], additions: [DerPlaySettingsEntry<SettingsRow>]) -> [SettingsSection] {
+        let rows = DerPlaySettingsComposer.additions(upstream: additions)
         return rows.isEmpty ? original : original + [SettingsSection(rows)]
     }
     // Additional menu definitions live here rather than in the upstream controller.
@@ -17,7 +17,7 @@ import UIKit
         ]
         if showsScreens { rows.append(.init("screens", .page(CWL("车机屏幕"), icon: ("display", .systemGreen), screens))) }
         rows.append(.init("handlebar", .page(CWL("车把按键（实验）"), icon: ("gamecontroller", .systemBlue), handlebar)))
-        return append(original, originalIDs: ["interconnect", "wifi", "audio", "dock", "icons", "ratio", "resolution", "area", "vehicle", "output", "https"], additions: rows)
+        return append(original, additions: rows)
     }
 
     static func general(_ original: [SettingsSection], activity: [SettingsRow],
@@ -28,8 +28,8 @@ import UIKit
         ]
         rows += activity.map { .init("activity", $0) }
         rows.append(.init("diagnostics", .page(CWL("诊断与实验"), icon: ("stethoscope", .systemTeal), detail: { LocalDiagnosticLog.isDebugModeEnabled ? CWL("调试模式已开启") : nil }, diagnostics)))
-        let sections = append(original, originalIDs: ["usage", "softwareAppearance", "pip", "haptics", "identity", "about"], additions: rows)
-        return append(sections, originalIDs: ["about", "diagnostics"], additions: [
+        let sections = append(original, additions: rows)
+        return append(sections, additions: [
             .init("author", .externalLink(CWL("关注作者"), icon: ("heart.fill", .systemRed), detail: CWL("抖音")) { UIApplication.shared.open(authorURL) }),
             .init("coffee", .page(CWL("请我喝杯咖啡"), icon: ("cup.and.saucer.fill", .systemOrange)) { DeveloperSupportViewController() }),
             .init("feedback", .externalLink(CWL("反馈与建议"), icon: ("bubble.left.and.bubble.right.fill", .systemBlue)) { UIApplication.shared.open(URL(string: "https://v.wjx.cn/vm/e5IX6eZ.aspx")!) })
@@ -154,14 +154,18 @@ import UIKit
                 present(prompt)
             }.enabledWhen { isEditable() }
         ]
+        let resetArea = {
+            guard isEditable(), isCurrent(snapshot) else { return }
+            DisplayViewArea.full.save(output: scope)
+            didSave()
+        }
         var sections = [SettingsSection("协议参数", protocolRows),
                 SettingsSection("可视化区域", footer: "沿用上游比例预览与四边距步进器；绿色为 View Area，蓝色轮廓为已配置的 Safe Area，黑色为留白。可直接进入原版移动、缩放及撤销编辑器。调整后需保存，离开或刷新页面会丢弃未保存草稿；下次连接生效。", visualRows),
                 SettingsSection(footer: "支持独立 Safe Area 与外围绘制参数声明（并非对端已确认）。改变画布时旧独立参数暂停；重新编辑或重置后生效。共享预设保存本机意图；手动编辑协议会清除该意图。仅本机模式、匹配视频画布且稳定横屏时，单边预留区域复用已启用的 BMS 面板（稳定全屏时支持轻点详情）；首页仅显示操作区，区域外触控不送入 CarPlay；预留卡片优先按区域适配文字并保留告警标题。实际壁纸、分屏效果及多来源布局仍待验收。", []),
-                SettingsSection([.action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray)) {
-                    guard isCurrent(snapshot) else { return }
-                    DisplayViewArea.full.save(output: scope)
-                    didSave()
-                }.enabledWhen { isEditable() }])]
+                SettingsSection([
+                    .action("重置当前模式区域定义", icon: ("arrow.counterclockwise", .systemGray), resetArea).enabledWhen { isEditable() },
+                    .action(CWL("恢复全屏"), icon: ("arrow.up.left.and.arrow.down.right", .systemGray), resetArea).enabledWhen { isEditable() }
+                ])]
         if allowsLocalSplit {
             let current = snapshot.localSplit
             let available = snapshot.saved.isFull && snapshot.protocolOverride == nil

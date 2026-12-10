@@ -78,6 +78,13 @@ def main():
     if args.current:
         cur,_=inventory(args.current); titles={k[3] for k in cur}; missing=collections.Counter({k:n for k,n in new.items() if k[3] not in titles}); report['upstream_titles_not_found_literally_in_derplay']=entries(missing)
         report['current_file_alignment'] = current_file_alignment(report['changed_settings_navigation_files'], app_files(args.current))
+        # Equal labels do not imply equal row types (editable control vs info).
+        upstream_kinds=collections.Counter(); current_kinds=collections.Counter()
+        for key,count in new.items(): upstream_kinds[(key[2],key[3])] += count
+        for key,count in cur.items(): current_kinds[(key[2],key[3])] += count
+        report['upstream_row_kind_count_deficits'] = [
+            {'type':kind,'title':title,'upstream_count':count,'current_count':current_kinds[(kind,title)]}
+            for (kind,title),count in sorted(upstream_kinds.items()) if current_kinds[(kind,title)] < count]
         # Same title is not necessarily the same destination or feature. Include
         # locations of every repeated title for manual semantic review.
         duplicates = collections.Counter()

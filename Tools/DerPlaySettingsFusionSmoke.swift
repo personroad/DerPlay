@@ -3,7 +3,8 @@ import Foundation
 @main struct DerPlaySettingsFusionSmoke {
     static func main() throws {
         let rows = [DerPlaySettingsEntry("same", "duplicate original"), .init("new1", "first"), .init("new1", "duplicate upstream"), .init("excluded", "excluded"), .init("new2", "second")]
-        precondition(DerPlaySettingsComposer.additions(originalIDs: ["same"], upstream: rows, excludedIDs: ["excluded"]) == ["first", "second"])
+        precondition(DerPlaySettingsComposer.additions(upstream: rows) == rows.map(\.value))
+        print("PASS: settings collisions and duplicate IDs remain visible until owner review")
         for enabled in [false, true] {
             for original in [false, true] {
                 for upstream in [false, true] {
