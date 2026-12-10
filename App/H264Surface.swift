@@ -294,7 +294,18 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
     private var fingers: [ObjectIdentifier: (id: Int, touch: UITouch)] = [:]
     private var nextFingerID = 0
 
+    // R518: the viewport is in the video card's coordinate space, not raster pixels.
+    private var previewInteractionViewport: CGRect?
+    func setPreviewInteractionViewport(_ rect: CGRect?) {
+        guard previewInteractionViewport != rect else { return }
+        releaseAllTouches()
+        previewInteractionViewport = rect
+    }
+
     private func normalized(_ touch: UITouch) -> CGPoint? {
+        if let viewport = previewInteractionViewport {
+            guard let parent = superview, viewport.contains(touch.location(in: parent)) else { return nil }
+        }
         guard let presentation = reportedVideoPresentationSize else { return nil }
         return FullscreenSafeAreaGeometry.normalizedTouch(touch.location(in: self), videoSize: presentation, in: bounds)
     }
@@ -303,6 +314,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         let points = fingers.values.sorted { $0.id < $1.id }.compactMap { finger in
             normalized(finger.touch).map { TouchPoint(id: finger.id, x: $0.x, y: $0.y) }
         }
+        guard points.count == fingers.count else { releaseAllTouches(); return }
         onTouches?(points)
     }
 
@@ -313,7 +325,10 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
     }
 
     private func acceptsNewTouch(_ touch: UITouch) -> Bool {
-        DerPlayVideoInteractionPolicy.acceptsNewTouch(touch.location(in: self),
+        if let viewport = previewInteractionViewport {
+            guard let parent = superview, viewport.contains(touch.location(in: parent)) else { return false }
+        }
+        return DerPlayVideoInteractionPolicy.acceptsNewTouch(touch.location(in: self),
             presentation: reportedVideoPresentationSize, bounds: bounds)
     }
 

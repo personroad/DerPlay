@@ -1,6 +1,56 @@
 import UIKit
 import SwiftUI
 
+/// The arranged row can lay out independently of the root controller (UIStackView).
+final class PreviewGeometryAnchor: UIView {
+    var onGeometryChanged: (() -> Void)?
+    private var lastFrame: CGRect?
+    private var lastBounds: CGRect?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard lastFrame != frame || lastBounds != bounds else { return }
+        lastFrame = frame
+        lastBounds = bounds
+        onGeometryChanged?()
+    }
+}
+
+/// Root-level video host. Empty space never intercepts the home dashboard.
+/// The preview clip applies to both visual pixels and UIKit hit testing.
+final class PersistentVideoHost: UIView {
+    private let previewMask = CAShapeLayer()
+    private var viewport: CGRect?
+    private var maskBounds: CGRect?
+
+    func setPreviewViewport(_ rect: CGRect?) {
+        guard viewport != rect || (rect != nil && maskBounds != bounds) else { return }
+        viewport = rect
+        maskBounds = rect == nil ? nil : bounds
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if let rect {
+            previewMask.frame = bounds
+            previewMask.path = UIBezierPath(rect: rect).cgPath
+            layer.mask = previewMask
+        } else {
+            layer.mask = nil
+        }
+        CATransaction.commit()
+    }
+
+    func visibleRect(of child: UIView) -> CGRect? {
+        let rect = child.convert(child.bounds, to: self).intersection(viewport ?? bounds)
+        return rect.isNull || rect.isEmpty ? nil : rect
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if let viewport, !viewport.contains(point) { return nil }
+        guard let hit = super.hitTest(point, with: event), hit !== self else { return nil }
+        return hit
+    }
+}
+
 // Hosts the unchanged R518 views. Session actions and settings ownership stay
 // in the upstream controller; this class owns only UI composition/lifecycle.
 @MainActor final class DerPlayShellCoordinator {
@@ -13,12 +63,17 @@ import SwiftUI
     private var backdropController: UIHostingController<DerPlayGlassBackdrop>?
     private let idlePreview = UIView()
     private let idlePreviewMessage = UILabel()
-    private var idlePreviewHeight: NSLayoutConstraint?
+    let inlineVideoShadow = PreviewGeometryAnchor()
+    let persistentVideoHost = PersistentVideoHost()
+    private var homeLayoutAnimator: UIViewPropertyAnimator?
+    private var homePreviewAnimationID: UUID?
+    private var homeLayoutTransactionActive = false
+    var isAnimatingHomePreview: Bool { homePreviewAnimationID != nil }
+    var dashboardNaturalHeight: CGFloat { dashboardHost?.view.intrinsicContentSize.height ?? UIView.noIntrinsicMetric }
 
     // R518 configureDerPlayPreview: retain its mark, text and centered content.
-    // Use a separate arranged view so the upstream Surface remains hidden until
-    // the first decoded frame and retains its existing PiP/fullscreen lifecycle.
-    func makeIdlePreview(aspectHeight: CGFloat, cornerRadius: CGFloat) -> UIView {
+    // R518: one permanent arranged row owns the placeholder and live host geometry.
+    func installHomePreview(in container: UIView, cornerRadius: CGFloat) {
         let image = DerPlayPreviewMark(frame: .zero)
         image.translatesAutoresizingMaskIntoConstraints = false
         let iconWidth = image.widthAnchor.constraint(equalToConstant: 64)
@@ -50,20 +105,92 @@ import SwiftUI
             content.centerYAnchor.constraint(equalTo: idlePreview.centerYAnchor),
             contentWidth, contentHeight
         ])
-        updateIdlePreviewAspect(aspectHeight)
-        return idlePreview
+        idlePreview.translatesAutoresizingMaskIntoConstraints = false
+        idlePreview.isUserInteractionEnabled = false
+        inlineVideoShadow.backgroundColor = .clear
+        inlineVideoShadow.layer.cornerRadius = cornerRadius
+        inlineVideoShadow.layer.cornerCurve = .continuous
+        DerPlayGlassPalette.previewShadow(inlineVideoShadow)
+        inlineVideoShadow.addSubview(idlePreview)
+        NSLayoutConstraint.activate([
+            idlePreview.leadingAnchor.constraint(equalTo: inlineVideoShadow.leadingAnchor),
+            idlePreview.trailingAnchor.constraint(equalTo: inlineVideoShadow.trailingAnchor),
+            idlePreview.topAnchor.constraint(equalTo: inlineVideoShadow.topAnchor),
+            idlePreview.bottomAnchor.constraint(equalTo: inlineVideoShadow.bottomAnchor)
+        ])
+        container.translatesAutoresizingMaskIntoConstraints = true
+        persistentVideoHost.addSubview(container)
     }
 
-    func updateIdlePreviewAspect(_ ratio: CGFloat) {
-        guard ratio.isFinite, ratio > 0,
-              idlePreviewHeight.map({ abs($0.multiplier - ratio) > 0.000001 }) ?? true else { return }
-        idlePreviewHeight?.isActive = false
-        let constraint = idlePreview.heightAnchor.constraint(equalTo: idlePreview.widthAnchor, multiplier: ratio)
-        // Visible preview follows the declared ratio before its mark/label intrinsic sizes.
-        // Still yield to the required zero height of a hidden arranged subview.
-        constraint.priority = UILayoutPriority(999)
-        constraint.isActive = true
-        idlePreviewHeight = constraint
+    // R518 homePreviewPresentation, unchanged calculation; Build25 provides actual dimensions.
+    static func homePreviewPresentation(width: CGFloat, height: CGFloat,
+        columnWidth: CGFloat, availableHeight: CGFloat?) -> (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat) {
+        guard width.isFinite, height.isFinite, width > 0, height > 0,
+              columnWidth.isFinite, columnWidth > 0 else { return (1, false, 1) }
+        let sourceRatio = width / height
+        let naturalRowAspect = 1 / sourceRatio
+        guard sourceRatio < 1, let availableHeight, availableHeight.isFinite else {
+            return (sourceRatio, false, naturalRowAspect)
+        }
+        let naturalHeight = columnWidth * naturalRowAspect
+        if naturalHeight > max(0, availableHeight) {
+            // After a quarter turn, display ratio is reciprocal and row height
+            // becomes columnWidth * sourceRatio. Width remains unchanged.
+            return (1 / sourceRatio, true, sourceRatio)
+        }
+        return (sourceRatio, false, naturalRowAspect)
+    }
+
+    // R518 layout transaction, adapted to the existing shell owner and fullscreen ownership.
+    // Commit the constraint change and sibling geometry inside the same animation.
+    func performHomeLayoutMutation(on owner: UIViewController, animated: Bool,
+                                   layout: @escaping () -> Void, interaction: @escaping () -> Void,
+                                   _ mutation: @escaping () -> Void) {
+        if homeLayoutTransactionActive { mutation(); return }
+        if homeLayoutAnimator == nil {
+            homeLayoutTransactionActive = true
+            owner.view.layoutIfNeeded()
+            homeLayoutTransactionActive = false
+        }
+        let applyLayout = { [weak self, weak owner] in
+            guard let self, let owner else { return }
+            self.homeLayoutTransactionActive = true
+            defer { self.homeLayoutTransactionActive = false }
+            mutation()
+            self.dashboardHost?.view.layoutIfNeeded()
+            owner.view.layoutIfNeeded()
+            layout()
+        }
+        if let animator = homeLayoutAnimator, animated, animator.state == .active, animator.isRunning {
+            animator.addAnimations(applyLayout)
+            return
+        }
+        finishHomeLayoutForSystemTransition(on: owner, layout: layout, interaction: interaction)
+        guard animated else { applyLayout(); interaction(); return }
+        let animationID = UUID()
+        homePreviewAnimationID = animationID
+        interaction()
+        let animator = UIViewPropertyAnimator(duration: 0.38, curve: .easeInOut, animations: applyLayout)
+        homeLayoutAnimator = animator
+        animator.addCompletion { [weak self] _ in
+            guard let self, self.homePreviewAnimationID == animationID else { return }
+            self.homeLayoutTransactionActive = false
+            self.homeLayoutAnimator = nil
+            self.homePreviewAnimationID = nil
+            layout()
+            interaction()
+        }
+        animator.startAnimation()
+    }
+
+    func finishHomeLayoutForSystemTransition(on owner: UIViewController, layout: () -> Void, interaction: () -> Void) {
+        guard let animator = homeLayoutAnimator else { return }
+        homeLayoutAnimator = nil
+        homePreviewAnimationID = nil
+        if animator.state == .active { animator.stopAnimation(true) }
+        homeLayoutTransactionActive = false
+        UIView.performWithoutAnimation { owner.view.layoutIfNeeded(); layout() }
+        interaction()
     }
 
     func setLivePreviewVisible(_ visible: Bool) {

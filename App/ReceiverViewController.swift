@@ -17,7 +17,7 @@ import ImageIO
 import UniformTypeIdentifiers
 import Security
 
-final class ReceiverViewController: UIViewController, CLLocationManagerDelegate {
+final class ReceiverViewController: UIViewController, CLLocationManagerDelegate, UIScrollViewDelegate {
     private let receiver = NativeReceiver()
     private let antBMS = ANTBMSController()
     private let bluetooth = BLEBootstrap()
@@ -368,6 +368,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let logView = UITextView()
     private let videoSurface = H264Surface()
     private let inlineVideoContainer = UIView()
+    private var inlinePreviewRotated = false
+    private var homePreviewRecheckPending = false
+    private var homePreviewHasAppeared = false
+    private var inlineGeometryTransitionID: UUID?
+    private var inlinePreviewVisibleRect: CGRect?
     private var inlineVideoConstraints: [NSLayoutConstraint] = []
     private lazy var pictureInPicture = CarPlayPictureInPicture(surface: videoSurface)
     private let keepAlive = BackgroundKeepAlive()
@@ -797,6 +802,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        homePreviewHasAppeared = true
         installSystemAppearanceObserver()
         if !running, !physicalSafeArea.isCalibrating { modeChanged() }
         if usesLocalPhysicalSafeArea, let scene = viewIfLoaded?.window?.windowScene {
@@ -1111,15 +1117,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
         inlineVideoContainer.isHidden = true
         inlineVideoContainer.clipsToBounds = true
+        inlineVideoContainer.backgroundColor = .black
         inlineVideoContainer.layer.cornerRadius = 22 // R518 home preview corner radius
         inlineVideoContainer.layer.cornerCurve = .continuous
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
         restoreInlineVideoSurface()
-        videoHeight = inlineVideoContainer.heightAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor,
-                                                                    multiplier: displayAspectHeight)
-        videoHeight.priority = UILayoutPriority(999) // yields to UIStackView hidden-height constraint
+        let previewRow = derPlayShell.inlineVideoShadow
+        videoHeight = previewRow.heightAnchor.constraint(equalTo: previewRow.widthAnchor, multiplier: displayAspectHeight)
+        videoHeight.priority = UILayoutPriority(999)
         videoHeight.isActive = true
-        stack.insertArrangedSubview(inlineVideoContainer, at: 0)
+        derPlayShell.installHomePreview(in: inlineVideoContainer, cornerRadius: inlineVideoContainer.layer.cornerRadius)
+        stack.insertArrangedSubview(previewRow, at: 0)
+        previewRow.onGeometryChanged = { [weak self] in self?.scheduleHomePreviewRecheck() }
         videoActions.addArrangedSubview(fullscreenButton)
         videoActions.addArrangedSubview(pictureInPictureButton)
         videoActions.axis = .horizontal; videoActions.distribution = .fillEqually; videoActions.spacing = 10
@@ -1139,9 +1148,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         controlBar.axis = .horizontal; controlBar.distribution = .fillEqually; controlBar.spacing = 8
         controlBar.isHidden = true
         stack.insertArrangedSubview(controlBar, at: 2)
-        let idlePreview = derPlayShell.makeIdlePreview(aspectHeight: displayAspectHeight,
-                                                       cornerRadius: inlineVideoContainer.layer.cornerRadius)
-        stack.insertArrangedSubview(idlePreview, at: 0)
         let derPlayTitle = derPlayShell.makeHomeTitle()
         derPlayTitle.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(derPlayTitle)
@@ -1158,7 +1164,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         scroll.contentInsetAdjustmentBehavior = .never
         scroll.keyboardDismissMode = .interactive
         scroll.delaysContentTouches = false
-        scroll.panGestureRecognizer.require(toFail: videoSurface.touchOwnershipGestureRecognizer)
+        // R518: the persistent host is a sibling of the scroll, not a scroll child.
+        scroll.delegate = self
         view.addSubview(scroll); scroll.addSubview(stack)
         playbackHomeSlot.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(playbackHomeSlot)
@@ -1184,6 +1191,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             homeColumnWidth
         ])
         // R518 persistent L2: one playback button, one panel, same upstream session.
+        view.addSubview(derPlayShell.persistentVideoHost)
         let connectionLayer = derPlayShell.installConnectionLayer(on: self, button: startButton, homeSlot: playbackHomeSlot)
         connectionControlLayer = connectionLayer
         connectionLayer.onBeginOpening = { [weak self] in self?.prepareConnectionLayer() ?? false }
@@ -1252,16 +1260,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                     previousRaster != self.videoSurface.reportedVideoRaster
                 if geometryChanged { self.videoSurface.releaseAllTouches() }
                 if !self.displayedVideo, queuedPicture {
-                    self.derPlayShell.setLivePreviewVisible(true)
-                    self.inlineVideoContainer.isHidden = false
                     self.displayedVideo = true; self.statusLabel.text = CWL("正在显示 CarPlay")
                     self.clearStartupHint()
                     self.networkStartupTask?.cancel()
                     self.networkStartupTask = nil
-                    self.videoActions.isHidden = false; self.controlBar.isHidden = false
                     self.pictureInPictureButton.isHidden = self.pausesLocalPreviewWhenInactive
                     self.log(CWL("视频已送入本机显示层"))
-                    self.updateVideoAspect()
+                    self.updateVideoAspect { [weak self] in
+                        guard let self else { return }
+                        self.derPlayShell.setLivePreviewVisible(true)
+                        self.inlineVideoContainer.isHidden = false
+                        self.videoActions.isHidden = false; self.controlBar.isHidden = false
+                    }
                     if UIDevice.current.userInterfaceIdiom == .pad { self.showFullscreen() }
                     self.updatePictureInPicturePolicy()
                 }
@@ -1672,7 +1682,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private func reloadVisibleSettings() {
         (settingsNavigation?.topViewController as? SettingsPageController)?.reload()
     }
-    private func updateVideoAspect() {
+    private func updateVideoAspect(mutation: (() -> Void)? = nil) {
         antBMS.recordingVehicleName = headUnitOutput.selectedTitle
         if let profile = outputMode.zeehoProfile {
             let size = zeehoSourceSize(for: profile)
@@ -1681,18 +1691,127 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             antBMS.aspectRatio = outputMode == .ninebotSeven ? 1024 / 600 : outputMode == .ninebot43 ? 480 / 272 : 848 / 480
         }
         guard videoHeight != nil else { return }
+        guard let ratio = homePreviewSourceAspect else { mutation?(); return }
+        guard fullscreenContainer == nil, inlineGeometryTransitionID == nil else { mutation?(); return }
+        let presentation = homePreviewPresentation(ratio: ratio)
+        let changed = inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
+        guard changed || mutation != nil else { layoutPersistentVideoCard(); return }
+        let commit = { [weak self] in
+            guard let self else { return }
+            mutation?()
+            if changed {
+                self.videoSurface.releaseAllTouches()
+                self.videoHeight.isActive = false
+                let row = self.derPlayShell.inlineVideoShadow
+                self.videoHeight = row.heightAnchor.constraint(equalTo: row.widthAnchor, multiplier: presentation.rowAspect)
+                self.videoHeight.priority = UILayoutPriority(999)
+                self.videoHeight.isActive = true
+                self.inlinePreviewRotated = presentation.rotated
+                if self.videoSurface.superview === self.inlineVideoContainer { self.restoreInlineVideoSurface() }
+            }
+        }
+        derPlayShell.performHomeLayoutMutation(on: self, animated: homeDashboardCanAnimateContent,
+            layout: { [weak self] in self?.layoutPersistentVideoCard() },
+            interaction: { [weak self] in
+                self?.refreshInlineInteraction()
+                self?.scheduleHomePreviewRecheck()
+            }, commit)
+    }
+
+    private var homePreviewSourceAspect: CGFloat? {
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
         let actual = running && displayedVideo ? videoSurface.reportedVideoPresentationSize : nil
         let ratio = actual.map { $0.height / $0.width } ?? CGFloat(plan.height) / CGFloat(plan.width)
-        guard ratio.isFinite, ratio > 0 else { return }
-        derPlayShell.updateIdlePreviewAspect(ratio)
-        guard abs(videoHeight.multiplier - ratio) > 0.000001 else { return }
-        videoHeight.isActive = false
-        videoHeight = inlineVideoContainer.heightAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor,
-                                                           multiplier: ratio)
-        videoHeight.priority = UILayoutPriority(999) // yields to UIStackView hidden-height constraint
-        videoHeight.isActive = true
+        return ratio.isFinite && ratio > 0 ? ratio : nil
     }
+
+    private func homePreviewPresentation(ratio: CGFloat) -> (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat) {
+        let width = homeDashboardWidthConstraint?.constant ?? 0
+        guard width > 0 else { return (1 / ratio, false, ratio) }
+        var available: CGFloat?
+        if let scroll = homeVideoScroll, scroll.bounds.height > 0 {
+            let measured = derPlayShell.dashboardNaturalHeight
+            let dashboardHeight = measured.isFinite && measured > 0 ? measured : 220
+            available = scroll.bounds.height - dashboardHeight - 16 - 32 - 24
+        }
+        return DerPlayShellCoordinator.homePreviewPresentation(width: 1, height: ratio,
+            columnWidth: width, availableHeight: available)
+    }
+
+    private var homeDashboardCanAnimateContent: Bool {
+        homePreviewHasAppeared && viewIfLoaded?.window != nil
+            && UIApplication.shared.applicationState == .active && presentedViewController == nil
+            && !UIAccessibility.isReduceMotionEnabled && !physicalSafeArea.isCalibrating
+            && fullscreenContainer == nil && inlineGeometryTransitionID == nil
+    }
+
+    private func finishHomeLayoutForSystemTransition() {
+        derPlayShell.finishHomeLayoutForSystemTransition(on: self,
+            layout: { [weak self] in self?.layoutPersistentVideoCard() },
+            interaction: { [weak self] in self?.refreshInlineInteraction() })
+    }
+
+    private func scheduleHomePreviewRecheck() {
+        guard !homePreviewRecheckPending, videoHeight != nil, fullscreenContainer == nil,
+              inlineGeometryTransitionID == nil, !derPlayShell.isAnimatingHomePreview,
+              let ratio = homePreviewSourceAspect else { return }
+        let next = homePreviewPresentation(ratio: ratio)
+        guard next.rotated != inlinePreviewRotated || abs(videoHeight.multiplier - next.rowAspect) > 0.0001 else { return }
+        homePreviewRecheckPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.homePreviewRecheckPending = false
+            guard self.fullscreenContainer == nil, self.inlineGeometryTransitionID == nil,
+                  !self.derPlayShell.isAnimatingHomePreview else { return }
+            self.updateVideoAspect()
+        }
+    }
+
+    // R518 layoutPersistentVideoCard: root-coordinate sibling, exact scroll clip,
+    // bounds/center rather than frame. Fullscreen retains Build25 surface ownership.
+    private func layoutPersistentVideoCard() {
+        let host = derPlayShell.persistentVideoHost
+        let row = derPlayShell.inlineVideoShadow
+        guard isViewLoaded, host.superview === view, let scroll = homeVideoScroll else { return }
+        host.frame = view.bounds
+        let target = row.convert(row.bounds, to: host)
+        let viewport = scroll.convert(scroll.bounds, to: host).intersection(host.bounds)
+        host.setPreviewViewport(inlineVideoContainer.isHidden || viewport.isNull ? .zero : viewport)
+        guard target.width.isFinite, target.height.isFinite, target.midX.isFinite, target.midY.isFinite,
+              target.width >= 0, target.height >= 0 else { return }
+        if inlineVideoContainer.bounds.size != target.size {
+            inlineVideoContainer.bounds = CGRect(origin: .zero, size: target.size)
+        }
+        if inlineVideoContainer.center != CGPoint(x: target.midX, y: target.midY) {
+            inlineVideoContainer.center = CGPoint(x: target.midX, y: target.midY)
+        }
+        inlineVideoContainer.layoutIfNeeded()
+        row.layer.shadowPath = row.bounds.isEmpty ? nil : UIBezierPath(roundedRect: row.bounds, cornerRadius: 22).cgPath
+        inlinePreviewVisibleRect = host.visibleRect(of: inlineVideoContainer)
+        if videoSurface.superview === inlineVideoContainer {
+            videoSurface.setPreviewInteractionViewport(inlinePreviewVisibleRect.map {
+                host.convert($0, to: inlineVideoContainer)
+            } ?? .zero)
+        }
+        refreshInlineInteraction()
+    }
+
+    private func refreshInlineInteraction() {
+        guard fullscreenContainer == nil, videoSurface.superview === inlineVideoContainer else { return }
+        let enabled = running && displayedVideo && !inlineVideoContainer.isHidden
+            && inlineGeometryTransitionID == nil && !derPlayShell.isAnimatingHomePreview
+            && inlinePreviewVisibleRect != nil && videoSurface.window != nil
+            && videoSurface.bounds.width > 0 && videoSurface.bounds.height > 0
+        if !enabled && videoSurface.isUserInteractionEnabled { videoSurface.releaseAllTouches() }
+        videoSurface.isUserInteractionEnabled = enabled
+        inlineVideoContainer.isUserInteractionEnabled = enabled
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard scrollView === homeVideoScroll, fullscreenContainer == nil else { return }
+        layoutPersistentVideoCard()
+    }
+
     @objc private func keepAliveChanged() {
         UserDefaults.standard.set(keepAliveSwitch.isOn, forKey: "backgroundKeepAlive")
         if !keepAliveSwitch.isOn { keepAlive.stop() }
@@ -2044,6 +2163,26 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
+        finishHomeLayoutForSystemTransition()
+        if fullscreenContainer == nil {
+            let id = UUID()
+            inlineGeometryTransitionID = id
+            refreshInlineInteraction()
+            let registered = coordinator.animate(alongsideTransition: { [weak self] _ in
+                self?.view.layoutIfNeeded()
+                self?.layoutPersistentVideoCard()
+            }, completion: { [weak self] _ in
+                guard let self, self.inlineGeometryTransitionID == id else { return }
+                self.inlineGeometryTransitionID = nil
+                self.updateVideoAspect()
+                self.refreshInlineInteraction()
+            })
+            if !registered, inlineGeometryTransitionID == id {
+                inlineGeometryTransitionID = nil
+                scheduleHomePreviewRecheck()
+                refreshInlineInteraction()
+            }
+        }
         if physicalSafeArea.isCalibrating {
             coordinator.animate(alongsideTransition: nil) { [weak self] _ in
                 self?.physicalSafeArea.scheduleLocalCalibrationResumeIfNeeded()
@@ -2199,11 +2338,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         guard running, displayedVideo, fullscreenContainer == nil, presentedViewController == nil,
               navigationController?.presentedViewController == nil, view.window != nil,
               videoSurface.superview === inlineVideoContainer, videoSurface.window != nil,
-              transitionCoordinator == nil, navigationController?.transitionCoordinator == nil else { return }
+              inlineGeometryTransitionID == nil, transitionCoordinator == nil,
+              navigationController?.transitionCoordinator == nil else { return }
         if connectionControlLayer?.isExpandedOrMoving == true {
             pendingFullscreenAfterConnectionClose = true
             return
         }
+        finishHomeLayoutForSystemTransition()
+        layoutPersistentVideoCard()
         connectionControlLayer?.setLayoutReconciliationSuspended(true)
         videoSurface.releaseAllTouches()
         view.endEditing(true)
@@ -2214,7 +2356,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             videoPortrait: DerPlayVideoInteractionPolicy.videoIsPortrait(presentation: videoSurface.reportedVideoPresentationSize,
                 declaredWidth: plan.width, declaredHeight: plan.height))
         if #available(iOS 18.0, macCatalyst 18.0, *),
-           !UIAccessibility.isReduceMotionEnabled, DerPlayFullscreenCoordinator.canUseNativeZoom(view: view, inlineVideoContainer: inlineVideoContainer, mask: mask) {
+           !UIAccessibility.isReduceMotionEnabled, !inlinePreviewRotated,
+           inlinePreviewVisibleRect == inlineVideoContainer.convert(inlineVideoContainer.bounds, to: derPlayShell.persistentVideoHost),
+           DerPlayFullscreenCoordinator.canUseNativeZoom(view: view, inlineVideoContainer: inlineVideoContainer, mask: mask) {
             presentNativeZoom(mask: mask)
             return
         }
@@ -2226,9 +2370,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         #endif
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
+        videoSurface.setPreviewInteractionViewport(nil)
+        videoSurface.transform = .identity
         videoSurface.removeFromSuperview()
         let container = UIView(); container.backgroundColor = .black; container.translatesAutoresizingMaskIntoConstraints = false
         fullscreenContainer = container; view.addSubview(container); container.addSubview(videoSurface)
+        videoSurface.isUserInteractionEnabled = true
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
         fullscreenConstraints = [container.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             container.trailingAnchor.constraint(equalTo: view.trailingAnchor), container.topAnchor.constraint(equalTo: view.topAnchor),
@@ -2316,6 +2463,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         NSLayoutConstraint.deactivate(fullscreenConstraints)
         fullscreenConstraints = []
         fullscreenSurfaceConstraints = []
+        videoSurface.setPreviewInteractionViewport(nil)
+        videoSurface.transform = .identity
         videoSurface.removeFromSuperview()
         container.addSubview(videoSurface)
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
@@ -2413,6 +2562,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         navigationController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         setNeedsStatusBarAppearanceUpdate(); setNeedsUpdateOfHomeIndicatorAutoHidden()
         view.layoutIfNeeded()
+        updateVideoAspect()
+        refreshInlineInteraction()
         connectionControlLayer?.setLayoutReconciliationSuspended(false)
         pictureInPicture.sourceMayBeReady()
     }
@@ -2506,20 +2657,35 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 self.log("DerPlay restore orientation: \(error.localizedDescription)")
             }
         }
+        updateVideoAspect()
+        refreshInlineInteraction()
         connectionControlLayer?.setLayoutReconciliationSuspended(false)
         pictureInPicture.sourceMayBeReady()
     }
 
     private func restoreInlineVideoSurface() {
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
-        inlineVideoContainer.addSubview(videoSurface)
-        inlineVideoConstraints = [
-            videoSurface.leadingAnchor.constraint(equalTo: inlineVideoContainer.leadingAnchor),
-            videoSurface.trailingAnchor.constraint(equalTo: inlineVideoContainer.trailingAnchor),
-            videoSurface.topAnchor.constraint(equalTo: inlineVideoContainer.topAnchor),
-            videoSurface.bottomAnchor.constraint(equalTo: inlineVideoContainer.bottomAnchor)
-        ]
+        videoSurface.transform = .identity
+        if videoSurface.superview !== inlineVideoContainer { inlineVideoContainer.addSubview(videoSurface) }
+        if inlinePreviewRotated {
+            // R518 quarter turn of the same surface; UIKit inverse-converts touch coordinates.
+            inlineVideoConstraints = [
+                videoSurface.centerXAnchor.constraint(equalTo: inlineVideoContainer.centerXAnchor),
+                videoSurface.centerYAnchor.constraint(equalTo: inlineVideoContainer.centerYAnchor),
+                videoSurface.widthAnchor.constraint(equalTo: inlineVideoContainer.heightAnchor),
+                videoSurface.heightAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor)
+            ]
+            videoSurface.transform = CGAffineTransform(rotationAngle: .pi / 2)
+        } else {
+            inlineVideoConstraints = [
+                videoSurface.leadingAnchor.constraint(equalTo: inlineVideoContainer.leadingAnchor),
+                videoSurface.trailingAnchor.constraint(equalTo: inlineVideoContainer.trailingAnchor),
+                videoSurface.topAnchor.constraint(equalTo: inlineVideoContainer.topAnchor),
+                videoSurface.bottomAnchor.constraint(equalTo: inlineVideoContainer.bottomAnchor)
+            ]
+        }
         NSLayoutConstraint.activate(inlineVideoConstraints)
+        layoutPersistentVideoCard()
     }
 
     @objc private func networkNameChanged() {
@@ -2773,6 +2939,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         physicalSafeArea.scheduleLocalCalibrationResumeIfNeeded()
         if fullscreenContainer == nil {
             updateHomeDashboardColumnWidth()
+            layoutPersistentVideoCard()
+            scheduleHomePreviewRecheck()
             connectionControlLayer?.reconcileSettledLayout()
         }
         else { updateFullscreenSurfaceGeometry(); capturePhysicalSafeArea() }
@@ -3184,9 +3352,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             self.videoSurface.reset()
             self.inlineVideoContainer.isHidden = true
             self.derPlayShell.setLivePreviewVisible(false)
+            self.layoutPersistentVideoCard()
         }
         skippedLocalVideo = false
-        videoActions.isHidden = true; controlBar.isHidden = true
         pendingFullscreenAfterConnectionClose = false
         displayedVideo = false; didRequestImmediatePiP = false
         receiver.onListening = nil; bluetooth.stop(); sameDevice.stop(); controlBrowser.stop(); receiver.stop()
@@ -3194,7 +3362,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         modeControl.isEnabled = true
         UIApplication.shared.isIdleTimerDisabled = false; setEditing(true)
         modeChanged()
-        updateVideoAspect()
+        updateVideoAspect { [weak self] in
+            self?.videoActions.isHidden = true
+            self?.controlBar.isHidden = true
+        }
         statusLabel.text = identity == nil ? CWL("需要导入 MFi 身份") : CWL("已停止")
         log(CWL("CarPlay 接收已停止"))
     }
@@ -4888,11 +5059,15 @@ extension ReceiverViewController {
             }
             var button: [SettingsRow] = [.control(CWL("显示车辆按钮"), icon: ("car.side.fill", .systemTeal), carButtonSwitch)]
             if let data = customVehicleIcon ?? Self.carButtonIcon, let image = UIImage(data: data) {
-                let thumbnail = UIImageView(image: image)
+                let thumbnail = UIImageView(image: image.withRenderingMode(.alwaysOriginal))
+                // R518: legible transparent OEM artwork without altering the transmitted PNG.
+                thumbnail.backgroundColor = UIColor(white: 0.17, alpha: 1)
+                thumbnail.contentMode = .scaleAspectFit
+                thumbnail.layer.cornerCurve = .continuous
                 thumbnail.layer.cornerRadius = 8
                 thumbnail.clipsToBounds = true
-                thumbnail.widthAnchor.constraint(equalToConstant: 36).isActive = true
-                thumbnail.heightAnchor.constraint(equalToConstant: 36).isActive = true
+                thumbnail.widthAnchor.constraint(equalToConstant: 32).isActive = true
+                thumbnail.heightAnchor.constraint(equalToConstant: 32).isActive = true
                 let preview = UILabel()
                 preview.text = customVehicleIcon == nil ? CWL("当前图标 · 默认") : CWL("当前图标 · 自选图片")
                 preview.font = .preferredFont(forTextStyle: .body)
@@ -4902,25 +5077,26 @@ extension ReceiverViewController {
             }
             if importingVehicleIcon {
                 button.append(.info(CWL("正在读取照片…"), ""))
-            } else if !running {
+            } else if !running && !waitingForNetwork {
                 button.append(.action(CWL("从照片选择图标"), icon: ("photo", .systemBlue)) { [unowned self] in
                     self.pickVehicleIcon()
                 })
                 if customVehicleIcon != nil {
-                    button.append(.action(CWL("恢复默认图标")) { [unowned self] in
+                    button.append(.action(CWL("恢复默认图标"), icon: ("arrow.counterclockwise", .systemGray)) { [unowned self] in
+                        guard !self.running, !self.waitingForNetwork else { return }
                         UserDefaults.standard.removeObject(forKey: Self.customVehicleIconKey)
                         self.reloadVisibleSettings()
                     })
                 }
             }
-            let footer = running ? CWL("停止 CarPlay 后可更换图标。") : CWL("图片会居中裁成正方形，下次启动 CarPlay 时生效。")
+            let footer = (running || waitingForNetwork) ? CWL("停止 CarPlay 后可更换图标。") : CWL("图片会居中裁成正方形，下次启动 CarPlay 时生效。")
             sections.append(SettingsSection(CWL("CarPlay 车辆按钮"), footer: footer, button))
             return sections
         }
     }
 
     private func pickVehicleIcon() {
-        guard !running, !importingVehicleIcon else { return }
+        guard !running, !waitingForNetwork, !importingVehicleIcon else { return }
         var configuration = PHPickerConfiguration()
         configuration.filter = .images
         configuration.selectionLimit = 1
@@ -5042,6 +5218,9 @@ extension ReceiverViewController {
                         }
                     }
                 }
+                if editable, WiFiPresetStore.selected()?.ssid == preset.ssid {
+                    row.onDetail = { [unowned self] in self.wifiPage() }
+                }
                 if !editable { row.onDelete = nil }
                 return row.enabledWhen { [weak self] in
                     guard let self else { return false }; return !self.running && !self.waitingForNetwork
@@ -5052,11 +5231,8 @@ extension ReceiverViewController {
             }.enabledWhen { [weak self] in
                 guard let self else { return false }; return !self.running && !self.waitingForNetwork
             })
-            var sections = [SettingsSection(CWL("已保存的网络"), footer: editable ? CWL("轻点选用，左滑后确认删除。") : editingLockedFooter, rows)]
-            if editable, !presets.isEmpty {
-                sections.append(SettingsSection([.page(CWL("编辑当前预设"), icon: ("pencil", .systemBlue)) { [unowned self] in self.wifiPage() }]))
-            }
-            return sections
+            let footer = WiFiPresetStore.selected() == nil ? CWL("轻点选用，左滑后确认删除。") : CWL("轻点选用，点击信息按钮编辑当前预设，左滑后确认删除。")
+            return [SettingsSection(CWL("已保存的网络"), footer: editable ? footer : editingLockedFooter, rows)]
         }
     }
 

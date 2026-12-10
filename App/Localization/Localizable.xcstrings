@@ -23822,6 +23822,23 @@
         }
       }
     },
+    "轻点选用，点击信息按钮编辑当前预设，左滑后确认删除。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to select. Tap the info button to edit the selected preset. Swipe left and confirm to delete."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点选用，点击信息按钮编辑当前预设，左滑后确认删除。"
+          }
+        }
+      }
+    },
     "轻点选用，左滑后确认删除。": {
       "extractionState": "manual",
       "localizations": {
