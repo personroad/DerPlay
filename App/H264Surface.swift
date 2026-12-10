@@ -186,9 +186,11 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         return description
     }
 
-    func enqueue(accessUnit: Data, codec: VideoCodec) throws {
+    /// True only when this call appended a picture-bearing sample to the existing queue.
+    /// This is not compositor/display readiness; parameter-only and recovery exits are false.
+    func enqueue(accessUnit: Data, codec: VideoCodec) throws -> Bool {
         dispatchPrecondition(condition: .onQueue(.main))
-        guard !suspended else { return }
+        guard !suspended else { return false }
         let units = try AnnexB.units(in: accessUnit)
         if parameters?.codec != codec { parameters = VideoParameterSets(codec: codec); format = nil }
         var picture: [Data] = []
@@ -204,19 +206,19 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             display.flush(); format = newFormat
             onLog?(CWL("本机显示层使用 {1}", [String(describing: codec.displayName)]))
         }
-        guard !picture.isEmpty else { return }
+        guard !picture.isEmpty else { return false }
         guard let format else {
             // Parameter sets were lost (e.g. after a reset); only a new IDR carries them again.
             if !awaitingKeyframe { awaitingKeyframe = true; onKeyframeNeeded?(CWL("缺少参数集")) }
-            return
+            return false
         }
         let keyframe = picture.contains { codec.isRandomAccess($0) }
         let now = ProcessInfo.processInfo.systemUptime
         if rendererNeedsRecovery {
             // During lock transitions the decoder may stay unavailable for a short time.
-            guard now - lastRecovery >= 0.5 else { return }
+            guard now - lastRecovery >= 0.5 else { return false }
             recover(reason: CWL("显示层需要恢复：{1}", [String(describing: display.error?.localizedDescription ?? CWL("系统状态变化"))]))
-            guard !rendererNeedsRecovery else { return }
+            guard !rendererNeedsRecovery else { return false }
         } else if pending.count >= 30 || pendingBytes > 16 * 1024 * 1024 {
             recover(reason: CWL("显示积压 {1} 帧", [String(describing: pending.count)]))
         } else if #available(iOS 17.4, *) {
@@ -231,7 +233,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             }
         }
         if awaitingKeyframe {
-            guard keyframe else { return }
+            guard keyframe else { return false }
             awaitingKeyframe = false
         }
         let bytes = try AnnexB.lengthPrefixed(picture)
@@ -263,6 +265,9 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
                 guard let self, let renderer, self.display === renderer else { return }
                 self.drain()
             }
+        }
+        return picture.contains {
+            DerPlayVideoInteractionPolicy.isPictureNALType(codec.nalType($0), isHEVC: codec == .h265)
         }
     }
 

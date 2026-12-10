@@ -162,5 +162,13 @@ struct ReceiverConfiguration {
         check(!P.acceptsNewTouch(CGPoint(x: CGFloat.nan, y: 0), presentation: presentation, bounds: bounds), "invalid touch rejected")
         check(!P.acceptsNewTouch(.zero, presentation: presentation, bounds: .zero), "empty viewport rejects touch")
         print("PASS \(count - priorCount) video interaction policy assertions")
+        let beforePictures = count
+        for raw in UInt8(0)...UInt8(255) {
+            check(P.isPictureNALType(raw, isHEVC: false) == ([1, 2, 3, 4, 5, 19, 20, 21] as [UInt8]).contains(raw), "AVC VCL evidence")
+            check(P.isPictureNALType(raw, isHEVC: true) == (raw < 32), "HEVC VCL evidence")
+        }
+        check(!P.isPictureNALType(nil, isHEVC: false), "missing AVC NAL type")
+        check(!P.isPictureNALType(nil, isHEVC: true), "missing HEVC NAL type")
+        print("PASS \(count - beforePictures) picture-bearing NAL classification assertions")
     }
 }

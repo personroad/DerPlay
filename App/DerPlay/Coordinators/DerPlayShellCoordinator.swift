@@ -58,7 +58,9 @@ import SwiftUI
               idlePreviewHeight.map({ abs($0.multiplier - ratio) > 0.000001 }) ?? true else { return }
         idlePreviewHeight?.isActive = false
         let constraint = idlePreview.heightAnchor.constraint(equalTo: idlePreview.widthAnchor, multiplier: ratio)
-        constraint.priority = .defaultLow
+        // Visible preview follows the declared ratio before its mark/label intrinsic sizes.
+        // Still yield to the required zero height of a hidden arranged subview.
+        constraint.priority = UILayoutPriority(999)
         constraint.isActive = true
         idlePreviewHeight = constraint
     }

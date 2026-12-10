@@ -1109,7 +1109,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         restoreInlineVideoSurface()
         videoHeight = inlineVideoContainer.heightAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor,
                                                                     multiplier: displayAspectHeight)
-        videoHeight.priority = .defaultLow
+        videoHeight.priority = UILayoutPriority(999) // yields to UIStackView hidden-height constraint
         videoHeight.isActive = true
         stack.insertArrangedSubview(inlineVideoContainer, at: 0)
         videoActions.addArrangedSubview(fullscreenButton)
@@ -1226,11 +1226,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             let previousPresentation = self.videoSurface.reportedVideoPresentationSize
             let previousRaster = self.videoSurface.reportedVideoRaster
             do {
-                try self.videoSurface.enqueue(accessUnit: data, codec: codec)
+                let queuedPicture = try self.videoSurface.enqueue(accessUnit: data, codec: codec)
                 let geometryChanged = previousPresentation != self.videoSurface.reportedVideoPresentationSize ||
                     previousRaster != self.videoSurface.reportedVideoRaster
                 if geometryChanged { self.videoSurface.releaseAllTouches() }
-                if !self.displayedVideo {
+                if !self.displayedVideo, queuedPicture {
                     self.derPlayShell.setLivePreviewVisible(true)
                     self.inlineVideoContainer.isHidden = false
                     self.displayedVideo = true; self.statusLabel.text = CWL("正在显示 CarPlay")
@@ -1666,7 +1666,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         videoHeight.isActive = false
         videoHeight = inlineVideoContainer.heightAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor,
                                                            multiplier: ratio)
-        videoHeight.priority = .defaultLow
+        videoHeight.priority = UILayoutPriority(999) // yields to UIStackView hidden-height constraint
         videoHeight.isActive = true
     }
     @objc private func keepAliveChanged() {
