@@ -162,6 +162,39 @@ struct ReceiverConfiguration {
         check(!P.acceptsNewTouch(CGPoint(x: CGFloat.nan, y: 0), presentation: presentation, bounds: bounds), "invalid touch rejected")
         check(!P.acceptsNewTouch(.zero, presentation: presentation, bounds: .zero), "empty viewport rejects touch")
         print("PASS \(count - priorCount) video interaction policy assertions")
+        let beforeCache = count
+        let cache = DerPlayPhysicalSafeAreaPolicy.self
+        let encoded = cache.encodedMeasurement(evidence)!
+        check(cache.restoredMeasurement(encoded, signature: signature) == evidence, "valid measured sample roundtrip")
+        check(cache.restoredMeasurement(encoded, signature: changedSignature) == nil, "different system invalidates cache")
+        for direction in [nil, 0, 1, 2, 3, 4, 5, 99] as [Int?] {
+            var sample = evidence; sample.measurementDirection = direction
+            let valid = direction == 3 || direction == 4
+            check((cache.encodedMeasurement(sample) != nil) == valid, "only landscape measurements can be stored")
+            let raw = try JSONEncoder().encode(sample)
+            check((cache.restoredMeasurement(raw, signature: signature) != nil) == valid, "only landscape measurements can be restored")
+        }
+        var invalid = evidence; invalid.measuredInsets = nil
+        check(cache.encodedMeasurement(invalid) == nil, "legacy ratio-only cache not stored")
+        check(cache.restoredMeasurement(try JSONEncoder().encode(invalid), signature: signature) == nil, "legacy ratio-only cache rejected")
+        invalid.measuredInsets = .init(top: 0, left: 500, bottom: 0, right: 10)
+        check(cache.encodedMeasurement(invalid) == nil, "invalid measured insets not stored")
+        check(cache.restoredMeasurement(try JSONEncoder().encode(invalid), signature: signature) == nil, "invalid measured insets rejected")
+        for data in [nil, Data(), Data("not JSON".utf8), Data(repeating: 32, count: 4097), Data(encoded.dropLast())] as [Data?] {
+            check(cache.restoredMeasurement(data, signature: signature) == nil, "missing/corrupted/oversized cache rejected")
+        }
+        let changedScreen = E.ScreenSignature(logicalShortSide: 402, logicalLongSide: 875,
+            nativeShortSide: 1206, nativeLongSide: 2625, scale: 3, nativeScale: 3, systemVersion: "test")
+        check(cache.restoredMeasurement(encoded, signature: changedScreen) == nil, "different screen invalidates cache")
+        let changedScale = E.ScreenSignature(logicalShortSide: 402, logicalLongSide: 874,
+            nativeShortSide: 1206, nativeLongSide: 2622, scale: 2, nativeScale: 3, systemVersion: "test")
+        check(cache.restoredMeasurement(encoded, signature: changedScale) == nil, "different scale invalidates cache")
+        for enabled in [false, true] { for local in [false, true] { for full in [false, true] {
+            let restored = cache.restoredMeasurement(encoded, signature: signature)
+            check(cache.declaration(enabled: enabled, localOnly: local, viewAreaIsFull: full,
+                evidence: restored, signature: signature, width: 1748, height: 804) == (enabled && local && full ? expected : nil), "cached evidence respects scope")
+        } } }
+        print("PASS \(count - beforeCache) measured safe-area cache assertions")
         let beforePictures = count
         for raw in UInt8(0)...UInt8(255) {
             check(P.isPictureNALType(raw, isHEVC: false) == ([1, 2, 3, 4, 5, 19, 20, 21] as [UInt8]).contains(raw), "AVC VCL evidence")

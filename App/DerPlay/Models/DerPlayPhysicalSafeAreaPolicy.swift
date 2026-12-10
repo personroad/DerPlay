@@ -148,6 +148,27 @@ struct LocalProtocolSafeArea: Equatable {
 /// Scope guard for the optional local-only R518 Safe Area declaration. Do not
 /// resize the upstream raster, alter its View Area, or apply this to external outputs.
 enum DerPlayPhysicalSafeAreaPolicy {
+    // R518 persisted a measured landscape sample using the exact screen/OS
+    // signature. Keep this bounded, validated cache separate from live geometry.
+    static func restoredMeasurement(_ data: Data?, signature: LocalPhoneGeometryEvidence.ScreenSignature) -> LocalPhoneGeometryEvidence? {
+        guard let data, data.count <= 4096,
+              let sample = try? JSONDecoder().decode(LocalPhoneGeometryEvidence.self, from: data),
+              validMeasurement(sample, signature: signature) else { return nil }
+        return sample
+    }
+
+    static func encodedMeasurement(_ sample: LocalPhoneGeometryEvidence) -> Data? {
+        guard validMeasurement(sample, signature: sample.signature),
+              let data = try? JSONEncoder().encode(sample), data.count <= 4096 else { return nil }
+        return data
+    }
+
+    private static func validMeasurement(_ sample: LocalPhoneGeometryEvidence,
+                                         signature: LocalPhoneGeometryEvidence.ScreenSignature) -> Bool {
+        (sample.measurementDirection == 3 || sample.measurementDirection == 4) &&
+            sample.protocolSafeArea(for: signature, rasterWidth: 1280, rasterHeight: 720) != nil
+    }
+
     static func declaration(enabled: Bool, localOnly: Bool, viewAreaIsFull: Bool,
                             evidence: LocalPhoneGeometryEvidence?, signature: LocalPhoneGeometryEvidence.ScreenSignature?,
                             width: Int, height: Int) -> LocalProtocolSafeArea? {

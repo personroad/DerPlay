@@ -4371,7 +4371,15 @@ extension ReceiverViewController {
                 row = row.enabledWhen { [weak self] in
                     guard let self else { return false }; return self.usesLocalPhysicalSafeArea && !self.running && !self.waitingForNetwork
                 }
-                physicalSections = [SettingsSection(footer: CWL("默认关闭。仅本机 iPhone：先进入真实横屏全屏完成测量；下次启动在固定尺寸的预设比例下尝试匹配屏幕，已有指定比例及显示区域优先。退出软件后需重新测量。实际壁纸及控件位置由 CarPlay 决定；不兼容时关闭。"), [row])]
+                let clear = SettingsRow.action(CWL("清除安全区测量"), icon: ("arrow.counterclockwise", .systemGreen)) { [weak self] in
+                    guard let self, self.usesLocalPhysicalSafeArea, !self.running, !self.waitingForNetwork else { return }
+                    self.physicalSafeArea.clearMeasurement()
+                    self.updateVideoAspect()
+                    self.reloadVisibleSettings()
+                }.enabledWhen { [weak self] in
+                    guard let self else { return false }; return self.usesLocalPhysicalSafeArea && !self.running && !self.waitingForNetwork
+                }
+                physicalSections = [SettingsSection(footer: CWL("默认关闭。仅本机 iPhone：先进入真实横屏全屏完成测量；下次启动在固定尺寸的预设比例下尝试匹配屏幕，已有指定比例及显示区域优先。同一屏幕及系统版本可复用实测记录；清除记录或签名变化后需重新测量。实际壁纸及控件位置由 CarPlay 决定；不兼容时关闭。"), [row, clear])]
             }
             return ([
                 SettingsSection(footer: (followsCarScreen
