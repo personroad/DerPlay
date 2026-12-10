@@ -48,10 +48,9 @@ struct ReceiverConfiguration {
     var cfmotoProfile: CfmotoProfile?
     var motorcycleProfile: MotorcycleProfile?
     var genericEasyConnMaxFPS = 30
-    var automotiveTouchDialect: AutomotiveEasyConnAdapter.TouchDialect = .disabled
+    var automotiveTouchEnabled = true
     var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake = .standard
     var automotiveButtonsEnabled = false
-    var automotiveHeadlinkButtonsEnabled = false
     var automotiveRelayRequested = false
     var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas = .hd
     var motorcycleAddress: String?

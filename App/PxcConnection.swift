@@ -724,16 +724,14 @@ final class PxcConnection: @unchecked Sendable {
         case 0x107a0 where variant == .ufr150vvl, 0x10630 where variant == .ufr150vvl:
             try reply(socket, request, payload: Data())
         case 0x0004_0010 where automotiveAdapter != nil:
-            // Explicitly selected dialect; input only after this session has sent video.
+            // Input only after this session has sent video; command selects the wire layout.
             let first = condition.withLock { () -> Bool in
                 guard !automotiveTouchControlSeen else { return false }
                 automotiveTouchControlSeen = true
                 return true
             }
-            if first { log("汽车亿连：收到中控触控 0x40010（\(request.payload.count) 字节），协议=\(automotiveAdapter?.touchDialect.title ?? "关闭")") }
-            if automotiveAdapter?.touchDialect == .ford {
-                forwardAutomotiveTouch(socket, payload: request.payload)
-            }
+            if first { log("汽车亿连：收到中控触控 0x40010（\(request.payload.count) 字节）") }
+            forwardAutomotiveTouch(socket, payload: request.payload, channel: .business)
         default:
             log(String(format: "\(dashboard) 控制通道未命名命令 0x%08x（%d 字节）",
                        request.command, request.payload.count))
@@ -944,9 +942,9 @@ final class PxcConnection: @unchecked Sendable {
                 automotiveTouchControlSeen = true
                 return true
             }
-            if first { log("Ford 收到中控触控 0x40010（\(request.payload.count) 字节），协议=\(automotiveAdapter?.touchDialect.title ?? "关闭")") }
-            if automotiveAdapter?.touchDialect == .ford, condition.withLock({ fordC2P === socket && fordClientReady }) {
-                forwardAutomotiveTouch(socket, payload: request.payload)
+            if first { log("Ford 收到中控触控 0x40010（\(request.payload.count) 字节）") }
+            if condition.withLock({ fordC2P === socket && fordClientReady }) {
+                forwardAutomotiveTouch(socket, payload: request.payload, channel: .business)
             }
         case 0x0001_0350:
             guard condition.withLock({ fordC2P === socket && fordClientReady }) else {
@@ -978,14 +976,14 @@ final class PxcConnection: @unchecked Sendable {
         }
     }
 
-    private func forwardAutomotiveTouch(_ socket: TailingSocket, payload: Data) {
-        guard let event = automotiveAdapter?.parseTouch(payload) else { return }
+    private func forwardAutomotiveTouch(_ socket: TailingSocket, payload: Data, channel: AutomotiveEasyConnAdapter.TouchChannel) {
+        guard let event = automotiveAdapter?.parseTouch(payload, channel: channel) else { return }
         condition.withLock {
             guard !closed, mediaStarted, framesSent > 0 else { return }
             switch event.phase {
             case .down:
                 guard automotiveTouchOwner == nil || automotiveTouchOwner === socket,
-                      automotiveTouchSlots.insert(event.slot).inserted else { return }
+                      automotiveTouchSlots.count < 2, automotiveTouchSlots.insert(event.slot).inserted else { return }
                 automotiveTouchOwner = socket
             case .move, .up:
                 guard automotiveTouchOwner === socket, automotiveTouchSlots.contains(event.slot) else { return }
@@ -1012,7 +1010,7 @@ final class PxcConnection: @unchecked Sendable {
                 case Command.configCapture: return true
                 case Command.mediaHeartbeat: return request.payload.isEmpty
                 case Command.dataStart: return configured && !mediaStarted && request.payload.isEmpty
-                case 32: return mediaStarted // ignored unless Headlink was explicitly selected
+                case 32: return mediaStarted // common EasyConn input
                 default: return false
                 }
             }
@@ -1145,13 +1143,13 @@ final class PxcConnection: @unchecked Sendable {
                 return true
             }
             if first { log("汽车亿连：收到媒体通道 cmd32（\(request.payload.count) 字节）") }
-            if port == variant.reverseMediaPorts.media, automotiveAdapter?.touchDialect == .headlink {
-                if let action = automotiveAdapter?.headlinkKeyAction(request.payload) {
+            if port == variant.reverseMediaPorts.media {
+                if let action = automotiveAdapter?.mediaKeyAction(request.payload) {
                     condition.withLock {
                         guard !closed, mediaStarted, framesSent > 0 else { return }
                         onAutomotiveButton?(action, automotiveMediaRevision)
                     }
-                } else { forwardAutomotiveTouch(socket, payload: request.payload) }
+                } else { forwardAutomotiveTouch(socket, payload: request.payload, channel: .media) }
             }
         default:
             log(String(format: "\(dashboard) 媒体通道 TCP%d 未命名命令 %d（%d 字节）",

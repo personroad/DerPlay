@@ -33,7 +33,7 @@ DRIVER='''import Foundation
             PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
             phone: TailingPhoneInfo(package: "com.personroad.derplay", versionCode: 24, model: "fixture", systemVersion: "fixture", width: 1280, height: 720, rotation: 0),
             dashboard: "TCP fixture", heartbeatInterval: 0.2,
-            automotiveAdapter: .init(maxFPS: 60, touchDialect: headlink ? .headlink : .ford, handshake: .fordPlain, buttonsEnabled: CommandLine.arguments.contains("buttons"), headlinkButtonsEnabled: headlink),
+            automotiveAdapter: .init(maxFPS: 60, touchEnabled: !CommandLine.arguments.contains("disabled"), handshake: .fordPlain, buttonsEnabled: CommandLine.arguments.contains("buttons") || headlink || CommandLine.arguments.contains("mixed") || CommandLine.arguments.contains("disabled")),
             fordEndpoint: endpoint, onAutomotiveTouch: { event, size in
                 if let event { print("TOUCH \\(event.phase) \\(event.x) \\(event.y) \\(size.width)x\\(size.height) slot=\\(event.slot)") }
                 else { print("TOUCH RELEASE") }
@@ -128,7 +128,7 @@ def run(driver,case):
     sockets=[]
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);probe.bind((CAR,10932 if case=='candidate' else 10930));probe.listen();probe.settimeout(5)
-        p=subprocess.Popen([str(driver)]+([case] if case in ['headlink','buttons','cancelProbe','rate','candidate'] else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        p=subprocess.Popen([str(driver)]+([case] if case in ['headlink','buttons','cancelProbe','rate','candidate','mixed','disabled'] else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         try:
             with probe.accept()[0] as invite:
                 invite.settimeout(4);cmd,token,body=readctrl(invite);assert cmd==0x70000010 and json.loads(body)['phoneType']=='iPhone'
@@ -196,13 +196,19 @@ def run(driver,case):
                     assert exact(video,4)==b'\0'*4
                     assert exact(video,4)==struct.pack('<I',6) and exact(video,6)==b'\0\0\0\1\x65\x42'
                     assert exact(video,4)==b'\0'*4
-                    if case=='headlink':
+                    if case in ('mixed','disabled'):
+                        c.sendall(ctrl(0x40010,touches(0x100)));c.sendall(ctrl(0x40010,touches(2,101,102)));c.sendall(ctrl(0x40010,touches(1,101,102)))
+                        c.sendall(ctrl(0x10350,b'{"code":4161,"type":2}'));assert readctrl(c)==(0x10351,123,b'')
+                        media.sendall(aux(32,touches(2,200,300,17)[:8]));media.sendall(aux(32,touches(2,300,400,42,0x1234)+bytes(8)))
+                        media.sendall(aux(32,touches(2,999,999,99)));media.sendall(aux(32,touches(3,303,404,42,0x9876)+bytes(8)))
+                        media.sendall(aux(32,touches(1,200,300,17)[:8]));media.sendall(aux(32,touches(4,key=1042)));media.sendall(aux(32,touches(4,key=1044)))
+                    elif case=='headlink':
                         media.sendall(aux(32,touches(2)));media.sendall(aux(32,touches(3,101,102)))
                         media.sendall(aux(32,touches(2,300,400,1)));media.sendall(aux(32,touches(1,100,100)))
                         media.sendall(aux(32,touches(3,303,404,1)));media.sendall(aux(32,touches(3,999,999)))
                         for key in (1042,1043,1044): media.sendall(aux(32,touches(4,key=key)))
                     else:
-                        media.sendall(aux(32,touches(2,999,999))) # wrong dialect: ignore
+                        media.sendall(aux(32,touches(3,999,999))) # move without a down: ignore
                         c.sendall(ctrl(0x40010,touches(0x100)));c.sendall(ctrl(0x40010,touches(2,101,102)))
                         c.sendall(ctrl(0x10350,b'{"code":4161,"type":2,"private":"DO_NOT_LOG"}'));assert readctrl(c)==(0x10351,123,b'')
                         c.sendall(ctrl(0x10350,b'{"code":true,"type":2}'));assert readctrl(c)[0]==0x80000020
@@ -210,7 +216,7 @@ def run(driver,case):
                             for key,kind in [(4161,3),(4161,4),(4176,2),(4160,2),(4163,2),(4224,2),(4359,2),(4167,2)]:
                                 c.sendall(ctrl(0x10350,json.dumps(dict(code=key,type=kind)).encode()));assert readctrl(c)==(0x10351,123,b'')
                     # Barrier on the same socket ensures touch callbacks are processed before close.
-                    if case=='headlink':media.sendall(aux(64));assert readaux(media)[0]==65
+                    if case in ('headlink','mixed','disabled'):media.sendall(aux(64));assert readaux(media)[0]==65
                     else:c.sendall(ctrl(0x70000000));assert readctrl(c)[0]==0x70000001
                     if case=='rate':
                         media.sendall(aux(16,capture(rate=30,bitrate=4_000_000)));assert readaux(media)==(17,456,struct.pack('<IHH',2,4032,756))
@@ -219,13 +225,16 @@ def run(driver,case):
                         media.sendall(aux(16,capture(2016,756)));out=p.communicate(timeout=5)[0];assert '媒体参数变化' in out
                     else:
                         media.shutdown(socket.SHUT_RDWR);media.close();out=p.communicate(timeout=5)[0]
-                    assert 'READY 4032x756@60 bitrate=8000000' in out and 'TOUCH down 100 100' in out and 'TOUCH move 101 102' in out and 'TOUCH RELEASE' in out
+                    assert 'READY 4032x756@60 bitrate=8000000' in out
+                    if case=='disabled':assert 'TOUCH down' not in out and 'TOUCH move' not in out
+                    else:assert 'TOUCH down 100 100' in out and 'TOUCH move 101 102' in out and 'TOUCH RELEASE' in out
+                    if case=='mixed':assert 'TOUCH down 200 300 4032x756 slot=17' in out and 'TOUCH down 300 400 4032x756 slot=42' in out and 'TOUCH move 303 404' in out and 'TOUCH down 999 999' not in out
                     if case=='headlink':assert 'TOUCH down 300 400' in out and 'TOUCH move 303 404' in out and 'slot=1' in out and 'TOUCH move 999 999' not in out
                     if case=='rate':assert 'NEW RATE ACCEPTED' in out
                     if case=='candidate':assert 'FIRST CANDIDATE FAILED' in out and 'EXPLICIT PORT ACCEPTED' in out
                     if case!='headlink':assert 'code=4161 type=2' in out and 'DO_NOT_LOG' not in out and 'TOUCH down 999 999' not in out
                     actions=[line.split(' ',1)[1] for line in out.splitlines() if line.startswith('BUTTON ')]
-                    assert actions==(['next','play','pause','back','select','playPause'] if case=='buttons' else ['home','back'] if case=='headlink' else []), (case,actions,out)
+                    assert actions==(['next','play','pause','back','select','playPause'] if case=='buttons' else ['home','back'] if case=='headlink' else ['next','home','back'] if case in ('mixed','disabled') else []), (case,actions,out)
             assert p.returncode==0
             print('PASS TCP',case,flush=True)
         finally:
@@ -235,4 +244,4 @@ def run(driver,case):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td:
         driver=build(pathlib.Path(td))
-        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe','rate','auxBusiness']+(['candidate'] if sys.platform.startswith('linux') else []):run(driver,case)
+        for case in ['mixed','disabled','ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe','rate','auxBusiness']+(['candidate'] if sys.platform.startswith('linux') else []):run(driver,case)

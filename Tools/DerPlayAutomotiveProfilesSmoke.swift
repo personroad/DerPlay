@@ -8,7 +8,7 @@ import Foundation
         defer { defaults.removePersistentDomain(forName: suite) }
         func record(_ address: String = "192.168.43.1", handshake: A.Handshake = .fordPlain, date: Double = 100) -> A.SentProfile {
             .init(address: address, package: "example", handshake: handshake.rawValue, canvas: A.Canvas.halfWide.rawValue,
-                  maxFPS: 60, touchDialect: A.TouchDialect.ford.rawValue, buttonsEnabled: true,
+                  maxFPS: 60, touchDialect: 1, buttonsEnabled: true,
                   width: 2016, height: 756, fps: 30, sentAt: Date(timeIntervalSince1970: date))
         }
         precondition(A.isFordServiceName("EasyConn") && A.isFordServiceName("EasyConn (2)") && A.isFordServiceName("EC_MIRROR_123"))
@@ -39,7 +39,7 @@ import Foundation
         A.applyFordReferencePreset(defaults: defaults)
         precondition(defaults.integer(forKey: A.handshakeKey) == A.Handshake.fordPlain.rawValue)
         precondition(defaults.integer(forKey: A.canvasKey) == A.Canvas.autoMatch.rawValue)
-        precondition(defaults.integer(forKey: A.fpsKey) == 30 && defaults.integer(forKey: A.touchKey) == A.TouchDialect.ford.rawValue)
+        precondition(defaults.integer(forKey: A.fpsKey) == 30 && defaults.integer(forKey: A.touchKey) == 1)
         precondition(A.resolvedCanvas(.autoMatch, defaults: defaults).width == 2016)
         A.saveAutoCanvas(width: 4032, height: 756, defaults: defaults)
         let fitted = A.resolvedCanvas(.autoMatch, defaults: defaults)
@@ -49,6 +49,29 @@ import Foundation
         print("PASS: reference service names, offline QR parsing and rejection, Ford preset, negotiated auto canvas")
         defaults.removePersistentDomain(forName: suite)
         precondition(A.SentProfiles.load(defaults: defaults).isEmpty)
+        // Existing saved values remain valid; 1/2 both enable touch.
+        precondition(A.touchEnabled(defaults: defaults))
+        for value in 0...2 {
+            defaults.set(value, forKey: A.touchKey)
+            precondition(A.touchEnabled(defaults: defaults) == (value != 0))
+            precondition(defaults.integer(forKey: A.touchKey) == value)
+        }
+        A.setTouchEnabled(false, defaults: defaults)
+        precondition(!A.touchEnabled(defaults: defaults))
+        defaults.set(true, forKey: A.headlinkButtonsKey)
+        precondition(A.vehicleButtonsEnabled(defaults: defaults))
+        A.setVehicleButtonsEnabled(false, defaults: defaults)
+        precondition(!A.vehicleButtonsEnabled(defaults: defaults))
+        let legacy = A.SentProfile(address: "192.168.43.2", package: nil, handshake: 0, canvas: 0, maxFPS: 30, touchDialect: 2, buttonsEnabled: false, width: 1280, height: 720, fps: 30, sentAt: Date(), headlinkButtonsEnabled: true)
+        A.SentProfiles.record(legacy, defaults: defaults)
+        let legacyNetwork = A.NetworkKey(ssid: "Legacy", bssid: "12:34:56:78:9A:04")!
+        precondition(A.SentProfiles.bind(legacyNetwork, to: legacy, defaults: defaults))
+        precondition(A.SentProfiles.match(legacyNetwork, defaults: defaults) == legacy)
+        precondition(legacy.restorePreferences(defaults: defaults))
+        precondition(A.touchEnabled(defaults: defaults) && A.vehicleButtonsEnabled(defaults: defaults))
+        precondition(defaults.integer(forKey: A.handshakeKey) == 0)
+        defaults.removePersistentDomain(forName: suite)
+        print("PASS: legacy input settings and bound profile restore without losing protocol or network identity")
         let first = record(); A.SentProfiles.record(first, defaults: defaults)
         precondition(A.SentProfiles.load(defaults: defaults) == [first])
         // Mere recording never changes active connection settings.

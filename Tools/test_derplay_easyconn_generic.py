@@ -131,27 +131,34 @@ def run(root, validate):
             var b = Data(); for field: UInt16 in [phase, 100, 200, slot, key] { b.appendLE(field) }
             if extended { b.append(Data(repeating: 0, count: 8)) }; return b
         }
-        let ford = AutomotiveEasyConnAdapter(maxFPS: 60, touchDialect: .ford, handshake: .fordPlain)
-        let headlink = AutomotiveEasyConnAdapter(touchDialect: .headlink)
-        let disabled = AutomotiveEasyConnAdapter()
+        let ford = AutomotiveEasyConnAdapter(maxFPS: 60, handshake: .fordPlain)
+        let disabled = AutomotiveEasyConnAdapter(touchEnabled: false)
         for type: UInt16 in [0,1,2,3,4,5,256,UInt16.max] {
             for extended in [false,true] {
                 let packet = eventBody(type, extended: extended)
                 let fordPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = extended ? nil : [0:.down,1:.up,2:.move,3:.up][type & 0xff]
-                let headPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = [1:.up,2:.down,3:.move][type]
-                precondition(ford.parseTouch(packet)?.phase == fordPhase)
-                precondition(headlink.parseTouch(packet)?.phase == headPhase)
-                precondition(disabled.parseTouch(packet) == nil)
-                referenceCases += 3
+                let mediaPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = [1:.up,2:.down,3:.move][type]
+                precondition(ford.parseTouch(packet, channel: .business)?.phase == fordPhase)
+                precondition(ford.parseTouch(packet, channel: .media)?.phase == mediaPhase)
+                precondition(disabled.parseTouch(packet, channel: .business) == nil)
+                precondition(disabled.parseTouch(packet, channel: .media) == nil)
+                referenceCases += 4
             }
         }
-        for adapter in [ford,headlink] {
-            precondition(adapter.parseTouch(eventBody(2,1))?.slot == (adapter.touchDialect == .headlink ? 1 : nil))
-            precondition(adapter.parseTouch(eventBody(2,2)) == nil)
-            precondition(adapter.parseTouch(eventBody(2,0,1042)) == nil)
-            precondition(adapter.parseTouch(Data(repeating: 0, count: 9)) == nil)
-            referenceCases += 3
+        precondition(ford.parseTouch(eventBody(2,1), channel: .business) == nil)
+        precondition(ford.parseTouch(eventBody(2,17), channel: .media)?.slot == 17)
+        precondition(ford.parseTouch(eventBody(2,0,1042), channel: .business) == nil)
+        for size in 0...24 {
+            let frame = Data(eventBody(2,17,0x9876,extended: true).prefix(size)) + Data(repeating: 0x55, count: max(0,size-18))
+            precondition((ford.parseTouch(frame, channel: .media) != nil) == (size >= 8))
+            referenceCases += 1
         }
+        let keys = AutomotiveEasyConnAdapter(touchEnabled: false, buttonsEnabled: true)
+        precondition(keys.mediaKeyAction(eventBody(4,0,1042)) == "home")
+        precondition(keys.mediaKeyAction(eventBody(4,0,1044,extended: true)) == "back")
+        precondition(keys.mediaKeyAction(eventBody(2,0,1042)) == nil)
+        precondition(keys.mediaKeyAction(eventBody(4,0,1043)) == nil)
+        precondition(ford.mediaKeyAction(eventBody(4,0,1042)) == nil)
         let center = AutomotiveEasyConnAdapter.normalizedTouch(x: 2016, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720)!
         precondition(abs(center.0 - 0.5) < 0.002 && abs(center.1 - 0.5) < 0.002)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720) == nil)

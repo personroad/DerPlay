@@ -11,7 +11,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
     enum ProjectionState: String, CaseIterable { case disconnected, connecting, negotiated, transmitting }
     enum SourceState: String, CaseIterable { case stopped, starting, videoReceived }
     let maxFPS: Int
-    let touchDialect: TouchDialect
+    let touchEnabled: Bool
     let handshake: Handshake
     let buttonsEnabled: Bool
     let canvas: Canvas
@@ -21,15 +21,13 @@ struct AutomotiveEasyConnAdapter: Equatable {
     let sourceHeight: Int?
     static let relayKey = "derplay.automotiveEasyConn.relay"
     static let headlinkButtonsKey = "derplay.automotiveEasyConn.headlinkButtons"
-    let headlinkButtonsEnabled: Bool
-    init(maxFPS: Int = 30, touchDialect: TouchDialect = .disabled, handshake: Handshake = .standard, buttonsEnabled: Bool = false, canvas: Canvas = .hd, relayRequested: Bool = false, headlinkButtonsEnabled: Bool = false, sourceFPS: Int? = nil, sourceWidth: Int? = nil, sourceHeight: Int? = nil) {
+    init(maxFPS: Int = 30, touchEnabled: Bool = true, handshake: Handshake = .standard, buttonsEnabled: Bool = false, canvas: Canvas = .hd, relayRequested: Bool = false, sourceFPS: Int? = nil, sourceWidth: Int? = nil, sourceHeight: Int? = nil) {
         self.maxFPS = maxFPS == 60 ? 60 : 30
-        self.touchDialect = touchDialect
+        self.touchEnabled = touchEnabled
         self.handshake = handshake
         self.buttonsEnabled = buttonsEnabled
         self.canvas = canvas
         self.relayRequested = relayRequested
-        self.headlinkButtonsEnabled = headlinkButtonsEnabled
         self.sourceFPS = sourceFPS
         self.sourceWidth = sourceWidth
         self.sourceHeight = sourceHeight
@@ -130,16 +128,26 @@ struct AutomotiveEasyConnAdapter: Equatable {
             && b[24] & 0xF0 == 0 && b[26] <= 4 && b[27] == 0 && b[28] == 0
     }
     static let touchKey = "derplay.automotiveEasyConn.touchDialect"
-    enum TouchDialect: Int, CaseIterable {
-        case disabled, ford, headlink
-        var title: String {
-            switch self {
-            case .disabled: return "关闭"
-            case .ford: return "Ford（实验）"
-            case .headlink: return "Headlink（实验）"
-            }
-        }
+    // Keep the v1 preference key and recorded integer format: 0=off, 1/2=on.
+    // A missing preference enables touch; no protocol choice survives at runtime.
+    static func touchEnabled(defaults: UserDefaults = .standard) -> Bool {
+        guard defaults.object(forKey: touchKey) != nil else { return true }
+        return (1...2).contains(defaults.integer(forKey: touchKey))
     }
+    static func setTouchEnabled(_ enabled: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(enabled ? 1 : 0, forKey: touchKey)
+    }
+    // Existing per-dialect opt-ins are interpreted as one vehicle-key preference.
+    static func vehicleButtonsEnabled(defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: buttonsKey) || defaults.bool(forKey: headlinkButtonsKey)
+    }
+    static func setVehicleButtonsEnabled(_ enabled: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(enabled, forKey: buttonsKey)
+        defaults.set(enabled, forKey: headlinkButtonsKey)
+    }
+    // These are wire channels, not user modes. A packet's enclosing command
+    // identifies its layout; never guess a phase from a payload alone.
+    enum TouchChannel { case business, media }
     struct TouchEvent: Equatable {
         enum Phase { case down, move, up }
         let phase: Phase
@@ -147,29 +155,44 @@ struct AutomotiveEasyConnAdapter: Equatable {
         let y: Int
         var slot: Int = 0
     }
-    // Dialects disagree on phase numbers. Never infer one from the other.
-    func parseTouch(_ payload: Data) -> TouchEvent? {
-        guard touchDialect != .disabled, payload.count == 10 || (touchDialect == .headlink && payload.count == 18) else { return nil }
-        let b = Array(payload)
+    // DashCast.Ford 0x40010 (business) and the common EasyConn 0x0020
+    // (media: Headlink, CarAALink, AA-Bridge, OpenCfMoto). The latter shares
+    // the first 8 bytes even when the trailing fields carry a timestamp.
+    func parseTouch(_ payload: Data, channel: TouchChannel) -> TouchEvent? {
+        guard touchEnabled else { return nil }
+        switch channel {
+        case .business: guard payload.count == 10 else { return nil }
+        case .media: guard payload.count >= 8 else { return nil }
+        }
+        let b = Array(payload.prefix(10))
         func u16(_ i: Int) -> Int { Int(b[i]) | (Int(b[i + 1]) << 8) }
         let slot = u16(6)
-        guard u16(8) == 0, (touchDialect == .ford ? slot == 0 : (0...1).contains(slot)) else { return nil }
         let phase: TouchEvent.Phase
-        // Ford defines the phase in the low byte; Headlink uses the whole field.
-        let eventType = touchDialect == .ford ? u16(0) & 0xff : u16(0)
-        switch (touchDialect, eventType) {
-        case (.ford, 0), (.headlink, 2): phase = .down
-        case (.ford, 2), (.headlink, 3): phase = .move
-        case (.ford, 1), (.ford, 3), (.headlink, 1): phase = .up
-        default: return nil
+        switch channel {
+        case .business:
+            guard slot == 0, u16(8) == 0 else { return nil }
+            switch u16(0) & 0xff {
+            case 0: phase = .down
+            case 2: phase = .move
+            case 1, 3: phase = .up
+            default: return nil
+            }
+        case .media:
+            // For touch types only, bytes after pointerId are not required to
+            // be zero (OpenCfMoto timestamps overlap the Headlink key field).
+            switch u16(0) {
+            case 2: phase = .down
+            case 3: phase = .move
+            case 1: phase = .up
+            default: return nil
+            }
         }
         return TouchEvent(phase: phase, x: u16(2), y: u16(4), slot: slot)
     }
-    // Headlink docs/protocol/input.md: 0x20 type 4, keyValue=1042 HOME / 1044 BACK.
-    // MENU has no equivalent in the existing HID enum. Only opt-in and exact matches.
-    func headlinkKeyAction(_ payload: Data) -> String? {
-        guard touchDialect == .headlink, headlinkButtonsEnabled, [10, 18].contains(payload.count) else { return nil }
-        let b = Array(payload)
+    // Media command 0x0020, type 4: HOME/BACK only. Independent of touch.
+    func mediaKeyAction(_ payload: Data) -> String? {
+        guard buttonsEnabled, payload.count >= 10 else { return nil }
+        let b = Array(payload.prefix(10))
         func u16(_ i: Int) -> Int { Int(b[i]) | (Int(b[i + 1]) << 8) }
         guard u16(0) == 4, u16(6) == 0 else { return nil }
         switch u16(8) { case 1042: return "home"; case 1044: return "back"; default: return nil }
@@ -182,10 +205,10 @@ struct AutomotiveEasyConnAdapter: Equatable {
         private var rejected = Set<Int>()
         mutating func update(_ event: TouchEvent, point: (Double, Double)?) -> [(Int, Double, Double)]? {
             let slot = event.slot
-            guard (0...1).contains(slot) else { return nil }
+            guard (0...Int(UInt16.max)).contains(slot) else { return nil }
             switch event.phase {
             case .down:
-                guard held[slot] == nil, !rejected.contains(slot) else { return nil }
+                guard held.count + rejected.count < 2, held[slot] == nil, !rejected.contains(slot) else { return nil }
                 guard let point else { rejected.insert(slot); return nil }
                 held[slot] = point
             case .move:
@@ -345,7 +368,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
             guard fields.count == 4, fields.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } && UInt8($0) != nil }),
                   let first = UInt8(fields[0]), first != 0, first != 127, first < 224,
                   Handshake(rawValue: handshake) != nil, Canvas(rawValue: canvas) != nil,
-                  TouchDialect(rawValue: touchDialect) != nil, [30, 60].contains(maxFPS),
+                  (0...2).contains(touchDialect), [30, 60].contains(maxFPS),
                   AutomotiveEasyConnAdapter.allowsOutput(width: width, height: height), (1...60).contains(fps), invitationPort != 0 else { return false }
             return true
         }
@@ -487,14 +510,14 @@ struct AutomotiveEasyConnAdapter: Equatable {
     }
     func recordTransmission(address: String, package: String?, invitationPort: UInt16? = nil, width: Int, height: Int, fps: Int, testPattern: Bool = false) {
         SentProfiles.record(.init(address: address, package: package.map { String($0.prefix(128)) }, handshake: handshake.rawValue,
-            canvas: canvas.rawValue, maxFPS: maxFPS, touchDialect: touchDialect.rawValue, buttonsEnabled: buttonsEnabled,
-            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: headlinkButtonsEnabled, testPattern: testPattern ? true : nil, invitationPort: invitationPort))
+            canvas: canvas.rawValue, maxFPS: maxFPS, touchDialect: touchEnabled ? 1 : 0, buttonsEnabled: buttonsEnabled,
+            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: buttonsEnabled, testPattern: testPattern ? true : nil, invitationPort: invitationPort))
         if canvas == .autoMatch { Self.saveAutoCanvas(width: width, height: height) }
     }
 
     static let title = "汽车亿连 PXC"
     static let detail = "无线 PXC 实验 · H.264 · 超宽屏协商 · 最高 30/60 FPS"
-    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入。搜索车机或填写 IP，再启动 CarPlay。可选择“使用 Ford 参考配置”，按 Ford 实测流程设置普通连接、自动匹配画布（首次默认 2016×756）、触控及兼容转码；也可保留原标准 PXC。先独立发送测试图案验证通道，无需启动 CarPlay；然后停止测试图案并启动 CarPlay。实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控默认关闭，停车时按车机协议选择 Ford 单指或 Headlink 双指实验；扫码后可请求系统加入 Wi-Fi（需签名能力）；可在发送记录中绑定当前车机 Wi-Fi，选择仅已绑定网络的前台自动启动；USB 与车机主动唤醒尚未接通。Headlink 支持两指及可选 HOME/BACK；直传仅在源尺寸、帧率、Baseline 编码兼容时尝试，失败回兼容转码。失败请导出日志。"
+    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入。搜索车机或填写 IP，再启动 CarPlay。可选择“使用 Ford 参考配置”，按 Ford 实测流程设置普通连接、自动匹配画布（首次默认 2016×756）、触控及兼容转码；也可保留原标准 PXC。先独立发送测试图案验证通道，无需启动 CarPlay；然后停止测试图案并启动 CarPlay。实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控默认开启，自动接收车机单指或多指报文（CarPlay 当前最多两个有效触点）；扫码后可请求系统加入 Wi-Fi（需签名能力）；可在发送记录中绑定当前车机 Wi-Fi，选择仅已绑定网络的前台自动启动；USB 与车机主动唤醒尚未接通。车机按键可统一开启，已知按键直接转发现有控制；直传仅在源尺寸、帧率、Baseline 编码兼容时尝试，失败回兼容转码。失败请导出日志。"
     static let canvasKey = "derplay.automotiveEasyConn.canvas"
     static let fpsKey = "derplay.automotiveEasyConn.maxFPS"
     private static let negotiatedWidthKey = "derplay.automotiveEasyConn.negotiatedWidth"
@@ -541,9 +564,8 @@ struct AutomotiveEasyConnAdapter: Equatable {
         defaults.set(Canvas.autoMatch.rawValue, forKey: canvasKey)
         resetAutoCanvas(defaults: defaults)
         defaults.set(30, forKey: fpsKey)
-        defaults.set(TouchDialect.ford.rawValue, forKey: touchKey)
-        defaults.set(false, forKey: buttonsKey)
-        defaults.set(false, forKey: headlinkButtonsKey)
+        setTouchEnabled(true, defaults: defaults)
+        setVehicleButtonsEnabled(false, defaults: defaults)
         defaults.set(false, forKey: relayKey)
     }
 

@@ -1769,7 +1769,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     private func confirmFordReferencePreset() {
         guard connectionSettingsEditable, outputMode == .automotiveEasyConn, !wifiJoinPending else { return }
-        let confirmation = UIAlertController(title: "使用 Ford 参考配置？", message: "采用 DashCast.Ford 的普通无线亿连、自动匹配车机尺寸（首次 2016×756）、H.264 兼容转码、单指触控及手机/车机蓝牙音频。现有标准 PXC 仍可选择，不自动降低认证。当前车机 IP 和 Wi-Fi 保留。", preferredStyle: .alert)
+        let confirmation = UIAlertController(title: "使用 Ford 参考配置？", message: "采用 DashCast.Ford 的普通无线亿连、自动匹配车机尺寸（首次 2016×756）、H.264 兼容转码、自动识别车机触控报文及手机/车机蓝牙音频。现有标准 PXC 仍可选择，不自动降低认证。当前车机 IP 和 Wi-Fi 保留。", preferredStyle: .alert)
         confirmation.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
         confirmation.addAction(UIAlertAction(title: "使用参考配置", style: .default) { [weak self] _ in
             guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn, !self.wifiJoinPending else { return }
@@ -1791,15 +1791,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }, for: .valueChanged)
         return menu
     }
-    private func automotiveButtonsMenu() -> ChoiceMenu {
-        let menu = ChoiceMenu(items: ["关闭（仅诊断）", "Ford 单击（实验）"])
-        menu.selectedSegmentIndex = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.buttonsKey) ? 1 : 0
-        menu.isEnabled = connectionSettingsEditable
-        menu.addAction(UIAction { [weak self, weak menu] _ in
-            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
-            UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: AutomotiveEasyConnAdapter.buttonsKey)
+    private func automotiveInputSwitch(touch: Bool) -> UISwitch {
+        let control = UISwitch()
+        control.isOn = touch ? AutomotiveEasyConnAdapter.touchEnabled() : AutomotiveEasyConnAdapter.vehicleButtonsEnabled()
+        control.isEnabled = connectionSettingsEditable
+        control.addAction(UIAction { [weak self, weak control] _ in
+            guard let self, let control, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+            if touch { AutomotiveEasyConnAdapter.setTouchEnabled(control.isOn) }
+            else { AutomotiveEasyConnAdapter.setVehicleButtonsEnabled(control.isOn) }
         }, for: .valueChanged)
-        return menu
+        return control
     }
     private func automotiveFeatureMenu(key: String, items: [String]) -> ChoiceMenu {
         let menu = ChoiceMenu(items: items)
@@ -1808,20 +1809,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         menu.addAction(UIAction { [weak self, weak menu] _ in
             guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
             UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: key)
-        }, for: .valueChanged)
-        return menu
-    }
-    private var automotiveTouchDialect: AutomotiveEasyConnAdapter.TouchDialect {
-        .init(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.touchKey)) ?? .disabled
-    }
-    private func automotiveTouchMenu() -> ChoiceMenu {
-        let menu = ChoiceMenu(items: AutomotiveEasyConnAdapter.TouchDialect.allCases.map(\.title))
-        menu.selectedSegmentIndex = automotiveTouchDialect.rawValue
-        menu.isEnabled = connectionSettingsEditable
-        menu.addAction(UIAction { [weak self, weak menu] _ in
-            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn,
-                  let value = AutomotiveEasyConnAdapter.TouchDialect(rawValue: menu.selectedSegmentIndex) else { return }
-            UserDefaults.standard.set(value.rawValue, forKey: AutomotiveEasyConnAdapter.touchKey)
         }, for: .valueChanged)
         return menu
     }
@@ -2429,12 +2416,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             if profile == .easyConnGeneric { config.genericEasyConnMaxFPS = genericEasyConnFPSLimit }
             if profile.isAutomotiveEasyConn {
                 config.genericEasyConnMaxFPS = automotiveFPS
-                config.automotiveTouchDialect = automotiveTouchDialect
+                config.automotiveTouchEnabled = AutomotiveEasyConnAdapter.touchEnabled()
                 config.automotiveHandshake = automotiveHandshake
-                config.automotiveButtonsEnabled = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.buttonsKey)
+                config.automotiveButtonsEnabled = AutomotiveEasyConnAdapter.vehicleButtonsEnabled()
                 config.automotiveCanvas = automotiveCanvas
                 config.automotiveRelayRequested = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey)
-                config.automotiveHeadlinkButtonsEnabled = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.headlinkButtonsKey)
             }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
@@ -3389,10 +3375,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         var profile = automotive ? MotorcycleProfile.automotiveEasyConn.pxcProfile : MotorcycleProfile.voge250RR.pxcProfile
         if automotive {
-            profile.automotiveAdapter = .init(maxFPS: automotiveFPS, touchDialect: automotiveTouchDialect,
-                handshake: automotiveHandshake, buttonsEnabled: UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.buttonsKey),
-                canvas: automotiveCanvas, relayRequested: UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey),
-                headlinkButtonsEnabled: UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.headlinkButtonsKey))
+            profile.automotiveAdapter = .init(maxFPS: automotiveFPS, touchEnabled: AutomotiveEasyConnAdapter.touchEnabled(),
+                handshake: automotiveHandshake, buttonsEnabled: AutomotiveEasyConnAdapter.vehicleButtonsEnabled(),
+                canvas: automotiveCanvas, relayRequested: UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey))
             instrumentAutoStartGeneration = UUID()
         }
         let id = UUID()
@@ -5529,9 +5514,8 @@ extension ReceiverViewController {
                     rows.append(.control("汽车连接协议（实验）", icon: ("network", .systemBlue), automotiveHandshakeMenu()))
                     rows.append(.control("汽车初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
                     rows.append(.control("汽车协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
-                    rows.append(.control("中控触控协议（实验）", icon: ("hand.tap", .systemBlue), automotiveTouchMenu()))
-                    rows.append(.control("Ford 方向盘按键（实验）", icon: ("steeringwheel", .systemBlue), automotiveButtonsMenu()))
-                    rows.append(.control("Headlink 车机按键（实验）", icon: ("steeringwheel", .systemBlue), automotiveFeatureMenu(key: AutomotiveEasyConnAdapter.headlinkButtonsKey, items: ["关闭", "主页 / 返回"])))
+                    rows.append(.control("中控触控", icon: ("hand.tap", .systemBlue), automotiveInputSwitch(touch: true)))
+                    rows.append(.control("车机按键", icon: ("steeringwheel", .systemBlue), automotiveInputSwitch(touch: false)))
                     rows.append(.control("汽车视频传输（实验）", icon: ("film", .systemBlue), automotiveFeatureMenu(key: AutomotiveEasyConnAdapter.relayKey, items: ["兼容转码", "优先 H.264 直传"])))
                 }
                 if profile.isGenericEasyConn {
