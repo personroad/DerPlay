@@ -15,6 +15,12 @@ struct AutomotiveEasyConnAdapter: Equatable {
         self.handshake = handshake
         self.buttonsEnabled = buttonsEnabled
     }
+    enum ConnectionError: LocalizedError {
+        case authenticationRequired
+        var errorDescription: String? {
+            "车机要求身份认证；Ford 普通明文模式不支持，请手动选择正确的协议配置"
+        }
+    }
     static let buttonsKey = "derplay.automotiveEasyConn.fordButtons"
     static let handshakeKey = "derplay.automotiveEasyConn.handshake"
     enum Handshake: Int, CaseIterable {

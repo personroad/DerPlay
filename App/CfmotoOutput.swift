@@ -235,7 +235,8 @@ final class CfmotoOutput {
                                              }, onAutomotiveButton: { [weak self] action in
                                                  guard let self else { return }
                                                  self.queue.async { [weak self] in
-                                                     guard let self, self.isCurrentAutomotiveAttempt(attempt) else { return }
+                                                     guard let self, self.isCurrentAutomotiveAttempt(attempt),
+                                                           self.automotiveSourceSize != nil else { return }
                                                      self.onAutomotiveButton?(action, { [weak self] in self?.isCurrentAutomotiveAttempt(attempt) == true })
                                                  }
                                              }, log: onLog)
@@ -349,6 +350,17 @@ final class CfmotoOutput {
                         }
                     } catch {
                         if active {
+                            // An explicit Ford authentication challenge is not transient.
+                            // Stop rather than repeatedly requesting an incompatible handshake.
+                            if profile.automotiveAdapter != nil,
+                               error is AutomotiveEasyConnAdapter.ConnectionError {
+                                clearConnection(conn)
+                                conn.close()
+                                onLog(error.localizedDescription)
+                                report(error.localizedDescription)
+                                onGiveUp?()
+                                break
+                            }
                             if profile.discoversEasyConn && !profile.usesExperimentalDiscovery && !profile.pxcVariant.respondsToEveryPull
                                 && profile.pxcVariant != .easyConnLegacy && profile.pxcVariant != .cfmoto800MTX && !isNWT150 {
                                 onLog("\(profile.label)输出失败：\(error.localizedDescription)")
@@ -740,7 +752,13 @@ final class CfmotoOutput {
 
         @discardableResult
         private func discardStaleFrame() -> Bool {
-            guard usesFreshVideoRecovery, latest != nil else { return false }
+            guard usesFreshVideoRecovery || profile.automotiveAdapter != nil else { return false }
+            // An invalidated automotive picture must not leave an interactive stale surface.
+            if profile.automotiveAdapter != nil {
+                releaseAutomotiveTouch()
+                automotiveSourceSize = nil
+            }
+            guard latest != nil else { return false }
             latest = nil
             lastKeyframe = -.infinity
             onLog("\(profile.label) 已停止发送旧画面，等待新帧")

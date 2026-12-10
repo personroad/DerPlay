@@ -124,6 +124,16 @@ def run(driver,case):
                     media.sendall(aux(48));assert readaux(media)==(49,456,struct.pack('<II',5002,1))
                     send_fragmented(media,aux(16,capture()));assert readaux(media)==(17,456,struct.pack('<IHH',2,4032,756))
                     media.sendall(aux(112));assert readaux(media)==(113,456,b'')
+                    if case=='provisional':
+                        # A rejected provisional socket must not kill the real owners.
+                        for _ in range(15):
+                            with connected(10922) as extra:
+                                extra.sendall(ctrl(0x10000)); assert extra.recv(1)==b''
+                        with connected(10922) as extra:
+                            extra.sendall(ctrl(0x10010,b'not-json'));assert extra.recv(1)==b''
+                        push=connected(10922);sockets.append(push)
+                        push.sendall(ctrl(0x20000)); assert readctrl(push)==(0x20001,123,b'')
+                        c.sendall(ctrl(0x70000000));assert readctrl(c)[0]==0x70000001
                     if case=='duplicate':
                         for port in [10921,10920]:
                             d=connected(port);sockets.append(d);assert d.recv(1)==b''
@@ -164,4 +174,4 @@ def run(driver,case):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td:
         driver=build(pathlib.Path(td))
-        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons']:run(driver,case)
+        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional']:run(driver,case)

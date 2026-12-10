@@ -414,6 +414,16 @@ final class PxcConnection: @unchecked Sendable {
             while true {
                 let socket = try tracked(server.accept(remoteIP: targetIP))
                 log("\(dashboard) ★ 仪表回连 TCP\(port)（来自 \(targetIP)）")
+                // Bound total tracked Ford sockets: three listeners and up to eight
+                // accepted channels. Never evict an established owner.
+                if usesFordPlain && port == Port.control {
+                    let overflow = condition.withLock { resources.count > 11 }
+                    if overflow {
+                        condition.withLock { resources.removeAll { $0 === socket } }
+                        socket.close()
+                        continue
+                    }
+                }
                 // Ford uses one media and one video channel. Duplicate sockets must not
                 // become session owners or trigger the active session's close handling.
                 if usesFordPlain && (port == variant.reverseMediaPorts.media || port == variant.reverseMediaPorts.video) {
@@ -504,6 +514,10 @@ final class PxcConnection: @unchecked Sendable {
 
     private func serve(_ socket: TailingSocket, port: UInt16) {
         defer {
+            if usesFordPlain {
+                condition.withLock { resources.removeAll { $0 === socket } }
+                socket.close()
+            }
             if port == Port.control && (variant.sendsControlHeartbeat || usesFordPlain) { stopHeartbeat(for: socket) }
             if automotiveAdapter != nil {
                 condition.withLock {
@@ -537,6 +551,11 @@ final class PxcConnection: @unchecked Sendable {
                 }
             }
         } catch {
+            // A rejected provisional Ford control socket must not kill the active session.
+            if usesFordPlain, port == Port.control,
+               !condition.withLock({ fordC2P === socket || fordP2C === socket }) {
+                return
+            }
             if variant == .voge250RR {
                 condition.lock()
                 let current = !closed && (video === socket || vogeControlSocket === socket || vogeMediaSocket === socket)
@@ -840,9 +859,9 @@ final class PxcConnection: @unchecked Sendable {
             guard request.payload.isEmpty else { throw TailingError.protocolFailure("Ford 通道握手载荷异常") }
             let accepted = condition.withLock { () -> Bool in
                 if request.command == Command.channelControl {
-                    guard fordC2P == nil else { return false }; fordC2P = socket
+                    guard fordC2P == nil, fordP2C !== socket else { return false }; fordC2P = socket
                 } else {
-                    guard fordP2C == nil else { return false }; fordP2C = socket
+                    guard fordP2C == nil, fordC2P !== socket else { return false }; fordP2C = socket
                 }
                 return !closed
             }
@@ -889,7 +908,7 @@ final class PxcConnection: @unchecked Sendable {
                     payload: TailingProtocol.json(["errCode": -2147483647])))
             }
         case Command.channelAuth, Command.checkSN:
-            throw TailingError.protocolFailure("车机要求身份认证；Ford 普通明文模式不支持，请使用正确的协议配置")
+            throw AutomotiveEasyConnAdapter.ConnectionError.authenticationRequired
         default:
             log(String(format: "Ford 普通业务未实现 0x%08x（%d 字节）", request.command, request.payload.count))
         }
