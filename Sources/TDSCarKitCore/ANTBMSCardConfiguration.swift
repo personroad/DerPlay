@@ -141,6 +141,21 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         }
     }
     public var reservedPosition: ReservedPosition
+    /// Free placement is scoped to the local reserved strip, not the floating card.
+    public var reservedCustomAnchor: Anchor?
+    public var reservedAnchor: Anchor { reservedCustomAnchor ?? reservedPosition.anchor }
+    public mutating func snapReserved(to position: ReservedPosition) {
+        reservedPosition = position; reservedCustomAnchor = nil
+    }
+    /// Convert a proposed panel origin to normalized travel, preserving the
+    /// previous coordinate on an axis with no travel. Never divide by zero.
+    public func reservedAnchor(in bounds: CGRect, proposedOrigin: CGPoint) -> Anchor? {
+        guard customSize != nil, proposedOrigin.x.isFinite, proposedOrigin.y.isFinite,
+              let frame = reservedPanelFrame(in: bounds) else { return nil }
+        let dx = bounds.width - frame.width, dy = bounds.height - frame.height
+        return Anchor(x: dx > 0 ? Double((proposedOrigin.x - bounds.minX) / dx) : reservedAnchor.x,
+                      y: dy > 0 ? Double((proposedOrigin.y - bounds.minY) / dy) : reservedAnchor.y)
+    }
     public var customSize: CustomSize?
     public var style: Style
     public var lossDisplay: LossDisplay
@@ -171,8 +186,8 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         guard let customSize else { return bounds }
         let width = max(44, bounds.width * CGFloat(customSize.widthPercent) / 100)
         let height = max(44, bounds.height * CGFloat(customSize.heightPercent) / 100)
-        return CGRect(x: bounds.minX + (bounds.width - width) * CGFloat(reservedPosition.anchor.x),
-                      y: bounds.minY + (bounds.height - height) * CGFloat(reservedPosition.anchor.y), width: width, height: height)
+        return CGRect(x: bounds.minX + (bounds.width - width) * CGFloat(reservedAnchor.x),
+                      y: bounds.minY + (bounds.height - height) * CGFloat(reservedAnchor.y), width: width, height: height)
     }
     public mutating func snap(to position: Position) { self.position = position; customAnchor = nil }
     public mutating func apply(_ scene: Scene) {
@@ -191,8 +206,12 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
                 positionRawValue: Int? = nil, backgroundRawValue: Int? = nil, modeRawValue: Int? = nil,
                 styleRawValue: Int? = nil, lossDisplayRawValue: Int? = nil,
                 anchorX: Double? = nil, anchorY: Double? = nil, customSizeSaved: [Int]? = nil,
-                reservedPositionRawValue: Int? = nil) {
+                reservedPositionRawValue: Int? = nil, reservedAnchorSaved: [Double]? = nil) {
         reservedPosition = reservedPositionRawValue.flatMap(ReservedPosition.init(rawValue:)) ?? .center
+        if let values = reservedAnchorSaved, values.count == 2,
+           values.allSatisfy({ $0.isFinite && (0...1).contains($0) }) {
+            reservedCustomAnchor = Anchor(x: values[0], y: values[1])
+        } else { reservedCustomAnchor = nil }
         customSize = customSizeSaved.flatMap(CustomSize.init(saved:))
         style = styleRawValue.flatMap(Style.init(rawValue:)) ?? .classic
         lossDisplay = lossDisplayRawValue.flatMap(LossDisplay.init(rawValue:)) ?? .legacy

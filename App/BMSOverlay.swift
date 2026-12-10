@@ -98,19 +98,13 @@ final class BMSOverlaySurface: UIView {
                 }
             }
             localLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
-            if expanded {
-                // A small panel cannot display every detail. Retain the header
-                // and as many complete metric rows as fit, never invent data.
-                let font = UIFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
-                let header = localAlarm ? "BMS 告警 · 详情" : "BMS 详情"
-                let capacity = max(0, Int(available.height / ceil(font.lineHeight)) - 1)
-                let fitting = body.filter { ($0 as NSString).size(withAttributes: [.font: font]).width <= available.width }
-                localLabel.text = ([header] + Array(fitting.prefix(capacity))).joined(separator: "\n")
-                return
-            }
-            // On undersized strips retain the alarm/data header; avoid clipping it
-            // in the middle of a vertically centered multiline label.
-            localLabel.text = localAlarm ? "BMS 告警" : localRows[0]
+            // Keep complete metric rows whenever they fit, even in compact mode.
+            // Prioritize the alarm header; never truncate a numeric value.
+            let font = UIFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+            let header = localAlarm ? (expanded ? "BMS 告警 · 详情" : "BMS 告警") : (expanded ? "BMS 详情" : localRows[0])
+            let capacity = max(0, Int(available.height / ceil(font.lineHeight)) - 1)
+            let fitting = body.filter { ($0 as NSString).size(withAttributes: [.font: font]).width <= available.width }
+            localLabel.text = ([header] + Array(fitting.prefix(capacity))).joined(separator: "\n")
         } else {
             localLabel.isHidden = true
             imageView.isHidden = false
