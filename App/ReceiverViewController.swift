@@ -5350,11 +5350,13 @@ extension ReceiverViewController {
             // Existing vehicle/protocol choices belong to the original selector, not extra home or general menu items.
             for mode in HeadUnitOutput.menuOrder where mode != .browser && mode != .airPlay && mode != .carLife {
                 let icon: (String, UIColor)
-                if mode.ninebotMode != nil { icon = ("DerPlayBrandNinebot", .systemBlue) }
+                // R518 brand assets, not generic SF Symbols, for standalone interconnect protocols.
+                if mode == .carLinkDirect { icon = ("DerPlayBrandCarlink", .systemBlue) }
+                else if mode.motorcycleProfile?.isExperimentalEasyConn == true { icon = ("DerPlayBrandEasyConnection", .systemBlue) }
+                else if mode.ninebotMode != nil { icon = ("DerPlayBrandNinebot", .systemBlue) }
                 else if mode.zeehoProfile != nil { icon = ("DerPlayBrandZeeho", .systemOrange) }
                 else if mode == .tailing || mode == .tailingSeven { icon = ("DerPlayBrandTailing", .systemRed) }
                 else if mode.cfmoto { icon = ("DerPlayBrandCfmoto", .systemPurple) }
-                else if mode.motorcycleProfile?.isExperimentalEasyConn == true { icon = ("DerPlayBrandEasyConnection", .systemBlue) }
                 else { icon = ("display", .systemOrange) }
                 rows.append(row(mode.title, index: mode.menuIndex, icon: icon))
             }
