@@ -2652,7 +2652,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         let channel = UInt8(channelField.text ?? "") ?? 36
         guard (1...196).contains(channel) else {
-            revealSettings(); statusLabel.text = CWL("兼容信道请输入 1–196，或留空使用默认值 36。"); return
+            revealSettings(wifi: true); statusLabel.text = CWL("兼容信道请输入 1–196，或留空使用默认值 36。"); return
         }
         let outputPort: UInt16?
         let httpsPort: UInt16?
@@ -2690,7 +2690,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 ssid: ssidField.text ?? "", password: password, port: target.port,
                 wifiChannel: channel, audioEnabled: false, videoOutputPort: nil, deviceID: target.deviceID)
             do { try config.validate(requiresLocalAddress: false) } catch {
-                revealSettings(); statusLabel.text = error.localizedDescription; return
+                revealSettings(connection: true); statusLabel.text = error.localizedDescription; return
             }
             guard saveSettings(config) else { return }
             if keepAliveSwitch.isOn { keepAlive.start() }
@@ -2724,7 +2724,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             do { try config.validate(requiresWiFiCredentials: requiresWiFiCredentials) } catch {
                 stopVehicleProjection()
                 log(CWL("无法启动本机 CarPlay：{1}", [String(describing: error.localizedDescription)]))
-                revealSettings(); statusLabel.text = error.localizedDescription; return
+                revealSettings(connection: true); statusLabel.text = error.localizedDescription; return
             }
             liveDisplay = DisplayPlan(width: config.width, height: config.height, fps: config.maxFPS,
                                       codec: config.videoCodec, iconWidthMM: config.widthPhysicalMM)
@@ -2785,7 +2785,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         do { try config.validate(requiresWiFiCredentials: needsNetworkDetails) } catch {
             statusLabel.text = error.localizedDescription
             log(CWL("无法启动：{1}", [String(describing: error.localizedDescription)]))
-            revealSettings(wifi: config.ssid.isEmpty)
+            revealSettings(wifi: config.ssid.isEmpty, connection: true)
             return
         }
         guard saveSettings(config) else { return }
@@ -3879,34 +3879,55 @@ extension ReceiverViewController {
         UserDefaults.standard.set(nameField.text ?? "DerPlay", forKey: "receiverName")
     }
 
-    /// Shows settings and, when needed, takes the user to the relevant connection settings.
-    func revealSettings(wifi: Bool = false, output: Bool = false, vehicle: Bool = false) {
-        guard fullscreenContainer == nil else { return }
-        view.endEditing(true)
+    /// General settings stay in L3. Connection repair and its deep links belong
+    /// to the existing R518 L2 layer, using the original upstream settings pages.
+    func revealSettings(wifi: Bool = false, output: Bool = false, vehicle: Bool = false,
+                        connection: Bool = false) {
+        guard fullscreenContainer == nil, viewIfLoaded?.window != nil else { return }
+        let connectionRequested = connection || wifi || output || vehicle
+        // Construct the shared-control page only after all navigation guards pass.
+        func destination() -> UIViewController? {
+            if wifi { return wifiPage() }
+            if output { return headUnitPage() }
+            if vehicle, supportsNinebotVehicle { return ninebotVehiclePage() }
+            return nil
+        }
         if let navigation = settingsNavigation {
             guard activeWiFiForm == nil, navigation.presentedViewController == nil,
-                  navigation.transitionCoordinator == nil else { return }
-            let destination: UIViewController?
-            if wifi { destination = wifiPage() }
-            else if output { destination = headUnitPage() }
-            else if vehicle, supportsNinebotVehicle { destination = ninebotVehiclePage() }
-            else { destination = nil }
-            if let destination {
-                navigation.popToRootViewController(animated: false)
-                navigation.pushViewController(destination, animated: true)
+                  navigation.transitionCoordinator == nil, !navigation.isBeingDismissed,
+                  navigation.parent !== self || connectionControlLayer?.acceptsPlaybackTap == true else { return }
+            guard connectionRequested else { return }
+            navigation.view.endEditing(true)
+            navigation.popToRootViewController(animated: false)
+            if let page = destination() {
+                navigation.pushViewController(page, animated: true)
+            } else if navigation.parent !== self {
+                // An existing L3 sheet must not be replaced underneath the user.
+                // Expose the same L2 menu inside its current navigation stack.
+                navigation.pushViewController(rootSettingsPage(connectionOnly: true), animated: true)
             }
             return
         }
         guard presentedViewController == nil else { return }
+        if connectionRequested {
+            guard prepareConnectionLayer(), let navigation = settingsNavigation else { return }
+            if let page = destination() { navigation.pushViewController(page, animated: false) }
+            connectionControlLayer?.setExpanded(true)
+            return
+        }
+        view.endEditing(true)
         let root = rootSettingsPage()
         let navigation = derPlayShell.makeSettingsSheet(root: root) { [weak self] in
-            self?.settingsNavigation?.view.endEditing(true)
-            self?.settingsNavigation?.dismiss(animated: true) { self?.settingsDismissed() }
+            guard let self, let current = self.settingsNavigation, current.parent !== self,
+                  !current.isBeingDismissed else { return }
+            current.view.endEditing(true)
+            current.dismiss(animated: true) { [weak self] in
+                guard let self, self.settingsNavigation === current else { return }
+                self.settingsNavigation = nil
+                self.settingsDismissed()
+            }
         }
         navigation.presentationController?.delegate = self
-        if wifi { navigation.pushViewController(wifiPage(), animated: false) }
-        if output { navigation.pushViewController(headUnitPage(), animated: false) }
-        if vehicle, supportsNinebotVehicle { navigation.pushViewController(ninebotVehiclePage(), animated: false) }
         settingsNavigation = navigation
         present(navigation, animated: true)
     }
@@ -5284,7 +5305,13 @@ extension ReceiverViewController {
             if opened {
                 // A subsequent foreground launch can now run the usual dashboard detection.
                 if navigation.parent === self { self.closeConnectionLayer() }
-                else { navigation.dismiss(animated: false) { self.settingsDismissed() } }
+                else {
+                    navigation.dismiss(animated: false) { [weak self] in
+                        guard let self, self.settingsNavigation === navigation else { return }
+                        self.settingsNavigation = nil
+                        self.settingsDismissed()
+                    }
+                }
             } else {
                 self.alert(CWL("无法打开快捷指令"), CWL("请在 iPhone 上安装或打开 Apple 的「快捷指令」，然后在「自动化」中添加车辆。"))
             }
@@ -5802,7 +5829,8 @@ extension ReceiverViewController: UIAdaptivePresentationControllerDelegate {
         if presentationController.presentedViewController === updateSheet {
             if updateSheetAutomatic { AppUpdatePolicy().snooze() }
             updateSheetAutomatic = false
-        } else {
+        } else if presentationController.presentedViewController === settingsNavigation {
+            settingsNavigation = nil
             settingsDismissed()
         }
     }
