@@ -71,12 +71,13 @@ final class CfmotoOutput {
                onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
                requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)? = nil,
                onReconnected: ((String) -> Void)? = nil, testPattern: Bool = false,
-               onAutomotiveTouches: (([TouchPoint]) -> Void)? = nil) {
+               onAutomotiveTouches: (([TouchPoint]) -> Void)? = nil,
+               onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)? = nil) {
         stop()
         let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress,
                            phone: phone, profile: profile, testPattern: testPattern,
                            onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
-                           onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches)
+                           onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches, onAutomotiveButton: onAutomotiveButton)
         session = next
         next.start()
     }
@@ -102,6 +103,8 @@ final class CfmotoOutput {
         let onGiveUp: (() -> Void)?
         let onReconnected: ((String) -> Void)?
         let onAutomotiveTouches: (([TouchPoint]) -> Void)?
+        let onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?
+        private var automotiveAttempt: UUID? // protected by lock
         private var automotiveTouchHeld = false
         private var automotiveSourceSize: (Int, Int)?
         private let lock = NSLock()
@@ -145,7 +148,7 @@ final class CfmotoOutput {
         init(queue: DispatchQueue, localAddress: String, targetAddress: String, phone: TailingPhoneInfo,
              profile: CfmotoProfile, testPattern: Bool, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
              requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)?,
-             onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?) {
+             onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?, onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?) {
             self.queue = queue
             self.localAddress = localAddress
             self.targetAddress = targetAddress
@@ -162,6 +165,7 @@ final class CfmotoOutput {
             self.onGiveUp = onGiveUp
             self.onReconnected = onReconnected
             self.onAutomotiveTouches = onAutomotiveTouches
+            self.onAutomotiveButton = onAutomotiveButton
         }
 
         func start() {
@@ -188,7 +192,7 @@ final class CfmotoOutput {
                             continue
                         }
                     }
-                    if let since = disconnectedSince, profile.pxcVariant.usesWakeProbe || onReconnected != nil || isNWT150 || profile.negotiatedFPSLimit != nil {
+                    if let since = disconnectedSince, profile.pxcVariant.usesWakeProbe || onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery {
                         if reconnectExpired(since: since) { break }
                         let current = ReceiverConfiguration.wifiIPv4Address()
                         let retryAddress = profile.pxcVariant.usesWakeProbe
@@ -210,6 +214,7 @@ final class CfmotoOutput {
                         }
                         attemptAddress = current
                     }
+                    let attempt = UUID()
                     let conn = PxcConnection(localIP: attemptAddress, targetIP: targetAddress,
                                              phone: phone, dashboard: profile.label,
                                              identityProvider: identityProvider,
@@ -223,9 +228,18 @@ final class CfmotoOutput {
                                              automaticBikeProfile: profile.automaticBikeProfile, automotiveAdapter: profile.automotiveAdapter,
                                              onAutomotiveTouch: { [weak self] event, size in
                                                  guard let self else { return }
-                                                 self.queue.async { [weak self] in self?.handleAutomotiveTouch(event, size: size) }
+                                                 self.queue.async { [weak self] in
+                                                     guard let self, self.isCurrentAutomotiveAttempt(attempt) else { return }
+                                                     self.handleAutomotiveTouch(event, size: size)
+                                                 }
+                                             }, onAutomotiveButton: { [weak self] action in
+                                                 guard let self else { return }
+                                                 self.queue.async { [weak self] in
+                                                     guard let self, self.isCurrentAutomotiveAttempt(attempt) else { return }
+                                                     self.onAutomotiveButton?(action, { [weak self] in self?.isCurrentAutomotiveAttempt(attempt) == true })
+                                                 }
                                              }, log: onLog)
-                    guard installConnection(conn) else { break }
+                    guard installConnection(conn, attempt: attempt) else { break }
                     do {
                         try conn.start()
                         guard active else { break }
@@ -528,11 +542,16 @@ final class CfmotoOutput {
             return true
         }
 
-        private func installConnection(_ next: PxcConnection) -> Bool {
+        private func isCurrentAutomotiveAttempt(_ token: UUID) -> Bool {
+            lock.withLock { !cancelled && automotiveAttempt == token }
+        }
+
+        private func installConnection(_ next: PxcConnection, attempt: UUID) -> Bool {
             let previous: PxcConnection? = lock.withLock {
                 guard !cancelled else { return nil }
                 let old = connection
                 connection = next
+                automotiveAttempt = profile.automotiveAdapter == nil ? nil : attempt
                 return old
             }
             previous?.close()
@@ -541,7 +560,12 @@ final class CfmotoOutput {
 
         private func clearConnection(_ target: PxcConnection) {
             lock.withLock {
-                if connection === target { connection = nil }
+                if connection === target { connection = nil; automotiveAttempt = nil }
+            }
+            // The closing connection's queued release may now be stale. Explicitly
+            // release its held touch before the next attempt can be installed.
+            if profile.automotiveAdapter != nil {
+                queue.sync { releaseAutomotiveTouch(); automotiveSourceSize = nil }
             }
         }
 
@@ -549,6 +573,7 @@ final class CfmotoOutput {
             let current = lock.withLock { () -> PxcConnection? in
                 let old = connection
                 connection = nil
+                automotiveAttempt = nil
                 return old
             }
             current?.close()
@@ -568,6 +593,7 @@ final class CfmotoOutput {
                 cancelled = true
                 let old = connection
                 connection = nil
+                automotiveAttempt = nil
                 return old
             }
             current?.close()

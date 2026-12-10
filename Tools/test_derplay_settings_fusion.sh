@@ -6,3 +6,5 @@ swiftc -swift-version 5 -warnings-as-errors "$root/Sources/TDSCarKitCore/Localiz
 "$tmp/fusion"
 
 python3 "$root/Tools/test_derplay_easyconn_generic.py"
+
+python3 "$root/Tools/test_derplay_build_version.py"

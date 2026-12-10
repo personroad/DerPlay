@@ -8,11 +8,14 @@ struct AutomotiveEasyConnAdapter: Equatable {
     let maxFPS: Int
     let touchDialect: TouchDialect
     let handshake: Handshake
-    init(maxFPS: Int = 30, touchDialect: TouchDialect = .disabled, handshake: Handshake = .standard) {
+    let buttonsEnabled: Bool
+    init(maxFPS: Int = 30, touchDialect: TouchDialect = .disabled, handshake: Handshake = .standard, buttonsEnabled: Bool = false) {
         self.maxFPS = maxFPS == 60 ? 60 : 30
         self.touchDialect = touchDialect
         self.handshake = handshake
+        self.buttonsEnabled = buttonsEnabled
     }
+    static let buttonsKey = "derplay.automotiveEasyConn.fordButtons"
     static let handshakeKey = "derplay.automotiveEasyConn.handshake"
     enum Handshake: Int, CaseIterable {
         case standard, fordPlain
@@ -96,6 +99,24 @@ struct AutomotiveEasyConnAdapter: Equatable {
         }
         guard let code = integer("code"), let type = integer("type") else { return nil }
         return (code, type)
+    }
+
+    // Ford EasyConnWire: type=2 is a single click. Only map semantically identical
+    // existing CarPlayControl raw values; no invented discrete play/pause, volume,
+    // directional focus, double-click or long-press behavior.
+    func buttonAction(code: Int32, type: Int32) -> String? {
+        guard handshake == .fordPlain, buttonsEnabled, type == 2 else { return nil }
+        switch code {
+        case 4161: return "next"
+        case 4162: return "previous"
+        case 4167: return "playPause"
+        case 4224: return "back"
+        case 4359: return "select"
+        case 4353: return "knobPrevious"
+        case 4354: return "knobNext"
+        case 4144: return "siri"
+        default: return nil
+        }
     }
 
     static let title = "汽车亿连 PXC"

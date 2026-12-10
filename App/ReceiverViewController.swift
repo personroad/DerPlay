@@ -1649,6 +1649,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }, for: .valueChanged)
         return menu
     }
+    private func automotiveButtonsMenu() -> ChoiceMenu {
+        let menu = ChoiceMenu(items: ["关闭（仅诊断）", "Ford 单击（实验）"])
+        menu.selectedSegmentIndex = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.buttonsKey) ? 1 : 0
+        menu.isEnabled = connectionSettingsEditable
+        menu.addAction(UIAction { [weak self, weak menu] _ in
+            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+            UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: AutomotiveEasyConnAdapter.buttonsKey)
+        }, for: .valueChanged)
+        return menu
+    }
     private var automotiveTouchDialect: AutomotiveEasyConnAdapter.TouchDialect {
         .init(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.touchKey)) ?? .disabled
     }
@@ -2269,6 +2279,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 config.genericEasyConnMaxFPS = automotiveFPS
                 config.automotiveTouchDialect = automotiveTouchDialect
                 config.automotiveHandshake = automotiveHandshake
+                config.automotiveButtonsEnabled = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.buttonsKey)
             }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
@@ -5189,6 +5200,7 @@ extension ReceiverViewController {
                     rows.append(.control("汽车初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
                     rows.append(.control("汽车协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
                     rows.append(.control("中控触控协议（实验）", icon: ("hand.tap", .systemBlue), automotiveTouchMenu()))
+                    rows.append(.control("Ford 方向盘按键（实验）", icon: ("steeringwheel", .systemBlue), automotiveButtonsMenu()))
                 }
                 if profile.isGenericEasyConn {
                     rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), genericEasyConnCanvasMenu()))
@@ -7094,7 +7106,7 @@ extension ReceiverViewController {
         name.adjustsFontForContentSizeCategory = true
         name.accessibilityTraits.insert(.header)
         let version = UILabel()
-        version.text = CWL("版本 {1}（{2}）", [String(describing: info["CFBundleShortVersionString"] as? String ?? "-"), String(describing: info["CFBundleVersion"] as? String ?? "-")])
+        version.text = "\(info["CFBundleShortVersionString"] as? String ?? "-") Build\(info["CFBundleVersion"] as? String ?? "-")"
         version.font = .preferredFont(forTextStyle: .subheadline)
         version.textColor = .secondaryLabel
         version.adjustsFontForContentSizeCategory = true

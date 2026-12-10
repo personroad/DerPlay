@@ -31,11 +31,11 @@ DRIVER='''import Foundation
         let conn = PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
             phone: TailingPhoneInfo(package: "com.personroad.derplay", versionCode: 24, model: "fixture", systemVersion: "fixture", width: 1280, height: 720, rotation: 0),
             dashboard: "TCP fixture", heartbeatInterval: 0.2,
-            automotiveAdapter: .init(maxFPS: 60, touchDialect: headlink ? .headlink : .ford, handshake: .fordPlain),
+            automotiveAdapter: .init(maxFPS: 60, touchDialect: headlink ? .headlink : .ford, handshake: .fordPlain, buttonsEnabled: CommandLine.arguments.contains("buttons")),
             onAutomotiveTouch: { event, size in
                 if let event { print("TOUCH \\(event.phase) \\(event.x) \\(event.y) \\(size.width)x\\(size.height)") }
                 else { print("TOUCH RELEASE") }
-            }, log: { print($0) })
+            }, onAutomotiveButton: { print("BUTTON \\($0)") }, log: { print($0) })
         defer { conn.close() }
         do {
             try conn.start()
@@ -103,7 +103,7 @@ def run(driver,case):
     sockets=[]
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);probe.bind((CAR,10930));probe.listen();probe.settimeout(5)
-        p=subprocess.Popen([str(driver)]+(['headlink'] if case=='headlink' else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        p=subprocess.Popen([str(driver)]+(['headlink'] if case=='headlink' else ['buttons'] if case=='buttons' else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         try:
             with probe.accept()[0] as invite:
                 invite.settimeout(4);cmd,token,body=readctrl(invite);assert cmd==0x70000010 and json.loads(body)['phoneType']=='iPhone'
@@ -127,6 +127,8 @@ def run(driver,case):
                     if case=='duplicate':
                         for port in [10921,10920]:
                             d=connected(port);sockets.append(d);assert d.recv(1)==b''
+                    if case=='buttons':
+                        c.sendall(ctrl(0x10350,b'{"code":4162,"type":2}'));assert readctrl(c)==(0x10351,123,b'') # no video sent yet
                     # Burst requests cannot collapse into one; first frame unavailable -> empty.
                     video.sendall(aux(114)*3)
                     assert exact(video,4)==b'\0'*4
@@ -139,6 +141,9 @@ def run(driver,case):
                         c.sendall(ctrl(0x40010,touches(0x100)));c.sendall(ctrl(0x40010,touches(2,101,102)))
                         c.sendall(ctrl(0x10350,b'{"code":4161,"type":2,"private":"DO_NOT_LOG"}'));assert readctrl(c)==(0x10351,123,b'')
                         c.sendall(ctrl(0x10350,b'{"code":true,"type":2}'));assert readctrl(c)[0]==0x80000020
+                        if case=='buttons':
+                            for key,kind in [(4161,3),(4161,4),(4176,2),(4160,2),(4224,2),(4359,2),(4167,2)]:
+                                c.sendall(ctrl(0x10350,json.dumps(dict(code=key,type=kind)).encode()));assert readctrl(c)==(0x10351,123,b'')
                     # Barrier on the same socket ensures touch callbacks are processed before close.
                     if case=='headlink':media.sendall(aux(64));assert readaux(media)[0]==65
                     else:c.sendall(ctrl(0x70000000));assert readctrl(c)[0]==0x70000001
@@ -148,6 +153,8 @@ def run(driver,case):
                         media.shutdown(socket.SHUT_RDWR);media.close();out=p.communicate(timeout=5)[0]
                     assert 'READY 4032x756@60 bitrate=8000000' in out and 'TOUCH down 100 100' in out and 'TOUCH move 101 102' in out and 'TOUCH RELEASE' in out
                     if case!='headlink':assert 'code=4161 type=2' in out and 'DO_NOT_LOG' not in out and 'TOUCH down 999 999' not in out
+                    actions=[line.split(' ',1)[1] for line in out.splitlines() if line.startswith('BUTTON ')]
+                    assert actions==(['next','back','select','playPause'] if case=='buttons' else []), (case,actions,out)
             assert p.returncode==0
             print('PASS TCP',case,flush=True)
         finally:
@@ -157,4 +164,4 @@ def run(driver,case):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td:
         driver=build(pathlib.Path(td))
-        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford']:run(driver,case)
+        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons']:run(driver,case)

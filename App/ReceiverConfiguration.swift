@@ -50,6 +50,7 @@ struct ReceiverConfiguration {
     var genericEasyConnMaxFPS = 30
     var automotiveTouchDialect: AutomotiveEasyConnAdapter.TouchDialect = .disabled
     var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake = .standard
+    var automotiveButtonsEnabled = false
     var motorcycleAddress: String?
     var eryaVideoPort: UInt16 = 11111
     var eryaControlPort: UInt16 = 11113

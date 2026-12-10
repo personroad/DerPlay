@@ -125,6 +125,7 @@ final class PxcConnection: @unchecked Sendable {
     private var fordMediaSocket: TailingSocket?
     private var usesFordPlain: Bool { automotiveAdapter?.handshake == .fordPlain }
     private var automotivePeerBitrate: Int?
+    private let onAutomotiveButton: ((String) -> Void)?
     private let onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)?
     var peerVideoBitrate: Int? { condition.withLock { automotivePeerBitrate } }
     private var automotiveTouchMediaSeen = false
@@ -141,6 +142,7 @@ final class PxcConnection: @unchecked Sendable {
          automaticBikeProfile: Bool = false,
          automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
          onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)? = nil,
+         onAutomotiveButton: ((String) -> Void)? = nil,
          log: @escaping (String) -> Void) {
         self.heartbeatInterval = heartbeatInterval
         self.packageOverride = packageOverride
@@ -148,6 +150,7 @@ final class PxcConnection: @unchecked Sendable {
         self.restrictDiscoveryToLocalSubnet = restrictDiscoveryToLocalSubnet
         self.automotiveAdapter = automotiveAdapter
         self.onAutomotiveTouch = onAutomotiveTouch
+        self.onAutomotiveButton = onAutomotiveButton
         self.variant = variant
         self.acknowledgesChannelAuth = acknowledgesChannelAuth
         self.acknowledgesInstrumentLog = acknowledgesInstrumentLog
@@ -872,8 +875,15 @@ final class PxcConnection: @unchecked Sendable {
                 throw TailingError.protocolFailure("Ford 按键事件先于身份协商")
             }
             if let key = AutomotiveEasyConnAdapter.buttonDiagnostic(request.payload) {
-                log("汽车亿连按键诊断：code=\(key.code) type=\(key.type)，仅采集，不执行")
                 try respond()
+                let forwarded = condition.withLock { () -> Bool in
+                    guard !closed, mediaStarted, framesSent > 0, fordC2P === socket,
+                          let action = automotiveAdapter?.buttonAction(code: key.code, type: key.type),
+                          let onAutomotiveButton else { return false }
+                    onAutomotiveButton(action)
+                    return true
+                }
+                log("汽车亿连按键诊断：code=\(key.code) type=\(key.type)，\(forwarded ? "转发现有控制" : "仅采集，不执行")")
             } else {
                 try socket.write(TailingProtocol.control(0x8000_0020, identifier: request.identifier,
                     payload: TailingProtocol.json(["errCode": -2147483647])))

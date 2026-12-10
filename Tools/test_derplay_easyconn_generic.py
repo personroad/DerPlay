@@ -189,6 +189,16 @@ def run(root, validate):
             precondition((AutomotiveEasyConnAdapter.buttonDiagnostic(Data(raw.utf8)) != nil) == valid)
             newCases += 1
         }
+        let enabled = AutomotiveEasyConnAdapter(handshake: .fordPlain, buttonsEnabled: true)
+        let allowed: [Int32: String] = [4161:"next",4162:"previous",4167:"playPause",4224:"back",4359:"select",4353:"knobPrevious",4354:"knobNext",4144:"siri"]
+        for code: Int32 in [4160,4161,4162,4163,4167,4176,4177,4128,4144,4224,4353,4354,4355,4356,4357,4358,4359,-1] {
+            for type: Int32 in [0,1,2,3,4,5] {
+                precondition(enabled.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))
+                precondition(ford.buttonAction(code:code,type:type) == nil)
+                precondition(AutomotiveEasyConnAdapter(buttonsEnabled:true).buttonAction(code:code,type:type) == nil)
+                newCases += 3
+            }
+        }
         FileHandle.standardError.write(Data("PASS: automotive-only codec and button diagnostic checks \\(newCases)\\n".utf8))
         FileHandle.standardError.write(Data("PASS: Ford/Headlink reference wire, touch phases, aspect mapping, bitrate, plain identity checks \\(referenceCases)\\n".utf8))
 

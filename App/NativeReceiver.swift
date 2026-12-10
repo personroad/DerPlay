@@ -299,11 +299,17 @@ final class NativeReceiver {
                         : nil
                     var pxc = profile.pxcProfile
                     if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
-                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, touchDialect: configuration.automotiveTouchDialect, handshake: configuration.automotiveHandshake) }
+                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, touchDialect: configuration.automotiveTouchDialect, handshake: configuration.automotiveHandshake, buttonsEnabled: configuration.automotiveButtonsEnabled) }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected,
-                        onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) })
+                        onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) },
+                        onAutomotiveButton: { [weak self] action, isCurrent in
+                            self?.queue.async { [weak self] in
+                                guard let self, self.generation == generation, isCurrent(), let control = CarPlayControl(rawValue: action) else { return }
+                                self.pressOnQueue(control)
+                            }
+                        })
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
                     let token = self.koveVideoSource.currentRevision

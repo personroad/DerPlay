@@ -81,3 +81,6 @@ xcrun swiftc -parse-as-library Sources/TDSCarKitCore/Localization.swift App/AppR
 应用内“发现更新/下载安装包”与“系统覆盖安装”是两步：本项目按固定产品和构建号发现更新，最终安装由全能签及 iOS 签名校验完成。
 
 依据：[Apple 签名授权排障](https://developer.apple.com/documentation/bundleresources/diagnosing-issues-with-entitlements)、[Apple Bundle ID 说明](https://developer.apple.com/documentation/BundleResources/Information-Property-List/CFBundleIdentifier)。
+
+## DerPlay 版本制度（用户授权，Clean-R45 / 0.0.1 Build45）
+上面的 CarWithin 文档为历史上游参考；DerPlay 实际使用 `personroad/DerPlay`、product `DerPlay`。现行 DerPlay 固定产品版本 `0.0.1`，每个交付候选的整数 Build 全局递增；显示 `0.0.1 Build45`，发布标签 `v0.0.1-build45`，清单 version=`0.0.1`、build=45、releaseTag 与发布标签一致。生成工具从实际 IPA 读取版本及 Build，按后缀生成。新版客户端接受既有数字标签和新后缀标签，严格核对后缀的 Build 与清单 Build；旧客户端不认识新标签，首次过渡必须手动安装。更新仍仅按 Build 排序，不改身份/签名或自动发布。
