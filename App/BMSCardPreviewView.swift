@@ -169,12 +169,18 @@ final class BMSReservedPreviewView: UIView {
         var value = reading ?? BMSCardPreviewView.example
         if reading == nil { value.family = family }
         if drag == nil { panel.configuration = configuration }
+        setNeedsLayout()
         accessibilityValue = (reading == nil ? "示例数据。" : "实时数据。") +
             (configuration.reservedCustomAnchor == nil ? configuration.reservedPosition.title : "自定义位置")
         panel.localRows = configuration.localRows(for: value)
         panel.localAlarm = value.hasAlarm
+        panel.statusPanel = ANTBMSStatusPanel(reading: value)
     }
-    private var strip: CGRect? { operation?.reservedFrame(viewport: bounds, safe: bounds) }
+    private var fullStrip: CGRect? { operation?.reservedFrame(viewport: bounds, safe: bounds) }
+    private var strip: CGRect? {
+        guard let operation, let fullStrip else { return nil }
+        return savedConfiguration.reservedRegions(in: fullStrip, vertical: operation.verticalStrip)?.battery
+    }
     private func cancelDrag() {
         guard drag != nil else { return }
         drag = nil; panel.configuration = savedConfiguration
@@ -227,7 +233,8 @@ final class BMSReservedPreviewView: UIView {
         super.layoutSubviews()
         if let drag, drag.strip != strip { cancelDrag() }
         panel.frame = bounds
-        panel.reservedFrame = strip
+        panel.reservedVertical = operation?.verticalStrip == true
+        panel.reservedFrame = fullStrip
         panel.isHidden = panel.reservedFrame == nil
         setNeedsDisplay()
     }

@@ -8,6 +8,13 @@ final class BMSOverlaySurface: UIView {
     }
     let imageView = UIImageView()
     private let localLabel = DetailLabel()
+    private let statusLabel = UILabel()
+    var statusPanel = ANTBMSStatusPanel(reading: nil) { didSet { if oldValue != statusPanel { setNeedsLayout() } } }
+    var reservedVertical = false { didSet { if oldValue != reservedVertical { collapseDetails(); setNeedsLayout() } } }
+    private var regions: ANTBMSCardConfiguration.ReservedRegions? {
+        reservedFrame.flatMap { configuration.reservedRegions(in: $0.intersection(bounds), vertical: reservedVertical) }
+    }
+    private var panelTarget: CGRect? { regions.flatMap { configuration.reservedPanelFrame(in: $0.battery) } }
     private var expanded = false
     private lazy var detailTap = UITapGestureRecognizer(target: self, action: #selector(detailTapped(_:)))
     var detailRows: [String] = [] { didSet {
@@ -24,8 +31,8 @@ final class BMSOverlaySurface: UIView {
         if expanded { expanded = false; setNeedsLayout() }
     }
     private func toggleDetails() -> Bool {
-        guard detailEligible, !localLabel.isHidden, let reservedFrame,
-              configuration.reservedPanelFrame(in: reservedFrame.intersection(bounds)) == localLabel.frame else { return false }
+        guard detailEligible, !localLabel.isHidden,
+              panelTarget == localLabel.frame else { return false }
         expanded.toggle(); setNeedsLayout(); return true
     }
     @objc private func detailTapped(_ gesture: UITapGestureRecognizer) {
@@ -34,8 +41,8 @@ final class BMSOverlaySurface: UIView {
     }
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         // Leave every other pixel to the existing video surface. No enlarged hit target.
-        guard detailEligible, !localLabel.isHidden, let reservedFrame,
-              configuration.reservedPanelFrame(in: reservedFrame.intersection(bounds)) == localLabel.frame,
+        guard detailEligible, !localLabel.isHidden,
+              panelTarget == localLabel.frame,
               localLabel.frame.insetBy(dx: 2, dy: 2).contains(point) else { return nil }
         return super.hitTest(point, with: event)
     }
@@ -62,17 +69,52 @@ final class BMSOverlaySurface: UIView {
         localLabel.layer.cornerRadius = 12
         localLabel.isHidden = true
         addSubview(localLabel)
+        // R518 independent, noninteractive status label; never in external bitmap.
+        statusLabel.isUserInteractionEnabled = false
+        statusLabel.isAccessibilityElement = true
+        statusLabel.accessibilityTraits = .staticText
+        statusLabel.numberOfLines = 0
+        statusLabel.textAlignment = .center
+        statusLabel.adjustsFontSizeToFitWidth = true
+        statusLabel.minimumScaleFactor = 0.6
+        statusLabel.clipsToBounds = true
+        statusLabel.layer.cornerRadius = 12
+        statusLabel.isHidden = true
+        addSubview(statusLabel)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     override func layoutSubviews() {
         super.layoutSubviews()
+        if !localLabel.isHidden && panelTarget != localLabel.frame { collapseDetails() }
         if !detailEligible { expanded = false }
         localLabel.accessibilityTraits = detailEligible ? .button : .staticText
         localLabel.accessibilityHint = detailEligible ? "轻点切换电池详情" : nil
         let localRows = expanded ? detailRows : self.localRows
-        if let reservedFrame {
+        if let frame = regions?.status {
+            statusLabel.frame = frame
+            statusLabel.isHidden = false
+            statusLabel.backgroundColor = UIColor.black.withAlphaComponent(configuration.background.opacity)
+            statusLabel.textColor = statusPanel.state == .reportedAlarm ? .systemOrange : .white
+            let font = UIFont.monospacedDigitSystemFont(ofSize: min(20, max(11, frame.height / 5)), weight: .semibold)
+            statusLabel.font = font
+            let capacity = max(1, Int((frame.height - 4) / ceil(font.lineHeight)))
+            let shortTitle: String
+            switch statusPanel.state {
+            case .unavailable: shortTitle = "无数据"
+            case .unknown: shortTitle = "未知"
+            case .reportedClear: shortTitle = "未报异常"
+            case .reportedAlarm: shortTitle = "告警"
+            }
+            let title = statusPanel.lines.first ?? shortTitle
+            let width = max(0, frame.width - 4)
+            func fits(_ line: String) -> Bool { (line as NSString).size(withAttributes: [.font: font]).width <= width }
+            let body = statusPanel.lines.dropFirst().filter { fits($0) }
+            statusLabel.text = ([fits(title) ? title : shortTitle] + Array(body.prefix(capacity - 1))).joined(separator: "\n")
+            statusLabel.accessibilityLabel = statusPanel.lines.joined(separator: "，")
+        } else { statusLabel.isHidden = true }
+        if reservedFrame != nil {
             imageView.isHidden = true
-            guard let target = configuration.reservedPanelFrame(in: reservedFrame.intersection(bounds)), !localRows.isEmpty else {
+            guard let target = panelTarget, !localRows.isEmpty else {
                 localLabel.isHidden = true; return
             }
             localLabel.frame = target
@@ -133,7 +175,7 @@ final class BMSOverlayPresenter {
             surface.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
         cachedConfiguration = nil
     }
-    func setLocalReservedFrame(_ frame: CGRect?) { surface.reservedFrame = frame }
+    func setLocalReservedFrame(_ frame: CGRect?, vertical: Bool = false) { surface.reservedVertical = vertical; surface.reservedFrame = frame }
     func setReservedInteractionGuard(_ guardBlock: @escaping () -> Bool) { surface.permitsDetails = guardBlock }
     func collapseDetails() { surface.collapseDetails() }
     // Presentation-only suppression: the cached bitmap and external onImage
@@ -146,6 +188,7 @@ final class BMSOverlayPresenter {
     }
 
     func update(enabled: Bool, reading: ANTBMSReading?, status: String, configuration: ANTBMSCardConfiguration) {
+        surface.statusPanel = ANTBMSStatusPanel(reading: enabled ? reading : nil)
         if !enabled || reading == nil && configuration.lossDisplay == .hidden {
             let wasVisible = !surface.isHidden
             surface.isHidden = true; cachedText = nil; cachedImage = nil; cachedConfiguration = nil

@@ -140,6 +140,30 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
             }
         }
     }
+    /// Optional independent status region; local presentation only.
+    public var reservedStatusEnabled: Bool
+    public struct ReservedRegions: Equatable {
+        public let battery: CGRect
+        public let status: CGRect?
+    }
+    /// R518 divides a reserved strip perpendicular to the main split, with
+    /// one third for status. Keep R32 behavior if the safe strip is too small.
+    public func reservedRegions(in strip: CGRect, vertical: Bool) -> ReservedRegions? {
+        guard [strip.minX, strip.minY, strip.maxX, strip.maxY, strip.width, strip.height].allSatisfy({ $0.isFinite }),
+              strip.width >= 44, strip.height >= 44 else { return nil }
+        let length = vertical ? strip.height : strip.width
+        guard reservedStatusEnabled, length >= 88 else { return .init(battery: strip, status: nil) }
+        let statusLength = max(44, floor(length / 3))
+        let batteryLength = length - statusLength
+        let battery = CGRect(x: strip.minX, y: strip.minY,
+                             width: vertical ? strip.width : batteryLength,
+                             height: vertical ? batteryLength : strip.height)
+        let status = CGRect(x: vertical ? strip.minX : strip.minX + batteryLength,
+                            y: vertical ? strip.minY + batteryLength : strip.minY,
+                            width: vertical ? strip.width : statusLength,
+                            height: vertical ? statusLength : strip.height)
+        return .init(battery: battery, status: status)
+    }
     public var reservedPosition: ReservedPosition
     /// Free placement is scoped to the local reserved strip, not the floating card.
     public var reservedCustomAnchor: Anchor?
@@ -206,7 +230,8 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
                 positionRawValue: Int? = nil, backgroundRawValue: Int? = nil, modeRawValue: Int? = nil,
                 styleRawValue: Int? = nil, lossDisplayRawValue: Int? = nil,
                 anchorX: Double? = nil, anchorY: Double? = nil, customSizeSaved: [Int]? = nil,
-                reservedPositionRawValue: Int? = nil, reservedAnchorSaved: [Double]? = nil) {
+                reservedPositionRawValue: Int? = nil, reservedAnchorSaved: [Double]? = nil, reservedStatusEnabled: Bool = false) {
+        self.reservedStatusEnabled = reservedStatusEnabled
         reservedPosition = reservedPositionRawValue.flatMap(ReservedPosition.init(rawValue:)) ?? .center
         if let values = reservedAnchorSaved, values.count == 2,
            values.allSatisfy({ $0.isFinite && (0...1).contains($0) }) {
@@ -271,5 +296,25 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         if reading.hasAlarm { lines[0] += " · 告警" }
         if split < tokens.count { lines.append(tokens.dropFirst(split).joined(separator: "  ")) }
         return lines
+    }
+}
+
+/// R518 status panel adapted to the upstream per-field availability evidence.
+public struct ANTBMSStatusPanel: Equatable {
+    public enum State: Equatable { case unavailable, unknown, reportedClear, reportedAlarm }
+    public let state: State
+    public let lines: [String]
+    public init(reading: ANTBMSReading?) {
+        guard let reading else {
+            state = .unavailable; lines = ["无实时数据"]; return
+        }
+        let protection = reading.available.contains("protection")
+        let warnings = reading.available.contains("warnings")
+        let alarm = (protection && reading.protectionBits != 0) || (warnings && reading.alarmBits != 0)
+        state = alarm ? .reportedAlarm : (protection && warnings ? .reportedClear : .unknown)
+        let title = alarm ? "BMS 报告告警" : (state == .reportedClear ? "BMS 未报告告警" : "状态未知")
+        lines = [title,
+                 protection ? String(format: "保护 0x%llX", reading.protectionBits) : "保护 --",
+                 warnings ? String(format: "告警 0x%llX", reading.alarmBits) : "告警 --"]
     }
 }

@@ -133,6 +133,7 @@ import Foundation
                 let operation = DerPlayGeometryAdapter.startupOperation(area: preset.area, override: preset.protocolOverride,
                     width: 1920, height: 1080, localOnly: true)!
                 precondition(operation.operation == original.carPlay && operation.strip == original.local)
+                precondition(operation.verticalStrip == (layout == .localLeft || layout == .localRight))
                 precondition(DerPlayGeometryAdapter.startupOperation(area: preset.area, override: preset.protocolOverride,
                     width: 1920, height: 1080, localOnly: false) == nil)
                 precondition(operation.matches(raster: CGSize(width: 1920, height: 1080), presentation: CGSize(width: 1920, height: 1080)))

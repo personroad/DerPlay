@@ -2380,7 +2380,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                   operation.matches(raster: videoSurface.reportedVideoRaster, presentation: videoSurface.reportedVideoPresentationSize) else { return nil }
             return operation.reservedFrame(viewport: CGRect(origin: .zero, size: surface.size), safe: safe)
         }()
-        antBMS.setLocalReservedFrame(reserved)
+        antBMS.setLocalReservedFrame(reserved, vertical: startupOperation?.verticalStrip == true)
         if localFullscreenGeometryActive, let liveDisplay, container.window != nil {
             let evidence = FullscreenSafeAreaGeometry.evidenceLine(width: liveDisplay.width, height: liveDisplay.height,
                 raster: videoSurface.reportedVideoRaster, presentation: videoSurface.reportedVideoPresentationSize,

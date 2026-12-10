@@ -14,6 +14,50 @@ final class ANTBMSCardConfigurationTests: XCTestCase {
             protectionBits: protection, warningBits: 0)
     }
 
+    func testReservedStatusPartitionsAndLegacyFallback() {
+        typealias C = ANTBMSCardConfiguration
+        var checks = 0
+        for vertical in [false, true] {
+            for length in 44...500 {
+                for thickness in [44, 65, 100, 180] {
+                    let strip = CGRect(x: 7, y: 13, width: vertical ? thickness : length, height: vertical ? length : thickness)
+                    let old = C(customSizeSaved: [55, 80], reservedAnchorSaved: [0.2, 0.8])
+                    var enabled = old; enabled.reservedStatusEnabled = true
+                    XCTAssertEqual(old.reservedRegions(in: strip, vertical: vertical)?.battery, strip)
+                    XCTAssertNil(old.reservedRegions(in: strip, vertical: vertical)?.status)
+                    let regions = enabled.reservedRegions(in: strip, vertical: vertical)!
+                    XCTAssertTrue(strip.contains(regions.battery))
+                    if length >= 88 {
+                        let status = regions.status!
+                        XCTAssertTrue(strip.contains(status))
+                        XCTAssertEqual(regions.battery.union(status), strip)
+                        XCTAssertTrue(regions.battery.intersection(status).isEmpty)
+                        XCTAssertGreaterThanOrEqual(min(status.width, status.height), 44)
+                    } else { XCTAssertNil(regions.status); XCTAssertEqual(regions.battery, strip) }
+                    XCTAssertTrue(regions.battery.contains(enabled.reservedPanelFrame(in: regions.battery)!))
+                    XCTAssertEqual(old.overlayFrame(in: strip, imageSize: CGSize(width: 640, height: 122)), enabled.overlayFrame(in: strip, imageSize: CGSize(width: 640, height: 122)))
+                    checks += 1
+                }
+            }
+        }
+        XCTAssertEqual(checks, 3656)
+        XCTAssertNil(C(reservedStatusEnabled: true).reservedRegions(in: CGRect(x: 0, y: 0, width: 43, height: 300), vertical: true))
+        print("PASS \(checks) reserved status partitions")
+    }
+    func testReservedStatusEvidence() {
+        XCTAssertEqual(ANTBMSStatusPanel(reading: nil).state, .unavailable)
+        var r = reading()
+        XCTAssertEqual(ANTBMSStatusPanel(reading: r).state, .reportedClear)
+        r.available.remove("warnings")
+        XCTAssertEqual(ANTBMSStatusPanel(reading: r).state, .unknown)
+        XCTAssertTrue(ANTBMSStatusPanel(reading: r).lines.contains("告警 --"))
+        r = reading(protection: 1)
+        XCTAssertEqual(ANTBMSStatusPanel(reading: r).state, .reportedAlarm)
+        r.available.remove("protection")
+        XCTAssertEqual(ANTBMSStatusPanel(reading: r).state, .unknown)
+        XCTAssertTrue(ANTBMSStatusPanel(reading: r).lines.contains("保护 --"))
+    }
+
     func testCustomSizeValidationAndLegacyFallback() {
         typealias C = ANTBMSCardConfiguration
         for saved in [[], [20], [20, 100, 20], [0, 100], [20, 105], [23, 100], [Int.max, 50]] {

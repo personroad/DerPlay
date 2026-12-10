@@ -140,6 +140,7 @@ extension DerPlayGeometryAdapter {
         let width: Int, height: Int
         let operation: G.Rect
         let strip: G.Rect
+        var verticalStrip: Bool { strip.height == height }
         func matches(raster: CGSize?, presentation: CGSize?) -> Bool {
             FullscreenSafeAreaGeometry.matchesProtocolRaster(raster, width: width, height: height) &&
             FullscreenSafeAreaGeometry.matchesCanvasAspect(presentation, width: width, height: height, relativeTolerance: 0.000001)
