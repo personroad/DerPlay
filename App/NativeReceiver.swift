@@ -299,7 +299,7 @@ final class NativeReceiver {
                         : nil
                     var pxc = profile.pxcProfile
                     if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
-                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, touchDialect: configuration.automotiveTouchDialect, handshake: configuration.automotiveHandshake, buttonsEnabled: configuration.automotiveButtonsEnabled) }
+                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, touchDialect: configuration.automotiveTouchDialect, handshake: configuration.automotiveHandshake, buttonsEnabled: configuration.automotiveButtonsEnabled, canvas: configuration.automotiveCanvas) }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected,

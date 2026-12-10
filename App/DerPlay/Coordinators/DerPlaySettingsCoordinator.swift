@@ -37,7 +37,7 @@ import UIKit
     }
     // R518 protocol editor presentation. The caller supplies the live edit guard and
     // upstream session reload; the only save target is the existing DisplayViewArea.
-    static func region(_ snapshot: DerPlayGeometryAdapter.EditSnapshot, allowsLocalSplit: Bool,
+    static func region(_ snapshot: DerPlayGeometryAdapter.EditSnapshot, allowsLocalSplit: Bool, physicalDisplay: CarPlayDisplayGeometry.Rect? = nil, statusEnabled: Bool = false,
                        isCurrent: @escaping (DerPlayGeometryAdapter.EditSnapshot) -> Bool,
                        isEditable: @escaping () -> Bool, present: @escaping (UIViewController) -> Void,
                        didSave: @escaping () -> Void, showError: @escaping (String, String) -> Void) -> [SettingsSection] {
@@ -171,9 +171,9 @@ import UIKit
             let available = snapshot.saved.isFull && snapshot.protocolOverride == nil
             let canEdit = { isEditable() && available }
             let layout = current.map { DerPlayGeometryAdapter.localSplitLayouts[$0.side] } ?? .full
-            let rows: [SettingsRow] = [
-                .info("分屏布局", CarPlayGeometryEditor.layoutTitle(layout)),
-                .info("本地 BMS 分屏", current.map { "安全区域的 \($0.percent)%（实时自适应）" } ?? "关闭"),
+            var rows: [SettingsRow] = [
+                .info("分屏布局", current?.regions != nil ? "自由物理像素布局" : CarPlayGeometryEditor.layoutTitle(layout)),
+                .info("本地 BMS 分屏", current.map { $0.regions != nil ? "自由区域（实测安全区验证）" : "安全区域的 \($0.percent)%（实时自适应）" } ?? "关闭"),
                 .action("本地 BMS 分屏") {
                     guard isCurrent(snapshot), canEdit() else { return }
                     let choose = UIAlertController(title: "分屏布局", message: "独立本机物理像素布局，仅在已启用 BMS 且稳定本机横屏时生效。不会改变协议画布；电池尺寸、位置、详情和状态区仍使用现有 BMS 配置。", preferredStyle: .alert)
@@ -191,7 +191,7 @@ import UIKit
                 }.enabledWhen { canEdit() },
                 .action(current?.details == true ? "启用 · 只读" : "启用 · 可切换详情") {
                     guard isCurrent(snapshot), canEdit(), let current else { return }
-                    DisplayViewArea.Settings(area: .full, localSplit: .init(side: current.side, percent: current.percent, details: !current.details)).save(output: scope)
+                    DisplayViewArea.Settings(area: .full, localSplit: .init(side: current.side, percent: current.percent, details: !current.details, regions: current.regions)).save(output: scope)
                     didSave()
                 }.enabledWhen { canEdit() && current != nil },
                 .action("关闭本地 BMS 分屏") {
@@ -199,8 +199,71 @@ import UIKit
                     DisplayViewArea.full.save(output: scope); didSave()
                 }.enabledWhen { canEdit() && current != nil }
             ]
+            if let display = physicalDisplay {
+                rows.append(.page("自由区域布局", icon: ("rectangle.3.group", .systemBlue)) {
+                    freeLocalLayoutPage(snapshot, display: display, statusEnabled: statusEnabled,
+                        isCurrent: { canEdit() && isCurrent(snapshot) }, didSave: didSave, showError: showError)
+                }.enabledWhen { canEdit() })
+            }
             sections.append(SettingsSection("本机物理像素分屏", footer: "独立分屏与手工协议区域不叠加。选择协议区域预设或修改协议区域时将退出本地分屏；需要时先重置区域。仅真实安全区域足够时安装，其他情况恢复原有布局。下次连接生效。", rows))
         }
         return sections
+    }
+    /// One draft transaction, not a separate persistence system. Uses the R518
+    /// pixel editor for each actual content region and saves them together.
+    private static func freeLocalLayoutPage(_ snapshot: DerPlayGeometryAdapter.EditSnapshot,
+        display: CarPlayDisplayGeometry.Rect, statusEnabled: Bool, isCurrent: @escaping () -> Bool,
+        didSave: @escaping () -> Void, showError: @escaping (String, String) -> Void) -> SettingsPageController {
+        typealias R = CarPlayDisplayGeometry.Rect
+        let old = snapshot.localSplit
+        let side = old?.side ?? 2, percent = old?.percent ?? 33, details = old?.details ?? true
+        let direction = DerPlayGeometryAdapter.localSplitLayouts[side]
+        let length = side <= 2 ? display.width : display.height
+        let interaction: CarPlayGeometrySession.BatterySplitInteraction = statusEnabled ? (details ? .detailsWithStatus : .readOnlyWithStatus) : (details ? .details : .readOnly)
+        let initial = CarPlayGeometrySession.batterySplitPlan(display: display, usable: display, layout: direction,
+            localPixels: length * percent / 100, interaction: interaction, minimumPixels: 1)
+        func asRegion(_ rect: DisplayViewArea.Rect) -> R { .init(x: rect.x, y: rect.y, width: rect.width, height: rect.height) }
+        let existing = old?.regions.flatMap { $0.width == display.width && $0.height == display.height ? $0 : nil }
+        var main = existing.map { asRegion($0.main) } ?? initial?.backToFront.first(where: { $0.content == .carPlayMain })?.region
+        var battery = existing.map { asRegion($0.battery) } ?? initial?.backToFront.first(where: { $0.content == .batteryBMS })?.region
+        var status: R? = existing != nil ? existing?.status.map(asRegion) : initial?.backToFront.first(where: { $0.content == .warning })?.region
+        weak var page: SettingsPageController?
+        func regions() -> DisplayViewArea.LocalRegions? {
+            guard let main, let battery, !statusEnabled || status != nil else { return nil }
+            func convert(_ r: R) -> DisplayViewArea.Rect { .init(x: r.x, y: r.y, width: r.width, height: r.height) }
+            let value = DisplayViewArea.LocalRegions(width: display.width, height: display.height, main: convert(main), battery: convert(battery), status: status.map(convert))
+            return value.valid ? value : nil
+        }
+        func editor(_ index: Int) {
+            guard isCurrent(), let page else { return }
+            let names = ["CarPlay", "电池与 BMS", "独立状态区"]
+            let drafts = [main, battery, status]
+            let others = drafts.enumerated().compactMap { i, value -> (String, R)? in
+                guard i != index, let value else { return nil }; return (names[i], value)
+            }
+            let controller = CarPlayPanePreviewController(display: display, title: names[index], region: drafts[index], others: others, physicalLayout: true) { value in
+                guard isCurrent() else { return false }
+                switch index { case 0: main = value; case 1: battery = value; default: status = value }
+                page.reload(); return true
+            }
+            let navigation = UINavigationController(rootViewController: controller)
+            navigation.modalPresentationStyle = .fullScreen
+            page.present(navigation, animated: true)
+        }
+        let controller = SettingsPageController(title: "自由区域布局") {
+            let names = ["CarPlay", "电池与 BMS", "独立状态区"]
+            let drafts = [main, battery, status]
+            var rows = drafts.enumerated().map { index, rect in
+                SettingsRow.action(names[index], detail: { rect.map { CarPlayGeometryEditor.text($0) } ?? "未绑定" }) { editor(index) }.enabledWhen { isCurrent() }
+            }
+            rows.append(.action("保存全部物理区域") {
+                guard isCurrent(), let value = regions() else { showError("无法保存", "CarPlay 与电池区域必须存在且互不重叠；开启独立状态时必须设置状态区域。原配置未修改。"); return }
+                DisplayViewArea.Settings(area: .full, localSplit: .init(side: side, percent: percent, details: details, regions: value)).save(output: snapshot.output)
+                didSave(); page?.navigationController?.popViewController(animated: true)
+            }.enabledWhen { isCurrent() && regions() != nil })
+            return [SettingsSection("物理 Display · \(display.width)×\(display.height)", footer: "此页仅编辑草稿。保存时校验互不重叠；实际安装还要求同一手机物理尺寸、稳定本机横屏、实测安全区和有效 BMS。尺寸不匹配或状态区未绑定时恢复普通布局。不会修改协议编码画布。", rows)]
+        }
+        page = controller
+        return controller
     }
 }

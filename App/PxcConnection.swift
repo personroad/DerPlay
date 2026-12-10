@@ -131,6 +131,8 @@ final class PxcConnection: @unchecked Sendable {
     private let onAutomotiveButton: ((String) -> Void)?
     private let onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)?
     var peerVideoBitrate: Int? { condition.withLock { automotivePeerBitrate } }
+    // Read by the session worker after start() has resolved the endpoint.
+    var automotiveResolvedEndpoint: (address: String, package: String?) { (targetIP, discoveryPackage) }
     private var automotiveTouchMediaSeen = false
 
     init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,

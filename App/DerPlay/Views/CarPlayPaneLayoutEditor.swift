@@ -127,6 +127,7 @@ final class CarPlayPanePreviewController: UIViewController, UIGestureRecognizerD
     private let regionTitle: String
     private let others: [(String, R)]
     private let commit: (R?) -> Bool
+    private let physicalLayout: Bool
     private var draft: R?
     private var editHistory = CarPlayPaneLayoutEditor.EditHistory()
     private let undoButton = UIButton(type: .system)
@@ -139,10 +140,10 @@ final class CarPlayPanePreviewController: UIViewController, UIGestureRecognizerD
     private let coordinates = UILabel()
     private let operation = UISegmentedControl(items: ["移动", "调整宽高"])
 
-    init(display: R, title: String, region: R?, others: [(String, R)], commit: @escaping (R?) -> Bool) {
+    init(display: R, title: String, region: R?, others: [(String, R)], physicalLayout: Bool = false, commit: @escaping (R?) -> Bool) {
         self.display = display
         self.regionTitle = title; self.others = others
-        self.draft = region; self.commit = commit
+        self.draft = region; self.commit = commit; self.physicalLayout = physicalLayout
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { return nil }
@@ -153,7 +154,7 @@ final class CarPlayPanePreviewController: UIViewController, UIGestureRecognizerD
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .save, target: self, action: #selector(save))
         let info = UILabel()
-        info.text = "布局预览 · \(display.width) × \(display.height) px\n仅编辑选中区域；拖动画布可移动或调整右下角。其他区域仅供参考。View Area 须可精确映射为偶数像素；独立 Safe Area 至少 320×320。手动改变区域会退出共享壁纸预设。"
+        info.text = "布局预览 · \(display.width) × \(display.height) px\n仅编辑选中区域；拖动画布可移动或调整右下角。其他区域仅供参考。" + (physicalLayout ? "本机物理像素草稿，最终保存时校验区域互不重叠；运行时仍须落在实测安全区。" : "View Area 须可精确映射为偶数像素；独立 Safe Area 至少 320×320。手动改变区域会退出共享壁纸预设。")
         info.numberOfLines = 0; info.font = .preferredFont(forTextStyle: .footnote)
         coordinates.numberOfLines = 0; coordinates.font = .preferredFont(forTextStyle: .body)
         operation.selectedSegmentIndex = 0

@@ -9,11 +9,13 @@ struct AutomotiveEasyConnAdapter: Equatable {
     let touchDialect: TouchDialect
     let handshake: Handshake
     let buttonsEnabled: Bool
-    init(maxFPS: Int = 30, touchDialect: TouchDialect = .disabled, handshake: Handshake = .standard, buttonsEnabled: Bool = false) {
+    let canvas: Canvas
+    init(maxFPS: Int = 30, touchDialect: TouchDialect = .disabled, handshake: Handshake = .standard, buttonsEnabled: Bool = false, canvas: Canvas = .hd) {
         self.maxFPS = maxFPS == 60 ? 60 : 30
         self.touchDialect = touchDialect
         self.handshake = handshake
         self.buttonsEnabled = buttonsEnabled
+        self.canvas = canvas
     }
     enum ConnectionError: LocalizedError {
         case authenticationRequired
@@ -151,6 +153,74 @@ struct AutomotiveEasyConnAdapter: Equatable {
             if request { lastRequest = now }
             return Admission(accept: false, requestKeyframe: request, resetDecoder: false, generation: generation)
         }
+    }
+
+    /// A successful socket write is evidence of transmission, not of decoded/displayed video.
+    /// The same private IP may belong to many cars; records are never auto-applied.
+    struct SentProfile: Codable, Equatable {
+        let address: String
+        let package: String?
+        let handshake: Int
+        let canvas: Int
+        let maxFPS: Int
+        let touchDialect: Int
+        let buttonsEnabled: Bool
+        let width: Int
+        let height: Int
+        let fps: Int
+        let sentAt: Date
+        var isValid: Bool {
+            let fields = address.split(separator: ".", omittingEmptySubsequences: false)
+            guard fields.count == 4, fields.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } && UInt8($0) != nil }),
+                  let first = UInt8(fields[0]), first != 0, first != 127, first < 224,
+                  Handshake(rawValue: handshake) != nil, Canvas(rawValue: canvas) != nil,
+                  TouchDialect(rawValue: touchDialect) != nil, [30, 60].contains(maxFPS),
+                  AutomotiveEasyConnAdapter.allowsOutput(width: width, height: height), (1...60).contains(fps) else { return false }
+            return true
+        }
+        var detail: String { "\(width)×\(height) @ \(fps) FPS · \(Handshake(rawValue: handshake)?.title ?? "未知")" }
+        /// Call only after an explicit user confirmation; never on discovery or failure.
+        @discardableResult
+        func restorePreferences(defaults: UserDefaults = .standard) -> Bool {
+            guard isValid else { return false }
+            defaults.set(handshake, forKey: AutomotiveEasyConnAdapter.handshakeKey)
+            defaults.set(canvas, forKey: AutomotiveEasyConnAdapter.canvasKey)
+            defaults.set(maxFPS, forKey: AutomotiveEasyConnAdapter.fpsKey)
+            defaults.set(touchDialect, forKey: AutomotiveEasyConnAdapter.touchKey)
+            defaults.set(buttonsEnabled, forKey: AutomotiveEasyConnAdapter.buttonsKey)
+            return true
+        }
+        fileprivate var settingsKey: String {
+            [address, package ?? "", String(handshake), String(canvas), String(maxFPS), String(touchDialect), String(buttonsEnabled)].joined(separator: "|")
+        }
+    }
+    enum SentProfiles {
+        private static let key = "derplay.automotiveEasyConn.sentProfiles.v1"
+        private static let lock = NSLock()
+        static func load(defaults: UserDefaults = .standard) -> [SentProfile] {
+            lock.lock(); defer { lock.unlock() }
+            return read(defaults)
+        }
+        private static func read(_ defaults: UserDefaults) -> [SentProfile] {
+            guard let data = defaults.data(forKey: key), data.count <= 65_536,
+                  let records = try? JSONDecoder().decode([SentProfile].self, from: data) else { return [] }
+            return Array(records.filter(\.isValid).sorted { $0.sentAt > $1.sentAt }.prefix(12))
+        }
+        static func record(_ value: SentProfile, defaults: UserDefaults = .standard) {
+            guard value.isValid else { return }
+            lock.lock(); defer { lock.unlock() }
+            let records = [value] + read(defaults).filter { $0.settingsKey != value.settingsKey }
+            if let data = try? JSONEncoder().encode(Array(records.prefix(12))) { defaults.set(data, forKey: key) }
+        }
+        static func remove(_ value: SentProfile, defaults: UserDefaults = .standard) {
+            lock.lock(); defer { lock.unlock() }
+            if let data = try? JSONEncoder().encode(read(defaults).filter { $0.settingsKey != value.settingsKey }) { defaults.set(data, forKey: key) }
+        }
+    }
+    func recordTransmission(address: String, package: String?, width: Int, height: Int, fps: Int) {
+        SentProfiles.record(.init(address: address, package: package.map { String($0.prefix(128)) }, handshake: handshake.rawValue,
+            canvas: canvas.rawValue, maxFPS: maxFPS, touchDialect: touchDialect.rawValue, buttonsEnabled: buttonsEnabled,
+            width: width, height: height, fps: fps, sentAt: Date()))
     }
 
     static let title = "汽车亿连 PXC"

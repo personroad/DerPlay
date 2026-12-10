@@ -235,6 +235,28 @@ extension DerPlayGeometryAdapter {
 // fullscreen can activate it. The existing wire declaration remains unchanged.
 extension DerPlayGeometryAdapter {
     static let localSplitLayouts: [G.Layout] = [.full, .localLeft, .localRight, .localTop, .localBottom]
+    static func physicalDisplay(_ nativeSize: CGSize) -> G.Rect? {
+        let w = max(nativeSize.width, nativeSize.height), h = min(nativeSize.width, nativeSize.height)
+        guard w.isFinite, h.isFinite, (1...16384).contains(w), (1...16384).contains(h),
+              w.rounded() == w, h.rounded() == h else { return nil }
+        return .init(x: 0, y: 0, width: Int(w), height: Int(h))
+    }
+    static func explicitLocalPlan(_ regions: DisplayViewArea.LocalRegions, display: G.Rect, usable: G.Rect,
+                                  interaction: S.BatterySplitInteraction, minimumPixels: Int) -> S.LayerPlan? {
+        guard regions.valid, regions.width == display.width, regions.height == display.height,
+              display.contains(usable), minimumPixels > 0, !interaction.includesStatus || regions.status != nil else { return nil }
+        func convert(_ r: DisplayViewArea.Rect) -> G.Rect { .init(x: r.x, y: r.y, width: r.width, height: r.height) }
+        let main = convert(regions.main), battery = convert(regions.battery)
+        let status = interaction.includesStatus ? regions.status.map(convert) : nil
+        guard ([main, battery] + [status].compactMap { $0 }).allSatisfy({ usable.contains($0) && $0.width >= minimumPixels && $0.height >= minimumPixels }) else { return nil }
+        // Reuse R518's PanePreferences, layer validation and existing HID mapping.
+        var panes = S.PanePreferences(items: [
+            .init(content: .carPlayMain, source: .phoneMainVideo, renderer: .phone, role: .primary, region: main, layer: .init(z: 0, touch: .receive)),
+            .init(content: .batteryBMS, source: .vehicle, renderer: .receiver, role: .instrument, region: battery, layer: .init(z: 1, touch: interaction.touch))
+        ])
+        if let status { panes.items.append(.init(content: .warning, source: .vehicle, renderer: .receiver, role: .instrument, region: status, layer: .init(z: 2, touch: .passthrough))) }
+        return S.LayerPlan.make(display: display, panes: panes)
+    }
     static func localPlacement(_ split: DisplayViewArea.LocalSplit, nativeSize: CGSize,
                                bounds: CGRect, scale: CGFloat, safe: CGRect,
                                videoViewport: CGRect, batteryEnabled: Bool, statusEnabled: Bool) -> CarPlayPanePlacement? {
@@ -249,6 +271,12 @@ extension DerPlayGeometryAdapter {
         let interaction: S.BatterySplitInteraction = statusEnabled
             ? (split.details ? .detailsWithStatus : .readOnlyWithStatus)
             : (split.details ? .details : .readOnly)
+        if let regions = split.regions {
+            guard let plan = explicitLocalPlan(regions, display: display, usable: usable,
+                interaction: interaction, minimumPixels: minimumPixels) else { return nil }
+            return CarPlayPanePlacement.make(plan: plan, projection: projection, videoViewport: videoViewport,
+                safe: safe, preset: false, batteryEnabled: batteryEnabled, explicitVehicleStatus: true)
+        }
         guard let definition = try? CarPlayGeometryEditor.adaptiveBatterySplit(.init(), layout: localSplitLayouts[split.side], percent: split.percent, interaction: interaction),
               let pixels = definition.effectiveLocalPixels(in: usable),
               let plan = S.batterySplitPlan(display: display, usable: usable, layout: definition.layout,

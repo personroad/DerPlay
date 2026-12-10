@@ -149,6 +149,39 @@ import Foundation
         precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == .init(area: .full))
         DisplayViewArea.full.save(output: 1, defaults: defaults)
         print("PASS: \(localChecks) independent physical-pixel BMS split combinations, persistence, touch mapping, stale edits and fail-closed geometry")
+        // Explicit physical layout uses the same record, live placement and touch mapper.
+        let explicitRegions = DisplayViewArea.LocalRegions(width: 1920, height: 1080,
+            main: .init(x: 60, y: 40, width: 1120, height: 900),
+            battery: .init(x: 1200, y: 40, width: 640, height: 680),
+            status: .init(x: 1200, y: 740, width: 640, height: 280))
+        let free = DisplayViewArea.LocalSplit(side: 2, percent: 33, details: true, regions: explicitRegions)
+        let freeSettings = DisplayViewArea.Settings(area: .full, localSplit: free)
+        freeSettings.save(output: 1, defaults: defaults)
+        precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == freeSettings)
+        precondition(DisplayViewArea.loadSettings(output: 2, defaults: defaults).localSplit == nil)
+        let freeEdit = DerPlayGeometryAdapter.EditSnapshot(output: 1, width: 1920, height: 1080, saved: .full, localSplit: free)
+        precondition(freeEdit.visualSettings(.full) == freeSettings)
+        precondition(freeEdit.visualSettings(.init(left: 100))?.localSplit == nil)
+        let placement = DerPlayGeometryAdapter.localPlacement(free, nativeSize: .init(width: 1080, height: 1920), bounds: physicalBounds, scale: 2, safe: physicalSafe, videoViewport: physicalBounds, batteryEnabled: true, statusEnabled: true)!
+        precondition(placement.main == CGRect(x: 30, y: 20, width: 560, height: 450))
+        precondition(placement.battery == CGRect(x: 600, y: 20, width: 320, height: 340))
+        precondition(placement.status == CGRect(x: 600, y: 370, width: 320, height: 140))
+        precondition(placement.touchPlan.hit(x: 1210, y: 50) == .target(.batteryBMS, x: 10, y: 10))
+        precondition(placement.touchPlan.hit(x: 100, y: 60) == .target(.carPlayMain, x: 40, y: 20))
+        let noStatus = DerPlayGeometryAdapter.localPlacement(free, nativeSize: .init(width: 1080, height: 1920), bounds: physicalBounds, scale: 2, safe: physicalSafe, videoViewport: physicalBounds, batteryEnabled: true, statusEnabled: false)!
+        precondition(noStatus.status == nil)
+        let overlap = DisplayViewArea.LocalRegions(width: 1920, height: 1080, main: explicitRegions.main, battery: explicitRegions.main, status: nil)
+        precondition(!overlap.valid)
+        DisplayViewArea.Settings(area: .full, localSplit: .init(side: 2, percent: 33, details: true, regions: overlap)).save(output: 1, defaults: defaults)
+        precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == freeSettings)
+        precondition(DerPlayGeometryAdapter.localPlacement(free, nativeSize: .init(width: 1080, height: 1920), bounds: physicalBounds, scale: 2, safe: CGRect(x: 31,y:0,width:899,height:520), videoViewport: physicalBounds, batteryEnabled: true, statusEnabled: true) == nil)
+        let different = DisplayViewArea.LocalRegions(width: 2000, height: 1080, main: explicitRegions.main, battery: explicitRegions.battery, status: explicitRegions.status)
+        precondition(DerPlayGeometryAdapter.localPlacement(.init(side: 2, percent: 33, details: true, regions: different), nativeSize: .init(width: 1080, height: 1920), bounds: physicalBounds, scale: 2, safe: physicalSafe, videoViewport: physicalBounds, batteryEnabled: true, statusEnabled: true) == nil)
+        var corrupt = defaults.array(forKey: "carPlayViewArea.1") as! [Int]; corrupt[10] = Int.max
+        defaults.set(corrupt, forKey: "carPlayViewArea.1")
+        precondition(DisplayViewArea.loadSettings(output: 1, defaults: defaults) == .init(area: .full))
+        DisplayViewArea.full.save(output: 1, defaults: defaults)
+        print("PASS: free local physical layout store, actual three-pane placement and touch, overlap/stale/safe-area rejection")
         var presetChecks = 0
         for (w, h) in [(1920,1080), (1080,1920), (480,320), (320,320), (319,320), (1921,1080)] {
             let canvas = CarPlayDisplayGeometry.Rect(x: 0, y: 0, width: w, height: h)

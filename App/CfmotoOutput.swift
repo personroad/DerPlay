@@ -292,6 +292,13 @@ final class CfmotoOutput {
                             break
                         }
                         var first = true
+                        var recordedAutomotiveTransmission = false
+                        func rememberTransmission(_ frame: H264EncodedFrame) {
+                            guard !recordedAutomotiveTransmission, frame.isKeyframe, active, let adapter = profile.automotiveAdapter else { return }
+                            recordedAutomotiveTransmission = true
+                            let endpoint = conn.automotiveResolvedEndpoint
+                            adapter.recordTransmission(address: endpoint.address, package: endpoint.package, width: size.width, height: size.height, fps: effectiveFps)
+                        }
                         var nextFrame = ProcessInfo.processInfo.systemUptime
                         // Ford reference expects a length-prefixed empty reply when no frame is ready.
                         let respondsToEveryPull = profile.pxcVariant.respondsToEveryPull || profile.automotiveAdapter?.handshake == .fordPlain
@@ -350,12 +357,14 @@ final class CfmotoOutput {
                                 }
                                 guard let recovered else { throw TailingError.timeout("等待 H.264 编码画面") }
                                 try conn.sendH264(recovered.data, keyframe: recovered.isKeyframe)
+                                rememberTransmission(recovered)
                                 retryAttempt = 0; disconnectedSince = nil
                                 first = false
                                 report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")
                                 continue
                             }
                             try conn.sendH264(result.data, keyframe: result.isKeyframe)
+                            rememberTransmission(result)
                             retryAttempt = 0; disconnectedSince = nil
                             first = false
                             report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")

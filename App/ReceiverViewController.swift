@@ -1638,6 +1638,37 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake {
         .init(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.handshakeKey)) ?? .standard
     }
+    private func restoreAutomotiveProfile(_ record: AutomotiveEasyConnAdapter.SentProfile) {
+        guard connectionSettingsEditable, !wifiJoinPending, outputMode == .automotiveEasyConn, record.isValid else { return }
+        // A saved address is not a verified car identity. Reuse requires an explicit selection.
+        let confirmation = UIAlertController(title: "使用发送记录？", message: "\(record.address) · \(record.detail)\n请确认当前车辆及协议。记录只证明曾发送视频，不代表车机已出画。", preferredStyle: .alert)
+        confirmation.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+        confirmation.addAction(UIAlertAction(title: "使用配置", style: .default) { [weak self] _ in
+            guard let self, self.connectionSettingsEditable, !self.wifiJoinPending, self.outputMode == .automotiveEasyConn else { return }
+            guard record.restorePreferences() else { return }
+            self.motorcycleAddressField.text = record.address
+            self.saveMotorcycleAddress()
+            self.updateMotorcycleStatus("已选择发送记录；请连接对应车机 Wi-Fi 后启动。")
+            self.updateVideoAspect()
+            self.refreshVideoOutputSummary()
+            self.reloadVisibleSettings()
+        })
+        (settingsNavigation?.topViewController ?? self).present(confirmation, animated: true)
+    }
+    private func automotiveSentProfilesPage() -> SettingsPageController {
+        page("汽车发送记录") { [weak self] in
+            guard let self else { return [] }
+            let records = AutomotiveEasyConnAdapter.SentProfiles.load()
+            return [SettingsSection(footer: "仅在 H.264 关键帧成功写入车机 TCP 后保存。IP 不是车机身份，不自动切换协议；无出画验收含义。", records.isEmpty ? [.guide("暂无发送记录", icon: ("clock", .systemGray), "完成首次视频发送后自动记录。")]: records.flatMap { record in
+                [SettingsRow.action(record.address, icon: ("car", .systemBlue), detail: { record.detail }) { [weak self] in self?.restoreAutomotiveProfile(record) }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
+                 SettingsRow.action("删除此记录", destructive: true) { [weak self] in
+                     guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+                     AutomotiveEasyConnAdapter.SentProfiles.remove(record)
+                     self.reloadVisibleSettings()
+                 }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }]
+            })]
+        }
+    }
     private func automotiveHandshakeMenu() -> ChoiceMenu {
         let menu = ChoiceMenu(items: AutomotiveEasyConnAdapter.Handshake.allCases.map(\.title))
         menu.selectedSegmentIndex = automotiveHandshake.rawValue
@@ -2280,6 +2311,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 config.automotiveTouchDialect = automotiveTouchDialect
                 config.automotiveHandshake = automotiveHandshake
                 config.automotiveButtonsEnabled = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.buttonsKey)
+                config.automotiveCanvas = automotiveCanvas
             }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
@@ -3025,10 +3057,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
     }
     // Explicit user action only. The system owns the consent dialog and network switch.
-    private func joinConfiguredWiFi() {
+    private func requestConfiguredWiFiJoin(completion: @escaping (String, Bool) -> Void) {
         guard !running, !waitingForNetwork, !wifiJoinPending, !wifiAddSavePending,
-              UIApplication.shared.applicationState == .active,
-              let form = activeWiFiForm else { return }
+              UIApplication.shared.applicationState == .active else { return }
         let ssid = ssidField.text ?? ""
         let password = passwordField.text ?? ""
         let open = openNetworkSwitch.isOn
@@ -3037,6 +3068,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             passwordStatus.text = CWL("请填写有效的 Wi-Fi 名称和密码。")
             reloadVisibleSettings(); return
         }
+        #if targetEnvironment(macCatalyst)
+        completion(ssid, false)
+        #else
         let configuration = open ? NEHotspotConfiguration(ssid: ssid) :
             NEHotspotConfiguration(ssid: ssid, passphrase: password, isWEP: false)
         configuration.joinOnce = true
@@ -3045,18 +3079,43 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.wifiJoinPending = false
-                guard self.activeWiFiForm == form, !self.running, !self.waitingForNetwork,
-                      self.ssidField.text == ssid else { return }
-                if let error = error as NSError?,
-                   !(error.domain == NEHotspotConfigurationErrorDomain &&
-                     error.code == NEHotspotConfigurationError.alreadyAssociated.rawValue) {
-                    self.passwordStatus.text = CWL("无法加入 Wi-Fi，请在系统设置中手动连接。")
-                } else {
-                    self.passwordStatus.text = CWL("系统已处理连接请求，请确认 Wi-Fi 后手动启动。")
-                }
+                guard !self.running, !self.waitingForNetwork, self.ssidField.text == ssid else { return }
+                let failure = error as NSError?
+                let accepted = failure == nil || (failure?.domain == NEHotspotConfigurationErrorDomain &&
+                    failure?.code == NEHotspotConfigurationError.alreadyAssociated.rawValue)
+                completion(ssid, accepted)
                 self.reloadVisibleSettings()
             }
         }
+        #endif
+    }
+    private func joinConfiguredWiFi() {
+        guard let form = activeWiFiForm else { return }
+        requestConfiguredWiFiJoin { [weak self] _, accepted in
+            guard let self, self.activeWiFiForm == form else { return }
+            self.passwordStatus.text = accepted
+                ? CWL("系统已处理连接请求，请确认 Wi-Fi 后手动启动。")
+                : CWL("无法加入 Wi-Fi，请在系统设置中手动连接。")
+        }
+    }
+    private func confirmAutomotiveWiFiJoin() {
+        guard connectionSettingsEditable, outputMode == .automotiveEasyConn, !wifiJoinPending else { return }
+        let ssid = ssidField.text ?? ""
+        guard !ssid.isEmpty, ssid.utf8.count <= 32,
+              openNetworkSwitch.isOn || (8...63).contains((passwordField.text ?? "").utf8.count) else {
+            updateInstrumentQRStatus("请先扫码或在 Wi-Fi 设置中填写车机热点名称及密码。")
+            return
+        }
+        let confirmation = UIAlertController(title: "加入车机 Wi-Fi？", message: "\(ssid)\n系统会要求确认网络切换。加入成功仍需通过实际车机握手确认；不会自动启动 CarPlay。", preferredStyle: .alert)
+        confirmation.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+        confirmation.addAction(UIAlertAction(title: "请求加入", style: .default) { [weak self] _ in
+            guard let self, self.outputMode == .automotiveEasyConn, self.ssidField.text == ssid else { return }
+            self.requestConfiguredWiFiJoin { [weak self] _, accepted in
+                guard let self, self.outputMode == .automotiveEasyConn else { return }
+                self.updateInstrumentQRStatus(accepted ? "系统已接受 Wi-Fi 请求，请确认已加入对应车机热点后启动。" : "系统未接受 Wi-Fi 请求；请检查签名权限或在系统设置中手动加入。")
+            }
+        })
+        (settingsNavigation?.topViewController ?? self).present(confirmation, animated: true)
     }
     private func deleteWiFiPreset(_ ssid: String, completion: ((Bool) -> Void)? = nil) {
         guard !ssid.isEmpty, !running, !waitingForNetwork, !wifiJoinPending, !wifiAddSavePending else { completion?(false); return }
@@ -5327,7 +5386,9 @@ extension ReceiverViewController {
 
     fileprivate func viewAreaPage() -> SettingsPageController {
         page("CarPlay 区域定义") { [unowned self] in
-            DerPlaySettingsCoordinator.region(self.currentAreaEditSnapshot(), allowsLocalSplit: self.usesLocalPhysicalSafeArea, isCurrent: { [weak self] snapshot in
+            DerPlaySettingsCoordinator.region(self.currentAreaEditSnapshot(), allowsLocalSplit: self.usesLocalPhysicalSafeArea,
+                physicalDisplay: DerPlayGeometryAdapter.physicalDisplay((self.view.window?.screen ?? UIScreen.main).nativeBounds.size),
+                statusEnabled: self.antBMS.localStatusEnabled, isCurrent: { [weak self] snapshot in
                 guard let self else { return false }
                 return snapshot.accepts(current: self.currentAreaEditSnapshot(), editable: self.connectionSettingsEditable)
             }, isEditable: { [weak self] in self?.connectionSettingsEditable == true }, present: { [weak self] alert in
@@ -6336,6 +6397,10 @@ extension ReceiverViewController {
                 .field(CWL("仪表 IP 地址"), motorcycleAddressField, placeholder: profile.defaultAddress.isEmpty ? CWL("留空自动查找") : profile.defaultAddress), .note(motorcycleStatus)]
             if profile.isAutomotiveEasyConn {
                 rows = [.info("车机画面", profile.detail), .field("车机 IP 地址", motorcycleAddressField, placeholder: CWL("留空自动查找")), .note(motorcycleStatus)]
+                rows.append(.page("汽车发送记录", icon: ("clock.arrow.circlepath", .systemBlue)) { [unowned self] in self.automotiveSentProfilesPage() })
+                rows.append(.action("加入车机 Wi-Fi", icon: ("wifi", .systemBlue), detail: { [weak self] in self?.ssidField.text }) { [weak self] in self?.confirmAutomotiveWiFiJoin() }.enabledWhen { [weak self] in
+                    guard let self else { return false }; return self.connectionSettingsEditable && !self.wifiJoinPending
+                })
             }
             if profile.usesEryaPorts {
                 rows.append(.field(CWL("画面 TCP 端口"), eryaVideoPortField, placeholder: "11111"))
