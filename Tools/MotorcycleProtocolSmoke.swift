@@ -23,6 +23,7 @@ struct CfmotoProfile {
     var packageOverride: String? = nil
     var negotiatedFPSLimit: Int? = nil
     var automaticBikeProfile = false
+    var automotiveAdapter: AutomotiveEasyConnAdapter? = nil
 }
 struct ConfigurationError: Error { let message: String; init(_ message: String) { self.message = message } }
 final class ThinkerRideBLE {
@@ -36,7 +37,7 @@ final class ThinkerRideBLE {
             (.easyConn, [.cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .benelliTRK, .vogeDS800X,
                          .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .ns150la, .sundiroNS125LA,
                          .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR,
-                         .kove800XEasyConn, .kove450RRHighPerf, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .zontes150D, .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto]),
+                         .kove800XEasyConn, .kove450RRHighPerf, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .zontes150D, .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto, .automotiveEasyConn]),
             (.yunmo, [.kove625X, .moriniXCape1200]),
             (.thinkerRide, [.kove450Rally, .kove800X, .kove450R]),
             (.shouqu, [.shouqu, .shouqu5, .shouqu62, .shouqu5JPEG]),

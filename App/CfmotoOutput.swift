@@ -28,6 +28,8 @@ struct CfmotoProfile: Equatable {
     /// Non-nil only for DerPlay generic PXC; original presets keep their exact policy.
     var negotiatedFPSLimit: Int? = nil
     var automaticBikeProfile = false
+    var automotiveAdapter: AutomotiveEasyConnAdapter? = nil
+    var usesExperimentalDiscovery: Bool { negotiatedFPSLimit != nil || automotiveAdapter != nil }
 
     func genericMediaPolicy(peerFPS: Int) -> (fps: Int, bitrate: Int)? {
         guard let limit = negotiatedFPSLimit else { return nil }
@@ -211,14 +213,14 @@ final class CfmotoOutput {
                                              acknowledgesChannelAuth: profile.acknowledgesChannelAuth,
                                              acknowledgesInstrumentLog: profile.acknowledgesInstrumentLog,
                                              packageOverride: profile.packageOverride,
-                                             restrictDiscoveryToLocalSubnet: profile.negotiatedFPSLimit != nil,
-                                             automaticBikeProfile: profile.automaticBikeProfile, log: onLog)
+                                             restrictDiscoveryToLocalSubnet: profile.usesExperimentalDiscovery,
+                                             automaticBikeProfile: profile.automaticBikeProfile, automotiveAdapter: profile.automotiveAdapter, log: onLog)
                     guard installConnection(conn) else { break }
                     do {
                         try conn.start()
                         guard active else { break }
                         let size = conn.mediaSize
-                        let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.negotiatedFPSLimit != nil)
+                        let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery)
                         queue.sync {
                             if recovered {
                                 latest = nil
@@ -228,7 +230,11 @@ final class CfmotoOutput {
                             encodeHeight = size.height
                             // 极核逻辑：用仪表报的 fps，码率按 2.5 Mbit/s @25 FPS 线性换算。
                             // 例：仪表报 25 → 2.5 Mbit/s，报 30 → 3.0 Mbit/s。
-                            if let policy = profile.genericMediaPolicy(peerFPS: size.fps) {
+                            if let adapter = profile.automotiveAdapter {
+                                let policy = adapter.mediaPolicy(width: size.width, height: size.height, peerFPS: size.fps)
+                                effectiveFps = policy.fps
+                                effectiveBitrate = policy.bitrate
+                            } else if let policy = profile.genericMediaPolicy(peerFPS: size.fps) {
                                 effectiveFps = policy.fps
                                 effectiveBitrate = policy.bitrate
                             } else {
@@ -244,7 +250,7 @@ final class CfmotoOutput {
                         if recovered {
                             onLog("\(profile.label)已重新握手（本机 Wi-Fi \(attemptAddress)），等待新画面")
                             onReconnected?(attemptAddress)
-                            if isNWT150 || profile.negotiatedFPSLimit != nil { requestKeyframe() }
+                            if isNWT150 || profile.usesExperimentalDiscovery { requestKeyframe() }
                         }
                         if isVoge250RR {
                             try pumpVoge250RR(conn)
@@ -314,7 +320,7 @@ final class CfmotoOutput {
                         }
                     } catch {
                         if active {
-                            if profile.discoversEasyConn && profile.negotiatedFPSLimit == nil && !profile.pxcVariant.respondsToEveryPull
+                            if profile.discoversEasyConn && !profile.usesExperimentalDiscovery && !profile.pxcVariant.respondsToEveryPull
                                 && profile.pxcVariant != .easyConnLegacy && profile.pxcVariant != .cfmoto800MTX && !isNWT150 {
                                 onLog("\(profile.label)输出失败：\(error.localizedDescription)")
                                 break

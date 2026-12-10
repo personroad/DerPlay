@@ -268,7 +268,7 @@ final class NativeReceiver {
                         width: configuration.width, height: configuration.height, rotation: 1)
                     let generation = self.generation
                     let onGiveUp: (() -> Void)?
-                    if profile.isGenericEasyConn {
+                    if profile.isExperimentalEasyConn {
                         onGiveUp = { [weak self] in
                             self?.queue.async { [weak self] in
                                 guard let self, self.generation == generation else { return }
@@ -299,6 +299,7 @@ final class NativeReceiver {
                         : nil
                     var pxc = profile.pxcProfile
                     if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
+                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS) }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected)

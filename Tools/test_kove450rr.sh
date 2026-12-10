@@ -4,7 +4,7 @@ project_root="$(cd "$(dirname "$0")/.." && pwd)"
 work_dir="$(mktemp -d /private/tmp/carwithin-kove450rr.XXXXXX)"
 trap 'rm -rf "$work_dir"' EXIT
 python3 "$project_root/Tools/kove450rr_settings_fixture.py" "$project_root" "$work_dir/SettingsSmoke.swift"
-swiftc -swift-version 5 \
+swiftc -swift-version 5 "$project_root/App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift" \
   "$project_root/Sources/TDSCarKitCore/Localization.swift" \
   "$project_root/Sources/TDSCarKitCore/Binary.swift" \
   "$project_root/Sources/TDSCarKitCore/AnnexB.swift" \

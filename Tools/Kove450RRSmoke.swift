@@ -27,6 +27,7 @@ struct CfmotoProfile {
     var packageOverride: String? = nil
     var negotiatedFPSLimit: Int? = nil
     var automaticBikeProfile = false
+    var automotiveAdapter: AutomotiveEasyConnAdapter? = nil
 }
 
 @main struct Kove450RRTests {

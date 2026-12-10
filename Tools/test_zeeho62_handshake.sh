@@ -31,7 +31,7 @@ fn=fn.replace('TailingPorts(', 'Zeeho62Legacy.TailingPorts(').replace('TailingCo
 fn=fn.replace('let sizeForEncoder = try connection.start()','try connection.start()\n        let dimensions = connection.outputDimensions\n        let sizeForEncoder = InstrumentFrameSize(width: dimensions.width, height: dimensions.height)')
 tests=tests[:a]+fn+tests[b:];(stage/'LegacyHandshakeSmoke.swift').write_text(tests)
 PY
-swiftc -swift-version 5 \
+swiftc -swift-version 5 "$root/App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift" \
  "$root"/Sources/TDSCarKitCore/{Binary,VideoCodec,AnnexB,Localization}.swift \
  "$root"/App/Tailing*.swift "$root/App/Zeeho62MediaSize.swift" "$root/App/ZeehoInput.swift" "$root/App/CarPlayControls.swift" \
  "$root/App/PxcConnection.swift" "$root/App/EasyConnDiscovery.swift" \

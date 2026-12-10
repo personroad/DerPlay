@@ -216,7 +216,7 @@ struct ReceiverConfiguration {
                       !ip.hasPrefix("127."), !ip.hasPrefix("0."), !ip.hasPrefix("169.254."),
                       UInt32(bigEndian: target.s_addr) < 0xe0000000,
                       !ip.hasSuffix(".0"), !ip.hasSuffix(".255") else { throw ConfigurationError(CWL("请输入有效的仪表 IPv4 地址。")) }
-                if profile.isGenericEasyConn && !TailingDiscovery.isOnSameSubnet(localIP: address, peerIP: ip) {
+                if profile.isExperimentalEasyConn && !TailingDiscovery.isOnSameSubnet(localIP: address, peerIP: ip) {
                     throw ConfigurationError("亿连实验档仅支持当前 Wi-Fi 同网段仪表。")
                 }
             }

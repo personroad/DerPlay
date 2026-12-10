@@ -7,6 +7,7 @@ import argparse, json, subprocess, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / 'Tools/Reference/derplay-r40-motorcycle-profiles.json'
+R41 = ROOT / 'Tools/Reference/derplay-r41-output-profiles.json'
 
 def extract(text, begin, end):
     i = text.index(begin)
@@ -91,6 +92,41 @@ def run(root, validate):
             do { _ = try PxcConnection.captureConfiguration(bad); preconditionFailure("invalid dimensions accepted") }
             catch { cases += 1 }
         }
+        let car = MotorcycleProfile.automotiveEasyConn
+        precondition(car.isExperimental && car.isAutomotiveEasyConn && !car.isGenericEasyConn && car.autoStartPxcProfile == nil)
+        precondition(car.pxcProfile.automotiveAdapter != nil && car.pxcProfile.negotiatedFPSLimit == nil && car.pxcProfile.usesExperimentalDiscovery)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automotiveAdapter != nil } == [car])
+        var automotiveCases = 0
+        for canvas in AutomotiveEasyConnAdapter.Canvas.allCases {
+            let size = canvas.dimensions
+            precondition((320...3840).contains(size.width) && (320...3840).contains(size.height) && size.width % 2 == 0 && size.height % 2 == 0 && size.width * size.height <= 3840 * 2160)
+            precondition(AutomotiveEasyConnAdapter.Canvas(rawValue: canvas.rawValue) == canvas)
+            automotiveCases += 1
+        }
+        for (w,h) in [(2016,756),(4032,756),(4096,720),(1920,1080),(3840,2160),(720,1280),(240,240),(2017,755)] {
+            for limit in [30,60,0,999] {
+                let adapter = AutomotiveEasyConnAdapter(maxFPS: limit)
+                for rate: UInt32 in [0,1,25,30,45,60,61,UInt32.max] {
+                    let capture = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),rate), automotiveAdapter: adapter)
+                    let policy = adapter.mediaPolicy(width: capture.size.width, height: capture.size.height, peerFPS: capture.size.fps)
+                    precondition(capture.size.width == w & ~1 && capture.size.height == h + h % 2)
+                    precondition(capture.replyPayload.count == 9 && capture.encoder == 2)
+                    precondition(policy.fps == min(limit == 60 ? 60 : 30, capture.size.fps))
+                    precondition((1_000_000...10_000_000).contains(policy.bitrate))
+                    automotiveCases += 1
+                }
+            }
+        }
+        for (w,h) in [(239,720),(4097,720),(4096,4096),(3840,2161),(720,4097)] {
+            do { _ = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),30), automotiveAdapter: .init()); preconditionFailure("invalid auto size accepted") }
+            catch { automotiveCases += 1 }
+        }
+        for (w,h) in [(2016,756),(4032,756),(720,1280)] {
+            do { _ = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),30)); preconditionFailure("old limits changed") }
+            catch { automotiveCases += 1 }
+        }
+        precondition(AutomotiveEasyConnAdapter().mediaPolicy(width: 2016, height: 756, peerFPS: 30).bitrate == 8_000_000)
+        FileHandle.standardError.write(Data("PASS: automotive media policy, wide capture bounds, source canvas and isolation checks \\(automotiveCases)\\n".utf8))
         FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 6 canvas choices, explicit protocol separation\\n".utf8))
     }
     ''' if validate else ''
@@ -109,7 +145,9 @@ def run(root, validate):
         temp = Path(td)
         src = temp/'Fixture.swift'
         src.write_text(stubs+'\nenum PxcConnection {\n'+variant+'\n'+capture+'\n}\n'+profile+'\nstruct MenuFixture {\n'+menu+'\n'+signature+checks+entry)
-        subprocess.run(['swiftc','-swift-version','5',str(src),str(app/'MotorcycleProfile.swift'),str(app/'TailingProtocol.swift'),str(root/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(temp/'test')],check=True)
+        adapter = app/'DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'
+        extra = [str(adapter)] if adapter.exists() else []
+        subprocess.run(['swiftc','-swift-version','5',str(src),str(app/'MotorcycleProfile.swift'),*extra,str(app/'TailingProtocol.swift'),str(root/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(temp/'test')],check=True)
         return json.loads(subprocess.check_output([str(temp/'test')],text=True))
 
 def main():
@@ -123,10 +161,14 @@ def main():
         print('Recorded R40 baseline:',len(baseline['menu']),len(baseline['profiles']))
     current=run(ROOT,True)
     baseline=json.loads(REFERENCE.read_text())
-    assert current['menu'][:-3] == baseline['menu'], 'existing raw IDs, order, titles or profile routing changed'
-    assert [row[:2] for row in current['menu'][-3:]] == [['203','easyConnGeneric'],['204','easyConnGenericLegacy'],['205','easyConnGenericAuto']]
-    assert current['profiles'][:-3] == baseline['profiles'], 'existing motorcycle configuration changed'
-    assert [row[0] for row in current['profiles'][-3:]] == ['easyConnGeneric','easyConnGenericLegacy','easyConnGenericAuto']
+    assert current['menu'][:-4] == baseline['menu'], 'existing raw IDs, order, titles or profile routing changed'
+    assert [row[:2] for row in current['menu'][-4:-1]] == [['203','easyConnGeneric'],['204','easyConnGenericLegacy'],['205','easyConnGenericAuto']]
+    assert current['profiles'][:-4] == baseline['profiles'], 'existing motorcycle configuration changed'
+    assert [row[0] for row in current['profiles'][-4:-1]] == ['easyConnGeneric','easyConnGenericLegacy','easyConnGenericAuto']
+    r41=json.loads(R41.read_text())
+    assert current['menu'][:-1] == r41['menu'] and current['profiles'][:-1] == r41['profiles'], 'R41 modes changed'
+    assert current['menu'][-1][:2] == ['206','automotiveEasyConn'] and current['profiles'][-1][0] == 'automotiveEasyConn'
+    print('PASS: exact R41 67 menu entries and 46 profile signatures; one automotive addition')
     print(f'PASS: {len(baseline["menu"])} R40 menu IDs/order/routing and {len(baseline["profiles"])} motorcycle profile signatures preserved; 3 explicit experimental additions')
 
 if __name__=='__main__': main()

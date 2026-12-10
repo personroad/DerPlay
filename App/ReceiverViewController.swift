@@ -438,8 +438,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         case carLinkDirect = 201
         case declaredProtocol = 202
         case easyConnGeneric = 203, easyConnGenericLegacy = 204, easyConnGenericAuto = 205
+        case automotiveEasyConn = 206
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard, .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto]
+        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard, .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto, .automotiveEasyConn]
         var menuIndex: Int { Self.menuOrder.firstIndex(of: self)! }
         var isZXMoto: Bool { self == .zxmoto25 || self == .zxmoto26 }
         var zxmotoPresetAddress: String? {
@@ -499,6 +500,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         var motorcycleProfile: MotorcycleProfile? {
             switch self {
+            case .automotiveEasyConn: return .automotiveEasyConn
             case .easyConnGeneric: return .easyConnGeneric
             case .easyConnGenericLegacy: return .easyConnGenericLegacy
             case .easyConnGenericAuto: return .easyConnGenericAuto
@@ -1627,6 +1629,30 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return menu
     }
 
+    private var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas {
+        AutomotiveEasyConnAdapter.Canvas(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.canvasKey)) ?? .hd
+    }
+    private var automotiveFPS: Int {
+        AutomotiveEasyConnAdapter(maxFPS: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.fpsKey)).maxFPS
+    }
+    private func automotiveChoiceMenu(canvas: Bool) -> ChoiceMenu {
+        let menu = ChoiceMenu(items: canvas ? AutomotiveEasyConnAdapter.Canvas.allCases.map(\.title) : ["30 FPS", "60 FPS"])
+        menu.selectedSegmentIndex = canvas ? automotiveCanvas.rawValue : (automotiveFPS == 60 ? 1 : 0)
+        menu.isEnabled = connectionSettingsEditable
+        menu.addAction(UIAction { [weak self, weak menu] _ in
+            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
+            if canvas {
+                guard let value = AutomotiveEasyConnAdapter.Canvas(rawValue: menu.selectedSegmentIndex) else { return }
+                UserDefaults.standard.set(value.rawValue, forKey: AutomotiveEasyConnAdapter.canvasKey)
+            } else {
+                UserDefaults.standard.set(menu.selectedSegmentIndex == 1 ? 60 : 30, forKey: AutomotiveEasyConnAdapter.fpsKey)
+            }
+            self.updateVideoAspect()
+            self.reloadVisibleSettings()
+        }, for: .valueChanged)
+        return menu
+    }
+
     private func planDisplay(for screen: CarScreen?) -> DisplayPlan {
         if let importedVehicle, importedVehicle.engine.usesDeclaredProtocol {
             let canvas = importedVehicle.declaredSourceCanvas
@@ -1645,6 +1671,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         if let profile = outputMode.motorcycleProfile {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
+            if profile.isAutomotiveEasyConn {
+                let size = automotiveCanvas.dimensions
+                return DisplayPlan(width: size.width, height: size.height, fps: automotiveFPS, codec: .h264, iconWidthMM: icon)
+            }
             if profile.isGenericEasyConn {
                 let size = genericEasyConnCanvas.dimensions
                 return DisplayPlan(width: size.width, height: size.height, fps: profile == .easyConnGeneric ? genericEasyConnFPSLimit : 30, codec: .h264, iconWidthMM: icon)
@@ -2207,6 +2237,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if let profile = outputMode.motorcycleProfile {
             config.motorcycleProfile = profile
             if profile == .easyConnGeneric { config.genericEasyConnMaxFPS = genericEasyConnFPSLimit }
+            if profile.isAutomotiveEasyConn { config.genericEasyConnMaxFPS = automotiveFPS }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
                 config.eryaControlPort = UInt16(eryaControlPortField.text ?? "") ?? 0
@@ -4113,7 +4144,8 @@ extension ReceiverViewController {
             (CWL("钱江"), [.qjSRT550, .qjSaisai450, .qjSaisai600RS]),
             (CWL("凯越"), [.kove625X, .kove650, .kove450Rally, .kove450R, .kove450RR, .kove450RRManIsland2, .kove450RRHighPerf, .kove800X, .kove800XEasyConn, .kove800XTravel24, .kove800XHard]),
             (CWL("摩托莫里尼"), [.moriniXCape1200]),
-            ("亿连（实验）", [.easyConnGenericAuto, .easyConnGeneric, .easyConnGenericLegacy])
+            ("亿连仪表（实验）", [.easyConnGenericAuto, .easyConnGeneric, .easyConnGenericLegacy]),
+            ("汽车亿连（实验）", [.automotiveEasyConn])
         ]
         headUnitOutput.groups = brands.map { ChoiceMenu.Group(title: $0.0, indices: $0.1.map(\.menuIndex)) }
 
@@ -4364,7 +4396,7 @@ extension ReceiverViewController {
     }
 
     private func discoverGenericEasyConn() {
-        guard connectionSettingsEditable, outputMode.motorcycleProfile?.isGenericEasyConn == true,
+        guard connectionSettingsEditable, outputMode.motorcycleProfile?.isExperimentalEasyConn == true,
               easyConnDiscoveryToken == nil, let local = ReceiverConfiguration.wifiIPv4Address() else {
             updateMotorcycleStatus("请先加入仪表 Wi-Fi，或等待当前搜索结束。")
             return
@@ -4397,8 +4429,8 @@ extension ReceiverViewController {
     private func instrumentQRRows() -> [SettingsRow] {
         guard offersInstrumentQRImport else { return [] }
         var rows: [SettingsRow] = []
-        if outputMode.motorcycleProfile?.isGenericEasyConn == true {
-            rows.append(.action("搜索亿连仪表", icon: ("wifi", .systemBlue)) { [unowned self] in
+        if outputMode.motorcycleProfile?.isExperimentalEasyConn == true {
+            rows.append(.action(outputMode == .automotiveEasyConn ? "搜索亿连车机" : "搜索亿连仪表", icon: ("wifi", .systemBlue)) { [unowned self] in
                 self.discoverGenericEasyConn()
             })
         }
@@ -4993,7 +5025,7 @@ extension ReceiverViewController {
                 else if mode.zeehoProfile != nil { icon = ("DerPlayBrandZeeho", .systemOrange) }
                 else if mode == .tailing || mode == .tailingSeven { icon = ("DerPlayBrandTailing", .systemRed) }
                 else if mode.cfmoto { icon = ("DerPlayBrandCfmoto", .systemPurple) }
-                else if mode.motorcycleProfile?.isGenericEasyConn == true { icon = ("DerPlayBrandEasyConnection", .systemBlue) }
+                else if mode.motorcycleProfile?.isExperimentalEasyConn == true { icon = ("DerPlayBrandEasyConnection", .systemBlue) }
                 else { icon = ("display", .systemOrange) }
                 rows.append(row(mode.title, index: mode.menuIndex, icon: icon))
             }
@@ -5119,6 +5151,11 @@ extension ReceiverViewController {
         page(CWL("画面设置")) { [unowned self] in
             if let profile = outputMode.motorcycleProfile {
                 var rows: [SettingsRow] = [.info(CWL("仪表画面"), profile.detail)]
+                if profile.isAutomotiveEasyConn {
+                    rows = [.info("车机画面", profile.detail)]
+                    rows.append(.control("汽车初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
+                    rows.append(.control("汽车协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
+                }
                 if profile.isGenericEasyConn {
                     rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), genericEasyConnCanvasMenu()))
                 }
@@ -6251,6 +6288,9 @@ extension ReceiverViewController {
             guard let profile = outputMode.motorcycleProfile else { return [] }
             var rows: [SettingsRow] = [.info(CWL("仪表画面"), profile.detail),
                 .field(CWL("仪表 IP 地址"), motorcycleAddressField, placeholder: profile.defaultAddress.isEmpty ? CWL("留空自动查找") : profile.defaultAddress), .note(motorcycleStatus)]
+            if profile.isAutomotiveEasyConn {
+                rows = [.info("车机画面", profile.detail), .field("车机 IP 地址", motorcycleAddressField, placeholder: CWL("留空自动查找")), .note(motorcycleStatus)]
+            }
             if profile.usesEryaPorts {
                 rows.append(.field(CWL("画面 TCP 端口"), eryaVideoPortField, placeholder: "11111"))
                 rows.append(.field(CWL("控制 TCP 端口"), eryaControlPortField, placeholder: "11113"))

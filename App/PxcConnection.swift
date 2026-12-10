@@ -74,6 +74,7 @@ final class PxcConnection: @unchecked Sendable {
     private let packageOverride: String?
     private let discoversEasyConn: Bool
     private let restrictDiscoveryToLocalSubnet: Bool
+    private let automotiveAdapter: AutomotiveEasyConnAdapter?
     private let variant: Variant
     private let acknowledgesChannelAuth: Bool
     private let acknowledgesInstrumentLog: Bool
@@ -116,6 +117,8 @@ final class PxcConnection: @unchecked Sendable {
     private var genericStatsStart: TimeInterval?
     private var genericStatsFrames = 0
     private var genericStatsBytes = 0
+    private var automotiveTouchControlSeen = false
+    private var automotiveTouchMediaSeen = false
 
     init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,
          identityProvider: @escaping () throws -> TailingIdentity = TailingIdentity.load,
@@ -127,11 +130,13 @@ final class PxcConnection: @unchecked Sendable {
          heartbeatInterval: TimeInterval = 2.0,
          restrictDiscoveryToLocalSubnet: Bool = false,
          automaticBikeProfile: Bool = false,
+         automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
          log: @escaping (String) -> Void) {
         self.heartbeatInterval = heartbeatInterval
         self.packageOverride = packageOverride
         self.discoversEasyConn = discoversEasyConn
         self.restrictDiscoveryToLocalSubnet = restrictDiscoveryToLocalSubnet
+        self.automotiveAdapter = automotiveAdapter
         self.variant = variant
         self.acknowledgesChannelAuth = acknowledgesChannelAuth
         self.acknowledgesInstrumentLog = acknowledgesInstrumentLog
@@ -190,13 +195,15 @@ final class PxcConnection: @unchecked Sendable {
         }
     }
 
-    static func captureConfiguration(_ body: Data, variant: Variant = .standard) throws -> CaptureConfiguration {
+    static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {
         // The fork accepts older short configurations and unspecified FPS (zero).
         // Encoding is a peer protocol field, not a proven 0/2-only enumeration.
         guard body.count >= 4 else { throw TailingError.protocolFailure("仪表媒体配置缺少完整尺寸") }
         let width = Int(body.uint16LE(0)), height = Int(body.uint16LE(2))
         let validBounds: Bool
-        if variant == .cfmoto800MTX {
+        if automotiveAdapter != nil, variant == .standard {
+            validBounds = AutomotiveEasyConnAdapter.allowsOutput(width: width, height: height)
+        } else if variant == .cfmoto800MTX {
             validBounds = (240...1920).contains(width) && (240...1920).contains(height) && width * height <= 1920 * 1080
         } else {
             validBounds = (240...1920).contains(width) && (240...1080).contains(height)
@@ -583,6 +590,15 @@ final class PxcConnection: @unchecked Sendable {
             log("\(dashboard) 已确认仪表运行日志（0x00010781）")
         case 0x107a0 where variant == .ufr150vvl, 0x10630 where variant == .ufr150vvl:
             try reply(socket, request, payload: Data())
+        case 0x0004_0010 where automotiveAdapter != nil:
+            // Known command identifier from reference documentation; payload format not verified.
+            // No synthetic HID input until the actual wire format is available.
+            let first = condition.withLock { () -> Bool in
+                guard !automotiveTouchControlSeen else { return false }
+                automotiveTouchControlSeen = true
+                return true
+            }
+            if first { log("汽车亿连：收到中控触控命令 0x40010（\(request.payload.count) 字节，尚未接入 HID）") }
         default:
             log(String(format: "\(dashboard) 控制通道未命名命令 0x%08x（%d 字节）",
                        request.command, request.payload.count))
@@ -769,15 +785,15 @@ final class PxcConnection: @unchecked Sendable {
                     throw TailingError.protocolFailure("升仕 150D 媒体身份回显不匹配")
                 }
             }
-            let capture = try Self.captureConfiguration(body, variant: variant)
+            let capture = try Self.captureConfiguration(body, variant: variant, automotiveAdapter: automotiveAdapter)
             let size = capture.size
             let width = Int(body.uint16LE(0)), height = Int(body.uint16LE(2))
             let fps = size.fps, encoder = capture.encoder
             let alignedWidth = size.width, alignedHeight = size.height
             condition.lock()
-            let changed = configured && (negotiated.width != size.width || negotiated.height != size.height)
+            let changed = configured && (negotiated.width != size.width || negotiated.height != size.height || (automotiveAdapter != nil && negotiated.fps != size.fps))
             condition.unlock()
-            guard !changed else { throw TailingError.protocolFailure("仪表会话内媒体尺寸发生变化，请重新连接") }
+            guard !changed else { throw TailingError.protocolFailure(automotiveAdapter != nil ? "汽车车机会话内媒体参数变化，重新协商" : "仪表会话内媒体尺寸发生变化，请重新连接") }
             try socket.write(TailingProtocol.auxiliary(Command.configCapture + 1, token: variant == .yilianTravel ? 0 : request.token, payload: capture.replyPayload))
             if variant == .ns125la {
                 condition.lock()
@@ -847,6 +863,15 @@ final class PxcConnection: @unchecked Sendable {
             pendingFrameRequests = variant.respondsToEveryPull ? pendingFrameRequests + 1 : 1
             condition.broadcast()
             condition.unlock()
+        case 32 where automotiveAdapter != nil:
+            // Vendor PxcTouchFrame documents media cmd32. Keep separate from the
+            // Ford control-channel screen event until the car's format is verified.
+            let first = condition.withLock { () -> Bool in
+                guard !automotiveTouchMediaSeen else { return false }
+                automotiveTouchMediaSeen = true
+                return true
+            }
+            if first { log("汽车亿连：收到媒体通道 cmd32（\(request.payload.count) 字节，尚未接入 HID）") }
         default:
             log(String(format: "\(dashboard) 媒体通道 TCP%d 未命名命令 %d（%d 字节）",
                        Int(port), Int(request.command), request.payload.count))

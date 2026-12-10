@@ -13,6 +13,7 @@ enum MotorcycleProfile: String, CaseIterable {
     case zontes150D
     // DerPlay experimental generic entries; existing IDs and profiles remain unchanged.
     case easyConnGeneric, easyConnGenericLegacy, easyConnGenericAuto
+    case automotiveEasyConn
 
     enum Transport { case easyConn, yunmo, thinkerRide, shouqu, erya, kove24, kove450RRH264, kove800XEY }
     var transport: Transport {
@@ -29,6 +30,7 @@ enum MotorcycleProfile: String, CaseIterable {
     }
     var title: String {
         let names: [Self: String] = [
+            .automotiveEasyConn: AutomotiveEasyConnAdapter.title,
             .easyConnGeneric: "亿连 PXC", .easyConnGenericLegacy: "亿连 Legacy", .easyConnGenericAuto: "亿连自动识别",
             .benelli552X2024: "24款552x", .benelli552X2024Test2: "24款552x 测试2",
             .benelli552X2025: "25款552x", .benelli552X2026: "26款552x",
@@ -62,6 +64,8 @@ enum MotorcycleProfile: String, CaseIterable {
     }
 
     var isGenericEasyConn: Bool { self == .easyConnGeneric || self == .easyConnGenericLegacy || self == .easyConnGenericAuto }
+    var isAutomotiveEasyConn: Bool { self == .automotiveEasyConn }
+    var isExperimentalEasyConn: Bool { isGenericEasyConn || isAutomotiveEasyConn }
     var menuTitle: String { isExperimental ? title + CWL("（实验）") : title }
     var width: Int {
         if isGenericEasyConn { return 800 }
@@ -111,6 +115,7 @@ enum MotorcycleProfile: String, CaseIterable {
     var usesEryaPorts: Bool { transport == .erya || transport == .kove450RRH264 }
     var byteCatBLE: Bool { self == .kove450Rally }
     var detail: String {
+        if isAutomotiveEasyConn { return AutomotiveEasyConnAdapter.detail }
         if self == .easyConnGeneric { return "PXC · H.264 · 协商尺寸及帧率（最高 30/60 FPS）" }
         if self == .easyConnGenericLegacy { return "Legacy · H.264 · 协商尺寸 · 30 FPS / 6 Mbps" }
         if self == .easyConnGenericAuto { return "OpenCfMoto 自动识别 · H.264 · 协商尺寸 · 30 FPS / 6 Mbps" }
@@ -130,6 +135,7 @@ enum MotorcycleProfile: String, CaseIterable {
         }
     }
     var instructions: String {
+        if isAutomotiveEasyConn { return AutomotiveEasyConnAdapter.instructions }
         if isGenericEasyConn {
             return "实验：停车后退出官方投屏，加入仪表 Wi-Fi，打开仪表互联页。已知车型优先用原专用档。自动识别档复用 OpenCfMoto 的 CLIENT_INFO 车型评分，PXC 与 Legacy 为手动档；自动发现不代表识别成功。初始 CarPlay 画布默认 800×480，可在画面设置调整；输出按仪表协商；声音与操作仍走手机或蓝牙。失败请停止后切换档位并导出日志。"
         }
@@ -187,11 +193,15 @@ enum MotorcycleProfile: String, CaseIterable {
         return text
     }
     var autoStartPxcProfile: CfmotoProfile? {
-        guard transport == .easyConn, !isGenericEasyConn else { return nil }
+        guard transport == .easyConn, !isExperimentalEasyConn else { return nil }
         let profile = pxcProfile
         return profile.pxcVariant == .easyConnLegacy ? nil : profile
     }
     var pxcProfile: CfmotoProfile {
+        if isAutomotiveEasyConn {
+            return .init(width: width, height: height, fps: 30, bitrate: 4_000_000, label: title,
+                         discoversEasyConn: true, automotiveAdapter: .init())
+        }
         if self == .easyConnGeneric {
             return .init(width: width, height: height, fps: 30, bitrate: 3_000_000, label: title,
                          discoversEasyConn: true, negotiatedFPSLimit: 30)
