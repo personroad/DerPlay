@@ -10,14 +10,35 @@ enum WiFiPresetStore {
     private static let presetsKey = "wifiPresets.v1"
     private static let selectedKey = "selectedWiFiPreset"
 
+    // Old preferences may contain out-of-range integers. Never trap during startup.
+    static func legacyChannel(_ defaults: UserDefaults = .standard) -> UInt8 {
+        let raw = defaults.object(forKey: "wifiChannel") as? Int ?? 36
+        return (1...196).contains(raw) ? UInt8(raw) : 36
+    }
+
+    // R247: inspect names only, without migration, selection, credentials or writes.
+    static func inspectionNames(_ defaults: UserDefaults = .standard) -> [String]? {
+        if let stored = defaults.object(forKey: presetsKey) {
+            guard let data = stored as? Data,
+                  let values = try? JSONDecoder().decode([WiFiPreset].self, from: data) else { return nil }
+            return values.map(\.ssid)
+        }
+        if let legacy = defaults.string(forKey: "wifiSSID"), !legacy.isEmpty { return [legacy] }
+        return []
+    }
+
     static func presets() -> [WiFiPreset] {
         var values: [WiFiPreset] = []
         if let data = UserDefaults.standard.data(forKey: presetsKey),
            let decoded = try? JSONDecoder().decode([WiFiPreset].self, from: data) {
-            values = decoded
+            values = decoded.map { preset in
+                var safe = preset
+                if !(1...196).contains(safe.channel) { safe.channel = 36 }
+                return safe
+            }
         }
         if UserDefaults.standard.data(forKey: presetsKey) == nil, let legacy = UserDefaults.standard.string(forKey: "wifiSSID"), !legacy.isEmpty {
-            let channel = UInt8(UserDefaults.standard.object(forKey: "wifiChannel") as? Int ?? 36)
+            let channel = legacyChannel()
             values = [WiFiPreset(ssid: legacy, channel: channel, isOpen: false)]
             persist(values)
             UserDefaults.standard.set(legacy, forKey: selectedKey)
@@ -32,7 +53,7 @@ enum WiFiPresetStore {
         return values.first { $0.ssid == selected } ?? values.first
     }
 
-    static func upsert(ssid: String, channel: UInt8, isOpen: Bool) {
+    static func upsert(ssid: String, channel: UInt8, isOpen: Bool, selectAfterSave: Bool = true) {
         var values = presets()
         if let index = values.firstIndex(where: { $0.ssid == ssid }) {
             values[index].channel = channel; values[index].isOpen = isOpen
@@ -40,9 +61,11 @@ enum WiFiPresetStore {
             values.append(WiFiPreset(ssid: ssid, channel: channel, isOpen: isOpen))
         }
         persist(values)
-        UserDefaults.standard.set(ssid, forKey: "wifiSSID")
-        UserDefaults.standard.set(Int(channel), forKey: "wifiChannel")
-        UserDefaults.standard.set(ssid, forKey: selectedKey)
+        if selectAfterSave {
+            UserDefaults.standard.set(ssid, forKey: "wifiSSID")
+            UserDefaults.standard.set(Int(channel), forKey: "wifiChannel")
+            UserDefaults.standard.set(ssid, forKey: selectedKey)
+        }
     }
 
     static func select(_ ssid: String) {

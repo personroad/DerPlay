@@ -231,15 +231,16 @@ final class PersistentVideoHost: UIView {
 
     // The original R518 dashboard publishes its status region atomically.
     // Read the latest labels on the next turn, not the first notification's value.
-    func scheduleDashboardStatus(readContent: @escaping () -> ([String?], String?, Bool, Bool)) {
+    func scheduleDashboardStatus(readContent: @escaping () -> ([String?], String?, Bool, Bool, Bool)) {
         guard !dashboardStatusRefreshPending else { return }
         dashboardStatusRefreshPending = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.dashboardStatusRefreshPending = false
-            let (lines, address, showsAirPlay, airPlayReady) = readContent()
+            let (lines, address, showsAirPlay, airPlayReady, needsCertificate) = readContent()
             var content = self.dashboardState.content
             content.statusLines = self.model.statusLines(lines)
+            content.needsCertificate = needsCertificate
             if content.browserCopyAddress != address {
                 self.browserCopyFeedbackGeneration = UUID()
                 content.browserAddressCopied = false
@@ -337,13 +338,9 @@ final class PersistentVideoHost: UIView {
         return connectionLayer
     }
 
-    func makeSettingsSheet(root: UIViewController, onDone: @escaping (DerPlayGlassNavigationController) -> Void) -> DerPlayGlassNavigationController {
+    func makeSettingsSheet(root: UIViewController) -> DerPlayGlassNavigationController {
         let navigation = DerPlayGlassNavigationController(rootViewController: root)
         navigation.navigationBar.prefersLargeTitles = false
-        root.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak navigation] _ in
-            guard let navigation else { return }
-            onDone(navigation)
-        })
         navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
         navigation.modalPresentationStyle = .pageSheet
         if let sheet = navigation.sheetPresentationController {

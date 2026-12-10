@@ -31245,6 +31245,166 @@
           }
         }
       }
+    },
+    "请输入有效的 Wi-Fi 名称、密码和兼容信道。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid Wi-Fi name, password and compatible channel."
+          }
+        }
+      }
+    },
+    "卡顿自动降级": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically reduce quality when stuttering"
+          }
+        }
+      }
+    },
+    "仪表设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrument Settings"
+          }
+        }
+      }
+    },
+    "回到 DerPlay，在「连接设置 → Wi-Fi 网络」选择网络，编辑后点击保存。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to DerPlay, choose a network in Connection Settings → Wi-Fi Networks, then edit and save."
+          }
+        }
+      }
+    },
+    "浏览器设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser Settings"
+          }
+        }
+      }
+    },
+    "AirPlay 设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay Settings"
+          }
+        }
+      }
+    },
+    "先在系统设置连接 Wi-Fi，再在 DerPlay 的「Wi-Fi 网络」确认当前网络。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join Wi-Fi in Settings, then confirm the current network in DerPlay’s Wi-Fi Networks."
+          }
+        }
+      }
+    },
+    "车辆设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vehicle Settings"
+          }
+        }
+      }
+    },
+    "CarPlay 区域定义": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay Display Area"
+          }
+        }
+      }
+    },
+    "使用仪表时先加入仪表 Wi-Fi，再按连接设置中的仪表说明操作。CarLife 先打开车机上的 CarLife；AirPlay 在连接设置中选择接收设备。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For an instrument, join its Wi-Fi and follow the instrument instructions in Connection Settings. For CarLife, open CarLife on the head unit first. For AirPlay, select the receiving device in Connection Settings."
+          }
+        }
+      }
+    },
+    "确认选对仪表型号、仪表已打开投屏，并在「连接设置 → 仪表设置」核对仪表 IP。先结束其他投屏。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm the instrument model and that projection is enabled. Check its IP in Connection Settings → Instrument Settings. Stop other projection sessions first."
+          }
+        }
+      }
+    },
+    "视频帧率": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video Frame Rate"
+          }
+        }
+      }
+    },
+    "确认当前网络": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm the current network"
+          }
+        }
+      }
+    },
+    "车机连同一个 Wi-Fi。在「连接设置」选浏览器，启动 CarPlay，再用车机打开首页显示的 HTTP 地址。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect the head unit to the same Wi-Fi. Select Browser in Connection Settings, start CarPlay, then open the HTTP address shown on the home screen."
+          }
+        }
+      }
+    },
+    "最高 30 FPS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 30 FPS"
+          }
+        }
+      }
+    },
+    "实验功能": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental Features"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
