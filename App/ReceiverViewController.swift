@@ -679,7 +679,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         pendingProjectionCommand = nil
         switch command {
         case .start:
-            guard !running, !waitingForNetwork else { return }
+            guard !running, !waitingForNetwork, !physicalSafeArea.isCalibrating else { return }
             if presentedViewController != nil { dismiss(animated: false) }
             instrumentAutoStartSuppressed = nil
             modeControl.selectedSegmentIndex = 1
@@ -2042,6 +2042,27 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         #endif
     }
 
+    private var canCalibratePhysicalSafeArea: Bool {
+        usesLocalPhysicalSafeArea && !running && !waitingForNetwork && !restartingAutomatically &&
+            fullscreenContainer == nil && !physicalSafeArea.isCalibrating &&
+            DisplayViewArea.load(output: outputMode.rawValue).isFull
+    }
+
+    private func calibratePhysicalSafeArea() {
+        guard canCalibratePhysicalSafeArea, let navigation = settingsNavigation,
+              navigation.parent !== self || connectionControlLayer?.acceptsPlaybackTap == true else { return }
+        navigation.view.endEditing(true)
+        if physicalSafeArea.beginCalibration(from: navigation, completion: { [weak self] measured in
+            guard let self else { return }
+            self.log(measured ? "DerPlay manual local safe-area measurement saved" : "DerPlay manual local safe-area measurement cancelled or unavailable")
+            self.updateVideoAspect()
+            self.reloadVisibleSettings()
+        }) {
+            updateCheckTask?.cancel()
+            reloadVisibleSettings()
+        }
+    }
+
     private func capturePhysicalSafeArea() {
         guard usesLocalPhysicalSafeArea, running, displayedVideo, let container = fullscreenContainer,
               videoSurface.superview === container, fullscreenEntryID == nil, fullscreenExitID == nil,
@@ -2624,6 +2645,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     @objc private func toggleReceiver() {
+        guard !physicalSafeArea.isCalibrating else { return }
         if running || waitingForNetwork { stop(); return }
         stopVogeTestPattern()
         let startupAt = ProcessInfo.processInfo.systemUptime
@@ -2968,6 +2990,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
     private func stop(keepVehicleNavigation: Bool = false, preservingBackgroundAudio: Bool = false,
                       preservingProjectionActivity: Bool = false, allowInstrumentAutoRestart: Bool = false) {
+        physicalSafeArea.cancelCalibration()
         if !preservingProjectionActivity { endProjectionActivity() }
         handlebarBluetooth.stop()
         if !keepVehicleNavigation { stopVehicleProjection() }
@@ -3225,6 +3248,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         carLinkHeadUnitAddressField.isEnabled = value
     }
     @objc private func willResignActive() {
+        physicalSafeArea.cancelCalibration()
         guard running else { return }
         // Normally already running; retry if foreground activation failed.
         if keepAliveSwitch.isOn { keepAlive.start() }
@@ -4362,24 +4386,32 @@ extension ReceiverViewController {
             var physicalSections: [SettingsSection] = []
             if usesLocalPhysicalSafeArea {
                 var row = SettingsRow.action(CWL("物理安全区（实验）"), icon: ("rectangle.inset.filled", .systemGreen)) { [weak self] in
-                    guard let self, self.usesLocalPhysicalSafeArea, !self.running, !self.waitingForNetwork else { return }
+                    guard let self, self.usesLocalPhysicalSafeArea, !self.running, !self.waitingForNetwork, !self.physicalSafeArea.isCalibrating else { return }
                     self.physicalSafeArea.enabled.toggle()
                     self.updateVideoAspect()
                     self.reloadVisibleSettings()
                 }
                 row.checked = { [weak self] in self?.physicalSafeArea.enabled == true }
                 row = row.enabledWhen { [weak self] in
-                    guard let self else { return false }; return self.usesLocalPhysicalSafeArea && !self.running && !self.waitingForNetwork
+                    guard let self else { return false }; return self.usesLocalPhysicalSafeArea && !self.running && !self.waitingForNetwork && !self.physicalSafeArea.isCalibrating
+                }
+                let measure = SettingsRow.action(CWL("立即测量安全区"), icon: ("rectangle.and.arrow.up.right.and.arrow.down.left", .systemGreen), detail: { [weak self] in
+                    guard let self else { return nil }
+                    if self.physicalSafeArea.isCalibrating { return CWL("正在测量安全区…") }
+                    if self.physicalSafeArea.lastCalibrationResult == false { return CWL("本次测量未完成") }
+                    return self.physicalSafeArea.hasMeasurement(scene: self.viewIfLoaded?.window?.windowScene) ? CWL("已保存实测记录") : CWL("尚无有效测量")
+                }) { [weak self] in self?.calibratePhysicalSafeArea() }.enabledWhen { [weak self] in
+                    self?.canCalibratePhysicalSafeArea == true
                 }
                 let clear = SettingsRow.action(CWL("清除安全区测量"), icon: ("arrow.counterclockwise", .systemGreen)) { [weak self] in
-                    guard let self, self.usesLocalPhysicalSafeArea, !self.running, !self.waitingForNetwork else { return }
+                    guard let self, self.usesLocalPhysicalSafeArea, !self.running, !self.waitingForNetwork, !self.physicalSafeArea.isCalibrating else { return }
                     self.physicalSafeArea.clearMeasurement()
                     self.updateVideoAspect()
                     self.reloadVisibleSettings()
                 }.enabledWhen { [weak self] in
-                    guard let self else { return false }; return self.usesLocalPhysicalSafeArea && !self.running && !self.waitingForNetwork
+                    guard let self else { return false }; return self.usesLocalPhysicalSafeArea && !self.running && !self.waitingForNetwork && !self.physicalSafeArea.isCalibrating
                 }
-                physicalSections = [SettingsSection(footer: CWL("默认关闭。仅本机 iPhone：先进入真实横屏全屏完成测量；下次启动在固定尺寸的预设比例下尝试匹配屏幕，已有指定比例及显示区域优先。同一屏幕及系统版本可复用实测记录；清除记录或签名变化后需重新测量。实际壁纸及控件位置由 CarPlay 决定；不兼容时关闭。"), [row, clear])]
+                physicalSections = [SettingsSection(footer: CWL("默认关闭。仅本机 iPhone：停止连接后可立即测量，或进入真实横屏全屏完成测量；测量不会自动启动 CarPlay。下次启动在固定尺寸的预设比例下尝试匹配屏幕，已有指定比例及显示区域优先。同一屏幕及系统版本可复用实测记录；清除记录或签名变化后需重新测量。实际壁纸及控件位置由 CarPlay 决定；不兼容时关闭。"), [row, measure, clear])]
             }
             return ([
                 SettingsSection(footer: (followsCarScreen

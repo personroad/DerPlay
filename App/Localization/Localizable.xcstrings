@@ -1,7 +1,62 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-  "物理安全区（实验）": {
+    "立即测量安全区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure Safe Area Now"
+          }
+        }
+      }
+    },
+    "正在测量安全区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring Safe Area…"
+          }
+        }
+      }
+    },
+    "本次测量未完成": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measurement Not Completed"
+          }
+        }
+      }
+    },
+    "已保存实测记录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measurement Saved"
+          }
+        }
+      }
+    },
+    "尚无有效测量": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Valid Measurement"
+          }
+        }
+      }
+    },
+    "物理安全区（实验）": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -12,13 +67,13 @@
         }
       }
     },
-    "默认关闭。仅本机 iPhone：先进入真实横屏全屏完成测量；下次启动在固定尺寸的预设比例下尝试匹配屏幕，已有指定比例及显示区域优先。同一屏幕及系统版本可复用实测记录；清除记录或签名变化后需重新测量。实际壁纸及控件位置由 CarPlay 决定；不兼容时关闭。": {
+    "默认关闭。仅本机 iPhone：停止连接后可立即测量，或进入真实横屏全屏完成测量；测量不会自动启动 CarPlay。下次启动在固定尺寸的预设比例下尝试匹配屏幕，已有指定比例及显示区域优先。同一屏幕及系统版本可复用实测记录；清除记录或签名变化后需重新测量。实际壁纸及控件位置由 CarPlay 决定；不兼容时关闭。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off by default. Local iPhone only: enter actual landscape fullscreen to measure first. At the next start, the fixed-size preset aspect may match the screen; explicit aspect and view area take priority. A measured record can be reused for the same screen and system version. Measure again after clearing it or if the signature changes. CarPlay controls the actual wallpaper and controls; turn off if incompatible."
+            "value": "Off by default. Local iPhone only: measure now after stopping, or enter actual landscape fullscreen to measure. Measurement does not start CarPlay automatically. At the next start, the fixed-size preset aspect may match the screen; explicit aspect and view area take priority. A measured record can be reused for the same screen and system version. Measure again after clearing it or if the signature changes. CarPlay controls the actual wallpaper and controls; turn off if incompatible."
           }
         }
       }
