@@ -10,6 +10,8 @@ import Foundation
         for running in [false, true] {
             for waiting in [false, true] {
                 expect(model.playbackIsActive(running: running, waitingForNetwork: waiting) == (running || waiting), "playback state")
+                expect(model.idlePreviewMessageKey(running: running, waitingForNetwork: waiting) ==
+                       (running || waiting ? "正在启动 CarPlay…" : "等待启动 CarPlay"), "idle preview message")
             }
         }
         let choices: [String?] = [nil, "", " \n", "准备就绪", "已停止", "视频显示异常", "  视频显示异常\n", "连接较久", "连接较久\n", "正在显示 CarPlay"]

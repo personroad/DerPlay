@@ -1103,7 +1103,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
         inlineVideoContainer.isHidden = true
         inlineVideoContainer.clipsToBounds = true
-        inlineVideoContainer.layer.cornerRadius = 20
+        inlineVideoContainer.layer.cornerRadius = 22 // R518 home preview corner radius
         inlineVideoContainer.layer.cornerCurve = .continuous
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
         restoreInlineVideoSurface()
@@ -1131,6 +1131,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         controlBar.axis = .horizontal; controlBar.distribution = .fillEqually; controlBar.spacing = 8
         controlBar.isHidden = true
         stack.insertArrangedSubview(controlBar, at: 2)
+        let idlePreview = derPlayShell.makeIdlePreview(aspectHeight: displayAspectHeight,
+                                                       cornerRadius: inlineVideoContainer.layer.cornerRadius)
+        stack.insertArrangedSubview(idlePreview, at: 0)
         stack.insertArrangedSubview(derPlayShell.makeHomeTitle(), at: 0)
         logView.isEditable = false; logView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         logView.backgroundColor = .secondarySystemBackground; logView.layer.cornerRadius = 12
@@ -1228,6 +1231,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                     previousRaster != self.videoSurface.reportedVideoRaster
                 if geometryChanged { self.videoSurface.releaseAllTouches() }
                 if !self.displayedVideo {
+                    self.derPlayShell.setLivePreviewVisible(true)
                     self.inlineVideoContainer.isHidden = false
                     self.displayedVideo = true; self.statusLabel.text = CWL("正在显示 CarPlay")
                     self.clearStartupHint()
@@ -1656,7 +1660,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
         let actual = running && displayedVideo ? videoSurface.reportedVideoPresentationSize : nil
         let ratio = actual.map { $0.height / $0.width } ?? CGFloat(plan.height) / CGFloat(plan.width)
-        guard ratio.isFinite, ratio > 0, abs(videoHeight.multiplier - ratio) > 0.000001 else { return }
+        guard ratio.isFinite, ratio > 0 else { return }
+        derPlayShell.updateIdlePreviewAspect(ratio)
+        guard abs(videoHeight.multiplier - ratio) > 0.000001 else { return }
         videoHeight.isActive = false
         videoHeight = inlineVideoContainer.heightAnchor.constraint(equalTo: inlineVideoContainer.widthAnchor,
                                                            multiplier: ratio)
@@ -3004,6 +3010,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             self.hideFullscreen()
             self.videoSurface.reset()
             self.inlineVideoContainer.isHidden = true
+            self.derPlayShell.setLivePreviewVisible(false)
         }
         skippedLocalVideo = false
         videoActions.isHidden = true; controlBar.isHidden = true
@@ -3014,6 +3021,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         modeControl.isEnabled = true
         UIApplication.shared.isIdleTimerDisabled = false; setEditing(true)
         modeChanged()
+        updateVideoAspect()
         statusLabel.text = identity == nil ? CWL("需要导入 MFi 身份") : CWL("已停止")
         log(CWL("CarPlay 接收已停止"))
     }
@@ -3917,8 +3925,8 @@ extension ReceiverViewController {
         }
         view.endEditing(true)
         let root = rootSettingsPage()
-        let navigation = derPlayShell.makeSettingsSheet(root: root) { [weak self] in
-            guard let self, let current = self.settingsNavigation, current.parent !== self,
+        let navigation = derPlayShell.makeSettingsSheet(root: root) { [weak self] current in
+            guard let self, self.settingsNavigation === current, current.parent !== self,
                   !current.isBeingDismissed else { return }
             current.view.endEditing(true)
             current.dismiss(animated: true) { [weak self] in

@@ -16,6 +16,12 @@ struct DerPlayHomeViewModel {
         return lines
     }
 
+    // R518 idle/starting text. Upstream remains the only session owner.
+    func idlePreviewMessageKey(running: Bool, waitingForNetwork: Bool) -> String {
+        playbackIsActive(running: running, waitingForNetwork: waitingForNetwork)
+            ? "正在启动 CarPlay…" : "等待启动 CarPlay"
+    }
+
     func playbackIsActive(running: Bool, waitingForNetwork: Bool) -> Bool {
         running || waitingForNetwork
     }

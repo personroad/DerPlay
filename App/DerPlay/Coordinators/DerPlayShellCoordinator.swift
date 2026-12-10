@@ -10,6 +10,62 @@ import SwiftUI
     private var dashboardHost: UIHostingController<DerPlayGlassDashboard>?
     private var dashboardStatusRefreshPending = false
     private var backdropController: UIHostingController<DerPlayGlassBackdrop>?
+    private let idlePreview = UIView()
+    private let idlePreviewMessage = UILabel()
+    private var idlePreviewHeight: NSLayoutConstraint?
+
+    // R518 configureDerPlayPreview: retain its mark, text and centered content.
+    // Use a separate arranged view so the upstream Surface remains hidden until
+    // the first decoded frame and retains its existing PiP/fullscreen lifecycle.
+    func makeIdlePreview(aspectHeight: CGFloat, cornerRadius: CGFloat) -> UIView {
+        let image = DerPlayPreviewMark(frame: .zero)
+        image.translatesAutoresizingMaskIntoConstraints = false
+        let iconWidth = image.widthAnchor.constraint(equalToConstant: 64)
+        let iconHeight = image.heightAnchor.constraint(equalToConstant: 64)
+        iconWidth.priority = .defaultHigh; iconHeight.priority = .defaultHigh
+        NSLayoutConstraint.activate([iconWidth, iconHeight])
+        idlePreviewMessage.text = CWL("等待启动 CarPlay")
+        idlePreviewMessage.textColor = .lightGray
+        idlePreviewMessage.textAlignment = .center
+        idlePreviewMessage.font = .preferredFont(forTextStyle: .headline)
+        idlePreviewMessage.adjustsFontForContentSizeCategory = true
+        idlePreviewMessage.numberOfLines = 0
+        let content = UIStackView(arrangedSubviews: [image, idlePreviewMessage])
+        content.axis = .vertical; content.alignment = .center; content.spacing = 12
+        content.translatesAutoresizingMaskIntoConstraints = false
+        idlePreview.backgroundColor = .black
+        idlePreview.layer.cornerRadius = cornerRadius
+        idlePreview.layer.cornerCurve = .continuous
+        idlePreview.clipsToBounds = true
+        idlePreview.addSubview(content)
+        // The stack may temporarily collapse a hidden arranged view to zero.
+        // Let its internal content constraints yield to that collapse.
+        let contentHeight = content.heightAnchor.constraint(lessThanOrEqualTo: idlePreview.heightAnchor)
+        contentHeight.priority = .defaultHigh
+        let contentWidth = content.widthAnchor.constraint(lessThanOrEqualTo: idlePreview.widthAnchor, constant: -24)
+        contentWidth.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            content.centerXAnchor.constraint(equalTo: idlePreview.centerXAnchor),
+            content.centerYAnchor.constraint(equalTo: idlePreview.centerYAnchor),
+            contentWidth, contentHeight
+        ])
+        updateIdlePreviewAspect(aspectHeight)
+        return idlePreview
+    }
+
+    func updateIdlePreviewAspect(_ ratio: CGFloat) {
+        guard ratio.isFinite, ratio > 0,
+              idlePreviewHeight.map({ abs($0.multiplier - ratio) > 0.000001 }) ?? true else { return }
+        idlePreviewHeight?.isActive = false
+        let constraint = idlePreview.heightAnchor.constraint(equalTo: idlePreview.widthAnchor, multiplier: ratio)
+        constraint.priority = .defaultLow
+        constraint.isActive = true
+        idlePreviewHeight = constraint
+    }
+
+    func setLivePreviewVisible(_ visible: Bool) {
+        idlePreview.isHidden = visible
+    }
 
     func installBackdrop(on owner: UIViewController) {
         let backdrop = UIHostingController(rootView: DerPlayGlassBackdrop())
@@ -93,6 +149,7 @@ import SwiftUI
     }
 
     func refreshPlayback(button: UIButton, layer: ConnectionControlLayer?, running: Bool, waitingForNetwork: Bool) {
+        idlePreviewMessage.text = CWL(model.idlePreviewMessageKey(running: running, waitingForNetwork: waitingForNetwork))
         guard button.configuration != nil else { return }
         let active = model.playbackIsActive(running: running, waitingForNetwork: waitingForNetwork)
         let color = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
@@ -115,10 +172,13 @@ import SwiftUI
         return connectionLayer
     }
 
-    func makeSettingsSheet(root: UIViewController, onDone: @escaping () -> Void) -> DerPlayGlassNavigationController {
+    func makeSettingsSheet(root: UIViewController, onDone: @escaping (DerPlayGlassNavigationController) -> Void) -> DerPlayGlassNavigationController {
         let navigation = DerPlayGlassNavigationController(rootViewController: root)
         navigation.navigationBar.prefersLargeTitles = false
-        root.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { _ in onDone() })
+        root.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak navigation] _ in
+            guard let navigation else { return }
+            onDone(navigation)
+        })
         navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
         navigation.modalPresentationStyle = .pageSheet
         if let sheet = navigation.sheetPresentationController {
