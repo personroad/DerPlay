@@ -137,7 +137,7 @@ def run(root, validate):
         for type: UInt16 in [0,1,2,3,4,5,256,UInt16.max] {
             for extended in [false,true] {
                 let packet = eventBody(type, extended: extended)
-                let fordPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = extended ? nil : [0:.down,1:.up,2:.move,3:.up][type]
+                let fordPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = extended ? nil : [0:.down,1:.up,2:.move,3:.up][type & 0xff]
                 let headPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = [1:.up,2:.down,3:.move][type]
                 precondition(ford.parseTouch(packet)?.phase == fordPhase)
                 precondition(headlink.parseTouch(packet)?.phase == headPhase)
@@ -175,6 +175,21 @@ def run(root, validate):
         let reply = AutomotiveEasyConnAdapter.fordClientInfo(package: "com.personroad.derplay")
         precondition(reply["phoneType"] as? String == "iPhone" && reply["packageName"] as? String == "com.personroad.derplay" && reply["pubkey"] == nil && reply["encryptedHUID"] == nil)
         referenceCases += 1
+        var newCases = 0
+        for encoder: UInt32 in [0,1,2,3,4,UInt32.max] {
+            var cfg = body(1280,720,30)
+            cfg.replaceSubrange(8..<12, with: withUnsafeBytes(of: encoder.littleEndian) { Data($0) })
+            let ordinary = try PxcConnection.captureConfiguration(cfg)
+            precondition(ordinary.encoder == (encoder == 0 ? 2 : encoder))
+            let car = try? PxcConnection.captureConfiguration(cfg, automotiveAdapter: AutomotiveEasyConnAdapter())
+            precondition((car != nil) == (encoder == 0 || encoder == 2))
+            newCases += 1
+        }
+        for (raw, valid) in [(#"{"code":4161,"type":2}"#, true), (#"{"code":true,"type":2}"#, false), (#"{"code":2.5,"type":2}"#, false), (#"{"code":2147483648,"type":2}"#, false), (#"{"code":1}"#, false), ("[]", false)] {
+            precondition((AutomotiveEasyConnAdapter.buttonDiagnostic(Data(raw.utf8)) != nil) == valid)
+            newCases += 1
+        }
+        FileHandle.standardError.write(Data("PASS: automotive-only codec and button diagnostic checks \\(newCases)\\n".utf8))
         FileHandle.standardError.write(Data("PASS: Ford/Headlink reference wire, touch phases, aspect mapping, bitrate, plain identity checks \\(referenceCases)\\n".utf8))
 
         FileHandle.standardError.write(Data("PASS: automotive media policy, wide capture bounds, source canvas and isolation checks \\(automotiveCases)\\n".utf8))

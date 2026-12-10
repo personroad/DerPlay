@@ -272,7 +272,8 @@ final class CfmotoOutput {
                         }
                         var first = true
                         var nextFrame = ProcessInfo.processInfo.systemUptime
-                        let respondsToEveryPull = profile.pxcVariant.respondsToEveryPull
+                        // Ford reference expects a length-prefixed empty reply when no frame is ready.
+                        let respondsToEveryPull = profile.pxcVariant.respondsToEveryPull || profile.automotiveAdapter?.handshake == .fordPlain
                         let usesPacedFrameReplies = usesFreshVideoRecovery
                         let interval = 1.0 / Double(effectiveFps)
                         while active {

@@ -28,6 +28,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('upstream', type=pathlib.Path); p.add_argument('current', type=pathlib.Path)
     p.add_argument('--baseline', type=pathlib.Path); p.add_argument('--report', type=pathlib.Path)
+    p.add_argument('--extension-baseline', type=pathlib.Path, help='Previously accepted source snapshot for unchanged settings/profile extensions; never suppress upstream missing rows')
     a = p.parse_args()
     upstream, current = rows(a.upstream), rows(a.current)
     previous = upstream - rows(a.baseline) if a.baseline else None
@@ -94,7 +95,15 @@ def main():
             out.append(f'| `{k}` | {name} | {before} | {after} |')
         out += ['', '## 可达性与未验证边界','', '- `headUnitConnectionSections` 和 11 个其他模式/子页工厂直接比较；没有重写协议。新增入口并不证明设备协议支持。','- BMS 原有页面/动态品牌、实时活动、车把、车型导入、调试模式、HTTPS 保留；BMS 只增加既有 DerPlay 预留区，不改动本轮协议。','- 上游 `frameRateControl`、`codecControl` 仍保存通用偏好；非浏览器实际输出由上游 `planDisplay` 限制。不同车型没有上游选择器的，不虚构可调能力。','- Wi-Fi 继续复用 R39 安全草稿与显式保存流程；区域步进继续原版编辑/保存，恢复全屏与重置同一存储；并未另建一套设置数据库。','- SwiftUI、运行时动态入口、权限、菜单实际显示及所有真实车辆连接需要 Apple SDK/真机；静态无缺项不等于 100% 运行覆盖。','- 源码审计脚本：`Tools/audit_settings_coverage.py`；更新时同标题不同类型/条件/处理器也必须人工检查。']
         a.report.write_text('\n'.join(out)+'\n',encoding='utf-8')
-    if missing or um != cm or changed or missing_routes or not controls_ok or not profile_equal:
+    extension_unchanged = False
+    if a.extension_baseline:
+        # Only waive exact whole-file equality against upstream when the approved
+        # extension source is byte-for-byte unchanged. Never waive upstream row/route checks.
+        files = ['App/ReceiverViewController.swift', 'App/MotorcycleProfile.swift']
+        extension_unchanged = all((a.extension_baseline/f).read_bytes() == (a.current/f).read_bytes() for f in files)
+        extension_unchanged = extension_unchanged and cm[:len(um)] == um
+        print(f'Extension-baseline settings/profile bytes unchanged and upstream menu prefix preserved: {extension_unchanged}')
+    if missing or missing_routes or not controls_ok or ((um != cm or changed or not profile_equal) and not extension_unchanged):
         raise SystemExit('Review required: source coverage discrepancy (do not silently drop rows).')
 
 if __name__=='__main__': main()

@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 
 /// Opt-in automotive policy. Does not redefine PXC packets or change motorcycle defaults.
 /// Wire evidence: DashCast.Ford App/EasyConnWire.swift (GPL-3.0-or-later),
@@ -54,7 +55,9 @@ struct AutomotiveEasyConnAdapter: Equatable {
         func u16(_ i: Int) -> Int { Int(b[i]) | (Int(b[i + 1]) << 8) }
         guard u16(6) == 0, u16(8) == 0 else { return nil }
         let phase: TouchEvent.Phase
-        switch (touchDialect, u16(0)) {
+        // Ford defines the phase in the low byte; Headlink uses the whole field.
+        let eventType = touchDialect == .ford ? u16(0) & 0xff : u16(0)
+        switch (touchDialect, eventType) {
         case (.ford, 0), (.headlink, 2): phase = .down
         case (.ford, 2), (.headlink, 3): phase = .move
         case (.ford, 1), (.ford, 3), (.headlink, 1): phase = .up
@@ -79,6 +82,20 @@ struct AutomotiveEasyConnAdapter: Equatable {
         let b = Array(payload)
         let value = (0..<4).reduce(0) { $0 | (Int(b[20 + $1]) << ($1 * 8)) }
         return (1...100_000_000).contains(value) ? value : nil
+    }
+
+    /// Reference: Ford EasyConnWire.observeBusiness, 0x10350. Only expose numeric
+    /// fields; never include raw JSON, identifiers or other values in logs.
+    static func buttonDiagnostic(_ payload: Data) -> (code: Int32, type: Int32)? {
+        guard let object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any] else { return nil }
+        func integer(_ key: String) -> Int32? {
+            guard let n = object[key] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
+                  n.doubleValue.isFinite, n.doubleValue.rounded() == n.doubleValue,
+                  n.doubleValue >= Double(Int32.min), n.doubleValue <= Double(Int32.max) else { return nil }
+            return n.int32Value
+        }
+        guard let code = integer("code"), let type = integer("type") else { return nil }
+        return (code, type)
     }
 
     static let title = "汽车亿连 PXC"

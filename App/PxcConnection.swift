@@ -122,6 +122,7 @@ final class PxcConnection: @unchecked Sendable {
     private var fordC2P: TailingSocket?
     private var fordP2C: TailingSocket?
     private var fordClientReady = false
+    private var fordMediaSocket: TailingSocket?
     private var usesFordPlain: Bool { automotiveAdapter?.handshake == .fordPlain }
     private var automotivePeerBitrate: Int?
     private let onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)?
@@ -227,6 +228,9 @@ final class PxcConnection: @unchecked Sendable {
         let fallbackFPS = variant == .ns125la ? 24 : (width == 800 && height == 386 ? 25 : 30)
         let fps = reportedFPS.flatMap { (minimumFPS...60).contains($0) ? Int($0) : nil } ?? fallbackFPS
         let encoder = body.count >= 12 ? body.uint32LE(8) : 2
+        if automotiveAdapter != nil, encoder != 0, encoder != 2 {
+            throw TailingError.protocolFailure("汽车亿连仅支持 H.264 普通输出")
+        }
         let requestedExtension = body.count >= 30 ? body[body.startIndex + 29] : 0
         let extensionFlag: UInt8?
         switch variant {
@@ -407,7 +411,27 @@ final class PxcConnection: @unchecked Sendable {
             while true {
                 let socket = try tracked(server.accept(remoteIP: targetIP))
                 log("\(dashboard) ★ 仪表回连 TCP\(port)（来自 \(targetIP)）")
-                if port == variant.reverseMediaPorts.video {
+                // Ford uses one media and one video channel. Duplicate sockets must not
+                // become session owners or trigger the active session's close handling.
+                if usesFordPlain && (port == variant.reverseMediaPorts.media || port == variant.reverseMediaPorts.video) {
+                    let accepted = condition.withLock { () -> Bool in
+                        guard !closed else { return false }
+                        if port == variant.reverseMediaPorts.media {
+                            guard fordMediaSocket == nil else { return false }
+                            fordMediaSocket = socket
+                        } else {
+                            guard video == nil else { return false }
+                            video = socket
+                        }
+                        condition.broadcast()
+                        return true
+                    }
+                    guard accepted else {
+                        condition.withLock { resources.removeAll { $0 === socket } }
+                        socket.close()
+                        continue
+                    }
+                } else if port == variant.reverseMediaPorts.video {
                     condition.lock()
                     if video == nil && !closed { video = socket; condition.broadcast() }
                     else {
@@ -517,7 +541,7 @@ final class PxcConnection: @unchecked Sendable {
                 if !current { return }
             }
             // Sundiro Honda、升仕 150D 与 800MT-X：活动视频/控制链路被对端正常关闭，也等同于会话结束，需要重连。
-            let failOnClose = (usesFordPlain && condition.withLock { fordC2P === socket || fordP2C === socket || video === socket || port == variant.reverseMediaPorts.media })
+            let failOnClose = (usesFordPlain && condition.withLock { fordC2P === socket || fordP2C === socket || video === socket || fordMediaSocket === socket })
                 || (port == variant.reverseMediaPorts.video && (variant.respondsToEveryPull || (variant == .cfmoto800MTX && isCurrentVideo(socket))))
                 || (port == Port.control && variant.sendsControlHeartbeat && hasHeartbeat(for: socket))
             if let tailing = error as? TailingError, case .closed = tailing,
@@ -843,6 +867,17 @@ final class PxcConnection: @unchecked Sendable {
             if automotiveAdapter?.touchDialect == .ford, condition.withLock({ fordC2P === socket && fordClientReady }) {
                 forwardAutomotiveTouch(socket, payload: request.payload)
             }
+        case 0x0001_0350:
+            guard condition.withLock({ fordC2P === socket && fordClientReady }) else {
+                throw TailingError.protocolFailure("Ford 按键事件先于身份协商")
+            }
+            if let key = AutomotiveEasyConnAdapter.buttonDiagnostic(request.payload) {
+                log("汽车亿连按键诊断：code=\(key.code) type=\(key.type)，仅采集，不执行")
+                try respond()
+            } else {
+                try socket.write(TailingProtocol.control(0x8000_0020, identifier: request.identifier,
+                    payload: TailingProtocol.json(["errCode": -2147483647])))
+            }
         case Command.channelAuth, Command.checkSN:
             throw TailingError.protocolFailure("车机要求身份认证；Ford 普通明文模式不支持，请使用正确的协议配置")
         default:
@@ -867,6 +902,25 @@ final class PxcConnection: @unchecked Sendable {
     }
 
     private func media(_ socket: TailingSocket, port: UInt16, _ request: TailingProtocol.Auxiliary) throws {
+        if usesFordPlain {
+            let valid = condition.withLock { () -> Bool in
+                guard !closed else { return false }
+                if port == variant.reverseMediaPorts.video {
+                    return video === socket && request.command == Command.dataNext
+                        && request.payload.isEmpty && configured && mediaStarted
+                }
+                guard fordMediaSocket === socket else { return false }
+                switch request.command {
+                case Command.getVersion: return !configured && request.payload.isEmpty
+                case Command.configCapture: return true
+                case Command.mediaHeartbeat: return request.payload.isEmpty
+                case Command.dataStart: return configured && !mediaStarted && request.payload.isEmpty
+                case 32: return mediaStarted // ignored unless Headlink was explicitly selected
+                default: return false
+                }
+            }
+            guard valid else { throw TailingError.protocolFailure("Ford 媒体通道、命令或协商顺序不匹配") }
+        }
         switch request.command {
         case Command.configCapture:
             let body = request.payload
@@ -943,6 +997,9 @@ final class PxcConnection: @unchecked Sendable {
             }
             condition.lock()
             guard configured else { condition.unlock(); throw TailingError.protocolFailure("仪表在媒体配置前请求开流") }
+            // Publish Ford start before writing its ACK: a valid next-pull on the
+            // separate video channel can arrive immediately after the ACK reaches the peer.
+            if usesFordPlain { mediaStarted = true }
             condition.unlock()
             try socket.write(TailingProtocol.auxiliary(Command.dataStart + 1, token: request.token, payload: Data()))
             condition.lock()
@@ -955,11 +1012,11 @@ final class PxcConnection: @unchecked Sendable {
                 return
             }
             // These instruments expect a reply for every pull.
-            if variant == .voge250RR && pendingFrameRequests >= 64 {
+            if (variant == .voge250RR || usesFordPlain) && pendingFrameRequests >= 64 {
                 condition.unlock()
-                throw TailingError.protocolFailure("无极 250RR 拉帧请求积压")
+                throw TailingError.protocolFailure(usesFordPlain ? "Ford 拉帧请求积压" : "无极 250RR 拉帧请求积压")
             }
-            pendingFrameRequests = variant.respondsToEveryPull ? pendingFrameRequests + 1 : 1
+            pendingFrameRequests = (variant.respondsToEveryPull || usesFordPlain) ? pendingFrameRequests + 1 : 1
             condition.broadcast()
             condition.unlock()
         case 32 where automotiveAdapter != nil:
@@ -1182,7 +1239,7 @@ final class PxcConnection: @unchecked Sendable {
             onAutomotiveTouch?(nil, negotiated)
         }
         p2cChannel = nil
-        fordC2P = nil; fordP2C = nil; fordClientReady = false
+        fordC2P = nil; fordP2C = nil; fordClientReady = false; fordMediaSocket = nil
         vogeControlSocket = nil
         vogeMediaSocket = nil
         vogeHeartbeat?.cancel()
