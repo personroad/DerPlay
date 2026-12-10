@@ -109,7 +109,7 @@ import Foundation
                         precondition(actual == .init(x: view.x, y: view.y, width: view.width, height: view.height))
                         if let safe = original.protocolPolicy.safeArea {
                             precondition(projected.area.isFull && projected.protocolOverride?.safeArea == .init(x: safe.x, y: safe.y, width: safe.width, height: safe.height))
-                            precondition(projected.protocolOverride?.drawOutside == true)
+                            precondition(projected.protocolOverride?.drawOutside == true && projected.protocolOverride?.sharedWallpaper == true)
                         } else { precondition(projected.protocolOverride == nil) }
                         projected.save(output: 3, defaults: defaults)
                         precondition(DisplayViewArea.loadSettings(output: 3, defaults: defaults) == projected)
@@ -121,7 +121,70 @@ import Foundation
         var unrelated = CarPlayGeometrySession.Definition()
         unrelated.advanced = .init()
         precondition(DerPlayGeometryAdapter.startupSettings(definition: unrelated, width: 1920, height: 1080, layout: .localLeft, pixels: 480, sharedWallpaper: true) == nil)
-        print("PASS: \(presetChecks) R518 startup preset cases (wire-only), storage and unsupported intent guard")
+        print("PASS: \(presetChecks) R518 startup preset cases (explicit shared intent), storage and unsupported intent guard")
+
+        // R518 reserved strip, exact format evidence, old records and touch lifetime.
+        var operationChecks = 0
+        for layout in [CarPlayDisplayGeometry.Layout.localLeft, .localRight, .localTop, .localBottom] {
+            for shared in [false, true] {
+                let preset = DerPlayGeometryAdapter.startupSettings(definition: .init(), width: 1920, height: 1080,
+                    layout: layout, pixels: 240, sharedWallpaper: shared)!
+                let original = CarPlayDisplayGeometry.Composition.plan(display: raster, layout: layout, localPixels: 240)!
+                let operation = DerPlayGeometryAdapter.startupOperation(area: preset.area, override: preset.protocolOverride,
+                    width: 1920, height: 1080, localOnly: true)!
+                precondition(operation.operation == original.carPlay && operation.strip == original.local)
+                precondition(DerPlayGeometryAdapter.startupOperation(area: preset.area, override: preset.protocolOverride,
+                    width: 1920, height: 1080, localOnly: false) == nil)
+                precondition(operation.matches(raster: CGSize(width: 1920, height: 1080), presentation: CGSize(width: 1920, height: 1080)))
+                precondition(!operation.matches(raster: CGSize(width: 960, height: 540), presentation: CGSize(width: 1920, height: 1080)))
+                precondition(!operation.matches(raster: CGSize(width: 1920, height: 1080), presentation: CGSize(width: 1900, height: 1080)))
+                precondition(!operation.matches(raster: nil, presentation: nil))
+                let viewport = CGRect(x: 0, y: 0, width: 960, height: 540)
+                let strip = operation.strip
+                let expected = CGRect(x: CGFloat(strip.x) / 2, y: CGFloat(strip.y) / 2, width: CGFloat(strip.width) / 2, height: CGFloat(strip.height) / 2)
+                precondition(operation.reservedFrame(viewport: viewport, safe: viewport) == expected)
+                precondition(operation.reservedFrame(viewport: viewport, safe: expected.insetBy(dx: 10, dy: 10)) == expected.insetBy(dx: 10, dy: 10))
+                precondition(operation.reservedFrame(viewport: viewport, safe: CGRect(x: expected.midX, y: expected.midY, width: 20, height: 20)) == nil)
+                let padded = viewport.insetBy(dx: -100, dy: 0)
+                precondition(operation.reservedFrame(viewport: padded, safe: padded) == expected)
+                let inside = CGPoint(x: CGFloat(operation.operation.x + operation.operation.width / 2) / 1919, y: CGFloat(operation.operation.y + operation.operation.height / 2) / 1079)
+                let outside = CGPoint(x: CGFloat(strip.x + strip.width / 2) / 1919, y: CGFloat(strip.y + strip.height / 2) / 1079)
+                precondition(operation.accepts(inside) && !operation.accepts(outside))
+                let a = TouchPoint(id: 1, x: Double(inside.x), y: Double(inside.y))
+                let b = TouchPoint(id: 1, x: Double(outside.x), y: Double(outside.y))
+                let c = TouchPoint(id: 2, x: Double(inside.x), y: Double(inside.y))
+                var gate = StartupTouchBoundary()
+                func filter(_ points: [TouchPoint]) -> [TouchPoint] {
+                    gate.filter(points, width: 1920, height: 1080, x: operation.operation.x, y: operation.operation.y,
+                        areaWidth: operation.operation.width, areaHeight: operation.operation.height)
+                }
+                precondition(filter([a,c]) == [a,c])
+                precondition(filter([b,c]) == [c])
+                precondition(filter([a,c]) == [c]) // no re-entry until lift
+                precondition(filter([c]) == [c])
+                precondition(filter([a,c]) == [a,c])
+                if shared {
+                    preset.save(output: 5, defaults: defaults)
+                    let stored = defaults.array(forKey: "carPlayViewArea.5") as! [Int]
+                    precondition(stored.count == 12 && stored.last == 1)
+                    defaults.set(Array(stored.prefix(11)), forKey: "carPlayViewArea.5")
+                    let old = DisplayViewArea.loadSettings(output: 5, defaults: defaults)
+                    precondition(old.protocolOverride?.sharedWallpaper == false && old.protocolOverride?.safeArea == preset.protocolOverride?.safeArea)
+                    precondition(DerPlayGeometryAdapter.startupOperation(area: old.area, override: old.protocolOverride, width: 1920, height: 1080, localOnly: true) == nil)
+                    precondition(DerPlayGeometryAdapter.startupOperation(area: preset.area, override: preset.protocolOverride, width: 1280, height: 720, localOnly: true) == nil)
+                    let edit = DerPlayGeometryAdapter.EditSnapshot(output: 5, width: 1920, height: 1080, saved: preset.area, protocolOverride: preset.protocolOverride)
+                    precondition(edit.definition.sharedWallpaper == true)
+                    let manual = try CarPlayGeometryEditor.replaceProtocol(edit.definition, display: "0,0,1920,1080", viewArea: "0,0,1920,1080", safeArea: CarPlayGeometryEditor.text(edit.definition.protocolPolicy.safeArea), drawOutside: "1")
+                    precondition(edit.settings(for: manual)?.protocolOverride?.sharedWallpaper == false)
+                }
+                operationChecks += 1
+            }
+        }
+        precondition(DerPlayGeometryAdapter.startupOperation(area: .init(left: 120, top: 120), override: nil, width: 1920, height: 1080, localOnly: true) == nil)
+        precondition(DerPlayGeometryAdapter.startupOperation(area: .full, override: nil, width: 1920, height: 1080, localOnly: true) == nil)
+        let corruptShared = DisplayViewArea.ProtocolOverride(width: 1920, height: 1080, safeArea: .init(x: 0, y: 0, width: Int.min, height: 1080), drawOutside: true, sharedWallpaper: true)
+        precondition(!corruptShared.isApplicable(to: .full, width: 1920, height: 1080))
+        print("PASS: \(operationChecks) local startup strip modes, aspect-fit/safe clipping, exact raster, touch boundary lifetime, legacy and manual intent isolation")
 
         // Compare extracted routing against the R23 branch precedence for every flag combination.
         for mask in 0..<2048 {

@@ -40,6 +40,29 @@ enum CarPlayControl: String, CaseIterable {
 /// A finger in normalized display coordinates (0…1). `id` is unique per source while held.
 struct TouchPoint: Equatable { let id: Int; let x: Double; let y: Double }
 
+/// Main-queue-confined filter for local full-raster input in a configured startup View Area.
+/// A finger rejected at begin or after crossing a boundary stays rejected until lift.
+struct StartupTouchBoundary {
+    private var rejected = Set<Int>()
+    mutating func filter(_ points: [TouchPoint], width: Int, height: Int,
+                         x: Int, y: Int, areaWidth: Int, areaHeight: Int) -> [TouchPoint] {
+        rejected.formIntersection(points.map(\.id))
+        return points.filter { point in
+            guard !rejected.contains(point.id) else { return false }
+            guard width > 0, height > 0, point.x.isFinite, point.y.isFinite,
+                  (0...1).contains(point.x), (0...1).contains(point.y) else {
+                rejected.insert(point.id); return false
+            }
+            let px = Int((point.x * Double(width - 1)).rounded())
+            let py = Int((point.y * Double(height - 1)).rounded())
+            guard px >= x, px < x + areaWidth, py >= y, py < y + areaHeight else {
+                rejected.insert(point.id); return false
+            }
+            return true
+        }
+    }
+}
+
 /// Keeps each finger in one HID slot from press to release. Several sources (this iPhone,
 /// browser viewers) share the two CarPlay slots; a finger beyond the free slots is ignored.
 /// A released finger is reported up at its last position, never at (0,0), which would first

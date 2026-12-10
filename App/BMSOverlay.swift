@@ -4,6 +4,7 @@ import UIKit
 private final class BMSOverlaySurface: UIView {
     let imageView = UIImageView()
     var configuration = ANTBMSCardConfiguration() { didSet { setNeedsLayout() } }
+    var reservedFrame: CGRect? { didSet { if oldValue != reservedFrame { setNeedsLayout() } } }
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
@@ -16,7 +17,13 @@ private final class BMSOverlaySurface: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let image = imageView.image?.cgImage else { return }
-        imageView.frame = configuration.overlayFrame(in: bounds, imageSize: CGSize(width: image.width, height: image.height))
+        if let reservedFrame {
+            // R518 place(in:frame:): aspect-fit the same bitmap in the whole strip.
+            let target = reservedFrame.intersection(bounds)
+            imageView.frame = !target.isNull && target.width >= 44 && target.height >= 44 ? target : .zero
+        } else {
+            imageView.frame = configuration.overlayFrame(in: bounds, imageSize: CGSize(width: image.width, height: image.height))
+        }
     }
 }
 
@@ -38,6 +45,8 @@ final class BMSOverlayPresenter {
             surface.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
         cachedConfiguration = nil
     }
+    func setLocalReservedFrame(_ frame: CGRect?) { surface.reservedFrame = frame }
+
     func update(enabled: Bool, reading: ANTBMSReading?, status: String, configuration: ANTBMSCardConfiguration) {
         if !enabled || reading == nil && configuration.lossDisplay == .hidden {
             let wasVisible = !surface.isHidden

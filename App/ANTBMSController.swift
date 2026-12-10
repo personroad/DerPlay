@@ -78,6 +78,9 @@ final class ANTBMSController: NSObject {
         refreshBMS()
     }
 
+    // Keep the original BMS data, renderer, switch and external onImage route.
+    func setLocalReservedFrame(_ frame: CGRect?) { bmsOverlay.setLocalReservedFrame(frame) }
+
     private func page(_ title: String, _ build: @escaping () -> [SettingsSection]) -> SettingsPageController {
         SettingsPageController(title: title, build: build)
     }

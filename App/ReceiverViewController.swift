@@ -139,6 +139,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let pictureInPictureTiming = UISwitch()
     /// What the running session was started with; compared against what the head unit reports.
     private var liveDisplay: DisplayPlan?
+    private var startupOperation: DerPlayGeometryAdapter.StartupOperation?
     /// Screen reported by a browser in this run; it wins over the saved default.
     private var reportedScreen: CarScreen?
     private var primaryViewer: UUID?
@@ -1795,6 +1796,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         row.layer.shadowPath = row.bounds.isEmpty ? nil : UIBezierPath(roundedRect: row.bounds, cornerRadius: 22).cgPath
         inlinePreviewVisibleRect = host.visibleRect(of: inlineVideoContainer)
         if videoSurface.superview === inlineVideoContainer {
+            antBMS.setLocalReservedFrame(nil)
             videoSurface.setPreviewInteractionViewport(inlinePreviewVisibleRect.map {
                 host.convert($0, to: inlineVideoContainer)
             } ?? .zero)
@@ -2316,6 +2318,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             for (constraint, value) in zip(fullscreenSurfaceConstraints, constants) { constraint.constant = value }
             container.setNeedsLayout()
         }
+        // R518 reserved strip placement, using the one existing BMS overlay.
+        // Never resize the video a second time or infer a peer layout from black pixels.
+        let surface = container.bounds.inset(by: insets)
+        let safe = container.bounds.inset(by: container.safeAreaInsets)
+            .offsetBy(dx: -surface.minX, dy: -surface.minY)
+        let reserved: CGRect? = {
+            guard let operation = startupOperation, fullscreenDestinationIsStable(in: container),
+                  container.window?.windowScene?.interfaceOrientation.isLandscape == true,
+                  operation.matches(raster: videoSurface.reportedVideoRaster, presentation: videoSurface.reportedVideoPresentationSize) else { return nil }
+            return operation.reservedFrame(viewport: CGRect(origin: .zero, size: surface.size), safe: safe)
+        }()
+        antBMS.setLocalReservedFrame(reserved)
         if localFullscreenGeometryActive, let liveDisplay, container.window != nil {
             let evidence = FullscreenSafeAreaGeometry.evidenceLine(width: liveDisplay.width, height: liveDisplay.height,
                 raster: videoSurface.reportedVideoRaster, presentation: videoSurface.reportedVideoPresentationSize,
@@ -2680,6 +2694,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private func restoreInlineVideoSurface() {
+        antBMS.setLocalReservedFrame(nil)
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
         videoSurface.transform = .identity
         if videoSurface.superview !== inlineVideoContainer { inlineVideoContainer.addSubview(videoSurface) }
@@ -3152,6 +3167,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                                       codec: config.videoCodec, iconWidthMM: config.widthPhysicalMM)
             updateVideoAspect()
             guard saveSettings(config) else { stopVehicleProjection(); return }
+            startupOperation = DerPlayGeometryAdapter.startupOperation(area: config.viewArea, override: config.protocolAreaOverride,
+                width: config.width, height: config.height, localOnly: usesLocalPhysicalSafeArea && config.videoOutputPort == nil && config.secureVideoOutputPort == nil)
+            videoSurface.setStartupOperation(startupOperation)
             sessionHasVehicleButton = CarPlayInfo.vehicleButtonSize(in: config) != nil
             // Activate while foregrounded, before the virtual CarPlay route is selected.
             // Waiting until willResignActive can fail to acquire an audio session on CarAudio.
@@ -3417,6 +3435,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         updateCarLinkStatus(CWL("等待启动 CarPlay。"))
         carLinkPairingAlert?.dismiss(animated: true)
         running = false
+        startupOperation = nil
+        videoSurface.setStartupOperation(nil)
+        antBMS.setLocalReservedFrame(nil)
         localFullCanvasActive = false
         localFullscreenGeometryActive = false
         fullscreenGeometryHistory.endSession()

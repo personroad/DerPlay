@@ -45,13 +45,21 @@ struct DisplayViewArea: Equatable {
         let width: Int, height: Int
         let safeArea: Rect?
         let drawOutside: Bool?
+        // R518 explicit local intent. Never infer this from ordinary Safe Area coordinates.
+        var sharedWallpaper = false
 
         func isApplicable(to area: DisplayViewArea, width: Int, height: Int) -> Bool {
             guard self.width == width, self.height == height,
                   (1...16384).contains(width), (1...16384).contains(height),
                   safeArea != nil || drawOutside != nil else { return false }
-            guard let safe = safeArea else { return true }
+            guard let safe = safeArea else { return !sharedWallpaper }
             let view = area.rect(width: width, height: height)
+            if sharedWallpaper {
+                guard area.isFull, drawOutside == true,
+                      safe.width >= 320, safe.width <= width, safe.height >= 320, safe.height <= height,
+                      ((safe.y == 0 && safe.height == height && safe.width < width && (safe.x == 0 || safe.x == width - safe.width)) ||
+                       (safe.x == 0 && safe.width == width && safe.height < height && (safe.y == 0 || safe.y == height - safe.height))) else { return false }
+            }
             return safe.width >= 320 && safe.height >= 320 &&
                 safe.x >= view.x && safe.y >= view.y && safe.x <= view.x + view.width && safe.y <= view.y + view.height &&
                 safe.width <= view.x + view.width - safe.x && safe.height <= view.y + view.height - safe.y
@@ -65,23 +73,26 @@ struct DisplayViewArea: Equatable {
             guard let override = protocolOverride else { area.save(output: output, defaults: defaults); return }
             guard override.isApplicable(to: area, width: override.width, height: override.height) else { return }
             let rect = override.safeArea
-            defaults.set([area.left, area.right, area.top, area.bottom, override.width, override.height,
+            var record = [area.left, area.right, area.top, area.bottom, override.width, override.height,
                           rect?.x ?? 0, rect?.y ?? 0, rect?.width ?? 0, rect?.height ?? 0,
-                          override.drawOutside.map { $0 ? 1 : 0 } ?? -1], forKey: DisplayViewArea.key(output))
+                          override.drawOutside.map { $0 ? 1 : 0 } ?? -1]
+            if override.sharedWallpaper { record.append(1) }
+            defaults.set(record, forKey: DisplayViewArea.key(output))
         }
     }
 
     static func loadSettings(output: Int, defaults: UserDefaults = .standard) -> Settings {
         let fallback = output == kove800XHardOutputID ? DisplayViewArea(bottom: 30) : .full
         guard let record = defaults.array(forKey: key(output)),
-              record.count == 4 || record.count == 11,
+              [4, 11, 12].contains(record.count),
               let margins = Array(record.prefix(4)) as? [Int],
               margins.allSatisfy({ (0...16384).contains($0) }) else { return .init(area: fallback) }
         let area = DisplayViewArea(left: margins[0], right: margins[1], top: margins[2], bottom: margins[3])
-        guard record.count == 11, let values = record as? [Int], (-1...1).contains(values[10]) else { return .init(area: area) }
+        guard record.count >= 11, let values = record as? [Int], (-1...1).contains(values[10]),
+              record.count == 11 || values[11] == 1 else { return .init(area: area) }
         let safe: Rect? = values[6...9].allSatisfy { $0 == 0 } ? nil : .init(x: values[6], y: values[7], width: values[8], height: values[9])
         let override = ProtocolOverride(width: values[4], height: values[5], safeArea: safe,
-                                        drawOutside: values[10] == -1 ? nil : values[10] == 1)
+                                        drawOutside: values[10] == -1 ? nil : values[10] == 1, sharedWallpaper: record.count == 12)
         return .init(area: area, protocolOverride: override.isApplicable(to: area, width: override.width, height: override.height) ? override : nil)
     }
 

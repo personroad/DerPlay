@@ -1,3 +1,5 @@
+import Foundation
+
 // R518 editor maps to the one extended CarWithin DisplayViewArea record.
 enum DerPlayGeometryAdapter {
     typealias G = CarPlayDisplayGeometry
@@ -28,16 +30,23 @@ enum DerPlayGeometryAdapter {
         guard actual.x == v.x, actual.y == v.y, actual.width == v.width, actual.height == v.height else { return nil }
         return area
     }
-    /// Explicit wire-only projection of R518's startup preset. The original
-    /// sharedWallpaper flag also requests local preview/touch behavior, which
-    /// is not connected here. Persist only its existing wire parameters.
+    /// R518 startup preset: preserve the explicit local shared-wallpaper intent
+    /// in the same output-scoped record; do not infer intent from wire geometry.
     static func startupSettings(definition: S.Definition, width: Int, height: Int,
                                 layout: G.Layout, pixels: Int, sharedWallpaper: Bool) -> DisplayViewArea.Settings? {
         let raster = G.Rect(x: 0, y: 0, width: width, height: height)
         guard var next = try? CarPlayGeometryEditor.startupPreset(definition, raster: raster,
                        layout: layout, pixels: pixels, sharedWallpaper: sharedWallpaper) else { return nil }
+        let shared = next.sharedWallpaper == true
         next.sharedWallpaper = nil
-        return settings(definition: next, width: width, height: height)
+        guard var result = settings(definition: next, width: width, height: height) else { return nil }
+        if shared {
+            guard var override = result.protocolOverride else { return nil }
+            override.sharedWallpaper = true
+            guard override.isApplicable(to: result.area, width: width, height: height) else { return nil }
+            result.protocolOverride = override
+        }
+        return result
     }
     /// Only the three wire regions and outside-drawing flag are supported here.
     /// The R518 editor supplies coordinates; CarWithin supplies the wire builder.
@@ -77,6 +86,7 @@ extension DerPlayGeometryAdapter {
             if let override = applicableOverride {
                 d.protocolPolicy.safeArea = override.safeArea.map { .init(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
                 d.protocolPolicy.drawOutsideSafeArea = override.drawOutside
+                if override.sharedWallpaper { d.sharedWallpaper = true }
             }
             return d
         }
@@ -114,4 +124,68 @@ extension DerPlayGeometryAdapter {
             DerPlayGeometryAdapter.area(definition: definition, width: width, height: height)
         }
     }
+}
+
+// R518 startup reservedStrip/reservedFrame, using the existing CarWithin
+// declaration rather than a second protocol/session or a pixel-content guess.
+extension DerPlayGeometryAdapter {
+    struct StartupOperation: Equatable {
+        let width: Int, height: Int
+        let operation: G.Rect
+        let strip: G.Rect
+        func matches(raster: CGSize?, presentation: CGSize?) -> Bool {
+            FullscreenSafeAreaGeometry.matchesProtocolRaster(raster, width: width, height: height) &&
+            FullscreenSafeAreaGeometry.matchesCanvasAspect(presentation, width: width, height: height, relativeTolerance: 0.000001)
+        }
+        func accepts(_ point: CGPoint) -> Bool {
+            guard point.x.isFinite, point.y.isFinite, (0...1).contains(point.x), (0...1).contains(point.y) else { return false }
+            let x = Int((point.x * CGFloat(width - 1)).rounded())
+            let y = Int((point.y * CGFloat(height - 1)).rounded())
+            return x >= operation.x && x < operation.x + operation.width && y >= operation.y && y < operation.y + operation.height
+        }
+        func reservedFrame(viewport: CGRect, safe: CGRect) -> CGRect? {
+            DerPlayGeometryAdapter.reservedFrame(strip, width: width, height: height, viewport: viewport, safe: safe)
+        }
+    }
+    static func startupOperation(area: DisplayViewArea, override: DisplayViewArea.ProtocolOverride?,
+                                 width: Int, height: Int, localOnly: Bool) -> StartupOperation? {
+        let raster = G.Rect(x: 0, y: 0, width: width, height: height)
+        guard localOnly, raster.valid else { return nil }
+        let view = area.rect(width: width, height: height)
+        var operation = G.Rect(x: view.x, y: view.y, width: view.width, height: view.height)
+        if area.isFull {
+            guard let override, override.sharedWallpaper,
+                  override.isApplicable(to: area, width: width, height: height), let safe = override.safeArea else { return nil }
+            operation = .init(x: safe.x, y: safe.y, width: safe.width, height: safe.height)
+        }
+        guard let strip = reservedStrip(operation, width: width, height: height) else { return nil }
+        return .init(width: width, height: height, operation: operation, strip: strip)
+    }
+    /// Reserved strip in full-raster coordinates, never a second video viewport.
+    /// Only an unambiguous single-edge split is eligible for automatic mounting.
+    static func reservedStrip(_ v: G.Rect, width: Int, height: Int) -> G.Rect? {
+        let raster = G.Rect(x: 0, y: 0, width: width, height: height)
+        guard raster.contains(v) else { return nil }
+        for layout in [CarPlayDisplayGeometry.Layout.localLeft, .localRight, .localTop, .localBottom] {
+            let horizontal = layout == .localLeft || layout == .localRight
+            let pixels = horizontal ? width - v.width : height - v.height
+            if let plan = CarPlayDisplayGeometry.Composition.plan(display: raster, layout: layout, localPixels: pixels), plan.carPlay == v { return plan.local }
+        }
+        return nil
+    }
+
+    /// Project reserved raster pixels through the existing aspect-fit video viewport.
+    static func reservedFrame(_ strip: G.Rect, width: Int, height: Int, viewport: CGRect, safe: CGRect) -> CGRect? {
+        let raster = G.Rect(x: 0, y: 0, width: width, height: height)
+        guard raster.contains(strip), viewport.width > 0, viewport.height > 0,
+              [viewport.minX, viewport.minY, viewport.width, viewport.height, safe.minX, safe.minY, safe.width, safe.height].allSatisfy({ $0.isFinite }) else { return nil }
+        let scale = min(viewport.width / CGFloat(width), viewport.height / CGFloat(height))
+        let x = viewport.midX - CGFloat(width) * scale / 2
+        let y = viewport.midY - CGFloat(height) * scale / 2
+        let frame = CGRect(x: x + CGFloat(strip.x) * scale, y: y + CGFloat(strip.y) * scale,
+                           width: CGFloat(strip.width) * scale, height: CGFloat(strip.height) * scale).intersection(safe)
+        guard !frame.isNull, frame.width >= 44, frame.height >= 44 else { return nil }
+        return frame
+    }
+
 }

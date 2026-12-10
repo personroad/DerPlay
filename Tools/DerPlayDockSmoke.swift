@@ -163,6 +163,10 @@ struct ReceiverConfiguration {
         config.protocolAreaOverride = .init(width: 1920, height: 1080, safeArea: .init(x: 480, y: 0, width: 1440, height: 1080), drawOutside: true)
         config.name = "PRIVATE_NAME_SENTINEL"; config.deviceID = "PRIVATE_ID_SENTINEL"
         let body = try PropertyListSerialization.data(fromPropertyList: CarPlayInfo.build(config), format: .binary, options: 0)
+        config.protocolAreaOverride?.sharedWallpaper = true
+        let sharedWire = try decode(CarPlayInfo.build(config))
+        check(NSDictionary(dictionary: sharedWire).isEqual(to: try decode(PropertyListSerialization.propertyList(from: body, options: [], format: nil) as! [String: Any])), "local shared intent does not alter wire fields")
+        config.protocolAreaOverride?.sharedWallpaper = false
         let evidenceLine = CarPlayInfo.declarationEvidence(body)
         check(evidenceLine == "displayXYWH=0,0,1920,1080 areas=1 initial=0 viewXYWH=0,0,1920,1080 safeXYWH=480,0,1440,1080 drawOutside=true", "actual serialized shared wallpaper preset evidence")
         check(!evidenceLine.contains("PRIVATE"), "no identifiers in evidence")

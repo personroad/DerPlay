@@ -293,6 +293,15 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
     // Each UITouch keeps a small id from touchesBegan to touchesEnded, so a finger keeps its HID slot.
     private var fingers: [ObjectIdentifier: (id: Int, touch: UITouch)] = [:]
     private var nextFingerID = 0
+    private var startupOperation: DerPlayGeometryAdapter.StartupOperation?
+    private var startupTouchBoundary = StartupTouchBoundary()
+
+    // Only local presentation is affected; external touch sources retain upstream routing.
+    func setStartupOperation(_ operation: DerPlayGeometryAdapter.StartupOperation?) {
+        guard startupOperation != operation else { return }
+        releaseAllTouches()
+        startupOperation = operation
+    }
 
     // R518: the viewport is in the video card's coordinate space, not raster pixels.
     private var previewInteractionViewport: CGRect?
@@ -315,11 +324,19 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             normalized(finger.touch).map { TouchPoint(id: finger.id, x: $0.x, y: $0.y) }
         }
         guard points.count == fingers.count else { releaseAllTouches(); return }
-        onTouches?(points)
+        if let operation = startupOperation {
+            guard operation.matches(raster: reportedVideoRaster, presentation: reportedVideoPresentationSize) else {
+                releaseAllTouches(); return
+            }
+            let rect = operation.operation
+            onTouches?(startupTouchBoundary.filter(points, width: operation.width, height: operation.height,
+                x: rect.x, y: rect.y, areaWidth: rect.width, areaHeight: rect.height))
+        } else { onTouches?(points) }
     }
 
     /// Releases every finger, e.g. when the view leaves the screen mid-gesture.
     func releaseAllTouches() {
+        startupTouchBoundary = StartupTouchBoundary()
         guard !fingers.isEmpty else { return }
         fingers.removeAll(); onTouches?([])
     }
@@ -328,8 +345,14 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         if let viewport = previewInteractionViewport {
             guard let parent = superview, viewport.contains(touch.location(in: parent)) else { return false }
         }
-        return DerPlayVideoInteractionPolicy.acceptsNewTouch(touch.location(in: self),
-            presentation: reportedVideoPresentationSize, bounds: bounds)
+        guard DerPlayVideoInteractionPolicy.acceptsNewTouch(touch.location(in: self),
+            presentation: reportedVideoPresentationSize, bounds: bounds) else { return false }
+        if let operation = startupOperation {
+            guard operation.matches(raster: reportedVideoRaster, presentation: reportedVideoPresentationSize),
+                  let point = normalized(touch) else { return false }
+            return operation.accepts(point)
+        }
+        return true
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
