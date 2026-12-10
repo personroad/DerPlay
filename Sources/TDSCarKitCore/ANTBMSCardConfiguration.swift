@@ -126,6 +126,21 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         }
         public var saved: [Int] { [widthPercent, heightPercent] }
     }
+    /// Independent local placement; never changes the instrument or floating-card anchor.
+    public enum ReservedPosition: Int, CaseIterable, Sendable {
+        case center, topLeft, topRight, bottomLeft, bottomRight
+        public var title: String { ["居中", "左上", "右上", "左下", "右下"][rawValue] }
+        public var anchor: Anchor {
+            switch self {
+            case .center: .init(x: 0.5, y: 0.5)
+            case .topLeft: .init(x: 0, y: 0)
+            case .topRight: .init(x: 1, y: 0)
+            case .bottomLeft: .init(x: 0, y: 1)
+            case .bottomRight: .init(x: 1, y: 1)
+            }
+        }
+    }
+    public var reservedPosition: ReservedPosition
     public var customSize: CustomSize?
     public var style: Style
     public var lossDisplay: LossDisplay
@@ -156,7 +171,8 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         guard let customSize else { return bounds }
         let width = max(44, bounds.width * CGFloat(customSize.widthPercent) / 100)
         let height = max(44, bounds.height * CGFloat(customSize.heightPercent) / 100)
-        return CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height)
+        return CGRect(x: bounds.minX + (bounds.width - width) * CGFloat(reservedPosition.anchor.x),
+                      y: bounds.minY + (bounds.height - height) * CGFloat(reservedPosition.anchor.y), width: width, height: height)
     }
     public mutating func snap(to position: Position) { self.position = position; customAnchor = nil }
     public mutating func apply(_ scene: Scene) {
@@ -174,7 +190,9 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
     public init(savedFields: [String]? = nil, sizeRawValue: Int? = nil,
                 positionRawValue: Int? = nil, backgroundRawValue: Int? = nil, modeRawValue: Int? = nil,
                 styleRawValue: Int? = nil, lossDisplayRawValue: Int? = nil,
-                anchorX: Double? = nil, anchorY: Double? = nil, customSizeSaved: [Int]? = nil) {
+                anchorX: Double? = nil, anchorY: Double? = nil, customSizeSaved: [Int]? = nil,
+                reservedPositionRawValue: Int? = nil) {
+        reservedPosition = reservedPositionRawValue.flatMap(ReservedPosition.init(rawValue:)) ?? .center
         customSize = customSizeSaved.flatMap(CustomSize.init(saved:))
         style = styleRawValue.flatMap(Style.init(rawValue:)) ?? .classic
         lossDisplay = lossDisplayRawValue.flatMap(LossDisplay.init(rawValue:)) ?? .legacy
@@ -189,6 +207,16 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         size = sizeRawValue.flatMap(Size.init(rawValue:)) ?? .medium
         position = positionRawValue.flatMap(Position.init(rawValue:)) ?? .topRight
         background = backgroundRawValue.flatMap(Background.init(rawValue:)) ?? .standard
+    }
+
+    /// R518 local panel rows: details reveal all supported field slots, preserving
+    /// the upstream missing-value formatter and family-specific header.
+    public func localRows(for reading: ANTBMSReading, details: Bool = false) -> [String] {
+        let selected = details ? Field.allCases : fields
+        let header = reading.family.shortName + " BMS" + (details ? " · 详情" : "") + (reading.hasAlarm ? " · 告警" : "")
+        return [header] + selected.map { field in
+            field == .cellDelta ? field.text(reading) : "\(field.title)  \(field.text(reading))"
+        }
     }
 
     /// Resolve a temporary render layout without changing the saved custom fields.

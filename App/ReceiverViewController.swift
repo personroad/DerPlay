@@ -1310,6 +1310,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         antBMS.onImage = { [weak self] image, configuration in
             self?.receiver.setBMSOverlay(image, configuration: configuration)
         }
+        antBMS.reservedPreviewOperation = { [weak self] in
+            guard let self else { return nil }
+            return self.running ? self.startupOperation : self.plannedHomePreviewOperation(for: self.planDisplay(for: self.targetScreen))
+        }
+        antBMS.setReservedInteractionGuard { [weak self] in
+            guard let self, self.running, self.displayedVideo, let container = self.fullscreenContainer,
+                  self.videoSurface.superview === container, self.videoSurface.isUserInteractionEnabled,
+                  self.videoSurface.transform.isIdentity,
+                  self.fullscreenDestinationIsStable(in: container),
+                  container.window?.windowScene?.interfaceOrientation.isLandscape == true,
+                  let operation = self.startupOperation else { return false }
+            return operation.matches(raster: self.videoSurface.reportedVideoRaster,
+                                     presentation: self.videoSurface.reportedVideoPresentationSize)
+        }
         antBMS.attach(to: videoSurface)
         videoSurface.onLog = { [weak self] in self?.log($0) }
         videoSurface.onKeyframeNeeded = { [weak self] reason in
@@ -2507,7 +2521,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         controller.layoutChanged = { [weak self] in self?.updateFullscreenSurfaceGeometry(); self?.capturePhysicalSafeArea() }
         controller.geometryTransitionChanged = { [weak self, weak controller] in
             guard let self, let controller, self.fullscreenController === controller else { return }
-            if controller.geometryTransitioning { self.videoSurface.releaseAllTouches() }
+            if controller.geometryTransitioning { self.antBMS.collapseReservedDetails(); self.videoSurface.releaseAllTouches() }
             self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning && !self.fullscreenLifecycle.isTransitioning
             self.updateFullscreenSurfaceGeometry()
             if !controller.geometryTransitioning { self.scheduleSettledPhysicalSafeAreaCapture() }
@@ -2559,6 +2573,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func dismissNativeFullscreen(_ controller: NativeVideoFullscreenController, animated: Bool, systemInitiated: Bool = false) {
         guard let exitID = fullscreenLifecycle.beginExit() else { return }
+        antBMS.collapseReservedDetails()
         videoSurface.releaseAllTouches()
         videoSurface.isUserInteractionEnabled = false
         view.layoutIfNeeded()
@@ -2691,6 +2706,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func exitFullscreen(animated: Bool) {
         guard let container = fullscreenContainer else { return }
+        antBMS.collapseReservedDetails()
         if fullscreenLifecycle.deferStopIfTransitioning() {
             return
         }
@@ -3728,6 +3744,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         carLinkHeadUnitAddressField.isEnabled = value
     }
     @objc private func willResignActive() {
+        antBMS.collapseReservedDetails()
         physicalSafeArea.cancelCalibration()
         guard running else { return }
         // Normally already running; retry if foreground activation failed.

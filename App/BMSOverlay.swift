@@ -1,16 +1,51 @@
 import UIKit
 
-/// Noninteractive surface follows video bounds, including rotation and fullscreen changes.
-private final class BMSOverlaySurface: UIView {
+/// One surface, reused by the live overlay and the settings-only reserved preview.
+final class BMSOverlaySurface: UIView {
+    private final class DetailLabel: UILabel {
+        var activate: (() -> Bool)?
+        override func accessibilityActivate() -> Bool { activate?() ?? false }
+    }
     let imageView = UIImageView()
-    private let localLabel = UILabel()
+    private let localLabel = DetailLabel()
+    private var expanded = false
+    private lazy var detailTap = UITapGestureRecognizer(target: self, action: #selector(detailTapped(_:)))
+    var detailRows: [String] = [] { didSet {
+        if detailRows.isEmpty && !oldValue.isEmpty { collapseDetails() }
+        if oldValue != detailRows { setNeedsLayout() }
+    } }
+    var permitsDetails: (() -> Bool)?
+    private var detailEligible: Bool {
+        reservedFrame != nil && !detailRows.isEmpty && !isHidden && isUserInteractionEnabled && window != nil && alpha > 0.99 && permitsDetails?() == true
+    }
+    func collapseDetails() {
+        // Cancel an in-flight gesture when its original region or session is invalidated.
+        detailTap.isEnabled = false; detailTap.isEnabled = true
+        if expanded { expanded = false; setNeedsLayout() }
+    }
+    private func toggleDetails() -> Bool {
+        guard detailEligible, !localLabel.isHidden, let reservedFrame,
+              configuration.reservedPanelFrame(in: reservedFrame.intersection(bounds)) == localLabel.frame else { return false }
+        expanded.toggle(); setNeedsLayout(); return true
+    }
+    @objc private func detailTapped(_ gesture: UITapGestureRecognizer) {
+        guard localLabel.frame.insetBy(dx: 2, dy: 2).contains(gesture.location(in: self)) else { return }
+        _ = toggleDetails()
+    }
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        // Leave every other pixel to the existing video surface. No enlarged hit target.
+        guard detailEligible, !localLabel.isHidden, let reservedFrame,
+              configuration.reservedPanelFrame(in: reservedFrame.intersection(bounds)) == localLabel.frame,
+              localLabel.frame.insetBy(dx: 2, dy: 2).contains(point) else { return nil }
+        return super.hitTest(point, with: event)
+    }
     var localRows: [String] = [] { didSet { if oldValue != localRows { setNeedsLayout() } } }
     var localAlarm = false { didSet { if oldValue != localAlarm { setNeedsLayout() } } }
-    var configuration = ANTBMSCardConfiguration() { didSet { setNeedsLayout() } }
-    var reservedFrame: CGRect? { didSet { if oldValue != reservedFrame { setNeedsLayout() } } }
+    var configuration = ANTBMSCardConfiguration() { didSet { if oldValue != configuration { collapseDetails(); setNeedsLayout() } } }
+    var reservedFrame: CGRect? { didSet { if oldValue != reservedFrame { collapseDetails(); setNeedsLayout() } } }
     override init(frame: CGRect) {
         super.init(frame: frame)
-        isUserInteractionEnabled = false
+        isUserInteractionEnabled = true
         imageView.isAccessibilityElement = true
         imageView.accessibilityLabel = "电池实时信息"
         imageView.contentMode = .scaleAspectFit
@@ -19,7 +54,9 @@ private final class BMSOverlaySurface: UIView {
         localLabel.numberOfLines = 0
         localLabel.lineBreakMode = .byTruncatingTail
         localLabel.textAlignment = .center
-        localLabel.isUserInteractionEnabled = false
+        localLabel.isUserInteractionEnabled = true
+        localLabel.addGestureRecognizer(detailTap)
+        localLabel.activate = { [weak self] in self?.toggleDetails() ?? false }
         localLabel.isAccessibilityElement = true
         localLabel.clipsToBounds = true
         localLabel.layer.cornerRadius = 12
@@ -29,6 +66,10 @@ private final class BMSOverlaySurface: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     override func layoutSubviews() {
         super.layoutSubviews()
+        if !detailEligible { expanded = false }
+        localLabel.accessibilityTraits = detailEligible ? .button : .staticText
+        localLabel.accessibilityHint = detailEligible ? "轻点切换电池详情" : nil
+        let localRows = expanded ? detailRows : self.localRows
         if let reservedFrame {
             imageView.isHidden = true
             guard let target = configuration.reservedPanelFrame(in: reservedFrame.intersection(bounds)), !localRows.isEmpty else {
@@ -57,6 +98,16 @@ private final class BMSOverlaySurface: UIView {
                 }
             }
             localLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+            if expanded {
+                // A small panel cannot display every detail. Retain the header
+                // and as many complete metric rows as fit, never invent data.
+                let font = UIFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+                let header = localAlarm ? "BMS 告警 · 详情" : "BMS 详情"
+                let capacity = max(0, Int(available.height / ceil(font.lineHeight)) - 1)
+                let fitting = body.filter { ($0 as NSString).size(withAttributes: [.font: font]).width <= available.width }
+                localLabel.text = ([header] + Array(fitting.prefix(capacity))).joined(separator: "\n")
+                return
+            }
             // On undersized strips retain the alarm/data header; avoid clipping it
             // in the middle of a vertically centered multiline label.
             localLabel.text = localAlarm ? "BMS 告警" : localRows[0]
@@ -89,11 +140,15 @@ final class BMSOverlayPresenter {
         cachedConfiguration = nil
     }
     func setLocalReservedFrame(_ frame: CGRect?) { surface.reservedFrame = frame }
+    func setReservedInteractionGuard(_ guardBlock: @escaping () -> Bool) { surface.permitsDetails = guardBlock }
+    func collapseDetails() { surface.collapseDetails() }
     // Presentation-only suppression: the cached bitmap and external onImage
     // remain active while the home card shows only the CarPlay operation crop.
     func setPreviewCardSuppressed(_ suppressed: Bool) {
+        if suppressed { surface.collapseDetails() }
         surface.alpha = suppressed ? 0 : 1
         surface.accessibilityElementsHidden = suppressed
+        surface.setNeedsLayout()
     }
 
     func update(enabled: Bool, reading: ANTBMSReading?, status: String, configuration: ANTBMSCardConfiguration) {
@@ -101,7 +156,7 @@ final class BMSOverlayPresenter {
             let wasVisible = !surface.isHidden
             surface.isHidden = true; cachedText = nil; cachedImage = nil; cachedConfiguration = nil
             surface.imageView.image = nil
-            surface.localRows = []; surface.localAlarm = false
+            surface.localRows = []; surface.detailRows = []; surface.localAlarm = false
             if wasVisible { onImage?(nil, configuration) }
             return
         }
@@ -109,11 +164,9 @@ final class BMSOverlayPresenter {
             ?? (configuration.lossDisplay == .legacy ? BMSCardRenderer.lossLines(status: status).joined(separator: "\n") : "电池 · 无实时数据")
         // R518 localRows, adapted to the existing multi-family field formatter.
         // An absent reading never becomes a sample or an all-clear message.
-        surface.localRows = reading.map { value in
-            [value.family.shortName + " BMS" + (value.hasAlarm ? " · 告警" : "")] + configuration.fields.map { field in
-                field == .cellDelta ? field.text(value) : "\(field.title)  \(field.text(value))"
-            }
-        } ?? (configuration.lossDisplay == .legacy ? BMSCardRenderer.lossLines(status: status) : ["电池 · 无实时数据"])
+        surface.localRows = reading.map { configuration.localRows(for: $0) }
+            ?? (configuration.lossDisplay == .legacy ? BMSCardRenderer.lossLines(status: status) : ["电池 · 无实时数据"])
+        surface.detailRows = reading.map { configuration.localRows(for: $0, details: true) } ?? []
         surface.localAlarm = reading?.hasAlarm == true
         let changed = text != cachedText || cachedConfiguration != configuration || surface.isHidden
         if text != cachedText || cachedConfiguration?.fields != configuration.fields || cachedConfiguration?.style != configuration.style || cachedConfiguration?.background != configuration.background || cachedConfiguration?.lossDisplay != configuration.lossDisplay {

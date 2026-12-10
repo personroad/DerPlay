@@ -114,3 +114,61 @@ final class BMSCardPreviewView: UIView, UIGestureRecognizerDelegate {
         outline.setLineDash([4, 3], count: 2, phase: 0); outline.lineWidth = 1; outline.stroke()
     }
 }
+
+
+/// Settings schematic for the configured single-edge reservation. Uses the same
+/// panel layout and position parameters; never publishes video or telemetry.
+final class BMSReservedPreviewView: UIView {
+    private let panel = BMSOverlaySurface()
+    private var operation: DerPlayGeometryAdapter.StartupOperation?
+    private var aspectConstraint: NSLayoutConstraint?
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .secondarySystemBackground
+        layer.cornerRadius = 12; clipsToBounds = true
+        panel.isUserInteractionEnabled = false
+        addSubview(panel)
+        aspectConstraint = heightAnchor.constraint(equalTo: widthAnchor, multiplier: 9 / 16)
+        aspectConstraint?.isActive = true
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    func update(operation: DerPlayGeometryAdapter.StartupOperation?, reading: ANTBMSReading?,
+                configuration: ANTBMSCardConfiguration, family: BMSFamily) {
+        if self.operation != operation {
+            self.operation = operation
+            if let operation {
+                aspectConstraint?.isActive = false
+                aspectConstraint = heightAnchor.constraint(equalTo: widthAnchor, multiplier: CGFloat(operation.height) / CGFloat(operation.width))
+                aspectConstraint?.isActive = true
+            }
+            setNeedsDisplay(); setNeedsLayout()
+        }
+        var value = reading ?? BMSCardPreviewView.example
+        if reading == nil { value.family = family }
+        panel.configuration = configuration
+        panel.localRows = configuration.localRows(for: value)
+        panel.localAlarm = value.hasAlarm
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        panel.frame = bounds
+        panel.reservedFrame = operation?.reservedFrame(viewport: bounds, safe: bounds)
+        panel.isHidden = panel.reservedFrame == nil
+        setNeedsDisplay()
+    }
+    override func draw(_ rect: CGRect) {
+        guard let operation else { return }
+        let scale = min(bounds.width / CGFloat(operation.width), bounds.height / CGFloat(operation.height))
+        let canvas = CGRect(x: bounds.midX - CGFloat(operation.width) * scale / 2,
+                            y: bounds.midY - CGFloat(operation.height) * scale / 2,
+                            width: CGFloat(operation.width) * scale, height: CGFloat(operation.height) * scale)
+        let strip = operation.strip
+        let frame = CGRect(x: canvas.minX + CGFloat(strip.x) * scale, y: canvas.minY + CGFloat(strip.y) * scale,
+                           width: CGFloat(strip.width) * scale, height: CGFloat(strip.height) * scale)
+        UIColor.systemBlue.withAlphaComponent(0.12).setFill(); UIRectFill(canvas)
+        UIColor.systemGreen.withAlphaComponent(0.18).setFill(); UIRectFill(frame)
+        UIColor.systemGreen.setStroke()
+        let outline = UIBezierPath(rect: frame.insetBy(dx: 0.5, dy: 0.5))
+        outline.setLineDash([4, 3], count: 2, phase: 0); outline.stroke()
+    }
+}

@@ -70,6 +70,50 @@ final class ANTBMSCardConfigurationTests: XCTestCase {
         for strip in strips { XCTAssertEqual(C().reservedPanelFrame(in: strip), strip) }
     }
 
+    func testReservedPositionsStayIndependentAcrossSizesAndStrips() {
+        typealias C = ANTBMSCardConfiguration
+        let strips = [CGRect(x: 12, y: 8, width: 80, height: 300), CGRect(x: 300, y: 11, width: 90, height: 300),
+                      CGRect(x: 9, y: 0, width: 480, height: 64), CGRect(x: 9, y: 400, width: 480, height: 70),
+                      CGRect(x: 3, y: 5, width: 44, height: 44)]
+        let canvas = CGRect(x: 0, y: 0, width: 848, height: 480), image = CGSize(width: 640, height: 120)
+        var checks = 0
+        for w in C.CustomSize.percentages { for h in C.CustomSize.percentages {
+            let baseline = C(anchorX: 0.3, anchorY: 0.7, customSizeSaved: [w, h])
+            for position in C.ReservedPosition.allCases {
+                var card = baseline; card.reservedPosition = position
+                XCTAssertEqual(card.overlayFrame(in: canvas, imageSize: image), baseline.overlayFrame(in: canvas, imageSize: image))
+                for strip in strips {
+                    guard let frame = card.reservedPanelFrame(in: strip) else { XCTFail("Valid strip rejected"); continue }
+                    XCTAssertTrue(strip.insetBy(dx: -0.000001, dy: -0.000001).contains(frame))
+                    XCTAssertEqual(frame.minX, strip.minX + (strip.width - frame.width) * CGFloat(position.anchor.x), accuracy: 0.000001)
+                    XCTAssertEqual(frame.minY, strip.minY + (strip.height - frame.height) * CGFloat(position.anchor.y), accuracy: 0.000001)
+                    checks += 1
+                }
+                card.customSize = nil
+                XCTAssertEqual(card.reservedPanelFrame(in: strips[0]), strips[0])
+            }
+        } }
+        XCTAssertEqual(checks, 7225)
+        print("PASS: \(checks) independent reserved BMS placement cases")
+        XCTAssertEqual(C(reservedPositionRawValue: 4).reservedPosition, .bottomRight)
+        for invalid in [-1, 5, Int.max] { XCTAssertEqual(C(reservedPositionRawValue: invalid).reservedPosition, .center) }
+        XCTAssertEqual(C().reservedPosition, .center)
+    }
+
+    func testLocalDetailsPreserveCompactFieldsAndMissingValues() {
+        let card = ANTBMSCardConfiguration(savedFields: ["charge", "cellDelta"])
+        var value = reading(protection: 1)
+        value.available.remove("capacity"); value.available.remove("remaining")
+        let compact = card.localRows(for: value), expanded = card.localRows(for: value, details: true)
+        XCTAssertEqual(compact.count, 3)
+        XCTAssertEqual(expanded.count, ANTBMSCardConfiguration.Field.allCases.count + 1)
+        XCTAssertTrue(compact[0].contains("告警")); XCTAssertTrue(expanded[0].contains("告警")); XCTAssertTrue(expanded[0].contains("详情"))
+        XCTAssertTrue(expanded.contains { $0.contains("--Ah") })
+        XCTAssertEqual(compact[2], ANTBMSCardConfiguration.Field.cellDelta.text(value))
+        XCTAssertEqual(card.fields, [.charge, .cellDelta])
+        XCTAssertEqual(card.localRows(for: value), compact)
+    }
+
     func testExistingUsersKeepAllMetricsInTwoLines() {
         let card = ANTBMSCardConfiguration()
         XCTAssertEqual(card.size, .medium)
