@@ -1167,7 +1167,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         logView.heightAnchor.constraint(equalToConstant: 220).isActive = true
         transportProbeButton.addTarget(self, action: #selector(testSameDeviceTransport), for: .touchUpInside)
         stack.axis = .vertical; stack.alignment = .fill; stack.distribution = .fill
-        stack.spacing = 24; stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.spacing = 24; stack.setCustomSpacing(24, after: previewRow)
+        stack.translatesAutoresizingMaskIntoConstraints = false
         stack.setContentHuggingPriority(.defaultLow, for: .horizontal)
         stack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let scroll = UIScrollView(); scroll.translatesAutoresizingMaskIntoConstraints = false
@@ -1778,7 +1779,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard width > 0 else { return (1 / ratio, false, ratio) }
         var available: CGFloat?
         if let scroll = homeVideoScroll, scroll.bounds.height > 0 {
-            let measured = derPlayShell.dashboardNaturalHeight
+            let measured = derPlayShell.dashboardBaseHeight
             let dashboardHeight = measured.isFinite && measured > 0 ? measured : 220
             available = scroll.bounds.height - dashboardHeight - 16 - 32 - 24
         }
@@ -1794,6 +1795,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private func finishHomeLayoutForSystemTransition() {
+        derPlayShell.finishDashboardHeightAnimation()
         derPlayShell.finishHomeLayoutForSystemTransition(on: self,
             layout: { [weak self] in self?.layoutPersistentVideoCard() },
             interaction: { [weak self] in self?.refreshInlineInteraction() })
@@ -3110,7 +3112,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard viewportWidth.isFinite, viewportWidth > 0 else { return }
         let targetWidth = min(max(0, viewportWidth - 32), 720)
         if abs(widthConstraint.constant - targetWidth) > 0.5 { widthConstraint.constant = targetWidth }
-        derPlayShell.updateHomeColumnWidth(targetWidth)
     }
 
     override func viewSafeAreaInsetsDidChange() {
@@ -4920,7 +4921,9 @@ extension ReceiverViewController {
     }
 
     private func makeDerPlayConnectionPanel() -> UIHostingController<DerPlayGlassDashboard> {
-        derPlayShell.makeDashboard(on: self, actions: DerPlayHomeActions(
+        derPlayShell.makeDashboard(on: self, canAnimate: { [weak self] in
+            self?.homeDashboardCanAnimateContent == true
+        }, actions: DerPlayHomeActions(
             settings: { [weak self] in self?.revealSettings() },
             connection: { [weak self] in self?.openConnectionLayer() },
             importCertificate: { [weak self] in self?.revealSettings(certificate: true) },

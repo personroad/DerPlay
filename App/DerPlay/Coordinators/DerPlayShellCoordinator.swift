@@ -57,7 +57,7 @@ final class PersistentVideoHost: UIView {
     private let dashboardState = DerPlayGlassDashboardState()
     private var model = DerPlayHomeViewModel()
     let vehicleCard = DerPlayVehicleInformationCard(frame: .zero)
-    private var dashboardHost: UIHostingController<DerPlayGlassDashboard>?
+    private var dashboardHost: HomeDashboardHostingController?
     private var dashboardStatusRefreshPending = false
     private var browserCopyFeedbackGeneration = UUID()
     private var backdropController: UIHostingController<DerPlayGlassBackdrop>?
@@ -69,7 +69,12 @@ final class PersistentVideoHost: UIView {
     private var homePreviewAnimationID: UUID?
     private var homeLayoutTransactionActive = false
     var isAnimatingHomePreview: Bool { homePreviewAnimationID != nil }
-    var dashboardNaturalHeight: CGFloat { dashboardHost?.view.intrinsicContentSize.height ?? UIView.noIntrinsicMetric }
+    // Transient status text must not resize/rotate the preview above it. Use
+    // the two permanent menu rows for the portrait fitting calculation; the
+    // scroll view accommodates any extra status rows beneath them.
+    var dashboardBaseHeight: CGFloat { dashboardHost?.baseHeight ?? 117 }
+
+    func finishDashboardHeightAnimation() { dashboardHost?.finishHeightAnimation() }
 
     // R518 configureDerPlayPreview: retain its mark, text and centered content.
     // R518: one permanent arranged row owns the placeholder and live host geometry.
@@ -250,12 +255,9 @@ final class PersistentVideoHost: UIView {
             content.showsAirPlayPicker = showsAirPlay
             content.airPlayPickerReady = airPlayReady
             guard content != self.dashboardState.content else { return }
-            // Original R518 atomic publication, respecting Reduce Motion.
-            var transaction = Transaction(animation: UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut(duration: 0.38))
-            transaction.disablesAnimations = UIAccessibility.isReduceMotionEnabled
-            withTransaction(transaction) { self.dashboardState.content = content }
-            self.dashboardHost?.view.invalidateIntrinsicContentSize()
-            self.dashboardHost?.view.setNeedsLayout()
+            // Publish the status atomically without a second SwiftUI layout
+            // animation. The measured row height drives the single viewport.
+            self.dashboardState.content = content
         }
     }
 
@@ -264,38 +266,34 @@ final class PersistentVideoHost: UIView {
         UIPasteboard.general.string = address
         DerPlayHaptics.lightImpact()
         dashboardState.browserAddressCopied = true
-        dashboardHost?.view.invalidateIntrinsicContentSize()
         UIAccessibility.post(notification: .announcement, argument: CWL("访问地址已复制"))
         let generation = UUID()
         browserCopyFeedbackGeneration = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self, self.browserCopyFeedbackGeneration == generation else { return }
             self.dashboardState.browserAddressCopied = false
-            self.dashboardHost?.view.invalidateIntrinsicContentSize()
         }
     }
 
-    func updateHomeColumnWidth(_ width: CGFloat) {
-        guard width.isFinite, width > 0, dashboardState.layoutWidth != width else { return }
-        dashboardState.layoutWidth = width
-        dashboardHost?.view.invalidateIntrinsicContentSize()
-    }
-
-    func makeDashboard(on owner: UIViewController, actions: DerPlayHomeActions) -> UIHostingController<DerPlayGlassDashboard> {
+    func makeDashboard(on owner: UIViewController, canAnimate: @escaping () -> Bool, actions: DerPlayHomeActions) -> UIHostingController<DerPlayGlassDashboard> {
         let host = HomeDashboardHostingController(rootView: DerPlayGlassDashboard(state: dashboardState,
             settings: { DerPlayHaptics.lightImpact(); actions.settings() },
             connection: { DerPlayHaptics.lightImpact(); actions.connection() },
             importCertificate: actions.importCertificate,
             copyBrowserAddress: actions.copyBrowserAddress,
-            airPlayPicker: actions.airPlayPicker))
+            airPlayPicker: actions.airPlayPicker,
+            onMeasured: { [weak self] in self?.dashboardHost?.receiveMeasurement($0) }))
         dashboardHost = host
-        host.onSizeChanged = { [weak owner] in owner?.view.setNeedsLayout() }
         owner.addChild(host)
+        host.canAnimate = canAnimate
+        // The UIKit home column already owns safe-area/scroll geometry.
+        // Do not let hosting safe areas change the measured card viewport.
+        if #available(iOS 16.4, macCatalyst 16.4, *) { host.safeAreaRegions = [] }
         host.view.backgroundColor = .clear
-        host.sizingOptions = [.intrinsicContentSize]
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        host.sizingOptions = []
         host.view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        host.view.setContentCompressionResistancePriority(.required, for: .vertical)
-        host.view.setContentHuggingPriority(.required, for: .vertical)
+        host.installHeightConstraint()
         return host
     }
 
@@ -387,13 +385,117 @@ final class PersistentVideoHost: UIView {
     }
 }
 
-private final class HomeDashboardHostingController: UIHostingController<DerPlayGlassDashboard> {
-    var onSizeChanged: (() -> Void)?
-    private var lastSize: CGSize?
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        guard lastSize != view.bounds.size else { return }
-        lastSize = view.bounds.size
-        onSizeChanged?()
+// Use an explicit, top-anchored stack-row height. Updating the constraint on
+// the display clock (without implicit UIKit/SwiftUI animations) keeps the glass
+// and its clipping viewport in the same geometry on every rendered step. No
+// second intrinsicContentSize animator, snapshots, or replacement glass view.
+@MainActor private final class HomeDashboardHostingController: UIHostingController<DerPlayGlassDashboard> {
+    var canAnimate: () -> Bool = { false }
+    private(set) var baseHeight: CGFloat = 117
+    private var heightConstraint: NSLayoutConstraint?
+    private var pendingMeasurement: DerPlayDashboardMeasurement?
+    private var measurementScheduled = false
+    private var measuredWidth: CGFloat?
+    private var targetHeight: CGFloat = 117
+    private var motion: DerPlayDashboardHeightMotion?
+    private var startedAt: CFTimeInterval = 0
+    private var displayLink: CADisplayLink?
+
+    func installHeightConstraint() {
+        let constraint = view.heightAnchor.constraint(equalToConstant: targetHeight)
+        constraint.isActive = true
+        heightConstraint = constraint
+    }
+
+    func receiveMeasurement(_ measurement: DerPlayDashboardMeasurement) {
+        pendingMeasurement = measurement
+        guard !measurementScheduled else { return }
+        measurementScheduled = true
+        // Never mutate Auto Layout while SwiftUI is delivering preferences.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.measurementScheduled = false
+            guard let measurement = self.pendingMeasurement else { return }
+            self.pendingMeasurement = nil
+            self.applyMeasurement(measurement)
+        }
+    }
+
+    private func applyMeasurement(_ measurement: DerPlayDashboardMeasurement) {
+        guard let constraint = heightConstraint,
+              measurement.baseHeight.isFinite, measurement.baseHeight > 0,
+              measurement.rowsSize.height.isFinite, measurement.rowsSize.height >= measurement.baseHeight,
+              measurement.rowsSize.width.isFinite, measurement.rowsSize.width > 0,
+              abs(measurement.rowsSize.width - view.bounds.width) <= 1 else { return }
+        let scale = max(1, view.traitCollection.displayScale)
+        let newBase = ceil(measurement.baseHeight * scale) / scale
+        let newHeight = ceil(measurement.rowsSize.height * scale) / scale
+        let sameWidth = measuredWidth.map { abs($0 - measurement.rowsSize.width) <= 0.5 } ?? false
+        let sameBase = newBase == baseHeight
+        measuredWidth = measurement.rowsSize.width
+        baseHeight = newBase
+        if !sameBase { parent?.view.setNeedsLayout() }
+        let animate = sameWidth && sameBase && view.window != nil && canAnimate()
+            && !UIAccessibility.isReduceMotionEnabled
+        if !animate {
+            targetHeight = newHeight
+            finishHeightAnimation()
+            return
+        }
+        guard newHeight != targetHeight else { return }
+        targetHeight = newHeight
+        let current = constraint.constant
+        guard current != newHeight else { finishHeightAnimation(); return }
+        // Rapid start/stop and intermediate status messages retarget from the
+        // last displayed height. They never jump to an obsolete endpoint.
+        motion = DerPlayDashboardHeightMotion(from: current, to: newHeight)
+        startedAt = CACurrentMediaTime()
+        if displayLink == nil {
+            let link = CADisplayLink(target: HomeDashboardDisplayLinkTarget(owner: self),
+                                     selector: #selector(HomeDashboardDisplayLinkTarget.tick(_:)))
+            link.add(to: .main, forMode: .common)
+            displayLink = link
+        }
+    }
+
+    fileprivate func advanceHeightAnimation() {
+        guard let motion, view.window != nil, canAnimate(), !UIAccessibility.isReduceMotionEnabled else {
+            finishHeightAnimation(); return
+        }
+        let elapsed = CACurrentMediaTime() - startedAt
+        if elapsed >= DerPlayDashboardHeightMotion.duration { finishHeightAnimation(); return }
+        applyHeight(motion.height(at: elapsed))
+    }
+
+    private func applyHeight(_ height: CGFloat) {
+        guard let constraint = heightConstraint, constraint.constant != height else { return }
+        UIView.performWithoutAnimation {
+            constraint.constant = height
+            parent?.view.layoutIfNeeded()
+            view.layoutIfNeeded()
+        }
+    }
+
+    func finishHeightAnimation() {
+        displayLink?.invalidate()
+        displayLink = nil
+        motion = nil
+        applyHeight(targetHeight)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        finishHeightAnimation()
+    }
+
+    deinit { displayLink?.invalidate() }
+}
+
+@MainActor private final class HomeDashboardDisplayLinkTarget: NSObject {
+    weak var owner: HomeDashboardHostingController?
+    init(owner: HomeDashboardHostingController) { self.owner = owner }
+    @objc func tick(_ link: CADisplayLink) {
+        guard let owner else { link.invalidate(); return }
+        owner.advanceHeightAnimation()
     }
 }

@@ -215,21 +215,10 @@ struct DerPlayGlassBackdrop: View {
         var browserAddressCopied = false
         var showsAirPlayPicker = false
         var airPlayPickerReady = false
-
-        // Readiness alone changes opacity/interaction, not the row structure.
-        // Copy feedback can wrap, so its label participates in natural sizing.
-        func layoutDiffers(from other: Content) -> Bool {
-            statusLines != other.statusLines || needsCertificate != other.needsCertificate
-                || browserCopyAddress != other.browserCopyAddress
-                || browserCopyAddressLabel != other.browserCopyAddressLabel
-                || browserAddressCopied != other.browserAddressCopied
-                || showsAirPlayPicker != other.showsAirPlayPicker
-        }
     }
     @Published var mode = ""
     @Published var locked = false
     @Published var content = Content()
-    @Published var layoutWidth: CGFloat?
     var statusLines: [String] { content.statusLines }
     var needsCertificate: Bool { content.needsCertificate }
     var browserCopyAddress: String? { content.browserCopyAddress }
@@ -260,6 +249,23 @@ private extension UIView {
     }
 }
 
+// Measure the natural, un-clipped rows. The hosting controller is the only
+// owner of the visible height; neither the material nor intrinsic sizing can
+// independently resize the UIKit stack during a status transition.
+struct DerPlayDashboardMeasurement: Equatable {
+    var baseHeight: CGFloat = 0
+    var rowsSize: CGSize = .zero
+}
+
+private struct DerPlayDashboardMeasurementKey: PreferenceKey {
+    static let defaultValue = DerPlayDashboardMeasurement()
+    static func reduce(value: inout DerPlayDashboardMeasurement, nextValue: () -> DerPlayDashboardMeasurement) {
+        let next = nextValue()
+        if next.baseHeight > 0 { value.baseHeight = next.baseHeight }
+        if next.rowsSize.width > 0 { value.rowsSize = next.rowsSize }
+    }
+}
+
 @MainActor struct DerPlayGlassDashboard: View {
     @ObservedObject var state: DerPlayGlassDashboardState
     let settings: () -> Void
@@ -267,6 +273,7 @@ private extension UIView {
     let importCertificate: () -> Void
     let copyBrowserAddress: (String) -> Void
     let airPlayPicker: AVRoutePickerView
+    let onMeasured: (DerPlayDashboardMeasurement) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -293,9 +300,17 @@ private extension UIView {
     }
     private var rows: some View {
         VStack(spacing: 0) {
-            menuRow(CWL("通用"), symbol: "gearshape", action: settings)
-            Divider()
-            menuRow(CWL("连接设置"), symbol: "car", value: state.mode, action: connection)
+            VStack(spacing: 0) {
+                menuRow(CWL("通用"), symbol: "gearshape", action: settings)
+                Divider()
+                menuRow(CWL("连接设置"), symbol: "car", value: state.mode, action: connection)
+            }
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
+                        value: DerPlayDashboardMeasurement(baseHeight: proxy.size.height))
+                }
+            }
             if !state.statusLines.isEmpty {
                 VStack(spacing: 0) {
                     Divider()
@@ -375,14 +390,23 @@ private extension UIView {
         .padding(.horizontal, 16)
         .foregroundStyle(.primary)
     }
-    // The dashboard is embedded in a UIKit vertical stack. Give SwiftUI an explicit
-    // flexible width before applying the material so its glass shape follows the
-    // available home-column width instead of the intrinsic width of its longest label.
+    // Measure ideal row height before applying the fixed visible viewport.
+    // The frame accepts exactly the hosting view's height, anchors all rows
+    // at the top, and clips content to the same rounded rectangle as the glass.
+    // In particular, fixedSize on the rows must not escape this viewport.
     private var expandedRows: some View {
-        // Only the horizontal dimension is flexible. The native hosting view
-        // must be able to shrink to the actual rows, including after removal.
         rows.fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
+                        value: DerPlayDashboardMeasurement(rowsSize: proxy.size))
+                }
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
+                   alignment: .topLeading)
+            .clipShape(RoundedRectangle(cornerRadius: 23))
+            .contentShape(RoundedRectangle(cornerRadius: 23))
     }
     @ViewBuilder var body: some View {
         Group {
@@ -404,8 +428,11 @@ private extension UIView {
                 #endif
             }
         }
-        .frame(width: state.layoutWidth, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: true)
+        .transaction { transaction in
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
+        .onPreferenceChange(DerPlayDashboardMeasurementKey.self, perform: onMeasured)
     }
     private var fallback: some View {
         expandedRows.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 23))
