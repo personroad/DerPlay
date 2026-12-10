@@ -43,6 +43,76 @@ struct AutomotiveEasyConnAdapter: Equatable {
     }
     // The Ford reference uses an unauthenticated ordinary projection protocol.
     // Explicit opt-in only; never fall back from a challenged/secure session.
+    /// DashCast.Ford InstrumentDiscovery.matches: ordinary service names, including
+    /// Bonjour collision suffixes. No requirement for a motorcycle package TXT.
+    static func isFordServiceName(_ name: String) -> Bool {
+        if name.uppercased().hasPrefix("EC_MIRROR_"), name.count > "EC_MIRROR_".count { return true }
+        return name.range(of: "^EasyConn(?: \\([0-9]+\\))?$", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+    // DashCast.Ford EasyConnWire.observeBusiness/needsBusinessReply: explicitly
+    // reject unsupported ordinary requests; never execute extension payloads.
+    static func fordAuxiliaryBusinessReply(command: UInt32, payload: Data) -> (command: UInt32, invalid: Bool)? {
+        if command == 0x10760 {
+            guard let object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
+                  let n = object["status"] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
+                  n.doubleValue.isFinite, n.doubleValue.rounded() == n.doubleValue,
+                  (0...3).contains(n.doubleValue) else { return (0x80000020, true) }
+            return (0x10761, false)
+        }
+        if command == 0x10600, payload.count < 16 { return (0x80000020, true) }
+        guard command & 0x80000001 == 0, command & 0xff000000 != 0x60000000,
+              ![UInt32(262160), 196656, 196640, 196672, 66224, 17170464, 17170480, 1610612816, 17367072].contains(command) else { return nil }
+        return (0x80000010, false)
+    }
+    /// Offline Ford invitation format. Only use this parser for the automotive
+    /// path; do not fetch any URL or send Wi-Fi credentials in logs.
+    struct FordInvitation {
+        let ssid: String
+        let password: String
+        let address: String?
+        let channel: UInt8?
+        static func privateIPv4(_ value: String) -> Bool {
+            let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+            guard parts.count == 4, parts.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy { (48...57).contains($0) } }),
+                  parts.compactMap({ UInt8($0) }).count == 4 else { return false }
+            let b = parts.compactMap { UInt8($0) }
+            return (b[0] == 10 || b[0] == 172 && (16...31).contains(b[1]) || b[0] == 192 && b[1] == 168) && b[3] != 0 && b[3] != 255
+        }
+        static func isReferenceURL(_ raw: String) -> Bool {
+            guard let u = URLComponents(string: raw) else { return false }
+            let host = u.host?.lowercased() ?? "", scheme = u.scheme?.lowercased() ?? ""
+            return ["carbitlink", "easyconn"].contains(scheme) || ["http", "https"].contains(scheme) &&
+                (host == "carbit.com.cn" || host.hasSuffix(".carbit.com.cn") || host == "carbit.cn" || host.hasSuffix(".carbit.cn") || scheme == "http" && u.path == "/connect" && privateIPv4(host))
+        }
+        init?(_ raw: String) {
+            let bytes = Array(raw.utf8)
+            guard bytes.count <= 4096, Self.isReferenceURL(raw), let u = URLComponents(string: raw),
+                  u.user == nil, u.password == nil, u.port == nil, u.fragment == nil,
+                  let query = u.percentEncodedQuery else { return nil }
+            let hex = { (v: UInt8) in (48...57).contains(v) || (65...70).contains(v) || (97...102).contains(v) }
+            for i in bytes.indices where bytes[i] == 37 { guard i+2 < bytes.count, hex(bytes[i+1]), hex(bytes[i+2]) else { return nil } }
+            var fields: [String: String] = [:]
+            for item in query.split(separator: "&", omittingEmptySubsequences: false) {
+                let pair = item.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                guard pair.count == 2, let key = String(pair[0]).replacingOccurrences(of: "+", with: " ").removingPercentEncoding,
+                      let value = String(pair[1]).replacingOccurrences(of: "+", with: " ").removingPercentEncoding,
+                      fields[key] == nil else { return nil }
+                fields[key] = value
+            }
+            let action = fields["action"] ?? "", legacy = u.scheme?.lowercased() == "http" && u.path == "/connect" && Self.privateIPv4(u.host ?? "")
+            guard action == "wifi" || !legacy && (action.isEmpty || action == "connect" || (Int(action).map { $0 > 0 && $0 & 8 != 0 } ?? false)),
+                  let ssid = fields["ssid"], !ssid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, ssid.utf8.count <= 32,
+                  !ssid.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
+                  let password = fields["pwd"], password.isEmpty || ((8...63).contains(password.utf8.count) && password.utf8.allSatisfy { (32...126).contains($0) }) else { return nil }
+            let ip = fields["ip"] ?? ""
+            guard ip.isEmpty || Self.privateIPv4(ip) && (!legacy || u.host == ip), fields["channel"] == nil || fields["wifiChannel"] == nil else { return nil }
+            if let v = fields["channel"] ?? fields["wifiChannel"] {
+                guard !v.isEmpty, v.utf8.allSatisfy({ (48...57).contains($0) }), let ch = UInt8(v), (1...196).contains(ch) else { return nil }
+                channel = ch
+            } else { channel = nil }
+            self.ssid = ssid; self.password = password; address = ip.isEmpty ? nil : ip
+        }
+    }
     static func fordClientInfo(package: String) -> [String: Any] {
         ["phoneType": "iPhone", "phoneName": "DerPlay", "packageName": package,
          "supportFunction": 0, "token": 0]
@@ -263,6 +333,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
         let sentAt: Date
         var relayRequested: Bool? = nil
         var headlinkButtonsEnabled: Bool? = nil
+        var testPattern: Bool? = nil
         var isValid: Bool {
             let fields = address.split(separator: ".", omittingEmptySubsequences: false)
             guard fields.count == 4, fields.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } && UInt8($0) != nil }),
@@ -272,13 +343,16 @@ struct AutomotiveEasyConnAdapter: Equatable {
                   AutomotiveEasyConnAdapter.allowsOutput(width: width, height: height), (1...60).contains(fps) else { return false }
             return true
         }
-        var detail: String { "\(width)×\(height) @ \(fps) FPS · \(Handshake(rawValue: handshake)?.title ?? "未知")" }
+        var detail: String { "\(width)×\(height) @ \(fps) FPS · \(Handshake(rawValue: handshake)?.title ?? "未知")" + (testPattern == true ? " · 测试图案发送" : "") }
         /// Call only after explicit confirmation or an explicitly enabled saved network binding; never on unknown discovery or authentication failure.
         @discardableResult
         func restorePreferences(defaults: UserDefaults = .standard) -> Bool {
             guard isValid else { return false }
             defaults.set(handshake, forKey: AutomotiveEasyConnAdapter.handshakeKey)
             defaults.set(canvas, forKey: AutomotiveEasyConnAdapter.canvasKey)
+            if Canvas(rawValue: canvas) == .autoMatch {
+                AutomotiveEasyConnAdapter.saveAutoCanvas(width: width, height: height, defaults: defaults)
+            }
             defaults.set(maxFPS, forKey: AutomotiveEasyConnAdapter.fpsKey)
             defaults.set(touchDialect, forKey: AutomotiveEasyConnAdapter.touchKey)
             defaults.set(buttonsEnabled, forKey: AutomotiveEasyConnAdapter.buttonsKey)
@@ -287,7 +361,7 @@ struct AutomotiveEasyConnAdapter: Equatable {
             return true
         }
         fileprivate var settingsKey: String {
-            [address, package ?? "", String(handshake), String(canvas), String(maxFPS), String(touchDialect), String(buttonsEnabled), String(relayRequested ?? false), String(headlinkButtonsEnabled ?? false)].joined(separator: "|")
+            [address, package ?? "", String(handshake), String(canvas), String(maxFPS), String(touchDialect), String(buttonsEnabled), String(relayRequested ?? false), String(headlinkButtonsEnabled ?? false)].joined(separator: "|") + (testPattern == true ? "|testPattern" : "")
         }
     }
     /// An explicit Wi-Fi binding is a local network hint, not an authenticated car ID.
@@ -360,20 +434,56 @@ struct AutomotiveEasyConnAdapter: Equatable {
             if let data = try? JSONEncoder().encode(read(defaults).filter { $0.settingsKey != value.settingsKey }) { defaults.set(data, forKey: key); writeBindings(readBindings(defaults), defaults) }
         }
     }
-    func recordTransmission(address: String, package: String?, width: Int, height: Int, fps: Int) {
+    func recordTransmission(address: String, package: String?, width: Int, height: Int, fps: Int, testPattern: Bool = false) {
         SentProfiles.record(.init(address: address, package: package.map { String($0.prefix(128)) }, handshake: handshake.rawValue,
             canvas: canvas.rawValue, maxFPS: maxFPS, touchDialect: touchDialect.rawValue, buttonsEnabled: buttonsEnabled,
-            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: headlinkButtonsEnabled))
+            width: width, height: height, fps: fps, sentAt: Date(), relayRequested: relayRequested, headlinkButtonsEnabled: headlinkButtonsEnabled, testPattern: testPattern ? true : nil))
+        if canvas == .autoMatch { Self.saveAutoCanvas(width: width, height: height) }
     }
 
     static let title = "汽车亿连 PXC"
     static let detail = "无线 PXC 实验 · H.264 · 超宽屏协商 · 最高 30/60 FPS"
-    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi。搜索车机或填写 IP，再启动 CarPlay。初始画布默认 1280×720，可选择超宽屏；实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控默认关闭，停车时按车机协议选择 Ford 单指或 Headlink 双指实验；扫码后可请求系统加入 Wi-Fi（需签名能力）；可在发送记录中绑定当前车机 Wi-Fi，选择仅已绑定网络的前台自动启动；USB 与车机主动唤醒尚未接通。Headlink 支持两指及可选 HOME/BACK；直传仅在源尺寸、帧率、Baseline 编码兼容时尝试，失败回兼容转码。失败请导出日志。"
+    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入。搜索车机或填写 IP，再启动 CarPlay。可选择“使用 Ford 参考配置”，按 Ford 实测流程设置普通连接、自动匹配画布（首次默认 2016×756）、触控及兼容转码；也可保留原标准 PXC。先独立发送测试图案验证通道，无需启动 CarPlay；然后停止测试图案并启动 CarPlay。实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控默认关闭，停车时按车机协议选择 Ford 单指或 Headlink 双指实验；扫码后可请求系统加入 Wi-Fi（需签名能力）；可在发送记录中绑定当前车机 Wi-Fi，选择仅已绑定网络的前台自动启动；USB 与车机主动唤醒尚未接通。Headlink 支持两指及可选 HOME/BACK；直传仅在源尺寸、帧率、Baseline 编码兼容时尝试，失败回兼容转码。失败请导出日志。"
     static let canvasKey = "derplay.automotiveEasyConn.canvas"
     static let fpsKey = "derplay.automotiveEasyConn.maxFPS"
+    private static let negotiatedWidthKey = "derplay.automotiveEasyConn.negotiatedWidth"
+    private static let negotiatedHeightKey = "derplay.automotiveEasyConn.negotiatedHeight"
+
+    // Ford's auto-match behavior, respecting the existing CarPlay source validator.
+    // Only actual negotiated dimensions (or an explicitly restored record) are stored.
+    static func fittedSourceCanvas(width: Int, height: Int) -> (width: Int, height: Int)? {
+        guard allowsOutput(width: width, height: height) else { return nil }
+        let scale = min(1.0, 3840.0 / Double(max(width, height)), sqrt(Double(3840 * 2160) / Double(width * height)))
+        let w = Int(Double(width) * scale) & ~1
+        let h = Int(Double(height) * scale) & ~1
+        guard min(w, h) >= 320 else { return nil }
+        return (w, h)
+    }
+    static func saveAutoCanvas(width: Int, height: Int, defaults: UserDefaults = .standard) {
+        guard fittedSourceCanvas(width: width, height: height) != nil else { resetAutoCanvas(defaults: defaults); return }
+        defaults.set(width, forKey: negotiatedWidthKey); defaults.set(height, forKey: negotiatedHeightKey)
+    }
+    static func resetAutoCanvas(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: negotiatedWidthKey); defaults.removeObject(forKey: negotiatedHeightKey)
+    }
+    static func resolvedCanvas(_ canvas: Canvas, defaults: UserDefaults = .standard) -> (width: Int, height: Int) {
+        guard canvas == .autoMatch else { return canvas.dimensions }
+        return fittedSourceCanvas(width: defaults.integer(forKey: negotiatedWidthKey), height: defaults.integer(forKey: negotiatedHeightKey)) ?? canvas.dimensions
+    }
+    /// Explicit reference preset: never automatically switch from authenticated PXC.
+    static func applyFordReferencePreset(defaults: UserDefaults = .standard) {
+        defaults.set(Handshake.fordPlain.rawValue, forKey: handshakeKey)
+        defaults.set(Canvas.autoMatch.rawValue, forKey: canvasKey)
+        resetAutoCanvas(defaults: defaults)
+        defaults.set(30, forKey: fpsKey)
+        defaults.set(TouchDialect.ford.rawValue, forKey: touchKey)
+        defaults.set(false, forKey: buttonsKey)
+        defaults.set(false, forKey: headlinkButtonsKey)
+        defaults.set(false, forKey: relayKey)
+    }
 
     enum Canvas: Int, CaseIterable {
-        case hd = 0, halfWide, wide, fullHD, compact, tall, wide1600, ultraWideSource
+        case hd = 0, halfWide, wide, fullHD, compact, tall, wide1600, ultraWideSource, autoMatch, wvga, instrumentWide
         var dimensions: (width: Int, height: Int) {
             switch self {
             case .hd: return (1280, 720)
@@ -385,9 +495,12 @@ struct AutomotiveEasyConnAdapter: Equatable {
             case .wide1600: return (1600, 720)
             // Existing CarPlay source validator limits each edge to 3840; output may be wider.
             case .ultraWideSource: return (3584, 672)
+            case .autoMatch: return (2016, 756)
+            case .wvga: return (800, 480)
+            case .instrumentWide: return (800, 384)
             }
         }
-        var title: String { "\(dimensions.width)×\(dimensions.height)" }
+        var title: String { self == .autoMatch ? "自动匹配车机（默认 2016×756）" : "\(dimensions.width)×\(dimensions.height)" }
     }
 
     /// Separate single-edge and total-pixel budget. Validate aligned dimensions as well.

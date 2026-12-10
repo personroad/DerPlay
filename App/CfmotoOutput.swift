@@ -122,7 +122,7 @@ final class CfmotoOutput {
         private var automotiveCongestion = AutomotiveEasyConnAdapter.CongestionPolicy()
         private var automotiveTargetBitrate = 0
         private var automotiveFrameIsCurrent: Bool {
-            guard profile.automotiveAdapter != nil else { return true }
+            guard profile.automotiveAdapter != nil, !testPattern else { return true }
             return lock.withLock { !automotiveInputGate.waiting && automotiveDecodedGeneration == automotiveInputGate.generation }
         }
         private var decoded: CVPixelBuffer?
@@ -206,7 +206,7 @@ final class CfmotoOutput {
                     }
                     if let since = disconnectedSince, profile.pxcVariant.usesWakeProbe || onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery {
                         if reconnectExpired(since: since) { break }
-                        let current = ReceiverConfiguration.wifiIPv4Address()
+                        let current = profile.automotiveAdapter != nil ? ReceiverConfiguration.automotiveNetworkAddress(target: targetAddress.isEmpty ? nil : targetAddress) : ReceiverConfiguration.wifiIPv4Address()
                         let retryAddress = profile.pxcVariant.usesWakeProbe
                             ? PxcConnection.ns150laRetryAddress(initial: localAddress, current: current)
                             : current.flatMap { TailingDiscovery.isOnSameSubnet(localIP: $0, peerIP: localAddress) ? $0 : nil }
@@ -720,7 +720,7 @@ final class CfmotoOutput {
             var first = true
             var recordedRevision = -1
             var nextFrame = ProcessInfo.processInfo.systemUptime
-            report("车机已连接，等待 CarPlay 画面…")
+            report(testPattern ? "车机已连接，准备测试图案…" : "车机已连接，等待 CarPlay 画面…")
             while active {
                 try conn.checkHealth()
                 _ = try conn.waitForH264Request()
@@ -756,7 +756,8 @@ final class CfmotoOutput {
                             return H264EncodedFrame(data: data, isKeyframe: idr,
                                 presentationTime: CMTime(seconds: now, preferredTimescale: 1_000_000))
                         }
-                        guard let image = nextImage() else { return nil }
+                        let source = testPattern ? renderTestPattern(at: now) : nextImage()
+                        guard let image = source else { return nil }
                         return encode(image, at: now, forceKeyframe: first)
                     }
                     guard let frame = result else {
@@ -773,7 +774,7 @@ final class CfmotoOutput {
                             recordedRevision = snapshot.revision
                             let endpoint = conn.automotiveResolvedEndpoint
                             adapter.recordTransmission(address: endpoint.address, package: endpoint.package,
-                                width: snapshot.size.width, height: snapshot.size.height, fps: settings.0)
+                                width: snapshot.size.width, height: snapshot.size.height, fps: settings.0, testPattern: testPattern)
                         }
                         let writeDuration = ProcessInfo.processInfo.systemUptime - writeStarted
                         queue.sync {
@@ -788,7 +789,7 @@ final class CfmotoOutput {
                                 onLog("汽车亿连网络拥塞自适应：编码目标 \(target) bit/s")
                             }
                         }
-                        report("正在投屏 · \(snapshot.size.width)×\(snapshot.size.height) · \(settings.1 ? "H.264 直传" : "H.264 转码")")
+                        report("\(testPattern ? "测试图案发送中" : "正在投屏") · \(snapshot.size.width)×\(snapshot.size.height) · \(settings.1 ? "H.264 直传" : "H.264 转码")")
                     } else {
                         // A new config was ACKed during encode: the same pull is still pending.
                         // Never put an old-revision dependent picture on the wire.
@@ -934,7 +935,7 @@ final class CfmotoOutput {
                     if profile.automotiveAdapter != nil, let frame, forceKeyframe || lastKeyframe == -.infinity {
                         guard frame.isKeyframe, H264AnnexB.containsNAL(type: 5, in: frame.data) else { return nil }
                     }
-                    if frame != nil, profile.automotiveAdapter != nil {
+                    if frame != nil, profile.automotiveAdapter != nil, !testPattern {
                         let source = (CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image))
                         if let old = automotiveSourceSize, old != source { releaseAutomotiveTouch() }
                         automotiveSourceSize = source

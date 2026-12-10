@@ -140,6 +140,32 @@ struct ReceiverConfiguration {
         localIPv4Addresses(interface: "en0").first
     }
 
+    static func automotiveNetworkAddress(target: String? = nil) -> String? {
+        var candidates = [wifiIPv4Address()].compactMap { $0 }
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        var first: UnsafeMutablePointer<ifaddrs>?
+        if getifaddrs(&first) == 0 {
+            defer { freeifaddrs(first) }
+            var cursor = first
+            while let entry = cursor {
+                cursor = entry.pointee.ifa_next
+                guard String(cString: entry.pointee.ifa_name).hasPrefix("bridge"),
+                      entry.pointee.ifa_flags & UInt32(IFF_UP) != 0,
+                      let address = entry.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) else { continue }
+                var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                if getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
+                    let ip = String(cString: host)
+                    if validCarLinkAddress(ip), !ip.hasPrefix("169.254.") { candidates.append(ip) }
+                }
+            }
+        }
+        #endif
+        if let target, !target.isEmpty {
+            return candidates.first { $0 != target && TailingDiscovery.isOnSameSubnet(localIP: $0, peerIP: target) }
+        }
+        return candidates.first
+    }
+
     static func localIPv4Addresses(interface: String? = nil) -> [String] {
         var first: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&first) == 0 else { return [] }

@@ -20,7 +20,7 @@ struct TailingIdentity {
 enum NS150LAIdentity { static func fingerprint(_ identity: TailingIdentity) throws -> String { throw TailingError.protocolFailure("identity unavailable in test") } }
 enum EasyConnDiscovery {
     struct Endpoint { let address: String; let port: UInt16; let package: String }
-    static func find(expected: String?, decodesVogeTXT: Bool) -> Endpoint? { fatalError("discovery not enabled in fixture") }
+    static func find(expected: String?, decodesVogeTXT: Bool, fordLocalIP: String? = nil) -> Endpoint? { fatalError("discovery not enabled in fixture") }
 }
 enum TailingDiscovery { static func isOnSameSubnet(localIP: String, peerIP: String) -> Bool { fatalError("discovery not enabled in fixture") } }
 '''
@@ -168,6 +168,13 @@ def run(driver,case):
                         push=connected(10922);sockets.append(push)
                         push.sendall(ctrl(0x20000)); assert readctrl(push)==(0x20001,123,b'')
                         c.sendall(ctrl(0x70000000));assert readctrl(c)[0]==0x70000001
+                    if case=='auxBusiness':
+                        c.sendall(ctrl(0x10760,b'{"status":2}'));assert readctrl(c)==(0x10761,123,b'')
+                        c.sendall(ctrl(0x10760,b'{"status":true}'));assert readctrl(c)[0]==0x80000020
+                        c.sendall(ctrl(0x10600,b'123'));assert readctrl(c)[0]==0x80000020
+                        c.sendall(ctrl(0x10600,bytes(16)));assert readctrl(c)==(0x80000010,123,b'')
+                        c.sendall(ctrl(0x10630));assert readctrl(c)==(0x80000010,123,b'')
+                        c.sendall(ctrl(0x30030));c.sendall(ctrl(0x70000000));assert readctrl(c)[0]==0x70000001
                     if case=='duplicate':
                         for port in [10921,10920]:
                             d=connected(port);sockets.append(d);assert d.recv(1)==b''
@@ -216,4 +223,4 @@ def run(driver,case):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td:
         driver=build(pathlib.Path(td))
-        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe','rate']:run(driver,case)
+        for case in ['ford','headlink','duplicate','resize','early','codec','auth','ford','buttons','provisional','idleProvisional','cancelProbe','rate','auxBusiness']:run(driver,case)

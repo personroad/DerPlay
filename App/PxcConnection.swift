@@ -295,13 +295,15 @@ final class PxcConnection: @unchecked Sendable {
         if discoversEasyConn {
             // NS150LA and NS150GX (2025) hotspots use the fixed PXC probe port without mDNS.
             if !variant.skipsEasyConnDiscovery, let endpoint = EasyConnDiscovery.find(
-                expected: targetIP.isEmpty ? nil : targetIP, decodesVogeTXT: variant == .voge250RR),
+                expected: targetIP.isEmpty ? nil : targetIP, decodesVogeTXT: variant == .voge250RR,
+                fordLocalIP: usesFordPlain ? localIP : nil),
                 (!restrictDiscoveryToLocalSubnet && variant != .nwt150Pro2025) || TailingDiscovery.isOnSameSubnet(localIP: localIP, peerIP: endpoint.address) {
-                targetIP = endpoint.address; probePort = endpoint.port; discoveryPackage = endpoint.package
-                log("EasyConn mDNS：\(endpoint.address):\(endpoint.port)，\(endpoint.package)")
+                targetIP = endpoint.address; probePort = endpoint.port; discoveryPackage = endpoint.package.isEmpty ? nil : endpoint.package
+                log("EasyConn 连接候选：\(endpoint.address):\(endpoint.port)，仍需实际邀请与握手")
             } else {
-                if targetIP.isEmpty { targetIP = Self.gateway(for: localIP) ?? "" }
-                log("EasyConn 未发现 mDNS，尝试用户地址/网关的 10930 完整握手；失败不会视为已找到仪表")
+                // Ford reference uses a system Wi-Fi gateway, not a guessed .1.
+                if targetIP.isEmpty && !usesFordPlain { targetIP = Self.gateway(for: localIP) ?? "" }
+                log("EasyConn 未发现可用服务，尝试用户地址/网关的 10930 完整握手；失败不会视为已找到仪表")
             }
             guard !targetIP.isEmpty, targetIP != localIP else { throw TailingError.protocolFailure("未找到仪表地址") }
         }
@@ -954,7 +956,12 @@ final class PxcConnection: @unchecked Sendable {
         case Command.channelAuth, Command.checkSN:
             throw AutomotiveEasyConnAdapter.ConnectionError.authenticationRequired
         default:
-            log(String(format: "Ford 普通业务未实现 0x%08x（%d 字节）", request.command, request.payload.count))
+            guard condition.withLock({ fordC2P === socket && fordClientReady }) else { return }
+            if let reply = AutomotiveEasyConnAdapter.fordAuxiliaryBusinessReply(command: request.command, payload: request.payload) {
+                try socket.write(TailingProtocol.control(reply.command, identifier: request.identifier,
+                    payload: reply.invalid ? TailingProtocol.json(["errCode": -2147483647]) : Data()))
+            }
+            log(String(format: "Ford 辅助业务 0x%08x（%d 字节），仅协议回应，不执行", request.command, request.payload.count))
         }
     }
 
