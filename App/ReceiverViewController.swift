@@ -608,7 +608,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var fullscreenReturnMask: UIInterfaceOrientationMask?
     private var rootFullscreenMask: UIInterfaceOrientationMask?
     private var rootFullscreenGeometryID: UUID?
+    private weak var homeVideoScroll: UIScrollView?
+    private var homeDashboardWidthConstraint: NSLayoutConstraint?
     private var fullscreenConstraints: [NSLayoutConstraint] = []
+    private var fullscreenSurfaceConstraints: [NSLayoutConstraint] = []
+    private var localFullCanvasActive = false
+    private var localFullscreenGeometryActive = false
+    private var lastFullscreenGeometryEvidence: String?
     private var sessionHasVehicleButton = false
     private weak var fullscreenExitButton: UIButton?
     private var fullscreenFadeTimer: Timer?
@@ -1136,33 +1142,46 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         let idlePreview = derPlayShell.makeIdlePreview(aspectHeight: displayAspectHeight,
                                                        cornerRadius: inlineVideoContainer.layer.cornerRadius)
         stack.insertArrangedSubview(idlePreview, at: 0)
-        stack.insertArrangedSubview(derPlayShell.makeHomeTitle(), at: 0)
+        let derPlayTitle = derPlayShell.makeHomeTitle()
+        derPlayTitle.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(derPlayTitle)
         logView.isEditable = false; logView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         logView.backgroundColor = .secondarySystemBackground; logView.layer.cornerRadius = 12
         logView.heightAnchor.constraint(equalToConstant: 220).isActive = true
         transportProbeButton.addTarget(self, action: #selector(testSameDeviceTransport), for: .touchUpInside)
-        stack.axis = .vertical; stack.spacing = 16; stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.axis = .vertical; stack.alignment = .fill; stack.distribution = .fill
+        stack.spacing = 24; stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        stack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let scroll = UIScrollView(); scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.backgroundColor = .clear
+        scroll.contentInsetAdjustmentBehavior = .never
         scroll.keyboardDismissMode = .interactive
+        scroll.delaysContentTouches = false
         scroll.panGestureRecognizer.require(toFail: videoSurface.touchOwnershipGestureRecognizer)
         view.addSubview(scroll); scroll.addSubview(stack)
         playbackHomeSlot.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(playbackHomeSlot)
-        let preferredWidth = stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32)
-        preferredWidth.priority = UILayoutPriority(999)
+        homeVideoScroll = scroll
+        let homeColumnWidth = stack.widthAnchor.constraint(equalToConstant: min(max(0, view.bounds.width - 32), 720))
+        homeDashboardWidthConstraint = homeColumnWidth
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: playbackHomeSlot.topAnchor, constant: -12),
-            playbackHomeSlot.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+            derPlayTitle.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            derPlayTitle.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            derPlayTitle.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            derPlayTitle.heightAnchor.constraint(equalToConstant: 44),
+            scroll.topAnchor.constraint(equalTo: derPlayTitle.bottomAnchor),
+            scroll.bottomAnchor.constraint(equalTo: playbackHomeSlot.topAnchor, constant: -8),
+            playbackHomeSlot.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
             playbackHomeSlot.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
             playbackHomeSlot.widthAnchor.constraint(equalTo: stack.widthAnchor),
             playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 16),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -32),
-            stack.centerXAnchor.constraint(equalTo: scroll.frameLayoutGuide.centerXAnchor),
-            preferredWidth, stack.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -32),
-            stack.widthAnchor.constraint(lessThanOrEqualToConstant: 720)
+            scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
+            stack.centerXAnchor.constraint(equalTo: scroll.contentLayoutGuide.centerXAnchor),
+            homeColumnWidth
         ])
         // R518 persistent L2: one playback button, one panel, same upstream session.
         let connectionLayer = derPlayShell.installConnectionLayer(on: self, button: startButton, homeSlot: playbackHomeSlot)
@@ -1246,7 +1265,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                     if UIDevice.current.userInterfaceIdiom == .pad { self.showFullscreen() }
                     self.updatePictureInPicturePolicy()
                 }
-                if geometryChanged { self.updateVideoAspect() }
+                if geometryChanged { self.updateVideoAspect(); self.updateFullscreenSurfaceGeometry() }
                 self.capturePhysicalSafeArea()
                 self.pictureInPicture.sourceMayBeReady()
             } catch {
@@ -2079,6 +2098,82 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
     }
 
+    private var localFullCanvasRasterMatches: Bool {
+        guard localFullCanvasActive, let liveDisplay,
+              FullscreenSafeAreaGeometry.matchesProtocolRaster(videoSurface.reportedVideoRaster,
+                width: liveDisplay.width, height: liveDisplay.height) else { return false }
+        return FullscreenSafeAreaGeometry.matchesCanvasAspect(videoSurface.reportedVideoPresentationSize,
+            width: liveDisplay.width, height: liveDisplay.height)
+    }
+
+    private func fullscreenDestinationIsStable(in container: UIView) -> Bool {
+        guard fullscreenEntryID == nil, fullscreenExitID == nil, rootFullscreenGeometryID == nil,
+              fullscreenController?.geometryTransitioning != true, !fullscreenStopPending,
+              let window = container.window, let scene = window.windowScene,
+              scene.activationState == .foregroundActive,
+              FullscreenSafeAreaGeometry.matchesFullWindowDestination(container.bounds,
+                  window: window.bounds, scene: scene.coordinateSpace.bounds) else { return false }
+        let mask = fullscreenController?.orientationMask ?? rootFullscreenMask
+        guard let mask, let current = DerPlayFullscreenCoordinator.exactMask(for: scene.interfaceOrientation),
+              mask.contains(current) else { return false }
+        return true
+    }
+
+    // R518 fullscreenVideoInsets: exact raster and presentation, settled full-window destination,
+    // otherwise use original physical obstruction fallback (not a synthetic safe area).
+    private func fullscreenVideoInsets(in container: UIView) -> UIEdgeInsets {
+        guard localFullscreenGeometryActive else { return .zero }
+        let viewportIsStable = fullscreenDestinationIsStable(in: container)
+        if localFullCanvasRasterMatches, let liveDisplay,
+           FullscreenSafeAreaGeometry.allowsFullCanvasViewport(container.bounds,
+                width: liveDisplay.width, height: liveDisplay.height, isStable: viewportIsStable) { return .zero }
+        guard let scene = container.window?.windowScene else {
+            var fallback = container.safeAreaInsets; fallback.bottom = 0; return fallback
+        }
+        let orientation: FullscreenSafeAreaGeometry.Orientation
+        switch scene.interfaceOrientation {
+        case .portrait, .portraitUpsideDown: orientation = .portrait
+        case .landscapeLeft, .landscapeRight: orientation = .landscape
+        default:
+            var fallback = container.safeAreaInsets; fallback.bottom = 0; return fallback
+        }
+        let safe = container.safeAreaInsets
+        guard let plan = FullscreenSafeAreaGeometry.plan(bounds: container.bounds,
+            safeAreaInsets: FullscreenSafeAreaGeometry.Insets(top: safe.top, left: safe.left,
+                bottom: safe.bottom, right: safe.right), orientation: orientation) else {
+            var fallback = safe; fallback.bottom = 0; return fallback
+        }
+        let rect = plan.contentRect, bounds = container.bounds
+        return UIEdgeInsets(top: max(0, rect.minY - bounds.minY),
+            left: max(0, rect.minX - bounds.minX),
+            bottom: max(0, bounds.maxY - rect.maxY),
+            right: max(0, bounds.maxX - rect.maxX))
+    }
+
+    private func updateFullscreenSurfaceGeometry() {
+        guard running, displayedVideo, let container = fullscreenContainer, videoSurface.superview === container,
+              fullscreenSurfaceConstraints.count == 4,
+              fullscreenSurfaceConstraints.allSatisfy(\.isActive) else { return }
+        let insets = fullscreenVideoInsets(in: container)
+        let constants = [insets.left, -insets.right, insets.top, -insets.bottom]
+        // R518 releases old gestures before the constraint/touch coordinate space changes.
+        let changed = zip(fullscreenSurfaceConstraints, constants).contains { abs($0.0.constant - $0.1) > 0.01 }
+        if changed {
+            videoSurface.releaseAllTouches()
+            for (constraint, value) in zip(fullscreenSurfaceConstraints, constants) { constraint.constant = value }
+            container.setNeedsLayout()
+        }
+        if localFullscreenGeometryActive, let liveDisplay, container.window != nil {
+            let evidence = FullscreenSafeAreaGeometry.evidenceLine(width: liveDisplay.width, height: liveDisplay.height,
+                raster: videoSurface.reportedVideoRaster, presentation: videoSurface.reportedVideoPresentationSize,
+                viewport: container.bounds, stable: fullscreenDestinationIsStable(in: container),
+                protocolEligible: localFullCanvasActive,
+                measuredInsets: .init(top: container.safeAreaInsets.top, left: container.safeAreaInsets.left, bottom: container.safeAreaInsets.bottom, right: container.safeAreaInsets.right),
+                appliedInsets: .init(top: insets.top, left: insets.left, bottom: insets.bottom, right: insets.right), multiRegion: false)
+            if evidence != lastFullscreenGeometryEvidence { lastFullscreenGeometryEvidence = evidence; log(evidence) }
+        }
+    }
+
     private func capturePhysicalSafeArea() {
         guard usesLocalPhysicalSafeArea, running, displayedVideo, let container = fullscreenContainer,
               videoSurface.superview === container, fullscreenEntryID == nil, fullscreenExitID == nil,
@@ -2095,6 +2190,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         guard usesLocalPhysicalSafeArea, let container = fullscreenContainer else { return }
         DispatchQueue.main.async { [weak self, weak container] in
             guard let self, let container, self.fullscreenContainer === container else { return }
+            self.updateFullscreenSurfaceGeometry()
             self.capturePhysicalSafeArea()
         }
     }
@@ -2136,10 +2232,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
         fullscreenConstraints = [container.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             container.trailingAnchor.constraint(equalTo: view.trailingAnchor), container.topAnchor.constraint(equalTo: view.topAnchor),
-            container.bottomAnchor.constraint(equalTo: view.bottomAnchor), videoSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            container.bottomAnchor.constraint(equalTo: view.bottomAnchor)]
+        fullscreenSurfaceConstraints = [videoSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             videoSurface.trailingAnchor.constraint(equalTo: container.trailingAnchor), videoSurface.topAnchor.constraint(equalTo: container.topAnchor),
             videoSurface.bottomAnchor.constraint(equalTo: container.bottomAnchor)]
+        fullscreenConstraints += fullscreenSurfaceConstraints
         NSLayoutConstraint.activate(fullscreenConstraints)
+        updateFullscreenSurfaceGeometry()
         if !sessionHasVehicleButton { addFullscreenExitButton(to: container) }
         navigationController?.setNavigationBarHidden(true, animated: false)
         setNeedsStatusBarAppearanceUpdate(); setNeedsUpdateOfHomeIndicatorAutoHidden()
@@ -2185,11 +2284,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 self.finishNativeFullscreen(controller)
             })
         }
-        controller.layoutChanged = { [weak self] in self?.capturePhysicalSafeArea() }
+        controller.layoutChanged = { [weak self] in self?.updateFullscreenSurfaceGeometry(); self?.capturePhysicalSafeArea() }
         controller.geometryTransitionChanged = { [weak self, weak controller] in
             guard let self, let controller, self.fullscreenController === controller else { return }
             if controller.geometryTransitioning { self.videoSurface.releaseAllTouches() }
             self.videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning && self.fullscreenEntryID == nil && self.fullscreenExitID == nil
+            self.updateFullscreenSurfaceGeometry()
             if !controller.geometryTransitioning { self.scheduleSettledPhysicalSafeAreaCapture() }
         }
         controller.systemDismissalWillBegin = { [weak self, weak controller] _ in
@@ -2215,14 +2315,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         NSLayoutConstraint.deactivate(inlineVideoConstraints)
         NSLayoutConstraint.deactivate(fullscreenConstraints)
         fullscreenConstraints = []
+        fullscreenSurfaceConstraints = []
         videoSurface.removeFromSuperview()
         container.addSubview(videoSurface)
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
-        fullscreenConstraints = [videoSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+        fullscreenSurfaceConstraints = [videoSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             videoSurface.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             videoSurface.topAnchor.constraint(equalTo: container.topAnchor),
             videoSurface.bottomAnchor.constraint(equalTo: container.bottomAnchor)]
+        fullscreenConstraints = fullscreenSurfaceConstraints
         NSLayoutConstraint.activate(fullscreenConstraints)
+        updateFullscreenSurfaceGeometry()
         if !sessionHasVehicleButton {
             fullscreenExitButton?.removeFromSuperview()
             addFullscreenExitButton(to: container)
@@ -2262,6 +2365,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                   self.running, self.displayedVideo, !self.fullscreenStopPending else { return }
             NSLayoutConstraint.deactivate(self.fullscreenConstraints)
             self.fullscreenConstraints = []
+            self.fullscreenSurfaceConstraints = []
             self.restoreInlineVideoSurface()
             self.view.layoutIfNeeded()
         }, completion: { [weak self, weak controller] context in
@@ -2275,6 +2379,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         controller.systemDismissalDidSettle = nil
         if videoSurface.superview !== controller.view { installNativeFullscreenSurface(in: controller.view) }
         fullscreenExitID = nil
+        updateFullscreenSurfaceGeometry()
         videoSurface.isUserInteractionEnabled = !controller.geometryTransitioning
         if fullscreenStopPending || !running || !displayedVideo {
             DispatchQueue.main.async { [weak self, weak controller] in
@@ -2296,6 +2401,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         fullscreenExitButton = nil
         NSLayoutConstraint.deactivate(fullscreenConstraints)
         fullscreenConstraints = []
+        fullscreenSurfaceConstraints = []
         if videoSurface.superview !== inlineVideoContainer { restoreInlineVideoSurface() }
         fullscreenContainer = nil
         fullscreenController = nil
@@ -2383,6 +2489,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         UIView.performWithoutAnimation {
             NSLayoutConstraint.deactivate(fullscreenConstraints)
             fullscreenConstraints = []
+            fullscreenSurfaceConstraints = []
             videoSurface.removeFromSuperview()
             container.removeFromSuperview()
             fullscreenContainer = nil
@@ -2645,14 +2752,30 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         log("无极 250RR · 已停止测试图案")
     }
 
+    // R518 updateHomeDashboardColumnWidth: use viewport width rather than a short
+    // status label or transient intrinsic size to size the full home column.
+    private func updateHomeDashboardColumnWidth() {
+        guard let scroll = homeVideoScroll, let widthConstraint = homeDashboardWidthConstraint else { return }
+        let viewportWidth = scroll.bounds.width
+        guard viewportWidth.isFinite, viewportWidth > 0 else { return }
+        let targetWidth = min(max(0, viewportWidth - 32), 720)
+        if abs(widthConstraint.constant - targetWidth) > 0.5 { widthConstraint.constant = targetWidth }
+        derPlayShell.updateHomeColumnWidth(targetWidth)
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        if fullscreenController == nil { updateFullscreenSurfaceGeometry() }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         physicalSafeArea.scheduleLocalCalibrationResumeIfNeeded()
         if fullscreenContainer == nil {
-            derPlayShell.updateHomeColumnWidth(playbackHomeSlot.bounds.width)
+            updateHomeDashboardColumnWidth()
             connectionControlLayer?.reconcileSettledLayout()
         }
-        else { capturePhysicalSafeArea() }
+        else { updateFullscreenSurfaceGeometry(); capturePhysicalSafeArea() }
     }
 
     @objc private func connectionPlaybackTapped() {
@@ -2775,6 +2898,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 log(CWL("无法启动本机 CarPlay：{1}", [String(describing: error.localizedDescription)]))
                 revealSettings(connection: true); statusLabel.text = error.localizedDescription; return
             }
+            localFullscreenGeometryActive = usesLocalPhoneAutoGeometry && config.viewArea.isFull
+            localFullCanvasActive = localFullscreenGeometryActive && config.localProtocolSafeArea != nil
+            lastFullscreenGeometryEvidence = nil
             liveDisplay = DisplayPlan(width: config.width, height: config.height, fps: config.maxFPS,
                                       codec: config.videoCodec, iconWidthMM: config.widthPhysicalMM)
             updateVideoAspect()
@@ -3044,6 +3170,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         updateCarLinkStatus(CWL("等待启动 CarPlay。"))
         carLinkPairingAlert?.dismiss(animated: true)
         running = false
+        localFullCanvasActive = false
+        localFullscreenGeometryActive = false
+        lastFullscreenGeometryEvidence = nil
         sessionHasVehicleButton = false
         screenAdaptation?.cancel(); screenAdaptation = nil
         reportedScreen = nil; primaryViewer = nil; pendingRestartReason = nil
@@ -4204,12 +4333,9 @@ extension ReceiverViewController {
                                firstCardTopSpacing: connectionOnly ? 12 : nil) { [unowned self] in
             if connectionOnly {
                 var connection: [SettingsRow] = []
-                if needsNetworkDetails {
-                    connection.append(.page(CWL("Wi-Fi 与网络"), icon: ("wifi", .systemBlue), detail: { [unowned self] in
-                        self.running || self.waitingForNetwork ? nil : CWL("添加")
-                    }) { [unowned self] in self.wifiForm(adding: true) })
-                }
-                connection.append(.page(CWL("Wi-Fi 预设"), icon: ("list.bullet", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
+                // R518 Wi-Fi list is the single normal entry. The existing repair route
+                // still goes directly to the Build25 editor when startup credentials fail.
+                connection.append(.page(CWL("Wi-Fi 网络"), icon: ("wifi", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
                 connection.append(.control(CWL("当前输出"), icon: ("point.3.connected.trianglepath.dotted", .systemIndigo), headUnitOutput))
                 if supportsNinebotVehicle {
                     connection.append(.page(CWL("车辆配对"), icon: ("scooter", .systemBlue), detail: { [unowned self] in
@@ -4350,7 +4476,7 @@ extension ReceiverViewController {
     }
 
     fileprivate func displayPage() -> SettingsPageController {
-        page(CWL("画面")) { [unowned self] in
+        page(CWL("画面设置")) { [unowned self] in
             if let profile = outputMode.motorcycleProfile {
                 return [SettingsSection(profile.title, footer: profile.instructions, [.info(CWL("仪表画面"), profile.detail)]),
                     viewAreaSection(),
@@ -4420,6 +4546,10 @@ extension ReceiverViewController {
                 size.append(.control(CWL("CarPlay 方向"), icon: ("rotate.right.fill", .systemGreen), orientationControl))
             }
             let plan = planDisplay(for: targetScreen)
+            size.append(.info(CWL("实际输出分辨率"), icon: ("rectangle.expand.vertical", .systemGreen), detail: { [unowned self] in
+                let previewPlan = self.planDisplay(for: self.targetScreen)
+                return "\(previewPlan.width)×\(previewPlan.height)"
+            }))
             return ([
                 SettingsSection(footer: (usesLocalPhoneAutoGeometry
                     ? CWL("本机屏幕自动匹配") : followsCarScreen
@@ -4889,20 +5019,17 @@ extension ReceiverViewController {
 
     /// Select, edit or remove a saved Wi-Fi preset.
     fileprivate func presetsPage() -> SettingsPageController {
-        page(CWL("Wi-Fi 预设")) { [unowned self] in
+        page(CWL("Wi-Fi 网络")) { [unowned self] in
             let presets = WiFiPresetStore.presets()
             let editable = !running && !waitingForNetwork
-            guard !presets.isEmpty else {
-                return [SettingsSection(footer: editable ? CWL("添加预设后，切换网络时可直接选用。") : editingLockedFooter, editable ? [
-                    .page(CWL("添加 Wi-Fi"), icon: ("plus", .systemBlue)) { [unowned self] in self.wifiForm(adding: true) }
-                ] : [])]
-            }
-            let rows = presets.map { preset in
-                var row = SettingsRow.action(preset.ssid) { [unowned self] in if editable { self.applyWiFiPreset(preset) } }
-                if preset.isOpen { row.subtitle = { CWL("开放网络") } }
+            var rows = presets.map { preset in
+                var row = SettingsRow.action(preset.ssid, icon: ("wifi", .systemBlue)) { [unowned self] in
+                    guard !self.running, !self.waitingForNetwork else { return }; self.applyWiFiPreset(preset)
+                }
+                row.subtitle = { WiFiPresetStore.selected()?.ssid == preset.ssid ? CWL("已选用") : (preset.isOpen ? CWL("开放网络") : nil) }
                 row.checked = { WiFiPresetStore.selected()?.ssid == preset.ssid }
                 row.onDelete = { [unowned self] in
-                    guard !self.running else { return }
+                    guard !self.running, !self.waitingForNetwork else { return }
                     do { try WiFiCredentials.forget(preset.ssid) }
                     catch { self.alert(CWL("删除失败"), CWL("无法删除保存的密码，请重试。")); return }
                     WiFiPresetStore.remove(preset.ssid)
@@ -4916,10 +5043,17 @@ extension ReceiverViewController {
                     }
                 }
                 if !editable { row.onDelete = nil }
-                return row
+                return row.enabledWhen { [weak self] in
+                    guard let self else { return false }; return !self.running && !self.waitingForNetwork
+                }
             }
-            var sections = [SettingsSection(footer: editable ? CWL("轻点选用，左滑后确认删除。") : editingLockedFooter, rows)]
-            if editable {
+            rows.append(.page(CWL("添加 Wi-Fi"), icon: ("plus", .systemGreen)) { [unowned self] in
+                self.wifiForm(adding: true)
+            }.enabledWhen { [weak self] in
+                guard let self else { return false }; return !self.running && !self.waitingForNetwork
+            })
+            var sections = [SettingsSection(CWL("已保存的网络"), footer: editable ? CWL("轻点选用，左滑后确认删除。") : editingLockedFooter, rows)]
+            if editable, !presets.isEmpty {
                 sections.append(SettingsSection([.page(CWL("编辑当前预设"), icon: ("pencil", .systemBlue)) { [unowned self] in self.wifiPage() }]))
             }
             return sections

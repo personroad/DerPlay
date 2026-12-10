@@ -90,7 +90,8 @@ final class ChoiceMenu: UIControl {
         func action(_ index: Int) -> UIAction {
             UIAction(title: items[index], attributes: disabledItems.contains(index) ? .disabled : [],
                      state: index == selectedSegmentIndex ? .on : .off) { [weak self] _ in
-                guard let self, self.reappliesSelection || self.selectedSegmentIndex != index else { return }
+                guard let self, self.isEnabled, self.items.indices.contains(index),
+                      !self.disabledItems.contains(index), self.reappliesSelection || self.selectedSegmentIndex != index else { return }
                 self.selectedSegmentIndex = index
                 self.sendActions(for: .valueChanged)
             }

@@ -19172,6 +19172,23 @@
         }
       }
     },
+    "画面设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面设置"
+          }
+        }
+      }
+    },
     "画面": {
       "extractionState": "manual",
       "localizations": {
