@@ -57,6 +57,7 @@ final class NativeReceiver {
     private var generation = UUID()
     private var usesKoveVideoLifecycle = false
     private var airPlayIdentity: AirPlayCredentials?
+    func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
     private let videoOutput = VideoOutputServer()
     private let carLife = CarLifeOutput()
     private let zeeho = ZeehoOutput()
@@ -114,8 +115,10 @@ final class NativeReceiver {
     var onLog: ((String) -> Void)?
     var onListening: ((UInt16) -> Void)?
     var onControlVerified: (() -> Void)?
+    var onControlRetired: (() -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
     var onProjectionVideoReady: (() -> Void)?
+    var onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?
     var onFirstBrowserVideo: (() -> Void)?
     private var receivedBrowserVideo = false
     var onAirPlayReady: ((UUID) -> Void)?
@@ -266,7 +269,14 @@ final class NativeReceiver {
                         width: configuration.width, height: configuration.height, rotation: 1)
                     let generation = self.generation
                     let onGiveUp: (() -> Void)?
-                    if profile == .ns150la || profile.pxcProfile.pxcVariant == .easyConnLegacy {
+                    if profile.isExperimentalEasyConn {
+                        onGiveUp = { [weak self] in
+                            self?.queue.async { [weak self] in
+                                guard let self, self.generation == generation else { return }
+                                self.fail("亿连实验连接失败，已停止。请查看日志或手动切换协议档。")
+                            }
+                        }
+                    } else if profile == .ns150la || profile.pxcProfile.pxcVariant == .easyConnLegacy {
                         onGiveUp = { [weak self] in
                             self?.queue.async { [weak self] in
                                 guard let self, self.generation == generation else { return }
@@ -288,9 +298,23 @@ final class NativeReceiver {
                     let onReconnected: ((String) -> Void)? = profile == .cfmoto800MTX
                         ? { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: generation) }
                         : nil
+                    var pxc = profile.pxcProfile
+                    if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
+                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, handshake: configuration.automotiveHandshake, canvas: configuration.automotiveCanvas, relayRequested: configuration.automotiveRelayRequested, sourceFPS: configuration.maxFPS, sourceWidth: configuration.width, sourceHeight: configuration.height) }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
-                        profile: profile.pxcProfile, onState: state, onLog: log, requestKeyframe: keyframe,
-                        onGiveUp: onGiveUp, onReconnected: onReconnected)
+                        profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
+                        onGiveUp: onGiveUp, onReconnected: onReconnected,
+                        onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) },
+                        onAutomotiveButton: { [weak self] action, isCurrent in
+                            self?.queue.async { [weak self] in
+                                guard let self, self.generation == generation, isCurrent() else { return }
+                                if let control = CarPlayControl(rawValue: action) { self.pressOnQueue(control) }
+                                else if let media = self.activeMedia, action == "play" || action == "pause" {
+                                    let key: CarPlayInfo.MediaKey = action == "play" ? .play : .pause
+                                    media.pressHID(CarPlayInfo.HID.media, Data([key.rawValue]), release: Data([0]))
+                                }
+                            }
+                        }, onAutomotiveState: self.onAutomotiveState)
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
                     let token = self.koveVideoSource.currentRevision
@@ -478,6 +502,7 @@ final class NativeReceiver {
                         self.log(CWL("收到控制连接"))
                         self.receive(connection, id: id, state: state, configuration: configuration, identity: identity)
                     case .failed, .cancelled:
+                        if self.sessions[id] === state { self.retireDiagnosticControl(state) }
                         if self.usesKoveVideoLifecycle { self.closeMediaSession(id: id, state: state) }
                         else { state.media?.stop(); self.sessions.removeValue(forKey: id); self.connections.removeValue(forKey: id) }
                     default: break
@@ -513,9 +538,9 @@ final class NativeReceiver {
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
     private var activeMedia: CarPlayMediaSession? { sessions.values.first(where: { $0.media != nil })?.media }
     /// All fingers currently held by `source` (normalized 0…1); an empty list releases them.
-    func touches(source: String, _ points: [TouchPoint]) {
+    func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {
         queue.async { [weak self] in
-            guard let self, let size = self.displaySize else { return }
+            guard let self, expectedGeneration == nil || self.generation == expectedGeneration, let size = self.displaySize else { return }
             if source == "local" {
                 if !points.isEmpty {
                     self.localPreviewTouchInProgress = true
@@ -528,15 +553,15 @@ final class NativeReceiver {
                 // A known external touch invalidates the tentative local association.
                 self.lastLocalPreviewTouchUptime = nil
             }
-            let report = self.touchSlots.update(source: source, points: points)
-            guard !report.isEmpty else { return }
-            let contacts = report.map { entry in
-                CarPlayInfo.TouchContact(slot: entry.slot,
-                    x: UInt16(clamping: Int((min(max(entry.x, 0), 1) * Double(max(size.width - 1, 0))).rounded())),
-                    y: UInt16(clamping: Int((min(max(entry.y, 0), 1) * Double(max(size.height - 1, 0))).rounded())),
-                    down: entry.down)
+            for report in self.touchSlots.update(source: source, points: points) {
+                let contacts = report.map { entry in
+                    CarPlayInfo.TouchContact(slot: entry.slot,
+                        x: UInt16(clamping: Int((min(max(entry.x, 0), 1) * Double(max(size.width - 1, 0))).rounded())),
+                        y: UInt16(clamping: Int((min(max(entry.y, 0), 1) * Double(max(size.height - 1, 0))).rounded())),
+                        down: entry.down)
+                }
+                self.activeMedia?.touch(contacts)
             }
-            self.activeMedia?.touch(contacts)
         }
     }
     private var zeehoConfirmHeld = false
@@ -704,6 +729,7 @@ final class NativeReceiver {
         let verifiedStreams = CarPlayMediaSession.VerifiedMediaStreams()
         var parser = RTSPParser()
         var authenticated = false
+        var diagnosticControlVerified = false
         var setup: PairSetup?
         var verify: PairVerify?
         var cipher: ControlCipher?
@@ -742,6 +768,7 @@ final class NativeReceiver {
                         if state.cipher == nil, let keys = state.verify?.keys {
                             // M4 is plaintext. Only subsequent bytes use the negotiated record keys.
                             state.cipher = ControlCipher(readKey: keys.read, writeKey: keys.write)
+                            state.diagnosticControlVerified = true
                             input = state.parser.takeBufferedData()
                             self.log(CWL("Pair-Verify 已通过，已启用加密控制"))
                             let run = self.generation
@@ -763,8 +790,19 @@ final class NativeReceiver {
         }
     }
     private func finishReceive(_ connection: NWConnection, id: UUID, state: SessionState) {
+        retireDiagnosticControl(state)
         if usesKoveVideoLifecycle { closeMediaSession(id: id, state: state); connection.cancel() }
         else { connection.cancel(); connections.removeValue(forKey: id) }
+    }
+    // Called on the receiver queue; never retain a capture beyond a retired control.
+    private func retireDiagnosticControl(_ state: SessionState) {
+        guard state.diagnosticControlVerified else { return }
+        state.diagnosticControlVerified = false
+        let run = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == run else { return }
+            self.onControlRetired?()
+        }
     }
     private func closeMediaSession(id: UUID, state: SessionState) {
         // Stop on the actual terminal receive event, even if NWConnection's later
@@ -955,8 +993,9 @@ final class NativeReceiver {
             return RTSPResponse(body: try verify.handle(request.body), contentType: "application/pairing+tlv8")
         case ("GET", "/info"), ("POST", "/info"):
             let info = CarPlayInfo.build(configuration)
-            return RTSPResponse(body: try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0),
-                                contentType: "application/x-apple-binary-plist")
+            let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+            log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; peer presentation unverified")
+            return RTSPResponse(body: body, contentType: "application/x-apple-binary-plist")
         case ("POST", "/auth-setup"):
             let body = try MFiSAP.respond(to: request.body, identity: identity)
             state.authenticated = true

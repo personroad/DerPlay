@@ -1,0 +1,27 @@
+[
+  {
+    "archive": "DashCast.Ford-main.zip",
+    "sha256": "234d8f992c12eec1f0022af96d7383879503cdd0e864e33d70a01516f040f2f0",
+    "files": 145
+  },
+  {
+    "archive": "headlink-main.zip",
+    "sha256": "4c92bd8cd6ec94e3cf1adc0bbb111504a28ce76ca79955a00db24ffa6743dd78",
+    "files": 275
+  },
+  {
+    "archive": "CarAALink-main (1).zip",
+    "sha256": "db0eb59cabd4074d2601c8b5c937d387b607c1ac951efcf5624292eec27a344e",
+    "files": 103
+  },
+  {
+    "archive": "AA-Bridge-main.zip",
+    "sha256": "5c7f86abad33045e7cc8ae5d19111c00c7126772d79d5b76b012a7fbcd45ef60",
+    "files": 133
+  },
+  {
+    "archive": "opencfmoto-ios-main.zip",
+    "sha256": "6778c692001a43b89aa7789f3bd282d036087c3feebdd8f0596e6bd98b83818b",
+    "files": 645
+  }
+]

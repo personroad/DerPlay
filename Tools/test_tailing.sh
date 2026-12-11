@@ -3,7 +3,7 @@ set -euo pipefail
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 work_dir="$(mktemp -d /private/tmp/carwithin-tailing.XXXXXX)"
 trap 'rm -rf "$work_dir"' EXIT
-swiftc -swift-version 5 -D TAILING_MEDIA_SMOKE \
+swiftc -swift-version 5 "$project_root/App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift" -D TAILING_MEDIA_SMOKE \
   "$project_root"/Sources/TDSCarKitCore/{Binary,VideoCodec,AnnexB,Localization}.swift \
   "$project_root"/App/Tailing*.swift "$project_root/App/Zeeho62MediaSize.swift" "$project_root/App/ZeehoInput.swift" "$project_root/App/CarPlayControls.swift" "$project_root/App/PxcConnection.swift" "$project_root/App/PxcAutoStartProbe.swift" "$project_root/Tools/PxcAutoStartProbeSmoke.swift" "$project_root/App/EasyConnDiscovery.swift" "$project_root/Tools/CfmotoNegotiationSmoke.swift" \
   "$project_root/Tools/TailingProtocolSmoke.swift" "$project_root/Tools/TailingMediaSmoke.swift" \

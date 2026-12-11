@@ -11,6 +11,7 @@ final class EasyConnLegacyBridge: VideoFrameSource, @unchecked Sendable {
     private let targetIP: String
     private let port: UInt16
     private let phone: TailingPhoneInfo
+    private let automaticProfile: Bool
     private let log: (String) -> Void
     private var link: EasyConnLink?
     private var eventTask: Task<Void, Never>?
@@ -24,10 +25,10 @@ final class EasyConnLegacyBridge: VideoFrameSource, @unchecked Sendable {
     private var sent = 0
     private var stateText = "未启动"
 
-    init(localIP: String, targetIP: String, port: UInt16, phone: TailingPhoneInfo,
+    init(localIP: String, targetIP: String, port: UInt16, phone: TailingPhoneInfo, automaticProfile: Bool = false,
          log: @escaping (String) -> Void) {
         self.localIP = localIP; self.targetIP = targetIP; self.port = port
-        self.phone = phone; self.log = log
+        self.phone = phone; self.automaticProfile = automaticProfile; self.log = log
     }
 
     var mediaSize: PxcConnection.MediaSize {
@@ -52,12 +53,14 @@ final class EasyConnLegacyBridge: VideoFrameSource, @unchecked Sendable {
         options.interfaceProvider = { InterfaceAddresses.current().filter { $0.ipv4 == address } }
         options.wifiInterfaceName = interfaces.first?.name
         options.timings.errorRearmInterval = nil
+        // No instrument HID bridge is installed in the generic automatic path.
+        if automaticProfile { options.forceNonTouch = true }
         options.timings.portScanRange = port...port
         options.encoderParameters = { _, _ in
             EncoderParameters(bitrate: 6_000_000, frameRate: 30, keyframeIntervalSeconds: 1,
                               forceBaseline: true, repeatLastFrameAfter: 0.35)
         }
-        let config = LinkConfiguration(profileOverride: .legacy,
+        let config = LinkConfiguration(profileOverride: automaticProfile ? nil : .legacy,
             phone: PhoneIdentity(phoneUUID: UUID().uuidString.lowercased(), phoneBrand: "Apple", phoneModel: phone.model,
                                  phoneOsVersion: "35", bluetoothName: "CarWithin"),
             localHost: localIP, dashHost: targetIP, maxReconnectAttempts: 0, framePullTimeout: 3)
@@ -76,7 +79,7 @@ final class EasyConnLegacyBridge: VideoFrameSource, @unchecked Sendable {
                 self?.handle(event)
             }
         }
-        log("[EasyConn legacy] 启动：本机=\(localIP)，仪表=\(targetIP):\(port)，控制/媒体=OpenCfMoto，profile=legacy，6Mbps/30FPS/Baseline3.1")
+        log("[EasyConn legacy] 启动：本机=\(localIP)，仪表=\(targetIP):\(port)，控制/媒体=OpenCfMoto，profile=\(automaticProfile ? "auto" : "legacy")，6Mbps/30FPS/Baseline3.1")
         engine.start()
         let deadline = Date().addingTimeInterval(30)
         while !closed && failure == nil && (canvas == nil || !started) {
@@ -115,6 +118,10 @@ final class EasyConnLegacyBridge: VideoFrameSource, @unchecked Sendable {
 
     func prepare(canvas next: VideoCanvas, parameters: EncoderParameters) {
         condition.lock()
+        if automaticProfile && (!(240...1920).contains(next.width) || !(240...1920).contains(next.height) || next.width * next.height > 1920 * 1080 || next.width % 2 != 0 || next.height % 2 != 0) {
+            failure = TailingError.protocolFailure("亿连自动档仪表协商尺寸超出实验安全范围")
+            condition.broadcast(); condition.unlock(); return
+        }
         if let previous = canvas, previous.width != next.width || previous.height != next.height {
             failure = TailingError.protocolFailure("仪表会话内修改画布，请重新开启输出")
         }

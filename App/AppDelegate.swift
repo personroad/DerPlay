@@ -37,6 +37,62 @@ struct StopCarPlayIntent: AppIntent {
     }
 }
 
+// DashCast.Ford DashCastAppIntents / DashCastAutomation (GPL-3.0-or-later):
+// query the live process, not stored connection records. DerPlay keeps the
+// existing scene-owned receiver; commands still require the foreground scene.
+@available(iOS 16.0, *)
+extension AutomotiveEasyConnAdapter.ProjectionState: AppEnum {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "汽车亿连状态"
+    static var caseDisplayRepresentations: [AutomotiveEasyConnAdapter.ProjectionState: DisplayRepresentation] = [
+        .disconnected: "未连接", .connecting: "连接中", .negotiated: "已协商", .transmitting: "正在发送视频"
+    ]
+}
+@available(iOS 16.0, *)
+extension AutomotiveEasyConnAdapter.SourceState: AppEnum {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "CarPlay 视频源状态"
+    static var caseDisplayRepresentations: [AutomotiveEasyConnAdapter.SourceState: DisplayRepresentation] = [
+        .stopped: "未启动", .starting: "启动中", .videoReceived: "已收到画面"
+    ]
+}
+@available(iOS 16.0, *)
+struct GetDerPlayCarPlayStateIntent: AppIntent {
+    static let title: LocalizedStringResource = "获取当前 CarPlay 状态"
+    static let description = IntentDescription("查询本进程视频源状态，不打开 App 或启动连接。")
+    static let openAppWhenRun = false
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<AutomotiveEasyConnAdapter.SourceState> {
+        .result(value: SceneDelegate.currentReceiver?.carPlayAutomationState ?? .stopped)
+    }
+}
+@available(iOS 16.0, *)
+struct GetDerPlayAutomotiveStateIntent: AppIntent {
+    static let title: LocalizedStringResource = "获取当前汽车亿连状态"
+    static let description = IntentDescription("查询实际亿连媒体协商与发送状态；发送不代表车机已显示。")
+    static let openAppWhenRun = false
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<AutomotiveEasyConnAdapter.ProjectionState> {
+        .result(value: SceneDelegate.currentReceiver?.automotiveAutomationState ?? .disconnected)
+    }
+}
+@available(iOS 16.0, *)
+struct ConnectDerPlayAutomotiveTestIntent: AppIntent {
+    static let title: LocalizedStringResource = "连接汽车亿连测试图案"
+    static let description = IntentDescription("打开 DerPlay，按已保存的汽车亿连配置发送测试图案；不启动 CarPlay 或重复连接。")
+    static let openAppWhenRun = true
+    @MainActor func perform() async throws -> some IntentResult {
+        SceneDelegate.routeProjection(.automotiveTestStart)
+        return .result()
+    }
+}
+@available(iOS 16.0, *)
+struct DisconnectDerPlayAutomotiveTestIntent: AppIntent {
+    static let title: LocalizedStringResource = "停止汽车亿连测试图案"
+    static let description = IntentDescription("取消独立测试连接，不停止正常运行的 CarPlay。")
+    static let openAppWhenRun = true
+    @MainActor func perform() async throws -> some IntentResult {
+        SceneDelegate.routeProjection(.automotiveTestStop)
+        return .result()
+    }
+}
+
 @available(iOS 16.0, *)
 struct CarWithinShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -46,6 +102,10 @@ struct CarWithinShortcuts: AppShortcutsProvider {
         AppShortcut(intent: StopCarPlayIntent(), phrases: [
             "\(.applicationName) 停止 CarPlay"
         ], shortTitle: "停止 CarPlay", systemImageName: "stop.fill")
+        AppShortcut(intent: GetDerPlayCarPlayStateIntent(), phrases: ["查询 \(.applicationName) 的 CarPlay 状态"], shortTitle: "CarPlay 状态", systemImageName: "car")
+        AppShortcut(intent: GetDerPlayAutomotiveStateIntent(), phrases: ["查询 \(.applicationName) 的汽车亿连状态"], shortTitle: "汽车亿连状态", systemImageName: "display")
+        AppShortcut(intent: ConnectDerPlayAutomotiveTestIntent(), phrases: ["连接 \(.applicationName) 的汽车亿连测试图案"], shortTitle: "连接车机测试", systemImageName: "link")
+        AppShortcut(intent: DisconnectDerPlayAutomotiveTestIntent(), phrases: ["停止 \(.applicationName) 的汽车亿连测试图案"], shortTitle: "停止车机测试", systemImageName: "xmark.circle")
     }
 }
 #endif
@@ -73,12 +133,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private weak var receiverController: ReceiverViewController?
     private static var pendingProjection: ReceiverViewController.ProjectionCommand?
 
-    static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {
-        // An intent can execute while Shortcuts is bringing the single main scene forward.
-        let receiver = UIApplication.shared.connectedScenes.compactMap {
+    @MainActor static var currentReceiver: ReceiverViewController? {
+        UIApplication.shared.connectedScenes.compactMap {
             ($0.delegate as? SceneDelegate)?.receiverController
         }.first
-        if let receiver {
+    }
+    @MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {
+        // An intent can execute while Shortcuts is bringing the single main scene forward.
+        if let receiver = currentReceiver {
             receiver.handleProjectionCommand(command)
         } else {
             pendingProjection = command

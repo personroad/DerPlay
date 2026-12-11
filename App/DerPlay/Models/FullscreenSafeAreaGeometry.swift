@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 
 /// Pure geometry policy for the local iPhone fullscreen surface.
 /// UIKit exposes safe-area insets, not the exact notch/Dynamic Island shape.  When

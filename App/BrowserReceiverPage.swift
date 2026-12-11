@@ -21,7 +21,7 @@ import Foundation
 enum BrowserReceiverPage {
     /// Sent with hello/format. An open page from an older app build reloads itself,
     /// because its in-page reconnect would otherwise keep running the old script.
-    static var version: String { "1.0.3-" + (CarWithinLanguage.isEnglish ? "en" : "zh") }
+    static var version: String { "1.0.4-" + (CarWithinLanguage.isEnglish ? "en" : "zh") }
     static var html: Data {
         if CarWithinLanguage.isEnglish,
            let url = Bundle.main.url(forResource: "Receiver.en", withExtension: "html"),
@@ -585,10 +585,9 @@ setInterval(()=>{
 },250);
 
 // ---------- stats ----------
-let lastStatsAt=performance.now(),lastDrawn=0;
+let lastStatsAt=performance.now(),lastDrawn=0,settingsStatsTick=0;
 setInterval(()=>{
  const t=performance.now(),dt=(t-lastStatsAt)/1000;lastStatsAt=t;
- if(statsEl.hidden&&!debug){bytesIn=0;latencies=[];return}
  let lines;
  if(useWebCodecs){
   const sorted=latencies.slice().sort((a,b)=>a-b),p=q=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor(q*sorted.length))].toFixed(0):'-';
@@ -602,6 +601,7 @@ setInterval(()=>{
   lines=[`${connectionProtocol} · ${fmt?fmt.name+' '+fmt.codec:'-'} · 性能 ${perfMode}`,`显示 ${fps} fps · 丢帧 ${drop}`,`缓冲延迟 ${(lag*1000).toFixed(0)} ms · 倍速 ${video.playbackRate}`,`码率 ${(bytesIn*8/dt/1e6).toFixed(1)} Mbps · 缓存 ${span.toFixed(1)} s`];
  }
  const audio=audioStats();
+ if(++settingsStatsTick%5===0)send({type:'playerStats',text:[label.textContent,...lines,...audio,`Received ${received} · Hidden ${document.hidden}`].join('\n').slice(0,2000)});
  statsEl.textContent=lines.concat(audio).join('\n');bytesIn=0;latencies=[];
  // ?debug=1 mirrors the stats into the iPhone log every 5 s.
  if(debug&&++debugTick%5===0){

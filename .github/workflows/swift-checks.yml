@@ -28,3 +28,7 @@ jobs:
         run: python3 Tools/verify_derplay_identity.py
       - name: Run transplanted shell tests
         run: bash Tools/test_derplay_transplants.sh
+      - name: Verify settings, region and fullscreen fusion
+        run: bash Tools/test_derplay_settings_fusion.sh
+      - name: Verify upstream settings audit
+        run: python3 Tools/test_audit_settings_delta.py

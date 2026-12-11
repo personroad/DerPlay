@@ -11,6 +11,10 @@ enum AccessoryIdentityStore {
     private static let maximumIdentityFileSize = 65_536
 
     static func load() throws -> AccessoryIdentity {
+        if let record = try DerPlayIdentityVault.read() {
+            guard let material = record.material else { throw StoreError.identityMissing }
+            return try material.identity()
+        }
         let chain = try readData(account: chainAccount)
         let leaf = try readData(account: leafAccount)
         let key = try readPrivateKey()
@@ -20,6 +24,7 @@ enum AccessoryIdentityStore {
     /// Loads an MFi identity bundled inside the app (certificate.p7b, leaf.cer, private.x963).
     /// Used so a sideloaded build works without a per-device import step.
     static func loadFromBundle() throws -> AccessoryIdentity {
+        guard try DerPlayIdentityVault.read() == nil else { throw StoreError.identityMissing }
         guard let chainURL = Bundle.main.url(forResource: "certificate", withExtension: "p7b"),
               let leafURL = Bundle.main.url(forResource: "leaf", withExtension: "cer"),
               let keyURL = Bundle.main.url(forResource: "private", withExtension: "x963") else {
@@ -44,27 +49,28 @@ enum AccessoryIdentityStore {
         var keyData = try readBounded(keyURL)
         defer { keyData.resetBytes(in: 0..<keyData.count) }
 
-        _ = try AccessoryIdentity(certificateChain: chain, leafCertificate: leaf, privateKeyX963: keyData)
-        do {
-            try replacePrivateKey(keyData)
-            try replaceData(chain, account: chainAccount)
-            try replaceData(leaf, account: leafAccount)
-            let identity = try load()
-            try? FileManager.default.removeItem(at: chainURL)
-            try? FileManager.default.removeItem(at: leafURL)
-            try? FileManager.default.removeItem(at: directory)
-            return identity
-        } catch {
-            deleteStoredIdentity()
-            throw error
-        }
+        let material = try DerPlayIdentityImport.recognize([chain, leaf, keyData])
+        let identity = try importMaterial(material)
+        try? FileManager.default.removeItem(at: chainURL)
+        try? FileManager.default.removeItem(at: leafURL)
+        try? FileManager.default.removeItem(at: directory)
+        return identity
     }
 
-    static func deleteStoredIdentity() {
-        SecItemDelete(privateKeyQuery() as CFDictionary)
-        for account in [chainAccount, leafAccount] {
-            SecItemDelete(dataQuery(account: account) as CFDictionary)
+    static func importMaterial(_ material: DerPlayIdentityImport.Material) throws -> AccessoryIdentity {
+        let identity = try material.identity()
+        try DerPlayIdentityVault.write(.init(material: material))
+        return identity
+    }
+
+    static func clearIdentity() throws {
+        try DerPlayIdentityVault.write(.init(material: nil))
+        var failure: OSStatus?
+        for query in [privateKeyQuery(), dataQuery(account: chainAccount), dataQuery(account: leafAccount)] {
+            let status = SecItemDelete(query as CFDictionary)
+            if status != errSecSuccess && status != errSecItemNotFound { failure = status }
         }
+        if let failure { throw StoreError.keychain(failure) }
     }
 
     private static func stagingDirectory() throws -> URL {
@@ -87,24 +93,6 @@ enum AccessoryIdentityStore {
         return data
     }
 
-    private static func replacePrivateKey(_ representation: Data) throws {
-        var error: Unmanaged<CFError>?
-        let attributes: [CFString: Any] = [
-            kSecAttrKeyType: kSecAttrKeyTypeECSECPrimeRandom,
-            kSecAttrKeyClass: kSecAttrKeyClassPrivate,
-            kSecAttrKeySizeInBits: 256
-        ]
-        guard let key = SecKeyCreateWithData(representation as CFData, attributes as CFDictionary, &error) else {
-            if let error { throw error.takeRetainedValue() }
-            throw StoreError.invalidPrivateKey
-        }
-        SecItemDelete(privateKeyQuery() as CFDictionary)
-        var query = privateKeyQuery()
-        query[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        query[kSecValueRef] = key
-        try requireSuccess(SecItemAdd(query as CFDictionary, nil))
-    }
-
     private static func readPrivateKey() throws -> SecKey {
         var query = privateKeyQuery()
         query[kSecReturnRef] = true
@@ -115,15 +103,6 @@ enum AccessoryIdentityStore {
         try requireSuccess(status)
         guard let key = value as! SecKey? else { throw StoreError.invalidPrivateKey }
         return key
-    }
-
-    private static func replaceData(_ data: Data, account: String) throws {
-        let base = dataQuery(account: account)
-        SecItemDelete(base as CFDictionary)
-        var query = base
-        query[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        query[kSecValueData] = data
-        try requireSuccess(SecItemAdd(query as CFDictionary, nil))
     }
 
     private static func readData(account: String) throws -> Data {

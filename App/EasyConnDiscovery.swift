@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import Network
 
 /// New profiles only. Existing CFMOTO presets retain their fixed 10930 startup behavior.
 final class EasyConnDiscovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
@@ -7,35 +8,106 @@ final class EasyConnDiscovery: NSObject, NetServiceBrowserDelegate, NetServiceDe
     private let browser = NetServiceBrowser()
     private var services: [NetService] = []
     private var result: Endpoint?
+    private var fordResults: [Endpoint] = []
     private let completed = DispatchSemaphore(value: 0)
     private let expected: String?
     private let decodesVogeTXT: Bool
-    init(expected: String?, decodesVogeTXT: Bool = false) {
+    private let fordLocalIP: String?
+    init(expected: String?, decodesVogeTXT: Bool = false, fordLocalIP: String? = nil) {
         self.expected = expected
         self.decodesVogeTXT = decodesVogeTXT
+        self.fordLocalIP = fordLocalIP
     }
-    static func find(expected: String?, timeout: Double = 4, decodesVogeTXT: Bool = false) -> Endpoint? {
+    static func find(expected: String?, timeout: Double = 4, decodesVogeTXT: Bool = false, fordLocalIP: String? = nil) -> Endpoint? {
         precondition(!Thread.isMainThread)
+        if let fordLocalIP { return findFordCandidates(localIP: fordLocalIP, expected: expected, timeout: timeout).first }
         let search = EasyConnDiscovery(expected: expected, decodesVogeTXT: decodesVogeTXT)
-        DispatchQueue.main.async { search.browser.delegate = search; search.browser.searchForServices(ofType: "_EasyConn._tcp.", inDomain: "local.") }
+        DispatchQueue.main.async {
+            search.browser.delegate = search
+            search.browser.searchForServices(ofType: "_EasyConn._tcp.", inDomain: "local.")
+        }
         _ = search.completed.wait(timeout: .now() + timeout)
         var endpoint: Endpoint?
         DispatchQueue.main.sync {
             endpoint = search.result
-            search.browser.stop(); search.browser.delegate = nil
-            search.services.forEach { $0.stop(); $0.delegate = nil }
+            search.stopSearch()
         }
         return endpoint
     }
+
+    // DashCast.Ford InstrumentDiscovery: retain every distinct advertised IPv4
+    // endpoint, then append actual system gateways. Explicit IP never probes
+    // another host. No scan, guessed gateway, or protocol fallback.
+    static func findFordCandidates(localIP: String, expected: String?, timeout: Double = 4,
+                                   cancelled: () -> Bool = { false }) -> [Endpoint] {
+        precondition(!Thread.isMainThread)
+        let search = EasyConnDiscovery(expected: expected, fordLocalIP: localIP)
+        let monitor = expected == nil ? NWPathMonitor(requiredInterfaceType: .wifi) : nil
+        DispatchQueue.main.async {
+            search.browser.includesPeerToPeer = true
+            monitor?.start(queue: .main)
+            search.browser.delegate = search
+            search.browser.searchForServices(ofType: "_EasyConn._tcp.", inDomain: "local.")
+        }
+        // Collect for a bounded window; a first result is not a confirmed car.
+        let deadline = ProcessInfo.processInfo.systemUptime + max(0, timeout)
+        while !cancelled() && ProcessInfo.processInfo.systemUptime < deadline {
+            Thread.sleep(forTimeInterval: min(0.1, max(0, deadline - ProcessInfo.processInfo.systemUptime)))
+        }
+        var candidates: [Endpoint] = []
+        DispatchQueue.main.sync {
+            if let path = monitor?.currentPath, path.status == .satisfied, path.usesInterfaceType(.wifi) {
+                for candidate in path.gateways {
+                    guard case .hostPort(host: .ipv4(let address), port: _) = candidate else { continue }
+                    search.appendFordEndpoint(Endpoint(address: String(describing: address), port: 10930, package: ""))
+                }
+            }
+            if let expected { search.appendFordEndpoint(Endpoint(address: expected, port: 10930, package: "")) }
+            candidates = search.fordResults
+            monitor?.cancel()
+            search.stopSearch()
+        }
+        return cancelled() ? [] : candidates
+    }
+
+    private func stopSearch() {
+        browser.delegate = nil; browser.stop()
+        services.forEach { $0.delegate = nil; $0.stop() }
+        services.removeAll()
+    }
+
+    private func appendFordEndpoint(_ endpoint: Endpoint) {
+        guard let local = fordLocalIP, endpoint.address != local,
+              expected == nil || expected == endpoint.address,
+              ReceiverConfiguration.validCarLinkAddress(endpoint.address),
+              TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: endpoint.address),
+              fordResults.count < 8,
+              !fordResults.contains(where: { $0.address == endpoint.address && $0.port == endpoint.port }) else { return }
+        fordResults.append(endpoint)
+    }
     func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
+        if fordLocalIP != nil {
+            guard services.count < 16, AutomotiveEasyConnAdapter.isFordServiceName(service.name) else { return }
+        }
         services.append(service); service.delegate = self; service.resolve(withTimeout: 3)
     }
+    func netServiceBrowser(_ browser: NetServiceBrowser, didRemove service: NetService, moreComing: Bool) {
+        guard fordLocalIP != nil else { return }
+        let removed = services.filter { $0.name == service.name && $0.type == service.type && $0.domain == service.domain }
+        removed.forEach { $0.delegate = nil; $0.stop() }
+        services.removeAll { item in removed.contains { $0 === item } }
+    }
     func netServiceDidResolveAddress(_ sender: NetService) {
-        guard result == nil, (1...65535).contains(sender.port) else { return }
+        guard (fordLocalIP != nil || result == nil), (1...65535).contains(sender.port) else { return }
+        if fordLocalIP != nil, !services.contains(where: { $0 === sender }) { return }
         let txt = sender.txtRecordData().map(NetService.dictionary(fromTXTRecord:)) ?? [:]
         let package: String
         let port: UInt16
-        if decodesVogeTXT {
+        if fordLocalIP != nil {
+            guard AutomotiveEasyConnAdapter.isFordServiceName(sender.name) else { return }
+            package = txt["packagename"].flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            port = UInt16(sender.port)
+        } else if decodesVogeTXT {
             let fields = Dictionary(txt.map { ($0.key.lowercased(), Self.vogeTXTValue($0.value)) }, uniquingKeysWith: { first, _ in first })
             let advertisedPackage = fields["packagename"] ?? ""
             let name = sender.name.lowercased()
@@ -58,6 +130,10 @@ final class EasyConnDiscovery: NSObject, NetServiceBrowserDelegate, NetServiceDe
                 return String(cString: host)
             }
             guard let ip, !ip.hasPrefix("127."), expected == nil || expected == ip else { continue }
+            if fordLocalIP != nil {
+                appendFordEndpoint(Endpoint(address: ip, port: port, package: package))
+                continue
+            }
             result = Endpoint(address: ip, port: port, package: package); completed.signal(); return
         }
     }
@@ -84,10 +160,19 @@ struct EasyConnInstrumentQR {
     let password: String?
     let address: String?
     let usesWiFiDirect: Bool
+    let fordInvitation: Bool
+    let channel: UInt8?
 
-    init?(text: String) {
+    init?(text: String, automotiveFord: Bool = false) {
         let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty, raw.utf8.count <= 4096 else { return nil }
+        if automotiveFord && AutomotiveEasyConnAdapter.FordInvitation.isReferenceURL(raw) {
+            guard let invitation = AutomotiveEasyConnAdapter.FordInvitation(raw) else { return nil }
+            ssid = invitation.ssid; password = invitation.password; address = invitation.address
+            usesWiFiDirect = ssid.uppercased().hasPrefix("DIRECT-")
+            fordInvitation = true; channel = invitation.channel; return
+        }
+        fordInvitation = false; channel = nil
         let fields: [String: String]
         if raw.prefix(5).uppercased() == "WIFI:" {
             fields = Self.wifiFields(raw.dropFirst(5))

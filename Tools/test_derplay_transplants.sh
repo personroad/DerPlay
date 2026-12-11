@@ -18,3 +18,8 @@ swiftc -swift-version 5 -warnings-as-errors \
   "$root/Tools/DerPlayVehiclePresentationSmoke.swift" -o "$tmp/vehicle"
 "$tmp/vehicle"
 bash "$root/Tools/test_derplay_dock.sh"
+# R518 opt-in structural report: no message payloads or identifiers in output.
+swiftc -swift-version 5 -warnings-as-errors "$root/App/DerPlay/Models/CarPlayMediaEvidence.swift" \
+  "$root/Sources/TDSCarKitCore/IAP2.swift" "$root/Sources/TDSCarKitCore/Binary.swift" \
+  "$root/Sources/TDSCarKitCore/Localization.swift" "$root/Tools/DerPlayMediaEvidenceSmoke.swift" -o "$tmp/evidence"
+"$tmp/evidence"

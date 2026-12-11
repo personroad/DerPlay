@@ -1,4 +1,7 @@
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
+import Foundation
 import XCTest
 @testable import TDSCarKitCore
 
@@ -9,6 +12,200 @@ final class ANTBMSCardConfigurationTests: XCTestCase {
             stateOfHealth: 100, stateCode: 4, capacityAh: 170, remainingAh: 131.92,
             cells: cells, temperatures: temperatures, mosTemperature: 15,
             protectionBits: protection, warningBits: 0)
+    }
+
+    func testReservedStatusPartitionsAndLegacyFallback() {
+        typealias C = ANTBMSCardConfiguration
+        var checks = 0
+        for vertical in [false, true] {
+            for length in 44...500 {
+                for thickness in [44, 65, 100, 180] {
+                    let strip = CGRect(x: 7, y: 13, width: vertical ? thickness : length, height: vertical ? length : thickness)
+                    let old = C(customSizeSaved: [55, 80], reservedAnchorSaved: [0.2, 0.8])
+                    var enabled = old; enabled.reservedStatusEnabled = true
+                    XCTAssertEqual(old.reservedRegions(in: strip, vertical: vertical)?.battery, strip)
+                    XCTAssertNil(old.reservedRegions(in: strip, vertical: vertical)?.status)
+                    let regions = enabled.reservedRegions(in: strip, vertical: vertical)!
+                    XCTAssertTrue(strip.contains(regions.battery))
+                    if length >= 88 {
+                        let status = regions.status!
+                        XCTAssertTrue(strip.contains(status))
+                        XCTAssertEqual(regions.battery.union(status), strip)
+                        XCTAssertTrue(regions.battery.intersection(status).isEmpty)
+                        XCTAssertGreaterThanOrEqual(min(status.width, status.height), 44)
+                    } else { XCTAssertNil(regions.status); XCTAssertEqual(regions.battery, strip) }
+                    XCTAssertTrue(regions.battery.contains(enabled.reservedPanelFrame(in: regions.battery)!))
+                    XCTAssertEqual(old.overlayFrame(in: strip, imageSize: CGSize(width: 640, height: 122)), enabled.overlayFrame(in: strip, imageSize: CGSize(width: 640, height: 122)))
+                    checks += 1
+                }
+            }
+        }
+        XCTAssertEqual(checks, 3656)
+        XCTAssertNil(C(reservedStatusEnabled: true).reservedRegions(in: CGRect(x: 0, y: 0, width: 43, height: 300), vertical: true))
+        print("PASS \(checks) reserved status partitions")
+    }
+    func testReservedStatusEvidence() {
+        XCTAssertEqual(ANTBMSStatusPanel(reading: nil).state, .unavailable)
+        var r = reading()
+        XCTAssertEqual(ANTBMSStatusPanel(reading: r).state, .reportedClear)
+        r.available.remove("warnings")
+        XCTAssertEqual(ANTBMSStatusPanel(reading: r).state, .unknown)
+        XCTAssertTrue(ANTBMSStatusPanel(reading: r).lines.contains("告警 --"))
+        r = reading(protection: 1)
+        XCTAssertEqual(ANTBMSStatusPanel(reading: r).state, .reportedAlarm)
+        r.available.remove("protection")
+        XCTAssertEqual(ANTBMSStatusPanel(reading: r).state, .unknown)
+        XCTAssertTrue(ANTBMSStatusPanel(reading: r).lines.contains("保护 --"))
+    }
+
+    func testCustomSizeValidationAndLegacyFallback() {
+        typealias C = ANTBMSCardConfiguration
+        for saved in [[], [20], [20, 100, 20], [0, 100], [20, 105], [23, 100], [Int.max, 50]] {
+            XCTAssertNil(C(customSizeSaved: saved).customSize)
+        }
+        let old = C(sizeRawValue: 2, anchorX: 0.2, anchorY: 0.7)
+        XCTAssertNil(old.customSize)
+        let restored = C(sizeRawValue: 2, anchorX: 0.2, anchorY: 0.7, customSizeSaved: [55, 80])
+        XCTAssertEqual(restored.customSize?.saved, [55, 80])
+        XCTAssertEqual(restored.anchor, old.anchor)
+        var reset = restored; reset.customSize = nil
+        XCTAssertEqual(reset, old)
+    }
+
+    func testCustomSizeAllCombinationsAcrossOutputsAndReservedStrips() {
+        typealias C = ANTBMSCardConfiguration
+        let canvases = [CGRect(x: 0, y: 0, width: 480, height: 272), CGRect(x: 7, y: 13, width: 848, height: 480),
+                        CGRect(x: 0, y: 0, width: 1920, height: 1080), CGRect(x: 0, y: 0, width: 300, height: 600)]
+        let strips = [CGRect(x: 16, y: 10, width: 80, height: 300), CGRect(x: 280, y: 10, width: 90, height: 300),
+                      CGRect(x: 0, y: 0, width: 500, height: 64), CGRect(x: 0, y: 350, width: 500, height: 70),
+                      CGRect(x: 0, y: 0, width: 44, height: 44)]
+        let images = [CGSize(width: 640, height: 64), CGSize(width: 640, height: 122), CGSize(width: 640, height: 328)]
+        var checks = 0
+        for w in C.CustomSize.percentages {
+            for h in C.CustomSize.percentages {
+                for xy in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0), (0.3, 0.7)] {
+                    let c = C(anchorX: xy.0, anchorY: xy.1, customSizeSaved: [w, h])
+                    for bounds in canvases { for image in images {
+                        let r = c.overlayFrame(in: bounds, imageSize: image)
+                        XCTAssertGreaterThan(r.width, 0)
+                        XCTAssertTrue(bounds.insetBy(dx: -0.000001, dy: -0.000001).contains(r))
+                        XCTAssertLessThanOrEqual(r.width, bounds.width * CGFloat(w) / 100 + 0.000001)
+                        XCTAssertLessThanOrEqual(r.height, bounds.height * CGFloat(h) / 100 + 0.000001)
+                        XCTAssertEqual(r.width / r.height, image.width / image.height, accuracy: 0.000001)
+                        checks += 1
+                    } }
+                    for strip in strips {
+                        guard let r = c.reservedPanelFrame(in: strip) else { XCTFail("Valid strip rejected"); continue }
+                        XCTAssertTrue(strip.insetBy(dx: -0.000001, dy: -0.000001).contains(r))
+                        XCTAssertEqual(r.midX, strip.midX, accuracy: 0.000001)
+                        XCTAssertEqual(r.midY, strip.midY, accuracy: 0.000001)
+                        XCTAssertEqual(r.width, max(44, strip.width * CGFloat(w) / 100), accuracy: 0.000001)
+                        XCTAssertEqual(r.height, max(44, strip.height * CGFloat(h) / 100), accuracy: 0.000001)
+                        checks += 1
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(checks, 24565)
+        print("PASS: \(checks) custom BMS overlay/reserved rectangle cases")
+        XCTAssertNil(C().reservedPanelFrame(in: .zero))
+        XCTAssertNil(C().reservedPanelFrame(in: .null))
+        XCTAssertNil(C(customSizeSaved: [50, 50]).reservedPanelFrame(in: CGRect(x: 0, y: 0, width: 43, height: 100)))
+        for strip in strips { XCTAssertEqual(C().reservedPanelFrame(in: strip), strip) }
+    }
+
+    func testReservedPositionsStayIndependentAcrossSizesAndStrips() {
+        typealias C = ANTBMSCardConfiguration
+        let strips = [CGRect(x: 12, y: 8, width: 80, height: 300), CGRect(x: 300, y: 11, width: 90, height: 300),
+                      CGRect(x: 9, y: 0, width: 480, height: 64), CGRect(x: 9, y: 400, width: 480, height: 70),
+                      CGRect(x: 3, y: 5, width: 44, height: 44)]
+        let canvas = CGRect(x: 0, y: 0, width: 848, height: 480), image = CGSize(width: 640, height: 120)
+        var checks = 0
+        for w in C.CustomSize.percentages { for h in C.CustomSize.percentages {
+            let baseline = C(anchorX: 0.3, anchorY: 0.7, customSizeSaved: [w, h])
+            for position in C.ReservedPosition.allCases {
+                var card = baseline; card.reservedPosition = position
+                XCTAssertEqual(card.overlayFrame(in: canvas, imageSize: image), baseline.overlayFrame(in: canvas, imageSize: image))
+                for strip in strips {
+                    guard let frame = card.reservedPanelFrame(in: strip) else { XCTFail("Valid strip rejected"); continue }
+                    XCTAssertTrue(strip.insetBy(dx: -0.000001, dy: -0.000001).contains(frame))
+                    XCTAssertEqual(frame.minX, strip.minX + (strip.width - frame.width) * CGFloat(position.anchor.x), accuracy: 0.000001)
+                    XCTAssertEqual(frame.minY, strip.minY + (strip.height - frame.height) * CGFloat(position.anchor.y), accuracy: 0.000001)
+                    checks += 1
+                }
+                card.customSize = nil
+                XCTAssertEqual(card.reservedPanelFrame(in: strips[0]), strips[0])
+            }
+        } }
+        XCTAssertEqual(checks, 7225)
+        print("PASS: \(checks) independent reserved BMS placement cases")
+        XCTAssertEqual(C(reservedPositionRawValue: 4).reservedPosition, .bottomRight)
+        for invalid in [-1, 5, Int.max] { XCTAssertEqual(C(reservedPositionRawValue: invalid).reservedPosition, .center) }
+        XCTAssertEqual(C().reservedPosition, .center)
+    }
+
+    func testFreeReservedPlacementRoundTripAndIsolation() {
+        typealias C = ANTBMSCardConfiguration
+        let strips = [CGRect(x: 12, y: 8, width: 80, height: 300), CGRect(x: 300, y: 11, width: 90, height: 300),
+                      CGRect(x: 9, y: 0, width: 480, height: 64), CGRect(x: 9, y: 400, width: 480, height: 70),
+                      CGRect(x: 3, y: 5, width: 44, height: 44)]
+        let canvas = CGRect(x: 0, y: 0, width: 848, height: 480), image = CGSize(width: 640, height: 120)
+        var checks = 0
+        for w in C.CustomSize.percentages { for h in C.CustomSize.percentages {
+            let base = C(anchorX: 0.3, anchorY: 0.7, customSizeSaved: [w,h])
+            for strip in strips { for x in [-1.0, 0, 0.25, 0.5, 0.75, 1, 2] { for y in [-1.0, 0, 0.25, 0.5, 0.75, 1, 2] {
+                var card = base
+                let initial = card.reservedPanelFrame(in: strip)!
+                let dx = strip.width - initial.width, dy = strip.height - initial.height
+                let origin = CGPoint(x: strip.minX + dx * CGFloat(x), y: strip.minY + dy * CGFloat(y))
+                guard let anchor = card.reservedAnchor(in: strip, proposedOrigin: origin) else { XCTFail("valid drag rejected"); continue }
+                card.reservedCustomAnchor = anchor
+                let frame = card.reservedPanelFrame(in: strip)!
+                XCTAssertTrue(strip.insetBy(dx: -0.000001, dy: -0.000001).contains(frame))
+                XCTAssertEqual(anchor.x, dx > 0 ? min(1,max(0,x)) : 0.5, accuracy: 0.000001)
+                XCTAssertEqual(anchor.y, dy > 0 ? min(1,max(0,y)) : 0.5, accuracy: 0.000001)
+                XCTAssertEqual(frame.minX, strip.minX + dx * CGFloat(anchor.x), accuracy: 0.000001)
+                XCTAssertEqual(frame.minY, strip.minY + dy * CGFloat(anchor.y), accuracy: 0.000001)
+                XCTAssertEqual(card.overlayFrame(in: canvas, imageSize: image), base.overlayFrame(in: canvas, imageSize: image))
+                checks += 1
+            } } }
+        } }
+        XCTAssertEqual(checks, 70805)
+        print("PASS: \(checks) free reserved BMS drag cases")
+    }
+
+    func testFreeReservedPersistenceAndInvalidGeometry() {
+        typealias C = ANTBMSCardConfiguration
+        var card = C(customSizeSaved: [50,50], reservedPositionRawValue: 4, reservedAnchorSaved: [0.25,0.75])
+        XCTAssertEqual(card.reservedAnchor, .init(x: 0.25,y: 0.75))
+        for values: [Double] in [[], [0.2], [0.2,0.4,0.5], [-0.1,0], [1.1,0], [.nan,0], [0,.infinity]] {
+            XCTAssertNil(C(reservedPositionRawValue: 4, reservedAnchorSaved: values).reservedCustomAnchor)
+            XCTAssertEqual(C(reservedPositionRawValue: 4, reservedAnchorSaved: values).reservedAnchor, .init(x: 1,y: 1))
+        }
+        let strip = CGRect(x: 10,y: 20,width: 44,height: 100)
+        XCTAssertEqual(card.reservedAnchor(in: strip, proposedOrigin: CGPoint(x: 100,y: 20)), .init(x: 0.25,y: 0))
+        XCTAssertNil(card.reservedAnchor(in: .null, proposedOrigin: .zero))
+        XCTAssertNil(card.reservedAnchor(in: strip, proposedOrigin: CGPoint(x: CGFloat.nan,y: 0)))
+        card.snapReserved(to: .topRight)
+        XCTAssertNil(card.reservedCustomAnchor)
+        XCTAssertEqual(card.reservedAnchor, .init(x: 1,y: 0))
+        card.customSize = nil
+        XCTAssertNil(card.reservedAnchor(in: strip, proposedOrigin: .zero))
+        XCTAssertEqual(card.reservedPanelFrame(in: strip), strip)
+    }
+
+    func testLocalDetailsPreserveCompactFieldsAndMissingValues() {
+        let card = ANTBMSCardConfiguration(savedFields: ["charge", "cellDelta"])
+        var value = reading(protection: 1)
+        value.available.remove("capacity"); value.available.remove("remaining")
+        let compact = card.localRows(for: value), expanded = card.localRows(for: value, details: true)
+        XCTAssertEqual(compact.count, 3)
+        XCTAssertEqual(expanded.count, ANTBMSCardConfiguration.Field.allCases.count + 1)
+        XCTAssertTrue(compact[0].contains("告警")); XCTAssertTrue(expanded[0].contains("告警")); XCTAssertTrue(expanded[0].contains("详情"))
+        XCTAssertTrue(expanded.contains { $0.contains("--Ah") })
+        XCTAssertEqual(compact[2], ANTBMSCardConfiguration.Field.cellDelta.text(value))
+        XCTAssertEqual(card.fields, [.charge, .cellDelta])
+        XCTAssertEqual(card.localRows(for: value), compact)
     }
 
     func testExistingUsersKeepAllMetricsInTwoLines() {

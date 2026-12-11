@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Linux/macOS pure-source fixture: actual profile, menu enum and PXC capture parser.
+No UIKit, sockets, hardware encoder or real instrument is exercised.
+--record-baseline reads the supplied pre-extension source tree, never the current tree.
+"""
+import argparse, json, subprocess, tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = ROOT / 'Tools/Reference/derplay-r40-motorcycle-profiles.json'
+R41 = ROOT / 'Tools/Reference/derplay-r41-output-profiles.json'
+
+def extract(text, begin, end):
+    i = text.index(begin)
+    return text[i:text.index(end, i)].strip()
+
+def run(root, validate):
+    app = root / 'App'
+    pxc = (app/'PxcConnection.swift').read_text()
+    cfmoto = (app/'CfmotoOutput.swift').read_text()
+    controller = (app/'ReceiverViewController.swift').read_text()
+    menu = extract(controller, '    private enum HeadUnitOutput: Int {', '    private var airPlayStreamID:')
+    variant = extract(pxc, '    enum Variant:', '    private enum Port')
+    capture = extract(pxc, '    struct CaptureConfiguration', '    func start() throws')
+    profile = extract(cfmoto, 'struct CfmotoProfile:', '/// 春风仪表投屏输出')
+    stubs = '''import Foundation
+    enum NinebotOutput { enum Mode { case fiveInch, sevenInch, fourThreeInch } }
+    enum TailingDisplayProfile { case tailing43, zeeho62, zeehoSEPlus, zeehoAE2, zeehoAE4i, zeehoAE5i, zeehoAE3 }
+    struct InstrumentFrameSize { let width: Int; let height: Int }
+    '''
+    signature = '''
+    static func menuSnapshot() -> [[String]] {
+        HeadUnitOutput.menuOrder.map { mode in
+            [String(mode.rawValue), String(describing: mode), mode.title,
+             mode.motorcycleProfile?.rawValue ?? "", String(mode.usesInstrumentWiFi)]
+        }
+    }
+    }
+    func signature(_ profile: MotorcycleProfile) -> [String] {
+        let p = profile.pxcProfile
+        return [profile.rawValue, profile.title, profile.menuTitle, String(describing: profile.transport),
+            String(profile.width), String(profile.height), String(profile.fps), profile.defaultAddress,
+            String(profile.usesEryaPorts), String(profile.byteCatBLE), profile.detail, profile.instructions,
+            String(p.width), String(p.height), String(p.fps), String(p.bitrate), p.label,
+            String(p.discoversEasyConn), String(describing: p.pxcVariant), String(p.acknowledgesChannelAuth),
+            String(p.acknowledgesInstrumentLog), String(p.requiresFreshVideoAfterCodecFailure), p.packageOverride ?? "",
+            String(profile.autoStartPxcProfile != nil)]
+    }
+    '''
+    checks = '''
+    func verify() throws {
+        let standard = MotorcycleProfile.easyConnGeneric, legacy = MotorcycleProfile.easyConnGenericLegacy
+        let auto = MotorcycleProfile.easyConnGenericAuto
+        precondition(auto.isExperimental && auto.isGenericEasyConn && auto.pxcProfile.automaticBikeProfile && auto.pxcProfile.pxcVariant == .easyConnLegacy)
+        precondition(auto.autoStartPxcProfile == nil && auto.pxcProfile.fps == 30 && auto.pxcProfile.bitrate == 6_000_000)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automaticBikeProfile } == [auto])
+        precondition(standard.isExperimental && legacy.isExperimental && standard.transport == .easyConn && legacy.transport == .easyConn)
+        precondition(standard.rawValue != legacy.rawValue && standard.defaultAddress.isEmpty && legacy.defaultAddress.isEmpty)
+        precondition(standard.pxcProfile.pxcVariant == .standard && legacy.pxcProfile.pxcVariant == .easyConnLegacy)
+        precondition(standard.pxcProfile.discoversEasyConn && legacy.pxcProfile.discoversEasyConn)
+        precondition(standard.autoStartPxcProfile == nil && legacy.autoStartPxcProfile == nil)
+        precondition(legacy.pxcProfile.fps == 30 && legacy.pxcProfile.bitrate == 6_000_000 && legacy.pxcProfile.genericMediaPolicy(peerFPS: 60) == nil)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard])
+        var cases = 0
+        for limit in [30, 60, 0, 999] {
+            var p = standard.pxcProfile; p.negotiatedFPSLimit = limit
+            for raw in -5...70 {
+                let policy = p.genericMediaPolicy(peerFPS: raw)!
+                precondition(policy.fps == min(limit == 60 ? 60 : 30, max(1, raw)))
+                precondition(policy.bitrate == max(1_000_000, min(6_000_000, policy.fps * 100_000)))
+                cases += 1
+            }
+        }
+        for canvas in EasyConnGenericCanvas.allCases {
+            let size = canvas.dimensions
+            precondition(size.width >= 320 && size.height >= 320 && size.width % 2 == 0 && size.height % 2 == 0)
+            precondition(EasyConnGenericCanvas(rawValue: canvas.rawValue) == canvas)
+        }
+        precondition(Set(EasyConnGenericCanvas.allCases.map(\\.title)).count == 6)
+        func body(_ width: UInt16, _ height: UInt16, _ fps: UInt32) -> Data {
+            var data = Data(); data.appendLE(width); data.appendLE(height); data.appendLE(fps); data.appendLE(UInt32(2)); return data
+        }
+        for (w,h) in [(800,480),(1024,515),(480,720),(1920,1080),(240,240)] {
+            for rate: UInt32 in [0,1,24,25,30,45,60,61,UInt32.max] {
+                let capture = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),rate))
+                precondition(capture.size.width == w && capture.size.height == h + h % 2)
+                precondition(capture.size.fps == ((1...60).contains(rate) ? Int(rate) : 30))
+                precondition(capture.encoder == 2 && capture.replyPayload.count == 9)
+                cases += 1
+            }
+        }
+        for bad in [body(239,480,30),body(1921,480,30),body(800,1081,30),Data([1,2,3])] {
+            do { _ = try PxcConnection.captureConfiguration(bad); preconditionFailure("invalid dimensions accepted") }
+            catch { cases += 1 }
+        }
+        let car = MotorcycleProfile.automotiveEasyConn
+        precondition(car.isExperimental && car.isAutomotiveEasyConn && !car.isGenericEasyConn && car.autoStartPxcProfile == nil)
+        precondition(car.pxcProfile.automotiveAdapter != nil && car.pxcProfile.negotiatedFPSLimit == nil && car.pxcProfile.usesExperimentalDiscovery)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automotiveAdapter != nil } == [car])
+        var automotiveCases = 0
+        for canvas in AutomotiveEasyConnAdapter.Canvas.allCases {
+            let size = canvas.dimensions
+            precondition((320...3840).contains(size.width) && (320...3840).contains(size.height) && size.width % 2 == 0 && size.height % 2 == 0 && size.width * size.height <= 3840 * 2160)
+            precondition(AutomotiveEasyConnAdapter.Canvas(rawValue: canvas.rawValue) == canvas)
+            automotiveCases += 1
+        }
+        for (w,h) in [(2016,756),(4032,756),(4096,720),(1920,1080),(3840,2160),(720,1280),(240,240),(2017,755)] {
+            for limit in [30,60,0,999] {
+                let adapter = AutomotiveEasyConnAdapter(maxFPS: limit)
+                for rate: UInt32 in [0,1,25,30,45,60,61,UInt32.max] {
+                    let capture = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),rate), automotiveAdapter: adapter)
+                    let policy = adapter.mediaPolicy(width: capture.size.width, height: capture.size.height, peerFPS: capture.size.fps)
+                    precondition(capture.size.width == w & ~1 && capture.size.height == h + h % 2)
+                    precondition(capture.replyPayload.count == 9 && capture.encoder == 2)
+                    precondition(policy.fps == min(limit == 60 ? 60 : 30, capture.size.fps))
+                    precondition((1_000_000...10_000_000).contains(policy.bitrate))
+                    automotiveCases += 1
+                }
+            }
+        }
+        for (w,h) in [(239,720),(4097,720),(4096,4096),(3840,2161),(720,4097)] {
+            do { _ = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),30), automotiveAdapter: .init()); preconditionFailure("invalid auto size accepted") }
+            catch { automotiveCases += 1 }
+        }
+        for (w,h) in [(2016,756),(4032,756),(720,1280)] {
+            do { _ = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),30)); preconditionFailure("old limits changed") }
+            catch { automotiveCases += 1 }
+        }
+        precondition(AutomotiveEasyConnAdapter().mediaPolicy(width: 2016, height: 756, peerFPS: 30).bitrate == 8_000_000)
+        var referenceCases = 0
+        func eventBody(_ phase: UInt16, _ slot: UInt16 = 0, _ key: UInt16 = 0, extended: Bool = false) -> Data {
+            var b = Data(); for field: UInt16 in [phase, 100, 200, slot, key] { b.appendLE(field) }
+            if extended { b.append(Data(repeating: 0, count: 8)) }; return b
+        }
+        let ford = AutomotiveEasyConnAdapter(maxFPS: 60, handshake: .fordPlain)
+        for type: UInt16 in [0,1,2,3,4,5,256,UInt16.max] {
+            for extended in [false,true] {
+                let packet = eventBody(type, extended: extended)
+                let fordPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = extended ? nil : [0:.down,1:.up,2:.move,3:.up][type & 0xff]
+                let mediaPhase: AutomotiveEasyConnAdapter.TouchEvent.Phase? = [1:.up,2:.down,3:.move][type]
+                precondition(ford.parseTouch(packet, channel: .business)?.phase == fordPhase)
+                precondition(ford.parseTouch(packet, channel: .media)?.phase == mediaPhase)
+                referenceCases += 2
+            }
+        }
+        precondition(ford.parseTouch(eventBody(2,1), channel: .business)?.slot == 1)
+        precondition(ford.parseTouch(eventBody(2,17), channel: .media)?.slot == 17)
+        precondition(ford.parseTouch(eventBody(2,0,1042), channel: .business) == nil)
+        for size in 0...24 {
+            let frame = Data(eventBody(2,17,0x9876,extended: true).prefix(size)) + Data(repeating: 0x55, count: max(0,size-18))
+            precondition((ford.parseTouch(frame, channel: .media) != nil) == (size >= 8))
+            referenceCases += 1
+        }
+        let keys = AutomotiveEasyConnAdapter()
+        precondition(keys.mediaKeyAction(eventBody(4,0,1042)) == "home")
+        precondition(keys.mediaKeyAction(eventBody(4,0,1044,extended: true)) == "back")
+        precondition(keys.mediaKeyAction(eventBody(2,0,1042)) == nil)
+        precondition(keys.mediaKeyAction(eventBody(4,0,1043)) == nil)
+        precondition(ford.mediaKeyAction(eventBody(4,0,1042)) == "home")
+        let center = AutomotiveEasyConnAdapter.normalizedTouch(x: 2016, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720)!
+        precondition(abs(center.0 - 0.5) < 0.002 && abs(center.1 - 0.5) < 0.002)
+        precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720) == nil)
+        precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 800, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
+        precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 0, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
+        referenceCases += 2
+        for (rate,expected): (UInt32, Int?) in [(0,nil),(500_000,500_000),(8_000_000,8_000_000),(10_000_000,10_000_000),(50_000_000,50_000_000),(100_000_001,nil)] {
+            var config = body(2016,756,60); config.append(Data(repeating: 0,count: 8)); config.appendLE(rate); config.append(Data(repeating: 0,count: 8))
+            precondition(AutomotiveEasyConnAdapter.peerBitrate(config) == expected)
+            precondition(AutomotiveEasyConnAdapter.isFordOrdinaryCapture(config) == (rate <= 100_000_000))
+            let capture = try PxcConnection.captureConfiguration(config, automotiveAdapter: ford)
+            precondition(capture.peerBitrate == expected && capture.replyPayload.count == 8)
+            let old = try PxcConnection.captureConfiguration(body(800,480,30)); precondition(old.peerBitrate == nil)
+            let policy = ford.mediaPolicy(width: 2016,height: 756,peerFPS: 60,peerBitrate: expected)
+            precondition(policy.bitrate == (expected.map { max(1_000_000,min(10_000_000,$0)) } ?? 10_000_000))
+            config[29] = 1
+            let extended = try PxcConnection.captureConfiguration(config, automotiveAdapter: ford)
+            precondition(extended.replyPayload.count == 9 && extended.replyPayload.last == 0)
+            config[28] = 1; precondition(!AutomotiveEasyConnAdapter.isFordOrdinaryCapture(config))
+            referenceCases += 7
+        }
+        let reply = AutomotiveEasyConnAdapter.fordClientInfo(package: "com.personroad.derplay")
+        precondition(reply["phoneType"] as? String == "iPhone" && reply["packageName"] as? String == "com.personroad.derplay" && reply["pubkey"] == nil && reply["encryptedHUID"] == nil)
+        referenceCases += 1
+        var newCases = 0
+        for encoder: UInt32 in [0,1,2,3,4,UInt32.max] {
+            var cfg = body(1280,720,30)
+            cfg.replaceSubrange(8..<12, with: withUnsafeBytes(of: encoder.littleEndian) { Data($0) })
+            let ordinary = try PxcConnection.captureConfiguration(cfg)
+            precondition(ordinary.encoder == (encoder == 0 ? 2 : encoder))
+            let car = try? PxcConnection.captureConfiguration(cfg, automotiveAdapter: AutomotiveEasyConnAdapter())
+            precondition((car != nil) == (encoder == 0 || encoder == 2))
+            newCases += 1
+        }
+        for (raw, valid) in [(#"{"code":4161,"type":2}"#, true), (#"{"code":true,"type":2}"#, false), (#"{"code":2.5,"type":2}"#, false), (#"{"code":2147483648,"type":2}"#, false), (#"{"code":1}"#, false), ("[]", false)] {
+            precondition((AutomotiveEasyConnAdapter.buttonDiagnostic(Data(raw.utf8)) != nil) == valid)
+            newCases += 1
+        }
+        // Automotive-only bounded decode queue: lost inter-frame references
+        // invalidate older queued work and require a fresh IDR before resuming.
+        var gateCases = 0
+        for capacity in 0...10 {
+            for key in [false, true] {
+                var gate = AutomotiveEasyConnAdapter.InputGate()
+                let a = gate.admit(queued: capacity, keyframe: key, now: 0)
+                precondition(a.accept == (capacity < 6) && a.requestKeyframe == (capacity >= 6))
+                precondition(a.generation == (capacity >= 6 ? 1 : 0) && !a.resetDecoder)
+                gateCases += 1
+            }
+        }
+        for cycle in 1...50 {
+            var gate = AutomotiveEasyConnAdapter.InputGate()
+            let t = Double(cycle)
+            let old = gate.admit(queued: 0, keyframe: true, now: t)
+            let loss = gate.admit(queued: 6, keyframe: false, now: t)
+            precondition(!loss.accept && loss.requestKeyframe && old.generation != loss.generation)
+            let lostIDR = gate.admit(queued: 6, keyframe: true, now: t + 0.25)
+            precondition(!lostIDR.accept && !lostIDR.requestKeyframe && gate.waiting)
+            let retry = gate.admit(queued: 0, keyframe: false, now: t + 0.5)
+            precondition(!retry.accept && retry.requestKeyframe && retry.generation == loss.generation)
+            let recovered = gate.admit(queued: 0, keyframe: true, now: t + 0.51)
+            precondition(recovered.accept && recovered.resetDecoder && !gate.waiting)
+            let next = gate.admit(queued: 1, keyframe: false, now: t + 0.52)
+            precondition(next.accept && !next.resetDecoder && next.generation == recovered.generation)
+            let repeatLoss = gate.admit(queued: 6, keyframe: true, now: t + 0.53)
+            precondition(!repeatLoss.accept && repeatLoss.requestKeyframe && repeatLoss.generation == recovered.generation + 1)
+            gateCases += 6
+        }
+        FileHandle.standardError.write(Data("PASS: automotive decode queue admission/recovery \\(gateCases)\\n".utf8))
+        let enabled = AutomotiveEasyConnAdapter(handshake: .fordPlain)
+        let allowed: [Int32: String] = [4160:"play",4163:"pause",4161:"next",4162:"previous",4167:"playPause",4224:"back",4359:"select",4353:"knobPrevious",4354:"knobNext",4144:"siri"]
+        for code: Int32 in [4160,4161,4162,4163,4167,4176,4177,4128,4144,4224,4353,4354,4355,4356,4357,4358,4359,-1] {
+            for type: Int32 in [0,1,2,3,4,5] {
+                precondition(enabled.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))
+                precondition(ford.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))
+                precondition(AutomotiveEasyConnAdapter().buttonAction(code:code,type:type) == nil)
+                newCases += 3
+            }
+        }
+        FileHandle.standardError.write(Data("PASS: automotive-only codec and button diagnostic checks \\(newCases)\\n".utf8))
+        FileHandle.standardError.write(Data("PASS: Ford/Headlink reference wire, touch phases, aspect mapping, bitrate, plain identity checks \\(referenceCases)\\n".utf8))
+
+        FileHandle.standardError.write(Data("PASS: automotive media policy, wide capture bounds, source canvas and isolation checks \\(automotiveCases)\\n".utf8))
+        FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 6 canvas choices, explicit protocol separation\\n".utf8))
+    }
+    ''' if validate else ''
+    # In Swift 5 mode the fixture's main is synchronous. Production networking is not mocked as successful.
+    entry = '''
+    @main struct Main {
+        static func main() throws {
+            ''' + ('try verify()' if validate else '') + '''
+            let result = ["menu": MenuFixture.menuSnapshot(), "profiles": MotorcycleProfile.allCases.map(signature)]
+            let data = try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
+            print(String(decoding: data, as: UTF8.self))
+        }
+    }
+    '''
+    with tempfile.TemporaryDirectory() as td:
+        temp = Path(td)
+        src = temp/'Fixture.swift'
+        src.write_text(stubs+'\nenum PxcConnection {\n'+variant+'\n'+capture+'\n}\n'+profile+'\nstruct MenuFixture {\n'+menu+'\n'+signature+checks+entry)
+        adapter = app/'DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'
+        extra = [str(adapter)] if adapter.exists() else []
+        subprocess.run(['swiftc','-swift-version','5',str(src),str(app/'MotorcycleProfile.swift'),*extra,str(app/'TailingProtocol.swift'),str(root/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(temp/'test')],check=True)
+        return json.loads(subprocess.check_output([str(temp/'test')],text=True))
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--record-baseline',type=Path)
+    a=parser.parse_args()
+    if a.record_baseline:
+        baseline = run(a.record_baseline,False)
+        assert len(baseline['menu']) == 64 and all('easyConnGeneric' not in row[1] for row in baseline['menu'])
+        REFERENCE.write_text(json.dumps(baseline,ensure_ascii=False,indent=2)+'\n')
+        print('Recorded R40 baseline:',len(baseline['menu']),len(baseline['profiles']))
+    current=run(ROOT,True)
+    baseline=json.loads(REFERENCE.read_text())
+    # User approved retirement of three DerPlay-only motorcycle experiment entries.
+    # Compare every original row by stable ID; only four protocol positions changed.
+    original = baseline['menu']
+    original_by_mode = {row[1]: row for row in original}
+    expected = [original_by_mode[mode] for mode in ['browser','airPlay','carLinkDirect','carLife']]
+    expected += [['206','automotiveEasyConn','亿连','automotiveEasyConn','true']]
+    expected += [row for row in original if row[1] not in {'browser','airPlay','carLinkDirect','carLife'}]
+    assert current['menu'] == expected, 'unapproved change in stable IDs, titles, order or routing'
+    r41=json.loads(R41.read_text())
+    assert current['profiles'][:-1] == r41['profiles'], 'original or retired profile behavior changed'
+    assert current['profiles'][-1][0] == 'automotiveEasyConn'
+    print('PASS: 64 unchanged upstream mode identities/routing, authorized protocol order, 1 automotive entry; all retired experiment profiles retained internally.')
+
+if __name__=='__main__': main()

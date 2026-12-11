@@ -3,7 +3,7 @@ set -euo pipefail
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 work_dir="$(mktemp -d /private/tmp/carwithin-kove-media.XXXXXX)"
 trap 'rm -rf "$work_dir"' EXIT
-swiftc -swift-version 5 \
+swiftc -swift-version 5 "$project_root/App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift" \
   "$project_root"/Sources/TDSCarKitCore/{Binary,VideoCodec,AnnexB,Localization}.swift \
   "$project_root"/App/{TailingSocket,TailingProtocol,TailingDisplayProfile,Zeeho62MediaSize,TailingH264Decoder,TailingIdentity}.swift \
   "$project_root"/App/{EryaProtocol,EryaConnection,Kove450RRProtocol,Kove450RRConnection,Kove450RRRecovery,KoveVideoSourceLease}.swift \

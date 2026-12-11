@@ -3,7 +3,7 @@ import Foundation
 /// Stable IDs are saved independently of menu order.
 enum MotorcycleProfile: String, CaseIterable {
     case cfmoto700MT, cfmoto800MT, cfmoto800MTX, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550
-    case kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, koveInstrument, ns150la, sundiroNS125LA, ns150gx25, wuyangNWG150
+    case kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, koveInstrument, ns150la, sundiroNS125LA, ns150gx25, wuyangNWG150, nwt150Pro2025
     case zongshenRT150E, kove450RRManIsland2, shouqu5, shouqu62, shouqu5JPEG, ufr150vvl
 
     case kove650, qjSaisai600RS, cfmoto500SR, vogeSR150C, kove800XEasyConn, kove800XTravel24, kove450R, kove450RR, kove450RRHighPerf
@@ -11,6 +11,9 @@ enum MotorcycleProfile: String, CaseIterable {
     case kove800XHard, voge250RR
     case benelli552X2024, benelli552X2024Test2, benelli552X2025, benelli552X2026
     case zontes150D
+    // DerPlay experimental generic entries; existing IDs and profiles remain unchanged.
+    case easyConnGeneric, easyConnGenericLegacy, easyConnGenericAuto
+    case automotiveEasyConn
 
     enum Transport { case easyConn, yunmo, thinkerRide, shouqu, erya, kove24, kove450RRH264, kove800XEY }
     var transport: Transport {
@@ -27,6 +30,8 @@ enum MotorcycleProfile: String, CaseIterable {
     }
     var title: String {
         let names: [Self: String] = [
+            .automotiveEasyConn: AutomotiveEasyConnAdapter.title,
+            .easyConnGeneric: "亿连 PXC", .easyConnGenericLegacy: "亿连 Legacy", .easyConnGenericAuto: "亿连自动识别",
             .benelli552X2024: "24款552x", .benelli552X2024Test2: "24款552x 测试2",
             .benelli552X2025: "25款552x", .benelli552X2026: "26款552x",
             .cfmoto700MT: "春风 700MT-ADV", .cfmoto800MT: "春风 800MT", .cfmoto800MTX: "春风 800MT-X", .cfmoto675SRR: "春风 675SRR",
@@ -38,6 +43,7 @@ enum MotorcycleProfile: String, CaseIterable {
             .sundiroNS125LA: "本田 NS125LA 5 寸",
             .ns150gx25: "NS150GX（25 款）",
             .wuyangNWG150: "五羊本田 NWG150",
+            .nwt150Pro2025: "五羊本田 NWT150 Pro（2025 款）",
             .zongshenRT150E: "赛科龙 RT150E 5 寸",
             .kove650: "凯越 650", .qjSaisai600RS: "钱江 26 款赛 600RS 竞技版",
             .cfmoto500SR: "春风 500SR", .vogeSR150C: "无极 SR150C",
@@ -57,12 +63,16 @@ enum MotorcycleProfile: String, CaseIterable {
         }
     }
 
+    var isGenericEasyConn: Bool { self == .easyConnGeneric || self == .easyConnGenericLegacy || self == .easyConnGenericAuto }
+    var isAutomotiveEasyConn: Bool { self == .automotiveEasyConn }
+    var isExperimentalEasyConn: Bool { isGenericEasyConn || isAutomotiveEasyConn }
     var menuTitle: String { isExperimental ? title + CWL("（实验）") : title }
     var width: Int {
+        if isGenericEasyConn { return 800 }
         if self == .zontes150D { return 800 }
         if [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026].contains(self) { return 800 }
-        if self == .cfmoto800MTX { return 448 }
-        if self == .wuyangNWG150 { return 1024 }
+        if self == .cfmoto800MTX { return 672 }
+        if self == .wuyangNWG150 || self == .nwt150Pro2025 { return 1024 }
         if self == .ufr150vvl { return 800 }
         if self == .kove800XHard { return 592 }
         if self == .shouqu5JPEG { return 800 }
@@ -71,10 +81,12 @@ enum MotorcycleProfile: String, CaseIterable {
         case .kove450Rally: return 1280; case .kove800X: return 600; case .ns150la: return 896; case .ns150gx25: return 1600; default: return 1280 }
     }
     var height: Int {
+        if isGenericEasyConn { return 480 }
         if self == .zontes150D { return 384 }
         if [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026].contains(self) { return 480 }
-        if self == .cfmoto800MTX { return 736 }
+        if self == .cfmoto800MTX { return 1104 }
         if self == .wuyangNWG150 { return 600 }
+        if self == .nwt150Pro2025 { return 608 }
         if self == .ufr150vvl { return 384 }
         if self == .kove800XHard { return 800 }
         if self == .shouqu5JPEG { return 480 }
@@ -103,6 +115,10 @@ enum MotorcycleProfile: String, CaseIterable {
     var usesEryaPorts: Bool { transport == .erya || transport == .kove450RRH264 }
     var byteCatBLE: Bool { self == .kove450Rally }
     var detail: String {
+        if isAutomotiveEasyConn { return AutomotiveEasyConnAdapter.detail }
+        if self == .easyConnGeneric { return "PXC · H.264 · 协商尺寸及帧率（最高 30/60 FPS）" }
+        if self == .easyConnGenericLegacy { return "Legacy · H.264 · 协商尺寸 · 30 FPS / 6 Mbps" }
+        if self == .easyConnGenericAuto { return "OpenCfMoto 自动识别 · H.264 · 协商尺寸 · 30 FPS / 6 Mbps" }
         if self == .shouqu62 { return "H.264 · TCP 10920" }
         if self == .shouqu5JPEG { return "JPEG · TCP 10710" }
         if shouquVideoSize != nil { return CWL("H.264 · 跟随仪表尺寸") }
@@ -119,6 +135,10 @@ enum MotorcycleProfile: String, CaseIterable {
         }
     }
     var instructions: String {
+        if isAutomotiveEasyConn { return AutomotiveEasyConnAdapter.instructions }
+        if isGenericEasyConn {
+            return "实验：停车后退出官方投屏，加入仪表 Wi-Fi，打开仪表互联页。已知车型优先用原专用档。自动识别档复用 OpenCfMoto 的 CLIENT_INFO 车型评分，PXC 与 Legacy 为手动档；自动发现不代表识别成功。初始 CarPlay 画布默认 800×480，可在画面设置调整；输出按仪表协商；声音与操作仍走手机或蓝牙。失败请停止后切换档位并导出日志。"
+        }
         if self == .zontes150D { return CWL("加入升仕 150D 仪表 Wi-Fi，结束原厂投屏，打开互联页后启动 CarPlay。此实验档仍待实车确认出画。") }
         if self == .benelli552X2024 {
             return CWL("552X 24 款通用 PXC 配置，初始画布为 800×480，实际输出尺寸由仪表协商。若无法出画，请选择「24款552x 测试2」。先加入仪表 Wi-Fi 并打开互联页面，再启动 CarPlay。")
@@ -127,8 +147,9 @@ enum MotorcycleProfile: String, CaseIterable {
             return CWL("552X EasyConn legacy 配置。先加入仪表 Wi-Fi，退出原厂互联 App 并打开仪表互联页面；默认仪表地址为 192.168.0.1，可按实际网络修改。等待 iPhone 首帧后再连接仪表，画面尺寸以仪表协商为准。此上游移植版本仍待实车复测。")
         }
         if self == .cfmoto800MTX {
-            return CWL("停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 仪表的 MotoPlay 二维码页面，可在此页「扫码仪表二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入仪表 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。")
+            return CWL("停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 仪表的 MotoPlay 二维码页面，可在此页「扫码仪表二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入仪表 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。")
         }
+        if self == .nwt150Pro2025 { return CWL("停车后打开仪表的手机互联页面，让 iPhone 连接仪表 Wi-Fi。结束五羊本田 App 的投屏后，启动 CarPlay。仪表 IP 可留空自动查找，或填写同网段内的实际 IP。") }
         if self == .wuyangNWG150 {
             return CWL("停车后打开仪表手机互联页面，让 iPhone 加入 NWG150- 开头的仪表 Wi-Fi，结束五羊本田 App 的投屏后，在这里启动 CarPlay。源画面为 1024×600，持续出画和延迟仍待实车复测。")
         }
@@ -172,11 +193,24 @@ enum MotorcycleProfile: String, CaseIterable {
         return text
     }
     var autoStartPxcProfile: CfmotoProfile? {
-        guard transport == .easyConn else { return nil }
+        guard transport == .easyConn, !isExperimentalEasyConn else { return nil }
         let profile = pxcProfile
         return profile.pxcVariant == .easyConnLegacy ? nil : profile
     }
     var pxcProfile: CfmotoProfile {
+        if isAutomotiveEasyConn {
+            return .init(width: width, height: height, fps: 30, bitrate: 4_000_000, label: title,
+                         discoversEasyConn: true, automotiveAdapter: .init())
+        }
+        if self == .easyConnGeneric {
+            return .init(width: width, height: height, fps: 30, bitrate: 3_000_000, label: title,
+                         discoversEasyConn: true, negotiatedFPSLimit: 30)
+        }
+        if self == .easyConnGenericLegacy || self == .easyConnGenericAuto {
+            return .init(width: width, height: height, fps: 30, bitrate: 6_000_000, label: title,
+                         discoversEasyConn: true, pxcVariant: .easyConnLegacy,
+                         automaticBikeProfile: self == .easyConnGenericAuto)
+        }
         if self == .zontes150D {
             return .init(width: width, height: height, fps: 30, bitrate: 3_500_000, label: title,
                          discoversEasyConn: true, pxcVariant: .zontes150D,
@@ -200,7 +234,8 @@ enum MotorcycleProfile: String, CaseIterable {
         if self == .wuyangNWG150 {
             return .init(width: width, height: height, fps: 30, bitrate: 4_000_000,
                          label: title, discoversEasyConn: true, pxcVariant: .ns150la,
-                         acknowledgesInstrumentLog: true, requiresFreshVideoAfterCodecFailure: true)
+                         acknowledgesChannelAuth: true, acknowledgesInstrumentLog: true,
+                         requiresFreshVideoAfterCodecFailure: true)
         }
         if self == .ufr150vvl {
             return .init(width: 800, height: 384, fps: 30, bitrate: 4_194_304,
@@ -235,12 +270,39 @@ enum MotorcycleProfile: String, CaseIterable {
         }
         let variant: PxcConnection.Variant
         let bitrate: Int
+        let acknowledgesChannelAuth: Bool
         switch self {
-        case .ns150la: variant = .ns150la; bitrate = 4_000_000
-        case .ns150gx25: variant = .ns150gx25; bitrate = 4_000_000
-        default: variant = .standard; bitrate = 3_500_000
+        case .ns150la:
+            variant = .ns150la; bitrate = 4_000_000
+            acknowledgesChannelAuth = false
+        case .ns150gx25:
+            variant = .ns150gx25; bitrate = 4_000_000
+            acknowledgesChannelAuth = true
+        case .nwt150Pro2025:
+            variant = .nwt150Pro2025; bitrate = 3_500_000
+            acknowledgesChannelAuth = false
+        default:
+            variant = .standard; bitrate = 3_500_000
+            acknowledgesChannelAuth = false
         }
         return .init(width: width, height: height, fps: 30, bitrate: bitrate,
-                     label: title, discoversEasyConn: true, pxcVariant: variant)
+                     label: title, discoversEasyConn: true, pxcVariant: variant,
+                     acknowledgesChannelAuth: acknowledgesChannelAuth)
     }
+}
+
+/// Stable source-canvas choices for generic instruments only. The negotiated output remains separate.
+enum EasyConnGenericCanvas: Int, CaseIterable {
+    case landscape = 0, wide = 1, standard = 2, hd = 3, portrait = 4, tall = 5
+    var dimensions: (width: Int, height: Int) {
+        switch self {
+        case .landscape: return (800, 480)
+        case .wide: return (800, 384)
+        case .standard: return (1024, 600)
+        case .hd: return (1280, 720)
+        case .portrait: return (480, 720)
+        case .tall: return (600, 1024)
+        }
+    }
+    var title: String { "\(dimensions.width)×\(dimensions.height)" }
 }

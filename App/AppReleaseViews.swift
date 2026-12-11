@@ -131,10 +131,10 @@ struct ReleaseHistoryView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Text(release.name ?? "DerPlay \(release.version)")
+                            Text(release.name ?? "DerPlay \(release.displayVersion)")
                                 .foregroundStyle(.primary)
                             Spacer()
-                            if ReleaseVersion(release.version) == ReleaseVersion(installed) {
+                            if release.matchesInstalled(version: installed, build: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0) {
                                 Text(CWL("当前安装")).foregroundStyle(.secondary).font(.caption)
                             }
                             if release.tag_name == latestTag {
@@ -225,7 +225,7 @@ struct ReleaseDetailView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Label(status, systemImage: automatic ? "arrow.down.circle" : "info.circle")
                         .font(.subheadline.weight(.medium)).foregroundStyle(.blue)
-                    Text("DerPlay \(release.version)").font(.title2.bold())
+                    Text("DerPlay \(release.displayVersion)").font(.title2.bold())
                     if let update = release.update {
                         Text(CWL("发布构建 {1}", [String(describing: update.build)])).font(.subheadline).foregroundStyle(.secondary)
                     }

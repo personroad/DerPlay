@@ -29,9 +29,17 @@ struct AppRelease: Decodable, Identifiable, Sendable {
     var update: IOSUpdateMetadata?
 
     static let repository = URL(string: "https://github.com/personroad/DerPlay")!
-    var version: String { tag_name.hasPrefix("v") ? String(tag_name.dropFirst()) : tag_name }
+    private var parsedTag: DerPlayReleaseTag? { DerPlayReleaseTag(tag_name) }
+    var version: String { parsedTag?.version ?? tag_name }
+    var tagBuild: Int? { parsedTag?.build }
+    var displayVersion: String { tagBuild.map { "\(version) Build\($0)" } ?? version }
+    func matchesInstalled(version installed: String, build: Int) -> Bool {
+        guard let tag = parsedTag, ReleaseVersion(tag.version) == ReleaseVersion(installed) else { return false }
+        // Legacy tags have no build identity. Do not mark all releases of the fixed version as installed.
+        return tag.build.map { $0 == build } ?? (tag.version != "0.0.1")
+    }
     var pageURL: URL { Self.repository.appendingPathComponent("releases/tag").appendingPathComponent(tag_name) }
-    var isStable: Bool { !draft && !prerelease && ReleaseVersion(version) != nil }
+    var isStable: Bool { !draft && !prerelease && parsedTag != nil }
     var ipa: Asset? {
         let expected = Self.repository.appendingPathComponent("releases/download").appendingPathComponent(tag_name)
         return assets.first {
@@ -66,12 +74,31 @@ struct IOSUpdateMetadata: Codable, Sendable {
         var specifiedRelease = release
         specifiedRelease.update = self
         guard schemaVersion == 1, product == "DerPlay", platform == "ios", build > 0,
-              ReleaseVersion(version) != nil, version == release.version, releaseTag == release.tag_name,
+              ReleaseVersion(version) != nil, release.isStable, version == release.version, releaseTag == release.tag_name,
+              release.tagBuild.map({ $0 == build }) ?? (version != "0.0.1"),
               ReleaseVersion(minimumOSVersion) != nil, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               sha256.count == 64, sha256.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
               release.assets.filter({ $0.name == ipaName }).count == 1,
               let ipa = specifiedRelease.ipa, ipa.name == ipaName, ipa.size == size,
               ipa.digest == nil || ipa.sha256 == sha256 else { throw ReleaseError.invalid }
+    }
+}
+
+// New release tags: v0.0.1-build45. Historical numeric tags remain readable.
+struct DerPlayReleaseTag {
+    let version: String
+    let build: Int?
+    init?(_ tag: String) {
+        let raw = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+        let pieces = raw.components(separatedBy: "-build")
+        guard pieces.count <= 2, let version = pieces.first, ReleaseVersion(version) != nil else { return nil }
+        self.version = version
+        if pieces.count == 2 {
+            let digits = pieces[1]
+            guard !digits.isEmpty, digits.utf8.allSatisfy({ (48...57).contains($0) }),
+                  let n = Int(digits), n > 0, String(n) == digits else { return nil }
+            build = n
+        } else { build = nil }
     }
 }
 

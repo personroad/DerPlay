@@ -39,7 +39,7 @@ def main():
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     metadata = dict(schemaVersion=1, product="DerPlay", platform="ios", version=version,
-                    build=int(build_text), minimumOSVersion=minimum, releaseTag="v" + version,
+                    build=int(build_text), minimumOSVersion=minimum, releaseTag="v" + version + "-build" + str(int(build_text)),
                     ipaName=args.ipa.name, size=args.ipa.stat().st_size,
                     sha256=digest.hexdigest(), notes=notes)
     if args.notes_en is not None:

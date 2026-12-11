@@ -38,11 +38,25 @@ jobs:
             swift --version
           } 2>&1 | tee ios-validation/environment.log
       - name: Verify Legacy 6.2
+        id: legacy
+        continue-on-error: true
         run: python3 Tools/verify_legacy62.py 2>&1 | tee ios-validation/legacy62.log
       - name: Swift core tests
+        id: core
+        continue-on-error: true
         run: bash Tools/test.sh 2>&1 | tee ios-validation/swift-core.log
       - name: Verify directly transplanted models
+        id: shell
+        continue-on-error: true
         run: bash Tools/test_derplay_transplants.sh 2>&1 | tee ios-validation/derplay-shell.log
+      - name: Verify settings, region and fullscreen fusion
+        id: fusion
+        continue-on-error: true
+        run: bash Tools/test_derplay_settings_fusion.sh 2>&1 | tee ios-validation/derplay-fusion.log
+      - name: Verify upstream settings audit
+        id: audit
+        continue-on-error: true
+        run: python3 Tools/test_audit_settings_delta.py 2>&1 | tee ios-validation/upstream-audit.log
       - name: Generate project
         env:
           TDS_BUNDLE_IDENTIFIER: com.personroad.derplay
@@ -60,6 +74,22 @@ jobs:
             CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ios-build.log
       - name: Verify built application identity
         run: python3 Tools/verify_derplay_identity.py --built-app build/source/Build/Products/Release-iphoneos/TDSCarKit.app 2>&1 | tee ios-validation/built-identity.log
+      # Collect both regression and product compile evidence in one run. A
+      # failed required check must still prevent publication of an IPA.
+      - name: Require every regression to pass
+        env:
+          LEGACY: ${{ steps.legacy.outcome }}
+          CORE: ${{ steps.core.outcome }}
+          SHELL_MODELS: ${{ steps.shell.outcome }}
+          FUSION: ${{ steps.fusion.outcome }}
+          AUDIT: ${{ steps.audit.outcome }}
+        run: |
+          {
+            printf 'legacy=%s\ncore=%s\nshell=%s\nfusion=%s\naudit=%s\n' "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT"
+          } | tee ios-validation/regression-outcomes.log
+          for outcome in "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT"; do
+            test "$outcome" = success || exit 1
+          done
       - name: Package unsigned IPA
         run: |
           mkdir -p build/package/Payload build/artifacts

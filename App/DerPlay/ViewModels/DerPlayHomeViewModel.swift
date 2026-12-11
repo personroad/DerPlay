@@ -26,3 +26,19 @@ struct DerPlayHomeViewModel {
         running || waitingForNetwork
     }
 }
+
+// One time-based height interpolation, independent of SwiftUI row transitions.
+// A retarget starts at the last displayed height, never the previous target.
+struct DerPlayDashboardHeightMotion {
+    static let duration: TimeInterval = 0.38
+    let from: CGFloat
+    let to: CGFloat
+
+    func height(at elapsed: TimeInterval) -> CGFloat {
+        if elapsed <= 0 { return from }
+        if elapsed >= Self.duration { return to }
+        let t = CGFloat(elapsed / Self.duration)
+        let eased = t * t * (3 - 2 * t)
+        return from + (to - from) * eased
+    }
+}

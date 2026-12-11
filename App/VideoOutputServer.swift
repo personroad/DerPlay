@@ -42,6 +42,8 @@ final class VideoOutputServer {
         var gaps = 0
         var pendingBytes = 0
         var reportedMessages = 0
+        var playerStats: String?
+        var playerStatsAt: Date?
         var fragmentSequence: UInt32 = 1
         var decodeTime: UInt64 = 0
         /// True while this viewer holds at least one CarPlay finger.
@@ -164,6 +166,22 @@ final class VideoOutputServer {
                 && client.pendingBytes < self.skipPendingBytes {
                 self.sendWebSocket(wire, opcode: 2, to: client)
             }
+        }
+    }
+
+    /// Snapshot only: no log spam, no persisted data, disconnected clients disappear.
+    func readPlayerStats(_ completion: @escaping (String) -> Void) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            let viewers = self.clients.values.filter { $0.mode == .webSocket }.sorted { $0.browserOrder < $1.browserOrder }
+            let result = viewers.map { client -> String in
+                let age = client.playerStatsAt.map { max(0, Int(Date().timeIntervalSince($0))) }
+                let freshness = age.map { "\($0) s ago" } ?? "—"
+                let protocolName = client.secure ? "HTTPS" : "HTTP"
+                let stream = client.streamStarted ? "\(self.width)×\(self.height) · \(self.fps) FPS · \(self.parameters.codec.displayName)" : "—"
+                return "\(client.peer) · \(protocolName) · \(stream)\n\(freshness)\n\(client.playerStats ?? "—")"
+            }.joined(separator: "\n\n")
+            DispatchQueue.main.async { completion(result) }
         }
     }
 
@@ -436,6 +454,11 @@ final class VideoOutputServer {
             // Browser decoder recovery (stall, decode error, buffer trim). The receiver throttles.
             let reason = (object["reason"] as? String).map { String($0.prefix(60)) } ?? CWL("浏览器请求")
             onKeyframeRequest?("\(client.peer)：\(reason)")
+        case "playerStats":
+            guard client.browserReady, let text = object["text"] as? String else { break }
+            let now = Date()
+            if let previous = client.playerStatsAt, now.timeIntervalSince(previous) < 2 { break }
+            client.playerStats = String(text.prefix(2000)); client.playerStatsAt = now
         case "error", "info":
             // Browser-side diagnostics land in the iPhone log; capped so a page cannot flood it.
             guard client.reportedMessages < 40, let text = object["text"] as? String else { break }

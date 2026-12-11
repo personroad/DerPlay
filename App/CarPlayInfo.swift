@@ -36,6 +36,17 @@ enum CarPlayInfo {
         if config.viewArea.isFull, let local = config.localProtocolSafeArea,
            local.isValid(canvasWidth: config.width, canvasHeight: config.height),
            local.width >= 320, local.height >= 320 { safe = local.fields }
+        // Explicit valid parameters take priority over automatic measurement. Keep the
+        // original display, viewAreas array, HID raster and session builder unchanged.
+        if let override = config.protocolAreaOverride,
+           override.isApplicable(to: config.viewArea, width: config.width, height: config.height) {
+            if let rect = override.safeArea {
+                safe = ["originXPixels": rect.x, "originYPixels": rect.y,
+                        "widthPixels": rect.width, "heightPixels": rect.height,
+                        "drawUIOutsideSafeArea": true]
+            }
+            if let draw = override.drawOutside { safe["drawUIOutsideSafeArea"] = draw }
+        }
         view["safeArea"] = safe
         if let edge = config.dockPosition.edge { view["viewAreaStatusBarEdge"] = edge }
         let widthPhysical = config.widthPhysicalMM
@@ -98,6 +109,23 @@ enum CarPlayInfo {
                 + [100, 101, 102].map { ["type": $0, "inputLatencyMicros": 0, "outputLatencyMicros": $0 == 102 ? 200000 : 50000] as [String: Any] }
         }
         return info
+    }
+
+    /// Inspect only geometry in the actual serialized response, never identifiers or credentials.
+    static func declarationEvidence(_ body: Data) -> String {
+        guard let info = (try? PropertyListSerialization.propertyList(from: body, options: [], format: nil)) as? [String: Any],
+              let display = (info["displays"] as? [[String: Any]])?.first,
+              let areas = display["viewAreas"] as? [[String: Any]] else { return "unavailable" }
+        func rect(_ fields: [String: Any]) -> String {
+            guard let w = fields["widthPixels"] as? Int, let h = fields["heightPixels"] as? Int else { return "unknown" }
+            return "\(fields["originXPixels"] as? Int ?? 0),\(fields["originYPixels"] as? Int ?? 0),\(w),\(h)"
+        }
+        let initial = display["initialViewArea"] as? Int ?? -1
+        guard areas.indices.contains(initial) else { return "displayXYWH=\(rect(display)) areas=\(areas.count) initial=unknown" }
+        let view = areas[initial]
+        let safe = (view["safeArea"] as? [String: Any]).map(rect) ?? "unknown"
+        let draw = (view["safeArea"] as? [String: Any])?["drawUIOutsideSafeArea"] as? Bool
+        return "displayXYWH=\(rect(display)) areas=\(areas.count) initial=\(initial) viewXYWH=\(rect(view)) safeXYWH=\(safe) drawOutside=\(draw.map { $0 ? "true" : "false" } ?? "unknown")"
     }
 
     /// Width of a square PNG from its IHDR chunk; nil unless it is square and at most 192 px.

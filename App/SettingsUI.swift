@@ -19,7 +19,8 @@ final class ChoiceMenu: UIControl {
     /// Position pickers can reapply the selected corner after a free drag.
     var reappliesSelection = false
     var numberOfSegments: Int { items.count }
-    var selectedTitle: String { items.indices.contains(selectedSegmentIndex) ? items[selectedSegmentIndex] : "" }
+    var unselectedTitle = "" { didSet { refresh() } }
+    var selectedTitle: String { items.indices.contains(selectedSegmentIndex) ? items[selectedSegmentIndex] : unselectedTitle }
 
     init(items: [String], wrapsTitle: Bool = false) {
         self.items = items
@@ -426,8 +427,8 @@ private final class RuntimeEditingNoticeOverlay: UIView {
 /// One settings page. Sections are rebuilt each time the page appears, so details stay current.
 final class SettingsPageController: UIViewController, UITableViewDataSource, UITableViewDelegate {
     private(set) var tableView: UITableView!
-    private let pageSubtitle: String?
-    private let firstCardTopSpacing: CGFloat?
+    private let balancesRootHeader: Bool
+    private var rootContentTop: NSLayoutConstraint?
     private let build: () -> [SettingsSection]
     private var sections: [SettingsSection] = []
     private var cells: [IndexPath: UITableViewCell] = [:]
@@ -437,10 +438,9 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     var onAppear: (() -> Void)?
     var onLeave: (() -> Void)?
 
-    init(title: String, subtitle: String? = nil, firstCardTopSpacing: CGFloat? = nil, build: @escaping () -> [SettingsSection]) {
+    init(title: String, balancesRootHeader: Bool = false, build: @escaping () -> [SettingsSection]) {
         self.build = build
-        self.pageSubtitle = subtitle
-        self.firstCardTopSpacing = firstCardTopSpacing
+        self.balancesRootHeader = balancesRootHeader
         super.init(nibName: nil, bundle: nil)
         self.title = title
     }
@@ -454,37 +454,19 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
         let safe = view.safeAreaLayoutGuide
-        var contentTop = safe.topAnchor
-        if let subtitle = pageSubtitle {
-            // Fixed sibling of the scrolling list, never a table header.
-            let note = UILabel()
-            note.text = subtitle
-            note.font = .systemFont(ofSize: 12)
-            note.textColor = .secondaryLabel
-            note.textAlignment = .center
-            note.adjustsFontSizeToFitWidth = true
-            note.minimumScaleFactor = 0.8
-            note.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(note)
-            NSLayoutConstraint.activate([
-                note.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 16),
-                note.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
-                note.topAnchor.constraint(equalTo: safe.topAnchor)
-            ])
-            contentTop = note.bottomAnchor
+        // The two root pages share a compact header. UIKit owns the title and
+        // bar-button centerline; do not add a second title or subtitle view.
+        if balancesRootHeader {
             tableView.sectionHeaderTopPadding = 0
-        }
-        if firstCardTopSpacing != nil {
-            tableView.sectionHeaderTopPadding = 0
-            // The connection root changes its lock footer on start/stop. Measure
-            // section spacing instead of temporarily using estimated heights.
             tableView.estimatedSectionHeaderHeight = 0
             tableView.estimatedSectionFooterHeight = 0
         }
+        let top = tableView.topAnchor.constraint(equalTo: safe.topAnchor)
+        if balancesRootHeader { rootContentTop = top }
         NSLayoutConstraint.activate([
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tableView.topAnchor.constraint(equalTo: contentTop, constant: pageSubtitle == nil ? 0 : 20),
+            top,
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         tableView.keyboardDismissMode = .interactive
@@ -494,6 +476,35 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         NotificationCenter.default.addObserver(self, selector: #selector(statusChanged(_:)), name: StatusLabel.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(editingEnded(_:)), name: UITextField.textDidEndEditingNotification, object: nil)
     }
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        balanceRootHeader()
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // The native bar can finish its first layout after the page's initial pass.
+        balanceRootHeader()
+    }
+    private func balanceRootHeader() {
+        guard let constraint = rootContentTop,
+              let navigation = navigationController as? DerPlayGlassNavigationController,
+              navigation.topViewController === self else { return }
+        let bar = navigation.navigationBar.convert(navigation.navigationBar.bounds, to: view)
+        // The embedded connection navigation starts below its custom grabber;
+        // the modal general navigation starts at the system sheet's content top.
+        let host = navigation.reservesConnectionPlayback ? navigation.view.superview : navigation.view
+        guard let host, bar.height > 0 else { return }
+        let headerTop = host.convert(CGPoint(x: host.bounds.minX, y: host.bounds.minY), to: view).y
+        let safeTop = view.safeAreaLayoutGuide.layoutFrame.minY
+        // Mirror the distance above the native title centerline below it.
+        // Account for any safe-area gap already provided by UIKit.
+        let gap = max(0, 2 * bar.midY - headerTop - safeTop)
+        guard gap.isFinite, gap <= bar.height + 48 else { return }
+        if abs(constraint.constant - gap) > 0.5 { constraint.constant = gap }
+    }
+    // Used by the native detent measurement; a fixed header inset is not part
+    // of UITableView.contentSize and must be counted exactly once.
+    var rootHeaderInset: CGFloat { rootContentTop?.constant ?? 0 }
     private var settingsCardColor: UIColor {
         if UIAccessibility.isReduceTransparencyEnabled { return .secondarySystemGroupedBackground }
         return DerPlayGlassPalette.card
@@ -540,7 +551,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         reloadPending = false
         // Preserve the visible row's viewport position when the connection root
         // rebuilds its controls and conditional lock footer.
-        let preservePosition = firstCardTopSpacing != nil && !sections.isEmpty
+        let preservePosition = balancesRootHeader && !sections.isEmpty
         let anchor = preservePosition ? tableView.indexPathsForVisibleRows?.sorted().first : nil
         let anchorDistance = anchor.map { tableView.rectForRow(at: $0).minY - tableView.contentOffset.y }
         let nextSections = build()
@@ -604,11 +615,11 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }
 
     func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
-        if section == 0, sections[section].header == nil, let spacing = firstCardTopSpacing { return spacing }
-        if section == 0, pageSubtitle != nil, sections[section].header == nil { return .leastNormalMagnitude }
+        if balancesRootHeader, section == 0, sections[section].header == nil { return .leastNormalMagnitude }
         return sections[section].centered ? UIFont.systemFont(ofSize: 15, weight: .medium).lineHeight + 24 : UITableView.automaticDimension
     }
     func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        if balancesRootHeader, section == 0, sections[section].header == nil { return UIView() }
         guard sections[section].centered, let title = sections[section].header else { return nil }
         let container = UIView()
         let label = UILabel()

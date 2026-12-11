@@ -22,6 +22,8 @@ struct ReceiverConfiguration {
     var dockPosition: DerPlayDockPosition = .automatic
     // Optional, measured R518 local iPhone geometry. Nil preserves Build25.
     var localProtocolSafeArea: LocalProtocolSafeArea? = nil
+    // Explicit R518 protocol parameters; separate from measured local geometry.
+    var protocolAreaOverride: DisplayViewArea.ProtocolOverride? = nil
     var videoOutputPort: UInt16?
     /// HTTPS (WebCodecs) port; nil disables it. Defaults to the HTTP port + 1.
     var secureVideoOutputPort: UInt16?
@@ -45,6 +47,10 @@ struct ReceiverConfiguration {
     var cfmotoAddress: String?
     var cfmotoProfile: CfmotoProfile?
     var motorcycleProfile: MotorcycleProfile?
+    var genericEasyConnMaxFPS = 30
+    var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake = .standard
+    var automotiveRelayRequested = false
+    var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas = .hd
     var motorcycleAddress: String?
     var eryaVideoPort: UInt16 = 11111
     var eryaControlPort: UInt16 = 11113
@@ -131,6 +137,32 @@ struct ReceiverConfiguration {
         localIPv4Addresses(interface: "en0").first
     }
 
+    static func automotiveNetworkAddress(target: String? = nil) -> String? {
+        var candidates = [wifiIPv4Address()].compactMap { $0 }
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        var first: UnsafeMutablePointer<ifaddrs>?
+        if getifaddrs(&first) == 0 {
+            defer { freeifaddrs(first) }
+            var cursor = first
+            while let entry = cursor {
+                cursor = entry.pointee.ifa_next
+                guard String(cString: entry.pointee.ifa_name).hasPrefix("bridge"),
+                      entry.pointee.ifa_flags & UInt32(IFF_UP) != 0,
+                      let address = entry.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) else { continue }
+                var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                if getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
+                    let ip = String(cString: host)
+                    if validCarLinkAddress(ip), !ip.hasPrefix("169.254.") { candidates.append(ip) }
+                }
+            }
+        }
+        #endif
+        if let target, !target.isEmpty {
+            return candidates.first { $0 != target && TailingDiscovery.isOnSameSubnet(localIP: $0, peerIP: target) }
+        }
+        return candidates.first
+    }
+
     static func localIPv4Addresses(interface: String? = nil) -> [String] {
         var first: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&first) == 0 else { return [] }
@@ -213,6 +245,9 @@ struct ReceiverConfiguration {
                       !ip.hasPrefix("127."), !ip.hasPrefix("0."), !ip.hasPrefix("169.254."),
                       UInt32(bigEndian: target.s_addr) < 0xe0000000,
                       !ip.hasSuffix(".0"), !ip.hasSuffix(".255") else { throw ConfigurationError(CWL("请输入有效的仪表 IPv4 地址。")) }
+                if profile.isExperimentalEasyConn && !TailingDiscovery.isOnSameSubnet(localIP: address, peerIP: ip) {
+                    throw ConfigurationError("亿连实验档仅支持当前 Wi-Fi 同网段仪表。")
+                }
             }
             if profile.transport == .thinkerRide && motorcycleBluetoothID == nil { throw ConfigurationError(CWL("请先扫描并选择仪表蓝牙。")) }
         }

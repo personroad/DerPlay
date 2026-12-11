@@ -6,6 +6,10 @@ import CoreGraphics
 final class ANTBMSController: NSObject {
     var liveActivityRows: (() -> [SettingsRow])?
     var isReadingEnabled: Bool { bmsEnabledSwitch.isOn }
+    var localDisplayEnabled: Bool { bmsEnabledSwitch.isOn && bmsOverlaySwitch.isOn }
+    var localStatusEnabled: Bool { bmsCardConfiguration.reservedStatusEnabled }
+    var hasLocalComposition: (() -> Bool)?
+    func setLocalComposition(_ placement: CarPlayPanePlacement?, in host: UIView?) { bmsOverlay.setLocalComposition(placement, in: host) }
     var onLiveReading: ((ANTBMSReading?) -> Void)?
     var onImage: ((CGImage?, ANTBMSCardConfiguration) -> Void)?
     var onLog: ((String) -> Void)?
@@ -37,7 +41,11 @@ final class ANTBMSController: NSObject {
     private let bmsEnabledSwitch = UISwitch()
     private let bmsOverlaySwitch = UISwitch()
     private let bmsPosition = ChoiceMenu(items: ANTBMSCardConfiguration.Position.allCases.map(\.title))
-    private let bmsCardSize = ChoiceMenu(items: ANTBMSCardConfiguration.Size.allCases.map(\.title))
+    private static let customSizeIndex = ANTBMSCardConfiguration.Size.allCases.count
+    private static let sizePercentages = ANTBMSCardConfiguration.CustomSize.percentages
+    private let bmsCardSize = ChoiceMenu(items: ANTBMSCardConfiguration.Size.allCases.map(\.title) + ["自定义"])
+    private let bmsWidthControl = ChoiceMenu(items: ANTBMSCardConfiguration.CustomSize.percentages.map { "\($0)%" })
+    private let bmsHeightControl = ChoiceMenu(items: ANTBMSCardConfiguration.CustomSize.percentages.map { "\($0)%" })
     private let bmsCardBackground = ChoiceMenu(items: ANTBMSCardConfiguration.Background.allCases.map(\.title))
     private var bmsCardConfiguration = ANTBMSCardConfiguration()
     private let bmsCardStyleControl = ChoiceMenu(items: ANTBMSCardConfiguration.Style.allCases.map(\.title))
@@ -45,6 +53,9 @@ final class ANTBMSController: NSObject {
     private let bmsPositionStatus = StatusLabel()
     private var bmsFieldSwitches: [ANTBMSCardConfiguration.Field: UISwitch] = [:]
     private let bmsCardPreview = BMSCardPreviewView()
+    private let bmsReservedPreview = BMSReservedPreviewView()
+    private let bmsReservedPosition = ChoiceMenu(items: ANTBMSCardConfiguration.ReservedPosition.allCases.map(\.title))
+    var reservedPreviewOperation: (() -> DerPlayGeometryAdapter.StartupOperation?)?
     private let bmsCardPreviewStatus = StatusLabel()
     private let bmsStatus = StatusLabel()
     private let bmsDetails = StatusLabel()
@@ -77,6 +88,12 @@ final class ANTBMSController: NSObject {
         bmsOverlay.attach(to: surface)
         refreshBMS()
     }
+
+    // Keep the original BMS data, renderer, switch and external onImage route.
+    func setLocalReservedFrame(_ frame: CGRect?, vertical: Bool = false) { bmsOverlay.setLocalReservedFrame(frame, vertical: vertical) }
+    func setReservedInteractionGuard(_ guardBlock: @escaping () -> Bool) { bmsOverlay.setReservedInteractionGuard(guardBlock) }
+    func collapseReservedDetails() { bmsOverlay.collapseDetails() }
+    func setPreviewCardSuppressed(_ suppressed: Bool) { bmsOverlay.setPreviewCardSuppressed(suppressed) }
 
     private func page(_ title: String, _ build: @escaping () -> [SettingsSection]) -> SettingsPageController {
         SettingsPageController(title: title, build: build)
@@ -111,7 +128,25 @@ final class ANTBMSController: NSObject {
             styleRawValue: UserDefaults.standard.object(forKey: "antBMSCardStyle") as? Int,
             lossDisplayRawValue: UserDefaults.standard.object(forKey: "antBMSCardLoss") as? Int,
             anchorX: UserDefaults.standard.object(forKey: "antBMSCardAnchorX") as? Double,
-            anchorY: UserDefaults.standard.object(forKey: "antBMSCardAnchorY") as? Double)
+            anchorY: UserDefaults.standard.object(forKey: "antBMSCardAnchorY") as? Double,
+            customSizeSaved: UserDefaults.standard.array(forKey: "antBMSCardCustomSize") as? [Int],
+            reservedPositionRawValue: UserDefaults.standard.object(forKey: "antBMSReservedPosition") as? Int,
+            reservedAnchorSaved: UserDefaults.standard.array(forKey: "antBMSReservedAnchor") as? [Double],
+            reservedStatusEnabled: UserDefaults.standard.object(forKey: "antBMSReservedStatus") as? Bool ?? false)
+        bmsReservedPosition.reappliesSelection = true
+        bmsReservedPosition.selectedSegmentIndex = bmsCardConfiguration.reservedPosition.rawValue
+        bmsReservedPosition.addAction(UIAction { [weak self] _ in
+            guard let self, let position = ANTBMSCardConfiguration.ReservedPosition(rawValue: self.bmsReservedPosition.selectedSegmentIndex) else { return }
+            self.bmsCardConfiguration.snapReserved(to: position)
+            self.saveBMSCardConfiguration()
+        }, for: .valueChanged)
+        bmsReservedPreview.onMove = { [weak self] anchor, operation, original in
+            guard let self, self.bmsCardConfiguration == original, original.customSize != nil,
+                  self.reservedPreviewOperation?() == operation else { return false }
+            self.bmsCardConfiguration.reservedCustomAnchor = anchor
+            self.saveBMSCardConfiguration()
+            return true
+        }
         bmsCardStyleControl.selectedSegmentIndex = bmsCardConfiguration.style.rawValue
         bmsLossControl.selectedSegmentIndex = bmsCardConfiguration.lossDisplay.rawValue
         bmsCardStyleControl.addAction(UIAction { [weak self] _ in
@@ -129,10 +164,12 @@ final class ANTBMSController: NSObject {
             self.bmsCardConfiguration.customAnchor = anchor
             self.saveBMSCardConfiguration()
         }
-        bmsCardSize.selectedSegmentIndex = bmsCardConfiguration.size.rawValue
+        syncBMSSizeControls()
         bmsPosition.selectedSegmentIndex = bmsCardConfiguration.position.rawValue
         bmsCardBackground.selectedSegmentIndex = bmsCardConfiguration.background.rawValue
         bmsCardSize.addTarget(self, action: #selector(bmsCardSizeChanged), for: .valueChanged)
+        bmsWidthControl.addTarget(self, action: #selector(bmsCustomSizeChanged), for: .valueChanged)
+        bmsHeightControl.addTarget(self, action: #selector(bmsCustomSizeChanged), for: .valueChanged)
         for field in ANTBMSCardConfiguration.Field.allCases {
             let control = UISwitch()
             control.isOn = bmsCardConfiguration.fields.contains(field)
@@ -169,7 +206,29 @@ final class ANTBMSController: NSObject {
     }
 
     @objc private func bmsCardSizeChanged() {
-        bmsCardConfiguration.size = ANTBMSCardConfiguration.Size(rawValue: bmsCardSize.selectedSegmentIndex) ?? .medium
+        if bmsCardSize.selectedSegmentIndex == Self.customSizeIndex {
+            let width = Int((bmsCardConfiguration.size.widthFraction * 20).rounded()) * 5
+            bmsCardConfiguration.customSize = .init(widthPercent: width, heightPercent: 100)
+        } else {
+            bmsCardConfiguration.size = ANTBMSCardConfiguration.Size(rawValue: bmsCardSize.selectedSegmentIndex) ?? .medium
+            bmsCardConfiguration.customSize = nil
+        }
+        saveBMSCardConfiguration()
+    }
+
+    private func syncBMSSizeControls() {
+        let custom = bmsCardConfiguration.customSize
+        bmsCardSize.selectedSegmentIndex = custom == nil ? bmsCardConfiguration.size.rawValue : Self.customSizeIndex
+        bmsWidthControl.selectedSegmentIndex = Self.sizePercentages.firstIndex(of: custom?.widthPercent ?? 45) ?? 5
+        bmsHeightControl.selectedSegmentIndex = Self.sizePercentages.firstIndex(of: custom?.heightPercent ?? 100) ?? 16
+    }
+
+    @objc private func bmsCustomSizeChanged() {
+        guard bmsCardConfiguration.customSize != nil,
+              Self.sizePercentages.indices.contains(bmsWidthControl.selectedSegmentIndex),
+              Self.sizePercentages.indices.contains(bmsHeightControl.selectedSegmentIndex) else { return }
+        bmsCardConfiguration.customSize = .init(widthPercent: Self.sizePercentages[bmsWidthControl.selectedSegmentIndex],
+                                                heightPercent: Self.sizePercentages[bmsHeightControl.selectedSegmentIndex])
         saveBMSCardConfiguration()
     }
 
@@ -185,6 +244,14 @@ final class ANTBMSController: NSObject {
     private func saveBMSCardConfiguration() {
         UserDefaults.standard.set(bmsCardConfiguration.fields.map(\.rawValue), forKey: "antBMSCardFields")
         UserDefaults.standard.set(bmsCardConfiguration.size.rawValue, forKey: "antBMSCardSize")
+        if let custom = bmsCardConfiguration.customSize {
+            UserDefaults.standard.set(custom.saved, forKey: "antBMSCardCustomSize")
+        } else { UserDefaults.standard.removeObject(forKey: "antBMSCardCustomSize") }
+        UserDefaults.standard.set(bmsCardConfiguration.reservedStatusEnabled, forKey: "antBMSReservedStatus")
+        UserDefaults.standard.set(bmsCardConfiguration.reservedPosition.rawValue, forKey: "antBMSReservedPosition")
+        if let anchor = bmsCardConfiguration.reservedCustomAnchor {
+            UserDefaults.standard.set([anchor.x, anchor.y], forKey: "antBMSReservedAnchor")
+        } else { UserDefaults.standard.removeObject(forKey: "antBMSReservedAnchor") }
         UserDefaults.standard.set(bmsCardConfiguration.position.rawValue, forKey: "antBMSPosition")
         UserDefaults.standard.set(bmsCardConfiguration.background.rawValue, forKey: "antBMSCardBackground")
         UserDefaults.standard.set(bmsCardConfiguration.style.rawValue, forKey: "antBMSCardStyle")
@@ -194,7 +261,7 @@ final class ANTBMSController: NSObject {
         bmsCardStyleControl.selectedSegmentIndex = bmsCardConfiguration.style.rawValue
         bmsLossControl.selectedSegmentIndex = bmsCardConfiguration.lossDisplay.rawValue
         bmsPosition.selectedSegmentIndex = bmsCardConfiguration.position.rawValue
-        bmsCardSize.selectedSegmentIndex = bmsCardConfiguration.size.rawValue
+        syncBMSSizeControls()
         bmsCardBackground.selectedSegmentIndex = bmsCardConfiguration.background.rawValue
         for (field, control) in bmsFieldSwitches { control.isOn = bmsCardConfiguration.fields.contains(field) }
         refreshBMS()
@@ -266,6 +333,10 @@ final class ANTBMSController: NSObject {
             bmsCardPreview.update(reading: reading, configuration: bmsCardConfiguration,
                                  aspectRatio: aspectRatio, family: bmsClient.selectedFamily)
         }
+        if forceSettingsUI || bmsReservedPreview.window != nil {
+            bmsReservedPreview.update(operation: reservedPreviewOperation?(), reading: reading,
+                                      configuration: bmsCardConfiguration, family: bmsClient.selectedFamily)
+        }
         bmsCardPreviewStatus.text = reading == nil ? "示例数据 · 当前没有实时读数" : "实时数据 · " + bmsClient.selectedFamily.title
         let key = "\(bmsClient.selectedID?.uuidString ?? "")|\(bmsClient.selectedFamily.rawValue)|\(bmsClient.isConfirmingSelection)|\(reading != nil)|\(bmsClient.isScanning)"
         if let picker = bmsDevicePage, picker.navigationController?.topViewController === picker {
@@ -303,7 +374,8 @@ final class ANTBMSController: NSObject {
                     self.bmsClient.selectedFamily.title
                 }) { [unowned self] in self.bmsFamilyPage() },
                 .page("卡片显示", icon: ("rectangle.topthird.inset.filled", .systemBlue), detail: { [unowned self] in
-                    "\(self.bmsCardConfiguration.fields.count) 项 · \(self.bmsCardConfiguration.size.title)号"
+                    let size = self.bmsCardConfiguration.customSize.map { "\($0.widthPercent)% × \($0.heightPercent)%" } ?? "\(self.bmsCardConfiguration.size.title)号"
+                    return "\(self.bmsCardConfiguration.fields.count) 项 · \(size)"
                 }) { [unowned self] in self.bmsCardPage() },
                 .page("本次统计与记录", icon: ("chart.xyaxis.line", .systemGreen)) { [unowned self] in self.bmsStatisticsPage() },
                 .page("电池详情", icon: ("list.bullet.rectangle", .systemGray)) { [unowned self] in
@@ -498,9 +570,57 @@ final class ANTBMSController: NSObject {
                     }
                 }
             ])]
-            sections.append(SettingsSection("布局预览", footer: "拖动虚线框内的卡片调整位置，松手保存；也可用位置菜单与微调。背景为布局示意，比例随所选仪表变化。没有实时读数时使用示例数据，示例不会写入电池记录或投屏画面。", [
+            if self.bmsCardConfiguration.customSize != nil {
+                sections.append(SettingsSection("自定义尺寸", footer: "宽度、高度为可用区域的百分比。普通悬浮及仪表卡片等比缩放，不拉伸；本机预留区按尺寸及独立位置重新排版、不越界，最小44点。选择小、中、大恢复原有布局。", [
+                    .control("宽度上限", self.bmsWidthControl), .control("高度上限", self.bmsHeightControl)
+                ]))
+            }
+            sections.append(SettingsSection("布局预览", footer: "拖动虚线框内的卡片调整位置，松手保存；也可用位置菜单与微调。背景为普通悬浮卡片布局示意，比例随所选仪表变化；本机预留区不使用此位置预览。没有实时读数时使用示例数据，示例不会写入电池记录或投屏画面。", [
                 .note(self.bmsCardPreviewStatus), .view(self.bmsCardPreview)
             ]))
+            if let operation = self.reservedPreviewOperation?() {
+                self.bmsReservedPreview.update(operation: operation, reading: self.bmsClient.freshReading,
+                    configuration: self.bmsCardConfiguration, family: self.bmsClient.selectedFamily)
+                var rows: [SettingsRow] = [
+                    .action(self.bmsCardConfiguration.reservedStatusEnabled ? "关闭独立电池状态区" : "启用独立电池状态区") { [unowned self] in
+                        self.bmsCardConfiguration.reservedStatusEnabled.toggle()
+                        self.saveBMSCardConfiguration()
+                    }
+                ]
+                if self.bmsCardConfiguration.customSize != nil {
+                    rows.append(.control("预留区位置", self.bmsReservedPosition))
+                    rows.append(.info("当前位置", self.bmsCardConfiguration.reservedCustomAnchor == nil ? "预设" : "自由定位"))
+                }
+                rows.append(.view(self.bmsReservedPreview))
+                if self.bmsCardConfiguration.customSize != nil {
+                    rows.append(.action("恢复预留区居中") { [unowned self] in
+                        self.bmsCardConfiguration.snapReserved(to: .center)
+                        self.bmsReservedPosition.selectedSegmentIndex = 0
+                        self.saveBMSCardConfiguration()
+                    })
+                    rows.append(.action("预留区向左微调") { [unowned self] in self.bmsReservedPreview.nudge(dx: -0.05, dy: 0) })
+                    rows.append(.action("预留区向右微调") { [unowned self] in self.bmsReservedPreview.nudge(dx: 0.05, dy: 0) })
+                    rows.append(.action("预留区向上微调") { [unowned self] in self.bmsReservedPreview.nudge(dx: 0, dy: -0.05) })
+                    rows.append(.action("预留区向下微调") { [unowned self] in self.bmsReservedPreview.nudge(dx: 0, dy: 0.05) })
+                }
+                sections.append(SettingsSection("本机预留区预览", footer: "绿色为当前配置的预留区；自定义大小时拖动框或使用微调，松手保存。尺寸、位置和文字排版复用实际面板计算。示例读数不进入记录。预览未计入真机安全区，过窄时不显示面板。启用独立状态区后预留区分为电池与告警，过小则恢复单面板；尺寸与位置相对于电池子区域。小、中、大填满电池区域。全屏稳定且有实时数据时可轻点面板切换详情。", rows))
+            }
+            if self.reservedPreviewOperation?() == nil, self.hasLocalComposition?() == true {
+                // Use the very same frozen BMS settings for an independent local pane.
+                var rows: [SettingsRow] = [
+                    .action(self.bmsCardConfiguration.reservedStatusEnabled ? "关闭独立电池状态区" : "启用独立电池状态区") { [unowned self] in
+                        self.bmsCardConfiguration.reservedStatusEnabled.toggle(); self.saveBMSCardConfiguration()
+                    }
+                ]
+                if self.bmsCardConfiguration.customSize != nil {
+                    rows.append(.control("预留区位置", self.bmsReservedPosition))
+                    rows.append(.action("恢复预留区居中") { [unowned self] in
+                        self.bmsCardConfiguration.snapReserved(to: .center)
+                        self.bmsReservedPosition.selectedSegmentIndex = 0; self.saveBMSCardConfiguration()
+                    })
+                }
+                sections.append(SettingsSection("本机物理像素分屏", footer: "使用现有电池尺寸与位置配置；实际区域由本机横屏安全区决定。", rows))
+            }
             sections.append(SettingsSection("场景预设", footer: "手动选择后保持固定，不随充放电自动切换。第一项为大字主值，可在字段顺序中调整。未提供的字段显示 --。", ANTBMSCardConfiguration.Scene.allCases.map { scene in
                 var row = SettingsRow.action(scene.title, icon: (scene == .riding ? "bicycle" : scene == .monitoring ? "waveform.path.ecg" : "bolt", .systemBlue)) { [unowned self] in
                     self.bmsCardConfiguration.apply(scene); self.saveBMSCardConfiguration()

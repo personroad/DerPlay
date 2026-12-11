@@ -36,6 +36,20 @@ func cfmotoNegotiationSmoke() throws {
     let honda = try PxcConnection.captureConfiguration(hondaBody, variant: .ns150la)
     precondition(honda.size == .init(width: 448, height: 384, fps: 30))
     precondition(honda.replyPayload == Data([3, 0, 0, 0, 0xc0, 1, 0x80, 1]))
+    let nwtMedia = try PxcConnection.captureConfiguration(body(1024, 608, 0), variant: .nwt150Pro2025)
+    precondition(nwtMedia.size == .init(width: 1024, height: 608, fps: 30))
+    let nwtAck = TailingProtocol.Control(command: 0x10040, identifier: 17, payload: Data(count: 52))
+    let nwtReply = try PxcConnection.controlReplyFrame(to: nwtAck, variant: .nwt150Pro2025, payload: Data())
+    let expectedNwtReply = try TailingProtocol.control(0x10041, identifier: 17)
+    precondition(nwtReply == expectedNwtReply)
+    let standardReply = try PxcConnection.controlReplyFrame(to: nwtAck, variant: .standard, payload: Data())
+    let expectedStandardReply = try TailingProtocol.control(0x10041)
+    precondition(standardReply == expectedStandardReply)
+    let clock = TailingProtocol.Control(command: 0x10450, identifier: 18, payload: Data())
+    let clockPayload = try PxcConnection.queryTimeReply()
+    let clockReply = try PxcConnection.controlReplyFrame(to: clock, variant: .nwt150Pro2025, payload: clockPayload)
+    let expectedClockReply = try TailingProtocol.control(0x10451, identifier: 18, payload: clockPayload)
+    precondition(clockReply == expectedClockReply)
     let standard = try PxcConnection.captureConfiguration(hondaBody)
     precondition(standard.replyPayload == Data([2, 0, 0, 0, 0xc0, 1, 0x80, 1, 1]))
     let ns125Body = body(800, 480, 0)
@@ -188,6 +202,7 @@ func ns150gx25Session(identity: TailingIdentity) throws {
     let capturedLogs = NS150GXBox<[String]>([])
     let connection = PxcConnection(localIP: address, targetIP: address, phone: phone, dashboard: "NS150GX（25 款）",
                                    identityProvider: { identity }, discoversEasyConn: false, variant: .ns150gx25,
+                                   acknowledgesChannelAuth: true,
                                    log: { line in capturedLogs.set(capturedLogs.get() + [line]) })
     defer { connection.close() }
     let started = DispatchSemaphore(value: 0)
@@ -291,7 +306,7 @@ func cfmoto800MTXSession(identity: TailingIdentity) throws {
     defer { probe.close() }
     let logs = NS150GXBox<[String]>([])
     let phone = TailingPhoneInfo(package: "com.cfmoto.cfmotointernational", versionCode: 18, model: "iPhone",
-                                 systemVersion: "18.0", width: 448, height: 736, rotation: 0)
+                                 systemVersion: "18.0", width: 672, height: 1104, rotation: 0)
     let connection = PxcConnection(localIP: address, targetIP: address, phone: phone, dashboard: "春风 800MT-X",
                                    identityProvider: { identity }, discoversEasyConn: false, variant: .cfmoto800MTX,
                                    heartbeatInterval: 0.25, log: { message in
