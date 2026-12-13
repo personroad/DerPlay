@@ -52,18 +52,18 @@ def run(root, validate):
         let auto = MotorcycleProfile.easyConnGenericAuto
         precondition(auto.isExperimental && auto.isGenericEasyConn && auto.pxcProfile.automaticBikeProfile && auto.pxcProfile.pxcVariant == .easyConnLegacy)
         precondition(auto.autoStartPxcProfile == nil && auto.pxcProfile.fps == 30 && auto.pxcProfile.bitrate == 6_000_000)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automaticBikeProfile } == [standard, auto])
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automaticBikeProfile } == [standard, auto, MotorcycleProfile.automotiveEasyConn])
         precondition(standard.isExperimental && legacy.isExperimental && standard.transport == .easyConn && legacy.transport == .easyConn)
         precondition(standard.rawValue != legacy.rawValue && standard.defaultAddress.isEmpty && legacy.defaultAddress.isEmpty)
         precondition(standard.pxcProfile.pxcVariant == .standard && legacy.pxcProfile.pxcVariant == .easyConnLegacy)
         precondition(standard.pxcProfile.discoversEasyConn && legacy.pxcProfile.discoversEasyConn)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.usesOpenCfMotoCore } == [standard, legacy, auto])
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.usesOpenCfMotoCore } == [standard, legacy, auto, MotorcycleProfile.automotiveEasyConn])
         for namedLegacy in [MotorcycleProfile.benelli552X2024Test2, .benelli552X2025, .benelli552X2026] {
             precondition(!namedLegacy.pxcProfile.usesOpenCfMotoCore && namedLegacy.pxcProfile.pxcVariant == .easyConnLegacy)
         }
         precondition(standard.autoStartPxcProfile == nil && legacy.autoStartPxcProfile == nil)
         precondition(legacy.pxcProfile.fps == 30 && legacy.pxcProfile.bitrate == 6_000_000 && legacy.pxcProfile.genericMediaPolicy(peerFPS: 60) == nil)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard])
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard, MotorcycleProfile.automotiveEasyConn])
         var cases = 0
         for limit in [30, 60, 0, 999] {
             var p = standard.pxcProfile; p.negotiatedFPSLimit = limit
@@ -98,8 +98,9 @@ def run(root, validate):
         }
         let car = MotorcycleProfile.automotiveEasyConn
         precondition(car.isExperimental && car.isAutomotiveEasyConn && !car.isGenericEasyConn && car.autoStartPxcProfile == nil)
-        precondition(car.pxcProfile.automotiveAdapter != nil && car.pxcProfile.negotiatedFPSLimit == nil && car.pxcProfile.usesExperimentalDiscovery)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automotiveAdapter != nil } == [car])
+        precondition(car.pxcProfile.automotiveAdapter == nil && car.pxcProfile.negotiatedFPSLimit == 30 && car.pxcProfile.usesExperimentalDiscovery)
+        precondition(car.pxcProfile.usesOpenCfMotoCore && car.pxcProfile.automaticBikeProfile && car.pxcProfile.discoversEasyConn)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automotiveAdapter != nil }.isEmpty)
         var automotiveCases = 0
         for canvas in AutomotiveEasyConnAdapter.Canvas.allCases {
             let size = canvas.dimensions
@@ -240,7 +241,7 @@ def run(root, validate):
             }
         }
         FileHandle.standardError.write(Data("PASS: automotive-only codec and button diagnostic checks \\(newCases)\\n".utf8))
-        FileHandle.standardError.write(Data("PASS: Ford/Headlink reference wire, touch phases, aspect mapping, bitrate, plain identity checks \\(referenceCases)\\n".utf8))
+        FileHandle.standardError.write(Data("PASS: retired adapter wire compatibility, touch phases, aspect mapping, bitrate, identity checks \\(referenceCases)\\n".utf8))
 
         FileHandle.standardError.write(Data("PASS: automotive media policy, wide capture bounds, source canvas and isolation checks \\(automotiveCases)\\n".utf8))
         FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 6 canvas choices, explicit protocol separation\\n".utf8))
@@ -288,6 +289,6 @@ def main():
     build50=json.loads(BUILD50.read_text())
     assert current['profiles'][:-1] == build50, 'Build50 vehicle profile behavior changed'
     assert current['profiles'][-1][0] == 'automotiveEasyConn'
-    print('PASS: 64 unchanged upstream mode identities/routing, authorized protocol order, 1 automotive entry; all retired experiment profiles retained internally.')
+    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; existing named vehicle profiles retain their Build50 behavior.')
 
 if __name__=='__main__': main()

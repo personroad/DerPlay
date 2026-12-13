@@ -115,6 +115,12 @@ enum OpenCfMotoWiFiRoute {
     }
 }
 
+struct OpenCfMotoDiscoveredEndpoint: Sendable {
+    let address: String
+    let port: UInt16
+    let package: String
+}
+
 final class OpenCfMotoDashDiscovery: DashDiscovery, @unchecked Sendable {
     private let policy: EasyConnPeerPolicy
     private let serviceType: String
@@ -128,6 +134,13 @@ final class OpenCfMotoDashDiscovery: DashDiscovery, @unchecked Sendable {
         self.serviceType = serviceType
         self.requiredInterfaceType = requiredInterfaceType
         self.resolveTimeout = resolveTimeout
+    }
+
+    static func findEndpoint(localIP: String, expectedHost: String?, timeout: TimeInterval) async -> OpenCfMotoDiscoveredEndpoint? {
+        let found = await OpenCfMotoDashDiscovery(localIP: localIP, expectedHost: expectedHost).discover(timeout: timeout)
+        guard let first = found.first else { return nil }
+        let package = first.txt["packagename"] ?? first.txt["packageName"] ?? first.txt["package"] ?? ""
+        return OpenCfMotoDiscoveredEndpoint(address: first.host, port: first.port, package: package)
     }
 
     func discover(timeout: TimeInterval) async -> [DiscoveredDash] {

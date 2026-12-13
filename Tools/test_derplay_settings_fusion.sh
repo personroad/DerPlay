@@ -9,5 +9,6 @@ swiftc -swift-version 5 -warnings-as-errors "$root/App/DerPlay/AutomotiveEasyCon
 "$tmp/automotive-profiles"
 
 python3 "$root/Tools/test_derplay_easyconn_generic.py"
+python3 "$root/Tools/test_derplay_open_cfmoto_route.py"
 
 python3 "$root/Tools/test_derplay_build_version.py"

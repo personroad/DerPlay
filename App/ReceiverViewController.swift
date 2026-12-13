@@ -1672,9 +1672,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var automotiveFPS: Int {
         AutomotiveEasyConnAdapter(maxFPS: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.fpsKey)).maxFPS
     }
-    private var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake {
-        .init(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.handshakeKey)) ?? .standard
-    }
     @discardableResult
     private func applyAutomotiveProfile(_ record: AutomotiveEasyConnAdapter.SentProfile) -> Bool {
         guard connectionSettingsEditable, !wifiJoinPending, outputMode == .automotiveEasyConn, record.restorePreferences() else { return false }
@@ -1766,40 +1763,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                  }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }]
             })]
         }
-    }
-    private func confirmFordReferencePreset() {
-        guard connectionSettingsEditable, outputMode == .automotiveEasyConn, !wifiJoinPending else { return }
-        let confirmation = UIAlertController(title: "使用 Ford 参考配置？", message: "采用 DashCast.Ford 的普通无线亿连、自动匹配车机尺寸（首次 2016×756）、H.264 兼容转码、自动识别车机触控报文及手机/车机蓝牙音频。现有标准 PXC 仍可选择，不自动降低认证。当前车机 IP 和 Wi-Fi 保留。", preferredStyle: .alert)
-        confirmation.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
-        confirmation.addAction(UIAlertAction(title: "使用参考配置", style: .default) { [weak self] _ in
-            guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn, !self.wifiJoinPending else { return }
-            AutomotiveEasyConnAdapter.applyFordReferencePreset()
-            self.instrumentAutoStartGeneration = UUID()
-            self.updateVideoAspect(); self.refreshVideoOutputSummary(); self.reloadVisibleSettings()
-            self.updateMotorcycleStatus("已选 Ford 参考配置。请先加入车机 Wi-Fi，再测试通道或启动 CarPlay。")
-        })
-        (settingsNavigation?.topViewController ?? self).present(confirmation, animated: true)
-    }
-    private func automotiveHandshakeMenu() -> ChoiceMenu {
-        let menu = ChoiceMenu(items: AutomotiveEasyConnAdapter.Handshake.allCases.map(\.title))
-        menu.selectedSegmentIndex = automotiveHandshake.rawValue
-        menu.isEnabled = connectionSettingsEditable
-        menu.addAction(UIAction { [weak self, weak menu] _ in
-            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn,
-                  let value = AutomotiveEasyConnAdapter.Handshake(rawValue: menu.selectedSegmentIndex) else { return }
-            UserDefaults.standard.set(value.rawValue, forKey: AutomotiveEasyConnAdapter.handshakeKey)
-        }, for: .valueChanged)
-        return menu
-    }
-    private func automotiveFeatureMenu(key: String, items: [String]) -> ChoiceMenu {
-        let menu = ChoiceMenu(items: items)
-        menu.selectedSegmentIndex = UserDefaults.standard.bool(forKey: key) ? 1 : 0
-        menu.isEnabled = connectionSettingsEditable
-        menu.addAction(UIAction { [weak self, weak menu] _ in
-            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
-            UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: key)
-        }, for: .valueChanged)
-        return menu
     }
     private func automotiveChoiceMenu(canvas: Bool) -> ChoiceMenu {
         let menu = ChoiceMenu(items: canvas ? AutomotiveEasyConnAdapter.Canvas.allCases.map(\.title) : ["30 FPS", "60 FPS"])
@@ -2403,12 +2366,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if let profile = outputMode.motorcycleProfile {
             config.motorcycleProfile = profile
             if profile == .easyConnGeneric { config.genericEasyConnMaxFPS = genericEasyConnFPSLimit }
-            if profile.isAutomotiveEasyConn {
-                config.genericEasyConnMaxFPS = automotiveFPS
-                config.automotiveHandshake = automotiveHandshake
-                config.automotiveCanvas = automotiveCanvas
-                config.automotiveRelayRequested = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey)
-            }
+            if profile.isAutomotiveEasyConn { config.genericEasyConnMaxFPS = automotiveFPS }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
                 config.eryaControlPort = UInt16(eryaControlPortField.text ?? "") ?? 0
@@ -3345,7 +3303,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     // Reuse the existing independent test-pattern output; no second receiver or HID stack.
-    // Like Ford's connection-only flow, it does not require MFi or a CarPlay session.
+    // Like OpenCfMoto's independent connection flow, it does not require MFi or a CarPlay session.
     @objc private func toggleVogeTestPattern() {
         if vogeTestSessionID != nil { stopVogeTestPattern(); return }
         let automotive = outputMode == .automotiveEasyConn
@@ -3360,12 +3318,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if automotive, !addressOverride.isEmpty, (!ReceiverConfiguration.validCarLinkAddress(addressOverride) || addressOverride == address || !TailingDiscovery.isOnSameSubnet(localIP: address, peerIP: addressOverride)) {
             updateMotorcycleStatus("车机 IP 不在当前 Wi-Fi 网段，请核对地址或留空发现。"); return
         }
-        var profile = automotive ? MotorcycleProfile.automotiveEasyConn.pxcProfile : MotorcycleProfile.voge250RR.pxcProfile
-        if automotive {
-            profile.automotiveAdapter = .init(maxFPS: automotiveFPS, handshake: automotiveHandshake,
-                canvas: automotiveCanvas, relayRequested: UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey))
-            instrumentAutoStartGeneration = UUID()
-        }
+        let profile = automotive ? MotorcycleProfile.automotiveEasyConn.pxcProfile : MotorcycleProfile.voge250RR.pxcProfile
+        if automotive { instrumentAutoStartGeneration = UUID() }
         let id = UUID()
         vogeTestSessionID = id
         automotiveTestActive = automotive
@@ -4501,15 +4455,14 @@ extension ReceiverViewController {
         let legacyOutput: HeadUnitOutput = defaults.bool(forKey: "carLifeEnabled") ? .carLife : .browser
         let migratedOutput = previousOutput.map { $0 == 1 ? HeadUnitOutput.carLife : .browser } ?? legacyOutput
         let restoredOutput = (savedOutput.flatMap(HeadUnitOutput.init(rawValue:)) ?? migratedOutput).selectableOutput
-        // Map only the three retired DerPlay experiments to the single automotive entry; other IDs remain stable.
+        // Map only the three retired DerPlay experiments to the single EasyConn entry; other IDs remain stable.
         headUnitOutput.selectedSegmentIndex = HeadUnitOutput.menuOrder.firstIndex(of: restoredOutput) ?? HeadUnitOutput.browser.menuIndex
         if let id = defaults.string(forKey: "importedVehiclePresetID"),
            let index = vehiclePresets.firstIndex(where: { $0.id == id }) {
             headUnitOutput.selectedSegmentIndex = HeadUnitOutput.menuOrder.count + index
         }
         if outputMode == .automotiveEasyConn {
-            AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured(defaults: defaults)
-            // Persist migration without transferring the retired motorcycle IP or profile.
+            // Persist the single EasyConn entry without carrying over a retired protocol choice.
             defaults.set(HeadUnitOutput.automotiveEasyConn.rawValue, forKey: "headUnitOutputV2")
         }
         headUnitOutput.addTarget(self, action: #selector(headUnitOutputChanged), for: .valueChanged)
@@ -4690,46 +4643,24 @@ extension ReceiverViewController {
             return
         }
         let token = UUID(), mode = outputMode, original = motorcycleAddressField.text ?? ""
-        let fordLocalIP = mode == .automotiveEasyConn && automotiveHandshake == .fordPlain ? local : nil
+        let expected = original.trimmingCharacters(in: .whitespacesAndNewlines)
         easyConnDiscoveryToken = token
-        updateMotorcycleStatus("正在搜索亿连 mDNS 服务…")
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let expected = original.trimmingCharacters(in: .whitespacesAndNewlines)
-            let endpoints: [EasyConnDiscovery.Endpoint]
-            if let fordLocalIP {
-                endpoints = EasyConnDiscovery.findFordCandidates(localIP: fordLocalIP, expected: expected.isEmpty ? nil : expected)
+        updateMotorcycleStatus("正在使用 OpenCfMoto 发现亿连设备…")
+        Task { [weak self] in
+            let endpoint = await OpenCfMotoDashDiscovery.findEndpoint(
+                localIP: local, expectedHost: expected.isEmpty ? nil : expected, timeout: 5)
+            guard let self, self.easyConnDiscoveryToken == token else { return }
+            self.easyConnDiscoveryToken = nil
+            guard self.connectionSettingsEditable, self.outputMode == mode,
+                  self.localCarPlayAddress == local,
+                  (self.motorcycleAddressField.text ?? "") == original else { return }
+            if let endpoint {
+                self.log("[OpenCfMoto] Bonjour 候选：\(endpoint.address):\(endpoint.port)\(endpoint.package.isEmpty ? "" : " · \(endpoint.package)")；尚需 PXC 探测确认")
+                self.updateMotorcycleStatus("发现亿连设备：\(endpoint.address):\(endpoint.port)。启动时由 OpenCfMoto 完成 PXC 探测和握手。")
             } else {
-                endpoints = EasyConnDiscovery.find(expected: expected.isEmpty ? nil : expected).map { [$0] } ?? []
+                self.updateMotorcycleStatus("Bonjour 暂未发现设备；启动时 OpenCfMoto 仍会继续网关探测和同网段备用端口扫描。")
             }
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.easyConnDiscoveryToken == token else { return }
-                self.easyConnDiscoveryToken = nil
-                guard self.connectionSettingsEditable, self.outputMode == mode,
-                      self.localCarPlayAddress == local,
-                      (self.motorcycleAddressField.text ?? "") == original else { return }
-                if fordLocalIP != nil {
-                    // Discovery is not a successful invitation. Do not persist the
-                    // first candidate and thereby disable the runtime fallback list.
-                    guard !endpoints.isEmpty else {
-                        self.updateMotorcycleStatus("未发现车机候选；请确认车机互联页面、Wi-Fi 及本地网络权限，或手动填写 IP。")
-                        return
-                    }
-                    self.updateMotorcycleStatus("发现 \(endpoints.count) 个亿连候选；启动时依次握手验证，不自动改变协议。")
-                    self.log("汽车亿连候选（未验证）：" + endpoints.map { "\($0.address):\($0.port)" }.joined(separator: "、"))
-                    self.reloadVisibleSettings()
-                    return
-                }
-                guard let endpoint = endpoints.first, endpoint.address != local,
-                      TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: endpoint.address) else {
-                    self.updateMotorcycleStatus("未发现同网段亿连服务；可留空尝试网关，或填写实际 IP。")
-                    return
-                }
-                // Legacy keeps its existing fixed probe port; do not imply that mDNS identifies a variant.
-                self.motorcycleAddressField.text = endpoint.address
-                self.saveMotorcycleAddress()
-                self.updateMotorcycleStatus("\(fordLocalIP != nil ? "连接候选（待握手）" : "发现服务")：\(endpoint.address):\(endpoint.port) · \(endpoint.package)。协议仍需手动选择。")
-                self.reloadVisibleSettings()
-            }
+            self.reloadVisibleSettings()
         }
     }
 
@@ -4767,7 +4698,7 @@ extension ReceiverViewController {
                 self.alert(CWL("相机不可用"), CWL("可在系统设置允许 CarWithin 使用相机，或粘贴二维码原文。"))
                 return
             }
-            let scanner = InstrumentQRScannerViewController(automotiveFord: output == .automotiveEasyConn, onRead: { [weak self] qr in
+            let scanner = InstrumentQRScannerViewController(onRead: { [weak self] qr in
                 self?.applyInstrumentQR(qr, for: output)
             }, onUnavailable: { [weak self] in
                 self?.alert(CWL("相机不可用"), CWL("可在系统设置允许 CarWithin 使用相机，或粘贴二维码原文。"))
@@ -4794,7 +4725,7 @@ extension ReceiverViewController {
         alert.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
         alert.addAction(UIAlertAction(title: CWL("导入"), style: .default) { [weak self, weak alert] _ in
             guard let self, self.offersInstrumentQRImport, self.outputMode == output else { return }
-            guard let text = alert?.textFields?.first?.text, let qr = EasyConnInstrumentQR(text: text, automotiveFord: output == .automotiveEasyConn) else {
+            guard let text = alert?.textFields?.first?.text, let qr = EasyConnInstrumentQR(text: text) else {
                 self.updateInstrumentQRStatus(CWL("无法读取二维码。请确认使用了当前仪表互联页面的二维码。"))
                 return
             }
@@ -4805,11 +4736,7 @@ extension ReceiverViewController {
 
     private func applyInstrumentQR(_ qr: EasyConnInstrumentQR, for output: HeadUnitOutput) {
         guard offersInstrumentQRImport, outputMode == output else { return }
-        if output == .automotiveEasyConn, qr.fordInvitation {
-            motorcycleAddressField.text = qr.address ?? ""
-            saveMotorcycleAddress()
-            if let channel = qr.channel { channelField.text = String(channel) }
-        } else if let address = qr.address {
+        if let address = qr.address {
             if outputMode.cfmoto {
                 cfmotoAddressField.text = address
                 UserDefaults.standard.set(address, forKey: "cfmotoAddress")
@@ -4892,7 +4819,6 @@ extension ReceiverViewController {
     }
 
     @objc private func headUnitOutputChanged() {
-        if outputMode == .automotiveEasyConn { AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured() }
         easyConnDiscoveryToken = nil
         stopVogeTestPattern()
         saveMotorcycleAddress()
@@ -5495,12 +5421,9 @@ extension ReceiverViewController {
             if let profile = outputMode.motorcycleProfile {
                 var rows: [SettingsRow] = [.info(CWL("仪表画面"), profile.detail)]
                 if profile.isAutomotiveEasyConn {
-                    rows = [.info("车机画面", profile.detail)]
-                    rows.append(.action("使用 Ford 参考配置", icon: ("car", .systemBlue)) { [weak self] in self?.confirmFordReferencePreset() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
-                    rows.append(.control("汽车连接协议（实验）", icon: ("network", .systemBlue), automotiveHandshakeMenu()))
-                    rows.append(.control("汽车初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
-                    rows.append(.control("汽车协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
-                    rows.append(.control("汽车视频传输（实验）", icon: ("film", .systemBlue), automotiveFeatureMenu(key: AutomotiveEasyConnAdapter.relayKey, items: ["兼容转码", "优先 H.264 直传"])))
+                    rows = [.info("亿连画面", profile.detail)]
+                    rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
+                    rows.append(.control("亿连协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
                 }
                 if profile.isGenericEasyConn {
                     rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), genericEasyConnCanvasMenu()))
@@ -6638,11 +6561,10 @@ extension ReceiverViewController {
                 .field(CWL("仪表 IP 地址"), motorcycleAddressField, placeholder: profile.defaultAddress.isEmpty ? CWL("留空自动查找") : profile.defaultAddress), .note(motorcycleStatus)]
             if profile.isAutomotiveEasyConn {
                 rows = [.info("车机画面", profile.detail), .field("车机 IP 地址", motorcycleAddressField, placeholder: CWL("留空自动查找")), .note(motorcycleStatus)]
-                rows.append(.action("使用 Ford 参考配置", icon: ("car", .systemBlue)) { [weak self] in self?.confirmFordReferencePreset() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
                 rows.append(.action(automotiveTestActive ? "停止车机测试图案" : "独立连接车机并发送测试图案", icon: ("display", .systemBlue)) { [weak self] in self?.toggleVogeTestPattern() }.enabledWhen { [weak self] in
                     guard let self else { return false }; return self.automotiveTestActive || self.connectionSettingsEditable && !self.wifiJoinPending && !self.wifiAddSavePending
                 })
-                rows.append(.guide("无线亿连连接顺序", icon: ("info.circle", .systemBlue), "停车测试：车机打开无线亿连，iPhone 加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入；允许本地网络，蓝牙连接车机播放声音。可先独立发送测试图案，无需 MFi。看到图案后停止测试，再按启动 CarPlay；已有证书沿用原配置。"))
+                rows.append(.guide("无线亿连连接顺序", icon: ("info.circle", .systemBlue), "停车测试：车机打开无线亿连，iPhone 加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入；允许本地网络。仪表 IP 留空由 OpenCfMoto 自动发现，也可填写已确认的设备 IP。可先独立发送测试图案，无需 MFi；看到图案后停止测试，再启动 CarPlay。声音走 iPhone 或蓝牙。"))
                 rows.append(.guide("汽车亿连快捷指令", icon: ("bolt.circle", .systemBlue), "可在快捷指令查询实时 CarPlay / 汽车亿连状态；通过「连接汽车亿连测试图案」「停止汽车亿连测试图案」独立验证车机通道，或使用原有「启动本机 CarPlay」。状态查询不打开 App；控制动作沿用前台授权流程。"))
                 rows.append(.control("车机 Wi-Fi 自动启动（实验）", icon: ("bolt.circle", .systemBlue), automotiveAutoStartMenu()))
                 rows.append(.action("匹配当前车机 Wi-Fi", icon: ("wifi", .systemBlue)) { [weak self] in self?.matchAutomotiveNetwork() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
@@ -7564,9 +7486,9 @@ private final class InstrumentQRScannerViewController: UIViewController, DataSca
     private let onUnavailable: () -> Void
     private var finished = false
 
-    init(automotiveFord: Bool = false, onRead: @escaping (EasyConnInstrumentQR) -> Void, onUnavailable: @escaping () -> Void) {
+    init(onRead: @escaping (EasyConnInstrumentQR) -> Void, onUnavailable: @escaping () -> Void) {
         self.handler = { text in
-            guard let qr = EasyConnInstrumentQR(text: text, automotiveFord: automotiveFord) else { return nil }
+            guard let qr = EasyConnInstrumentQR(text: text) else { return nil }
             return { onRead(qr) }
         }
         self.scannerTitle = CWL("扫码仪表二维码（实验）")

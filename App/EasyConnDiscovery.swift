@@ -160,19 +160,10 @@ struct EasyConnInstrumentQR {
     let password: String?
     let address: String?
     let usesWiFiDirect: Bool
-    let fordInvitation: Bool
-    let channel: UInt8?
 
-    init?(text: String, automotiveFord: Bool = false) {
+    init?(text: String) {
         let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty, raw.utf8.count <= 4096 else { return nil }
-        if automotiveFord && AutomotiveEasyConnAdapter.FordInvitation.isReferenceURL(raw) {
-            guard let invitation = AutomotiveEasyConnAdapter.FordInvitation(raw) else { return nil }
-            ssid = invitation.ssid; password = invitation.password; address = invitation.address
-            usesWiFiDirect = ssid.uppercased().hasPrefix("DIRECT-")
-            fordInvitation = true; channel = invitation.channel; return
-        }
-        fordInvitation = false; channel = nil
         let fields: [String: String]
         if raw.prefix(5).uppercased() == "WIFI:" {
             fields = Self.wifiFields(raw.dropFirst(5))

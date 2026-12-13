@@ -57,7 +57,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
 
     var diagnosticState: String {
         condition.lock(); defer { condition.unlock() }
-        return "EasyConn legacy：状态=\(stateText)，画布=\(canvas.map { "\($0.width)×\($0.height)" } ?? "未收到")，开流=\(started)，待处理拉帧=\(requests)，提交队列=\(frames.pendingCount)，已写入TCP=\(sent)，关键帧门=\(frames.isGateClosed)，关闭=\(closed)"
+        return "OpenCfMoto PXC：状态=\(stateText)，画布=\(canvas.map { "\($0.width)×\($0.height)" } ?? "未收到")，开流=\(started)，待处理拉帧=\(requests)，提交队列=\(frames.pendingCount)，已写入TCP=\(sent)，关键帧门=\(frames.isGateClosed)，关闭=\(closed)"
     }
 
     func start() throws {
@@ -160,10 +160,9 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
             touchUpdate = (points, canvas)
         case .stats(let stats):
             sent = stats.framesSent
-            message = "[EasyConn 发送统计] 已写入TCP=\(stats.framesSent)帧 / \(stats.bytesSent)字节，关键帧=\(stats.keyframesSent)，空拉帧=\(stats.missedPulls)；TCP写入不等于仪表已显示"
+            message = "[OpenCfMoto PXC 发送统计] 已写入TCP=\(stats.framesSent)帧 / \(stats.bytesSent)字节，关键帧=\(stats.keyframesSent)，空拉帧=\(stats.missedPulls)；TCP写入不等于仪表已显示"
         case .dashIdentified(let info):
-            message = "[EasyConn 仪表] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
-        default: break
+            message = "[OpenCfMoto PXC 仪表] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
         }
         condition.broadcast(); condition.unlock()
         if let touchUpdate { onTouches?(touchUpdate.0, touchUpdate.1) }
@@ -172,8 +171,9 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
 
     func prepare(canvas next: VideoCanvas, parameters: EncoderParameters) {
         condition.lock()
-        if automaticProfile && (!(240...1920).contains(next.width) || !(240...1920).contains(next.height) || next.width * next.height > 1920 * 1080 || next.width % 2 != 0 || next.height % 2 != 0) {
-            failure = TailingError.protocolFailure("亿连自动档仪表协商尺寸超出实验安全范围")
+        if automaticProfile && (!(240...3840).contains(next.width) || !(240...2160).contains(next.height)
+            || next.width * next.height > 3840 * 2160 || next.width % 2 != 0 || next.height % 2 != 0) {
+            failure = TailingError.protocolFailure("亿连仪表协商尺寸超出 3840×2160 安全范围")
             condition.broadcast(); condition.unlock(); return
         }
         if let previous = canvas, previous.width != next.width || previous.height != next.height {
@@ -215,7 +215,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
         condition.lock(); defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(10)
         while requests == 0 && !closed && failure == nil {
-            if !condition.wait(until: deadline) { throw TailingError.timeout("EasyConn legacy 未收到仪表114拉帧请求，阶段：\(stateText)") }
+            if !condition.wait(until: deadline) { throw TailingError.timeout("OpenCfMoto PXC 未收到仪表114拉帧请求，阶段：\(stateText)") }
         }
         try checkLocked()
         requests -= 1

@@ -199,8 +199,12 @@ enum MotorcycleProfile: String, CaseIterable {
     }
     var pxcProfile: CfmotoProfile {
         if isAutomotiveEasyConn {
+            // The single generic EasyConn entry uses the same OpenCfMoto PXC discovery,
+            // handshake, profile selection, media and touch engine as the proven client.
+            // Do not route this entry through the retired standalone handshake adapter.
             return .init(width: width, height: height, fps: 30, bitrate: 4_000_000, label: title,
-                         discoversEasyConn: true, automotiveAdapter: .init())
+                         discoversEasyConn: true, negotiatedFPSLimit: 30,
+                         automaticBikeProfile: true, usesOpenCfMotoCore: true)
         }
         if self == .easyConnGeneric {
             return .init(width: width, height: height, fps: 30, bitrate: 3_000_000, label: title,

@@ -1,3 +1,13 @@
+# 0.0.1 Build52
+
+- Fix the single generic EasyConn entry to use OpenCfMoto PXC discovery, automatic device-profile selection, session, media pull and touch path.
+- Remove the active Ford-specific default, handshake selector and candidate scan from the user flow; a gateway address is no longer treated as a verified dashboard.
+- Use the same OpenCfMoto Bonjour discovery for manual search; leave the address blank for full automatic discovery.
+- Keep existing named vehicle profiles on their original CarWithin implementation.
+- Align generic EasyConn source canvas to PXC 16-pixel capture dimensions and allow negotiated wide displays up to 3840×2160.
+- Keep H.264 direct relay gated by Baseline/profile/canvas/FPS/bitrate/queue compatibility; fall back to the existing transcode path when needed.
+- No Apple Xcode build, IPA, or physical dashboard acceptance is claimed.
+
 # Release Changelog
 
 **English** · [简体中文](CHANGELOG.md) · [Back to Project Home](README.en.md)

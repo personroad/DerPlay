@@ -1,3 +1,5 @@
+> Superseded by Build52. Build51's generic automotive EasyConn route was found to select an unverified gateway and a retired plain-handshake path. Build52 replaces the active route with OpenCfMoto PXC automatic discovery/profile selection. This file is retained as historical delivery evidence.
+
 # Build51 delivery note
 
 ## What changed
