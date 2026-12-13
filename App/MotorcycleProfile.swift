@@ -116,7 +116,7 @@ enum MotorcycleProfile: String, CaseIterable {
     var byteCatBLE: Bool { self == .kove450Rally }
     var detail: String {
         if isAutomotiveEasyConn { return AutomotiveEasyConnAdapter.detail }
-        if self == .easyConnGeneric { return "PXC · H.264 · 协商尺寸及帧率（最高 30/60 FPS）" }
+        if self == .easyConnGeneric { return "OpenCfMoto PXC Core · CLIENT_INFO 自动选车型 · H.264 · 自适应码率" }
         if self == .easyConnGenericLegacy { return "Legacy · H.264 · 协商尺寸 · 30 FPS / 6 Mbps" }
         if self == .easyConnGenericAuto { return "OpenCfMoto 自动识别 · H.264 · 协商尺寸 · 30 FPS / 6 Mbps" }
         if self == .shouqu62 { return "H.264 · TCP 10920" }
@@ -137,7 +137,7 @@ enum MotorcycleProfile: String, CaseIterable {
     var instructions: String {
         if isAutomotiveEasyConn { return AutomotiveEasyConnAdapter.instructions }
         if isGenericEasyConn {
-            return "实验：停车后退出官方投屏，加入仪表 Wi-Fi，打开仪表互联页。已知车型优先用原专用档。自动识别档复用 OpenCfMoto 的 CLIENT_INFO 车型评分，PXC 与 Legacy 为手动档；自动发现不代表识别成功。初始 CarPlay 画布默认 800×480，可在画面设置调整；输出按仪表协商；声音与操作仍走手机或蓝牙。失败请停止后切换档位并导出日志。"
+            return "实验：停车后退出官方投屏，加入仪表 Wi-Fi，打开仪表互联页。已知车型优先用原专用档。PXC 与自动识别档复用 OpenCfMoto 的 Bonjour、网关/端口探测和 CLIENT_INFO 车型评分；Legacy 档固定使用 legacy profile。自动发现不代表识别成功。初始 CarPlay 画布默认 800×480，可在画面设置调整；输出按仪表协商；声音与操作仍走手机或蓝牙。失败请停止后切换档位并导出日志。"
         }
         if self == .zontes150D { return CWL("加入升仕 150D 仪表 Wi-Fi，结束原厂投屏，打开互联页后启动 CarPlay。此实验档仍待实车确认出画。") }
         if self == .benelli552X2024 {
@@ -204,12 +204,18 @@ enum MotorcycleProfile: String, CaseIterable {
         }
         if self == .easyConnGeneric {
             return .init(width: width, height: height, fps: 30, bitrate: 3_000_000, label: title,
-                         discoversEasyConn: true, negotiatedFPSLimit: 30)
+                         discoversEasyConn: true, negotiatedFPSLimit: 30,
+                         automaticBikeProfile: true, usesOpenCfMotoCore: true)
         }
-        if self == .easyConnGenericLegacy || self == .easyConnGenericAuto {
+        if self == .easyConnGenericLegacy {
             return .init(width: width, height: height, fps: 30, bitrate: 6_000_000, label: title,
                          discoversEasyConn: true, pxcVariant: .easyConnLegacy,
-                         automaticBikeProfile: self == .easyConnGenericAuto)
+                         usesOpenCfMotoCore: true)
+        }
+        if self == .easyConnGenericAuto {
+            return .init(width: width, height: height, fps: 30, bitrate: 6_000_000, label: title,
+                         discoversEasyConn: true, pxcVariant: .easyConnLegacy,
+                         automaticBikeProfile: true, usesOpenCfMotoCore: true)
         }
         if self == .zontes150D {
             return .init(width: width, height: height, fps: 30, bitrate: 3_500_000, label: title,

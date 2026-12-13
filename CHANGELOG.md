@@ -4,6 +4,23 @@
 
 完整安装包、校验文件与各版详细发布附件请见 [GitHub Releases](https://github.com/xmz28/CarWithin/releases)。
 
+## DerPlay 0.0.1 Build51 候选（未签名、待实车验收）
+
+- 通用 OpenCfMoto 亿连优先尝试 H.264 原码流直通；仅在 Baseline、协商画布、实测帧率和码率均兼容时启用，不兼容或持续积压时自动回退原有 CarWithin 转码路径。
+- 直通路径保留原始图像 NAL，仅在 IDR 前补齐 SPS/PPS；使用有界 GOP 队列，避免丢弃依赖帧造成花屏。
+- 仅影响通用亿连 PXC／自动识别／通用 Legacy 档。所有已命名车型的既有 CarWithin 输出实现保持不变。
+- 本机显示、浏览器、AirPlay、CarLife、CarLink 已使用原始压缩视频或系统原生播放链路；本轮不重复建设媒体管线。AirPlay 的 HLS 仅作 AVPlayer 输入封装，不重新编码视频；音频仍按当前实现走 iPhone／蓝牙。
+- 增加通用亿连 H.264 直通 FFmpeg 烟测：90 帧解码像素哈希一致，并验证画布不匹配和持续队列溢出会拒绝直通；增加现有本机、浏览器、AirPlay、CarLife、CarLink 输出的无转码审计。
+- 本候选尚未完成 Apple Xcode/iOS 编译、签名、iPhone 安装和真实仪表验收，不代表已发布或可直接安装。
+
+## DerPlay 0.0.1 Build50 候选（未签名、待实车验收）
+
+- 通用 PXC、自动识别与 Legacy 档统一通过 vendored OpenCfMotoCore 建立会话；CarWithin 原有车型专用协议继续独立保留。
+- 接入 OpenCfMoto Bonjour `_EasyConn._tcp` 发现，并补充真实 Wi-Fi 网关读取、同网段探测与备用端口扫描；手动填写目标 IP 时严格限制到该 IP。
+- 恢复 OpenCfMoto 的可恢复失败重试和连接重建；不再将 `forceNonTouch` 作为自动档默认值。
+- 增加 OpenCfMoto 仪表触控到 CarPlay HID 的多触点、坐标归一化和断线释放桥接。
+- 本候选仅包含上述 PXC 接入与必要版本元数据；尚未完成 Apple Xcode 编译、签名、iPhone 安装和真实车机验收，不代表已发布或可直接安装。
+
 ## 1.1.2 更新
 
 - 新增五羊本田 NWT150 Pro（2025 款）7 寸仪表实验档。

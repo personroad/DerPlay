@@ -42,8 +42,15 @@ private final class ResultBox: @unchecked Sendable {
         try cancelDuringProbe()
     }
     static func cancelDuringProbe() throws {
-        let bridge = EasyConnLegacyBridge(localIP: "198.18.0.1", targetIP: "198.18.0.2", port: 10931,
-            phone: TailingPhoneInfo(), log: { print($0) })
+        var timings = LinkTimings()
+        timings.gatewayProbeAttempts = 1; timings.fallbackGatewayProbeAttempts = 0
+        timings.probeConnectTimeout = 0.1; timings.probeReadTimeout = 0.1; timings.probeRetryUnit = 0.01
+        timings.bonjourBrowseTimeout = 0.1; timings.portScanRange = 10931...10931
+        timings.portScanConnectTimeout = 0.1; timings.scannedPortProbeAttempts = 1
+        var options = LinkOptions(); options.timings = timings
+        let bridge = OpenCfMotoPxcBridge(localIP: "127.0.0.1", targetIP: "127.0.0.2",
+            phone: TailingPhoneInfo(), linkOptions: options, allowLoopbackForTesting: true,
+            log: { print($0) })
         let finished = DispatchSemaphore(value: 0), result = ResultBox()
         DispatchQueue.global().async {
             defer { finished.signal() }
@@ -59,7 +66,7 @@ private final class ResultBox: @unchecked Sendable {
         print("PASS cancellation during probe followed by real TCP reconnect")
     }
     static func runRound() throws {
-        let phoneIP = "198.18.0.1", dashIP = "198.18.0.2"
+        let phoneIP = "127.0.0.1", dashIP = "127.0.0.2"
         let server = try POSIXNetworkProvider(options: .init(bindHost: dashIP)).openListener(port: 10931)
         defer { server.close() }
         let result = ResultBox(), finished = DispatchSemaphore(value: 0)
@@ -68,7 +75,7 @@ private final class ResultBox: @unchecked Sendable {
             defer { finished.signal() }
             do {
                 let probe = try await server.accept()
-                print("Simulator accepted probe from \(probe.remoteEndpoint)")
+                print("Simulator accepted scanned-port probe from \(probe.remoteEndpoint) on 10931")
                 defer { probe.close() }
                 let head = try await probe.read(exactly: 16)
                 let payload = try await probe.read(exactly: Int(head.uint32LE(4)) - 16)
@@ -115,8 +122,14 @@ private final class ResultBox: @unchecked Sendable {
                 }
             } catch { print("FAIL simulator: \(error)"); result.set(error) }
         }
-        let bridge = EasyConnLegacyBridge(localIP: phoneIP, targetIP: dashIP, port: 10931,
-            phone: TailingPhoneInfo(), log: { print($0) })
+        var timings = LinkTimings()
+        timings.gatewayProbeAttempts = 1; timings.fallbackGatewayProbeAttempts = 0
+        timings.probeConnectTimeout = 0.1; timings.probeReadTimeout = 0.1; timings.probeRetryUnit = 0.01
+        timings.bonjourBrowseTimeout = 0.1; timings.portScanRange = 10931...10931
+        timings.portScanConnectTimeout = 0.1; timings.scannedPortProbeAttempts = 1
+        var options = LinkOptions(); options.timings = timings
+        let bridge = OpenCfMotoPxcBridge(localIP: phoneIP, targetIP: dashIP,
+            phone: TailingPhoneInfo(), linkOptions: options, allowLoopbackForTesting: true, log: { print($0) })
         defer { bridge.close() }
         try bridge.start()
         try expect(bridge.mediaSize.width == 800 && bridge.mediaSize.height == 480, "adapter receives negotiated canvas")

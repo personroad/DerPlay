@@ -1,17 +1,15 @@
 #!/bin/bash
 set -euo pipefail
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  echo "test_easyconn_bridge.sh requires macOS (Darwin sockets and Security framework)." >&2
+  exit 2
+fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/carwithin-easyconn-wire.XXXXXX")"
-cleanup() {
-  sudo ifconfig lo0 -alias 198.18.0.1 >/dev/null 2>&1 || true
-  sudo ifconfig lo0 -alias 198.18.0.2 >/dev/null 2>&1 || true
-  rm -rf "$work"
-}
-trap cleanup EXIT
-# The production engine intentionally excludes 127/8 and same-host instrument addresses.
-# Two local benchmark-network aliases model distinct phone and dash peers without changing that guard.
-sudo ifconfig lo0 alias 198.18.0.1 255.255.255.0
-sudo ifconfig lo0 alias 198.18.0.2 255.255.255.0
+trap 'rm -rf "$work"' EXIT
+# The bridge smoke uses two distinct loopback aliases through an explicit test-only peer-policy
+# override; production builds continue to reject loopback addresses.
+bash "$root/Tools/test_easyconn_compatibility.sh"
 swift build --package-path "$root/Vendor/OpenCfMotoKit"
 bin="$(swift build --package-path "$root/Vendor/OpenCfMotoKit" --show-bin-path)"
 swiftc -swift-version 5 -I "$bin/Modules" \
@@ -20,5 +18,10 @@ swiftc -swift-version 5 -I "$bin/Modules" \
   "$root/Sources/TDSCarKitCore/Binary.swift" \
   "$root/App/TailingProtocol.swift" "$root/App/TailingDisplayProfile.swift" \
   "$root/App/TailingSocket.swift" "$root/App/EasyConnHuidSigner.swift" \
-  "$root/App/EasyConnLegacyBridge.swift" "$root/Tools/EasyConnBridgeSmoke.swift" -o "$work/wire-test"
+  "$root/App/OpenCfMotoDashDiscovery.swift" "$root/App/OpenCfMotoPxcBridge.swift" \
+  "$root/Tools/EasyConnBridgeSmoke.swift" -o "$work/wire-test"
 "$work/wire-test"
+swiftc -swift-version 5 -I "$bin/Modules" \
+  "$bin"/OpenCfMotoCore.build/*.o \
+  "$root/App/OpenCfMotoDashDiscovery.swift" "$root/Tools/EasyConnCompatibilitySmoke.swift" -o "$work/compat-test"
+"$work/compat-test"
