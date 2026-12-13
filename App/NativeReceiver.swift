@@ -302,7 +302,7 @@ final class NativeReceiver {
                     if profile == .easyConnGeneric || profile.isAutomotiveEasyConn {
                         pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS
                     }
-                    self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
+                    self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, ssid: configuration.ssid, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected,
                         onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) },

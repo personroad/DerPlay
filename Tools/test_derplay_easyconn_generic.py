@@ -79,7 +79,20 @@ def run(root, validate):
             precondition(size.width >= 320 && size.height >= 320 && size.width % 2 == 0 && size.height % 2 == 0)
             precondition(EasyConnGenericCanvas(rawValue: canvas.rawValue) == canvas)
         }
-        precondition(Set(EasyConnGenericCanvas.allCases.map(\\.title)).count == 6)
+        precondition(Set(EasyConnGenericCanvas.allCases.map(\\.title)).count == 7)
+        let suiteName = "DerPlay.EasyConnCanvasFixture.\\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let initialAuto = EasyConnGenericCanvas.autoMatch.resolvedDimensions(ssid: "bike-wifi", defaults: defaults)
+        precondition(initialAuto.width == 800 && initialAuto.height == 480)
+        EasyConnGenericCanvasMemory.save(width: 1072, height: 2336, ssid: " bike-wifi ", defaults: defaults)
+        let learnedAuto = EasyConnGenericCanvas.autoMatch.resolvedDimensions(ssid: "bike-wifi", defaults: defaults)
+        precondition(learnedAuto.width == 1072 && learnedAuto.height == 2336)
+        let otherSSID = EasyConnGenericCanvas.autoMatch.resolvedDimensions(ssid: "another-bike", defaults: defaults)
+        precondition(otherSSID.width == 800 && otherSSID.height == 480)
+        EasyConnGenericCanvasMemory.save(width: 5000, height: 2336, ssid: "bike-wifi", defaults: defaults)
+        let stillLearned = EasyConnGenericCanvasMemory.learned(ssid: "bike-wifi", defaults: defaults)!
+        precondition(stillLearned.width == 1072 && stillLearned.height == 2336)
         func body(_ width: UInt16, _ height: UInt16, _ fps: UInt32) -> Data {
             var data = Data(); data.appendLE(width); data.appendLE(height); data.appendLE(fps); data.appendLE(UInt32(2)); return data
         }
@@ -165,6 +178,11 @@ def run(root, validate):
         precondition(ford.mediaKeyAction(eventBody(4,0,1042)) == "home")
         let center = AutomotiveEasyConnAdapter.normalizedTouch(x: 2016, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720)!
         precondition(abs(center.0 - 0.5) < 0.002 && abs(center.1 - 0.5) < 0.002)
+        let portraitCenter = AutomotiveEasyConnAdapter.normalizedTouch(x: 536, y: 1168,
+            outputWidth: 1072, outputHeight: 2336, sourceWidth: 800, sourceHeight: 480)!
+        precondition(abs(portraitCenter.0 - 0.5) < 0.01 && abs(portraitCenter.1 - 0.5) < 0.01)
+        precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 536, y: 200,
+            outputWidth: 1072, outputHeight: 2336, sourceWidth: 800, sourceHeight: 480) == nil)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720) == nil)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 800, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 0, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
@@ -246,7 +264,7 @@ def run(root, validate):
         FileHandle.standardError.write(Data("PASS: retired adapter wire compatibility, touch phases, aspect mapping, bitrate, identity checks \\(referenceCases)\\n".utf8))
 
         FileHandle.standardError.write(Data("PASS: automotive media policy, wide capture bounds, source canvas and isolation checks \\(automotiveCases)\\n".utf8))
-        FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 6 canvas choices, explicit protocol separation\\n".utf8))
+        FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 7 canvas choices, explicit protocol separation\\n".utf8))
     }
     ''' if validate else ''
     # In Swift 5 mode the fixture's main is synchronous. Production networking is not mocked as successful.

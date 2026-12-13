@@ -21,6 +21,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
     private let frames = FrameQueue(capacity: 6)
     private let localIP: String
     private let targetIP: String
+    private let ssid: String?
     private let phone: TailingPhoneInfo
     private let automaticProfile: Bool
     private let linkOptions: LinkOptions
@@ -39,11 +40,11 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
     private var sent = 0
     private var stateText = "未启动"
 
-    init(localIP: String, targetIP: String, phone: TailingPhoneInfo, automaticProfile: Bool = false,
+    init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,
          linkOptions: LinkOptions = LinkOptions(), allowLoopbackForTesting: Bool = false,
          onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
          log: @escaping (String) -> Void) {
-        self.localIP = localIP; self.targetIP = targetIP
+        self.localIP = localIP; self.targetIP = targetIP; self.ssid = ssid
         self.phone = phone; self.automaticProfile = automaticProfile
         self.linkOptions = linkOptions; self.allowLoopbackForTesting = allowLoopbackForTesting
         self.onTouches = onTouches; self.log = log
@@ -130,6 +131,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
         condition.lock()
         guard !closed else { condition.unlock(); return }
         var message: String?
+        var learnedCanvas: VideoCanvas?
         var touchUpdate: ([EasyConnNormalizedTouch], VideoCanvas)?
         switch event {
         case .state(let state):
@@ -150,7 +152,9 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
                 touchState.reset()
                 if let canvas { touchUpdate = ([], canvas) }
             }
-        case .canvas(let value): canvas = value
+        case .canvas(let value):
+            canvas = value
+            learnedCanvas = value
         case .mediaStarted: started = true
         case .touch(let touch):
             guard let canvas, let points = touchState.update(touch, canvas: canvas) else {
@@ -165,6 +169,10 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
             message = "[OpenCfMoto PXC 仪表] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
         }
         condition.broadcast(); condition.unlock()
+        if let learnedCanvas {
+            EasyConnGenericCanvasMemory.save(width: learnedCanvas.width, height: learnedCanvas.height, ssid: ssid)
+            log("[OpenCfMoto PXC 画布记忆] 已记住 \(learnedCanvas.width)×\(learnedCanvas.height)（Wi-Fi=\((ssid ?? "").isEmpty ? "默认" : "当前 SSID")）；下次启动将自动匹配 CarPlay 画布")
+        }
         if let touchUpdate { onTouches?(touchUpdate.0, touchUpdate.1) }
         if let message { log(message) }
     }

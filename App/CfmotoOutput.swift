@@ -190,7 +190,7 @@ final class CfmotoOutput {
 
     deinit { stop() }
 
-    func start(localAddress: String, targetAddress: String, phone: TailingPhoneInfo, profile: CfmotoProfile,
+    func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,
                onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
                requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)? = nil,
                onReconnected: ((String) -> Void)? = nil, testPattern: Bool = false,
@@ -199,7 +199,7 @@ final class CfmotoOutput {
                onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)? = nil,
                onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)? = nil) {
         stop()
-        let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress,
+        let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress, ssid: ssid,
                            phone: phone, profile: profile, testPattern: testPattern,
                            onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
                            onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches,
@@ -262,6 +262,7 @@ final class CfmotoOutput {
 
         private let localAddress: String
         private let targetAddress: String
+        private let ssid: String?
         private let phone: TailingPhoneInfo
         private var encodeWidth: Int
         private var encodeHeight: Int
@@ -282,6 +283,7 @@ final class CfmotoOutput {
         private var genericPxcRelay: GenericEasyConnH264Relay?
         private var genericPxcRelayReported = false
         private var genericPxcKeyframeRequestedAt = -Double.infinity
+        private var lastEasyConnTouchGeometry: String?
         private var latest: CVPixelBuffer?
         private var usesFreshVideoRecovery: Bool {
             profile.pxcVariant == .ns150gx25 || profile.requiresFreshVideoAfterCodecFailure
@@ -292,7 +294,7 @@ final class CfmotoOutput {
         private var lastCodecFailure = -Double.infinity
         private var status = ""
 
-        init(queue: DispatchQueue, localAddress: String, targetAddress: String, phone: TailingPhoneInfo,
+        init(queue: DispatchQueue, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,
              profile: CfmotoProfile, testPattern: Bool, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
              requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)?,
              onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?,
@@ -301,6 +303,7 @@ final class CfmotoOutput {
             self.queue = queue
             self.localAddress = localAddress
             self.targetAddress = targetAddress
+            self.ssid = ssid
             self.phone = phone
             self.profile = profile
             self.testPattern = testPattern
@@ -412,7 +415,7 @@ final class CfmotoOutput {
                         if let endpoint = fordEndpoint { onLog("汽车亿连：尝试 \(endpoint.address):\(endpoint.port)，剩余候选 \(fordCandidates.count)") }
                     }
                     let attempt = UUID()
-                    let conn = PxcConnection(localIP: attemptAddress, targetIP: targetAddress,
+                    let conn = PxcConnection(localIP: attemptAddress, targetIP: targetAddress, ssid: ssid,
                                              phone: phone, dashboard: profile.label,
                                              identityProvider: identityProvider,
                                              discoversEasyConn: profile.discoversEasyConn,
@@ -1252,14 +1255,40 @@ final class CfmotoOutput {
             return true
         }
 
-        /// OpenCfMoto reports active dashboard contacts in negotiated canvas pixels. Convert them
-        /// to normalized CarPlay coordinates while preserving pointer IDs across down/move/up.
+        /// OpenCfMoto reports active dashboard contacts in negotiated canvas pixels. The video
+        /// path uses the same centered aspect-fit as fittedImage(_:); invert that exact viewport
+        /// before forwarding normalized contacts to CarPlay HID. If H.264 is passed through, its
+        /// SPS has already been checked against the canvas, so source and canvas are identical.
         private func handleOpenCfMotoTouches(_ contacts: [EasyConnNormalizedTouch], canvas: VideoCanvas) {
             guard active, canvas.width > 0, canvas.height > 0 else {
                 onEasyConnTouches?([])
                 return
             }
-            onEasyConnTouches?(contacts.map { TouchPoint(id: $0.id, x: $0.x, y: $0.y) })
+            let source: (width: Int, height: Int)
+            if let latest {
+                source = (CVPixelBufferGetWidth(latest), CVPixelBufferGetHeight(latest))
+            } else if genericPxcRelay != nil {
+                source = (canvas.width, canvas.height)
+            } else {
+                onEasyConnTouches?([])
+                return
+            }
+            let geometry = "canvas=\(canvas.width)x\(canvas.height), source=\(source.width)x\(source.height)"
+            if geometry != lastEasyConnTouchGeometry {
+                lastEasyConnTouchGeometry = geometry
+                if source.width != canvas.width || source.height != canvas.height {
+                    onLog("亿连触控视口映射：\(geometry)，按实际居中等比画面反算 CarPlay HID 坐标")
+                }
+            }
+            let mapped = contacts.compactMap { contact -> TouchPoint? in
+                let x = Int((contact.x * Double(max(canvas.width - 1, 1))).rounded())
+                let y = Int((contact.y * Double(max(canvas.height - 1, 1))).rounded())
+                guard let point = AutomotiveEasyConnAdapter.normalizedTouch(x: x, y: y,
+                    outputWidth: canvas.width, outputHeight: canvas.height,
+                    sourceWidth: source.width, sourceHeight: source.height) else { return nil }
+                return TouchPoint(id: contact.id, x: point.0, y: point.1)
+            }
+            onEasyConnTouches?(mapped)
         }
 
         // Runs on the output queue, sharing the same source geometry as the encoder.

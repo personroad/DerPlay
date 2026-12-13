@@ -23,6 +23,8 @@ enum EasyConnDiscovery {
     static func find(expected: String?, decodesVogeTXT: Bool, fordLocalIP: String? = nil) -> Endpoint? { fatalError("discovery not enabled in fixture") }
 }
 enum TailingDiscovery { static func isOnSameSubnet(localIP: String, peerIP: String) -> Bool { localIP == "127.0.0.1" && peerIP == "127.0.0.2" } }
+struct VideoCanvas { let width: Int; let height: Int }
+struct EasyConnNormalizedTouch { let id: Int; let x: Double; let y: Double }
 '''
 DRIVER='''import Foundation
 @main struct Driver {
@@ -88,8 +90,10 @@ def build(work):
     (work/'Socket.swift').write_text(source)
     phone=(APP/'TailingConnection.swift').read_text().split('struct TailingPorts')[0]
     (work/'Stubs.swift').write_text(STUBS+'\n'+phone)
+    pxc=(APP/'PxcConnection.swift').read_text().replace('import OpenCfMotoCore\n','')
+    (work/'PxcConnection.swift').write_text(pxc)
     (work/'Driver.swift').write_text(DRIVER.replace('127.0.0.2', CAR))
-    subprocess.run(['swiftc','-swift-version','5',str(work/'Socket.swift'),str(work/'Stubs.swift'),str(work/'Driver.swift'),str(APP/'PxcConnection.swift'),str(APP/'TailingProtocol.swift'),str(APP/'DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'),str(ROOT/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(work/'driver')],check=True)
+    subprocess.run(['swiftc','-swift-version','5',str(work/'Socket.swift'),str(work/'Stubs.swift'),str(work/'Driver.swift'),str(work/'PxcConnection.swift'),str(APP/'TailingProtocol.swift'),str(APP/'DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'),str(ROOT/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(work/'driver')],check=True)
     return work/'driver'
 
 def exact(s,n):

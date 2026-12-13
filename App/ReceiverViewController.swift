@@ -1648,7 +1648,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private var genericEasyConnCanvas: EasyConnGenericCanvas {
-        EasyConnGenericCanvas(rawValue: UserDefaults.standard.integer(forKey: "derplay.genericEasyConn.canvas.\(outputMode.rawValue)")) ?? .landscape
+        let key = "derplay.genericEasyConn.canvas.\(outputMode.rawValue)"
+        guard UserDefaults.standard.object(forKey: key) != nil,
+              let stored = EasyConnGenericCanvas(rawValue: UserDefaults.standard.integer(forKey: key)) else {
+            return .autoMatch
+        }
+        return stored
     }
 
     private func genericEasyConnCanvasMenu() -> ChoiceMenu {
@@ -1805,7 +1810,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 return DisplayPlan(width: size.width, height: size.height, fps: automotiveFPS, codec: .h264, iconWidthMM: icon)
             }
             if profile.isGenericEasyConn {
-                let size = genericEasyConnCanvas.dimensions
+                let size = genericEasyConnCanvas.resolvedDimensions(ssid: ssidField.text)
                 return DisplayPlan(width: size.width, height: size.height, fps: profile == .easyConnGeneric ? genericEasyConnFPSLimit : 30, codec: .h264, iconWidthMM: icon)
             }
             return DisplayPlan(width: profile.width, height: profile.height, fps: 30, codec: .h264, iconWidthMM: icon)

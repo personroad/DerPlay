@@ -154,7 +154,7 @@ final class PxcConnection: @unchecked Sendable {
     var automotiveResolvedEndpoint: (address: String, package: String?, port: UInt16) { (targetIP, discoveryPackage, probePort) }
     private var automotiveTouchMediaSeen = false
 
-    init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,
+    init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,
          identityProvider: @escaping () throws -> TailingIdentity = TailingIdentity.load,
          discoversEasyConn: Bool = false,
          variant: Variant = .standard,
@@ -191,7 +191,7 @@ final class PxcConnection: @unchecked Sendable {
         self.log = log
         #if canImport(OpenCfMotoCore)
         if usesOpenCfMotoCore || variant == .easyConnLegacy {
-            openCfMoto = OpenCfMotoPxcBridge(localIP: localIP, targetIP: targetIP,
+            openCfMoto = OpenCfMotoPxcBridge(localIP: localIP, targetIP: targetIP, ssid: ssid,
                 phone: phone, automaticProfile: automaticBikeProfile,
                 onTouches: { [weak self] contacts, canvas in
                     self?.onEasyConnTouches?(contacts, canvas)

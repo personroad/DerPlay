@@ -1,3 +1,11 @@
+# 0.0.1 Build54
+
+- Follow OpenCfMoto's DashMemory approach: learn the negotiated generic PXC canvas per Wi-Fi SSID and use it as the next CarPlay source canvas, matching the dashboard's orientation and aspect ratio.
+- Follow OpenCfMoto's canvas-coordinate model for touch: invert the same centered aspect-fit viewport used by video before forwarding contacts to CarPlay HID; black bars are not touch targets.
+- Preserve the upstream PXC handshake, identity exchange, touch-frame decoding and GhostTouchFilter. No changes to the working connection or media protocol.
+- Add tests for learned portrait canvases, SSID isolation and touch mapping on a 1072×2336 canvas.
+- Source and runnable pure-logic/protocol regression tests completed. Xcode device build and physical-dashboard verification are still required, including the second launch after the canvas is learned.
+
 # 0.0.1 Build53
 
 - Fix the generic EasyConn/OpenCfMoto PXC session abort immediately after video-canvas negotiation: the bridge incorrectly applied a landscape-only 2160-pixel height cap to portrait canvases.
