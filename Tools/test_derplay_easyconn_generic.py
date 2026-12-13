@@ -7,7 +7,7 @@ import argparse, json, subprocess, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / 'Tools/Reference/derplay-r40-motorcycle-profiles.json'
-R41 = ROOT / 'Tools/Reference/derplay-r41-output-profiles.json'
+BUILD50 = ROOT / 'Tools/Reference/derplay-build50-profiles.json'
 
 def extract(text, begin, end):
     i = text.index(begin)
@@ -21,7 +21,7 @@ def run(root, validate):
     menu = extract(controller, '    private enum HeadUnitOutput: Int {', '    private var airPlayStreamID:')
     variant = extract(pxc, '    enum Variant:', '    private enum Port')
     capture = extract(pxc, '    struct CaptureConfiguration', '    func start() throws')
-    profile = extract(cfmoto, 'struct CfmotoProfile:', '/// 春风仪表投屏输出')
+    profile = extract(cfmoto, 'struct CfmotoProfile:', '/// Direct compressed-frame path')
     stubs = '''import Foundation
     enum NinebotOutput { enum Mode { case fiveInch, sevenInch, fourThreeInch } }
     enum TailingDisplayProfile { case tailing43, zeeho62, zeehoSEPlus, zeehoAE2, zeehoAE4i, zeehoAE5i, zeehoAE3 }
@@ -52,11 +52,15 @@ def run(root, validate):
         let auto = MotorcycleProfile.easyConnGenericAuto
         precondition(auto.isExperimental && auto.isGenericEasyConn && auto.pxcProfile.automaticBikeProfile && auto.pxcProfile.pxcVariant == .easyConnLegacy)
         precondition(auto.autoStartPxcProfile == nil && auto.pxcProfile.fps == 30 && auto.pxcProfile.bitrate == 6_000_000)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automaticBikeProfile } == [auto])
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automaticBikeProfile } == [standard, auto])
         precondition(standard.isExperimental && legacy.isExperimental && standard.transport == .easyConn && legacy.transport == .easyConn)
         precondition(standard.rawValue != legacy.rawValue && standard.defaultAddress.isEmpty && legacy.defaultAddress.isEmpty)
         precondition(standard.pxcProfile.pxcVariant == .standard && legacy.pxcProfile.pxcVariant == .easyConnLegacy)
         precondition(standard.pxcProfile.discoversEasyConn && legacy.pxcProfile.discoversEasyConn)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.usesOpenCfMotoCore } == [standard, legacy, auto])
+        for namedLegacy in [MotorcycleProfile.benelli552X2024Test2, .benelli552X2025, .benelli552X2026] {
+            precondition(!namedLegacy.pxcProfile.usesOpenCfMotoCore && namedLegacy.pxcProfile.pxcVariant == .easyConnLegacy)
+        }
         precondition(standard.autoStartPxcProfile == nil && legacy.autoStartPxcProfile == nil)
         precondition(legacy.pxcProfile.fps == 30 && legacy.pxcProfile.bitrate == 6_000_000 && legacy.pxcProfile.genericMediaPolicy(peerFPS: 60) == nil)
         precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard])
@@ -281,8 +285,8 @@ def main():
     expected += [['206','automotiveEasyConn','亿连','automotiveEasyConn','true']]
     expected += [row for row in original if row[1] not in {'browser','airPlay','carLinkDirect','carLife'}]
     assert current['menu'] == expected, 'unapproved change in stable IDs, titles, order or routing'
-    r41=json.loads(R41.read_text())
-    assert current['profiles'][:-1] == r41['profiles'], 'original or retired profile behavior changed'
+    build50=json.loads(BUILD50.read_text())
+    assert current['profiles'][:-1] == build50, 'Build50 vehicle profile behavior changed'
     assert current['profiles'][-1][0] == 'automotiveEasyConn'
     print('PASS: 64 unchanged upstream mode identities/routing, authorized protocol order, 1 automotive entry; all retired experiment profiles retained internally.')
 

@@ -1,4 +1,5 @@
 import CoreImage
+import CoreMedia
 import Foundation
 import VideoToolbox
 #if canImport(OpenCfMotoCore)
@@ -59,8 +60,125 @@ struct CfmotoProfile: Equatable {
     static func bitrate(for fps: Int) -> Int { 2_500_000 * max(1, fps) / 25 }
 }
 
-/// 春风仪表投屏输出：把 CarPlay 的 H.264 解回像素，缩放成仪表尺寸重新编码，
-/// 再按仪表逐帧请求（PXC 协议，10920/10921/10922）送过去。
+/// Direct compressed-frame path used only by the generic OpenCfMoto PXC presets.
+/// Existing named vehicle profiles keep their original decoder/encoder pipeline.
+private struct GenericEasyConnH264Relay {
+    enum Result { case queued, waiting, incompatible(String) }
+
+    private let width: Int
+    private let height: Int
+    private let fps: Int
+    private let bitrate: Int
+    private var buffer = ZeehoRelayBuffer(maximumFrames: 6, maximumBytes: 8 * 1024 * 1024)
+    private var bufferedFrames = 0
+    private var validated = false
+    private var rateWindowStart: TimeInterval?
+    private var rateWindowFrames = 0
+    private var rateWindowBytes = 0
+    private var overBudgetWindows = 0
+
+    init(width: Int, height: Int, fps: Int, bitrate: Int) {
+        self.width = width; self.height = height
+        self.fps = max(1, fps); self.bitrate = max(1, bitrate)
+    }
+
+    var hasFrame: Bool { bufferedFrames > 0 }
+    var waitingForKeyframe: Bool { buffer.waitingForKeyframe }
+
+    mutating func append(_ accessUnit: Data, parameters: inout VideoParameterSets,
+                         now: TimeInterval) -> Result {
+        do {
+            let previous = parameters
+            let units = try AnnexB.units(in: accessUnit)
+            var picture: [Data] = []
+            for unit in units {
+                if VideoCodec.h264.parameterSet(unit) != nil {
+                    _ = parameters.absorb(unit)
+                } else {
+                    picture.append(unit)
+                }
+            }
+            if previous != parameters {
+                buffer.reset(); bufferedFrames = 0; validated = false
+                rateWindowStart = nil; rateWindowFrames = 0; rateWindowBytes = 0; overBudgetWindows = 0
+            }
+            guard parameters.isComplete else { return .waiting }
+
+            if !validated {
+                guard let sps = parameters.sps, sps.count >= 4, sps.byte(1) == 66 else {
+                    return .incompatible("源 H.264 不是 Baseline，仪表兼容性未确认")
+                }
+                guard Self.matchesCanvas(parameters, width: width, height: height) else {
+                    return .incompatible("源 H.264 尺寸与仪表协商画布不一致")
+                }
+                validated = true
+            }
+
+            let types = picture.compactMap { VideoCodec.h264.nalType($0) }
+            guard types.contains(where: { $0 == 1 || $0 == 5 }) else { return .waiting }
+            guard !types.contains(where: { [2, 3, 4, 14, 19, 20, 21].contains(Int($0)) }) else {
+                return .incompatible("源 H.264 包含当前直通路径不支持的分区/扩展图像")
+            }
+
+            let keyframe = types.contains(5)
+            var frame = Data()
+            for unit in (keyframe ? parameters.ordered : []) + picture {
+                frame.append(contentsOf: [0, 0, 0, 1])
+                frame.append(unit)
+            }
+
+            if rateWindowStart == nil { rateWindowStart = now }
+            rateWindowFrames += 1
+            rateWindowBytes += frame.count
+            if let start = rateWindowStart, now - start >= 1 {
+                let elapsed = max(0.001, now - start)
+                let measuredFPS = Double(rateWindowFrames) / elapsed
+                let measuredBitrate = Double(rateWindowBytes) * 8 / elapsed
+                let overBudget = measuredFPS > Double(fps) * 1.15 || measuredBitrate > Double(bitrate) * 1.15
+                overBudgetWindows = overBudget ? overBudgetWindows + 1 : 0
+                rateWindowStart = now; rateWindowFrames = 0; rateWindowBytes = 0
+                if overBudgetWindows >= 2 {
+                    return .incompatible(String(format: "源媒体超出仪表能力（%.1f FPS / %.2f Mbps）", measuredFPS, measuredBitrate / 1_000_000))
+                }
+            }
+
+            let discardedBefore = buffer.discardedGroups
+            let waiting = buffer.append(frame, keyframe: keyframe)
+            if buffer.discardedGroups != discardedBefore { bufferedFrames = 0 }
+            if !waiting { bufferedFrames += 1 }
+            if buffer.discardedGroups >= 2 { return .incompatible("PXC 拉帧速度持续低于源帧率") }
+            return waiting ? .waiting : .queued
+        } catch {
+            return .incompatible("H.264 访问单元解析失败：\(error.localizedDescription)")
+        }
+    }
+
+    mutating func pop() -> Data? {
+        guard let frame = buffer.pop() else { bufferedFrames = 0; return nil }
+        bufferedFrames = max(0, bufferedFrames - 1)
+        return frame
+    }
+
+    private static func matchesCanvas(_ parameters: VideoParameterSets, width: Int, height: Int) -> Bool {
+        let units = parameters.ordered.map { $0 as NSData }
+        let pointers = units.map { $0.bytes.assumingMemoryBound(to: UInt8.self) }
+        var description: CMVideoFormatDescription?
+        let status = CMVideoFormatDescriptionCreateFromH264ParameterSets(
+            allocator: kCFAllocatorDefault,
+            parameterSetCount: pointers.count,
+            parameterSetPointers: pointers,
+            parameterSetSizes: units.map(\.length),
+            nalUnitHeaderLength: 4,
+            formatDescriptionOut: &description)
+        guard status == noErr, let description else { return false }
+        let size = CMVideoFormatDescriptionGetPresentationDimensions(description,
+            usePixelAspectRatio: false, useCleanAperture: true)
+        return Int(size.width.rounded()) == width && Int(size.height.rounded()) == height
+    }
+}
+
+/// PXC output. Named vehicle profiles retain their original decode/scale/encode path;
+/// generic OpenCfMoto presets first try a validated compressed-frame relay.
 /// 握手、身份、SN 校验、媒体配置全部由 PxcConnection 负责。
 final class CfmotoOutput {
     private let queue: DispatchQueue
@@ -160,6 +278,10 @@ final class CfmotoOutput {
         private var testPatternBuffer: CVPixelBuffer?
         private var parameters = VideoParameterSets(codec: .h264)
         private var waitingForIDR = true
+        /// Non-nil only for generic OpenCfMoto PXC; never enabled for named vehicle profiles.
+        private var genericPxcRelay: GenericEasyConnH264Relay?
+        private var genericPxcRelayReported = false
+        private var genericPxcKeyframeRequestedAt = -Double.infinity
         private var latest: CVPixelBuffer?
         private var usesFreshVideoRecovery: Bool {
             profile.pxcVariant == .ns150gx25 || profile.requiresFreshVideoAfterCodecFailure
@@ -359,8 +481,29 @@ final class CfmotoOutput {
                             encoder?.invalidate()
                             encoder = nil
                             lastKeyframe = -.infinity
+                            if profile.usesOpenCfMotoCore && profile.automotiveAdapter == nil && !testPattern {
+                                // Re-request a fresh IDR after the PXC canvas is known. A direct
+                                // stream is used only when source size/profile/rate fit the dash.
+                                genericPxcRelay = GenericEasyConnH264Relay(width: size.width, height: size.height,
+                                    fps: effectiveFps, bitrate: effectiveBitrate)
+                                genericPxcRelayReported = false
+                                genericPxcKeyframeRequestedAt = -.infinity
+                                decoder?.invalidate(); decoder = nil
+                                latest = nil
+                                parameters = VideoParameterSets(codec: .h264)
+                                waitingForIDR = true
+                            } else {
+                                genericPxcRelay = nil
+                                genericPxcRelayReported = false
+                            }
                         }
-                        onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，编码 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
+                        if profile.usesOpenCfMotoCore && profile.automotiveAdapter == nil && !testPattern {
+                            requestKeyframe()
+                            onLog("亿连通用：优先尝试 H.264 原码流直通；仅在画布、Baseline、帧率和码率兼容时启用")
+                            onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，直通目标 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
+                        } else {
+                            onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，编码 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
+                        }
                         report(testPattern ? CWL("仪表已连接，正在准备测试图案…") : "仪表已连接，等待 CarPlay 画面…")
                         if recovered {
                             onLog("\(profile.label)已重新握手（本机 Wi-Fi \(attemptAddress)），等待新画面")
@@ -380,6 +523,7 @@ final class CfmotoOutput {
                             try conn.checkHealth()
                             if respondsToEveryPull { try conn.waitForH264Request() }
                             let ready = queue.sync {
+                                if let genericPxcRelay { return genericPxcRelay.hasFrame }
                                 return profile.pxcVariant == .ufr150vvl ? !pendingUFRFrames.isEmpty : latest != nil
                             }
                             if usesPacedFrameReplies {
@@ -408,8 +552,8 @@ final class CfmotoOutput {
                             }
                             guard active else { break }
                             let result = queue.sync { () -> H264EncodedFrame? in
-                                guard active, let image = nextImage() else { return nil }
-                                return encode(image, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: first)
+                                guard active else { return nil }
+                                return nextEncodedFrame(at: ProcessInfo.processInfo.systemUptime, forceKeyframe: first)
                             }
                             guard let result else {
                                 if respondsToEveryPull { try conn.sendEmptyFrame(); continue }
@@ -419,8 +563,7 @@ final class CfmotoOutput {
                                     try conn.checkHealth()
                                     Thread.sleep(forTimeInterval: 0.05)
                                     recovered = queue.sync {
-                                        guard let image = nextImage() else { return nil }
-                                        return encode(image, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true)
+                                        nextEncodedFrame(at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true)
                                     }
                                 }
                                 guard let recovered else { throw TailingError.timeout("等待 H.264 编码画面") }
@@ -679,6 +822,9 @@ final class CfmotoOutput {
             if profile.automotiveAdapter != nil {
                 queue.sync { releaseAutomotiveTouch(); automotiveSourceSize = nil; automotiveRelay = nil; automotiveDecodedGeneration = nil }
             }
+            if profile.usesOpenCfMotoCore && profile.automotiveAdapter == nil {
+                queue.sync { genericPxcRelay = nil; genericPxcRelayReported = false; latest = nil; waitingForIDR = true }
+            }
         }
 
         private func closeCurrentConnection() {
@@ -760,7 +906,33 @@ final class CfmotoOutput {
                     automotiveDecodedGeneration = nil
                     onLog("汽车亿连解码队列恢复：丢弃过期画面，从新关键帧重建")
                 }
-                if !appendAutomotiveRelay(data, generation: generation) {
+                if genericPxcRelay != nil {
+                    let previousParameters = parameters
+                    let now = ProcessInfo.processInfo.systemUptime
+                    let result = genericPxcRelay!.append(data, parameters: &parameters, now: now)
+                    if previousParameters != parameters { waitingForIDR = true }
+                    switch result {
+                    case .queued:
+                        if !genericPxcRelayReported {
+                            genericPxcRelayReported = true
+                            onLog("亿连通用：已启用 H.264 原码流直通（\(encodeWidth)×\(encodeHeight)）")
+                        }
+                    case .waiting:
+                        if genericPxcRelay?.waitingForKeyframe == true, now - genericPxcKeyframeRequestedAt >= 0.5 {
+                            genericPxcKeyframeRequestedAt = now
+                            requestKeyframe()
+                        }
+                    case .incompatible(let reason):
+                        genericPxcRelay = nil
+                        genericPxcRelayReported = false
+                        decoder?.invalidate(); decoder = nil
+                        encoder?.invalidate(); encoder = nil
+                        latest = nil; waitingForIDR = true; lastKeyframe = -.infinity
+                        onLog("亿连通用：原码流直通不兼容（\(reason)），本次连接回退 CarWithin 兼容转码")
+                        requestKeyframe()
+                        decode(data, keyframe: keyframe, automotiveGeneration: generation)
+                    }
+                } else if !appendAutomotiveRelay(data, generation: generation) {
                     decode(data, keyframe: keyframe, automotiveGeneration: generation)
                 }
             }
@@ -916,6 +1088,18 @@ final class CfmotoOutput {
             case nil: break
             }
             return true
+        }
+
+        private func nextEncodedFrame(at now: TimeInterval, forceKeyframe: Bool) -> H264EncodedFrame? {
+            if var relay = genericPxcRelay {
+                guard let data = relay.pop() else { return nil }
+                genericPxcRelay = relay
+                let keyframe = H264AnnexB.containsNAL(type: 5, in: data)
+                return H264EncodedFrame(data: data, isKeyframe: keyframe,
+                    presentationTime: CMTime(seconds: now, preferredTimescale: 1_000_000))
+            }
+            guard let image = nextImage() else { return nil }
+            return encode(image, at: now, forceKeyframe: forceKeyframe)
         }
 
         private func nextImage() -> CVPixelBuffer? {
@@ -1156,6 +1340,8 @@ final class CfmotoOutput {
             scaledBuffer = nil
             scaledBufferSize = (0, 0)
             latest = nil
+            genericPxcRelay = nil
+            genericPxcRelayReported = false
         }
     }
 }

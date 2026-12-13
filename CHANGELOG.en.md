@@ -4,6 +4,15 @@
 
 For release packages, checksums, and full release assets, see [GitHub Releases](https://github.com/xmz28/CarWithin/releases).
 
+## DerPlay 0.0.1 Build51 candidate (unsigned; physical dashboard acceptance pending)
+
+- Generic OpenCfMoto EasyConn first attempts H.264 access-unit passthrough. It is enabled only when Baseline profile, negotiated canvas, measured frame rate, and bitrate are compatible; otherwise, or after sustained queue overload, it falls back to the existing CarWithin transcode path.
+- The relay preserves picture NAL units and prepends SPS/PPS to IDR frames. A bounded GOP queue avoids dropping dependent P-frames.
+- Scope is limited to generic EasyConn PXC / Auto / generic Legacy presets. Existing named vehicle profiles retain their current CarWithin output implementations.
+- Local display, browser, AirPlay, CarLife, and CarLink already use compressed-video passthrough or the native playback route; no duplicate media pipeline was added. AirPlay HLS is only AVPlayer input packaging and does not re-encode video; audio remains on the current iPhone/Bluetooth route.
+- Added an FFmpeg smoke test for generic EasyConn H.264 relay: all 90 decoded frame hashes match, and canvas mismatch / sustained queue overload reject passthrough; added a no-transcode source audit for local, browser, AirPlay, CarLife, and CarLink outputs.
+- Not yet built with Apple Xcode, signed, installed on iPhone, or accepted on a physical dashboard. This is not a published or install-ready release.
+
 ## DerPlay 0.0.1 Build50 candidate (unsigned; physical dashboard acceptance pending)
 
 - Route generic PXC, automatic-profile and Legacy presets through the vendored OpenCfMotoCore session engine while keeping CarWithin's model-specific instrument protocols separate.
