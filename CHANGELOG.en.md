@@ -4,6 +4,14 @@
 
 For release packages, checksums, and full release assets, see [GitHub Releases](https://github.com/xmz28/CarWithin/releases).
 
+## DerPlay 0.0.1 Build50 candidate (unsigned; physical dashboard acceptance pending)
+
+- Route generic PXC, automatic-profile and Legacy presets through the vendored OpenCfMotoCore session engine while keeping CarWithin's model-specific instrument protocols separate.
+- Add OpenCfMoto Bonjour `_EasyConn._tcp` discovery, actual Wi-Fi gateway lookup where available, same-subnet probing and fallback port scanning; an explicitly configured target IP remains the only allowed peer.
+- Restore OpenCfMoto's recoverable retry/reconnect behavior and remove the unconditional `forceNonTouch` setting from automatic profiles.
+- Bridge OpenCfMoto instrument touch contacts into CarPlay HID with stable multi-touch IDs, normalized canvas coordinates and release-on-disconnect behavior.
+- This candidate contains only the PXC integration and required build metadata. Apple Xcode build, signing, iPhone installation and physical dashboard acceptance remain pending; it is not a published or install-ready release.
+
 ## 1.1.2 Updates
 
 - Added an experimental preset for the 2025 Wuyang Honda NWT150 Pro 7-inch dashboard.

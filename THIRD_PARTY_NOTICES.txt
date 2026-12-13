@@ -160,6 +160,19 @@ The experimental KOVE 800X 2024 Touring output uses the Kove24 Swift code
 from a contributor's CarWithin 1.5.71 source delivery, adapted from
 https://github.com/MapaX/KoveMirror. See LICENSES/KoveMirror-MIT.txt.
 
+OpenCfMoto PXC session core and discovery adapter
+-------------------------------------------------
+The vendored `Vendor/OpenCfMotoKit` OpenCfMotoCore sources are from
+Kevinparra535/opencfmoto-ios, Git tree 43d063e29fa8df249174722e31d6a5831df8c1a5,
+licensed AGPL-3.0-or-later. The upstream LICENSE, NOTICE, CREDITS and SPDX headers
+are retained with the vendored source. `App/OpenCfMotoDashDiscovery.swift` adapts the
+upstream OpenCfMotoApple Bonjour `_EasyConn._tcp` discovery implementation and adds
+DerPlay's selected-subnet filtering; `App/OpenCfMotoPxcBridge.swift` connects the
+upstream PXC engine to CarWithin's video-frame and touch interfaces. These adapted
+components remain under the applicable AGPL-3.0-or-later terms; they are not relicensed.
+No upstream app UI, Android runtime, private key, device credential or captured HUID is copied.
+See `Vendor/OpenCfMotoKit/PROVENANCE.md` for the active integration boundary.
+
 CFMOTO 800MT-X (Portrait CFDL26, experimental)
 ---------------------------------------------
 Experimental wire facts for the portrait CFMOTO 800MT-X MotoPlay / CFDL26

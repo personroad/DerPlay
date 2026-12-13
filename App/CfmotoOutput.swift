@@ -1,6 +1,9 @@
 import CoreImage
 import Foundation
 import VideoToolbox
+#if canImport(OpenCfMotoCore)
+import OpenCfMotoCore
+#endif
 
 /// 春风仪表（HUName 形如 CFMOTO-xxxxxx）的输出规格。
 /// 仪表原生像素：5 寸 800×386，6.2 寸 1024×515；H.264 4:2:0 要求偶数，
@@ -28,8 +31,10 @@ struct CfmotoProfile: Equatable {
     /// Non-nil only for DerPlay generic PXC; original presets keep their exact policy.
     var negotiatedFPSLimit: Int? = nil
     var automaticBikeProfile = false
+    /// Use the vendored OpenCfMoto PXC session engine instead of the duplicate native PXC path.
+    var usesOpenCfMotoCore = false
     var automotiveAdapter: AutomotiveEasyConnAdapter? = nil
-    var usesExperimentalDiscovery: Bool { negotiatedFPSLimit != nil || automotiveAdapter != nil }
+    var usesExperimentalDiscovery: Bool { usesOpenCfMotoCore || negotiatedFPSLimit != nil || automotiveAdapter != nil }
 
     func genericMediaPolicy(peerFPS: Int) -> (fps: Int, bitrate: Int)? {
         guard let limit = negotiatedFPSLimit else { return nil }
@@ -72,13 +77,16 @@ final class CfmotoOutput {
                requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)? = nil,
                onReconnected: ((String) -> Void)? = nil, testPattern: Bool = false,
                onAutomotiveTouches: (([TouchPoint]) -> Void)? = nil,
+               onEasyConnTouches: (([TouchPoint]) -> Void)? = nil,
                onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)? = nil,
                onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)? = nil) {
         stop()
         let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress,
                            phone: phone, profile: profile, testPattern: testPattern,
                            onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
-                           onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches, onAutomotiveButton: onAutomotiveButton, onAutomotiveState: onAutomotiveState)
+                           onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches,
+                           onEasyConnTouches: onEasyConnTouches, onAutomotiveButton: onAutomotiveButton,
+                           onAutomotiveState: onAutomotiveState)
         session = next
         next.start()
     }
@@ -104,10 +112,12 @@ final class CfmotoOutput {
         let onGiveUp: (() -> Void)?
         let onReconnected: ((String) -> Void)?
         let onAutomotiveTouches: (([TouchPoint]) -> Void)?
+        let onEasyConnTouches: (([TouchPoint]) -> Void)?
         let onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?
         private let onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?
         private var lastAutomotiveState: AutomotiveEasyConnAdapter.ProjectionState? // worker only
         private var automotiveAttempt: UUID? // protected by lock
+        private var connectionAttempt: UUID? // protected by lock; all protocol engines
         private var automotiveTouches = AutomotiveEasyConnAdapter.TouchTracker()
         private var automotiveSourceSize: (Int, Int)?
         private let lock = NSLock()
@@ -163,7 +173,8 @@ final class CfmotoOutput {
         init(queue: DispatchQueue, localAddress: String, targetAddress: String, phone: TailingPhoneInfo,
              profile: CfmotoProfile, testPattern: Bool, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
              requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)?,
-             onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?, onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?,
+             onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?,
+             onEasyConnTouches: (([TouchPoint]) -> Void)?, onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?,
              onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?) {
             self.queue = queue
             self.localAddress = localAddress
@@ -181,6 +192,7 @@ final class CfmotoOutput {
             self.onGiveUp = onGiveUp
             self.onReconnected = onReconnected
             self.onAutomotiveTouches = onAutomotiveTouches
+            self.onEasyConnTouches = onEasyConnTouches
             self.onAutomotiveButton = onAutomotiveButton
             self.onAutomotiveState = onAutomotiveState
         }
@@ -283,9 +295,17 @@ final class CfmotoOutput {
                                              packageOverride: profile.packageOverride,
                                              heartbeatInterval: profile.automotiveAdapter?.handshake == .fordPlain ? 4.0 : 2.0,
                                              restrictDiscoveryToLocalSubnet: profile.usesExperimentalDiscovery,
-                                             automaticBikeProfile: profile.automaticBikeProfile, automotiveAdapter: profile.automotiveAdapter,
+                                             automaticBikeProfile: profile.automaticBikeProfile,
+                                             usesOpenCfMotoCore: profile.usesOpenCfMotoCore,
+                                             automotiveAdapter: profile.automotiveAdapter,
                                              fordEndpoint: fordEndpoint,
-                                             onAutomotiveTouch: { [weak self] event, size in
+                                             onEasyConnTouches: { [weak self] contacts, canvas in
+                                                 guard let self else { return }
+                                                 self.queue.async { [weak self] in
+                                                     guard let self, self.isCurrentConnection(attempt) else { return }
+                                                     self.handleOpenCfMotoTouches(contacts, canvas: canvas)
+                                                 }
+                                             }, onAutomotiveTouch: { [weak self] event, size in
                                                  guard let self else { return }
                                                  self.queue.async { [weak self] in
                                                      guard let self, self.isCurrentAutomotiveAttempt(attempt) else { return }
@@ -624,6 +644,10 @@ final class CfmotoOutput {
             return true
         }
 
+        private func isCurrentConnection(_ token: UUID) -> Bool {
+            lock.withLock { !cancelled && connectionAttempt == token }
+        }
+
         private func isCurrentAutomotiveAttempt(_ token: UUID, revision: Int? = nil) -> Bool {
             if let revision {
                 guard let current = lock.withLock({ !cancelled && automotiveAttempt == token ? connection : nil }),
@@ -637,6 +661,7 @@ final class CfmotoOutput {
                 guard !cancelled else { return nil }
                 let old = connection
                 connection = next
+                connectionAttempt = attempt
                 automotiveAttempt = profile.automotiveAdapter == nil ? nil : attempt
                 return old
             }
@@ -646,8 +671,9 @@ final class CfmotoOutput {
 
         private func clearConnection(_ target: PxcConnection) {
             lock.withLock {
-                if connection === target { connection = nil; automotiveAttempt = nil }
+                if connection === target { connection = nil; automotiveAttempt = nil; connectionAttempt = nil }
             }
+            if profile.usesOpenCfMotoCore || profile.pxcVariant == .easyConnLegacy { onEasyConnTouches?([]) }
             // The closing connection's queued release may now be stale. Explicitly
             // release its held touch before the next attempt can be installed.
             if profile.automotiveAdapter != nil {
@@ -660,9 +686,11 @@ final class CfmotoOutput {
                 let old = connection
                 connection = nil
                 automotiveAttempt = nil
+                connectionAttempt = nil
                 return old
             }
             current?.close()
+            if profile.usesOpenCfMotoCore || profile.pxcVariant == .easyConnLegacy { onEasyConnTouches?([]) }
         }
 
         private func sleepWhileActive(_ seconds: TimeInterval) {
@@ -680,9 +708,11 @@ final class CfmotoOutput {
                 let old = connection
                 connection = nil
                 automotiveAttempt = nil
+                connectionAttempt = nil
                 return old
             }
             current?.close()
+            if profile.usesOpenCfMotoCore || profile.pxcVariant == .easyConnLegacy { onEasyConnTouches?([]) }
         }
 
         func append(_ data: Data, keyframe: Bool) {
@@ -1028,6 +1058,16 @@ final class CfmotoOutput {
             lastKeyframe = -.infinity
             onLog("\(profile.label) 已停止发送旧画面，等待新帧")
             return true
+        }
+
+        /// OpenCfMoto reports active dashboard contacts in negotiated canvas pixels. Convert them
+        /// to normalized CarPlay coordinates while preserving pointer IDs across down/move/up.
+        private func handleOpenCfMotoTouches(_ contacts: [EasyConnNormalizedTouch], canvas: VideoCanvas) {
+            guard active, canvas.width > 0, canvas.height > 0 else {
+                onEasyConnTouches?([])
+                return
+            }
+            onEasyConnTouches?(contacts.map { TouchPoint(id: $0.id, x: $0.x, y: $0.y) })
         }
 
         // Runs on the output queue, sharing the same source geometry as the encoder.

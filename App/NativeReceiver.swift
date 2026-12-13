@@ -305,6 +305,7 @@ final class NativeReceiver {
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected,
                         onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) },
+                        onEasyConnTouches: { [weak self] points in self?.touches(source: "easyconn-pxc", points, expectedGeneration: generation) },
                         onAutomotiveButton: { [weak self] action, isCurrent in
                             self?.queue.async { [weak self] in
                                 guard let self, self.generation == generation, isCurrent() else { return }

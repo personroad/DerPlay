@@ -1,8 +1,10 @@
 import Foundation
+import OpenCfMotoCore
 
-/// 春风 CFMOTO 仪表（MotoPlay / EasyConn / PXC）会话。
+/// CarWithin 的车型专用 CFMOTO / PXC 会话实现。通用 PXC、自动识别与 Legacy 档由
+/// `usesOpenCfMotoCore` 路由到 `OpenCfMotoPxcBridge`，避免重复维护通用握手引擎。
 ///
-/// 拓扑和台铃/极核不同，是官方 APP 实车抓包确认的那一套：
+/// 本文件保留的车型专用实现拓扑和台铃/极核不同，是官方 APP 实车抓包确认的那一套：
 /// 1. 手机是服务端，监听 10920（视频）/10921（媒体）/10922（控制）；
 /// 2. 手机向 仪表:10930 发一次探测帧（0x70000010），仪表回 {"status":true} 后手机主动断开；
 /// 3. 仪表反过来连回手机的三个端口，在 10922 上驱动控制握手（通道选择、身份、SN 校验）；
@@ -64,7 +66,7 @@ final class PxcConnection: @unchecked Sendable {
     }
 
     #if canImport(OpenCfMotoCore)
-    private var legacy: EasyConnLegacyBridge?
+    private var openCfMoto: OpenCfMotoPxcBridge?
     #endif
 
     private let localIP: String
@@ -134,6 +136,7 @@ final class PxcConnection: @unchecked Sendable {
     private var automotivePeerBitrate: Int?
     private let onAutomotiveButton: ((String, Int) -> Void)?
     private let onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)?
+    private let onEasyConnTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)?
     var peerVideoBitrate: Int? { condition.withLock { automotivePeerBitrate } }
     var automotiveMediaSnapshot: (size: MediaSize, bitrate: Int?, revision: Int) {
         condition.withLock { (negotiated, automotivePeerBitrate, automotiveMediaRevision) }
@@ -161,8 +164,10 @@ final class PxcConnection: @unchecked Sendable {
          heartbeatInterval: TimeInterval = 2.0,
          restrictDiscoveryToLocalSubnet: Bool = false,
          automaticBikeProfile: Bool = false,
+         usesOpenCfMotoCore: Bool = false,
          automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
          fordEndpoint: EasyConnDiscovery.Endpoint? = nil,
+         onEasyConnTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
          onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)? = nil,
          onAutomotiveButton: ((String, Int) -> Void)? = nil,
          log: @escaping (String) -> Void) {
@@ -173,6 +178,7 @@ final class PxcConnection: @unchecked Sendable {
         self.automotiveAdapter = automotiveAdapter
         self.fordEndpoint = automotiveAdapter?.handshake == .fordPlain ? fordEndpoint : nil
         self.onAutomotiveTouch = onAutomotiveTouch
+        self.onEasyConnTouches = onEasyConnTouches
         self.onAutomotiveButton = onAutomotiveButton
         self.variant = variant
         self.acknowledgesChannelAuth = acknowledgesChannelAuth
@@ -184,10 +190,12 @@ final class PxcConnection: @unchecked Sendable {
         self.identityProvider = identityProvider
         self.log = log
         #if canImport(OpenCfMotoCore)
-        if variant == .easyConnLegacy {
-            let destination = targetIP.isEmpty ? (Self.gateway(for: localIP) ?? "") : targetIP
-            legacy = EasyConnLegacyBridge(localIP: localIP, targetIP: destination, port: Port.probe,
-                                          phone: phone, automaticProfile: automaticBikeProfile, log: log)
+        if usesOpenCfMotoCore || variant == .easyConnLegacy {
+            openCfMoto = OpenCfMotoPxcBridge(localIP: localIP, targetIP: targetIP,
+                phone: phone, automaticProfile: automaticBikeProfile,
+                onTouches: { [weak self] contacts, canvas in
+                    self?.onEasyConnTouches?(contacts, canvas)
+                }, log: log)
         }
         #endif
     }
@@ -195,7 +203,7 @@ final class PxcConnection: @unchecked Sendable {
     /// 仪表在媒体配置里要求的实际编码尺寸（已按 16 对齐）。
     var mediaSize: MediaSize {
         #if canImport(OpenCfMotoCore)
-        if let legacy { return legacy.mediaSize }
+        if let openCfMoto { return openCfMoto.mediaSize }
         #endif
         condition.lock(); defer { condition.unlock() }
         return negotiated
@@ -290,7 +298,7 @@ final class PxcConnection: @unchecked Sendable {
 
     func start() throws {
         #if canImport(OpenCfMotoCore)
-        if let legacy { try legacy.start(); return }
+        if let openCfMoto { try openCfMoto.start(); return }
         #endif
         #if !canImport(OpenCfMotoCore)
         if variant == .easyConnLegacy { throw TailingError.protocolFailure("EasyConn legacy requires OpenCfMotoCore") }
@@ -1162,7 +1170,7 @@ final class PxcConnection: @unchecked Sendable {
     @discardableResult
     func waitForH264Request() throws -> Int {
         #if canImport(OpenCfMotoCore)
-        if let legacy { try legacy.waitForH264Request(); return 0 }
+        if let openCfMoto { try openCfMoto.waitForH264Request(); return 0 }
         #endif
         condition.lock()
         defer { condition.unlock() }
@@ -1194,7 +1202,7 @@ final class PxcConnection: @unchecked Sendable {
 
     func sendH264(_ accessUnit: Data, keyframe: Bool = false) throws {
         #if canImport(OpenCfMotoCore)
-        if let legacy { try legacy.sendH264(accessUnit, keyframe: keyframe); return }
+        if let openCfMoto { try openCfMoto.sendH264(accessUnit, keyframe: keyframe); return }
         #endif
         guard accessUnit.count > 4, accessUnit.count <= 8 * 1_024 * 1_024,
               accessUnit.prefix(4) == Data([0, 0, 0, 1]) else {
@@ -1252,7 +1260,7 @@ final class PxcConnection: @unchecked Sendable {
 
     func sendEmptyFrame() throws {
         #if canImport(OpenCfMotoCore)
-        if let legacy { try legacy.checkHealth(); return }
+        if let openCfMoto { try openCfMoto.checkHealth(); return }
         #endif
         let started = ProcessInfo.processInfo.systemUptime
         try writeVideo(Data(repeating: 0, count: 4))
@@ -1329,7 +1337,7 @@ final class PxcConnection: @unchecked Sendable {
 
     func checkHealth() throws {
         #if canImport(OpenCfMotoCore)
-        if let legacy { try legacy.checkHealth(); return }
+        if let openCfMoto { try openCfMoto.checkHealth(); return }
         #endif
         condition.lock()
         defer { condition.unlock() }
@@ -1364,7 +1372,7 @@ final class PxcConnection: @unchecked Sendable {
 
     func close() {
         #if canImport(OpenCfMotoCore)
-        if let legacy { legacy.close(); return }
+        if let openCfMoto { openCfMoto.close(); return }
         #endif
         condition.lock()
         if closed { condition.unlock(); return }

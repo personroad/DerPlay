@@ -4,6 +4,14 @@
 
 完整安装包、校验文件与各版详细发布附件请见 [GitHub Releases](https://github.com/xmz28/CarWithin/releases)。
 
+## DerPlay 0.0.1 Build50 候选（未签名、待实车验收）
+
+- 通用 PXC、自动识别与 Legacy 档统一通过 vendored OpenCfMotoCore 建立会话；CarWithin 原有车型专用协议继续独立保留。
+- 接入 OpenCfMoto Bonjour `_EasyConn._tcp` 发现，并补充真实 Wi-Fi 网关读取、同网段探测与备用端口扫描；手动填写目标 IP 时严格限制到该 IP。
+- 恢复 OpenCfMoto 的可恢复失败重试和连接重建；不再将 `forceNonTouch` 作为自动档默认值。
+- 增加 OpenCfMoto 仪表触控到 CarPlay HID 的多触点、坐标归一化和断线释放桥接。
+- 本候选仅包含上述 PXC 接入与必要版本元数据；尚未完成 Apple Xcode 编译、签名、iPhone 安装和真实车机验收，不代表已发布或可直接安装。
+
 ## 1.1.2 更新
 
 - 新增五羊本田 NWT150 Pro（2025 款）7 寸仪表实验档。
