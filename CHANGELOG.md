@@ -1,3 +1,11 @@
+# 0.0.1 Build53
+
+- 修复通用亿连 OpenCfMoto PXC 连接在视频画布协商后立即失败的问题：之前把 2160 像素高度限制错误地用于竖屏画布。
+- 统一使用亿连输出的单边尺寸与总像素预算校验，允许日志中实际协商的 1072×2336 画布（单边不超过 4096、总像素不超过 3840×2160）。
+- 增加 1072×2336、4096×2024 竖向/超长画布测试；超出单边或总像素预算仍会安全拒绝。
+- 不修改 CarWithin 现有命名车型、R518、BMS、音频核心及其他互联模式。
+- 本次完成源码和模拟/静态测试；尚未完成 Apple Xcode 编译及真实车机复测。
+
 # 0.0.1 Build52
 
 - Fix the single generic EasyConn entry to use OpenCfMoto PXC discovery, automatic device-profile selection, session, media pull and touch path.

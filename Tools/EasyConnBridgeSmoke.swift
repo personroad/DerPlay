@@ -51,9 +51,11 @@ private final class ResultBox: @unchecked Sendable {
         // Hard overall timeout also catches accidental deadlock in start/stop, not merely network reads.
         DispatchQueue.global().asyncAfter(deadline: .now() + 90) { fputs("FAIL adapter timeout\n", stderr); exit(2) }
         for round in 1...4 {
-            try runRound()
+            try runRound(requestedWidth: 2016, requestedHeight: 756, expectedWidth: 2016, expectedHeight: 752)
             print("PASS reconnect round \(round): fresh handshake, canvas, frame bytes and port release")
         }
+        try runRound(requestedWidth: 1080, requestedHeight: 2340, expectedWidth: 1072, expectedHeight: 2336)
+        print("PASS portrait PXC negotiation 1080×2340 → 1072×2336 passes the production bridge validator")
         try cancelDuringProbe()
     }
     static func cancelDuringProbe() throws {
@@ -77,10 +79,10 @@ private final class ResultBox: @unchecked Sendable {
         bridge.close()
         try expect(finished.wait(timeout: .now() + 3) == .success, "stop interrupts unavailable-dash probe")
         try result.check()
-        try runRound()
+        try runRound(requestedWidth: 2016, requestedHeight: 756, expectedWidth: 2016, expectedHeight: 752)
         print("PASS cancellation during probe followed by real TCP reconnect")
     }
-    static func runRound() throws {
+    static func runRound(requestedWidth: Int, requestedHeight: Int, expectedWidth: Int, expectedHeight: Int) throws {
         let phoneIP = "127.0.0.1", dashIP = "127.0.0.2"
         let server = try POSIXNetworkProvider(options: .init(bindHost: dashIP)).openListener(port: 10931)
         defer { server.close() }
@@ -136,17 +138,19 @@ private final class ResultBox: @unchecked Sendable {
                 defer { media.close(); video.close() }
                 try media.connect(localIP: dashIP, remoteIP: phoneIP, port: 10921)
                 try video.connect(localIP: dashIP, remoteIP: phoneIP, port: 10920)
-                var capture = Data(); capture.appendLE(UInt16(2016)); capture.appendLE(UInt16(756))
+                var capture = Data(); capture.appendLE(UInt16(requestedWidth)); capture.appendLE(UInt16(requestedHeight))
                 capture.appendLE(UInt32(30)); capture.appendLE(UInt32(2))
                 try media.write(TailingProtocol.auxiliary(16, token: 123, payload: capture))
                 let config = try readMedia(media, expected: 17)
-                try expect(config.uint16LE(4) == 2016 && config.uint16LE(6) == 752, "wide 2016x756 request rounded to PXC 2016x752")
+                try expect(config.uint16LE(4) == expectedWidth && config.uint16LE(6) == expectedHeight,
+                           "PXC request \(requestedWidth)x\(requestedHeight) rounded to \(expectedWidth)x\(expectedHeight)")
                 // Exercise 128 instead of only 112: the old path did not handle it.
                 try video.write(TailingProtocol.auxiliary(128, token: 456))
                 _ = try readMedia(video, expected: 129)
                 // OpenCfMoto emits normalized touch snapshots; UP must become an empty HID release.
-                try media.write(TailingProtocol.auxiliary(32, payload: PxcTouchFrame(rawAction: 2, x: 1008, y: 376, pointerId: 4).encodedBody()))
-                try media.write(TailingProtocol.auxiliary(32, payload: PxcTouchFrame(rawAction: 1, x: 1008, y: 376, pointerId: 4).encodedBody()))
+                let centerX = expectedWidth / 2, centerY = expectedHeight / 2
+                try media.write(TailingProtocol.auxiliary(32, payload: PxcTouchFrame(rawAction: 2, x: centerX, y: centerY, pointerId: 4).encodedBody()))
+                try media.write(TailingProtocol.auxiliary(32, payload: PxcTouchFrame(rawAction: 1, x: centerX, y: centerY, pointerId: 4).encodedBody()))
                 for channel in [video, media, video] {
                     try channel.write(TailingProtocol.auxiliary(114))
                     let size = try channel.readExactly(4).uint32LE(0)
@@ -167,7 +171,8 @@ private final class ResultBox: @unchecked Sendable {
             onTouches: { contacts, canvas in touchRecorder.append(contacts, canvas: canvas) }, log: { print($0) })
         defer { bridge.close() }
         try bridge.start()
-        try expect(bridge.mediaSize.width == 2016 && bridge.mediaSize.height == 752, "adapter receives wide negotiated canvas")
+        try expect(bridge.mediaSize.width == expectedWidth && bridge.mediaSize.height == expectedHeight,
+                   "bridge accepts negotiated canvas \(expectedWidth)x\(expectedHeight)")
         guard let touchUpdates = touchRecorder.waitFor(2, timeout: 2) else {
             throw Failure.check("OpenCfMoto touch down/up did not reach the app bridge")
         }

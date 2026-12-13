@@ -76,6 +76,16 @@ final class LinkEndToEndTests: XCTestCase {
 
     // MARK: - CFDL16 (BIKE A) full session + touch + disconnect/reconnect
 
+    func testPortraitPxcCaptureCanvasRoundsToTheLoggedDimensions() {
+        // Regression vector from the user's successful OpenCfMoto session:
+        // REQ 1080×2340 must be answered with the 16-pixel-aligned 1072×2336 canvas.
+        let request = ConfigCaptureRequest(body: LinkDashSamples.configCaptureBody(width: 1080, height: 2340))
+        XCTAssertEqual(request.canvas,
+                       VideoCanvas(width: 1072, height: 2336, requestedWidth: 1080, requestedHeight: 2340, requestedFps: 30))
+        let replyBody = [UInt8](request.reply().body)
+        XCTAssertEqual(Array(replyBody[4..<8]), [0x30, 0x04, 0x20, 0x09]) // 1072 × 2336, little-endian
+    }
+
     func testCFDL16SessionThenTouchThenReconnect() async throws {
         let h = makeHarness()
         h.link.start()

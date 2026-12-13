@@ -171,9 +171,11 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
 
     func prepare(canvas next: VideoCanvas, parameters: EncoderParameters) {
         condition.lock()
-        if automaticProfile && (!(240...3840).contains(next.width) || !(240...2160).contains(next.height)
-            || next.width * next.height > 3840 * 2160 || next.width % 2 != 0 || next.height % 2 != 0) {
-            failure = TailingError.protocolFailure("亿连仪表协商尺寸超出 3840×2160 安全范围")
+        // PXC may negotiate portrait phone canvases as well as landscape dashboards.
+        // Keep the shared per-edge + total-pixel safety budget, but do not apply the
+        // landscape 2160-pixel height cap to portrait sessions (e.g. 1072×2336).
+        if automaticProfile && !AutomotiveEasyConnAdapter.allowsOutput(width: next.width, height: next.height) {
+            failure = TailingError.protocolFailure("亿连仪表协商画布尺寸超出安全范围（单边 240–4096，总像素不超过 3840×2160）")
             condition.broadcast(); condition.unlock(); return
         }
         if let previous = canvas, previous.width != next.width || previous.height != next.height {

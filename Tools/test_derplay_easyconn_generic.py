@@ -108,7 +108,7 @@ def run(root, validate):
             precondition(AutomotiveEasyConnAdapter.Canvas(rawValue: canvas.rawValue) == canvas)
             automotiveCases += 1
         }
-        for (w,h) in [(2016,756),(4032,756),(4096,720),(1920,1080),(3840,2160),(720,1280),(240,240),(2017,755)] {
+        for (w,h) in [(2016,756),(4032,756),(4096,720),(1920,1080),(3840,2160),(720,1280),(1072,2336),(4096,2024),(240,240),(2017,755)] {
             for limit in [30,60,0,999] {
                 let adapter = AutomotiveEasyConnAdapter(maxFPS: limit)
                 for rate: UInt32 in [0,1,25,30,45,60,61,UInt32.max] {
@@ -122,6 +122,8 @@ def run(root, validate):
                 }
             }
         }
+        precondition(AutomotiveEasyConnAdapter.allowsOutput(width: 1072, height: 2336), "logged portrait PXC canvas must be accepted")
+        precondition(AutomotiveEasyConnAdapter().mediaPolicy(width: 1072, height: 2336, peerFPS: 30).bitrate >= 1_000_000)
         for (w,h) in [(239,720),(4097,720),(4096,4096),(3840,2161),(720,4097)] {
             do { _ = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),30), automotiveAdapter: .init()); preconditionFailure("invalid auto size accepted") }
             catch { automotiveCases += 1 }

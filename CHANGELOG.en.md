@@ -1,3 +1,11 @@
+# 0.0.1 Build53
+
+- Fix the generic EasyConn/OpenCfMoto PXC session abort immediately after video-canvas negotiation: the bridge incorrectly applied a landscape-only 2160-pixel height cap to portrait canvases.
+- Reuse the EasyConn output's shared per-edge and total-pixel validator, accepting the logged 1072×2336 canvas (each edge up to 4096; total pixels capped at 3840×2160).
+- Add portrait/long-canvas coverage for 1072×2336 and 4096×2024 while continuing to reject dimensions exceeding the edge or pixel budget.
+- Leave existing named CarWithin vehicle profiles, R518, BMS, audio core and other interconnect modes unchanged.
+- Source, static and simulated tests completed; Apple Xcode build and physical dashboard retest remain pending.
+
 # 0.0.1 Build52
 
 - Fix the single generic EasyConn entry to use OpenCfMoto PXC discovery, automatic device-profile selection, session, media pull and touch path.

@@ -42,7 +42,8 @@ assert "FordInvitation" not in (APP / "EasyConnDiscovery.swift").read_text()
 assert "LinkConfiguration(profileOverride: automaticProfile ? nil : .legacy" in bridge
 assert "OpenCfMotoDashDiscovery(localIP: localIP, expectedHost: targetIP)" in bridge
 assert "Bonjour + 网关探测 + 同网段备用端口扫描" in bridge
-assert "240...3840" in bridge and "240...2160" in bridge
+assert "AutomotiveEasyConnAdapter.allowsOutput(width: next.width, height: next.height)" in bridge
+assert "240...2160" not in bridge
 assert "case .touch(let touch)" in bridge and "touchState.update(touch, canvas: canvas)" in bridge
 assert "handleOpenCfMotoTouches" in output and "onEasyConnTouches" in output
 canvas_source = (APP / "DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift").read_text()
