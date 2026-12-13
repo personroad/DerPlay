@@ -114,9 +114,7 @@ final class VideoOutputServer {
     private var browserAudio = false
     private var hls: CarPlayHLS?
     private var hlsKeyframeTimer: DispatchSourceTimer?
-    #if DEBUG
     private var airPlayRequestDiagnostics = Set<String>()
-    #endif
     var onAirPlayReady: ((UUID) -> Void)?
 
     private var viewerCount: Int { clients.values.filter { $0.mode != .request }.count }
@@ -319,9 +317,7 @@ final class VideoOutputServer {
         guard request.count == 3 else { reject(client, status: "405 Method Not Allowed"); return }
         let path = String(request[1]).split(separator: "?", maxSplits: 1).first.map(String.init) ?? "/"
         guard request[0] == "GET" else {
-            #if DEBUG
             logAirPlayRequest(from: client.peer, method: String(request[0]), path: path, status: 405)
-            #endif
             reject(client, status: "405 Method Not Allowed"); return
         }
         var headers: [String: String] = [:]
@@ -332,9 +328,7 @@ final class VideoOutputServer {
         client.buffer.removeAll(keepingCapacity: false)
         if let hls {
             let resource = hls.resource(at: path)
-            #if DEBUG
             logAirPlayRequest(from: client.peer, method: "GET", path: path, status: resource == nil ? 404 : 200)
-            #endif
             guard let resource else { reject(client, status: "404 Not Found"); return }
             sendHTTP(status: "200 OK", contentType: resource.type, body: resource.body, to: client.connection) { [weak self, weak client] in
                 guard let self, let client else { return }
@@ -773,14 +767,12 @@ final class VideoOutputServer {
         else if client.mode != .request { report(CWL("{1} 已断开（剩余 {2} 台）", [String(describing: client.peer), String(describing: viewerCount)])) }
     }
 
-    #if DEBUG
     private func logAirPlayRequest(from peer: String, method: String, path: String, status: Int) {
         guard hls != nil else { return }
         let kind = path.hasSuffix(".m3u8") ? CWL("播放列表") : path.hasSuffix(".mp4") ? CWL("初始化段") : path.hasSuffix(".m4s") ? CWL("视频分段") : CWL("其他资源")
         let message = "AirPlay HTTP：\(peer) \(String(method.prefix(12))) \(kind) → \(status)"
         if airPlayRequestDiagnostics.count < 24, airPlayRequestDiagnostics.insert(message).inserted { onLog?(message) }
     }
-    #endif
 
     private func stopOnQueue() {
         lastPictureUs = nil
@@ -789,9 +781,7 @@ final class VideoOutputServer {
         generation = UUID(); listener?.cancel(); listener = nil
         secureListener?.cancel(); secureListener = nil; securePort = nil
         httpsRoot = nil; hls = nil; browserAudio = false
-        #if DEBUG
         airPlayRequestDiagnostics.removeAll()
-        #endif
         for client in Array(clients.values) {
             if client.touching { onTouches?(client.id.uuidString, []) }
             client.connection.cancel()

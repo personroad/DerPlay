@@ -1,3 +1,11 @@
+# 0.0.1 Build55
+
+- Bind `AVRoutePickerView.player` to DerPlay's active AVPlayer so route selection targets the HLS video player instead of only changing the app-wide audio route.
+- Clear the route-picker player binding when the AirPlay session stops.
+- Keep AVPlayer item/playback/external-video/route/error diagnostics in Release logs.
+- Keep bounded AirPlay HLS HTTP request diagnostics in Release logs to verify whether a receiver requests the playlist, initialization segment, and media segments.
+- This is an AirPlay routing and diagnostics fix; no Apple Xcode build, UxPlay/TV interoperability test, or physical-device acceptance has been performed yet.
+
 # 0.0.1 Build54
 
 - Follow OpenCfMoto's DashMemory approach: learn the negotiated generic PXC canvas per Wi-Fi SSID and use it as the next CarPlay source canvas, matching the dashboard's orientation and aspect ratio.

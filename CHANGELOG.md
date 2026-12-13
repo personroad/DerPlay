@@ -1,3 +1,11 @@
+# 0.0.1 Build55
+
+- 修复 AirPlay 输出路由选择器未绑定到 DerPlay 的 AVPlayer 的问题：现在 `AVRoutePickerView.player` 明确指向当前 HLS 播放器，避免只切换应用级音频路由而没有路由视频播放器。
+- 停止 AirPlay 输出时解除播放器绑定，避免旧会话残留。
+- 将 AirPlay 播放器状态（AVPlayerItem 状态、播放时间状态、外部视频状态、音频路由和错误）保留到 Release 日志。
+- 将 AirPlay HLS HTTP 请求日志保留到 Release，便于确认接收端是否真正请求播放列表、初始化段和视频分段。
+- 本轮属于 AirPlay 路由接线与诊断修复；尚未完成 Apple Xcode 编译、UxPlay/电视互操作及真机验收。
+
 # 0.0.1 Build54
 
 - 对齐 OpenCfMoto 的 DashMemory 思路：通用 PXC 在连接时按 Wi-Fi SSID 记住实际协商画布；默认「自动匹配上次仪表画布」，下次启动 CarPlay 时使用该尺寸和横竖比例。

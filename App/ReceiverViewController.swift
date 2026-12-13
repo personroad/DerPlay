@@ -578,9 +578,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var airPlayWaitingSince: TimeInterval?
     private var airPlaySourceWasStale = false
     private var airPlayTimeObservation: NSKeyValueObservation?
-    #if DEBUG
+    /// Last published AirPlay player state. Kept in Release too so field logs
+    /// distinguish an audio-route change from successful external video playback.
     private var airPlayDiagnostic = ""
-    #endif
     private static let lastAirPlayDeviceKey = "lastAirPlayDeviceName"
     private var airPlayReady = false
     private let airPlayStatus = StatusLabel()
@@ -3810,10 +3810,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         airPlayHealthTimer?.invalidate(); airPlayHealthTimer = nil
         airPlayLastVideoAt = nil; airPlayWaitingSince = nil
         airPlaySourceWasStale = false
+        airPlayRoutePicker.player = nil
         airPlayPlayer?.pause()
         airPlayPlayer?.replaceCurrentItem(with: nil)
         airPlayPlayer?.allowsExternalPlayback = false
         airPlayPlayer = nil
+        airPlayDiagnostic = ""
         airPlayStreamID = nil; airPlayStreamURL = nil
         airPlayRetryButton.isHidden = true
         updateAirPlayStatus(CWL("等待启动 CarPlay。"))
@@ -6690,6 +6692,11 @@ extension ReceiverViewController {
             }
             airPlayPlayer = player
         }
+        // Bind the system route picker to this exact AVPlayer. Without this, the
+        // picker can change the app-wide audio route instead of routing the HLS
+        // video player, which can interrupt the incoming CarPlay media session.
+        airPlayRoutePicker.player = player
+        log("AirPlay 路由选择器已绑定当前 AVPlayer")
         // Replacing an item must also discard observations of that item's wait state.
         airPlayItemObservation = nil
         airPlayTimeObservation = nil
@@ -6700,10 +6707,8 @@ extension ReceiverViewController {
             RunLoop.main.add(timer, forMode: .common)
             airPlayHealthTimer = timer
         }
-        #if DEBUG
         airPlayDiagnostic = ""
         log(CWL("AirPlay HLS 已就绪：{1}", [String(describing: url.absoluteString)]))
-        #endif
         airPlayTimeObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { [weak self] in self?.refreshAirPlayPlaybackStatus() }
         }
@@ -6731,13 +6736,11 @@ extension ReceiverViewController {
     private func refreshAirPlayPlaybackStatus() {
         guard running, outputMode == .airPlay, airPlayReady, let player = airPlayPlayer,
               let item = player.currentItem else { return }
-        #if DEBUG
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map { "\($0.portType.rawValue)/\($0.portName)" }.joined(separator: ", ")
         let error = item.error as NSError?
         let errorDetail = error.map { "\($0.domain)(\($0.code)) \($0.localizedDescription)" } ?? "–"
         let diagnostic = CWL("AirPlay 播放器：item={1} time={2} 外部视频={3} 路由={4} 等待={5} 错误={6}", [String(describing: item.status.rawValue), String(describing: player.timeControlStatus.rawValue), String(describing: player.isExternalPlaybackActive), String(describing: outputs), String(describing: player.reasonForWaitingToPlay?.rawValue ?? "–"), String(describing: errorDetail)])
         if diagnostic != airPlayDiagnostic { airPlayDiagnostic = diagnostic; log(diagnostic) }
-        #endif
         let now = ProcessInfo.processInfo.systemUptime
         if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
             if airPlayWaitingSince == nil { airPlayWaitingSince = now }
