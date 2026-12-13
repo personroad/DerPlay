@@ -3,10 +3,21 @@ import AVFoundation
 
 /// Receives complete Annex-B access units; transport decryption/demux precedes this layer.
 final class H264Surface: UIView, UIGestureRecognizerDelegate {
-    private var display = AVSampleBufferDisplayLayer()
-    var pictureInPictureLayer: AVSampleBufferDisplayLayer { display }
+    // Keep the hardware-backed video display layer out of the idle view hierarchy while
+    // testing whether eager attachment contributes to the reported system-mirroring freeze.
+    // Create it only when the first negotiated video format arrives, and release it again
+    // when the session is reset.
+    private var display: AVSampleBufferDisplayLayer?
+    var pictureInPictureLayer: AVSampleBufferDisplayLayer {
+        dispatchPrecondition(condition: .onQueue(.main))
+        return ensureDisplayLayerInstalled()
+    }
+    var hasDisplayLayer: Bool { display != nil }
+    /// Non-creating lookup for delayed AVKit notifications after a session reset.
+    var existingPictureInPictureLayer: AVSampleBufferDisplayLayer? { display }
     var isReadyForPictureInPicture: Bool {
-        guard format != nil, !awaitingKeyframe, !rendererNeedsRecovery, window != nil, !isHidden, !bounds.isEmpty else { return false }
+        guard let display, format != nil, !awaitingKeyframe, !rendererNeedsRecovery,
+              window != nil, !isHidden, !bounds.isEmpty else { return false }
         if #available(iOS 17.4, *) { return display.isReadyForDisplay }
         return hasEnqueuedFrame
     }
@@ -47,7 +58,10 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
     private var suspended = false
     private var lastRecovery = -Double.infinity
     private var checkingDisplaySince: TimeInterval?
-    private var rendererNeedsRecovery: Bool { display.requiresFlushToResumeDecoding || display.status == .failed }
+    private var rendererNeedsRecovery: Bool {
+        guard let display else { return false }
+        return display.requiresFlushToResumeDecoding || display.status == .failed
+    }
     var onLog: ((String) -> Void)?
     /// Every finger currently on the surface, normalized to the video picture (0…1).
     var onTouches: (([TouchPoint]) -> Void)?
@@ -57,7 +71,6 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .black
-        installDisplay()
         isUserInteractionEnabled = true
         isMultipleTouchEnabled = true
         addGestureRecognizer(touchOwnershipGestureRecognizer)
@@ -65,13 +78,18 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard let display else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         display.frame = bounds
         CATransaction.commit()
     }
 
-    private func installDisplay() {
+    @discardableResult
+    private func ensureDisplayLayerInstalled() -> AVSampleBufferDisplayLayer {
+        if let display { return display }
+        let display = AVSampleBufferDisplayLayer()
+        self.display = display
         display.videoGravity = .resizeAspect
         display.frame = bounds
         layer.insertSublayer(display, at: 0)
@@ -79,17 +97,32 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             name: .AVSampleBufferDisplayLayerFailedToDecode, object: display)
         NotificationCenter.default.addObserver(self, selector: #selector(rendererFlushChanged(_:)),
             name: .AVSampleBufferDisplayLayerRequiresFlushToResumeDecodingDidChange, object: display)
+        onLog?(CWL("本机 H.264 显示层已按需创建"))
+        return display
+    }
+
+    private func removeDisplayLayer() {
+        guard let display else { return }
+        NotificationCenter.default.removeObserver(self, name: .AVSampleBufferDisplayLayerFailedToDecode, object: display)
+        NotificationCenter.default.removeObserver(self, name: .AVSampleBufferDisplayLayerRequiresFlushToResumeDecodingDidChange, object: display)
+        display.stopRequestingMediaData()
+        display.flushAndRemoveImage()
+        display.removeFromSuperlayer()
+        self.display = nil
+        onLog?(CWL("本机 H.264 显示层已释放；等待下一次 CarPlay 视频"))
     }
 
     /// AVKit can leave its inline PiP indicator attached to the old source.
     /// Replace that source after the controller has detached, then decode a fresh keyframe.
     func replacePictureInPictureLayer() {
         dispatchPrecondition(condition: .onQueue(.main))
-        let previous = display
+        guard let previous = display else { return }
         NotificationCenter.default.removeObserver(self, name: .AVSampleBufferDisplayLayerFailedToDecode, object: previous)
         NotificationCenter.default.removeObserver(self, name: .AVSampleBufferDisplayLayerRequiresFlushToResumeDecodingDidChange, object: previous)
         previous.stopRequestingMediaData()
+        previous.flushAndRemoveImage()
         previous.removeFromSuperlayer()
+        display = nil
         requesting = false
         pending.removeAll()
         pendingBytes = 0
@@ -97,13 +130,13 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         awaitingKeyframe = format != nil
         checkingDisplaySince = nil
         lastRecovery = -.infinity
-        display = AVSampleBufferDisplayLayer()
-        installDisplay()
+        _ = ensureDisplayLayerInstalled()
     }
 
     @objc private func decodeFailed(_ note: Notification) {
         DispatchQueue.main.async { [weak self] in
-            guard let self, note.object as? AVSampleBufferDisplayLayer === self.display,
+            guard let self, let display = self.display,
+                  note.object as? AVSampleBufferDisplayLayer === display,
                   !self.suspended, self.format != nil, self.rendererNeedsRecovery,
                   ProcessInfo.processInfo.systemUptime - self.lastRecovery >= 0.5 else { return }
             let error = note.userInfo?[AVSampleBufferDisplayLayerFailedToDecodeNotificationErrorKey] as? NSError
@@ -113,15 +146,16 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
 
     @objc private func rendererFlushChanged(_ note: Notification) {
         DispatchQueue.main.async { [weak self] in
-            guard let self, note.object as? AVSampleBufferDisplayLayer === self.display,
-                  !self.suspended, self.format != nil, self.display.requiresFlushToResumeDecoding,
+            guard let self, let display = self.display,
+                  note.object as? AVSampleBufferDisplayLayer === display,
+                  !self.suspended, self.format != nil, display.requiresFlushToResumeDecoding,
                   ProcessInfo.processInfo.systemUptime - self.lastRecovery >= 0.5 else { return }
             self.recover(reason: CWL("系统要求恢复视频解码"))
         }
     }
 
     private func recover(reason: String) {
-        guard !suspended else { return }
+        guard !suspended, let display else { return }
         display.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0
         display.flush()
@@ -143,7 +177,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
     /// Frames were skipped while the app was in the background: start again at a fresh keyframe.
     func resumeAfterBackground(skippedFrames: Bool) {
         suspended = false
-        guard format != nil else { return }
+        guard format != nil, let display else { return }
         if skippedFrames || rendererNeedsRecovery {
             recover(reason: CWL("回到前台"))
         } else if awaitingKeyframe {
@@ -159,9 +193,10 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         suspended = false
         checkingDisplaySince = nil; lastRecovery = -.infinity
         releaseAllTouches()
-        display.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0; awaitingKeyframe = false
-        display.flushAndRemoveImage(); format = nil; parameters = nil; hasEnqueuedFrame = false
+        requesting = false
+        format = nil; parameters = nil; hasEnqueuedFrame = false
+        removeDisplayLayer()
     }
 
     private func makeFormat(_ sets: VideoParameterSets) throws -> CMVideoFormatDescription {
@@ -201,9 +236,10 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         }
         if changed || format == nil, let sets = parameters, sets.isComplete {
             let newFormat = try makeFormat(sets)
-            display.stopRequestingMediaData(); requesting = false
+            let displayLayer = ensureDisplayLayerInstalled()
+            displayLayer.stopRequestingMediaData(); requesting = false
             pending.removeAll(); pendingBytes = 0
-            display.flush(); format = newFormat
+            displayLayer.flush(); format = newFormat
             onLog?(CWL("本机显示层使用 {1}", [String(describing: codec.displayName)]))
         }
         guard !picture.isEmpty else { return false }
@@ -212,17 +248,18 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             if !awaitingKeyframe { awaitingKeyframe = true; onKeyframeNeeded?(CWL("缺少参数集")) }
             return false
         }
+        let displayLayer = ensureDisplayLayerInstalled()
         let keyframe = picture.contains { codec.isRandomAccess($0) }
         let now = ProcessInfo.processInfo.systemUptime
         if rendererNeedsRecovery {
             // During lock transitions the decoder may stay unavailable for a short time.
             guard now - lastRecovery >= 0.5 else { return false }
-            recover(reason: CWL("显示层需要恢复：{1}", [String(describing: display.error?.localizedDescription ?? CWL("系统状态变化"))]))
+            recover(reason: CWL("显示层需要恢复：{1}", [String(describing: displayLayer.error?.localizedDescription ?? CWL("系统状态变化"))]))
             guard !rendererNeedsRecovery else { return false }
         } else if pending.count >= 30 || pendingBytes > 16 * 1024 * 1024 {
             recover(reason: CWL("显示积压 {1} 帧", [String(describing: pending.count)]))
         } else if #available(iOS 17.4, *) {
-            if display.isReadyForDisplay {
+            if displayLayer.isReadyForDisplay {
                 checkingDisplaySince = nil
             } else if hasEnqueuedFrame {
                 let started = checkingDisplaySince ?? now
@@ -260,7 +297,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         // an arbitrary P-frame corrupts every dependent frame up to the next IDR.
         if !requesting {
             requesting = true
-            let renderer = display
+            let renderer = displayLayer
             renderer.requestMediaDataWhenReady(on: .main) { [weak self, weak renderer] in
                 guard let self, let renderer, self.display === renderer else { return }
                 self.drain()
@@ -273,13 +310,16 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
 
     func suspendForExternalOutput() {
         suspended = true
-        display.stopRequestingMediaData(); requesting = false
+        if let display {
+            display.stopRequestingMediaData()
+            display.flush()
+        }
+        requesting = false
         pending.removeAll(); pendingBytes = 0
-        display.flush()
     }
 
     private func drain() {
-        guard !suspended else { return }
+        guard !suspended, let display else { return }
         while display.isReadyForMoreMediaData, !pending.isEmpty {
             let (sample, bytes) = pending.removeFirst(); pendingBytes -= bytes
             display.enqueue(sample)

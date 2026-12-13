@@ -57,6 +57,10 @@ jobs:
         id: audit
         continue-on-error: true
         run: python3 Tools/test_audit_settings_delta.py 2>&1 | tee ios-validation/upstream-audit.log
+      - name: Verify screen-mirroring compatibility guard
+        id: mirror
+        continue-on-error: true
+        run: python3 Tools/test_screen_mirroring_compatibility.py 2>&1 | tee ios-validation/screen-mirroring.log
       - name: Generate project
         env:
           TDS_BUNDLE_IDENTIFIER: com.personroad.derplay
@@ -83,11 +87,12 @@ jobs:
           SHELL_MODELS: ${{ steps.shell.outcome }}
           FUSION: ${{ steps.fusion.outcome }}
           AUDIT: ${{ steps.audit.outcome }}
+          MIRROR: ${{ steps.mirror.outcome }}
         run: |
           {
-            printf 'legacy=%s\ncore=%s\nshell=%s\nfusion=%s\naudit=%s\n' "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT"
+            printf 'legacy=%s\ncore=%s\nshell=%s\nfusion=%s\naudit=%s\nmirror=%s\n' "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR"
           } | tee ios-validation/regression-outcomes.log
-          for outcome in "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT"; do
+          for outcome in "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR"; do
             test "$outcome" = success || exit 1
           done
       - name: Package unsigned IPA

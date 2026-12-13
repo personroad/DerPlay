@@ -1,3 +1,11 @@
+# 0.0.1 Build56
+
+- Defer creation of the local `AVSampleBufferDisplayLayer`: launching DerPlay and browsing the home screen no longer allocates or attaches the hardware video display layer. It is created only when incoming CarPlay video parameter sets are ready for local rendering.
+- On CarPlay session reset, stop media requests, clear the displayed image, remove the layer and its notification observers; the next session creates a fresh layer on demand.
+- Add AirPlay screen-mirroring diagnostics for `UIScreen.isCaptured`, app/scene lifecycle, audio-session category/mode/options, current output route, and whether the local display layer exists.
+- Leave CarPlay iAP2/MFi/RTSP/H.264 protocol, browser streaming, AirPlay HLS packaging, and touch-coordinate logic unchanged.
+- This candidate tests whether the idle hardware video layer is related to the reported “opening DerPlay freezes UxPlay” behavior. Static regression checks do not prove the device-side root cause; an iPhone + UxPlay test is still required.
+
 # 0.0.1 Build55
 
 - Bind `AVRoutePickerView.player` to DerPlay's active AVPlayer so route selection targets the HLS video player instead of only changing the app-wide audio route.

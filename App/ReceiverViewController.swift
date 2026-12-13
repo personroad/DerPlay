@@ -886,6 +886,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        logScreenCaptureDiagnostics("viewDidAppear")
         homePreviewHasAppeared = true
         installSystemAppearanceObserver()
         if !running, !physicalSafeArea.isCalibrating { modeChanged() }
@@ -1389,6 +1390,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         antBMS.attach(to: videoSurface)
         videoSurface.onLog = { [weak self] in self?.log($0) }
+        log("[MirrorDiag] H264Surface initialized; displayLayer=\(videoSurface.hasDisplayLayer)")
         videoSurface.onKeyframeNeeded = { [weak self] reason in
             guard let self else { return }
             if self.pausesLocalPreviewWhenInactive, UIApplication.shared.applicationState != .active { return }
@@ -1571,6 +1573,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         NotificationCenter.default.addObserver(self, selector: #selector(backgrounded), name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(airPlayAudioRouteChanged),
             name: AVAudioSession.routeChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(screenCaptureStateChanged(_:)),
+            name: UIScreen.capturedDidChangeNotification, object: nil)
+        logScreenCaptureDiagnostics("viewDidLoad")
         updateTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             self?.checkForUpdates(manual: false)
             self?.checkForVehiclePresetUpdates()
@@ -4099,7 +4104,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         carLifeAddressField.isEnabled = value
         carLinkHeadUnitAddressField.isEnabled = value
     }
+    private func logScreenCaptureDiagnostics(_ event: String) {
+        let screen = viewIfLoaded?.window?.windowScene?.screen ?? UIScreen.main
+        let session = AVAudioSession.sharedInstance()
+        let outputs = session.currentRoute.outputs.map { "\($0.portType.rawValue)/\($0.portName)" }.joined(separator: ",")
+        let sceneState = viewIfLoaded?.window?.windowScene?.activationState.rawValue.description ?? "-"
+        log("[MirrorDiag] event=\(event) captured=\(screen.isCaptured) appState=\(UIApplication.shared.applicationState.rawValue) sceneState=\(sceneState) screen=\(Int(screen.bounds.width))x\(Int(screen.bounds.height)) audioCategory=\(session.category.rawValue) audioMode=\(session.mode.rawValue) audioOptions=\(session.categoryOptions.rawValue) otherAudio=\(session.isOtherAudioPlaying) route=[\(outputs)] displayLayer=\(videoSurface.hasDisplayLayer)")
+    }
+
+    @objc private func screenCaptureStateChanged(_ note: Notification) {
+        let screen = note.object as? UIScreen
+        logScreenCaptureDiagnostics("screenCapturedChanged objectCaptured=\(screen.map { String($0.isCaptured) } ?? "unknown")")
+    }
+
     @objc private func willResignActive() {
+        logScreenCaptureDiagnostics("willResignActive")
         updateFullscreenSurfaceGeometry(allowLocal: false)
         antBMS.collapseReservedDetails()
         physicalSafeArea.cancelCalibration()
@@ -4119,6 +4138,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         pictureInPicture.awaitAutomaticStart()
     }
     @objc private func becameActive() {
+        logScreenCaptureDiagnostics("didBecomeActive")
         refreshNetworkAddresses()
         refreshProjectionActivity()
         physicalSafeArea.scheduleLocalCalibrationResumeIfNeeded()
@@ -4326,6 +4346,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         skippedLocalVideo = false
     }
     @objc private func foregrounded() {
+        logScreenCaptureDiagnostics("willEnterForeground")
         ensureInstrumentAutoStartTimer()
         refreshNetworkAddresses()
         guard running else {
@@ -4336,6 +4357,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
     }
     @objc private func backgrounded() {
+        logScreenCaptureDiagnostics("didEnterBackground")
         sameDevice.endMediaEvidence()
         stopVogeTestPattern()
         instrumentAutoStartGeneration = UUID()
@@ -6726,6 +6748,7 @@ extension ReceiverViewController {
     @objc private func airPlayAudioRouteChanged() {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            self.logScreenCaptureDiagnostics("audioRouteChanged")
             self.refreshAirPlayPlaybackStatus()
             self.refreshHandlebarBluetooth()
             self.log("当前声音路由：\(self.audioRouteDescription)")

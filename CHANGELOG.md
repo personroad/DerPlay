@@ -1,3 +1,11 @@
+# 0.0.1 Build56
+
+- 延迟创建本机 `AVSampleBufferDisplayLayer`：打开 DerPlay 和浏览主界面时不再预先分配/挂载硬件视频显示层；只有收到 CarPlay 视频参数集、真正准备本机视频显示时才创建。
+- 停止 CarPlay 并重置本机视频会话时，移除显示层、停止媒体请求、清空显示图像并解除通知观察；下一次会话按需重新创建。
+- 增加 AirPlay 屏幕镜像诊断：记录 `UIScreen.isCaptured` 变化、App/Scene 生命周期、音频会话类别/模式/选项、当前输出路由及显示层是否存在。
+- 不改 CarPlay iAP2/MFi/RTSP/H.264 协议、浏览器流、AirPlay HLS 封装或触控坐标逻辑。
+- 本候选的目标是验证“打开 DerPlay 即导致 UxPlay 镜像冻结”是否与空闲硬件视频显示层有关；静态回归通过不等于已证明真机根因，仍需在 iPhone + UxPlay 上测试。
+
 # 0.0.1 Build55
 
 - 修复 AirPlay 输出路由选择器未绑定到 DerPlay 的 AVPlayer 的问题：现在 `AVRoutePickerView.player` 明确指向当前 HLS 播放器，避免只切换应用级音频路由而没有路由视频播放器。
