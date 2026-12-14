@@ -82,6 +82,7 @@ final class PxcConnection: @unchecked Sendable {
     private let automotiveAdapter: AutomotiveEasyConnAdapter?
     private let fordEndpoint: EasyConnDiscovery.Endpoint?
     private let variant: Variant
+    private let sessionRoute: PxcSessionRoute
     private let acknowledgesChannelAuth: Bool
     private let acknowledgesInstrumentLog: Bool
     private let phone: TailingPhoneInfo
@@ -93,10 +94,9 @@ final class PxcConnection: @unchecked Sendable {
     private let condition = NSCondition()
     private var resources: [TailingSocket] = []
     private var heartbeatTimers: [ObjectIdentifier: DispatchSourceTimer] = [:]
-    private var closed = false
-    /// Concurrent teardown must finish closing listening sockets before a new PXC session binds them.
-    private var releasingSockets = false
-    private var failure: Error?
+    private var lifecycle = PxcSessionLifecycle()
+    private var closed: Bool { lifecycle.closed }
+    private var failure: Error? { lifecycle.failure }
     private var identity: TailingIdentity?
     private var huid: String?
     private var signedMediaIdentity: Data?
@@ -186,6 +186,14 @@ final class PxcConnection: @unchecked Sendable {
         self.onEasyConnTouches = onEasyConnTouches
         self.onAutomotiveButton = onAutomotiveButton
         self.variant = variant
+        #if canImport(OpenCfMotoCore)
+        let openCfMotoAvailable = true
+        #else
+        let openCfMotoAvailable = false
+        #endif
+        self.sessionRoute = PxcSessionRoute.select(openCfMotoAvailable: openCfMotoAvailable,
+            requestsOpenCfMoto: usesOpenCfMotoCore, legacy: variant == .easyConnLegacy,
+            fordPlain: automotiveAdapter?.handshake == .fordPlain)
         self.acknowledgesChannelAuth = acknowledgesChannelAuth
         self.acknowledgesInstrumentLog = acknowledgesInstrumentLog
         self.localIP = localIP
@@ -195,7 +203,7 @@ final class PxcConnection: @unchecked Sendable {
         self.identityProvider = identityProvider
         self.log = log
         #if canImport(OpenCfMotoCore)
-        if usesOpenCfMotoCore || variant == .easyConnLegacy {
+        if sessionRoute == .openCfMoto {
             openCfMoto = OpenCfMotoPxcBridge(localIP: localIP, targetIP: targetIP, ssid: ssid,
                 phone: phone, automaticProfile: automaticBikeProfile,
                 onTouches: { [weak self] contacts, canvas in
@@ -305,9 +313,7 @@ final class PxcConnection: @unchecked Sendable {
         #if canImport(OpenCfMotoCore)
         if let openCfMoto { try openCfMoto.start(); return }
         #endif
-        #if !canImport(OpenCfMotoCore)
-        if variant == .easyConnLegacy { throw TailingError.protocolFailure("EasyConn legacy requires OpenCfMotoCore") }
-        #endif
+        if sessionRoute == .legacyUnavailable { throw TailingError.protocolFailure("EasyConn legacy requires OpenCfMotoCore") }
         if let endpoint = fordEndpoint {
             guard targetIP.isEmpty || targetIP == endpoint.address,
                   endpoint.port > 0, endpoint.address != localIP,
@@ -1369,8 +1375,7 @@ final class PxcConnection: @unchecked Sendable {
 
     private func fail(_ error: Error) {
         condition.lock()
-        let shouldFail = !closed && failure == nil
-        if shouldFail { failure = error }
+        let shouldFail = lifecycle.recordFailure(error)
         condition.unlock()
         if shouldFail { close() }
     }
@@ -1382,10 +1387,8 @@ final class PxcConnection: @unchecked Sendable {
         condition.lock()
         // A read failure can begin teardown just before the caller switches profiles.
         // Every close waits until the previous close has released all listener descriptors.
-        while releasingSockets { condition.wait() }
-        if closed { condition.unlock(); return }
-        closed = true
-        releasingSockets = true
+        while lifecycle.releasingSockets { condition.wait() }
+        guard lifecycle.beginClose() else { condition.unlock(); return }
         if automotiveTouchOwner != nil {
             automotiveTouchOwner = nil
             automotiveTouchSlots.removeAll()
@@ -1407,8 +1410,48 @@ final class PxcConnection: @unchecked Sendable {
         timers.forEach { $0.cancel() }
         sockets.forEach { $0.close() }
         condition.lock()
-        releasingSockets = false
+        lifecycle.finishClose()
         condition.broadcast()
         condition.unlock()
+    }
+}
+
+/// Native PXC state transitions. The connection's NSCondition owns all access;
+/// socket/timer teardown remains outside the condition as before.
+struct PxcSessionLifecycle {
+    private enum Phase { case active, releasing, closed }
+    private var phase = Phase.active
+    private(set) var failure: Error?
+    var closed: Bool { phase != .active }
+    var releasingSockets: Bool { phase == .releasing }
+
+    mutating func recordFailure(_ error: Error) -> Bool {
+        guard !closed, failure == nil else { return false }
+        failure = error
+        return true
+    }
+
+    mutating func beginClose() -> Bool {
+        guard !closed else { return false }
+        phase = .releasing
+        return true
+    }
+
+    mutating func finishClose() {
+        precondition(releasingSockets)
+        phase = .closed
+    }
+}
+
+/// Explicit engine selection, preserving the Build63 priority. Native Ford is
+/// reachable only by explicit plain selection, never by an authentication failure.
+enum PxcSessionRoute: Equatable {
+    case openCfMoto, legacyUnavailable, nativeFordPlain, nativeAuthenticated
+
+    static func select(openCfMotoAvailable: Bool, requestsOpenCfMoto: Bool,
+                       legacy: Bool, fordPlain: Bool) -> Self {
+        if openCfMotoAvailable && (requestsOpenCfMoto || legacy) { return .openCfMoto }
+        if legacy { return .legacyUnavailable }
+        return fordPlain ? .nativeFordPlain : .nativeAuthenticated
     }
 }

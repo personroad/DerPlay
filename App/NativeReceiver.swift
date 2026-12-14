@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import CoreGraphics
+import DerPlayIntegrationContracts
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
@@ -65,6 +66,14 @@ final class NativeReceiver {
     private var airPlayIdentity: AirPlayCredentials?
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
     private let videoOutput = VideoOutputServer()
+    // Same queue and same browser output call as before; no additional buffering.
+    private lazy var projectionFrames = ProjectionFrameRelay { [weak self] frame in
+        switch frame.codec {
+        case .h264: self?.videoOutput.append(frame.data, codec: .h264)
+        case .hevc: self?.videoOutput.append(frame.data, codec: .h265)
+        case .jpeg: break // Native CarPlay never supplies JPEG access units.
+        }
+    }
     private let carLife = CarLifeOutput()
     private let zeeho = ZeehoOutput()
     private lazy var zeeho62 = Zeeho62Legacy.ReconnectingOutput(queue: queue)
@@ -205,237 +214,8 @@ final class NativeReceiver {
                 }
             }
             self.videoOutput.onStruggling = { [weak self] peer, reason in DispatchQueue.main.async { self?.onBrowserStruggling?(peer, reason) } }
-            if let target = configuration.zeehoAddress {
-                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
-                    versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
-                    model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-                    width: configuration.width, height: configuration.height, rotation: 1)
-                if configuration.zeehoProfile == .zeeho62 {
-                    let run = self.generation
-                    let legacyPhone = Zeeho62Legacy.TailingPhoneInfo(package: phone.package, versionCode: phone.versionCode,
-                        model: phone.model, systemVersion: phone.systemVersion, width: phone.width, height: phone.height, rotation: phone.rotation)
-                    self.zeeho62.start(localAddress: configuration.address,
-                        targetAddress: configuration.zeehoAutomaticAddress ? "" : target, phone: legacyPhone,
-                        onState: { [weak self] in self?.onZeehoState?($0) },
-                        onLog: { [weak self] in self?.log($0) },
-                        requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "极核 6.2 寸解码恢复") },
-                        onReconnected: { [weak self] address in self?.watchVideoAfterReconnect(.zeeho62, address: address, run: run) },
-                        onGiveUp: { [weak self] in self?.expireInstrumentRecovery(.zeeho62, run: run) })
-                } else {
-                    self.zeeho.start(localAddress: configuration.address,
-                        targetAddress: configuration.zeehoAutomaticAddress ? "" : target,
-                        profile: configuration.zeehoProfile, frameRate: configuration.zeehoFrameRate,
-                        qianjiang: configuration.zeehoQianjiang,
-                        bitrateOverride: configuration.zeehoBitrate.bitsPerSecond,
-                        encodeProfile: configuration.zeehoEncodeProfile,
-                        videoMode: configuration.zeehoVideoMode,
-                        sourceSize: InstrumentFrameSize(width: configuration.width, height: configuration.height), phone: phone,
-                        onState: { [weak self] in self?.onZeehoState?($0) },
-                        onLog: { [weak self] in self?.log($0) },
-                        onInput: configuration.zeehoHandlebarInput ? { [weak self, token = self.generation] event in
-                            self?.handleZeehoInput(event, generation: token)
-                        } : nil,
-                        requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("极核解码恢复")) })
-                }
-            }
-            if let profile = configuration.cfmotoProfile,
-               let target = configuration.cfmotoAddress.flatMap({ $0.isEmpty ? nil : $0 })
-                   ?? PxcConnection.gateway(for: configuration.address) {
-                let run = self.generation
-                let output = profile == .sixInch ? self.cfmoto62 : self.cfmoto5
-                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
-                    versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
-                    model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-                    width: configuration.width, height: configuration.height, rotation: 1)
-                output.start(localAddress: configuration.address, targetAddress: target, phone: phone, profile: profile,
-                             onState: { [weak self] in self?.onCfmotoState?($0) },
-                             onLog: { [weak self] in self?.log($0) },
-                             requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "春风解码恢复") },
-                             onGiveUp: { [weak self] in self?.expireInstrumentRecovery(.cfmoto, run: run) },
-                             onReconnected: { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: run) })
-            }
-            if let profile = configuration.motorcycleProfile {
-                let address = configuration.motorcycleAddress ?? ""
-                let state: (String) -> Void = { [weak self] in self?.onMotorcycleState?($0) }
-                let log: (String) -> Void = { [weak self] in self?.log($0) }
-                let keyframe: () -> Void = { [weak self] in self?.requestKeyFrame(reason: "摩托车仪表解码恢复") }
-                if profile.transport == .kove800XEY {
-                    self.kove800XEY.start(targetAddress: address.isEmpty ? profile.defaultAddress : address,
-                                          width: profile.width, height: profile.height, onState: state, onLog: log, requestKeyframe: keyframe)
-                } else if profile.transport == .kove24 {
-                    self.kove24.start(localAddress: configuration.address, profile: Kove800XProfile(topPadding: 110),
-                        onState: state, onLog: log, onControl: { [weak self] control in
-                            self?.queue.async { [weak self] in self?.press(control) }
-                        }, requestKeyframe: keyframe)
-                } else if profile.transport == .easyConn {
-                    let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
-                        versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
-                        model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-                        width: configuration.width, height: configuration.height, rotation: 1)
-                    let generation = self.generation
-                    let onGiveUp: (() -> Void)?
-                    if profile.isExperimentalEasyConn {
-                        onGiveUp = { [weak self] in
-                            self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation else { return }
-                                self.fail("亿连实验连接失败，已停止。请查看日志或手动切换协议档。")
-                            }
-                        }
-                    } else if profile == .ns150la || profile.pxcProfile.pxcVariant == .easyConnLegacy {
-                        onGiveUp = { [weak self] in
-                            self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation else { return }
-                                self.fail(profile.pxcProfile.pxcVariant == .easyConnLegacy
-                                    ? "\(profile.title) 未能建立或恢复仪表视频连接，已停止 CarPlay，请查看前面的日志"
-                                    : "NS150LA 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
-                            }
-                        }
-                    } else if profile == .cfmoto800MTX {
-                        onGiveUp = { [weak self] in
-                            self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation else { return }
-                                self.fail("春风 800MT-X 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
-                            }
-                        }
-                    } else {
-                        onGiveUp = nil
-                    }
-                    let onReconnected: ((String) -> Void)? = profile == .cfmoto800MTX
-                        ? { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: generation) }
-                        : nil
-                    var pxc = profile.pxcProfile
-                    if profile == .easyConnGeneric || profile.isAutomotiveEasyConn {
-                        pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS
-                    }
-                    self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, ssid: configuration.ssid, phone: phone,
-                        profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
-                        onGiveUp: onGiveUp, onReconnected: onReconnected,
-                        onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) },
-                        onEasyConnTouches: { [weak self] points in self?.touches(source: "easyconn-pxc", points, expectedGeneration: generation) },
-                        onAutomotiveButton: { [weak self] action, isCurrent in
-                            self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation, isCurrent() else { return }
-                                if let control = CarPlayControl(rawValue: action) { self.pressOnQueue(control) }
-                                else if let media = self.activeMedia, action == "play" || action == "pause" {
-                                    let key: CarPlayInfo.MediaKey = action == "play" ? .play : .pause
-                                    media.pressHID(CarPlayInfo.HID.media, Data([key.rawValue]), release: Data([0]))
-                                }
-                            }
-                        }, onAutomotiveState: self.onAutomotiveState)
-                } else if profile.transport == .kove450RRH264 {
-                    // Connect this push sender only when an authenticated video source exists.
-                    let token = self.koveVideoSource.currentRevision
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self, self.koveVideoSource.isCurrent(token) else { return }
-                        self.onMotorcycleState?(CWL("等待 CarPlay 视频源连接…"))
-                    }
-                } else {
-                    let target = address.isEmpty ? (PxcConnection.gateway(for: configuration.address) ?? profile.defaultAddress) : address
-                    self.motorcycle.start(localAddress: configuration.address, targetAddress: target,
-                        device: configuration.motorcycleBluetoothID, profile: profile,
-                        eryaVideoPort: configuration.eryaVideoPort, eryaControlPort: configuration.eryaControlPort,
-                        onState: state, onLog: log, requestKeyframe: keyframe)
-                }
-            }
-            if let profile = configuration.eylinkProfile {
-                // 仪表 IP 默认取手机所在网段的网关（.1）：ZXMOTO 仪表热点常见 192.168.43.x，
-                // 部分车机为 192.168.21.x。
-                let target = configuration.eylinkAddress.flatMap({ $0.isEmpty ? nil : $0 })
-                    ?? PxcConnection.gateway(for: configuration.address) ?? "192.168.43.1"
-                self.eylink.start(localAddress: configuration.address, targetAddress: target, profile: profile,
-                                  onState: { [weak self] in self?.onEylinkState?($0) },
-                                  onLog: { [weak self] in self?.log($0) },
-                                  requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "ZXMOTO 解码恢复") })
-            }
-            if let target = configuration.ninebotAddress {
-                let run = self.generation
-                self.ninebot.start(localAddress: configuration.address, targetAddress: target, mode: configuration.ninebotMode,
-                    onState: { [weak self] in self?.onNinebotState?($0) },
-                    onLog: { [weak self] in self?.log($0) },
-                    requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("九号解码恢复")) },
-                    currentWiFiAddress: ReceiverConfiguration.wifiIPv4Address,
-                    waitsForNavigationAfterLoss: requestNinebotNavigation != nil,
-                    requestNavigation: {
-                        DispatchQueue.main.async { requestNinebotNavigation?() }
-                    },
-                    onTransportRecovered: { [weak self] address in self?.watchVideoAfterReconnect(.ninebot, address: address, run: run) })
-            }
-            if let preset = configuration.declaredProtocolOutput, preset.engine == .declaredJPEGV1 {
-                self.declaredJPEG.start(local: configuration.address, preset: preset,
-                    state: { [weak self] message in
-                        self?.log(message)
-                        self?.onTailingState?(message)
-                    },
-                    keyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("自定义仪表协议")) })
-            }
-            if let target = configuration.tailingSevenAddress {
-                self.tailingSeven.start(local: configuration.address, instrument: target, state: { [weak self] message in
-                    DispatchQueue.main.async { [weak self] in self?.onTailingState?(message) }
-                }, log: { [weak self] in self?.log($0) },
-                requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "台铃 7 寸视频连接") })
-            }
-            if let target = configuration.tailingAddress {
-                self.tailing.onLog = { [weak self] in self?.log($0) }
-                self.tailing.onState = { [weak self] in self?.onTailingState?($0) }
-                self.tailing.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: CWL("台铃解码恢复")) }
-                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
-                    versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
-                    model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-                    width: configuration.width, height: configuration.height, rotation: 1)
-                self.tailing.start(localAddress: configuration.address, targetAddress: target, phone: phone)
-            }
-            if let target = configuration.zxmotoAddress, !target.isEmpty {
-                self.zxmoto.start(localAddress: configuration.address, targetAddress: target,
-                    port: configuration.zxmotoPort, sourceWidth: configuration.width,
-                    sourceHeight: configuration.height,
-                    onState: { [weak self] in self?.onZxMotoState?($0) },
-                    onLog: { [weak self] in self?.log($0) },
-                    requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("ZxMoto 解码恢复")) })
-            }
-            if configuration.carLifeEnabled {
-                self.carLife.onLog = { [weak self] in self?.log($0) }
-                self.carLife.onState = { [weak self] in self?.onCarLifeState?($0) }
-                self.carLife.onTouches = { [weak self] in self?.touches(source: "carlife", $0) }
-                self.carLife.onControl = { [weak self] in self?.press($0) }
-                self.carLife.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: $0) }
-                self.carLife.start(targetAddress: configuration.carLifeAddress, width: configuration.width,
-                                   height: configuration.height, fps: configuration.maxFPS)
-            }
-            if let address = configuration.carLinkHeadUnitAddress, let localIP = ReceiverConfiguration.wifiIPv4Address() {
-                self.carLinkDirect.onState = { [weak self] status in
-                    self?.log(status)
-                    DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(status) }
-                }
-                self.carLinkDirect.onPairing = { [weak self] request, id in
-                    DispatchQueue.main.async { [weak self] in self?.onCarLinkPairing?(request, id) }
-                }
-                self.carLinkDirect.onPairingEnded = { [weak self] in
-                    DispatchQueue.main.async { [weak self] in self?.onCarLinkPairingEnded?() }
-                }
-                self.carLinkDirect.onTouches = { [weak self] in self?.touches(source: "carlink-direct", $0) }
-                self.carLinkDirect.onControl = { [weak self] in self?.press($0) }
-                self.carLinkDirect.onKeyframe = { [weak self] in self?.requestKeyFrame(reason: CWL("CarLink 直连")) }
-                self.carLinkDirect.start(headUnit: address, localIP: localIP, fps: configuration.maxFPS)
-            } else if configuration.carLinkHeadUnitAddress != nil {
-                DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(CWL("请先加入 CarLink 车机可访问的 Wi-Fi。")) }
-            }
-            if let address = configuration.carLinkRelayAddress {
-                self.carLink.onState = { [weak self] status in
-                    self?.log(status)
-                    DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(status) }
-                }
-                self.carLink.onTouches = { [weak self] in self?.touches(source: "carlink-relay", $0) }
-                self.carLink.onControl = { [weak self] in self?.press($0) }
-                self.carLink.onKeyframe = { [weak self] in self?.requestKeyFrame(reason: CWL("CarLink 中继")) }
-                self.carLink.start(host: address, port: ReceiverConfiguration.carLinkRelayPort, fps: configuration.maxFPS)
-            }
-            if let port = configuration.videoOutputPort {
-                self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
-                                       width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
-                                       performance: configuration.browserPerformance, showTouches: configuration.showTouches,
-                                       preferredViewer: preferredViewer, browserAudio: configuration.browserAudio,
-                                       airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address)
-            }
+            self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
+                              requestNinebotNavigation: requestNinebotNavigation)
             do { self.airPlayIdentity = advertise ? try AirPlayCredentials() : nil }
             catch { self.fail(CWL("AirPlay 身份创建失败：{1}", [String(describing: error.localizedDescription)])); return }
             if configuration.audioEnabled {
@@ -544,6 +324,272 @@ final class NativeReceiver {
         queue.async { [weak self] in self?.carLinkDirect.reply(value, to: request) }
     }
 
+    /// Concrete output providers, invoked synchronously on the receiver queue.
+    private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
+                              requestNinebotNavigation: (() -> Void)?) {
+        var providers: [ReceiverOutputRegistry.Provider: () -> Void] = [:]
+        providers[.zeeho] = {
+            if let target = configuration.zeehoAddress {
+                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+                    versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
+                    model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+                    width: configuration.width, height: configuration.height, rotation: 1)
+                if configuration.zeehoProfile == .zeeho62 {
+                    let run = self.generation
+                    let legacyPhone = Zeeho62Legacy.TailingPhoneInfo(package: phone.package, versionCode: phone.versionCode,
+                        model: phone.model, systemVersion: phone.systemVersion, width: phone.width, height: phone.height, rotation: phone.rotation)
+                    self.zeeho62.start(localAddress: configuration.address,
+                        targetAddress: configuration.zeehoAutomaticAddress ? "" : target, phone: legacyPhone,
+                        onState: { [weak self] in self?.onZeehoState?($0) },
+                        onLog: { [weak self] in self?.log($0) },
+                        requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "极核 6.2 寸解码恢复") },
+                        onReconnected: { [weak self] address in self?.watchVideoAfterReconnect(.zeeho62, address: address, run: run) },
+                        onGiveUp: { [weak self] in self?.expireInstrumentRecovery(.zeeho62, run: run) })
+                } else {
+                    self.zeeho.start(localAddress: configuration.address,
+                        targetAddress: configuration.zeehoAutomaticAddress ? "" : target,
+                        profile: configuration.zeehoProfile, frameRate: configuration.zeehoFrameRate,
+                        qianjiang: configuration.zeehoQianjiang,
+                        bitrateOverride: configuration.zeehoBitrate.bitsPerSecond,
+                        encodeProfile: configuration.zeehoEncodeProfile,
+                        videoMode: configuration.zeehoVideoMode,
+                        sourceSize: InstrumentFrameSize(width: configuration.width, height: configuration.height), phone: phone,
+                        onState: { [weak self] in self?.onZeehoState?($0) },
+                        onLog: { [weak self] in self?.log($0) },
+                        onInput: configuration.zeehoHandlebarInput ? { [weak self, token = self.generation] event in
+                            self?.handleZeehoInput(event, generation: token)
+                        } : nil,
+                        requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("极核解码恢复")) })
+                }
+            }
+        }
+        providers[.cfmoto] = {
+            if let profile = configuration.cfmotoProfile,
+               let target = configuration.cfmotoAddress.flatMap({ $0.isEmpty ? nil : $0 })
+                   ?? PxcConnection.gateway(for: configuration.address) {
+                let run = self.generation
+                let output = profile == .sixInch ? self.cfmoto62 : self.cfmoto5
+                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+                    versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
+                    model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+                    width: configuration.width, height: configuration.height, rotation: 1)
+                output.start(localAddress: configuration.address, targetAddress: target, phone: phone, profile: profile,
+                             onState: { [weak self] in self?.onCfmotoState?($0) },
+                             onLog: { [weak self] in self?.log($0) },
+                             requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "春风解码恢复") },
+                             onGiveUp: { [weak self] in self?.expireInstrumentRecovery(.cfmoto, run: run) },
+                             onReconnected: { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: run) })
+            }
+        }
+        providers[.motorcycle] = {
+            if let profile = configuration.motorcycleProfile {
+                let address = configuration.motorcycleAddress ?? ""
+                let state: (String) -> Void = { [weak self] in self?.onMotorcycleState?($0) }
+                let log: (String) -> Void = { [weak self] in self?.log($0) }
+                let keyframe: () -> Void = { [weak self] in self?.requestKeyFrame(reason: "摩托车仪表解码恢复") }
+                if profile.transport == .kove800XEY {
+                    self.kove800XEY.start(targetAddress: address.isEmpty ? profile.defaultAddress : address,
+                                          width: profile.width, height: profile.height, onState: state, onLog: log, requestKeyframe: keyframe)
+                } else if profile.transport == .kove24 {
+                    self.kove24.start(localAddress: configuration.address, profile: Kove800XProfile(topPadding: 110),
+                        onState: state, onLog: log, onControl: { [weak self] control in
+                            self?.queue.async { [weak self] in self?.press(control) }
+                        }, requestKeyframe: keyframe)
+                } else if profile.transport == .easyConn {
+                    let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+                        versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
+                        model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+                        width: configuration.width, height: configuration.height, rotation: 1)
+                    let generation = self.generation
+                    let onGiveUp: (() -> Void)?
+                    if profile.isExperimentalEasyConn {
+                        onGiveUp = { [weak self] in
+                            self?.queue.async { [weak self] in
+                                guard let self, self.generation == generation else { return }
+                                self.fail("亿连实验连接失败，已停止。请查看日志或手动切换协议档。")
+                            }
+                        }
+                    } else if profile == .ns150la || profile.pxcProfile.pxcVariant == .easyConnLegacy {
+                        onGiveUp = { [weak self] in
+                            self?.queue.async { [weak self] in
+                                guard let self, self.generation == generation else { return }
+                                self.fail(profile.pxcProfile.pxcVariant == .easyConnLegacy
+                                    ? "\(profile.title) 未能建立或恢复仪表视频连接，已停止 CarPlay，请查看前面的日志"
+                                    : "NS150LA 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
+                            }
+                        }
+                    } else if profile == .cfmoto800MTX {
+                        onGiveUp = { [weak self] in
+                            self?.queue.async { [weak self] in
+                                guard let self, self.generation == generation else { return }
+                                self.fail("春风 800MT-X 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
+                            }
+                        }
+                    } else {
+                        onGiveUp = nil
+                    }
+                    let onReconnected: ((String) -> Void)? = profile == .cfmoto800MTX
+                        ? { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: generation) }
+                        : nil
+                    var pxc = profile.pxcProfile
+                    if profile == .easyConnGeneric || profile.isAutomotiveEasyConn {
+                        pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS
+                    }
+                    let automotiveTouchBridge = self.makeProjectionTouchBridge(source: "automotive-easyconn", generation: generation)
+                    let easyConnTouchBridge = self.makeProjectionTouchBridge(source: "easyconn-pxc", generation: generation)
+                    self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, ssid: configuration.ssid, phone: phone,
+                        profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
+                        onGiveUp: onGiveUp, onReconnected: onReconnected,
+                        onAutomotiveTouches: automotiveTouchBridge,
+                        onEasyConnTouches: easyConnTouchBridge,
+                        onAutomotiveButton: { [weak self] action, isCurrent in
+                            self?.queue.async { [weak self] in
+                                guard let self, self.generation == generation, isCurrent() else { return }
+                                if let control = CarPlayControl(rawValue: action) { self.pressOnQueue(control) }
+                                else if let media = self.activeMedia, action == "play" || action == "pause" {
+                                    let key: CarPlayInfo.MediaKey = action == "play" ? .play : .pause
+                                    media.pressHID(CarPlayInfo.HID.media, Data([key.rawValue]), release: Data([0]))
+                                }
+                            }
+                        }, onAutomotiveState: self.onAutomotiveState)
+                } else if profile.transport == .kove450RRH264 {
+                    // Connect this push sender only when an authenticated video source exists.
+                    let token = self.koveVideoSource.currentRevision
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.koveVideoSource.isCurrent(token) else { return }
+                        self.onMotorcycleState?(CWL("等待 CarPlay 视频源连接…"))
+                    }
+                } else {
+                    let target = address.isEmpty ? (PxcConnection.gateway(for: configuration.address) ?? profile.defaultAddress) : address
+                    self.motorcycle.start(localAddress: configuration.address, targetAddress: target,
+                        device: configuration.motorcycleBluetoothID, profile: profile,
+                        eryaVideoPort: configuration.eryaVideoPort, eryaControlPort: configuration.eryaControlPort,
+                        onState: state, onLog: log, requestKeyframe: keyframe)
+                }
+            }
+        }
+        providers[.eylink] = {
+            if let profile = configuration.eylinkProfile {
+                // 仪表 IP 默认取手机所在网段的网关（.1）：ZXMOTO 仪表热点常见 192.168.43.x，
+                // 部分车机为 192.168.21.x。
+                let target = configuration.eylinkAddress.flatMap({ $0.isEmpty ? nil : $0 })
+                    ?? PxcConnection.gateway(for: configuration.address) ?? "192.168.43.1"
+                self.eylink.start(localAddress: configuration.address, targetAddress: target, profile: profile,
+                                  onState: { [weak self] in self?.onEylinkState?($0) },
+                                  onLog: { [weak self] in self?.log($0) },
+                                  requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "ZXMOTO 解码恢复") })
+            }
+        }
+        providers[.ninebot] = {
+            if let target = configuration.ninebotAddress {
+                let run = self.generation
+                self.ninebot.start(localAddress: configuration.address, targetAddress: target, mode: configuration.ninebotMode,
+                    onState: { [weak self] in self?.onNinebotState?($0) },
+                    onLog: { [weak self] in self?.log($0) },
+                    requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("九号解码恢复")) },
+                    currentWiFiAddress: ReceiverConfiguration.wifiIPv4Address,
+                    waitsForNavigationAfterLoss: requestNinebotNavigation != nil,
+                    requestNavigation: {
+                        DispatchQueue.main.async { requestNinebotNavigation?() }
+                    },
+                    onTransportRecovered: { [weak self] address in self?.watchVideoAfterReconnect(.ninebot, address: address, run: run) })
+            }
+        }
+        providers[.declaredJPEG] = {
+            if let preset = configuration.declaredProtocolOutput, preset.engine == .declaredJPEGV1 {
+                self.declaredJPEG.start(local: configuration.address, preset: preset,
+                    state: { [weak self] message in
+                        self?.log(message)
+                        self?.onTailingState?(message)
+                    },
+                    keyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("自定义仪表协议")) })
+            }
+        }
+        providers[.tailingSeven] = {
+            if let target = configuration.tailingSevenAddress {
+                self.tailingSeven.start(local: configuration.address, instrument: target, state: { [weak self] message in
+                    DispatchQueue.main.async { [weak self] in self?.onTailingState?(message) }
+                }, log: { [weak self] in self?.log($0) },
+                requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "台铃 7 寸视频连接") })
+            }
+        }
+        providers[.tailing] = {
+            if let target = configuration.tailingAddress {
+                self.tailing.onLog = { [weak self] in self?.log($0) }
+                self.tailing.onState = { [weak self] in self?.onTailingState?($0) }
+                self.tailing.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: CWL("台铃解码恢复")) }
+                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+                    versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
+                    model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+                    width: configuration.width, height: configuration.height, rotation: 1)
+                self.tailing.start(localAddress: configuration.address, targetAddress: target, phone: phone)
+            }
+        }
+        providers[.zxmoto] = {
+            if let target = configuration.zxmotoAddress, !target.isEmpty {
+                self.zxmoto.start(localAddress: configuration.address, targetAddress: target,
+                    port: configuration.zxmotoPort, sourceWidth: configuration.width,
+                    sourceHeight: configuration.height,
+                    onState: { [weak self] in self?.onZxMotoState?($0) },
+                    onLog: { [weak self] in self?.log($0) },
+                    requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("ZxMoto 解码恢复")) })
+            }
+        }
+        providers[.carLife] = {
+            if configuration.carLifeEnabled {
+                self.carLife.onLog = { [weak self] in self?.log($0) }
+                self.carLife.onState = { [weak self] in self?.onCarLifeState?($0) }
+                self.carLife.onTouches = { [weak self] in self?.touches(source: "carlife", $0) }
+                self.carLife.onControl = { [weak self] in self?.press($0) }
+                self.carLife.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: $0) }
+                self.carLife.start(targetAddress: configuration.carLifeAddress, width: configuration.width,
+                                   height: configuration.height, fps: configuration.maxFPS)
+            }
+        }
+        providers[.carLinkDirect] = {
+            if let address = configuration.carLinkHeadUnitAddress, let localIP = ReceiverConfiguration.wifiIPv4Address() {
+                self.carLinkDirect.onState = { [weak self] status in
+                    self?.log(status)
+                    DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(status) }
+                }
+                self.carLinkDirect.onPairing = { [weak self] request, id in
+                    DispatchQueue.main.async { [weak self] in self?.onCarLinkPairing?(request, id) }
+                }
+                self.carLinkDirect.onPairingEnded = { [weak self] in
+                    DispatchQueue.main.async { [weak self] in self?.onCarLinkPairingEnded?() }
+                }
+                self.carLinkDirect.onTouches = { [weak self] in self?.touches(source: "carlink-direct", $0) }
+                self.carLinkDirect.onControl = { [weak self] in self?.press($0) }
+                self.carLinkDirect.onKeyframe = { [weak self] in self?.requestKeyFrame(reason: CWL("CarLink 直连")) }
+                self.carLinkDirect.start(headUnit: address, localIP: localIP, fps: configuration.maxFPS)
+            } else if configuration.carLinkHeadUnitAddress != nil {
+                DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(CWL("请先加入 CarLink 车机可访问的 Wi-Fi。")) }
+            }
+        }
+        providers[.carLinkRelay] = {
+            if let address = configuration.carLinkRelayAddress {
+                self.carLink.onState = { [weak self] status in
+                    self?.log(status)
+                    DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(status) }
+                }
+                self.carLink.onTouches = { [weak self] in self?.touches(source: "carlink-relay", $0) }
+                self.carLink.onControl = { [weak self] in self?.press($0) }
+                self.carLink.onKeyframe = { [weak self] in self?.requestKeyFrame(reason: CWL("CarLink 中继")) }
+                self.carLink.start(host: address, port: ReceiverConfiguration.carLinkRelayPort, fps: configuration.maxFPS)
+            }
+        }
+        providers[.browser] = {
+            if let port = configuration.videoOutputPort {
+                self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
+                                       width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
+                                       performance: configuration.browserPerformance, showTouches: configuration.showTouches,
+                                       preferredViewer: preferredViewer, browserAudio: configuration.browserAudio,
+                                       airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address)
+            }
+        }
+        ReceiverOutputRegistry.start(providers)
+    }
+
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
     private var activeMedia: CarPlayMediaSession? { sessions.values.first(where: { $0.media != nil })?.media }
     /// All fingers currently held by `source` (normalized 0…1); an empty list releases them.
@@ -562,14 +608,39 @@ final class NativeReceiver {
                 // A known external touch invalidates the tentative local association.
                 self.lastLocalPreviewTouchUptime = nil
             }
+            let canvas = ProjectionCanvas(width: size.width, height: size.height)
             for report in self.touchSlots.update(source: source, points: points) {
-                let contacts = report.map { entry in
-                    CarPlayInfo.TouchContact(slot: entry.slot,
+                let contacts = report.map { entry -> CarPlayInfo.TouchContact in
+                    if let pixels = canvas?.touchPixels(x: entry.x, y: entry.y) {
+                        return CarPlayInfo.TouchContact(slot: entry.slot, x: pixels.x, y: pixels.y, down: entry.down)
+                    }
+                    return CarPlayInfo.TouchContact(slot: entry.slot,
                         x: UInt16(clamping: Int((min(max(entry.x, 0), 1) * Double(max(size.width - 1, 0))).rounded())),
                         y: UInt16(clamping: Int((min(max(entry.y, 0), 1) * Double(max(size.height - 1, 0))).rounded())),
                         down: entry.down)
                 }
                 self.activeMedia?.touch(contacts)
+            }
+        }
+    }
+    private func makeProjectionTouchBridge(source: String, generation: UUID) -> ([TouchPoint]) -> Void {
+        let bridge = ProjectionTouchSnapshotBridge { [weak self] contacts in
+            self?.touches(source: source, contacts.map { TouchPoint(id: Int($0.contactID), x: $0.x, y: $0.y) },
+                          expectedGeneration: generation)
+        }
+        // Close/release callbacks can also originate on the transport worker.
+        let lock = NSLock()
+        return { [weak self] points in
+            lock.lock(); defer { lock.unlock() }
+            let snapshot = points.compactMap { point -> ProjectionTouchContact? in
+                guard let id = UInt32(exactly: point.id) else { return nil }
+                return ProjectionTouchContact(contactID: id, x: point.x, y: point.y, phase: .moved)
+            }
+            // Maintain legacy snapshot semantics even for inputs outside the contract.
+            guard snapshot.count == points.count, bridge.replaceSnapshot(snapshot) else {
+                bridge.reset()
+                self?.touches(source: source, points, expectedGeneration: generation)
+                return
             }
         }
     }
@@ -702,25 +773,27 @@ final class NativeReceiver {
         receivedBrowserVideo = false
         lastInstrumentVideoAt = nil
         instrumentVideoStale = false
-        videoOutput.stop()
-        carLife.stop()
-        zeeho.stop()
-        zeeho62.stop()
-        ninebot.stop()
-        kove24.stop()
-        kove800XEY.stop()
-        koveVideoSource.invalidate()
-        motorcycle.stop()
-        motorcyclePXC.stop()
-        cfmoto5.stop()
-        cfmoto62.stop()
-        eylink.stop()
-        tailing.stop()
-        tailingSeven.stop()
-        declaredJPEG.stop()
-        zxmoto.stop()
-        carLinkDirect.stop()
-        carLink.stop()
+        ReceiverOutputRegistry.stop([
+            .browser: { self.videoOutput.stop() },
+            .carLife: { self.carLife.stop() },
+            .zeeho: { self.zeeho.stop() },
+            .zeeho62: { self.zeeho62.stop() },
+            .ninebot: { self.ninebot.stop() },
+            .kove24: { self.kove24.stop() },
+            .kove800XEY: { self.kove800XEY.stop() },
+            .koveVideoLease: { self.koveVideoSource.invalidate() },
+            .motorcycle: { self.motorcycle.stop() },
+            .motorcyclePXC: { self.motorcyclePXC.stop() },
+            .cfmoto5: { self.cfmoto5.stop() },
+            .cfmoto62: { self.cfmoto62.stop() },
+            .eylink: { self.eylink.stop() },
+            .tailing: { self.tailing.stop() },
+            .tailingSeven: { self.tailingSeven.stop() },
+            .declaredJPEG: { self.declaredJPEG.stop() },
+            .zxmoto: { self.zxmoto.stop() },
+            .carLinkDirect: { self.carLinkDirect.stop() },
+            .carLinkRelay: { self.carLink.stop() }
+        ])
         #if DEBUG
         diagnosticStarted = ProcessInfo.processInfo.systemUptime
         diagnosticCPU = TailingPerformanceDiagnostics.cpuTime()
@@ -893,7 +966,9 @@ final class NativeReceiver {
                     if keyframe, self.koveVideoSource.currentSource == nil || self.koveVideoSource.accepts(media.videoSourceID) {
                         self.keyframeArrived()
                     }
-                    self.videoOutput.append(data, codec: codec)
+                    self.projectionFrames.publish(ProjectionVideoFrame(data: data,
+                        codec: codec == .h264 ? .h264 : .hevc, presentationTimeNanoseconds: nil,
+                        isKeyFrame: keyframe))
                     if configuration.videoOutputPort != nil, keyframe, !self.receivedBrowserVideo {
                         self.receivedBrowserVideo = true
                         DispatchQueue.main.async { [weak self] in self?.onFirstBrowserVideo?() }

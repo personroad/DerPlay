@@ -1,3 +1,12 @@
+# 0.0.1 Build64
+
+- Extracted ordered receiver output composition to `DerPlayReceiverSupport`: 13 startup groups and 19 unconditional stop actions. The App still owns concrete outputs, queue, generation and listeners.
+- Extracted native PXC close-state and explicit engine selection policies, retaining socket teardown waiting, first error, named protocol topology and authentication behavior. Full session-engine separation remains open.
+- Wired browser frames, automotive/OpenCfMoto touch snapshots and configured HID pixel mapping through IntegrationContracts. Missing source PTS is represented as nil, not invented.
+- Added a runtime import inventory and CI wiring checks; upstream review remains read-only against pinned evidence.
+- Local checks: 27 package tests, 16 PXC TCP scenarios, 353 policy/parser checks, 64 vehicle routing identities, identical decoded pixel hashes for 90 H.264 frames, and project/source guards passed.
+- No Apple Xcode/iOS SDK build, IPA, real-device or UxPlay acceptance. Development candidate only.
+
 # 0.0.1 Build63
 
 - **Actual module extraction A:** created `Modules/DerPlayVehicleProfiles` and moved the four DerPlay-owned EasyConn profile definitions (`easyConnGeneric`, `easyConnGenericLegacy`, `easyConnGenericAuto`, `automotiveEasyConn`) into a standalone catalog. `MotorcycleProfile` remains a compatibility facade; stable raw IDs, menu order, canvas dimensions, FPS and PXC policy values are preserved.

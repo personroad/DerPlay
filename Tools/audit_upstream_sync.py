@@ -16,6 +16,7 @@ from pathlib import Path
 DEFAULT_EXCLUDES = {
     ".git", "Upstream", "Architecture", "Modules", "AI-Handoff", "Update",
     "Test-Logs", "build", "DerivedData", ".agents", "architecture",
+    ".build", ".build-cache", ".swiftpm", "__pycache__", "xcuserdata",
 }
 
 

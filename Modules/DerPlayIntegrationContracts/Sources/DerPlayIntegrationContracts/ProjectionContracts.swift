@@ -78,6 +78,14 @@ public struct ProjectionCanvas: Hashable, Codable, Sendable {
     }
 
     public var aspectRatio: Double { Double(width) / Double(height) }
+
+    /// Match the receiver HID edge-inclusive pixel convention (0 ... width-1).
+    /// Invalid input stays with the legacy adapter rather than being silently remapped.
+    public func touchPixels(x: Double, y: Double) -> (x: UInt16, y: UInt16)? {
+        guard x.isFinite, y.isFinite else { return nil }
+        return (UInt16(clamping: Int((min(max(x, 0), 1) * Double(width - 1)).rounded())),
+                UInt16(clamping: Int((min(max(y, 0), 1) * Double(height - 1)).rounded())))
+    }
 }
 
 public enum ProjectionVideoCodec: String, Codable, Sendable {
@@ -90,10 +98,12 @@ public enum ProjectionVideoCodec: String, Codable, Sendable {
 public struct ProjectionVideoFrame: Sendable {
     public let data: Data
     public let codec: ProjectionVideoCodec
-    public let presentationTimeNanoseconds: UInt64
+    /// Nil when the upstream parser does not expose a presentation timestamp.
+    /// Never substitute an arrival clock for a source PTS.
+    public let presentationTimeNanoseconds: UInt64?
     public let isKeyFrame: Bool
 
-    public init(data: Data, codec: ProjectionVideoCodec, presentationTimeNanoseconds: UInt64, isKeyFrame: Bool) {
+    public init(data: Data, codec: ProjectionVideoCodec, presentationTimeNanoseconds: UInt64?, isKeyFrame: Bool) {
         self.data = data
         self.codec = codec
         self.presentationTimeNanoseconds = presentationTimeNanoseconds

@@ -1,3 +1,12 @@
+# 0.0.1 Build64
+
+- 输出启动注册表与停止顺序迁移至 `DerPlayReceiverSupport`：13 组启动、19 项无条件停止；App 保留具体输出对象、队列、generation 和监听器归属。
+- PXC 新增关闭状态和明确引擎选择策略，保留并发关闭等待、首个错误、车型端口及认证行为；尚未完成完整会话引擎拆包。
+- 浏览器视频、汽车亿连/OpenCfMoto 触控接入 IntegrationContracts；HID 像素换算复用画布契约；缺失源 PTS 表示为 nil，不伪造时间戳。
+- 建立运行时依赖清单及 CI 接线检查，三方审查仍只读，保留固定上游证据。
+- 本地验证：27 项 Swift 模块测试、16 个 PXC TCP 场景、353 项策略/解析检查、64 项车型路由、90 帧 H.264 解码像素哈希一致，工程及源码检查通过。
+- 尚无 Apple Xcode/iOS SDK、IPA、真机和 UxPlay 验收；这是开发候选，不是正式发布版本。
+
 # 0.0.1 Build63
 
 - **真实模块迁移 A：** 新建 `Modules/DerPlayVehicleProfiles` Swift Package，将四个 DerPlay 自有 EasyConn 档位（`easyConnGeneric`、`easyConnGenericLegacy`、`easyConnGenericAuto`、`automotiveEasyConn`）的展示元数据、画布尺寸、FPS 和 PXC 策略从 `MotorcycleProfile` 的分支逻辑迁移到独立目录；`MotorcycleProfile` 保留为兼容门面，稳定 raw ID、菜单顺序和 PXC 配置值不变。

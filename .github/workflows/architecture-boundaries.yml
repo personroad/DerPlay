@@ -38,6 +38,10 @@ jobs:
         run: swift test --package-path Modules/DerPlayReceiverSupport
       - name: Verify receiver recovery module boundary
         run: python3 Tools/test_receiver_recovery_boundary.py
+      - name: Verify Build64 runtime wiring and PXC state
+        run: python3 Tools/test_build64_runtime_boundaries.py
+      - name: Verify runtime dependency inventory
+        run: python3 Tools/inventory_runtime_dependencies.py --check docs/architecture/BUILD64-RUNTIME-DEPENDENCIES.md
       - name: Audit upstream changes without merging
         run: |
           mkdir -p build/architecture
