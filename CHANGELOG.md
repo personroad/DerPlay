@@ -1,10 +1,20 @@
+# 0.0.1 Build58
+
+- 恢复 DerPlay 独立的 AirPlay 视频投送模式，同时保留 Build57 的 iPhone 系统屏幕镜像 Scene 修复；两种输出由用户分别选择，不再互相替代。
+- 互联模式重新提供「AirPlay」选项；只有明确选择该模式并启动 CarPlay 时，才为当前会话创建独立 HLS 地址、启动 AVPlayer，并显示视频优先的 `AVRoutePickerView`。
+- 修正 AirPlay 路由控件：使用 iOS 支持的 `AVRoutePickerView`，不访问 macOS 专属的 `player` 属性；显式关闭 AVPlayer 因外接屏幕出现而自动切换外部播放，避免无意抢占控制中心屏幕镜像。用户仍可在 DerPlay AirPlay 输出设置中主动选择媒体接收设备。
+- 保留 AppDelegate/SceneDelegate 对非交互式外接显示 Scene 的拒绝逻辑；不为系统屏幕镜像创建 DerPlay 自有外接窗口。
+- 说明：`NativeReceiver` 运行时发布的 `_airplay._tcp` 是 iPhone 连接 DerPlay CarPlay 接收端所需的输入服务，不是 DerPlay 的 HLS 视频发送广播；本轮保留该 CarPlay 输入服务。
+- 保留亿连 PXC/OpenCfMoto、Browser、CarLife、CarLink、车型配置、触控和本机视频显示。HLS 仍为实验性、视频-only 输出；UxPlay/智能电视兼容性和真机 AirPlay 仍待验收。
+- 本候选完成静态回归、HLS/fMP4 smoke 和 Swift 语法解析；未在当前环境执行 Apple Xcode/iOS SDK 编译、IPA 或 iPhone/UxPlay 真机测试。
+
 # 0.0.1 Build57
 
 - 修复 iPhone 系统屏幕镜像被 DerPlay 外接显示场景替换的问题：`AppDelegate` 仅为 `.windowApplication` 配置 `SceneDelegate`；对系统提供的非交互式外接显示场景返回无 delegate 的配置，`SceneDelegate` 再做一次角色校验，不创建第二个 `UIWindow`。
 - 这对应 iOS 16–26 的 UIScene 外接显示行为：如果普通应用把自己的窗口附加到 `windowExternalDisplayNonInteractive` 场景，系统会停止镜像主屏幕，外部屏幕改为显示单独的应用窗口。DerPlay 现在让 iOS 继续镜像 iPhone 主窗口。
-- 暂停 DerPlay 自己的实验性 AirPlay HLS 视频发送入口：从互联模式菜单移除、旧设置自动迁移到浏览器输出、不再发布 `_airplay._tcp` 服务。iPhone 控制中心的系统「屏幕镜像」仍由 iOS 管理。
+- 暂停 DerPlay 自己的实验性 AirPlay HLS 视频发送入口：从互联模式菜单移除、旧设置迁移到浏览器输出。更正：`NativeReceiver` 仍发布 `_airplay._tcp` 作为 iPhone 发现 DerPlay CarPlay 接收端的输入服务；它不是 app-level HLS 视频发送广播。iPhone 控制中心的系统「屏幕镜像」仍由 iOS 管理。
 - 保留 CarPlay、亿连 PXC、浏览器输出、CarLife、CarLink、车型适配、触控和本机视频渲染逻辑；不改其连接协议。
-- 静态回归覆盖外接显示 Scene 拒绝、无自有 AirPlay 广播、旧设置迁移和视频层延迟创建。尚未完成 Apple Xcode 编译、iPhone 安装及 UxPlay 真机验收。
+- 静态回归覆盖外接显示 Scene 拒绝、app-level HLS 输出模式迁移和视频层延迟创建。尚未完成 Apple Xcode 编译、iPhone 安装及 UxPlay 真机验收。
 
 # 0.0.1 Build56
 

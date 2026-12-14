@@ -2,8 +2,8 @@
 """Static regression guard for normal iPhone system Screen Mirroring.
 
 The app must decline iOS non-interactive external-display scenes (otherwise a
-second DerPlay window replaces normal mirroring), must not publish its own
-AirPlay sender, and must retain lazy local video-layer creation. Device behavior
+second DerPlay window replaces normal mirroring), while keeping its optional
+in-app AirPlay HLS sender isolated and explicitly user-selected. Device behavior
 still requires an iPhone + UxPlay test.
 """
 from pathlib import Path
@@ -65,14 +65,19 @@ scene_connect = re.search(r"func scene\(_ scene: UIScene, willConnectTo session:
 assert scene_connect and "session.role == .windowApplication" in scene_connect.group(0)
 assert scene_connect.group(0).index("session.role == .windowApplication") < scene_connect.group(0).index("UIWindow(windowScene:")
 
-# System mirroring is OS-owned: DerPlay no longer publishes its own AirPlay sender
-# or offers the experimental AVPlayer/HLS sender as a user-selectable output mode.
-info = (ROOT / "App/Info.plist").read_text()
-assert "_airplay._tcp" not in info
-assert "static let menuOrder: [Self] = [.browser, .carLinkDirect" in receiver
-assert "row(HeadUnitOutput.airPlay.title" not in receiver
-assert "savedCandidate == .airPlay ? .browser : savedCandidate" in receiver
-assert 'defaults.set(HeadUnitOutput.browser.rawValue, forKey: "headUnitOutputV2")' in receiver
-assert "airPlayPicker" not in (ROOT / "App/DerPlay/Adapters/DerPlayHomeActions.swift").read_text()
-assert "AVRoutePickerView" not in (ROOT / "App/DerPlay/Views/DerPlayGlassUI.swift").read_text()
-print("PASS: external-display scenes declined; only the iPhone application scene owns a window; app-level AirPlay sender hidden; system mirroring remains OS-owned")
+# Keep system mirroring OS-owned while restoring a separate, on-demand app media route.
+assert "static let menuOrder: [Self] = [.browser, .airPlay, .carLinkDirect" in receiver
+assert "row(HeadUnitOutput.airPlay.title" in receiver
+assert "config.airPlayStreamID = outputMode == .airPlay ? UUID() : nil" in receiver
+assert "installAirPlayRoutePickerIfNeeded()" in receiver
+assert "picker.prioritizesVideoDevices = true" in receiver
+assert "player.allowsExternalPlayback = true" in receiver
+assert "player.usesExternalPlaybackWhileExternalScreenIsActive = false" in receiver
+assert "savedCandidate == .airPlay ? .browser : savedCandidate" not in receiver
+assert 'defaults.set(HeadUnitOutput.browser.rawValue, forKey: "headUnitOutputV2")' not in receiver
+# The runtime _airplay._tcp service in NativeReceiver is the incoming CarPlay
+# accessory endpoint; it is not the app's outgoing HLS media route. Keep it.
+native = (ROOT / "App/NativeReceiver.swift").read_text()
+assert 'type: "_airplay._tcp"' in native
+assert "airPlayStreamID: configuration.airPlayStreamID" in native
+print("PASS: external-display scenes declined; iPhone system mirroring remains OS-owned; app AirPlay HLS is selectable, session-scoped and explicitly routed")

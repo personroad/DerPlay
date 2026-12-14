@@ -1,10 +1,20 @@
+# 0.0.1 Build58
+
+- Restore DerPlay's optional in-app AirPlay video output while retaining Build57's iPhone system Screen Mirroring scene fix. The two output paths remain separate and user-selected.
+- Restore the AirPlay output mode in Interconnection Mode. Only when the user explicitly selects it and starts CarPlay does DerPlay create a session-scoped HLS URL, start AVPlayer, and install a video-prioritized `AVRoutePickerView`.
+- Use the iOS-supported route picker API; do not access the macOS-only `player` property. Disable AVPlayer's automatic external playback when an external screen becomes active, so it does not silently take over Control Center Screen Mirroring. Users can still explicitly choose a media receiver from DerPlay's AirPlay output settings.
+- Keep the AppDelegate/SceneDelegate guard that declines non-interactive external-display scenes; DerPlay does not create its own external window for system mirroring.
+- Clarification: `NativeReceiver`'s runtime `_airplay._tcp` advertisement is the incoming CarPlay receiver service used by iPhone to discover DerPlay. It is not the app's outgoing HLS video sender advertisement and remains required for CarPlay input.
+- Keep EasyConn/PXC/OpenCfMoto, Browser, CarLife, CarLink, vehicle profiles, touch, and local video rendering. HLS remains an experimental video-only output; UxPlay/TV interoperability and real-device AirPlay acceptance are pending.
+- Static regression checks, HLS/fMP4 smoke, and Swift syntax parsing passed. No Apple Xcode/iOS SDK build, IPA, or iPhone/UxPlay device test was performed in this environment.
+
 # 0.0.1 Build57
 
 - Fix normal iPhone system Screen Mirroring being replaced by an app-owned external-display scene. `AppDelegate` assigns `SceneDelegate` only to `.windowApplication`; non-interactive external-display roles receive a configuration with no delegate, and `SceneDelegate` has a second role guard before creating a `UIWindow`.
 - This addresses the iOS 16–26 UIScene behavior where attaching an app window to `windowExternalDisplayNonInteractive` stops mirroring the primary iPhone screen and instead shows a separate, non-interactive app window.
-- Retire DerPlay's experimental AirPlay HLS sender entry: remove it from selectable output modes, migrate saved selections to browser output, and stop advertising `_airplay._tcp`. iOS Control Center continues to own system Screen Mirroring.
+- Temporarily remove DerPlay's experimental AirPlay HLS sender entry from selectable output modes and migrate saved selections to Browser. Clarification: `NativeReceiver` still advertises `_airplay._tcp` as the incoming CarPlay receiver service discovered by iPhone; this is not the app's HLS sender advertisement. iOS Control Center continues to own system Screen Mirroring.
 - Preserve CarPlay, EasyConn/PXC, browser output, CarLife, CarLink, vehicle profiles, touch, and local video rendering paths; no connection protocol changes.
-- Static regression checks cover external-scene rejection, no app-owned AirPlay advertisement, saved-setting migration, and lazy video-layer creation. Apple Xcode build, iPhone installation, and UxPlay device acceptance remain pending.
+- Static regression checks cover external-scene rejection, removal of the app-level HLS menu mode, saved-setting migration, and lazy video-layer creation. Apple Xcode build, iPhone installation, and UxPlay device acceptance remain pending.
 
 # 0.0.1 Build56
 

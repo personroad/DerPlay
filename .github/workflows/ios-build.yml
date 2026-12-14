@@ -61,7 +61,7 @@ jobs:
         id: mirror
         continue-on-error: true
         run: python3 Tools/test_screen_mirroring_compatibility.py 2>&1 | tee ios-validation/screen-mirroring.log
-      - name: Verify app-level AirPlay sender is disabled (system mirroring only)
+      - name: Verify on-demand AirPlay video output coexists with system mirroring
         id: airplay
         continue-on-error: true
         run: python3 Tools/test_airplay_route_binding.py 2>&1 | tee ios-validation/airplay-route.log

@@ -11,7 +11,7 @@ This matches Apple's UIScene external-display guidance and the documented SDL re
 - `AppDelegate.application(_:configurationForConnecting:options:)` configures `SceneDelegate` only for `.windowApplication`. All other scene roles receive a configuration with `delegateClass = nil`.
 - `SceneDelegate.scene(_:willConnectTo:options:)` checks `session.role == .windowApplication` before constructing a `UIWindow`.
 - Retired the app's experimental AirPlay HLS sender from the selectable output menu. Existing stored `.airPlay` selections migrate to `.browser`.
-- Removed the hidden dashboard AVRoutePicker view and the app's `_airplay._tcp` Bonjour advertisement. Control Center system Screen Mirroring remains an iOS feature and is not implemented by DerPlay.
+- Removed the app-level AirPlay HLS output mode from the selectable menu and migrated old saved output selections to Browser. Correction: `NativeReceiver` still publishes `_airplay._tcp` at runtime as the incoming CarPlay receiver service used by iPhone discovery; this is not the app-level HLS sender. Control Center system Screen Mirroring remains an iOS feature and is not implemented by DerPlay.
 - Kept CarPlay, EasyConn/PXC, browser, CarLife, CarLink, local display, touch, and vehicle-specific paths unchanged.
 
 ## Static validation completed
