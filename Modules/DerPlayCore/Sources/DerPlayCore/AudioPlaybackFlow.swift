@@ -7,6 +7,16 @@ import DerPlayIntegrationContracts
 /// microphone whose port cannot be used, must not be sent to LAN viewers.
 public struct DerPlayAudioPolicy: ProjectionAudioPolicy {
     public init() {}
+    public func microphone(streamType: Int, audioType: String, inputRequested: Bool,
+                           dataPort: Int?, isAAC: Bool, channels: Int) -> ProjectionMicrophoneDecision {
+        let type = audioType.lowercased()
+        let privatePlayback = ["telephony", "speechrecognition"].contains(type)
+        let requested = streamType == 100 && (privatePlayback || type == "default")
+            && (inputRequested || (dataPort ?? 0) > 0)
+        let port = requested && !isAAC && channels == 1
+            ? dataPort.flatMap { UInt16(exactly: $0) }.flatMap { $0 > 0 ? $0 : nil } : nil
+        return .init(requested: requested, privatePlayback: privatePlayback, capturePort: port)
+    }
     public func route(browserAvailable: Bool, privatePlayback: Bool,
                       microphoneRequested: Bool) -> ProjectionAudioRoute {
         browserAvailable && !privatePlayback && !microphoneRequested ? .browser : .local

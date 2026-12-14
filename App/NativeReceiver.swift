@@ -64,13 +64,13 @@ final class NativeReceiver {
     private var instrumentRecovery = InstrumentRecoveryState()
     var onNinebotState: ((String) -> Void)?
     var onMotorcycleState: ((String) -> Void)?
-    private let motorcycle = MotorcycleOutput(name: "motorcycle")
+    private let motorcycle = MotorcycleOutput(name: "motorcycle", makeInputFlow: { VideoOutputFlow() })
     private let kove24 = KoveOutput()
     private let kove800XEY = Kove800XEYOutput()
-    private let koveVideoSource = KoveVideoSourceLease()
-    private let motorcyclePXC = CfmotoOutput(name: "motorcycle-pxc")
-    private let cfmoto5 = CfmotoOutput(name: "cfmoto5")
-    private let cfmoto62 = CfmotoOutput(name: "cfmoto62")
+    private let koveVideoSource = ProjectionSourceLease()
+    private let motorcyclePXC = CfmotoOutput(name: "motorcycle-pxc", makeInputFlow: { VideoOutputFlow() })
+    private let cfmoto5 = CfmotoOutput(name: "cfmoto5", makeInputFlow: { VideoOutputFlow() })
+    private let cfmoto62 = CfmotoOutput(name: "cfmoto62", makeInputFlow: { VideoOutputFlow() })
     var onCfmotoState: ((String) -> Void)?
     private let eylink = EylinkOutput()
     var onEylinkState: ((String) -> Void)?
@@ -213,25 +213,24 @@ final class NativeReceiver {
             log: { [weak self] in self?.log($0) }, mainLog: { [weak self] in self?.onLog?($0) },
             onReady: { [weak self] actualPort in guard self != nil else { return }; onReady?(actualPort) },
             onFailure: { [weak self] in self?.fail($0) }, onConnection: { [weak self] connection in
-                guard let self, self.generation == generation, self.sessionManager.canAdmitConnection else { connection.cancel(); return }
-                let id = UUID()
-                let state = SessionState(credentials: self.airPlayIdentity, queue: self.queue,
-                    audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
-                    audioPolicy: DerPlayAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
-                guard self.sessionManager.admit(id: id, connection: connection, session: state) else { connection.cancel(); return }
+                guard let self, self.generation == generation else { connection.cancel(); return }
+                let retirement: SessionManager<NWConnection, SessionState>.ControlRetirement = self.usesKoveVideoLifecycle ? .onReadEnd : .onTransportEnd
+                guard let (ticket, state) = self.sessionManager.admitControl(connection: connection, retirement: retirement, makeSession: {
+                    SessionState(credentials: self.airPlayIdentity, queue: self.queue,
+                        audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
+                        audioPolicy: DerPlayAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
+                }) else { connection.cancel(); return }
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
                 CarWithinControlConnection.start(connection, queue: self.queue, isCurrent: { [weak self] connection in
-                    guard let self else { return false }
-                    return !self.usesKoveVideoLifecycle || self.sessionManager.matches(id: id, connection: connection, session: state)
+                    self?.sessionManager.isControlTransportCurrent(ticket, connection: connection, session: state) == true
                 }, onReady: { [weak self] connection in
-                    guard let self else { return }
+                    guard let self, self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
                     self.log(CWL("收到控制连接"))
-                    self.receive(connection, id: id, state: state, configuration: configuration, identity: identity)
-                }, onTerminal: { [weak self] _ in
+                    self.receive(connection, ticket: ticket, state: state, configuration: configuration, identity: identity)
+                }, onTerminal: { [weak self] connection in
                     guard let self else { return }
-                    if self.sessionManager.session(id: id) === state { self.retireDiagnosticControl(state) }
-                    if self.usesKoveVideoLifecycle { self.closeMediaSession(id: id, state: state) }
-                    else { state.stopMedia(); self.sessionManager.retire(id: id) }
+                    self.sessionManager.finishControlTransport(ticket, connection: connection, session: state,
+                        retireVerification: self.retireDiagnosticControl, stop: { $0.stopMedia(retire: $1) })
                 })
             })
         listenerResource.install(provider)
@@ -682,11 +681,10 @@ final class NativeReceiver {
         sessionManager.shutdown(cancel: { $0.cancel() }, stop: { $0.stopMedia() })
     }
     private typealias SessionState = CarWithinControlSession
-    private func receive(_ connection: NWConnection, id: UUID, state: SessionState,
+    private func receive(_ connection: NWConnection, ticket: SessionManager<NWConnection, SessionState>.ControlTicket, state: SessionState,
                          configuration: ReceiverConfiguration, identity: AccessoryIdentity) {
         CarWithinControlConnection.receive(connection, isCurrent: { [weak self] in
-            guard let self, self.sessionManager.connection(id: id) != nil else { return false }
-            return !self.usesKoveVideoLifecycle || self.sessionManager.matches(id: id, connection: connection, session: state)
+            self?.sessionManager.isControlReceiving(ticket, connection: connection, session: state) == true
         }, process: { [weak self] data in
             guard let self else { return }
             try state.receive(data, identity: identity,
@@ -711,15 +709,12 @@ final class NativeReceiver {
                     }
                 }, log: { self.log($0) })
         }, finish: { [weak self] in
-            self?.finishReceive(connection, id: id, state: state)
+            guard let self else { return }
+            self.sessionManager.finishControlRead(ticket, connection: connection, session: state,
+                retireVerification: self.retireDiagnosticControl, stop: { $0.stopMedia(retire: $1) }, cancel: { $0.cancel() })
         }, reject: { [weak self] error in
             self?.log(CWL("控制连接被拒绝：{1}", [String(describing: error)]))
         })
-    }
-    private func finishReceive(_ connection: NWConnection, id: UUID, state: SessionState) {
-        retireDiagnosticControl(state)
-        if usesKoveVideoLifecycle { closeMediaSession(id: id, state: state); connection.cancel() }
-        else { connection.cancel(); sessionManager.detachTransport(id: id) }
     }
     // Called on the receiver queue; never retain a capture beyond a retired control.
     private func retireDiagnosticControl(_ state: SessionState) {
@@ -729,13 +724,6 @@ final class NativeReceiver {
             guard let self, self.generation == run else { return }
             self.onControlRetired?()
         }
-    }
-    private func closeMediaSession(id: UUID, state: SessionState) {
-        // Stop on the actual terminal receive event, even if NWConnection's later
-        // state callback no longer has a live weak connection reference.
-        guard sessionManager.session(id: id) === state else { return }
-        state.stopMedia(retire: true)
-        sessionManager.retire(id: id)
     }
     /// Build one immutable ordered video route plan for each source session. The
     /// core owns dispatch; the host supplies the existing transport methods. No

@@ -27,7 +27,7 @@ assert 'import DerPlayCore' in receiver and 'private let runtime = DerPlayRuntim
 assert 'private var generation: UUID { runtime.generation }' in receiver
 assert 'runtime.runOutputActions(order: ReceiverOutputRegistry.startupOrder, actions: providers)' in receiver
 assert 'private let sessionManager = SessionManager<NWConnection, SessionState>' in receiver
-assert 'sessionManager.admit(' in receiver and 'sessionManager.shutdown(' in receiver
+assert 'sessionManager.admitControl(' in receiver and 'sessionManager.shutdown(' in receiver
 assert 'private var connections:' not in receiver and 'private var sessions:' not in receiver
 assert 'makeProjectionRouter(configuration:' in receiver and 'router.register(provider: provider)' in receiver
 assert 'projectionFrames.publish(frame)' in receiver and 'source.connect(to: media' in receiver
@@ -99,6 +99,41 @@ assert 'NetworkStartupRecovery.Wait()' in vc and 'NetworkStartupRecovery.Watch(i
 assert 'networkStartupRecovery.shouldRestart(watch:' in vc and 'networkRestartCount' not in vc
 for old in ('instrumentAutoStartProbing', 'instrumentAutoStartSuppressed', 'instrumentAutoStartGeneration', 'automotiveObservedNetwork', 'automotiveSuppressedNetwork', 'automotiveSuppressUntilDisconnect'):
     assert old not in vc, old
-assert 'import UIKit' not in bms and 'UIApplication' not in bms and 'isForeground() || selectedFamily == .xiaoha' in bms
+assert 'import UIKit' not in bms and 'UIApplication' not in bms and 'VehicleDiscoveryPolicy.scansAllServices(foreground: isForeground()' in bms
 assert 'ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification' in (ROOT/'App/ANTBMSController.swift').read_text()
 print('PASS: actual control I/O, injected audio, device discovery, auto-start and BMS lifecycle boundary wiring')
+
+assert 'sessionManager.finishControlRead(' in receiver and 'sessionManager.finishControlTransport(' in receiver
+assert 'sessionManager.isControlReceiving(' in receiver and 'sessionManager.isControlTransportCurrent(' in receiver
+for old in ('private func finishReceive(', 'private func closeMediaSession(', 'sessionManager.detachTransport(', 'sessionManager.retire('):
+    assert old not in receiver, old
+assert 'private let koveVideoSource = ProjectionSourceLease()' in receiver
+assert not (ROOT/'App/KoveVideoSourceLease.swift').exists()
+assert 'audioPolicy.microphone(streamType:' in media and 'microphonePort: microphone.capturePort' in media
+assert 'microphoneRequested: microphone.requested' in media and 'privatePlayback: microphone.privatePlayback' in media
+print('PASS: actual control admission/retirement, source lease and microphone privacy policy wiring')
+
+for filename in ('CfmotoOutput.swift', 'MotorcycleOutput.swift'):
+    output_source = (ROOT/'App'/filename).read_text()
+    assert 'private var inputFlow: any ProjectionOutputFlow' in output_source
+    assert 'inputFlow: makeInputFlow()' in output_source and 'inputFlow.admit(isKeyFrame:' in output_source
+    assert 'inputFlow.consumed()' in output_source and 'import DerPlayCore' not in output_source
+    assert 'private var queued = 0' not in output_source and 'private var skipping = false' not in output_source
+assert 'automotiveInputGate.admit(queued: inputFlow.queued' in output
+assert 'inputFlow.recordExternalAdmission()' in output
+assert 'inputFlow.resetReferenceLoss()' in (ROOT/'App/MotorcycleOutput.swift').read_text()
+assert receiver.count('makeInputFlow: { VideoOutputFlow() }') == 4
+assert 'CfmotoOutput(name: "voge250rr-test-pattern", makeInputFlow: { VideoOutputFlow() })' in vc
+print('PASS: shared real vehicle output backlog injection; automotive-specific gate preserved')
+
+ble_package = ROOT/'Modules/DerPlayBLETransport'
+ble_manifest = json.loads(subprocess.check_output(['swift', 'package', '--package-path', str(ble_package), 'dump-package']))
+assert ble_manifest['dependencies'] == []
+ble = (ble_package/'Sources/DerPlayBLETransport/BLECentralTransport.swift').read_text()
+assert 'CBCentralManager(delegate: self, queue: .main)' in ble and 'CBCentralManagerScanOptionAllowDuplicatesKey: true' in ble
+assert 'CBCentralManager(delegate:' not in bms and 'CBCentralManagerDelegate' not in bms
+assert 'transport.onDiscovery =' in bms and 'transport.onConnect =' in bms and 'transport.onDisconnect =' in bms
+assert 'VehicleDiscoveryPolicy.admits(' in bms and 'VehicleDiscoveryPolicy.resolvedName(' in bms
+assert 'advertisement.localName ?? ""' in bms and 'manufacturerID: advertisement.manufacturerID' in bms
+assert 'relativePath = Modules/DerPlayBLETransport;' in project and 'productName = DerPlayBLETransport;' in project
+print('PASS: actual BMS central transport separation and product discovery admission wiring')

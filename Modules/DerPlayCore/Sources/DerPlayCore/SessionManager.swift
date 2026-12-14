@@ -38,6 +38,56 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
         connections.removeValue(forKey: id)
     }
 
+    /// The verified-video path retires media on EOF; legacy sessions keep their
+    /// media until the transport terminal callback. Capture this choice at admission,
+    /// never read a subsequent run's configuration from a late callback.
+    public enum ControlRetirement { case onReadEnd, onTransportEnd }
+    public struct ControlTicket {
+        public let id: UUID
+        fileprivate let retirement: ControlRetirement
+        fileprivate let transportID: ObjectIdentifier
+    }
+
+    public func admitControl(connection: Connection, retirement: ControlRetirement,
+                             makeSession: () -> Session) -> (ControlTicket, Session)? {
+        guard canAdmitConnection else { return nil }
+        let id = UUID(), state = makeSession()
+        guard admit(id: id, connection: connection, session: state) else { return nil }
+        return (ControlTicket(id: id, retirement: retirement, transportID: ObjectIdentifier(connection)), state)
+    }
+
+    public func isControlReceiving(_ ticket: ControlTicket, connection: Connection, session: Session) -> Bool {
+        ticket.transportID == ObjectIdentifier(connection) && matches(id: ticket.id, connection: connection, session: session)
+    }
+
+    /// A detached legacy connection may still deliver its terminal state. No
+    /// callback from a fully retired or stopped session may affect a new run.
+    public func isControlTransportCurrent(_ ticket: ControlTicket, connection: Connection, session: Session) -> Bool {
+        guard ticket.transportID == ObjectIdentifier(connection), sessions[ticket.id] === session else { return false }
+        if let registered = connections[ticket.id] { return registered === connection }
+        return ticket.retirement == .onTransportEnd
+    }
+
+    public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,
+                                  retireVerification: (Session) -> Void, stop: (Session, Bool) -> Void,
+                                  cancel: (Connection) -> Void) {
+        guard isControlReceiving(ticket, connection: connection, session: session) else { return }
+        retireVerification(session)
+        if ticket.retirement == .onReadEnd {
+            stop(session, true); retire(id: ticket.id); cancel(connection)
+        } else {
+            cancel(connection); detachTransport(id: ticket.id)
+        }
+    }
+
+    public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,
+                                       retireVerification: (Session) -> Void, stop: (Session, Bool) -> Void) {
+        guard isControlTransportCurrent(ticket, connection: connection, session: session) else { return }
+        retireVerification(session)
+        stop(session, ticket.retirement == .onReadEnd)
+        retire(id: ticket.id)
+    }
+
     /// Cancel transports first, then stop remaining protocol sessions, as before.
     public func shutdown(cancel: (Connection) -> Void, stop: (Session) -> Void) {
         for connection in connections.values { cancel(connection) }

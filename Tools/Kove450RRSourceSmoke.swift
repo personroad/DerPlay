@@ -93,7 +93,7 @@ private final class PictureProbe {
     static func main() throws {
         let queue = DispatchQueue(label: "test.carplay.video")
         let secret = SymmetricKey(size: .bits256)
-        let history = CarPlayMediaSession.VerifiedMediaStreams(), lease = KoveVideoSourceLease()
+        let history = CarPlayMediaSession.VerifiedMediaStreams(), lease = ProjectionSourceLease()
         func newMedia(_ key: SymmetricKey, _ streams: CarPlayMediaSession.VerifiedMediaStreams) -> CarPlayMediaSession {
             CarPlayMediaSession(queue: queue, secret: key, peerAddress: "127.0.0.1", audioEnabled: false, hevc: false, audioPolicy: DerPlayAudioPolicy(), verifiedStreams: streams)
         }

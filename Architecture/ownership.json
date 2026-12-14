@@ -14,7 +14,7 @@
     {
       "pattern": "App/CarPlayMediaSession.swift",
       "owner": "shared-boundary",
-      "policy": "Concrete protocol media session. Audio privacy and per-stream playback flow supplied through SDK."
+      "policy": "Concrete protocol media session. Audio privacy, microphone request and capture eligibility, per-stream playback flow supplied through SDK."
     },
     {
       "pattern": "App/CarPlayAudio.swift",
@@ -22,14 +22,24 @@
       "policy": "Concrete audio codec/engine/transport. Playback flow supplied through SDK; no direct Core dependency."
     },
     {
+      "pattern": "App/MotorcycleOutput.swift",
+      "owner": "shared-boundary",
+      "policy": "Concrete motorcycle encoder/transport; shared input queue flow injected by SDK; protocol-specific KOVE recovery retained."
+    },
+    {
       "pattern": "Modules/DerPlayCore/**",
       "owner": "derplay-integration",
-      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies. Owns ordered discovery, foreground auto-start arbitration and injected audio routing/playback policy."
+      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies. Owns ordered discovery, foreground auto-start arbitration and injected audio routing/playback policy. Owns control admission and mode-bound retirement, projection source lease, shared vehicle output flow, microphone capture eligibility and vehicle discovery policy."
     },
     {
       "pattern": "Modules/DerPlayCarWithinTransport/**",
       "owner": "derplay-integration",
       "policy": "Apple listener, Bonjour, control connection start/read/write and incremental message pump; no app, UI or core dependency."
+    },
+    {
+      "pattern": "Modules/DerPlayBLETransport/**",
+      "owner": "derplay-integration",
+      "policy": "Standalone concrete Apple central manager and advertisement translation; no BMS family policy, Core or UIKit dependency."
     },
     {
       "pattern": "App/DerPlay/AutomotiveEasyConn/**",
@@ -79,7 +89,7 @@
     {
       "pattern": "App/ANTBMSClient.swift",
       "owner": "shared-boundary",
-      "policy": "BLE and family policy remain here; Core owns full observations, freshness, persisted selection, connection deadlines, disconnect confirmation and retry timing. Keep original preference keys and read-only protocol. UI-independent foreground hooks injected by ANTBMSController; no UIKit import."
+      "policy": "GATT peripheral delegate, family protocol and credentials remain here; independent BLE central transport owns manager, scan, connection events and advertisement decoding. Core owns result admission, scan scope, samples, selection and recovery."
     },
     {
       "pattern": "App/CarPlayControls.swift",
@@ -89,7 +99,7 @@
     {
       "pattern": "App/NativeReceiver.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary host composition; Core owns resource lifetime, preview, keyframe and instrument recovery, touch dispatch, geometry, sessions and media routes. Control listener/pump live in transport, concrete RTSP dispatch and HID encoding in CarWithinControlSession. Control connection I/O belongs to the transport; admission and retirement remain host-coordinated. Audio policy injected through SDK."
+      "policy": "Temporary host composition; Core owns resource lifetime, preview, keyframe and instrument recovery, input dispatch, geometry, session admission/retirement, projection source lease and media routes. Concrete RTSP dispatch/HID in CarWithinControlSession; network I/O in independent transport. Audio/microphone/output queue policies injected via SDK."
     },
     {
       "pattern": "App/PxcConnection.swift",
@@ -99,7 +109,7 @@
     {
       "pattern": "App/CfmotoOutput.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary shared media output boundary. DerPlay-specific mapping belongs in adapters."
+      "policy": "Concrete PXC output; SDK negotiated format and injected shared queue flow; automotive-specific input gate and encoder unchanged."
     },
     {
       "pattern": "App/MotorcycleProfile.swift",
@@ -208,6 +218,7 @@
   ],
   "retiredDerPlayPaths": [
     "App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift",
-    "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift"
+    "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift",
+    "App/KoveVideoSourceLease.swift"
   ]
 }

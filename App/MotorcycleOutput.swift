@@ -2,12 +2,17 @@ import CoreImage
 import Foundation
 import ImageIO
 import VideoToolbox
+#if canImport(DerPlayIntegrationContracts)
+import DerPlayIntegrationContracts
+#endif
 
 final class MotorcycleOutput {
     private let queue: DispatchQueue
     private var session: Session?
+    private let makeInputFlow: () -> any ProjectionOutputFlow
 
-    init(name: String = "cfmoto") {
+    init(name: String = "cfmoto", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {
+        self.makeInputFlow = makeInputFlow
         queue = DispatchQueue(label: "CarWithin.\(name)", qos: .userInitiated)
     }
 
@@ -20,7 +25,7 @@ final class MotorcycleOutput {
                onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
                requestKeyframe: @escaping () -> Void) {
         stop(koveReason: "source/output replaced")
-        let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress,
+        let next = Session(queue: queue, inputFlow: makeInputFlow(), localAddress: localAddress, targetAddress: targetAddress,
                            device: device, profile: profile, eryaVideoPort: eryaVideoPort, eryaControlPort: eryaControlPort,
                            koveContext: koveContext, kovePolicy: kovePolicy, onState: onState, onLog: onLog, requestKeyframe: requestKeyframe)
         session = next
@@ -48,8 +53,7 @@ final class MotorcycleOutput {
         private let lock = NSLock()
         private var cancelled = false
         private var acceptingFrames = true
-        private var queued = 0
-        private var skipping = false
+        private var inputFlow: any ProjectionOutputFlow
         private var rejectedSourceCodec = false
         private var decoded: CVPixelBuffer?
         private var decodeError: Error?
@@ -84,11 +88,12 @@ final class MotorcycleOutput {
         private var pictureRevision: UInt64 = 0
         private var statusRevision: UInt64?
 
-        init(queue: DispatchQueue, localAddress: String, targetAddress: String, device: UUID?,
+        init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, device: UUID?,
              profile: MotorcycleProfile, eryaVideoPort: UInt16, eryaControlPort: UInt16,
              koveContext: (() -> Kove450RRRecovery.Availability)?, kovePolicy: Kove450RRRecovery.Policy, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
              requestKeyframe: @escaping () -> Void) {
             self.queue = queue
+            self.inputFlow = inputFlow
             self.eryaVideoPort = eryaVideoPort; self.eryaControlPort = eryaControlPort
             self.erya = profile.transport == .erya ? EryaConnection(ityH264: profile == .kove650, log: onLog) : nil
             self.kove450RR = profile.transport == .kove450RRH264 ? Kove450RRRecovery(local: localAddress,
@@ -224,7 +229,7 @@ final class MotorcycleOutput {
                     if let pausedParameters { parameters = pausedParameters }
                     pausedParameters = paused ? parameters : nil
                     instrumentEpoch &+= 1
-                    skipping = false
+                    inputFlow.resetReferenceLoss()
                 }
                 decoder?.invalidate(); decoder = nil
                 encoder?.invalidate(); encoder = nil
@@ -275,16 +280,13 @@ final class MotorcycleOutput {
                     rejectedSourceCodec = false
                     return (false, true, false, instrumentEpoch)
                 }
-                if queued >= 6 {
-                    let request = !skipping
-                    skipping = true
-                    return (false, false, request, instrumentEpoch)
+                switch inputFlow.admit(isKeyFrame: keyframe) {
+                case .deliver:
+                    rejectedSourceCodec = false
+                    return (true, false, false, instrumentEpoch)
+                case .skip: return (false, false, false, instrumentEpoch)
+                case .requestKeyFrame: return (false, false, true, instrumentEpoch)
                 }
-                guard !skipping || keyframe else { return (false, false, false, instrumentEpoch) }
-                skipping = false
-                rejectedSourceCodec = false
-                queued += 1
-                return (true, false, false, instrumentEpoch)
             }
             if paused {
                 // A configuration record can arrive only once before the requested source IDR.
@@ -315,7 +317,7 @@ final class MotorcycleOutput {
             }
             guard accepted else { return }
             queue.async { [self] in
-                defer { lock.withLock { queued -= 1 } }
+                defer { lock.withLock { inputFlow.consumed() } }
                 guard lock.withLock({ !cancelled && acceptingFrames && epoch == instrumentEpoch }) else { return }
                 autoreleasepool { decode(data, keyframe: keyframe) }
             }

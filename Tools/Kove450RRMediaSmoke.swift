@@ -153,7 +153,7 @@ final class VideoPeer {
     }
     static func run() throws {
         let c = try TailingSocket.listening(localIP: "127.0.0.1", port: 0), v = try TailingSocket.listening(localIP: "127.0.0.1", port: 0)
-        let output = MotorcycleOutput(name: "kove-media-test"), peer = VideoPeer()
+        let output = MotorcycleOutput(name: "kove-media-test", makeInputFlow: { VideoOutputFlow() }), peer = VideoPeer()
         defer { output.stop(); c.close(); v.close() }
         let requests = Box(0), state = Box("")
         DispatchQueue.global().async { peer.receive(control: c, video: v) }
@@ -250,7 +250,7 @@ final class VideoPeer {
     private static func statusAfterDiscard(_ source: SyntheticSource) throws {
         let c = try TailingSocket.listening(localIP: "127.0.0.1", port: 0)
         let v = try TailingSocket.listening(localIP: "127.0.0.1", port: 0)
-        let output = MotorcycleOutput(name: "kove-status-test"), peer = VideoPeer()
+        let output = MotorcycleOutput(name: "kove-status-test", makeInputFlow: { VideoOutputFlow() }), peer = VideoPeer()
         let written = DispatchSemaphore(value: 0), allowReturn = DispatchSemaphore(value: 0)
         let discarded = DispatchSemaphore(value: 0), allowDecode = DispatchSemaphore(value: 0)
         let projecting = DispatchSemaphore(value: 0)

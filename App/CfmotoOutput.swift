@@ -2,6 +2,9 @@ import CoreImage
 import CoreMedia
 import Foundation
 import VideoToolbox
+#if canImport(DerPlayIntegrationContracts)
+import DerPlayIntegrationContracts
+#endif
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
@@ -186,8 +189,10 @@ private struct GenericEasyConnH264Relay {
 final class CfmotoOutput {
     private let queue: DispatchQueue
     private var session: Session?
+    private let makeInputFlow: () -> any ProjectionOutputFlow
 
-    init(name: String = "cfmoto") {
+    init(name: String = "cfmoto", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {
+        self.makeInputFlow = makeInputFlow
         queue = DispatchQueue(label: "CarWithin.\(name)", qos: .userInitiated)
     }
 
@@ -202,7 +207,7 @@ final class CfmotoOutput {
                onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)? = nil,
                onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)? = nil) {
         stop()
-        let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress, ssid: ssid,
+        let next = Session(queue: queue, inputFlow: makeInputFlow(), localAddress: localAddress, targetAddress: targetAddress, ssid: ssid,
                            phone: phone, profile: profile, testPattern: testPattern,
                            onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
                            onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches,
@@ -244,9 +249,8 @@ final class CfmotoOutput {
         private let lock = NSLock()
         private var cancelled = false
         private var acceptingFrames = true
-        private var queued = 0
+        private var inputFlow: any ProjectionOutputFlow
         private var receivedFrames = 0
-        private var skipping = false
         private var automotiveInputGate = AutomotiveEasyConnAdapter.InputGate() // protected by lock
         private var automotiveDecodedGeneration: Int? // output queue only
         private var automotiveRelay: AutomotiveH264Relay? // output queue only
@@ -297,13 +301,14 @@ final class CfmotoOutput {
         private var lastCodecFailure = -Double.infinity
         private var status = ""
 
-        init(queue: DispatchQueue, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,
+        init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,
              profile: CfmotoProfile, testPattern: Bool, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
              requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)?,
              onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?,
              onEasyConnTouches: (([TouchPoint]) -> Void)?, onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?,
              onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?) {
             self.queue = queue
+            self.inputFlow = inputFlow
             self.localAddress = localAddress
             self.targetAddress = targetAddress
             self.ssid = ssid
@@ -882,20 +887,16 @@ final class CfmotoOutput {
                 receivedFrames += 1
                 if receivedFrames == 1 { firstFrame = true }
                 if profile.automotiveAdapter != nil {
-                    let decision = automotiveInputGate.admit(queued: queued, keyframe: keyframe,
+                    let decision = automotiveInputGate.admit(queued: inputFlow.queued, keyframe: keyframe,
                         now: ProcessInfo.processInfo.systemUptime)
-                    if decision.accept { queued += 1 }
+                    if decision.accept { inputFlow.recordExternalAdmission() }
                     return (decision.accept, decision.requestKeyframe, decision.resetDecoder, decision.generation)
                 }
-                if queued >= 6 {
-                    let request = !skipping
-                    skipping = true
-                    return (false, request, false, nil)
+                switch inputFlow.admit(isKeyFrame: keyframe) {
+                case .deliver: return (true, false, false, nil)
+                case .skip: return (false, false, false, nil)
+                case .requestKeyFrame: return (false, true, false, nil)
                 }
-                guard !skipping || keyframe else { return (false, false, false, nil) }
-                skipping = false
-                queued += 1
-                return (true, false, false, nil)
             }
             if firstFrame { onLog("\(profile.label) 已收到 CarPlay 视频帧（首帧 \(data.count) 字节，关键帧=\(keyframe)）") }
             if needsKeyframe {
@@ -909,7 +910,7 @@ final class CfmotoOutput {
             }
             guard accepted else { return }
             queue.async { [self] in
-                defer { lock.withLock { queued -= 1 } }
+                defer { lock.withLock { inputFlow.consumed() } }
                 guard lock.withLock({ !cancelled && acceptingFrames && (generation == nil || generation == automotiveInputGate.generation) }) else { return }
                 if resetDecoder {
                     decoder?.invalidate(); decoder = nil

@@ -1,10 +1,11 @@
 import CoreBluetooth
 import Foundation
 import DerPlayCore
+import DerPlayBLETransport
 
 /// Read-only multibrand telemetry. Main-queue owned, explicit device and family selection.
 /// Existing ANT preference keys and the callback model remain compatible with older builds.
-final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
+final class ANTBMSClient: NSObject, CBPeripheralDelegate {
     private struct Selection { let id: UUID; let name: String; let family: BMSFamily }
     private var pendingSelection: Selection?
     private var recovery = VehicleConnectionRecovery()
@@ -23,7 +24,7 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private let foregroundNotification: Notification.Name
     private let isForeground: () -> Bool
     private let selectionStore: VehicleSelectionStore
-    private var central: CBCentralManager?
+    private var central: BLECentralTransport?
     private var peripheral: CBPeripheral?
     private var discovered: [UUID: CBPeripheral] = [:]
     private(set) var found = BMSScanResults()
@@ -127,7 +128,15 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 self?.handleForeground()
             }
         }
-        if central == nil { central = CBCentralManager(delegate:self,queue:.main) }
+        if central == nil {
+            let transport = BLECentralTransport()
+            transport.onState = { [weak self] in self?.handleCentralState($0) }
+            transport.onDiscovery = { [weak self] in self?.handleDiscovery($0, advertisement: $1) }
+            transport.onConnect = { [weak self] in self?.handleConnect($0) }
+            transport.onConnectFailure = { [weak self] in self?.disconnected($0, "BMS 连接失败") }
+            transport.onDisconnect = { [weak self] in self?.disconnected($0, "BMS 已断开") }
+            central = transport; transport.start()
+        }
         else if central?.state == .poweredOn { connectRememberedOrScan() }
         else { update("等待蓝牙可用", phase: .bluetoothUnavailable) }
         let timer = Timer(timeInterval:0.25,repeats:true) { [weak self] _ in self?.tick() }
@@ -241,14 +250,14 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if clearUnsupportedSelection() { return }
         if enabled { connectRememberedOrScan() } else { update("已恢复车辆 BMS 配置") }
     }
-    func centralManagerDidUpdateState(_ central:CBCentralManager) {
+    private func handleCentralState(_ state: CBManagerState) {
         guard enabled else { return }
-        if central.state == .poweredOn {
+        if state == .poweredOn {
             if scanRequested {beginScan()}else{connectRememberedOrScan()}
         } else {
             reconnectWork?.cancel();reconnectWork=nil;scanTimeout?.cancel();scanTimeout=nil
             clearConnection();recovery.clearDisconnects()
-            switch central.state {
+            switch state {
             case .unauthorized:update("蓝牙权限未允许，请在系统设置中开启", phase: .bluetoothUnavailable)
             case .poweredOff:update("蓝牙已关闭，请在系统设置中开启", phase: .bluetoothUnavailable)
             case .unsupported:update("此设备不支持 BMS 蓝牙读取", phase: .bluetoothUnavailable)
@@ -283,8 +292,8 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard enabled,let central,central.state == .poweredOn else{return}
         scanTimeout?.cancel()
         let services = Array(Self.supportedServices)
-        central.scanForPeripherals(withServices:isForeground() || selectedFamily == .xiaoha ? nil:services,
-            options:[CBCentralManagerScanOptionAllowDuplicatesKey:true])
+        central.scan(services: VehicleDiscoveryPolicy.scansAllServices(foreground: isForeground(),
+            broadcastOnly: selectedFamily == .xiaoha) ? nil : services)
         update(selectedFamily == .xiaoha && selectedID != nil ? "正在监听小哈广播电量…":"正在扫描 BMS 与电量计…", phase: .scanning)
         // A selected broadcast-only battery needs continuous listening, not GATT reconnect backoff.
         // iOS may still suppress duplicate/name advertisements while the app is in the background.
@@ -299,22 +308,21 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         scanTimeout=timeout;DispatchQueue.main.asyncAfter(deadline:.now()+15,execute:timeout)
     }
-    func centralManager(_ central:CBCentralManager,didDiscover item:CBPeripheral,advertisementData:[String:Any],rssi RSSI:NSNumber) {
+    private func handleDiscovery(_ item: CBPeripheral, advertisement: BLEAdvertisement) {
         guard enabled else{return}
-        let advertisedName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        let name = advertisedName ?? found[item.identifier]?.name ?? item.name ?? ""
-        let services=((advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? [])+(advertisementData[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] ?? [])).map(\.uuidString)
-        let manufacturer=advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
-        let company=manufacturer.flatMap { data -> UInt16? in guard data.count>=2 else{return nil};let b=[UInt8](data);return UInt16(b[0])|UInt16(b[1])<<8 }
-        let family=BMSFamily.identify(name:name,services:services,manufacturerID:company,manufacturerData:manufacturer)
-        let relevant = family != nil || item.identifier == selectedID ||
-            services.contains { Self.supportedServices.contains(CBUUID(string: $0)) }
-        guard relevant,!name.uppercased().hasPrefix("CJ01"),found[item.identifier] != nil || item.identifier==selectedID || found.count<100 else{return}
+        let name = VehicleDiscoveryPolicy.resolvedName(advertised: advertisement.localName,
+            known: found[item.identifier]?.name, peripheral: item.name)
+        let services = advertisement.serviceUUIDs
+        let family = BMSFamily.identify(name: name, services: services,
+            manufacturerID: advertisement.manufacturerID, manufacturerData: advertisement.manufacturerData)
+        guard VehicleDiscoveryPolicy.admits(name: name, recognizedFamily: family != nil, selected: item.identifier == selectedID,
+            supportedService: services.contains { Self.supportedServices.contains(CBUUID(string: $0)) },
+            known: found[item.identifier] != nil, resultCount: found.count) else { return }
         discovered[item.identifier]=item
         // The existing 250 ms UI tick batches discovery. Telemetry and reconnects below stay immediate.
-        found.record(id: item.identifier, name: name, family: family, rssi: RSSI.intValue)
+        found.record(id: item.identifier, name: name, family: family, rssi: advertisement.rssi)
         let now=ProcessInfo.processInfo.systemUptime
-        if let broadcast=BMSXiaohaAdvertisement.sample(name:advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? "", deviceID:item.identifier,
+        if let broadcast=BMSXiaohaAdvertisement.sample(name:advertisement.localName ?? "", deviceID:item.identifier,
             selectedID:selectedID, family:selectedFamily, acceptingUpdates:automaticReconnect, uptime:now) {
             sample=broadcast;recovery.recordReading(now: now, channelData: false)
             update("小哈广播电量已更新；仅提供电量", phase: .receiving)
@@ -322,14 +330,12 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             connectRememberedOrScan()
         }
     }
-    func centralManager(_ central:CBCentralManager,didConnect item:CBPeripheral) {
+    private func handleConnect(_ item: CBPeripheral) {
         guard enabled,item === peripheral else{return}
         recovery.beginConnect(now: ProcessInfo.processInfo.systemUptime)
         update("已连接蓝牙，正在发现 \(selectedFamily.shortName) 通道…", phase: .discovering)
         item.discoverServices(Array(Set(selectedFamily.channels.map(\.service))).map(CBUUID.init(string:)))
     }
-    func centralManager(_ central:CBCentralManager,didFailToConnect item:CBPeripheral,error:Error?) {disconnected(item,"BMS 连接失败")}
-    func centralManager(_ central:CBCentralManager,didDisconnectPeripheral item:CBPeripheral,error:Error?) {disconnected(item,"BMS 已断开")}
     private func disconnected(_ item:CBPeripheral,_ reason:String) {
         if recovery.consumeDisconnect(item.identifier) {if enabled,peripheral==nil{scheduleReconnect()};return}
         guard item === peripheral else{return}

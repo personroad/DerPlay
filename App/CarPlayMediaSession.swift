@@ -75,19 +75,18 @@ final class CarPlayMediaSession {
                     guard eventListener != nil, let connectionID = stream["streamConnectionID"] as? NSNumber,
                           let bits = stream["audioFormat"] as? NSNumber else { throw ProtocolError.malformed(CWL("音频 SETUP 字段")) }
                     let format = try ReceiverAudioFormat(bits: bits.uint64Value)
-                    let audioType = (stream["audioType"] as? String ?? "").lowercased()
-                    let requestsMicrophone = type.intValue == 100 && ["telephony", "speechrecognition", "default"].contains(audioType)
-                        && ((stream["input"] as? Bool) == true || (stream["dataPort"] as? NSNumber)?.intValue ?? 0 > 0)
-                    let microphonePort = requestsMicrophone ? (stream["dataPort"] as? NSNumber).flatMap { UInt16(exactly: $0.intValue) }.flatMap { $0 > 0 ? $0 : nil } : nil
+                    let microphone = audioPolicy.microphone(streamType: type.intValue,
+                        audioType: stream["audioType"] as? String ?? "", inputRequested: (stream["input"] as? Bool) == true,
+                        dataPort: (stream["dataPort"] as? NSNumber)?.intValue, isAAC: format.isAAC, channels: Int(format.channels))
                     audio.removeValue(forKey: type.intValue)?.stop()
                     let output = try CarPlayAudio(secret: secret, peerAddress: peerAddress,
-                        connectionID: connectionID.uint64Value, format: format, microphonePort: microphonePort,
+                        connectionID: connectionID.uint64Value, format: format, microphonePort: microphone.capturePort,
                         playbackFlow: audioPolicy.makePlaybackFlow())
                     output.onLog = { [weak self] in self?.onLog?($0) }
                     // Keep calls and Siri on the iPhone; only intended playback goes to LAN viewers.
                     if let onBrowserAudio, audioPolicy.route(browserAvailable: true,
-                        privatePlayback: ["telephony", "speechrecognition"].contains(audioType),
-                        microphoneRequested: requestsMicrophone) == .browser {
+                        privatePlayback: microphone.privatePlayback,
+                        microphoneRequested: microphone.requested) == .browser {
                         let streamType = type.intValue
                         output.onBrowserAudio = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }
                     }

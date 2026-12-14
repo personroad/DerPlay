@@ -36,3 +36,8 @@ file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "
 build_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = ' + file_ref + r';', project).group(1)
 assert any(build_ref in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project))
 print("PASS: concrete CarWithin control-session adapter is in the App target")
+
+assert "relativePath = Modules/DerPlayBLETransport;" in project
+assert "productName = DerPlayBLETransport;" in project
+assert (root / "Modules/DerPlayBLETransport/Package.swift").is_file()
+print("PASS: independent BLE central transport package is linked into the iOS app target")

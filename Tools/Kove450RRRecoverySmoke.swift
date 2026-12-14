@@ -111,8 +111,8 @@ private struct ClusterPair {
 
 private struct Fixture {
     let control: LoopbackTCP, video: LoopbackTCP
-    let output = MotorcycleOutput(name: "kove-recovery-loopback")
-    let lease = KoveVideoSourceLease(), sourceID = UUID()
+    let output = MotorcycleOutput(name: "kove-recovery-loopback", makeInputFlow: { VideoOutputFlow() })
+    let lease = ProjectionSourceLease(), sourceID = UUID()
     let wifi = Box<String?>("127.0.0.1")
     let logs = Box<[String]>([]), states = Box<[String]>([]), requests = Box(0)
     let defaults: UserDefaults

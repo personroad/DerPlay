@@ -252,7 +252,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let motorcycleStatus = StatusLabel()
     private let motorcycleAddressField = UITextField()
     private let vogeTestPatternButton = UIButton(type: .system)
-    private let vogeTestOutput = CfmotoOutput(name: "voge250rr-test-pattern")
+    private let vogeTestOutput = CfmotoOutput(name: "voge250rr-test-pattern", makeInputFlow: { VideoOutputFlow() })
     private var vogeTestSessionID: UUID?
     private var automotiveTestActive = false
     private let eryaVideoPortField = UITextField()
