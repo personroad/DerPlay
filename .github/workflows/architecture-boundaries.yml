@@ -34,6 +34,10 @@ jobs:
         run: swift test --package-path Modules/DerPlayAutomotiveEasyConn
       - name: Test DerPlay vehicle profile registry module
         run: swift test --package-path Modules/DerPlayVehicleProfiles
+      - name: Test DerPlay receiver support module
+        run: swift test --package-path Modules/DerPlayReceiverSupport
+      - name: Verify receiver recovery module boundary
+        run: python3 Tools/test_receiver_recovery_boundary.py
       - name: Audit upstream changes without merging
         run: |
           mkdir -p build/architecture

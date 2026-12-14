@@ -18,3 +18,7 @@ print("PASS: DerPlay Automotive EasyConn adapter package is linked into the iOS 
 assert "relativePath = Modules/DerPlayVehicleProfiles;" in project
 assert "productName = DerPlayVehicleProfiles;" in project
 assert (root / "Modules/DerPlayVehicleProfiles/Package.swift").is_file()
+
+assert "relativePath = Modules/DerPlayReceiverSupport;" in project
+assert "productName = DerPlayReceiverSupport;" in project
+assert (root / "Modules/DerPlayReceiverSupport/Package.swift").is_file()

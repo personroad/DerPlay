@@ -17,6 +17,11 @@
       "policy": "DerPlay-owned automotive EasyConn adapter package; no CarWithin receiver lifecycle or core protocol implementation belongs here."
     },
     {
+      "pattern": "Modules/DerPlayReceiverSupport/**",
+      "owner": "derplay-integration",
+      "policy": "DerPlay-owned receiver recovery and instrument lifecycle policies; no CarWithin receiver transport or UI implementation."
+    },
+    {
       "pattern": "Modules/DerPlayIntegrationContracts/**",
       "owner": "derplay-integration",
       "policy": "Stable, UI-independent contracts between the CarWithin core and DerPlay adapters; no app UI or concrete upstream implementation."
