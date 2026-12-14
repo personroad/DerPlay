@@ -30,7 +30,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>58</string>
+	<string>59</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -45,6 +45,7 @@
 		<string>_tds-carkit._tcp</string>
 		<string>_carplay-ctrl._tcp</string>
 		<string>_EasyConn._tcp</string>
+		<string>_airplay._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>DerPlay 使用相机读取仪表的配对二维码。</string>

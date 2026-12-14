@@ -1,3 +1,12 @@
+# 0.0.1 Build59
+
+- 修复 Build58 中所有 CarPlay 模式启动时的 Bonjour 授权失败：`NativeReceiver` 通过 `NWListener.Service` 发布 `_airplay._tcp`，但 App `Info.plist` 的 `NSBonjourServices` 漏掉了该服务类型，真机因此返回 `NWError -65555 NoAuth`，监听器随后失败并停止整个接收会话。
+- 在 `NSBonjourServices` 中补齐 `_airplay._tcp`，保留 `_tds-carkit._tcp`、`_carplay-ctrl._tcp` 和 `_EasyConn._tcp`；保留已有 `NSLocalNetworkUsageDescription`。
+- 为 `NoAuth` 增加明确的诊断提示，指导检查 Bonjour 声明及 iPhone「设置 → 隐私与安全性 → 本地网络」中的 DerPlay 授权。
+- 增加自动回归测试，扫描 App 源码使用的 Bonjour 服务类型，确保每一种都声明在 `NSBonjourServices` 中，并加入 GitHub Actions 必需检查。
+- 本次只修复网络服务声明和错误诊断，不改 iAP2/MFi、RTSP、H.264、CarLife、亿连 PXC/OpenCfMoto、触控或视频输出协议。
+- 静态与源码检查通过不等于真机已验收；仍需 GitHub Actions 编译并在 iPhone 上确认本地网络权限已允许、各模式成功启动。
+
 # 0.0.1 Build58
 
 - 恢复 DerPlay 独立的 AirPlay 视频投送模式，同时保留 Build57 的 iPhone 系统屏幕镜像 Scene 修复；两种输出由用户分别选择，不再互相替代。

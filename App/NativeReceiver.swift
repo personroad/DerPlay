@@ -485,6 +485,8 @@ final class NativeReceiver {
                         self.log(CWL("端口 {1} 已被占用，正在申请可用端口", [String(describing: port!)]))
                         candidate.cancel(); self.listener = nil
                         self.listen(configuration: configuration, identity: identity, port: nil, onReady: onReady)
+                    } else if String(describing: error).contains("NoAuth") || error.localizedDescription.contains("NoAuth") {
+                        self.fail(CWL("Bonjour 服务注册被 iOS 拒绝（NoAuth）。请检查 Info.plist 的 NSBonjourServices 是否包含 _airplay._tcp，并在 iPhone 设置 > 隐私与安全性 > 本地网络中允许 DerPlay。"))
                     } else { self.fail(CWL("监听器失败：{1}", [String(describing: error.localizedDescription)])) }
                 default: break
                 }

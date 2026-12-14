@@ -57,6 +57,10 @@ jobs:
         id: audit
         continue-on-error: true
         run: python3 Tools/test_audit_settings_delta.py 2>&1 | tee ios-validation/upstream-audit.log
+      - name: Verify Bonjour local-network privacy declarations
+        id: bonjour
+        continue-on-error: true
+        run: python3 Tools/test_bonjour_privacy_configuration.py 2>&1 | tee ios-validation/bonjour-privacy.log
       - name: Verify screen-mirroring compatibility guard
         id: mirror
         continue-on-error: true
@@ -93,11 +97,12 @@ jobs:
           AUDIT: ${{ steps.audit.outcome }}
           MIRROR: ${{ steps.mirror.outcome }}
           AIRPLAY: ${{ steps.airplay.outcome }}
+          BONJOUR: ${{ steps.bonjour.outcome }}
         run: |
           {
-            printf 'legacy=%s\ncore=%s\nshell=%s\nfusion=%s\naudit=%s\nmirror=%s\nairplay=%s\n' "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR" "$AIRPLAY"
+            printf 'legacy=%s\ncore=%s\nshell=%s\nfusion=%s\naudit=%s\nmirror=%s\nairplay=%s\nbonjour=%s\n' "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR" "$AIRPLAY" "$BONJOUR"
           } | tee ios-validation/regression-outcomes.log
-          for outcome in "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR" "$AIRPLAY"; do
+          for outcome in "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR" "$AIRPLAY" "$BONJOUR"; do
             test "$outcome" = success || exit 1
           done
       - name: Package unsigned IPA
