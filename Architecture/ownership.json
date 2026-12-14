@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "derplay": "Build60 / a1fbaf0a1dc5e553252af581808f7d82cb44b0c0",
+    "carwithinBase": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+    "carwithinReviewed": "75d6b348406041adefd43aeea2d4b73543571dc9"
+  },
+  "rules": [
+    {
+      "pattern": "App/DerPlay/AutomotiveEasyConn/**",
+      "owner": "derplay-integration",
+      "policy": "DerPlay-owned adapters only; no CarWithin protocol implementation should be copied here."
+    },
+    {
+      "pattern": "App/DerPlay/Adapters/**",
+      "owner": "derplay-integration",
+      "policy": "DerPlay-owned adapters and composition only; depend inward on stable contracts."
+    },
+    {
+      "pattern": "App/DerPlay/**",
+      "owner": "derplay-application",
+      "policy": "DerPlay UI, presentation, state and application policies. Must not be imported by CarWithin core."
+    },
+    {
+      "pattern": "App/OpenCfMotoPxcBridge.swift",
+      "owner": "derplay-integration",
+      "policy": "Adapter between OpenCfMotoCore and the existing receiver/session pipeline."
+    },
+    {
+      "pattern": "App/OpenCfMotoDashDiscovery.swift",
+      "owner": "derplay-integration",
+      "policy": "DerPlay discovery adapter; protocol engine remains upstream/vendor-owned."
+    },
+    {
+      "pattern": "App/NativeReceiver.swift",
+      "owner": "shared-boundary",
+      "policy": "Temporary composition root. Future extension registration only; keep upstream receiver lifecycle intact."
+    },
+    {
+      "pattern": "App/PxcConnection.swift",
+      "owner": "shared-boundary",
+      "policy": "Temporary PXC core boundary. Automotive-specific branches must move behind integration ports."
+    },
+    {
+      "pattern": "App/CfmotoOutput.swift",
+      "owner": "shared-boundary",
+      "policy": "Temporary shared media output boundary. DerPlay-specific mapping belongs in adapters."
+    },
+    {
+      "pattern": "App/MotorcycleProfile.swift",
+      "owner": "shared-boundary",
+      "policy": "Temporary profile catalog boundary. Upstream profile identity must remain stable; DerPlay modes register through descriptors."
+    },
+    {
+      "pattern": "App/ReceiverConfiguration.swift",
+      "owner": "shared-boundary",
+      "policy": "Temporary configuration boundary. Move DerPlay-only settings to app-owned configuration and translate at the adapter."
+    },
+    {
+      "pattern": "App/ReceiverViewController.swift",
+      "owner": "shared-boundary",
+      "policy": "Temporary composition root. Keep protocol orchestration separate from DerPlay UI and output presentation."
+    },
+    {
+      "pattern": "App/DisplayViewArea.swift",
+      "owner": "shared-boundary",
+      "policy": "Shared protocol geometry model. DerPlay geometry policies must remain in adapters."
+    },
+    {
+      "pattern": "App/SameDeviceProbe.swift",
+      "owner": "shared-boundary",
+      "policy": "Shared lifecycle/probe boundary; add hooks only when optional and backward-compatible."
+    },
+    {
+      "pattern": "App/VideoOutputServer.swift",
+      "owner": "shared-boundary",
+      "policy": "Shared transport boundary. Keep DerPlay UI/player statistics outside protocol server."
+    },
+    {
+      "pattern": "App/EasyConnLegacyBridge.swift",
+      "owner": "shared-boundary",
+      "policy": "Deletion/replacement must be explicit because upstream still owns a path with this name."
+    },
+    {
+      "pattern": "App/Info.plist",
+      "owner": "app-host-configuration",
+      "policy": "Merge upstream privacy declarations with DerPlay bundle metadata; never overwrite wholesale."
+    },
+    {
+      "pattern": "TDSCarKit.xcodeproj/**",
+      "owner": "app-host-configuration",
+      "policy": "DerPlay host project; upstream target and source membership changes require generated-project validation."
+    },
+    {
+      "pattern": "Sources/TDSCarKitCore/**",
+      "owner": "carwithin-core",
+      "policy": "Upstream-owned reusable protocol/core library. Must not depend on App or DerPlay modules."
+    },
+    {
+      "pattern": "Vendor/OpenCfMotoKit/**",
+      "owner": "upstream-vendor",
+      "policy": "Pinned OpenCfMotoKit dependency; updates are reviewed independently from CarWithin app source."
+    },
+    {
+      "pattern": "App/Assets.xcassets/DerPlay*",
+      "owner": "derplay-application-assets",
+      "policy": "DerPlay-owned visual assets."
+    },
+    {
+      "pattern": "Tools/**",
+      "owner": "engineering-tooling",
+      "policy": "Build, audit and regression tooling; tests should encode ownership boundaries."
+    },
+    {
+      "pattern": "docs/architecture/**",
+      "owner": "architecture-governance",
+      "policy": "Architecture decisions, ownership maps, migration plans and generated audits."
+    }
+  ],
+  "sharedFilesFromThreeWayAudit": [
+    "App/CfmotoOutput.swift",
+    "App/DisplayViewArea.swift",
+    "App/EasyConnLegacyBridge.swift",
+    "App/Info.plist",
+    "App/Localization/Localizable.xcstrings",
+    "App/MotorcycleProfile.swift",
+    "App/NativeReceiver.swift",
+    "App/PxcConnection.swift",
+    "App/ReceiverConfiguration.swift",
+    "App/ReceiverViewController.swift",
+    "App/SameDeviceProbe.swift",
+    "App/VideoOutputServer.swift",
+    "CHANGELOG.en.md",
+    "CHANGELOG.md",
+    "README.en.md",
+    "README.md",
+    "TDSCarKit.xcodeproj/project.pbxproj",
+    "Tools/MotorcycleProtocolSmoke.swift",
+    "Tools/test_motorcycle.sh",
+    "Tools/test_tailing.sh",
+    "Tools/test_zeeho62_handshake.sh"
+  ],
+  "dependencyDirection": [
+    "CarWithinCore -> no DerPlay dependency",
+    "DerPlayIntegration -> CarWithinCore contracts and public adapter points",
+    "DerPlayApplication -> DerPlayIntegration + CarWithinCore public APIs",
+    "AppHost -> composes all modules and owns iOS Info.plist / entitlements"
+  ],
+  "intentionallyRemovedSharedPaths": [
+    "App/EasyConnLegacyBridge.swift"
+  ]
+}
