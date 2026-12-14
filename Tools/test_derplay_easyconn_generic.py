@@ -283,7 +283,9 @@ def run(root, validate):
         src = temp/'Fixture.swift'
         src.write_text(stubs+'\nenum PxcConnection {\n'+variant+'\n'+capture+'\n}\n'+profile+'\nstruct MenuFixture {\n'+menu+'\n'+signature+checks+entry)
         adapter = ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'
-        extra = [str(adapter)] if adapter.exists() else []
+        profile_catalog = ROOT/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift'
+        canvas_catalog = ROOT/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift'
+        extra = [str(path) for path in [adapter, profile_catalog, canvas_catalog] if path.exists()]
         subprocess.run(['swiftc','-swift-version','5',str(src),str(app/'MotorcycleProfile.swift'),*extra,str(app/'TailingProtocol.swift'),str(root/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(temp/'test')],check=True)
         return json.loads(subprocess.check_output([str(temp/'test')],text=True))
 

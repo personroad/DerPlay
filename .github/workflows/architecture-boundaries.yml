@@ -32,6 +32,8 @@ jobs:
         run: swift test --package-path Modules/DerPlayIntegrationContracts
       - name: Test DerPlay automotive EasyConn adapter module
         run: swift test --package-path Modules/DerPlayAutomotiveEasyConn
+      - name: Test DerPlay vehicle profile registry module
+        run: swift test --package-path Modules/DerPlayVehicleProfiles
       - name: Audit upstream changes without merging
         run: |
           mkdir -p build/architecture
