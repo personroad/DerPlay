@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+project = (root / "TDSCarKit.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+assert "relativePath = Modules/DerPlayIntegrationContracts;" in project
+assert "productName = DerPlayIntegrationContracts;" in project
+assert 'path = "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift"' in project
+assert (root / "Modules/DerPlayIntegrationContracts/Package.swift").is_file()
+print("PASS: local contract package is linked into the iOS app target")
+print("PASS: app-owned mode adapter is included in generated Xcode sources")
