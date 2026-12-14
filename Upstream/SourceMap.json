@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "2d3a52e618b6d29c89b78bf5dccb28a1f9c21227",
+  "reviewedAgainstDerPlay": "8ca620514f8b6121680d26ee0049e354e166f865",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -83,9 +83,50 @@
         "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/VehicleSelectionStore.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/VehicleConnectionRecovery.swift",
-        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDiscoveryPolicy.swift"
+        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDiscoveryPolicy.swift",
+        "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTChannelPlan.swift"
       ],
-      "reason": "Central/peripheral transport, storage, selection and recovery moved; retain GATT family rules in client."
+      "reason": "Central/peripheral transport, storage, selection and recovery moved; retain GATT family rules in client. Candidate-list ownership, service completion and active characteristic pair now in GATTChannelPlan.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 370,
+          "originDeclaration": "private func nextChannel() {",
+          "targets": [
+            {
+              "path": "App/ANTBMSClient.swift",
+              "declaration": "private func nextChannel() {",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715"
+            },
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTChannelPlan.swift",
+              "declaration": "public mutating func advance() -> Link? {",
+              "sha256": "9dc866b73811fa3ce8f8a76ef650d7df2c278a3a213c88b4f9946c87244d6d37"
+            }
+          ],
+          "reason": "Protocol subscription/poll stays in client; channel cursor and active endpoint pair moved."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 370,
+          "originDeclaration": "private func nextChannel() {",
+          "targets": [
+            {
+              "path": "App/ANTBMSClient.swift",
+              "declaration": "private func nextChannel() {",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715"
+            },
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTChannelPlan.swift",
+              "declaration": "public mutating func advance() -> Link? {",
+              "sha256": "9dc866b73811fa3ce8f8a76ef650d7df2c278a3a213c88b4f9946c87244d6d37"
+            }
+          ],
+          "reason": "Protocol subscription/poll stays in client; channel cursor and active endpoint pair moved."
+        }
+      ]
     },
     "App/ANTBMSController.swift": {
       "destinations": [
@@ -239,6 +280,139 @@
         "App/DerPlay/Views/DerPlayDockSettingsPage.swift"
       ],
       "reason": "Settings composition and product-owned pages; original settings implementation remains."
+    },
+    "App/VideoOutputServer.swift": {
+      "destinations": [
+        "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift"
+      ],
+      "reason": "Browser/raw viewer socket byte accounting, GOP skip/recovery and audio admission moved to Core, injected via SDK. Original HTTP/WebSocket engine remains at same path.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
+          "originLine": 599,
+          "originDeclaration": "private func deliver(_ frame: Frame, to client: Client) {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
+              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+              "declaration": "public mutating func admitVideo(isKeyFrame: Bool) -> ProjectionOutputAdmission {",
+              "sha256": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf"
+            }
+          ],
+          "reason": "GOP skip and IDR gating extracted; wire delivery remains in original method."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
+          "originLine": 685,
+          "originDeclaration": "private func send(_ data: Data, to client: Client) {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "declaration": "private func send(_ data: Data, to client: Client) {",
+              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+              "declaration": "public mutating func reserve(bytes: Int) -> Bool {",
+              "sha256": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+              "declaration": "public mutating func complete(bytes: Int) {",
+              "sha256": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf"
+            }
+          ],
+          "reason": "Socket send remains in engine; byte admission and completion accounting moved."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
+          "originLine": 417,
+          "originDeclaration": "private func handleText(_ text: String, client: Client) throws {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "declaration": "private func handleText(_ text: String, client: Client) throws {",
+              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+              "declaration": "public mutating func resetReferenceLoss() { skipping = false }",
+              "sha256": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf"
+            }
+          ],
+          "reason": "Ready handshake resets reference-loss state without discarding outstanding bytes."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
+          "originLine": 612,
+          "originDeclaration": "private func deliver(_ frame: Frame, to client: Client) {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
+              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+              "declaration": "public mutating func admitVideo(isKeyFrame: Bool) -> ProjectionOutputAdmission {",
+              "sha256": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf"
+            }
+          ],
+          "reason": "GOP skip and IDR gating extracted; wire delivery remains in original method."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
+          "originLine": 697,
+          "originDeclaration": "private func send(_ data: Data, to client: Client) {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "declaration": "private func send(_ data: Data, to client: Client) {",
+              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+              "declaration": "public mutating func reserve(bytes: Int) -> Bool {",
+              "sha256": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+              "declaration": "public mutating func complete(bytes: Int) {",
+              "sha256": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf"
+            }
+          ],
+          "reason": "Socket send remains in engine; byte admission and completion accounting moved."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
+          "originLine": 417,
+          "originDeclaration": "private func handleText(_ text: String, client: Client) throws {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "declaration": "private func handleText(_ text: String, client: Client) throws {",
+              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
+              "declaration": "public mutating func resetReferenceLoss() { skipping = false }",
+              "sha256": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf"
+            }
+          ],
+          "reason": "Ready handshake resets reference-loss state without discarding outstanding bytes."
+        }
+      ]
     }
   }
 }

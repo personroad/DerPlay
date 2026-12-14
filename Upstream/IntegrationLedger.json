@@ -675,6 +675,82 @@
               "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
             }
           ]
+        },
+        "App/NinebotOutput.swift": {
+          "beforeSHA256": "20cf574ef499a8d0755305d6c762ce0a0cad91e704ac8841ba8e384429a2c77b",
+          "afterSHA256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+          "destinationHashes": {
+            "App/NinebotOutput.swift": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71"
+          },
+          "decision": "direct-sync",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
+              "sha256": "1546ecf9ad2e0c1875418e6fe1d970e45a504777011457d6c95b321072d65e3e"
+            },
+            {
+              "path": "Tools/test_ninebot_upstream_port.py",
+              "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
+            }
+          ]
+        },
+        "App/NinebotH264Encoder.swift": {
+          "beforeSHA256": "a4b4d42fcac2b8f19fea046087810f7278ea792394c3fd7989ade436c5e7b26c",
+          "afterSHA256": "754b5a327bea9146b60675797f9f6ca349af0dcdd1303346789ef51e38e49630",
+          "destinationHashes": {
+            "App/NinebotH264Encoder.swift": "754b5a327bea9146b60675797f9f6ca349af0dcdd1303346789ef51e38e49630"
+          },
+          "decision": "direct-sync",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
+              "sha256": "1546ecf9ad2e0c1875418e6fe1d970e45a504777011457d6c95b321072d65e3e"
+            },
+            {
+              "path": "Tools/test_ninebot_upstream_port.py",
+              "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
+            }
+          ]
+        },
+        "App/InstrumentVideoCanvas.swift": {
+          "beforeSHA256": "96aabe395a03bf8ce539f5a48ae737ddb82e361f92505c62e477bf1be8c07d47",
+          "afterSHA256": "ff5d1c71401c1039902997b9e556449e47fa24676efbc7736331eaaf7c714c5e",
+          "destinationHashes": {
+            "App/InstrumentVideoCanvas.swift": "ff5d1c71401c1039902997b9e556449e47fa24676efbc7736331eaaf7c714c5e"
+          },
+          "decision": "direct-sync",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
+              "sha256": "1546ecf9ad2e0c1875418e6fe1d970e45a504777011457d6c95b321072d65e3e"
+            },
+            {
+              "path": "Tools/test_ninebot_upstream_port.py",
+              "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
+            }
+          ]
+        },
+        "Tools/Ninebot43Smoke.swift": {
+          "beforeSHA256": "0816c48f9663a82d39c8206d20c8ec3c363f9bce827414bc241e57849ac91732",
+          "afterSHA256": "8ae2cc4f4cff988e00bdd9df77e7f2e2de9d21faaa8bb0dd9bdcff63198ab500",
+          "destinationHashes": {
+            "Tools/Ninebot43Smoke.swift": "8ae2cc4f4cff988e00bdd9df77e7f2e2de9d21faaa8bb0dd9bdcff63198ab500"
+          },
+          "decision": "direct-sync",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
+              "sha256": "1546ecf9ad2e0c1875418e6fe1d970e45a504777011457d6c95b321072d65e3e"
+            },
+            {
+              "path": "Tools/test_ninebot_upstream_port.py",
+              "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
+            }
+          ]
         }
       }
     }

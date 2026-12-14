@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Read-only CarWithin provenance and complete, hash-bound candidate review.
 
-File routes are explicit, with same-path fallback. Swift declarations are lexical
-review anchors (not an AST or proof of equivalence). No source or pin is edited.
+File routes are explicit, with same-path fallback. Lexical Swift anchors are
+supplemented by hash-bound, manually reviewed split-method links. Neither is
+proof of equivalent behavior. No source or pin is edited.
 """
 from __future__ import annotations
 import argparse
@@ -90,8 +91,30 @@ def source_record(root, rel, data, routes, commit):
         for declaration in declarations(data):
             name = route.get('symbolAliases', {}).get(declaration['name'], declaration['name'])
             matches = [d for d in index if d['kind']==declaration['kind'] and d['name']==name]
-            symbols.append(dict(declaration, candidates=matches,
-                                status='unmapped' if not matches else 'candidate' if len(matches)==1 else 'ambiguous'))
+            # Explicit reviewed links may point from one original method to
+            # multiple current methods (including renamed methods). Bind them
+            # to the immutable origin and each exact destination file revision.
+            reviewed = [link for link in route.get('reviewedSymbols', [])
+                        if link['originCommit'] == commit and link['originSHA256'] == digest(data)
+                        and link['originLine'] == declaration['line'] and link['originDeclaration'] == declaration['declaration']]
+            if len(reviewed) > 1:
+                raise ValueError(f'duplicate reviewed symbol: {rel}:{declaration["line"]}')
+            if reviewed:
+                link = reviewed[0]
+                hashes = {d['path']: d['sha256'] for d in destinations}
+                explicit = []
+                for target in link['targets']:
+                    if target['path'] not in targets:
+                        raise ValueError(f'reviewed symbol target outside file route: {rel} -> {target["path"]}')
+                    found = [d for d in index if d['path'] == target['path'] and d['declaration'] == target['declaration']]
+                    if hashes.get(target['path']) == target['sha256'] and len(found) == 1:
+                        explicit.extend(found)
+                valid = bool(link['targets']) and len(explicit) == len(link['targets']) and bool(link['reason'].strip())
+                symbols.append(dict(declaration, candidates=explicit if valid else matches,
+                                    status='reviewed-link' if valid else 'review-stale', reviewReason=link['reason']))
+            else:
+                symbols.append(dict(declaration, candidates=matches,
+                                    status='unmapped' if not matches else 'candidate' if len(matches)==1 else 'ambiguous'))
     status = ('unmapped' if not destinations else 'identical' if len(destinations)==1 and destinations[0]['sha256']==digest(data)
               else 'explicit-review-route' if route else 'same-path-review')
     return {'originCommit':commit, 'originPath':rel, 'originSHA256':digest(data), 'status':status,
@@ -210,11 +233,13 @@ def main():
                         'unmappedOriginRecords':missing,'candidateChanges':len(rows),'pendingDecisions':pending,
                         'priorPendingDecisions':historical_pending,
                         'unmappedSwiftDeclarations':sum(d['status']=='unmapped' for r in provenance for d in r['symbols']),
-                        'ambiguousSwiftDeclarations':sum(d['status']=='ambiguous' for r in provenance for d in r['symbols'])}}
+                        'ambiguousSwiftDeclarations':sum(d['status']=='ambiguous' for r in provenance for d in r['symbols']),
+                        'reviewedSwiftLinks':sum(d['status']=='reviewed-link' for r in provenance for d in r['symbols']),
+                        'staleSwiftLinks':sum(d['status']=='review-stale' for r in provenance for d in r['symbols'])}}
     args.json.parent.mkdir(parents=True,exist_ok=True)
     args.json.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     lines=['# CarWithin provenance and candidate disposition audit','',f"Base: `{base_pin['commit']}`",f'Candidate: `{candidate_commit}`','',
-           'Read-only audit. Lexical candidates are not semantic equivalence or a build/upgrade claim.','',
+           'Read-only audit. Reviewed links and lexical candidates are not semantic equivalence or a build/upgrade claim.','',
            *[f'- {k}: {v}' for k,v in payload['summary'].items()],'',
            '| Upstream changed path | Change | Active review locations | Decision |','|---|---|---|---|']
     for r in rows:

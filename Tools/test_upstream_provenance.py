@@ -37,6 +37,21 @@ class ProvenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'stale source-map'):
                 source_record(root,old,base[old],routes,'base')
 
+    def test_reviewed_split_method_links_require_current_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); old='App/Old.swift'; new='Modules/Flow.swift'
+            raw=b'func send() {}\n'; target=b'func reserve() {}\nfunc complete() {}\n'
+            (root/'Modules').mkdir(); (root/new).write_bytes(target)
+            reviewed={'originCommit':'base','originSHA256':digest(raw),'originLine':1,'originDeclaration':'func send() {}',
+                      'targets':[{'path':new,'declaration':d,'sha256':digest(target)} for d in ['func reserve() {}','func complete() {}']],
+                      'reason':'reviewed split fixture'}
+            routes={old:{'destinations':[new],'reviewedSymbols':[reviewed]}}
+            self.assertEqual(source_record(root,old,raw,routes,'base')['symbols'][0]['status'],'reviewed-link')
+            self.assertEqual(len(source_record(root,old,raw,routes,'base')['symbols'][0]['candidates']),2)
+            (root/new).write_bytes(target+b'// edit\n')
+            self.assertEqual(source_record(root,old,raw,routes,'base')['symbols'][0]['status'],'review-stale')
+            self.assertEqual(source_record(root,old,raw,routes,'new')['symbols'][0]['status'],'unmapped')
+
     def test_decision_bound_to_current_bytes_and_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);p=root/'a.swift';p.write_bytes(b'new');e=root/'review.md';e.write_bytes(b'evidence')

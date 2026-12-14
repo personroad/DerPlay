@@ -13,3 +13,15 @@ public protocol ProjectionOutputFlow {
     /// Reset reference-loss tracking without forgetting outstanding queue work.
     mutating func resetReferenceLoss()
 }
+
+/// Socket-byte backlog for one browser/raw viewer. Engine serializes all calls
+/// on its existing queue and owns the transport and frame packaging.
+public protocol ProjectionViewerFlow {
+    var gaps: Int { get }
+    var acceptsAudio: Bool { get }
+    mutating func admitVideo(isKeyFrame: Bool) -> ProjectionOutputAdmission
+    mutating func reserve(bytes: Int) -> Bool
+    mutating func complete(bytes: Int)
+    /// A new decoder handshake clears reference loss, not outstanding sends.
+    mutating func resetReferenceLoss()
+}

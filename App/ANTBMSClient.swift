@@ -15,11 +15,6 @@ final class ANTBMSClient: NSObject {
     var savedID: UUID? { selectionStore.identifier }
     var savedName: String { selectionStore.name ?? "未选择" }
     var savedFamily: BMSFamily? { savedID.flatMap { rememberedFamily(for: $0) } }
-    private struct Link {
-        let priority: Int
-        let writer: CBCharacteristic
-        let reader: CBCharacteristic
-    }
     private static let supportedServices = Set(BMSFamily.allCases.flatMap { $0.channels.map { CBUUID(string: $0.service) } })
     private let foregroundNotification: Notification.Name
     private let isForeground: () -> Bool
@@ -29,11 +24,9 @@ final class ANTBMSClient: NSObject {
     private var peripheral: CBPeripheral? { gatt.peripheral }
     private var discovered: [UUID: CBPeripheral] = [:]
     private(set) var found = BMSScanResults()
-    private var links: [Link] = []
-    private var linkIndex = -1
-    private var remainingServices = 0
-    private var writer: CBCharacteristic?
-    private var reader: CBCharacteristic?
+    private var channels = GATTChannelPlan<CBCharacteristic>()
+    private var writer: CBCharacteristic? { channels.active?.writer }
+    private var reader: CBCharacteristic? { channels.active?.reader }
     private var parser = BMSReadOnlyProtocol(family: .ant)
     private var timer: Timer?
     private var reconnectWork: DispatchWorkItem?
@@ -354,7 +347,7 @@ final class ANTBMSClient: NSObject {
         let wanted=selectedFamily.channels.map{CBUUID(string:$0.service)}
         let services=(item.services ?? []).filter{wanted.contains($0.uuid)}
         guard error==nil,!services.isEmpty else{failConnection("未找到所选板型的服务，请核对板型", phase: .needsFamily);return}
-        links=[];remainingServices=services.count
+        channels.begin(serviceCount: services.count)
         for service in services {gatt.discoverCharacteristics(for:service)}
     }
     private func handleCharacteristics(_ item:CBPeripheral,service:CBService,error:Error?) {
@@ -366,36 +359,23 @@ final class ANTBMSClient: NSObject {
                  canNotify: item.properties.contains(.notify) || item.properties.contains(.indicate))
             }
             let endpoints = selectedFamily.candidateEndpoints(service: service.uuid, characteristics: properties, uuid: CBUUID.init(string:))
-            for endpoint in endpoints {
-                let writer = characteristics[endpoint.write], reader = characteristics[endpoint.notify]
-                guard selectedFamily == .ant || links.count < 24 else { break }
-                if !links.contains(where: { $0.writer === writer && $0.reader === reader }) {
-                    links.append(Link(priority: endpoint.priority, writer: writer, reader: reader))
-                }
-            }
+            channels.collect(endpoints.map { endpoint in
+                .init(priority: endpoint.priority, writer: characteristics[endpoint.write], reader: characteristics[endpoint.notify])
+            }, rankAcrossServices: selectedFamily == .ant)
         }
-        remainingServices-=1
-        if remainingServices == 0 {
-            if selectedFamily == .ant {
-                links = Array(links.sorted { $0.priority < $1.priority }.prefix(24))
-            }
-            nextChannel()
-        }
+        if channels.finishService(rankAcrossServices: selectedFamily == .ant) { nextChannel() }
     }
     private func nextChannel() {
         guard let item=peripheral,item.state == .connected else{return}
-        linkIndex += 1
-        guard links.indices.contains(linkIndex) else{failConnection("所有候选通道均未收到有效 \(selectedFamily.shortName) 数据，请核对板型、登录信息或结束其他 App 连接", phase: .needsFamily);return}
-        let next = links[linkIndex]
-        if let reader, reader !== next.reader, reader.isNotifying {
-            gatt.setNotify(false, for: reader)
+        let previousReader = reader
+        guard let next = channels.advance() else{failConnection("所有候选通道均未收到有效 \(selectedFamily.shortName) 数据，请核对板型、登录信息或结束其他 App 连接", phase: .needsFamily);return}
+        if let previousReader, previousReader !== next.reader, previousReader.isNotifying {
+            gatt.setNotify(false, for: previousReader)
         }
-        writer = next.writer
-        reader = next.reader
         gatt.resetWrites();sample=nil
         parser=BMSReadOnlyProtocol(family:selectedFamily,password:access?.password,mac:access?.mac)
         recovery.beginChannel(now: ProcessInfo.processInfo.systemUptime)
-        update("正在订阅 \(selectedFamily.shortName) 候选通道 \(linkIndex+1)/\(links.count)…", phase: .subscribing)
+        update("正在订阅 \(selectedFamily.shortName) 候选通道 \(channels.position)/\(channels.count)…", phase: .subscribing)
         if next.reader.isNotifying {
             update("等待校验有效的 \(selectedFamily.shortName) 实时数据…", phase: .waitingForData)
             poll()
@@ -427,7 +407,7 @@ final class ANTBMSClient: NSObject {
         }
     }
     private func handleWriteFailure(_ reason: String) {
-        if selectedFamily == .ant, !recovery.hasValidChannelData, links.indices.contains(linkIndex + 1) {
+        if selectedFamily == .ant, !recovery.hasValidChannelData, channels.hasNext {
             nextChannel()
         } else {
             failConnection(reason)
@@ -477,8 +457,8 @@ final class ANTBMSClient: NSObject {
     private func failConnection(_ message:String, phase: BMSConnectionPhase = .reconnecting){clearConnection();update(message, phase: phase);scheduleReconnect()}
     private func clearConnection() {
         let previous=peripheral
-        gatt.detach();writer=nil;reader=nil;sample=nil;recovery.resetConnection()
-        links=[];linkIndex = -1;remainingServices=0;access=nil
+        gatt.detach();channels.reset();sample=nil;recovery.resetConnection()
+        access=nil
         parser=BMSReadOnlyProtocol(family:.ant)
         if let previous,previous.state != .disconnected {
             recovery.markDisconnecting(previous.identifier, now: ProcessInfo.processInfo.systemUptime)

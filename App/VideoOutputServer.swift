@@ -2,6 +2,7 @@ import Foundation
 import AVFoundation
 import Network
 import CryptoKit
+import DerPlayIntegrationContracts
 
 /// What a browser page reports about its screen; used to size CarPlay to the head unit.
 struct BrowserDisplay: Equatable {
@@ -37,10 +38,7 @@ final class VideoOutputServer {
         var display: BrowserDisplay?
         var waitingForIDR = true
         var streamStarted = false
-        /// Behind on the network: frames are skipped until the next keyframe (no disconnect).
-        var skippingToIDR = false
-        var gaps = 0
-        var pendingBytes = 0
+        var flow: any ProjectionViewerFlow
         var reportedMessages = 0
         var playerStats: String?
         var playerStatsAt: Date?
@@ -53,8 +51,8 @@ final class VideoOutputServer {
         var wantsAudio = false
         var usesAudioClock = false
         let secure: Bool
-        init(connection: NWConnection, secure: Bool) {
-            self.connection = connection; self.secure = secure
+        init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {
+            self.connection = connection; self.secure = secure; self.flow = flow
             if case .hostPort(let host, _) = connection.endpoint { peer = "\(host)" } else { peer = CWL("未知设备") }
         }
     }
@@ -89,10 +87,10 @@ final class VideoOutputServer {
     private var fps = 60
     private let maximumRequestBytes = 8 * 1024
     private let maximumInputBytes = 64 * 1024
-    /// Above this backlog a viewer skips to the next keyframe (about 0.5 s of 4K video).
-    private let skipPendingBytes = 2 * 1024 * 1024
-    /// Above this backlog the socket is considered dead and closed.
-    private let maximumPendingBytes = 16 * 1024 * 1024
+    private let makeViewerFlow: () -> any ProjectionViewerFlow
+    init(makeViewerFlow: @escaping () -> any ProjectionViewerFlow) {
+        self.makeViewerFlow = makeViewerFlow
+    }
     /// A late viewer replays the cached GOP only when it is short; otherwise it asks for a new IDR,
     /// so it does not start seconds behind live or decode a huge burst first.
     private let maximumReplayFrames = 45
@@ -161,7 +159,7 @@ final class VideoOutputServer {
             // Video can wait for the next keyframe while the same connection still has
             // capacity for audio. Only the actual socket backlog limits audio writes.
             for client in Array(self.clients.values) where client.wantsAudio && client.streamStarted
-                && client.pendingBytes < self.skipPendingBytes {
+                && client.flow.acceptsAudio {
                 self.sendWebSocket(wire, opcode: 2, to: client)
             }
         }
@@ -273,7 +271,7 @@ final class VideoOutputServer {
                      body: Data(CWL("连接数过多，请稍后再试").utf8), to: connection) { connection.cancel() }
             return
         }
-        let candidate = Client(connection: connection, secure: secure)
+        let candidate = Client(connection: connection, secure: secure, flow: makeViewerFlow())
         clients[candidate.id] = candidate
         connection.stateUpdateHandler = { [weak self, weak candidate] state in
             guard let self, let candidate else { return }
@@ -433,7 +431,7 @@ final class VideoOutputServer {
         switch type {
         case "ready":
             if !client.browserReady, let id = object["viewer"] as? String { client.viewerID = UUID(uuidString: id) }
-            client.browserReady = true; client.waitingForIDR = true; client.streamStarted = false; client.skippingToIDR = false
+            client.browserReady = true; client.waitingForIDR = true; client.streamStarted = false; client.flow.resetReferenceLoss()
             let webCodecs = object["decoder"] as? String == "webcodecs"
             if webCodecs != client.webCodecs || !client.streamStarted {
                 onLog?(CWL("{1} 使用{2}解码", [String(describing: client.peer), String(describing: webCodecs ? CWL(" WebCodecs 低延迟") : CWL(" MSE 兼容"))]))
@@ -630,17 +628,16 @@ final class VideoOutputServer {
         let keyframe = frame.keyframe, annexB = frame.annexB, sample = frame.sample
         guard clients[client.id] != nil else { return }
         if !client.waitingForIDR, (client.mode == .raw || client.streamStarted) {
-            if client.skippingToIDR {
-                guard keyframe, client.pendingBytes < skipPendingBytes / 2 else { return }
-                client.skippingToIDR = false
-            } else if !keyframe, client.pendingBytes > skipPendingBytes {
+            switch client.flow.admitVideo(isKeyFrame: keyframe) {
+            case .skip: return
+            case .requestKeyFrame:
                 // Never drop a single dependent frame: skip the rest of this GOP and ask for an IDR.
-                client.skippingToIDR = true; client.gaps += 1
-                if client.gaps == 1 || client.gaps % 10 == 0 {
-                    onLog?(CWL("{1} 网络跟不上，跳到下一个关键帧（第 {2} 次）", [String(describing: client.peer), String(describing: client.gaps)]))
+                if client.flow.gaps == 1 || client.flow.gaps % 10 == 0 {
+                    onLog?(CWL("{1} 网络跟不上，跳到下一个关键帧（第 {2} 次）", [String(describing: client.peer), String(describing: client.flow.gaps)]))
                 }
                 onKeyframeRequest?(CWL("{1} 网络积压", [String(describing: client.peer)]))
                 return
+            case .deliver: break
             }
         }
         switch client.mode {
@@ -713,13 +710,12 @@ final class VideoOutputServer {
 
     private func send(_ data: Data, to client: Client) {
         guard clients[client.id] != nil else { return }
-        guard client.pendingBytes + data.count <= maximumPendingBytes else {
+        guard client.flow.reserve(bytes: data.count) else {
             close(client, reason: CWL("{1} 读取过慢，已断开", [String(describing: client.peer)])); return
         }
-        client.pendingBytes += data.count
         client.connection.send(content: data, completion: .contentProcessed { [weak self, weak client] error in
             guard let self, let client else { return }
-            client.pendingBytes = max(0, client.pendingBytes - data.count)
+            client.flow.complete(bytes: data.count)
             if error != nil { self.close(client, reason: nil) }
         })
     }

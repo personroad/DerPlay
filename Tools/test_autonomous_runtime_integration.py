@@ -18,7 +18,7 @@ route = receiver[start:end].replace('private func makeProjectionRouter', 'func m
 bms = (APP/'ANTBMSClient.swift').read_text()
 bms_storage = bms[bms.index('    private var vehicleData ='):bms.index('    var onChange:')]
 bms_fresh = bms[bms.index('    var freshReading:'):bms.index('    init(defaults:')]
-bms_saved = bms[bms.index('    var savedID:'):bms.index('    private struct Link')]
+bms_saved = bms[bms.index('    var savedID:'):bms.index('    private static let supportedServices')]
 bms_selection = bms[bms.index('    var selectedID:'):bms.index('    var presentation:')]
 # This fixture tests preference migration only, not the Apple GATT delegate.
 bms_init = bms[bms.index('    init(defaults:'):bms.index('    deinit {')]

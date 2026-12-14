@@ -89,7 +89,7 @@
     {
       "pattern": "App/ANTBMSClient.swift",
       "owner": "shared-boundary",
-      "policy": "BMS channel selection, read-only family protocol and credentials remain here; independent BLE central/peripheral transport owns manager, scan, connection events, advertisement, GATT delegate and write flow. Core owns result admission, scan scope, samples, selection and recovery."
+      "policy": "BMS family-specific candidate definitions, read-only protocol and credentials remain here; independent BLE central/peripheral transport owns manager, scan, connection events, advertisement, GATT delegate, candidate plan, active endpoints and write flow. Core owns result admission, scan scope, samples, selection and recovery."
     },
     {
       "pattern": "App/CarPlayControls.swift",
@@ -139,7 +139,7 @@
     {
       "pattern": "App/VideoOutputServer.swift",
       "owner": "shared-boundary",
-      "policy": "Shared transport boundary. Keep DerPlay UI/player statistics outside protocol server."
+      "policy": "Shared transport boundary. Per-viewer backlog, GOP recovery and audio admission supplied via SDK; retain existing packet framing and DerPlay player statistics."
     },
     {
       "pattern": "App/EasyConnLegacyBridge.swift",

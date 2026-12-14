@@ -159,3 +159,21 @@ assert 'holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession }' 
 assert 'audioPolicy.holdsBackgroundAudioSession()' in media
 assert 'BackgroundKeepAlive.holdsAudioSession' in (ROOT/'App/BackgroundKeepAlive.swift').read_text()
 print('PASS: actual audio UDP transport and live background-audio lease injected through SDK')
+
+server = (ROOT/'App/VideoOutputServer.swift').read_text()
+assert 'VideoOutputServer(makeViewerFlow: { ViewerOutputFlow() })' in receiver
+assert 'flow: makeViewerFlow()' in server and 'client.flow.admitVideo(isKeyFrame:' in server
+assert 'client.flow.reserve(bytes: data.count)' in server and 'client.flow.complete(bytes: data.count)' in server
+assert 'client.flow.acceptsAudio' in server and 'client.flow.resetReferenceLoss()' in server
+for old in ('pendingBytes', 'skippingToIDR', 'skipPendingBytes', 'maximumPendingBytes', 'import DerPlayCore'):
+    assert old not in server, old
+print('PASS: real browser/raw socket byte accounting, audio admission and GOP recovery supplied via SDK')
+assert 'private var channels = GATTChannelPlan<CBCharacteristic>()' in bms
+assert 'channels.begin(serviceCount: services.count)' in bms and 'channels.collect(endpoints.map' in bms
+assert 'channels.finishService(rankAcrossServices: selectedFamily == .ant)' in bms
+assert 'channels.advance()' in bms and 'channels.reset()' in bms
+assert 'channels.active?.writer' in bms and 'channels.active?.reader' in bms
+assert 'selectedFamily.candidateEndpoints(' in bms and 'channels.hasNext' in bms
+for old in ('private struct Link', 'private var links:', 'linkIndex', 'remainingServices'):
+    assert old not in bms, old
+print('PASS: live BMS service discovery and endpoint ownership in GATT transport; family ranking and read-only gate retained')

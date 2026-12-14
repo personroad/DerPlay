@@ -52,7 +52,7 @@ final class NativeReceiver {
     private var usesKoveVideoLifecycle = false
     private var airPlayIdentity: AirPlayCredentials?
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
-    private let videoOutput = VideoOutputServer()
+    private let videoOutput = VideoOutputServer(makeViewerFlow: { ViewerOutputFlow() })
     private let carLife = CarLifeOutput()
     private let zeeho = ZeehoOutput()
     private lazy var zeeho62 = Zeeho62Legacy.ReconnectingOutput(queue: queue)
