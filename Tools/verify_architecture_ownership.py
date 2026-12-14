@@ -55,8 +55,8 @@ def main() -> int:
     # Standalone DerPlay integration packages must be covered by explicit ownership
     # rules as well; they must not silently drift back into the upstream-owned tree.
     integration_patterns = [r["pattern"] for r in rules if r.get("owner") == "derplay-integration"]
-    package_sources = ROOT / "Modules/DerPlayAutomotiveEasyConn/Sources"
-    package_files = list(package_sources.rglob("*.swift")) if package_sources.exists() else []
+    package_roots = sorted((ROOT / "Modules").glob("DerPlay*/Sources"))
+    package_files = [source for package_root in package_roots for source in package_root.rglob("*.swift")]
     for source in package_files:
         rel = source.relative_to(ROOT).as_posix()
         if not any(fnmatch.fnmatch(rel, pattern) for pattern in integration_patterns):

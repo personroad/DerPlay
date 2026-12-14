@@ -1,6 +1,9 @@
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
+#if canImport(DerPlayVehicleProfiles)
+import DerPlayVehicleProfiles
+#endif
 #if os(iOS) && !targetEnvironment(macCatalyst)
 import ActivityKit
 #endif

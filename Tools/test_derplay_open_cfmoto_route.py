@@ -14,13 +14,15 @@ discovery = (APP / "OpenCfMotoDashDiscovery.swift").read_text()
 plist = (APP / "Info.plist").read_text()
 
 pxc_start = profile.index("var pxcProfile: CfmotoProfile")
-start = profile.index("if isAutomotiveEasyConn {", pxc_start)
-end = profile.index("if self == .easyConnGeneric {", start)
-automotive = profile[start:end]
-assert "usesOpenCfMotoCore: true" in automotive
-assert "automaticBikeProfile: true" in automotive
-assert "discoversEasyConn: true" in automotive
-assert "automotiveAdapter" not in automotive
+pxc_facade = profile[pxc_start:]
+assert "if let definition = derPlayDefinition" in pxc_facade
+assert "policy.automaticBikeProfile" in pxc_facade
+assert "policy.usesOpenCfMotoCore" in pxc_facade
+catalog = (ROOT / "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift").read_text()
+assert "id: .automotiveEasyConn" in catalog
+assert "negotiatedFPSLimit: 30, automaticBikeProfile: true" in catalog
+assert "bitrate: 3_000_000" in catalog and "bitrate: 6_000_000" in catalog
+assert "automotiveAdapter" not in pxc_facade[:1200]
 
 assert "profile == .easyConnGeneric || profile.isAutomotiveEasyConn" in receiver
 assert "profile.automotiveAdapter =" not in receiver
@@ -55,6 +57,9 @@ assert "return .autoMatch" in controller
 canvas_source = (ROOT / "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift").read_text()
 assert "return (requested.0 & ~15, requested.1 & ~15)" in canvas_source
 assert "PXC 对齐" in canvas_source
+generic_canvas_source = (ROOT / "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift").read_text()
+assert "public enum EasyConnGenericCanvas" in generic_canvas_source
+assert "public enum EasyConnGenericCanvasMemory" in generic_canvas_source
 assert "_EasyConn._tcp" in discovery
 assert "_EasyConn._tcp" in plist
 

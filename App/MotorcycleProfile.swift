@@ -2,6 +2,9 @@ import Foundation
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
+#if canImport(DerPlayVehicleProfiles)
+import DerPlayVehicleProfiles
+#endif
 
 /// Stable IDs are saved independently of menu order.
 enum MotorcycleProfile: String, CaseIterable {
@@ -18,6 +21,10 @@ enum MotorcycleProfile: String, CaseIterable {
     case easyConnGeneric, easyConnGenericLegacy, easyConnGenericAuto
     case automotiveEasyConn
 
+    private var derPlayDefinition: DerPlayVehicleProfileDefinition? {
+        DerPlayVehicleProfileCatalog.definition(for: rawValue)
+    }
+
     enum Transport { case easyConn, yunmo, thinkerRide, shouqu, erya, kove24, kove450RRH264, kove800XEY }
     var transport: Transport {
         switch self {
@@ -32,9 +39,8 @@ enum MotorcycleProfile: String, CaseIterable {
         }
     }
     var title: String {
+        if let definition = derPlayDefinition { return CWL(definition.title) }
         let names: [Self: String] = [
-            .automotiveEasyConn: AutomotiveEasyConnAdapter.title,
-            .easyConnGeneric: "亿连 PXC", .easyConnGenericLegacy: "亿连 Legacy", .easyConnGenericAuto: "亿连自动识别",
             .benelli552X2024: "24款552x", .benelli552X2024Test2: "24款552x 测试2",
             .benelli552X2025: "25款552x", .benelli552X2026: "26款552x",
             .cfmoto700MT: "春风 700MT-ADV", .cfmoto800MT: "春风 800MT", .cfmoto800MTX: "春风 800MT-X", .cfmoto675SRR: "春风 675SRR",
@@ -56,6 +62,7 @@ enum MotorcycleProfile: String, CaseIterable {
         return CWL(names[self]!)
     }
     var isExperimental: Bool {
+        if let definition = derPlayDefinition { return definition.isExperimental }
         switch self {
         // On-dashboard video confirmed by the maintainer, a contributor, or a public test report.
         case .kove625X, .kove800XHard, .kove450RRManIsland2, .qjSaisai600RS,
@@ -66,12 +73,15 @@ enum MotorcycleProfile: String, CaseIterable {
         }
     }
 
-    var isGenericEasyConn: Bool { self == .easyConnGeneric || self == .easyConnGenericLegacy || self == .easyConnGenericAuto }
-    var isAutomotiveEasyConn: Bool { self == .automotiveEasyConn }
+    var isGenericEasyConn: Bool {
+        guard let id = derPlayDefinition?.id else { return false }
+        return id == .easyConnGeneric || id == .easyConnGenericLegacy || id == .easyConnGenericAuto
+    }
+    var isAutomotiveEasyConn: Bool { derPlayDefinition?.id == .automotiveEasyConn }
     var isExperimentalEasyConn: Bool { isGenericEasyConn || isAutomotiveEasyConn }
     var menuTitle: String { isExperimental ? title + CWL("（实验）") : title }
     var width: Int {
-        if isGenericEasyConn { return 800 }
+        if let definition = derPlayDefinition { return definition.width }
         if self == .zontes150D { return 800 }
         if [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026].contains(self) { return 800 }
         if self == .cfmoto800MTX { return 672 }
@@ -84,7 +94,7 @@ enum MotorcycleProfile: String, CaseIterable {
         case .kove450Rally: return 1280; case .kove800X: return 600; case .ns150la: return 896; case .ns150gx25: return 1600; default: return 1280 }
     }
     var height: Int {
-        if isGenericEasyConn { return 480 }
+        if let definition = derPlayDefinition { return definition.height }
         if self == .zontes150D { return 384 }
         if [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026].contains(self) { return 480 }
         if self == .cfmoto800MTX { return 1104 }
@@ -105,6 +115,7 @@ enum MotorcycleProfile: String, CaseIterable {
         }
     }
     var fps: Int {
+        if let definition = derPlayDefinition { return definition.fps }
         if transport == .shouqu { return shouquVideoSize == nil ? 5 : 20 }
         return transport == .yunmo || transport == .erya ? 10 : 30
     }
@@ -118,10 +129,7 @@ enum MotorcycleProfile: String, CaseIterable {
     var usesEryaPorts: Bool { transport == .erya || transport == .kove450RRH264 }
     var byteCatBLE: Bool { self == .kove450Rally }
     var detail: String {
-        if isAutomotiveEasyConn { return AutomotiveEasyConnAdapter.detail }
-        if self == .easyConnGeneric { return "OpenCfMoto PXC Core · CLIENT_INFO 自动选车型 · H.264 · 自适应码率" }
-        if self == .easyConnGenericLegacy { return "Legacy · H.264 · 协商尺寸 · 30 FPS / 6 Mbps" }
-        if self == .easyConnGenericAuto { return "OpenCfMoto 自动识别 · H.264 · 协商尺寸 · 30 FPS / 6 Mbps" }
+        if let definition = derPlayDefinition { return definition.detail }
         if self == .shouqu62 { return "H.264 · TCP 10920" }
         if self == .shouqu5JPEG { return "JPEG · TCP 10710" }
         if shouquVideoSize != nil { return CWL("H.264 · 跟随仪表尺寸") }
@@ -138,10 +146,7 @@ enum MotorcycleProfile: String, CaseIterable {
         }
     }
     var instructions: String {
-        if isAutomotiveEasyConn { return AutomotiveEasyConnAdapter.instructions }
-        if isGenericEasyConn {
-            return "实验：停车后退出官方投屏，加入仪表 Wi-Fi，打开仪表互联页。已知车型优先用原专用档。PXC 与自动识别档复用 OpenCfMoto 的 Bonjour、网关/端口探测和 CLIENT_INFO 车型评分；Legacy 档固定使用 legacy profile。自动发现不代表识别成功。初始 CarPlay 画布默认 800×480，可在画面设置调整；输出按仪表协商；声音与操作仍走手机或蓝牙。失败请停止后切换档位并导出日志。"
-        }
+        if let definition = derPlayDefinition { return definition.instructions }
         if self == .zontes150D { return CWL("加入升仕 150D 仪表 Wi-Fi，结束原厂投屏，打开互联页后启动 CarPlay。此实验档仍待实车确认出画。") }
         if self == .benelli552X2024 {
             return CWL("552X 24 款通用 PXC 配置，初始画布为 800×480，实际输出尺寸由仪表协商。若无法出画，请选择「24款552x 测试2」。先加入仪表 Wi-Fi 并打开互联页面，再启动 CarPlay。")
@@ -201,28 +206,15 @@ enum MotorcycleProfile: String, CaseIterable {
         return profile.pxcVariant == .easyConnLegacy ? nil : profile
     }
     var pxcProfile: CfmotoProfile {
-        if isAutomotiveEasyConn {
-            // The single generic EasyConn entry uses the same OpenCfMoto PXC discovery,
-            // handshake, profile selection, media and touch engine as the proven client.
-            // Do not route this entry through the retired standalone handshake adapter.
-            return .init(width: width, height: height, fps: 30, bitrate: 4_000_000, label: title,
-                         discoversEasyConn: true, negotiatedFPSLimit: 30,
-                         automaticBikeProfile: true, usesOpenCfMotoCore: true)
-        }
-        if self == .easyConnGeneric {
-            return .init(width: width, height: height, fps: 30, bitrate: 3_000_000, label: title,
-                         discoversEasyConn: true, negotiatedFPSLimit: 30,
-                         automaticBikeProfile: true, usesOpenCfMotoCore: true)
-        }
-        if self == .easyConnGenericLegacy {
-            return .init(width: width, height: height, fps: 30, bitrate: 6_000_000, label: title,
-                         discoversEasyConn: true, pxcVariant: .easyConnLegacy,
-                         usesOpenCfMotoCore: true)
-        }
-        if self == .easyConnGenericAuto {
-            return .init(width: width, height: height, fps: 30, bitrate: 6_000_000, label: title,
-                         discoversEasyConn: true, pxcVariant: .easyConnLegacy,
-                         automaticBikeProfile: true, usesOpenCfMotoCore: true)
+        if let definition = derPlayDefinition {
+            let policy = definition.pxcPolicy
+            let variant: PxcConnection.Variant = policy.variant == .easyConnLegacy ? .easyConnLegacy : .standard
+            return .init(width: definition.width, height: definition.height, fps: definition.fps,
+                         bitrate: policy.bitrate, label: title,
+                         discoversEasyConn: policy.discoversEasyConn, pxcVariant: variant,
+                         negotiatedFPSLimit: policy.negotiatedFPSLimit,
+                         automaticBikeProfile: policy.automaticBikeProfile,
+                         usesOpenCfMotoCore: policy.usesOpenCfMotoCore)
         }
         if self == .zontes150D {
             return .init(width: width, height: height, fps: 30, bitrate: 3_500_000, label: title,
@@ -302,58 +294,4 @@ enum MotorcycleProfile: String, CaseIterable {
                      label: title, discoversEasyConn: true, pxcVariant: variant,
                      acknowledgesChannelAuth: acknowledgesChannelAuth)
     }
-}
-
-/// OpenCfMoto DashMemory-style canvas learning for the CarPlay source raster.
-/// The first PXC session learns the actual negotiated (16-pixel aligned) canvas per Wi-Fi SSID;
-/// the next CarPlay session can start with the same orientation and aspect ratio.
-enum EasyConnGenericCanvasMemory {
-    private static let prefix = "derplay.easyConn.learnedCanvas."
-
-    private static func key(_ ssid: String?) -> String {
-        let value = (ssid ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return prefix + (value.isEmpty ? "default" : value)
-    }
-
-    static func save(width: Int, height: Int, ssid: String?, defaults: UserDefaults = .standard) {
-        guard valid(width: width, height: height) else { return }
-        let base = key(ssid)
-        defaults.set(width, forKey: base + ".width")
-        defaults.set(height, forKey: base + ".height")
-    }
-
-    static func learned(ssid: String?, defaults: UserDefaults = .standard) -> (width: Int, height: Int)? {
-        let base = key(ssid)
-        let width = defaults.integer(forKey: base + ".width")
-        let height = defaults.integer(forKey: base + ".height")
-        guard valid(width: width, height: height) else { return nil }
-        return (width, height)
-    }
-
-    private static func valid(width: Int, height: Int) -> Bool {
-        width >= 320 && height >= 320 && width <= 4096 && height <= 4096
-            && width % 2 == 0 && height % 2 == 0 && width * height <= 3840 * 2160
-    }
-}
-
-/// Stable source-canvas choices for generic instruments only. The negotiated output remains separate.
-enum EasyConnGenericCanvas: Int, CaseIterable {
-    case landscape = 0, wide = 1, standard = 2, hd = 3, portrait = 4, tall = 5, autoMatch = 6
-    var dimensions: (width: Int, height: Int) {
-        switch self {
-        case .landscape, .autoMatch: return (800, 480)
-        case .wide: return (800, 384)
-        case .standard: return (1024, 600)
-        case .hd: return (1280, 720)
-        case .portrait: return (480, 720)
-        case .tall: return (600, 1024)
-        }
-    }
-    func resolvedDimensions(ssid: String?, defaults: UserDefaults = .standard) -> (width: Int, height: Int) {
-        if self == .autoMatch, let learned = EasyConnGenericCanvasMemory.learned(ssid: ssid, defaults: defaults) {
-            return learned
-        }
-        return dimensions
-    }
-    var title: String { self == .autoMatch ? "自动匹配上次仪表画布" : "\(dimensions.width)×\(dimensions.height)" }
 }
