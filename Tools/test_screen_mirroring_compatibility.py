@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Static regression guard for idle AirPlay screen-mirroring compatibility.
+"""Static regression guard for normal iPhone system Screen Mirroring.
 
-This checks that the AVSampleBufferDisplayLayer is not allocated or attached
-when DerPlay opens, that it is created only for incoming video/PiP, and that
-screen-capture/audio/lifecycle diagnostics remain wired. Device behavior still
-requires an iPhone + AirPlay receiver test.
+The app must decline iOS non-interactive external-display scenes (otherwise a
+second DerPlay window replaces normal mirroring), must not publish its own
+AirPlay sender, and must retain lazy local video-layer creation. Device behavior
+still requires an iPhone + UxPlay test.
 """
 from pathlib import Path
 import re
@@ -54,3 +54,25 @@ for event in ("willResignActive", "didBecomeActive", "willEnterForeground", "did
     assert f'logScreenCaptureDiagnostics("{event}")' in receiver, event
 
 print("PASS: no idle AVSampleBufferDisplayLayer; lazy first-video creation; release on reset; screen-capture/audio/lifecycle diagnostics wired")
+# The important iOS 16–26 fix: don't attach DerPlay's SceneDelegate/window to
+# the non-interactive external-display scene offered by system Screen Mirroring.
+app_delegate = (ROOT / "App/AppDelegate.swift").read_text()
+scene_guard = re.search(r"func application\(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,.*?\n    }", app_delegate, re.S)
+assert scene_guard and "connectingSceneSession.role == .windowApplication" in scene_guard.group(0)
+assert "configuration.delegateClass = nil" in scene_guard.group(0)
+assert scene_guard.group(0).index("guard connectingSceneSession.role == .windowApplication") < scene_guard.group(0).index("configuration.delegateClass = SceneDelegate.self")
+scene_connect = re.search(r"func scene\(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions\).*?\n    }", app_delegate, re.S)
+assert scene_connect and "session.role == .windowApplication" in scene_connect.group(0)
+assert scene_connect.group(0).index("session.role == .windowApplication") < scene_connect.group(0).index("UIWindow(windowScene:")
+
+# System mirroring is OS-owned: DerPlay no longer publishes its own AirPlay sender
+# or offers the experimental AVPlayer/HLS sender as a user-selectable output mode.
+info = (ROOT / "App/Info.plist").read_text()
+assert "_airplay._tcp" not in info
+assert "static let menuOrder: [Self] = [.browser, .carLinkDirect" in receiver
+assert "row(HeadUnitOutput.airPlay.title" not in receiver
+assert "savedCandidate == .airPlay ? .browser : savedCandidate" in receiver
+assert 'defaults.set(HeadUnitOutput.browser.rawValue, forKey: "headUnitOutputV2")' in receiver
+assert "airPlayPicker" not in (ROOT / "App/DerPlay/Adapters/DerPlayHomeActions.swift").read_text()
+assert "AVRoutePickerView" not in (ROOT / "App/DerPlay/Views/DerPlayGlassUI.swift").read_text()
+print("PASS: external-display scenes declined; only the iPhone application scene owns a window; app-level AirPlay sender hidden; system mirroring remains OS-owned")

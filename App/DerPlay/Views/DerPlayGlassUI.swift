@@ -1,7 +1,6 @@
 // DerPlay presentation layer. No transport, credentials or session ownership.
 import UIKit
 import SwiftUI
-import AVKit
 
 @MainActor enum DerPlayHaptics {
     private static let defaultsKey = "derPlayHapticFeedbackEnabled"
@@ -213,8 +212,6 @@ struct DerPlayGlassBackdrop: View {
         var browserCopyAddress: String?
         var browserCopyAddressLabel: String?
         var browserAddressCopied = false
-        var showsAirPlayPicker = false
-        var airPlayPickerReady = false
     }
     @Published var mode = ""
     @Published var locked = false
@@ -227,17 +224,7 @@ struct DerPlayGlassBackdrop: View {
         get { content.browserAddressCopied }
         set { if content.browserAddressCopied != newValue { content.browserAddressCopied = newValue } }
     }
-    var showsAirPlayPicker: Bool { content.showsAirPlayPicker }
-    var airPlayPickerReady: Bool { content.airPlayPickerReady }
 }
-
-// Host the existing native route picker; never create a parallel discovery or playback session.
-@MainActor private struct DerPlayHomeAirPlayPicker: UIViewRepresentable {
-    let picker: AVRoutePickerView
-    func makeUIView(context: Context) -> AVRoutePickerView { picker }
-    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
-}
-
 
 private extension UIView {
     func firstSubview<T: UIView>(of type: T.Type) -> T? {
@@ -272,16 +259,9 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     let connection: () -> Void
     let importCertificate: () -> Void
     let copyBrowserAddress: (String) -> Void
-    let airPlayPicker: AVRoutePickerView
     let onMeasured: (DerPlayDashboardMeasurement) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    private func openAirPlayPicker() {
-        guard state.airPlayPickerReady else { return }
-        airPlayPicker.layoutIfNeeded()
-        airPlayPicker.firstSubview(of: UIButton.self)?.sendActions(for: .touchUpInside)
-    }
 
     private func menuRow(_ title: String, symbol: String, value: String = "", action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -357,34 +337,6 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                     }
                     }.padding(.vertical, 14)
                 }
-            }
-            if state.showsAirPlayPicker {
-                Divider()
-                Button(action: openAirPlayPicker) {
-                    HStack(spacing: 12) {
-                        Text("选择 AirPlay 设备").font(.body)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityHidden(true)
-                        Image(systemName: "airplayvideo")
-                            .font(.system(size: 23, weight: .regular))
-                            .foregroundStyle(scheme == .dark ? Color.white : Color.black)
-                            .frame(width: 44, height: 44, alignment: .center)
-                            .opacity(state.airPlayPickerReady ? 1 : 0.45)
-                            .allowsHitTesting(false)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(!state.airPlayPickerReady)
-                .overlay(alignment: .trailing) {
-                    DerPlayHomeAirPlayPicker(picker: airPlayPicker)
-                        .frame(width: 1, height: 1)
-                        .opacity(0.01)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-                .padding(.vertical, 6)
             }
         }
         .padding(.horizontal, 16)

@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""Static regression guard for the iOS AirPlay route-picker API surface."""
+"""Regression guard: DerPlay must not start its own AirPlay video sender.
+
+The product now relies on iOS Control Center's normal Screen Mirroring. This
+check ensures the experimental AVPlayer/HLS sender cannot be selected or
+advertised by the app. System audio routing remains available through iOS.
+"""
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 receiver = (root / "App/ReceiverViewController.swift").read_text()
-server = (root / "App/VideoOutputServer.swift").read_text()
+info = (root / "App/Info.plist").read_text()
+ui = (root / "App/DerPlay/Views/DerPlayGlassUI.swift").read_text()
+actions = (root / "App/DerPlay/Adapters/DerPlayHomeActions.swift").read_text()
 
-start = receiver.index("private func startAirPlayTransport()")
-end = receiver.index("@objc private func airPlayAudioRouteChanged()", start)
-route_block = receiver[start:end]
-assert "private let airPlayRoutePicker = AVRoutePickerView()" in receiver
-assert "airPlayRoutePicker.player" not in receiver,     "AVRoutePickerView.player is macOS-only and unavailable on iOS"
-assert "player.allowsExternalPlayback = true" in route_block
-assert "player.usesExternalPlaybackWhileExternalScreenIsActive = true" in route_block
-assert "AirPlay 使用 iOS 系统媒体路由选择器" in route_block
-assert "player.replaceCurrentItem(with: item)" not in route_block or "let item = AVPlayerItem(url: url)" in route_block
-assert "AirPlay 播放器：item={1}" in receiver, "retain player-state diagnostics"
-assert "AirPlay HTTP：" in server, "retain receiver HTTP request diagnostics"
-assert "#if DEBUG\n    private func logAirPlayRequest" not in server,     "HTTP diagnostics must be available in Release"
-print("PASS: iOS AVRoutePickerView API is valid; AVPlayer external playback and HLS diagnostics retained")
+menu = next(line for line in receiver.splitlines() if "static let menuOrder: [Self]" in line)
+assert ".airPlay" not in menu, "app-level AirPlay video output must not be selectable"
+assert "row(HeadUnitOutput.airPlay.title" not in receiver
+assert "airPlayRoutePicker" not in receiver
+assert "airPlayPicker" not in ui and "AVRoutePickerView" not in ui
+assert "airPlayPicker" not in actions
+assert "config.airPlayStreamID = UUID()" not in receiver, "do not start the app-level HLS sender"
+assert "_airplay._tcp" not in info, "do not advertise DerPlay as an AirPlay receiver/sender"
+# Preserve normal browser and instrument outputs; the operating system owns
+# Control Center screen mirroring independently of these app output modes.
+assert ".browser" in menu and ".automotiveEasyConn" in menu
+print("PASS: DerPlay app-level AirPlay video sender disabled; iPhone system Screen Mirroring remains OS-owned")

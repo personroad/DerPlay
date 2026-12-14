@@ -381,7 +381,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let airPlayCard = UIStackView()
     private let carLifeCardStatus = UILabel()
     private let airPlayCardStatus = UILabel()
-    private let airPlayRoutePicker = AVRoutePickerView()
     private let airPlayRetryButton = UIButton(type: .system)
     private let browserURLLabel = UILabel()
     private let browserViewersLabel = StatusLabel()
@@ -445,7 +444,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         case easyConnGeneric = 203, easyConnGenericLegacy = 204, easyConnGenericAuto = 205
         case automotiveEasyConn = 206
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .airPlay, .carLinkDirect, .carLife, .automotiveEasyConn, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
+        static let menuOrder: [Self] = [.browser, .carLinkDirect, .carLife, .automotiveEasyConn, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
         // Retired DerPlay-only experiment IDs are reserved for preference migration, not selectable.
         var selectableOutput: Self {
             switch self {
@@ -588,13 +587,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         airPlayStatus.text = message
         airPlayCardStatus.text = message
         scheduleDashboardRefresh()
-        airPlayRoutePicker.isUserInteractionEnabled = airPlayReady
-        airPlayRoutePicker.alpha = airPlayReady ? 1 : 0.45
-        if airPlayReady {
-            airPlayRoutePicker.accessibilityTraits.remove(.notEnabled)
-        } else {
-            airPlayRoutePicker.accessibilityTraits.insert(.notEnabled)
-        }
     }
     private let vehiclePresetStore = VehiclePresetStore()
     private let automaticVehiclePresetUpdate = UISwitch()
@@ -1160,17 +1152,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         configureConnectionCard(airPlayCard, title: CWL("AirPlay 连接"), symbol: "airplayvideo", color: .systemBlue,
             instructions: CWL("接收设备与 iPhone 连同一 Wi-Fi。启动 CarPlay 后，可在这里选择设备。"),
             status: airPlayCardStatus)
-        airPlayRoutePicker.prioritizesVideoDevices = true
-        // Native route picker appearance is supplied by the SwiftUI overlay on iOS.
-        airPlayRoutePicker.tintColor = .clear
-        airPlayRoutePicker.activeTintColor = .clear
-        airPlayRoutePicker.backgroundColor = .clear
-        airPlayRoutePicker.layer.cornerRadius = 22
-        airPlayRoutePicker.layer.masksToBounds = true
-        airPlayRoutePicker.accessibilityLabel = CWL("选择 AirPlay 设备")
-        airPlayRoutePicker.isUserInteractionEnabled = false
-        airPlayRoutePicker.alpha = 0.45
-        airPlayRoutePicker.accessibilityTraits.insert(.notEnabled)
         airPlayRetryButton.configuration = .tinted()
         airPlayRetryButton.configuration?.title = CWL("重试 AirPlay")
         airPlayRetryButton.addAction(UIAction { [weak self] _ in self?.retryAirPlayTransport() }, for: .touchUpInside)
@@ -2361,7 +2342,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : followsCarScreen ? (screen.map { CWL("车机屏幕 {1}", [String(describing: $0.title)]) } ?? CWL("尚无车机屏幕，用固定分辨率")) : CWL("固定尺寸")
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
         config.browserAudio = config.audioEnabled && soundOutput == .browser && config.videoOutputPort != nil && outputMode == .browser
-        if outputMode == .airPlay, config.videoOutputPort != nil { config.airPlayStreamID = UUID() }
         if let profile = outputMode.zeehoProfile {
             config.zeehoHandlebarInput = outputMode == .zeehoAE6
             config.zeehoProfile = profile
@@ -4482,7 +4462,12 @@ extension ReceiverViewController {
         let previousOutput = defaults.object(forKey: "headUnitOutput") as? Int
         let legacyOutput: HeadUnitOutput = defaults.bool(forKey: "carLifeEnabled") ? .carLife : .browser
         let migratedOutput = previousOutput.map { $0 == 1 ? HeadUnitOutput.carLife : .browser } ?? legacyOutput
-        let restoredOutput = (savedOutput.flatMap(HeadUnitOutput.init(rawValue:)) ?? migratedOutput).selectableOutput
+        let savedCandidate = (savedOutput.flatMap(HeadUnitOutput.init(rawValue:)) ?? migratedOutput).selectableOutput
+        // The app-level AirPlay HLS sender is retired. Keep the enum raw value
+        // reserved for migration, but restore old installs to the normal browser
+        // output; iPhone Control Center owns system Screen Mirroring.
+        let restoredOutput: HeadUnitOutput = savedCandidate == .airPlay ? .browser : savedCandidate
+        if savedCandidate == .airPlay { defaults.set(HeadUnitOutput.browser.rawValue, forKey: "headUnitOutputV2") }
         // Map only the three retired DerPlay experiments to the single EasyConn entry; other IDs remain stable.
         headUnitOutput.selectedSegmentIndex = HeadUnitOutput.menuOrder.firstIndex(of: restoredOutput) ?? HeadUnitOutput.browser.menuIndex
         if let id = defaults.string(forKey: "importedVehiclePresetID"),
@@ -5030,7 +5015,9 @@ extension ReceiverViewController {
                     .guide(CWL("浏览器"), icon: ("globe", .systemTeal),
                            CWL("车机连同一个 Wi-Fi。在「连接设置」选浏览器，启动 CarPlay，再用车机打开首页显示的 HTTP 地址。")),
                     .guide(CWL("车机或仪表"), icon: ("car.fill", .systemIndigo),
-                           CWL("使用仪表时先加入仪表 Wi-Fi，再按连接设置中的仪表说明操作。CarLife 先打开车机上的 CarLife；AirPlay 在连接设置中选择接收设备。"))
+                           CWL("使用仪表时先加入仪表 Wi-Fi，再按连接设置中的仪表说明操作。CarLife 先打开车机上的 CarLife。")),
+                    .guide(CWL("iPhone 系统屏幕镜像"), icon: ("airplayvideo", .systemBlue),
+                           CWL("如需把 DerPlay 整个界面投到电视或电脑，请从 iPhone 控制中心打开「屏幕镜像」，选择 UxPlay 或电视。镜像由 iOS 系统管理，不需要在 DerPlay 内选择 AirPlay 输出。"))
                 ]),
                 SettingsSection(CWL("3. 常见问题"), [
                     .guide(CWL("画中画"), icon: ("pip.fill", .systemPurple), CWL("锁屏前，请在 iPhone「设置 › 通用 › CarPlay › 对应的车辆名称」中打开「锁定时允许 CarPlay」。后台运行会增加耗电。画中画仅显示实时画面。离开 App 时自动开启需打开 iPhone「设置 › 通用 › 画中画」中的自动选项。")),
@@ -5187,9 +5174,6 @@ extension ReceiverViewController {
                     carPlayRows.append(.page(CWL("实验功能"), icon: ("flask", .systemOrange)) { [unowned self] in self.browserOriginalExperimentsPage() })
                 } else if outputMode == .carLife {
                     carPlayRows.append(.field(CWL("车机 IP 地址"), carLifeAddressField, placeholder: CWL("留空自动发现"), icon: ("network", .systemBlue)))
-                } else if outputMode == .airPlay {
-                    carPlayRows.append(.page(CWL("AirPlay 设置"), icon: ("airplay.video", .systemBlue)) { [unowned self] in self.headUnitPage() })
-                    carPlayRows.append(.view(airPlayRetryButton))
                 } else if outputMode.usesInstrumentWiFi || outputMode == .carLinkDirect {
                     carPlayRows.append(.page(CWL("仪表设置"), icon: ("speedometer", .systemBlue)) { [unowned self] in self.headUnitPage() })
                     if outputMode.usesInstrumentWiFi {
@@ -5283,7 +5267,6 @@ extension ReceiverViewController {
             let browserIndex = HeadUnitOutput.browser.menuIndex
             var rows = [row(CWL("本机 CarPlay"), index: browserIndex, browser: false, icon: ("iphone", .systemOrange)),
                         row(HeadUnitOutput.browser.title, index: browserIndex, browser: true, icon: ("globe", .systemBlue)),
-                        row(HeadUnitOutput.airPlay.title, index: HeadUnitOutput.airPlay.menuIndex, icon: ("airplay.video", .systemPurple)),
                         row(HeadUnitOutput.carLinkDirect.title, index: HeadUnitOutput.carLinkDirect.menuIndex, icon: ("DerPlayBrandCarlink", .systemBlue)),
                         row(HeadUnitOutput.carLife.title, index: HeadUnitOutput.carLife.menuIndex, icon: ("DerPlayBrandCarLife", .systemBlue)),
                         row(HeadUnitOutput.automotiveEasyConn.title, index: HeadUnitOutput.automotiveEasyConn.menuIndex, icon: ("DerPlayBrandEasyConnection", .systemBlue))]
@@ -5308,7 +5291,7 @@ extension ReceiverViewController {
                 ("摩托莫里尼", ("display", .systemOrange), [.moriniXCape1200])
             ]
             var emitted = Set<String>()
-            for mode in HeadUnitOutput.menuOrder where ![.browser, .airPlay, .carLinkDirect, .carLife, .automotiveEasyConn].contains(mode) {
+            for mode in HeadUnitOutput.menuOrder where ![.browser, .carLinkDirect, .carLife, .automotiveEasyConn].contains(mode) {
                 if let brand = brands.first(where: { $0.2.contains(mode) }) {
                     guard emitted.insert(brand.0).inserted else { continue }
                     let choices = HeadUnitOutput.menuOrder.filter { brand.2.contains($0) }
@@ -5354,8 +5337,7 @@ extension ReceiverViewController {
         }
     }
 
-    // R518 dashboard status/content publication; Build25 supplies the real URL
-    // and native picker. Other output cards retain their original operations.
+    // Publish the home dashboard's current connection and browser status.
     @objc private func dashboardStatusChanged(_ notification: Notification) {
         guard notification.object is StatusLabel else { return }
         scheduleDashboardRefresh()
@@ -5363,7 +5345,7 @@ extension ReceiverViewController {
 
     private func scheduleDashboardRefresh() {
         derPlayShell.scheduleDashboardStatus { [weak self] in
-            guard let self else { return ([], nil, false, false, false) }
+            guard let self else { return ([], nil, false) }
             var lines: [String?] = [self.statusLabel.text, self.startupHint.isHidden ? nil : self.startupHint.text]
             let needsCertificate = self.identity == nil && !self.derPlayIdentityImporting && !self.running && !self.waitingForNetwork
             if self.derPlayIdentityImporting { lines = [CWL("验证中…")] }
@@ -5376,7 +5358,6 @@ extension ReceiverViewController {
                     case .browser: if self.videoOutputSwitch.isOn { lines.append(self.browserViewersLabel.text) }
                     case .carLife: lines.append(self.carLifeStatus.text)
                     case .carLinkDirect: lines.append(self.carLinkStatus.text)
-                    case .airPlay: lines.append(self.airPlayStatus.text)
                     default:
                         if self.outputMode.ninebotMode != nil { lines.append(self.ninebotStatus.text) }
                         else if self.outputMode.zeehoProfile != nil { lines.append(self.zeehoStatus.text) }
@@ -5388,8 +5369,7 @@ extension ReceiverViewController {
             }
             let address = self.outputMode == .browser && self.videoOutputSwitch.isOn && self.running && self.displayedVideo
                 ? self.browserURL : nil
-            let showAirPlay = self.outputMode == .airPlay && self.modeControl.selectedSegmentIndex != 2
-            return (lines, address, showAirPlay, showAirPlay && self.running && self.airPlayReady, needsCertificate)
+            return (lines, address, needsCertificate)
         }
     }
 
@@ -5404,8 +5384,7 @@ extension ReceiverViewController {
                 guard let self, self.running, self.displayedVideo, self.outputMode == .browser,
                       self.videoOutputSwitch.isOn, self.browserURL == address else { return }
                 self.derPlayShell.copyBrowserAccessAddress(address)
-            },
-            airPlayPicker: airPlayRoutePicker))
+            }))
     }
 
     private func installSystemAppearanceObserver() {

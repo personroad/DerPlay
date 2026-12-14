@@ -236,13 +236,13 @@ final class PersistentVideoHost: UIView {
 
     // The original R518 dashboard publishes its status region atomically.
     // Read the latest labels on the next turn, not the first notification's value.
-    func scheduleDashboardStatus(readContent: @escaping () -> ([String?], String?, Bool, Bool, Bool)) {
+    func scheduleDashboardStatus(readContent: @escaping () -> ([String?], String?, Bool)) {
         guard !dashboardStatusRefreshPending else { return }
         dashboardStatusRefreshPending = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.dashboardStatusRefreshPending = false
-            let (lines, address, showsAirPlay, airPlayReady, needsCertificate) = readContent()
+            let (lines, address, needsCertificate) = readContent()
             var content = self.dashboardState.content
             content.statusLines = self.model.statusLines(lines)
             content.needsCertificate = needsCertificate
@@ -252,8 +252,6 @@ final class PersistentVideoHost: UIView {
                 content.browserCopyAddress = address
             }
             content.browserCopyAddressLabel = address.map { CWL("访问地址：{1}", [$0]) }
-            content.showsAirPlayPicker = showsAirPlay
-            content.airPlayPickerReady = airPlayReady
             guard content != self.dashboardState.content else { return }
             // Publish the status atomically without a second SwiftUI layout
             // animation. The measured row height drives the single viewport.
@@ -281,7 +279,6 @@ final class PersistentVideoHost: UIView {
             connection: { DerPlayHaptics.lightImpact(); actions.connection() },
             importCertificate: actions.importCertificate,
             copyBrowserAddress: actions.copyBrowserAddress,
-            airPlayPicker: actions.airPlayPicker,
             onMeasured: { [weak self] in self?.dashboardHost?.receiveMeasurement($0) }))
         dashboardHost = host
         owner.addChild(host)
