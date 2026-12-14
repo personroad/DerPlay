@@ -1,0 +1,79 @@
+﻿Local three-way review only; never an accepted integration.
+Exit: 1; result: conflicts
+dfdcea8262cb7646ad97bdb5a0c58c494e89ed66
+100644 8aac4ea112937f624464072c82e2487d86c116f2 1	App/CfmotoOutput.swift
+100644 b98ef27c2af233421117dbb271bf82b5d796a792 2	App/CfmotoOutput.swift
+100644 2285930433860b9a10c2130b3cc77c4f2b6aa124 3	App/CfmotoOutput.swift
+100644 2bc4d68d83bbcad7f2cea8ca12d3aa1efa4c7c9b 1	App/DisplayViewArea.swift
+100644 948fcf3adee4cf503d72e81a8b4b3214b5bf9b3e 2	App/DisplayViewArea.swift
+100644 2cae17b72cef23f99b3b225b5716409f8918fe52 3	App/DisplayViewArea.swift
+100644 87545808723eb5b40a43c79d9cde16e0e402974b 1	App/EasyConnLegacyBridge.swift
+100644 24785e2c71ca5a74e7db8da1c9f6203c3630f195 3	App/EasyConnLegacyBridge.swift
+100644 03eb65c6e48d05949859078e522fdf9db42e6309 1	App/Info.plist
+100644 37f678bf332267822867f068cea00d7bdb80e138 2	App/Info.plist
+100644 e58c274fb4b1e63be8ef4fb1b360db646e2a73ea 3	App/Info.plist
+100644 1f83d9faea62d2da082dfd4d5d4d570bd5498c6f 1	App/MotorcycleProfile.swift
+100644 4fcb8d7dd6c23b799c13ee0bde993eb92c9d220d 2	App/MotorcycleProfile.swift
+100644 5b90d6434a6ef6ced9007f3c7f56221b6b0ae669 3	App/MotorcycleProfile.swift
+100644 19046b229cd17f74c02409fa541c4a6b344fc395 1	App/NativeReceiver.swift
+100644 9fc8261f6bbedb455267f8cc920c2a86f77b1dbb 2	App/NativeReceiver.swift
+100644 93a50a3f6dc564655a5ee8b58230fde778c1c444 3	App/NativeReceiver.swift
+100644 30f3ccaf5dc142fd8f6e88f9ca2ce1c07552a4c3 1	App/PxcConnection.swift
+100644 3089a84b0ae74ed055e7384d3ec93b1509afc55b 2	App/PxcConnection.swift
+100644 f7fabb379a908e301a229eaa6b1b8bdf65109599 3	App/PxcConnection.swift
+100644 365199734bccb9e60ee2f5efee0f4372a36d1749 1	App/ReceiverViewController.swift
+100644 023f9bc7325a2123efef15fba37b2af3bdc0e724 2	App/ReceiverViewController.swift
+100644 f3381dd8ca4fd36104cc617463fce137ed8eb61b 3	App/ReceiverViewController.swift
+100644 b77ba76452b078917423ac90d15ad28ae23a4c7d 1	CHANGELOG.en.md
+100644 3f63677342801fc2ca2f09045826415dacd34158 2	CHANGELOG.en.md
+100644 3d983c5dcb46f2506e5caa7cf75174425a0d4c6d 3	CHANGELOG.en.md
+100644 8c9ccef3cb1797e24028208b4a82dc572ad5c70e 1	CHANGELOG.md
+100644 d305e6ff7dad3028cd1e00073f5133980b51d3bd 2	CHANGELOG.md
+100644 96d2b36ea6116de1e026db400e47d47e5f32ead0 3	CHANGELOG.md
+100644 ccd49a79707ab0ee8b60d82dab0538e820ba9212 1	README.en.md
+100644 43538e25372c1152fb6bbcfa813b6219ccf22ec6 2	README.en.md
+100644 57c699d5e960c15da03003a216bc4a5248f214e5 3	README.en.md
+100644 308e5800db0f3c75502661b5043ddd31a1cb7aa6 1	README.md
+100644 9287904baba219d55a7d966ca651b2a10c9a80b7 2	README.md
+100644 4261ed7e682fe335ef770b5d557bec6a4e55d66e 3	README.md
+100644 9652f16d5df97cb70c41fc785a71f4a9fd042847 1	TDSCarKit.xcodeproj/project.pbxproj
+100644 48ef44e4b7db3e98e303b8d12c4e9308e0bd2432 2	TDSCarKit.xcodeproj/project.pbxproj
+100644 0d78792c8748e19a98aae2ad72db225896c7861d 3	TDSCarKit.xcodeproj/project.pbxproj
+100644 c1ab6f8ccfdaf4f8772db10e302b2063242aa936 1	Tools/MotorcycleProtocolSmoke.swift
+100644 c94dbbc9f573f83d5e93260758b0caed6a32e423 2	Tools/MotorcycleProtocolSmoke.swift
+100644 7add58dc6a43bb445a8e8577359e80c502a9c3c1 3	Tools/MotorcycleProtocolSmoke.swift
+
+Auto-merging App/CfmotoOutput.swift
+CONFLICT (content): Merge conflict in App/CfmotoOutput.swift
+Auto-merging App/DisplayViewArea.swift
+CONFLICT (content): Merge conflict in App/DisplayViewArea.swift
+CONFLICT (modify/delete): App/EasyConnLegacyBridge.swift deleted in 8aa4ebf2dadf92fdb69ad51b8ea96f9ec3ff6a1b and modified in 75d6b348406041adefd43aeea2d4b73543571dc9.  Version 75d6b348406041adefd43aeea2d4b73543571dc9 of App/EasyConnLegacyBridge.swift left in tree.
+Auto-merging App/Info.plist
+CONFLICT (content): Merge conflict in App/Info.plist
+Auto-merging App/Localization/Localizable.xcstrings
+Auto-merging App/MotorcycleProfile.swift
+CONFLICT (content): Merge conflict in App/MotorcycleProfile.swift
+Auto-merging App/NativeReceiver.swift
+CONFLICT (content): Merge conflict in App/NativeReceiver.swift
+Auto-merging App/PxcConnection.swift
+CONFLICT (content): Merge conflict in App/PxcConnection.swift
+Auto-merging App/ReceiverConfiguration.swift
+Auto-merging App/ReceiverViewController.swift
+CONFLICT (content): Merge conflict in App/ReceiverViewController.swift
+Auto-merging App/SameDeviceProbe.swift
+Auto-merging App/VideoOutputServer.swift
+Auto-merging CHANGELOG.en.md
+CONFLICT (content): Merge conflict in CHANGELOG.en.md
+Auto-merging CHANGELOG.md
+CONFLICT (content): Merge conflict in CHANGELOG.md
+Auto-merging README.en.md
+CONFLICT (content): Merge conflict in README.en.md
+Auto-merging README.md
+CONFLICT (content): Merge conflict in README.md
+Auto-merging TDSCarKit.xcodeproj/project.pbxproj
+CONFLICT (content): Merge conflict in TDSCarKit.xcodeproj/project.pbxproj
+Auto-merging Tools/MotorcycleProtocolSmoke.swift
+CONFLICT (content): Merge conflict in Tools/MotorcycleProtocolSmoke.swift
+Auto-merging Tools/test_motorcycle.sh
+Auto-merging Tools/test_tailing.sh
+Auto-merging Tools/test_zeeho62_handshake.sh

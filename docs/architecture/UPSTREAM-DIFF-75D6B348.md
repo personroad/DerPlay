@@ -13,7 +13,7 @@
 | 仅 DerPlay 修改 | 42 |
 | 双方修改，需要审查 | 21 |
 | 双方修改后内容一致 | 4 |
-| DerPlay 新增文件 | 157 |
+| DerPlay 新增文件 | 164 |
 | 上游新增文件 | 27 |
 | 双方新增同路径文件 | 0 |
 | DerPlay 删除、上游未修改 | 0 |
@@ -153,7 +153,9 @@
 
 ## DerPlay 新增文件
 
+- `.github/workflows/architecture-boundaries.yml`
 - `.github/workflows/ios-build.yml`
+- `AI-Handoff-77-BUILD61-ARCHITECTURE.md`
 - `App/Assets.xcassets/AppIcon.appiconset/AppIcon-dark.png`
 - `App/Assets.xcassets/DerPlayBrandCarLife.imageset/Contents.json`
 - `App/Assets.xcassets/DerPlayBrandCarLife.imageset/logo.png`
@@ -201,6 +203,7 @@
 - `App/DerPlay/Adapters/DerPlayAudioCapability.swift`
 - `App/DerPlay/Adapters/DerPlayGeometryAdapter.swift`
 - `App/DerPlay/Adapters/DerPlayHomeActions.swift`
+- `App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift`
 - `App/DerPlay/Adapters/DerPlaySettingsComposer.swift`
 - `App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift`
 - `App/DerPlay/AutomotiveEasyConn/AutomotiveH264Relay.swift`
@@ -268,8 +271,11 @@
 - `Tools/test_easyconn_compatibility.sh`
 - `Tools/test_generic_easyconn_h264_relay.py`
 - `Tools/test_output_passthrough_audit.py`
+- `Tools/test_project_contract_wiring.py`
 - `Tools/test_screen_mirroring_compatibility.py`
+- `Tools/test_shared_listener_contract.py`
 - `Tools/test_upstream_port.py`
+- `Tools/verify_architecture_ownership.py`
 - `Tools/verify_derplay_identity.py`
 - `Tools/verify_upstream_snapshots.py`
 - `docs/BUILD51-DELIVERY.md`
@@ -282,6 +288,7 @@
 - `docs/BUILD58-DELIVERY.md`
 - `docs/BUILD59-DELIVERY.md`
 - `docs/BUILD60-DELIVERY.md`
+- `docs/BUILD61-ARCHITECTURE-FOUNDATION.md`
 - `docs/DERPLAY-PROVENANCE.md`
 - `docs/UPSTREAM-75D6B34-REVIEW.md`
 - `docs/automotive-easyconn-r43-reference-manifest.json`

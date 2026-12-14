@@ -12,9 +12,15 @@
     "sha256": "97aa354b59f3b3db02a81f98fa18af1021315799b0edd67857257dddc146a472"
   },
   "upstreamPatch": {
-    "path": "Upstream/analysis/75d6b348/upstream-ffc00a14-to-75d6b348.patch",
+    "path": "Upstream/review-evidence/75d6b348/upstream-ffc00a14-to-75d6b348.patch",
     "sha256": "45159afc621e7fb7f3004dc3ac486434e434f543979abeeaa4c9e38449bb3d44"
   },
   "analysisSource": "User-supplied Upstream-Analysis-75d6b3484060-20261214142013.zip",
-  "policy": "Snapshots are immutable evidence. Do not edit or build from these archives. Runtime source remains the composed app tree until a reviewed migration phase replaces it."
+  "policy": "Snapshots are immutable evidence. Do not edit or build from these archives. Runtime source remains the composed app tree until a reviewed migration phase replaces it.",
+  "analysisEvidence": [
+    "Upstream/review-evidence/75d6b348/Pending-commits.txt",
+    "Upstream/review-evidence/75d6b348/Changed-paths.txt",
+    "Upstream/review-evidence/75d6b348/Merge-rehearsal.txt",
+    "Upstream/review-evidence/75d6b348/Upstream-state.json"
+  ]
 }

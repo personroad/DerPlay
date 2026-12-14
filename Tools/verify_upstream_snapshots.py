@@ -18,4 +18,8 @@ for key in ("baseline", "latestReviewed", "upstreamPatch"):
     print(f"PASS: {path.relative_to(ROOT)} ({actual})")
 assert manifest["baseline"]["commit"].startswith("ffc00a14")
 assert manifest["latestReviewed"]["commit"].startswith("75d6b348")
+for relative in manifest.get("analysisEvidence", []):
+    evidence = ROOT / relative
+    assert evidence.is_file(), f"missing analysis evidence: {evidence}"
+    print(f"PASS: {relative}")
 print("PASS: upstream pin metadata")

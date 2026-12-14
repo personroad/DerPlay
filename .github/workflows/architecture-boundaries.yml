@@ -22,8 +22,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify pinned upstream snapshots
+        run: python3 Tools/verify_upstream_snapshots.py
       - name: Validate source ownership
         run: python3 Tools/verify_architecture_ownership.py
+      - name: Verify shared listener contract
+        run: python3 Tools/test_shared_listener_contract.py
       - name: Test DerPlay integration contracts
         run: swift test --package-path Modules/DerPlayIntegrationContracts
       - name: Audit upstream changes without merging
@@ -35,6 +39,8 @@ jobs:
             --active-root . \
             --report build/architecture/upstream-diff.md \
             --json build/architecture/upstream-diff.json
+      - name: Verify contract package wiring
+        run: python3 Tools/test_project_contract_wiring.py
       - name: Regenerate Xcode project and resolve local packages
         run: |
           python3 Tools/generate_project.py
