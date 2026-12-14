@@ -1,0 +1,682 @@
+{
+  "schemaVersion": 1,
+  "policy": "Decisions bind exact snapshot pair, file hashes, destination hashes and evidence hashes. Missing/stale decisions remain pending; deferred is not implemented. No automatic pin promotion or final acceptance.",
+  "batches": {
+    "0646546f7fd4b89e12128b5d961f36af1481c3910c4fa6143b8c69268a495be8:97aa354b59f3b3db02a81f98fa18af1021315799b0edd67857257dddc146a472": {
+      "baseCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+      "candidateCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+      "paths": {
+        "Sources/TDSCarKitCore/AnnexB.swift": {
+          "beforeSHA256": "26539a8ab06813b337444325cff8160e3543d1734dcc8d53893c0fe0c4af0b10",
+          "afterSHA256": "0224b0b0b8a6717c7224fe05e7eee3310587c774b81469d067f164ce9c1503d1",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/AnnexB.swift": "0224b0b0b8a6717c7224fe05e7eee3310587c774b81469d067f164ce9c1503d1"
+          },
+          "decision": "direct-sync",
+          "reason": "Historical Build60 selected media-core import; current destination is byte-identical to the pinned candidate. This records source synchronization only; Apple/device acceptance remains pending.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            },
+            {
+              "path": "Tools/test_upstream_port.py",
+              "sha256": "1e5c0b3f3bc26b592d0a2c76efcb0c4fb80885090a1b3ab1d7a87b42dd8cb34b"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/VideoCodec.swift": {
+          "beforeSHA256": "a0ac811eb6eed583a260401f36a34059b946ba9382f121bf4e02e6cd902f15c0",
+          "afterSHA256": "84fbd065225f7efeefc47ea18ca68242969f6e78e719e0cda887eec80dbb1989",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/VideoCodec.swift": "84fbd065225f7efeefc47ea18ca68242969f6e78e719e0cda887eec80dbb1989"
+          },
+          "decision": "direct-sync",
+          "reason": "Historical Build60 selected media-core import; current destination is byte-identical to the pinned candidate. This records source synchronization only; Apple/device acceptance remains pending.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            },
+            {
+              "path": "Tools/test_upstream_port.py",
+              "sha256": "1e5c0b3f3bc26b592d0a2c76efcb0c4fb80885090a1b3ab1d7a87b42dd8cb34b"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/WebSocketFraming.swift": {
+          "beforeSHA256": null,
+          "afterSHA256": "1f74f723d1f804ec28d41d96eedae5ff574978456a6199a4913fa532d26be9ae",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/WebSocketFraming.swift": "1f74f723d1f804ec28d41d96eedae5ff574978456a6199a4913fa532d26be9ae"
+          },
+          "decision": "direct-sync",
+          "reason": "Historical Build60 selected media-core import; current destination is byte-identical to the pinned candidate. This records source synchronization only; Apple/device acceptance remains pending.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            },
+            {
+              "path": "Tools/test_upstream_port.py",
+              "sha256": "1e5c0b3f3bc26b592d0a2c76efcb0c4fb80885090a1b3ab1d7a87b42dd8cb34b"
+            }
+          ]
+        },
+        "Tests/TDSCarKitCoreTests/ProtocolTests.swift": {
+          "beforeSHA256": "c4cb7b2700faa8fb1e0d3e67f99500f016cf35056197859703a6aba850a11054",
+          "afterSHA256": "c4cffd35d0d3a0b5ebc12cc7e3913fed92c32e59f239d993e4c2680a5a731fa9",
+          "destinationHashes": {
+            "Tests/TDSCarKitCoreTests/ProtocolTests.swift": "c4cffd35d0d3a0b5ebc12cc7e3913fed92c32e59f239d993e4c2680a5a731fa9"
+          },
+          "decision": "direct-sync",
+          "reason": "Historical Build60 selected media-core import; current destination is byte-identical to the pinned candidate. This records source synchronization only; Apple/device acceptance remains pending.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            },
+            {
+              "path": "Tools/test_upstream_port.py",
+              "sha256": "1e5c0b3f3bc26b592d0a2c76efcb0c4fb80885090a1b3ab1d7a87b42dd8cb34b"
+            }
+          ]
+        },
+        "android/README.en.md": {
+          "beforeSHA256": "75a878c6dfb57d6030656ca91db7b173669acb4ed52b1477b576c7a911baab5f",
+          "afterSHA256": "438067290cc8880886e498cc926a4e55cbe6de41874231748de0fafd63faba31",
+          "destinationHashes": {
+            "android/README.en.md": "75a878c6dfb57d6030656ca91db7b173669acb4ed52b1477b576c7a911baab5f"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/README.md": {
+          "beforeSHA256": "841265a017e2087f04475ab22133b9608e27fdf8a20d23ffb92e292222c69cc2",
+          "afterSHA256": "90cfc74e2e32e31321bd015d9734a084cfecb47b1e0952098849e8604e9c9858",
+          "destinationHashes": {
+            "android/README.md": "841265a017e2087f04475ab22133b9608e27fdf8a20d23ffb92e292222c69cc2"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/THIRD_PARTY_NOTICES.md": {
+          "beforeSHA256": "465db8454c6345dcb908ef9d44e3c428f503ecb61c592dbd4ea935ef4e78b16b",
+          "afterSHA256": "024f67293c486284dfbaa27b75988041a9dbdb558e71fa2e7e4cc387b3df0e8e",
+          "destinationHashes": {
+            "android/THIRD_PARTY_NOTICES.md": "465db8454c6345dcb908ef9d44e3c428f503ecb61c592dbd4ea935ef4e78b16b"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/build.gradle.kts": {
+          "beforeSHA256": "4207f5d820959551b2ae415c54f3c84de1e1d28a856e26cc1e7daff01e10386f",
+          "afterSHA256": "98939c37c10ae37fb9c157574adfc3d261a62e10fb33a189c4b2766c8d22b84d",
+          "destinationHashes": {
+            "android/app/build.gradle.kts": "4207f5d820959551b2ae415c54f3c84de1e1d28a856e26cc1e7daff01e10386f"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/androidTest/java/com/example/carwithin/CarLifeAudioTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "6ce1471236aa2b5acce9dc6fcc65265bd3802010a7ce108ac1cbe48319d6049e",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/androidTest/java/com/example/carwithin/CycloneSessionTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "239d6698962b1e5afe34c90fe321d208af56509d1bca258b97c8c3f6237f562c",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/androidTest/java/com/example/carwithin/DashboardVideoTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "b9eb02250643a567ec4ee4366f648c15516c36c4ea0ab3ed2f6ac21248b6019c",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/androidTest/java/com/example/carwithin/InstrumentDecoderTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "0d6447565ef0d0665afe7be16af18bc3e54b2d5900938dafeb9a8954d211ba58",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/androidTest/java/com/example/carwithin/ZxmotoSessionTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "41fc63490050284be17476610cc81c7e452497660c4dcc56777d518404f5e57a",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/AndroidManifest.xml": {
+          "beforeSHA256": "9ea729bfe349882d6d2d6d837d2df36260960074e7afa441ae24f13865411800",
+          "afterSHA256": "19c5814f8eafaabe124f43fe9e82ac1a089f91acb3b16080a2646293ea69676f",
+          "destinationHashes": {
+            "android/app/src/main/AndroidManifest.xml": "9ea729bfe349882d6d2d6d837d2df36260960074e7afa441ae24f13865411800"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/assets/licenses/ZXing-LICENSE.txt": {
+          "beforeSHA256": null,
+          "afterSHA256": "3f62881f0566227a24b12e5a754cc79f39aaa94883038e95c94812e1f50af42f",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/assets/supporters.json": {
+          "beforeSHA256": "fa0f4d97e87483bcb99ff7fa849df2b5c4f333057fea2a46ea265c4a2703a491",
+          "afterSHA256": "bd8c674166381fbe1a457916b3076ce22241c6e41dd1bd841ef1071191dc2728",
+          "destinationHashes": {
+            "android/app/src/main/assets/supporters.json": "fa0f4d97e87483bcb99ff7fa849df2b5c4f333057fea2a46ea265c4a2703a491"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/AndroidUpdates.kt": {
+          "beforeSHA256": "ee6b76f103eba0cdd4f7a96f907d4f3ec72250fb8b428c1670db9c3a531d626e",
+          "afterSHA256": "338b05acc6bb4ca2a47f16f9219de955423cc14de90ba569fea2afbbf1850d4f",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/AndroidUpdates.kt": "ee6b76f103eba0cdd4f7a96f907d4f3ec72250fb8b428c1670db9c3a531d626e"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/CarLifeAudio.kt": {
+          "beforeSHA256": "5495e4c8d9084bb8ad481aac217521e7df495ebf7e42165be159e7c9c73fe443",
+          "afterSHA256": "c4c0f25c68d86cd0d33382bafb9cbbf46b59cd68c65d5cf9ec836c66e84d22a6",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/CarLifeAudio.kt": "5495e4c8d9084bb8ad481aac217521e7df495ebf7e42165be159e7c9c73fe443"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/CarLifeShortcutActivity.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "f5cfd934d8266c81b0c31c95a62be4d77b6e6bc16f4a94c3f3bb0473246e294e",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/DeviceCatalog.java": {
+          "beforeSHA256": "18d12ff4b97d3307a1a55cdddb776c630f1349132847bd14742eea7efad20b60",
+          "afterSHA256": "214c389f50f5d630ab2a84fb2dc2943e7fb0a1a8929ae56dee9795789c2ec8d1",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/DeviceCatalog.java": "18d12ff4b97d3307a1a55cdddb776c630f1349132847bd14742eea7efad20b60"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/EasyConnBleLink.kt": {
+          "beforeSHA256": "d5e802aed90072fa006ef2c3202c5ae14051f0eb1038def0d07c9460692abb90",
+          "afterSHA256": "8b9b1937d50ead00c71779bdb32af12b4a3e3b8fdb53c47f79e80197db1b2302",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/EasyConnBleLink.kt": "d5e802aed90072fa006ef2c3202c5ae14051f0eb1038def0d07c9460692abb90"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/GroupLease.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "cf4bb98a04b60dfd6bc770b5df5cb80549b124d68f7fe610dd9566b4fde2b74d",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/InstrumentOutput.kt": {
+          "beforeSHA256": "5bfdcfdcdcb9225c3b2dd7417345df59643575b5e1f42f3f4162dd5eb318a7bc",
+          "afterSHA256": "77d1e64f02b4f95f6da7f610777620e4cf90231ca2082e08fd0a6d4be2607fa5",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/InstrumentOutput.kt": "5bfdcfdcdcb9225c3b2dd7417345df59643575b5e1f42f3f4162dd5eb318a7bc"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/InstrumentQr.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "b79406704ae46d8f18175380093af56e05f5e3d7b98c58951850deaadecb1c1c",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/InstrumentQrDialog.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "64d60c11194877ffadcb722c497c71a5c9e2c3d3472250882348054445324ab0",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/Kove450RRConnection.java": {
+          "beforeSHA256": "5b913cbe3ff62e3b404ad971292d76e3ad60d79811ed0be01c957b7e2fe7b389",
+          "afterSHA256": "208aad0aeb4a26c6622dad0c7773910e2bc1d511334b47150eab690d94affc48",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/Kove450RRConnection.java": "5b913cbe3ff62e3b404ad971292d76e3ad60d79811ed0be01c957b7e2fe7b389"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/LocalCarLifeHost.kt": {
+          "beforeSHA256": "a59b4e58213988c7d3bf2e36a9098e200739d8212b08a0c7ead31fe079a81fcc",
+          "afterSHA256": "86d9b514b31d05a8bed6697aaf20dabb9fa2039da052310cd7a78b1b066ccf6b",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/LocalCarLifeHost.kt": "a59b4e58213988c7d3bf2e36a9098e200739d8212b08a0c7ead31fe079a81fcc"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/MainActivity.kt": {
+          "beforeSHA256": "c74987e36368a49df404d247b27dbd99bc446336797ddd040b3f39876ee348ae",
+          "afterSHA256": "882d959233238675952d08b2853d5d0325574869e368b2af3362bbb195c41085",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/MainActivity.kt": "c74987e36368a49df404d247b27dbd99bc446336797ddd040b3f39876ee348ae"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/MirrorSession.java": {
+          "beforeSHA256": "66217f5fea7c59afd248e0390e5b9748a0fe1194313400436c4bdc41550f907c",
+          "afterSHA256": "c3c81acb83480b14f11379eead8b49dac79f1bad2bdd20a0f4b909dd21a3e013",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/MirrorSession.java": "66217f5fea7c59afd248e0390e5b9748a0fe1194313400436c4bdc41550f907c"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/P2pController.java": {
+          "beforeSHA256": "45a25540bc3f8f310e5f43b0b7a3db4ead1d902a3f81cbe97b03c3e170fedd09",
+          "afterSHA256": "055b8195b45b8a4558635f0ba6686f6b0210776f536ed4c2964059660dbaa5aa",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/P2pController.java": "45a25540bc3f8f310e5f43b0b7a3db4ead1d902a3f81cbe97b03c3e170fedd09"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/ProjectionService.kt": {
+          "beforeSHA256": "a41d297d6a0af321958bc2aaac1147ea2c0d19ef77482368dab17a07ee886a9e",
+          "afterSHA256": "9263d9da0e386cc800a6908a25ef0950b0af7be7cb2633a2993ec963c6d7e958",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/ProjectionService.kt": "a41d297d6a0af321958bc2aaac1147ea2c0d19ef77482368dab17a07ee886a9e"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/Rc401Hotspot.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "c6f9cfd1ea96afd8c8647ea728d533cd588c6db660ec45018dcbcdf5759a0436",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/StreamProfile.java": {
+          "beforeSHA256": "bbb7414b5ea70551d16934aeed27231f1415959bbf691dd0ffc6cf559ee996bb",
+          "afterSHA256": "5ab8f250ad524081d359791afd2a7d12ea27df97b8e2e25a35ac88f2adc8a2e9",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/StreamProfile.java": "bbb7414b5ea70551d16934aeed27231f1415959bbf691dd0ffc6cf559ee996bb"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/SupporterStore.kt": {
+          "beforeSHA256": "46e960b7a7eed7fd1acf90dc7ee04b103ba16998e4ada128ef53dd60ef3d51d7",
+          "afterSHA256": "d4f6588e3bdc35de3bafd3458746c0a3a2a5fb8b73b068026c1f477a6c4dc002",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/SupporterStore.kt": "46e960b7a7eed7fd1acf90dc7ee04b103ba16998e4ada128ef53dd60ef3d51d7"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/TailingConnection.java": {
+          "beforeSHA256": "f35260833fd1118bbcd6c07230f996ce312149a4709741a9a6805ba6ec15d9de",
+          "afterSHA256": "a013e081d2f5c7805f6aedb233962275589a8be8c75891d09f9ce9a5610fea70",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/TailingConnection.java": "f35260833fd1118bbcd6c07230f996ce312149a4709741a9a6805ba6ec15d9de"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/TransportRecovery.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "823b50bcd20f0ed65a96fb1eb5d3164b56607cdb58ea7e3ecaea4d5e31914661",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/Zxmoto500rr.java": {
+          "beforeSHA256": null,
+          "afterSHA256": "d14a7d698868ec00fd053f7070d7b241ee3a0e3ad1cece290b7995b0a655af8d",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/ZxmotoConnection.java": {
+          "beforeSHA256": null,
+          "afterSHA256": "68f0266c73034074a80baeb51554a7443efdc957d7bf653f80f087f6338516a5",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/main/java/com/example/carwithin/vendor/media/H264Decoder.java": {
+          "beforeSHA256": "f47f1ddde8bd87e0a326fede704d3c301f8704117754a54d734af354f1a7c3e1",
+          "afterSHA256": "3b07cad759fa881d1d861a0048418bc739d593a3ce4ef9d10f1b2f51bb0c8c88",
+          "destinationHashes": {
+            "android/app/src/main/java/com/example/carwithin/vendor/media/H264Decoder.java": "f47f1ddde8bd87e0a326fede704d3c301f8704117754a54d734af354f1a7c3e1"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/test/java/com/example/carwithin/EasyConnBleProtocolTest.kt": {
+          "beforeSHA256": "37135c537620c5a208de4997beeca67b3fbc74b056bec67d403c45dff9a2f9fe",
+          "afterSHA256": "79358016eee6962d19a88c0b3329bbfed3baf6fa6bb3699cdd28b43793acf44e",
+          "destinationHashes": {
+            "android/app/src/test/java/com/example/carwithin/EasyConnBleProtocolTest.kt": "37135c537620c5a208de4997beeca67b3fbc74b056bec67d403c45dff9a2f9fe"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/test/java/com/example/carwithin/InstrumentQrTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "7ba75dfa6262f34de59de30d1c714e2910ea9a8c06797528daff02eb817fef62",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/test/java/com/example/carwithin/LocalCarLifeHostTest.kt": {
+          "beforeSHA256": "f66fff2615234a57ef28b370175fff4e00f9b3524e42c08d3b3d1db1834d3bf0",
+          "afterSHA256": "698f2afc700f5a556d69d3cadc26c41b533b97125b0606656eed34864dd952bc",
+          "destinationHashes": {
+            "android/app/src/test/java/com/example/carwithin/LocalCarLifeHostTest.kt": "f66fff2615234a57ef28b370175fff4e00f9b3524e42c08d3b3d1db1834d3bf0"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/test/java/com/example/carwithin/PortedInstrumentProfilesTest.kt": {
+          "beforeSHA256": "205eca18b427dd62a7b3165dcb0b7ed7ffdcf13f4c91429b56c2ab9793582cc5",
+          "afterSHA256": "3001dca858cef4d3afc79a4f6caa98a4440314e28f36c0a38228d23114bd5f87",
+          "destinationHashes": {
+            "android/app/src/test/java/com/example/carwithin/PortedInstrumentProfilesTest.kt": "205eca18b427dd62a7b3165dcb0b7ed7ffdcf13f4c91429b56c2ab9793582cc5"
+          },
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/test/java/com/example/carwithin/PortraitCanvasAndDecoderTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "a6c4fe359ff513451a52747e7b2d85fcaf210cc46d12a979e6e1e9759ba5a561",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/test/java/com/example/carwithin/StabilityTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "8c48f348db809d66e1f84baa44febf102dfb273de3badde06c29a5b09bb9f309",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        },
+        "android/app/src/test/java/com/example/carwithin/Zxmoto820rProtocolTest.kt": {
+          "beforeSHA256": null,
+          "afterSHA256": "f79340d465c38da5314b558747a37dd47a84732e725814c53ed43dec6c3a3016",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Historical Build60 review explicitly deferred Android changes outside the active iOS integration scope. Preserve the exact candidate change for later separate review; not a claim of equivalent behavior or feature acceptance.",
+          "evidence": [
+            {
+              "path": "docs/UPSTREAM-75D6B34-REVIEW.md",
+              "sha256": "ac684a7877d2f7d696a2c4081a64461629c9a680e02434e5f1f15065734d6405"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

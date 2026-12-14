@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Read-only CarWithin provenance and complete, hash-bound candidate review.
+
+File routes are explicit, with same-path fallback. Swift declarations are lexical
+review anchors (not an AST or proof of equivalence). No source or pin is edited.
+"""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+DECL = re.compile(r'^\s*(?:(?:public|private|fileprivate|internal|open|final|static|class|mutating|nonmutating|override|nonisolated|convenience|required|indirect|distributed|lazy|weak|unowned)\s+)*(?P<kind>class|struct|enum|protocol|actor|extension|func|typealias|init|deinit)\b\s*(?P<name>[\w]+)?')
+DECISIONS = {'direct-sync', 'adapted', 'equivalent', 'deferred'}
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest() if data is not None else None
+
+
+def safe_rel(path):
+    p = PurePosixPath(path)
+    if not path or '\\' in path or p.is_absolute() or '..' in p.parts or p.as_posix() != path:
+        raise ValueError(f'unsafe path: {path!r}')
+    return path
+
+
+def archive_files(path):
+    result = {}
+    with zipfile.ZipFile(path) as z:
+        for item in z.infolist():
+            if item.is_dir():
+                continue
+            name = safe_rel(item.filename)
+            if name in result:
+                raise ValueError(f'duplicate archive path: {name}')
+            result[name] = z.read(item)
+    # The supplied snapshots are root-relative; also support GitHub wrapper dirs.
+    roots = {n.split('/')[0] for n in result}
+    if len(roots) == 1 and next(iter(roots)).lower().startswith('carwithin-') and all('/' in n for n in result):
+        result = {n.split('/', 1)[1]: data for n, data in result.items()}
+    return result
+
+
+def declarations(data):
+    result = []
+    for line, text in enumerate(data.decode('utf-8', errors='replace').splitlines(), 1):
+        match = DECL.match(text)
+        if match:
+            kind, name = match.group('kind', 'name')
+            if kind in ('init', 'deinit'):
+                name = kind
+            if name:
+                result.append({'kind': kind, 'name': name, 'line': line, 'declaration': text.strip()})
+    return result
+
+
+def resolve(root, rel):
+    path = (root / safe_rel(rel)).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError(f'path escapes active source: {rel}')
+    return path
+
+
+def routes_for(root, rel, routes):
+    route = routes.get(rel, {})
+    mapped = list(route.get('destinations', []))
+    if resolve(root, rel).is_file():
+        mapped.insert(0, rel)
+    return list(dict.fromkeys(mapped)), route
+
+
+def source_record(root, rel, data, routes, commit):
+    targets, route = routes_for(root, rel, routes)
+    destinations = []
+    index = []
+    for target in targets:
+        f = resolve(root, target)
+        if not f.is_file():
+            raise ValueError(f'stale source-map route {rel} -> {target}')
+        content = f.read_bytes()
+        destinations.append({'path': target, 'sha256': digest(content)})
+        if target.endswith('.swift'):
+            index.extend(dict(d, path=target) for d in declarations(content))
+    symbols = []
+    if rel.endswith('.swift') and data is not None and not (len(destinations)==1 and destinations[0]['sha256']==digest(data)):
+        for declaration in declarations(data):
+            name = route.get('symbolAliases', {}).get(declaration['name'], declaration['name'])
+            matches = [d for d in index if d['kind']==declaration['kind'] and d['name']==name]
+            symbols.append(dict(declaration, candidates=matches,
+                                status='unmapped' if not matches else 'candidate' if len(matches)==1 else 'ambiguous'))
+    status = ('unmapped' if not destinations else 'identical' if len(destinations)==1 and destinations[0]['sha256']==digest(data)
+              else 'explicit-review-route' if route else 'same-path-review')
+    return {'originCommit':commit, 'originPath':rel, 'originSHA256':digest(data), 'status':status,
+            'reason':route.get('reason','Same-path lookup only; no semantic equivalence inferred.'),
+            'destinations':destinations, 'symbols':symbols}
+
+
+def delta(base, candidate):
+    return {p: {'beforeSHA256':digest(base.get(p)), 'afterSHA256':digest(candidate.get(p)),
+                'change':'added' if p not in base else 'deleted' if p not in candidate else 'modified'}
+            for p in sorted(base.keys() | candidate.keys()) if base.get(p)!=candidate.get(p)}
+
+
+def review(root, base, candidate, routes, base_commit, candidate_commit, ledger):
+    rows = []
+    for rel, change in delta(base,candidate).items():
+        # Resolve from both sides. Deleted files cannot be silently forgotten;
+        # moved/split files still need review even if the old path no longer exists.
+        record = source_record(root, rel, candidate.get(rel,base.get(rel)), routes,
+                               candidate_commit if rel in candidate else base_commit)
+        entry = ledger.get(rel, {})
+        destination_hashes = {d['path']:d['sha256'] for d in record['destinations']}
+        decision = entry.get('decision')
+        evidence = entry.get('evidence')
+        valid_evidence = isinstance(evidence, list) and bool(evidence) and all(
+            isinstance(e, dict) and isinstance(e.get('path'), str) and
+            resolve(root,e['path']).is_file() and
+            e.get('sha256') == digest(resolve(root,e['path']).read_bytes()) for e in evidence)
+        direct = (change['afterSHA256'] is None and not destination_hashes or
+                  change['afterSHA256'] is not None and len(destination_hashes)==1 and
+                  next(iter(destination_hashes.values()))==change['afterSHA256'])
+        valid = (entry.get('beforeSHA256') == change['beforeSHA256'] and
+                 entry.get('afterSHA256') == change['afterSHA256'] and
+                 decision in DECISIONS and
+                 isinstance(entry.get('reason'),str) and bool(entry['reason'].strip()) and
+                 valid_evidence and entry.get('destinationHashes') == destination_hashes and
+                 (decision!='direct-sync' or direct) and
+                 (decision not in {'adapted','equivalent'} or bool(destination_hashes)))
+        rows.append(dict(change, path=rel, mapping=record,
+                         disposition=entry['decision'] if valid else 'pending',
+                         review=entry if valid else None))
+    return rows
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--active-root', type=Path, default=ROOT)
+    ap.add_argument('--candidate-zip', type=Path, help='Explicit new candidate; defaults to historical reviewed snapshot')
+    ap.add_argument('--candidate-commit', help='Declared full upstream commit of supplied candidate')
+    ap.add_argument('--json', type=Path, required=True)
+    ap.add_argument('--report', type=Path)
+    ap.add_argument('--require-reviewed', action='store_true', help='Fail if any candidate delta lacks a current disposition. Not full release acceptance.')
+    args=ap.parse_args()
+    root=args.active_root.resolve()
+    manifest=json.loads((root/'Upstream/manifest.json').read_text())
+    mapping=json.loads((root/'Upstream/SourceMap.json').read_text())
+    ledger=json.loads((root/'Upstream/IntegrationLedger.json').read_text())
+    if mapping['schemaVersion']!=1 or ledger['schemaVersion']!=1:
+        raise ValueError('unsupported source-map/ledger schema')
+    origins={}
+    for key in ('baseline','latestReviewed'):
+        pin=manifest[key]; archive=resolve(root,pin['archive'])
+        if digest(archive.read_bytes())!=pin['sha256']:
+            raise ValueError(f'pinned archive hash mismatch: {archive}')
+        origins[key]=archive_files(archive)
+    routes=mapping['routes']
+    if args.candidate_zip:
+        if not args.candidate_commit or not re.fullmatch('[0-9a-fA-F]{40}',args.candidate_commit):
+            ap.error('new candidate requires --candidate-commit (40 hex characters)')
+        base_key='latestReviewed'; candidate=archive_files(args.candidate_zip)
+        candidate_commit=args.candidate_commit.lower(); candidate_hash=digest(args.candidate_zip.read_bytes())
+    else:
+        if args.candidate_commit:
+            ap.error('--candidate-commit requires --candidate-zip')
+        base_key='baseline'; candidate=origins['latestReviewed']
+        candidate_commit=manifest['latestReviewed']['commit']; candidate_hash=manifest['latestReviewed']['sha256']
+    # Validate explicit routes even for unchanged files, and permit routes to
+    # newly introduced candidate paths during review of that candidate.
+    for rel in routes:
+        if not any(rel in o for o in [*origins.values(),candidate]):
+            raise ValueError(f'unknown origin route: {rel}')
+        for dest in routes[rel]['destinations']:
+            if not resolve(root,dest).is_file():
+                raise ValueError(f'stale source-map route: {rel} -> {dest}')
+    provenance=[]
+    for key, files in origins.items():
+        commit=manifest[key]['commit']
+        for rel,data in sorted(files.items()):
+            # All original files are represented. Identical file hashes do not
+            # assert integration correctness; changed Swift files get anchors.
+            provenance.append(source_record(root,rel,data,routes,commit))
+    base_pin=manifest[base_key]
+    # A decision must belong to the exact snapshot pair, never another update.
+    ledger_key=f"{base_pin['sha256']}:{candidate_hash}"
+    batch=ledger.get('batches',{}).get(ledger_key,{})
+    if batch and (batch.get('baseCommit')!=base_pin['commit'] or batch.get('candidateCommit')!=candidate_commit):
+        raise ValueError('ledger snapshot commit identity mismatch')
+    rows=review(root,origins[base_key],candidate,routes,base_pin['commit'],candidate_commit,batch.get('paths',{}))
+    pending=sum(r['disposition']=='pending' for r in rows)
+    historical_rows=[]
+    if args.candidate_zip:
+        old, reviewed=manifest['baseline'],manifest['latestReviewed']
+        historical_key=f"{old['sha256']}:{reviewed['sha256']}"
+        historical=ledger.get('batches',{}).get(historical_key,{})
+        if historical and (historical.get('baseCommit')!=old['commit'] or historical.get('candidateCommit')!=reviewed['commit']):
+            raise ValueError('historical ledger snapshot commit identity mismatch')
+        historical_rows=review(root,origins['baseline'],origins['latestReviewed'],routes,
+                               old['commit'],reviewed['commit'],historical.get('paths',{}))
+    historical_pending=sum(r['disposition']=='pending' for r in historical_rows)
+    missing=sum(r['status']=='unmapped' for r in provenance)
+    payload={'baselineCommit':base_pin['commit'],'baselineSHA256':base_pin['sha256'],
+             'candidateCommit':candidate_commit,'candidateSHA256':candidate_hash,'ledgerKey':ledger_key,
+             'historicalRehearsal':not bool(args.candidate_zip),'provenance':provenance,'changes':rows,
+             'historicalBacklog':historical_rows,
+             'summary':{'originFileRecords':len(provenance),'explicitRoutes':len(routes),
+                        'unmappedOriginRecords':missing,'candidateChanges':len(rows),'pendingDecisions':pending,
+                        'priorPendingDecisions':historical_pending,
+                        'unmappedSwiftDeclarations':sum(d['status']=='unmapped' for r in provenance for d in r['symbols']),
+                        'ambiguousSwiftDeclarations':sum(d['status']=='ambiguous' for r in provenance for d in r['symbols'])}}
+    args.json.parent.mkdir(parents=True,exist_ok=True)
+    args.json.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    lines=['# CarWithin provenance and candidate disposition audit','',f"Base: `{base_pin['commit']}`",f'Candidate: `{candidate_commit}`','',
+           'Read-only audit. Lexical candidates are not semantic equivalence or a build/upgrade claim.','',
+           *[f'- {k}: {v}' for k,v in payload['summary'].items()],'',
+           '| Upstream changed path | Change | Active review locations | Decision |','|---|---|---|---|']
+    for r in rows:
+        dest=', '.join('`'+d['path']+'`' for d in r['mapping']['destinations']) or '**No mapping — review required**'
+        lines.append(f"| `{r['path']}` | {r['change']} | {dest} | {r['disposition']} |")
+    if historical_rows:
+        lines+=['','## Outstanding historical paths (not erased by a new candidate)','']
+        lines += [f"- `{r['path']}`" for r in historical_rows if r['disposition']=='pending']
+    lines+=['','## Origins without an active review location','']
+    lines += [f"- `{r['originCommit'][:8]}:{r['originPath']}`" for r in provenance if r['status']=='unmapped']
+    if args.report:
+        args.report.parent.mkdir(parents=True,exist_ok=True); args.report.write_text('\n'.join(lines)+'\n',encoding='utf-8')
+    print(json.dumps(payload['summary'],ensure_ascii=False))
+    return 2 if args.require_reviewed and (pending or historical_pending) else 0
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

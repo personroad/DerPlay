@@ -24,6 +24,12 @@ jobs:
           persist-credentials: false
       - name: Verify pinned upstream snapshots
         run: python3 Tools/verify_upstream_snapshots.py
+      - name: Test upstream migration provenance and review gate
+        run: python3 Tools/test_upstream_provenance.py
+      - name: Record upstream source provenance and historical backlog
+        run: |
+          mkdir -p build/architecture
+          python3 Tools/upstream_provenance.py --json build/architecture/provenance.json --report build/architecture/provenance.md
       - name: Validate source ownership
         run: python3 Tools/verify_architecture_ownership.py
       - name: Verify shared listener contract

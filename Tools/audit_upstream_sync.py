@@ -9,12 +9,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import tempfile
 import zipfile
 from pathlib import Path
 
 DEFAULT_EXCLUDES = {
-    ".git", "Upstream", "Architecture", "Modules", "AI-Handoff", "Update",
+    ".git", "Upstream", "Architecture", "AI-Handoff", "Update",
     "Test-Logs", "build", "DerivedData", ".agents", "architecture",
     ".build", ".build-cache", ".swiftpm", "__pycache__", "xcuserdata",
 }
@@ -43,13 +44,14 @@ def unpack_snapshot(archive: Path, destination: Path) -> Path:
 
 def file_map(root: Path, excludes: set[str]) -> dict[str, Path]:
     result: dict[str, Path] = {}
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        rel = path.relative_to(root)
-        if any(part in excludes for part in rel.parts):
-            continue
-        result[rel.as_posix()] = path
+    for directory, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in excludes]
+        for name in files:
+            if name in excludes:
+                continue
+            path = Path(directory) / name
+            if path.is_file():
+                result[path.relative_to(root).as_posix()] = path
     return result
 
 
@@ -111,6 +113,7 @@ def render_report(categories: dict[str, list[str]], baseline: str, upstream: str
         f"- 待评估上游：`{upstream}`",
         "- 比较对象：共同基线、上游候选快照、当前 DerPlay 工作树。",
         "- 本报告只分类文件所有权和变化，不自动合并或覆盖任何源码。",
+        "- 同时运行 Tools/upstream_provenance.py 识别迁移路径、方法候选及逐项融合状态；本文件级分类不能单独作为升级依据。",
         "",
         "## 汇总",
         "",

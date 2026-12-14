@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Exercise actual pinned snapshots and explicit synthetic upgrade failure paths."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import zipfile
+import unittest
+from upstream_provenance import archive_files, delta, digest, review, source_record
+from audit_upstream_sync import file_map, DEFAULT_EXCLUDES
+
+ROOT=Path(__file__).resolve().parents[1]
+
+class ProvenanceTests(unittest.TestCase):
+    def test_moved_split_renamed_symbols_and_deletion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            a='Modules/Transport/Socket.swift'; b='Modules/Core/Lease.swift'; old='App/Socket.swift'
+            for path,data in [(a,'final class Socket {\n func receive() {}\n}\n'),(b,'struct SourceLease {\n func release() {}\n}\n')]:
+                dest=root/path;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_text(data)
+            base={old:b'class Socket {\n func receive() {}\n}\nstruct OldLease {\n func release() {}\n}\n'}
+            new={old:base[old]+b'func newMethod() {}\n','Modules/New.swift':b'struct Added {}\n'}
+            routes={old:{'destinations':[a,b],'reason':'fixture split','symbolAliases':{'OldLease':'SourceLease'}}}
+            rows=review(root,base,new,routes,'base','new',{})
+            by={r['path']:r for r in rows}; record=by[old]['mapping']
+            self.assertEqual(set(by),{old,'Modules/New.swift'})
+            self.assertEqual({d['path'] for d in record['destinations']},{a,b})
+            sym={s['name']:s for s in record['symbols']}
+            self.assertEqual(sym['OldLease']['candidates'][0]['path'],b)
+            self.assertEqual(sym['receive']['candidates'][0]['path'],a)
+            self.assertEqual(sym['newMethod']['status'],'unmapped')
+            self.assertEqual(by[old]['disposition'],'pending')
+            self.assertEqual(review(root,base,{},routes,'base','new',{})[0]['change'],'deleted')
+            self.assertIn(a,file_map(root,DEFAULT_EXCLUDES))
+            (root/a).unlink()
+            with self.assertRaisesRegex(ValueError,'stale source-map'):
+                source_record(root,old,base[old],routes,'base')
+
+    def test_decision_bound_to_current_bytes_and_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);p=root/'a.swift';p.write_bytes(b'new');e=root/'review.md';e.write_bytes(b'evidence')
+            base={'a.swift':b'old'};candidate={'a.swift':b'new'}
+            entry=dict(beforeSHA256=digest(b'old'),afterSHA256=digest(b'new'),
+                       destinationHashes={'a.swift':digest(b'new')},decision='direct-sync',reason='reviewed fixture',
+                       evidence=[{'path':'review.md','sha256':digest(b'evidence')}])
+            ledger={'a.swift':entry}
+            def status():return review(root,base,candidate,{},'base','new',ledger)[0]['disposition']
+            self.assertEqual(status(),'direct-sync')
+            p.write_bytes(b'changed');self.assertEqual(status(),'pending')
+            p.write_bytes(b'new');e.write_bytes(b'changed');self.assertEqual(status(),'pending')
+            e.write_bytes(b'evidence');entry['afterSHA256']=digest(b'other');self.assertEqual(status(),'pending')
+            entry['afterSHA256']=digest(b'new');p.write_bytes(b'other');entry['destinationHashes']={'a.swift':digest(b'other')}
+            self.assertEqual(status(),'pending') # cannot claim direct sync for different bytes
+
+    def test_actual_snapshots_and_candidate_gate(self):
+        manifest=json.loads((ROOT/'Upstream/manifest.json').read_text()); base=ROOT/manifest['baseline']['archive']; cand=ROOT/manifest['latestReviewed']['archive']
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp); out=dest/'out.json'
+            cmd=[sys.executable,str(ROOT/'Tools/upstream_provenance.py'),'--json',str(out)]
+            subprocess.run(cmd,check=True,capture_output=True)
+            data=json.loads(out.read_text())
+            before,after=archive_files(base),archive_files(cand)
+            self.assertEqual(set(r['path'] for r in data['changes']),set(delta(before,after)))
+            self.assertEqual(data['summary']['originFileRecords'],len(before)+len(after))
+            moved=next(r for r in data['provenance'] if r['originPath']=='App/MediaSockets.swift')
+            self.assertTrue(any(d['path'].startswith('Modules/DerPlayCarWithinTransport/') for d in moved['destinations']))
+            self.assertTrue(any(s['name']=='MediaTCPListener' and s['candidates'] for s in moved['symbols']))
+            # Synthetic next snapshot changes a real relocated upstream path.
+            # It is not a real new upstream commit, nor a provider upgrade.
+            candidate=dest/'fixture.zip'
+            with zipfile.ZipFile(candidate,'w',compression=zipfile.ZIP_DEFLATED) as z:
+                for rel,content in after.items():
+                    if rel=='App/MediaSockets.swift':content+=b'\n// synthetic upstream change\n'
+                    z.writestr(rel,content)
+            result=subprocess.run(cmd+['--candidate-zip',str(candidate),'--candidate-commit','0'*40,'--require-reviewed'],capture_output=True)
+            self.assertEqual(result.returncode,2,result.stderr.decode())
+            data=json.loads(out.read_text());self.assertEqual(len(data['changes']),1)
+            changed=data['changes'][0];self.assertEqual(changed['path'],'App/MediaSockets.swift')
+            self.assertEqual(changed['disposition'],'pending');self.assertTrue(changed['mapping']['destinations'])
+            # Historical backlog survives a no-op candidate.
+            if data['summary']['priorPendingDecisions']:
+                result=subprocess.run(cmd+['--candidate-zip',str(cand),'--candidate-commit',manifest['latestReviewed']['commit'],'--require-reviewed'],capture_output=True)
+                self.assertEqual(result.returncode,2,result.stderr.decode())
+                self.assertEqual(json.loads(out.read_text())['summary']['candidateChanges'],0)
+
+if __name__=='__main__':unittest.main(verbosity=2)

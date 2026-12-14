@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "reviewedAgainstDerPlay": "2d3a52e618b6d29c89b78bf5dccb28a1f9c21227",
+  "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
+  "routes": {
+    "App/MediaSockets.swift": {
+      "destinations": [
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift"
+      ],
+      "reason": "Moved event/video TCP and timing implementations; injected protocol errors."
+    },
+    "App/KoveVideoSourceLease.swift": {
+      "destinations": [
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift"
+      ],
+      "reason": "Thread-safe source lease renamed and moved; retain source/revision semantics.",
+      "symbolAliases": {
+        "KoveVideoSourceLease": "ProjectionSourceLease"
+      }
+    },
+    "App/NativeReceiver.swift": {
+      "destinations": [
+        "App/DerPlay/Adapters/CarWithinControlSession.swift",
+        "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift",
+        "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift",
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift",
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift",
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift",
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/OutputLifecycle.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/InstrumentRecoveryPolicy.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/AudioRouter.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProviderRegistry.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProviderContracts.swift",
+        "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift"
+      ],
+      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains."
+    },
+    "App/CarPlayControls.swift": {
+      "destinations": [
+        "App/DerPlay/Adapters/CarWithinControlSession.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift"
+      ],
+      "reason": "Moved touch slot allocation and HID endpoint boundary; retain protocol report semantics."
+    },
+    "App/CarPlayAudio.swift": {
+      "destinations": [
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift",
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/AudioRouter.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift"
+      ],
+      "reason": "Extracted actual UDP transport and injected audio flow/lease; retain codec implementation."
+    },
+    "App/CarPlayMediaSession.swift": {
+      "destinations": [
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift",
+        "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift",
+        "App/DerPlay/Adapters/CarWithinControlSession.swift",
+        "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift"
+      ],
+      "reason": "Media transport and SDK policy extraction; original media session remains."
+    },
+    "App/ANTBMSClient.swift": {
+      "destinations": [
+        "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEAdvertisement.swift",
+        "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+        "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+        "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTWriteQueue.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleSelectionStore.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleConnectionRecovery.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDiscoveryPolicy.swift"
+      ],
+      "reason": "Central/peripheral transport, storage, selection and recovery moved; retain GATT family rules in client."
+    },
+    "App/ANTBMSController.swift": {
+      "destinations": [
+        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleSelectionStore.swift",
+        "App/ANTBMSClient.swift"
+      ],
+      "reason": "Data and selection ownership separated from controller."
+    },
+    "App/TailingDiscovery.swift": {
+      "destinations": [
+        "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift"
+      ],
+      "reason": "Candidate ranking and ordered probing moved; Darwin adapter remains."
+    },
+    "App/ReceiverViewController.swift": {
+      "destinations": [
+        "Modules/DerPlayCore/Sources/DerPlayCore/DeviceAutoStart.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/NetworkStartupRecovery.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/InstrumentRecoveryPolicy.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift",
+        "App/DerPlay/Adapters/DerPlayGeometryAdapter.swift",
+        "App/DerPlay/Adapters/DerPlayHomeActions.swift",
+        "App/DerPlay/Adapters/DerPlaySettingsComposer.swift",
+        "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift",
+        "App/DerPlay/Adapters/DerPlayAudioCapability.swift",
+        "App/DerPlay/Coordinators/DerPlayFullscreenCoordinator.swift",
+        "App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift",
+        "App/DerPlay/Coordinators/DerPlayShellCoordinator.swift",
+        "App/DerPlay/Models/CarPlayDisplayGeometry.swift",
+        "App/DerPlay/Models/CarPlayGeometryEditor.swift",
+        "App/DerPlay/Models/CarPlayGeometrySession.swift",
+        "App/DerPlay/Models/CarPlayMediaEvidence.swift",
+        "App/DerPlay/Models/CarPlayPanePlacement.swift",
+        "App/DerPlay/Models/DerPlayPhysicalSafeAreaPolicy.swift",
+        "App/DerPlay/Models/DerPlayVideoInteractionPolicy.swift",
+        "App/DerPlay/Models/DisplayGeometry.swift",
+        "App/DerPlay/Models/FullscreenSafeAreaGeometry.swift",
+        "App/DerPlay/Models/ModeRegionGeometry.swift",
+        "App/DerPlay/Services/DerPlayAppearanceService.swift",
+        "App/DerPlay/Services/DerPlayPhysicalSafeAreaService.swift",
+        "App/DerPlay/ViewModels/DerPlayHomeViewModel.swift",
+        "App/DerPlay/ViewModels/DerPlayVehiclePresentation.swift",
+        "App/DerPlay/Views/CarPlayPaneLayoutEditor.swift",
+        "App/DerPlay/Views/DerPlayDockSettingsPage.swift",
+        "App/DerPlay/Views/DerPlayGlassUI.swift",
+        "App/DerPlay/Views/DerPlayVehicleInformationCard.swift",
+        "App/DerPlay/Views/NativeVideoFullscreenController.swift"
+      ],
+      "reason": "Product/controller split, auto-start, recovery and UI adapters. Targets are review locations, not equivalence proof."
+    },
+    "App/BackgroundKeepAlive.swift": {
+      "destinations": [
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift",
+        "App/CarPlayAudio.swift"
+      ],
+      "reason": "Live background audio lease passed by host; original keepalive retained."
+    },
+    "App/CfmotoOutput.swift": {
+      "destinations": [
+        "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift",
+        "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift",
+        "App/DerPlay/AutomotiveEasyConn/AutomotiveH264Relay.swift",
+        "App/OpenCfMotoPxcBridge.swift"
+      ],
+      "reason": "Shared output flow, automotive strategy and engine adapters."
+    },
+    "App/MotorcycleOutput.swift": {
+      "destinations": [
+        "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift"
+      ],
+      "reason": "Shared queue flow and KOVE source lease; motorcycle engine remains."
+    },
+    "App/PxcConnection.swift": {
+      "destinations": [
+        "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift",
+        "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift",
+        "App/OpenCfMotoPxcBridge.swift"
+      ],
+      "reason": "Ford policy, engine-specific geometry and close lifecycle boundaries."
+    },
+    "App/MotorcycleProfile.swift": {
+      "destinations": [
+        "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift",
+        "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift",
+        "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift"
+      ],
+      "reason": "DerPlay vehicle mode/catalog extraction; original profiles remain."
+    },
+    "App/DisplayViewArea.swift": {
+      "destinations": [
+        "App/DerPlay/Adapters/DerPlayGeometryAdapter.swift",
+        "App/DerPlay/Models/CarPlayDisplayGeometry.swift",
+        "App/DerPlay/Models/CarPlayGeometryEditor.swift",
+        "App/DerPlay/Models/CarPlayGeometrySession.swift",
+        "App/DerPlay/Models/DisplayGeometry.swift",
+        "App/DerPlay/Models/FullscreenSafeAreaGeometry.swift",
+        "App/DerPlay/Models/ModeRegionGeometry.swift"
+      ],
+      "reason": "Geometry adapter and product-owned editing/model logic."
+    },
+    "App/ReceiverConfiguration.swift": {
+      "destinations": [
+        "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift",
+        "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift",
+        "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift",
+        "App/DerPlay/Adapters/DerPlaySettingsComposer.swift"
+      ],
+      "reason": "Configuration and vehicle defaults separated; settings semantics retained."
+    },
+    "App/EasyConnLegacyBridge.swift": {
+      "destinations": [
+        "App/OpenCfMotoPxcBridge.swift",
+        "App/CfmotoOutput.swift"
+      ],
+      "reason": "Related replacement engine paths; upstream implementation was not imported wholesale; manual review required.",
+      "symbolAliases": {
+        "EasyConnLegacyBridge": "OpenCfMotoPxcBridge"
+      }
+    },
+    "App/ZeehoDiscovery.swift": {
+      "destinations": [
+        "App/EasyConnDiscovery.swift",
+        "App/Zeeho62Legacy.swift"
+      ],
+      "reason": "Related discovery implementations; not established as equivalent."
+    },
+    "App/ProjectionMemory.swift": {
+      "destinations": [],
+      "reason": "No matching active implementation established; upstream diagnostic remains reviewable."
+    },
+    "Sources/TDSCarKitCore/ZeehoCapabilities.swift": {
+      "destinations": [
+        "App/PxcConnection.swift",
+        "App/TailingConnection.swift"
+      ],
+      "reason": "Related negotiation handling only; capability diagnostic not established as ported."
+    },
+    "App/SettingsUI.swift": {
+      "destinations": [
+        "App/DerPlay/Adapters/DerPlaySettingsComposer.swift",
+        "App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift",
+        "App/DerPlay/Views/DerPlayDockSettingsPage.swift"
+      ],
+      "reason": "Settings composition and product-owned pages; original settings implementation remains."
+    }
+  }
+}
