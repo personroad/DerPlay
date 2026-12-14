@@ -1,5 +1,5 @@
 import XCTest
-@testable import DerPlayReceiverSupport
+@testable import DerPlayCore
 
 final class InstrumentRecoveryPolicyTests: XCTestCase {
     func testStaleVideoRequiresSameProbeGenerationAddressAndNoFreshFrame() {
@@ -46,5 +46,30 @@ final class InstrumentRecoveryPolicyTests: XCTestCase {
 
     func testDisplayNamesRemainStable() {
         XCTAssertEqual(ReconnectingInstrument.allCases.map(\.displayName), ["九号", "极核 6.2 寸", "春风"])
+    }
+}
+
+extension InstrumentRecoveryPolicyTests {
+    func testStateOwnsReconnectVideoAndReset() {
+        let generation = UUID()
+        var state = InstrumentRecoveryState()
+        XCTAssertFalse(state.observeVideo(isKeyFrame: false, now: 1))
+        XCTAssertNil(state.lastVideoAt)
+        XCTAssertTrue(state.observeVideo(isKeyFrame: true, now: 2))
+        XCTAssertFalse(state.observeVideo(isKeyFrame: false, now: 3))
+        let old = state.begin(instrument: .cfmoto, address: "a", generation: generation, now: 4)
+        let current = state.begin(instrument: .cfmoto, address: "a", generation: generation, now: 5)
+        XCTAssertFalse(state.reportStale(old, generation: generation, address: "a"))
+        XCTAssertFalse(state.reportStale(current, generation: UUID(), address: "a"))
+        XCTAssertFalse(state.reportStale(current, generation: generation, address: "b"))
+        XCTAssertTrue(state.reportStale(current, generation: generation, address: "a"))
+        XCTAssertTrue(state.observeVideo(isKeyFrame: false, now: 6))
+        XCTAssertFalse(state.reportStale(current, generation: generation, address: "a"))
+        let ninebot = state.begin(instrument: .ninebot, address: "a", generation: generation, now: 7)
+        XCTAssertTrue(state.reportStale(ninebot, generation: generation, address: "a"))
+        XCTAssertFalse(state.observeVideo(isKeyFrame: false, now: 8))
+        state.reset()
+        XCTAssertNil(state.lastVideoAt)
+        XCTAssertFalse(state.reportStale(ninebot, generation: generation, address: "a"))
     }
 }

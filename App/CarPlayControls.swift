@@ -1,11 +1,12 @@
 import Foundation
 
-/// Buttons CarWithin can press on the iPhone's behalf. Raw values are the browser message names.
-enum CarPlayControl: String, CaseIterable {
-    case home, back, select, knobPrevious, knobNext
-    case previous, playPause, next
-    case siri, hookSwitch
+#if canImport(DerPlayIntegrationContracts)
+import DerPlayIntegrationContracts
+#endif
 
+// Preserve the existing app-facing name and localization without duplicating IDs.
+typealias CarPlayControl = ProjectionControlCommand
+extension ProjectionControlCommand {
     var title: String {
         switch self {
         case .home: CWL("主页")

@@ -1,0 +1,195 @@
+import Foundation
+import DerPlayCarWithinTransport
+import DerPlayIntegrationContracts
+
+/// Concrete CarWithin control-session adapter. It owns protocol state, pairing,
+/// verification, authentication, RTSP dispatch and native media lifetime. Host
+/// supplies immutable session configuration, product information and UI/media
+/// routing callbacks. No vehicle engine or UI implementation is referenced here.
+final class CarWithinControlSession {
+    private let verifiedStreams = CarPlayMediaSession.VerifiedMediaStreams()
+    private let control = ControlMessagePump<RTSPParser, ControlCipher>(parser: RTSPParser())
+    private var authenticated = false
+    private var diagnosticControlVerified = false
+    private var setup: PairSetup?
+    private var verify: PairVerify?
+    private(set) var media: CarPlayMediaSession?
+    var peerAddress = ""
+    private let queue: DispatchQueue
+    private let audioEnabled: Bool
+    private let hevc: Bool
+    private let useVerifiedStreams: Bool
+    init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
+         hevc: Bool, useVerifiedStreams: Bool) {
+        self.queue = queue; self.audioEnabled = audioEnabled; self.hevc = hevc
+        self.useVerifiedStreams = useVerifiedStreams
+        if let credentials {
+            setup = PairSetup(identifier: credentials.identifier, signingKey: credentials.signingKey) {
+                try credentials.saveController($0, key: $1)
+            }
+            verify = PairVerify(identifier: credentials.identifier, signingKey: credentials.signingKey) {
+                try? credentials.controller($0)
+            }
+        }
+    }
+
+    func receive(_ data: Data, identity: AccessoryIdentity,
+                 makeInfo: () throws -> Data,
+                 configureMedia: (CarPlayMediaSession) -> Void,
+                 onCommand: (String, String?) -> Void,
+                 send: (Data) -> Void, onVerified: () -> Void, log: (String) -> Void) throws {
+        try control.receive(data,
+            parse: { try $0.append($1, maximumRequests: 1).first },
+            takeBufferedData: { $0.takeBufferedData() },
+            decrypt: { try $0.receive($1) }, encrypt: { try $0.encrypt($1) },
+            respond: { request in
+                log(CWL("{1} {2} [{3} 字节]", [String(describing: request.method), String(describing: request.target.prefix(100)), String(describing: request.body.count)]))
+                return try self.respond(request, identity: identity, makeInfo: makeInfo,
+                    configureMedia: configureMedia, onCommand: onCommand, log: log).encoded(for: request)
+            }, send: send, negotiateCipher: {
+                guard let keys = self.verify?.keys else { return nil }
+                return ControlCipher(readKey: keys.read, writeKey: keys.write)
+            }, onVerified: {
+                self.diagnosticControlVerified = true
+                log(CWL("Pair-Verify 已通过，已启用加密控制"))
+                onVerified()
+            })
+    }
+
+    func retireVerification() -> Bool {
+        guard diagnosticControlVerified else { return false }
+        diagnosticControlVerified = false
+        return true
+    }
+    func stopMedia(retire: Bool = false) {
+        media?.stop()
+        if retire { media = nil }
+    }
+
+    private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,
+                         makeInfo: () throws -> Data,
+                         configureMedia: (CarPlayMediaSession) -> Void,
+                         onCommand: (String, String?) -> Void,
+                         log: (String) -> Void) throws -> RTSPResponse {
+        switch (request.method, request.target.components(separatedBy: "?")[0]) {
+        case ("OPTIONS", _): return RTSPResponse()
+        case ("SETUP", _):
+            guard control.isEncrypted, authenticated, let secret = verify?.mediaSecret else {
+                throw ProtocolError.malformed(CWL("在配件会话通过验证前收到 SETUP"))
+            }
+            if self.media == nil {
+                let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: peerAddress,
+                                                audioEnabled: audioEnabled, hevc: hevc,
+                                                verifiedStreams: useVerifiedStreams ? verifiedStreams : nil)
+                configureMedia(media)
+                self.media = media
+            }
+            do {
+                return RTSPResponse(body: try self.media!.setup(request.body), contentType: "application/x-apple-binary-plist")
+            } catch let refusal as CarPlayMediaSession.VerifiedMediaStreams.Refusal {
+                log(refusal == .reusedID ? "CarPlay screen: retired stream ID; a fresh video SETUP is required"
+                                         : "CarPlay screen: stream ID history full; a new verified control session is required")
+                return RTSPResponse(status: 455, reason: "Method Not Valid in This State")
+            }
+        case ("RECORD", _):
+            guard self.media != nil else { throw ProtocolError.malformed(CWL("在 SETUP 前收到 RECORD")) }
+            log(CWL("已接受 CarPlay RECORD，正在等待视频"))
+            return RTSPResponse()
+        case ("POST", "/pair-setup"):
+            guard !control.isEncrypted, let setup = setup else { throw ProtocolError.malformed(CWL("pair-setup 不可用")) }
+            let fields = try TLV8.decode(request.body)
+            log(CWL("Pair-Setup 状态 {1}，方法 {2}", [String(describing: fields[6]?.first ?? 0), String(describing: fields[0]?.first.map(String.init) ?? CWL("缺失"))]))
+            let pairingState = fields[6]?.first ?? 0
+            if pairingState == 3 {
+                let publicKeyLength = fields[3].map { String($0.count) } ?? "缺失"
+                let proofLength = fields[4].map { String($0.count) } ?? "缺失"
+                log("Pair-Setup SRP 字段长度：公钥 \(publicKeyLength) 字节，证明 \(proofLength) 字节")
+            }
+            let started = ProcessInfo.processInfo.systemUptime
+            defer {
+                let elapsed = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
+                log("Pair-Setup 状态 \(pairingState) 处理耗时：\(elapsed) ms")
+            }
+            let body = try setup.handle(request.body)
+            if setup.complete { log(CWL("Pair-Setup 已完成，已保存通过验证的控制端")) }
+            return RTSPResponse(body: body, contentType: "application/pairing+tlv8")
+        case ("POST", "/pair-verify"):
+            guard !control.isEncrypted, let verify = verify else { throw ProtocolError.malformed(CWL("pair-verify 不可用")) }
+            return RTSPResponse(body: try verify.handle(request.body), contentType: "application/pairing+tlv8")
+        case ("GET", "/info"), ("POST", "/info"):
+            let body = try makeInfo()
+            return RTSPResponse(body: body, contentType: "application/x-apple-binary-plist")
+        case ("POST", "/auth-setup"):
+            let body = try MFiSAP.respond(to: request.body, identity: identity)
+            authenticated = true
+            log(CWL("已生成 MFiSAP 响应，正在等待 iPhone 接受"))
+            return RTSPResponse(body: body)
+        case ("POST", "/feedback"):
+            if let feedback = try self.media?.feedback() {
+                return RTSPResponse(body: feedback, contentType: "application/x-apple-binary-plist")
+            }
+            return RTSPResponse()
+        case ("POST", "/command"):
+            guard control.isEncrypted else { throw ProtocolError.malformed(CWL("验证完成前收到 command")) }
+            if let command = try PropertyListSerialization.propertyList(from: request.body, format: nil) as? [String: Any] {
+                let type = command["type"] as? String ?? CWL("未知")
+                log(CWL("CarPlay 命令：{1}；字段：{2}", [String(describing: type), String(describing: command.keys.sorted().joined(separator: ", "))]))
+                let url = (command["params"] as? [String: Any])?["url"] as? String
+                onCommand(type, url)
+                if type == "modesChanged", let params = command["params"] as? [String: Any] {
+                    for resource in params["resources"] as? [[String: Any]] ?? [] {
+                        let fields = ["resourceID", "entity", "permanentEntity"].compactMap { key -> String? in
+                            guard let value = resource[key] as? NSNumber else { return nil }
+                            return "\(key)=\(value)"
+                        }
+                        log(CWL("CarPlay 资源：{1}", [String(describing: fields.joined(separator: ", "))]))
+                    }
+                }
+
+            }
+            return RTSPResponse()
+        case ("TEARDOWN", _):
+            // Log only protocol structure, never arbitrary values or credentials.
+            if let values = try? PropertyListSerialization.propertyList(from: request.body, format: nil) as? [String: Any] {
+                let types = (values["streams"] as? [[String: Any]])?.compactMap { ($0["type"] as? NSNumber)?.intValue }
+                log("CarPlay TEARDOWN details: keys=\(values.keys.sorted().joined(separator: ",")); streams=\(types.map { String(describing: $0) } ?? "absent (entire media session)")")
+            } else {
+                log("CarPlay TEARDOWN details: no property-list dictionary; bytes=\(request.body.count)")
+            }
+            if try self.media?.teardown(request.body) == true {
+                self.media = nil
+                log("CarPlay TEARDOWN: all media stopped; control connection may remain open")
+            }
+            return RTSPResponse()
+        default:
+            log(CWL("尚未实现：{1} {2}；未占用会话", [String(describing: request.method), String(describing: request.target.prefix(80))]))
+            return RTSPResponse(status: 501, reason: "Not Implemented")
+        }
+    }
+}
+
+/// All CarPlay wire-level HID encoding stays inside the concrete provider.
+extension CarPlayMediaSession: ProjectionInputEndpoint {
+    func sendPixelContacts(_ contacts: [ProjectionPixelContact]) {
+        touch(contacts.map { CarPlayInfo.TouchContact(slot: $0.slot, x: $0.x, y: $0.y, down: $0.down) })
+    }
+    func sendControl(_ command: ProjectionControlCommand) {
+        let knobUp = CarPlayInfo.knobReport()
+        switch command {
+        case .home: pressHID(CarPlayInfo.HID.knob, CarPlayInfo.knobReport(home: true), release: knobUp)
+        case .back: pressHID(CarPlayInfo.HID.knob, CarPlayInfo.knobReport(back: true), release: knobUp)
+        case .select: pressHID(CarPlayInfo.HID.knob, CarPlayInfo.knobReport(select: true), release: knobUp)
+        case .knobPrevious: pressHID(CarPlayInfo.HID.knob, CarPlayInfo.knobReport(wheel: -1), release: knobUp)
+        case .knobNext: pressHID(CarPlayInfo.HID.knob, CarPlayInfo.knobReport(wheel: 1), release: knobUp)
+        case .previous: pressHID(CarPlayInfo.HID.media, Data([CarPlayInfo.MediaKey.previous.rawValue]), release: Data([0]))
+        case .playPause: pressHID(CarPlayInfo.HID.media, Data([CarPlayInfo.MediaKey.playPause.rawValue]), release: Data([0]))
+        case .next: pressHID(CarPlayInfo.HID.media, Data([CarPlayInfo.MediaKey.next.rawValue]), release: Data([0]))
+        case .siri: requestSiri()
+        case .hookSwitch: pressHID(CarPlayInfo.HID.telephony, Data([CarPlayInfo.TelephonyKey.hookSwitch.rawValue]), release: Data([0]))
+        }
+    }
+    func sendPlayback(_ action: ProjectionPlaybackAction) {
+        let key: CarPlayInfo.MediaKey = action == .play ? .play : .pause
+        pressHID(CarPlayInfo.HID.media, Data([key.rawValue]), release: Data([0]))
+    }
+}

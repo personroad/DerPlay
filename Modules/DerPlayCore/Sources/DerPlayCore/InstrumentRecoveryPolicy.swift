@@ -59,3 +59,38 @@ public enum InstrumentRecoveryPolicy {
         return (lastInstrumentVideoAt ?? 0) < probe.reconnectStartedAt
     }
 }
+
+/// Queue-confined ownership of the real reconnect probe and video readiness.
+/// The host schedules callbacks, performs I/O and emits UI events only.
+public struct InstrumentRecoveryState {
+    private var probe: InstrumentRecoveryProbe?
+    public private(set) var lastVideoAt: TimeInterval?
+    private var videoStale = false
+    public init() {}
+
+    public mutating func begin(instrument: ReconnectingInstrument, address: String,
+                               generation: UUID, now: TimeInterval) -> InstrumentRecoveryProbe {
+        let token = InstrumentRecoveryProbe(instrument: instrument, address: address,
+            receiverGeneration: generation, reconnectStartedAt: now)
+        probe = token
+        return token
+    }
+    public mutating func reportStale(_ token: InstrumentRecoveryProbe, generation: UUID,
+                                     address: String?) -> Bool {
+        guard InstrumentRecoveryPolicy.shouldReportStale(probe: token, activeProbe: probe,
+            currentGeneration: generation, currentAddress: address,
+            lastInstrumentVideoAt: lastVideoAt) else { return false }
+        // Ninebot retains its original diagnostic-only stale behavior.
+        if token.instrument != .ninebot { videoStale = true }
+        return true
+    }
+    /// Report first usable video and recovery, not arbitrary inter frames before an IDR.
+    public mutating func observeVideo(isKeyFrame: Bool, now: TimeInterval) -> Bool {
+        guard lastVideoAt != nil || isKeyFrame else { return false }
+        let announce = lastVideoAt == nil || videoStale
+        videoStale = false
+        lastVideoAt = now
+        return announce
+    }
+    public mutating func reset() { probe = nil; lastVideoAt = nil; videoStale = false }
+}

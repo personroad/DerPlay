@@ -9,12 +9,12 @@
     {
       "pattern": "Modules/DerPlayCore/**",
       "owner": "derplay-integration",
-      "policy": "DerPlay-owned runtime core; only stable SDK and platform-neutral system dependencies; no concrete provider, UI or vendor dependency."
+      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies."
     },
     {
       "pattern": "Modules/DerPlayCarWithinTransport/**",
       "owner": "derplay-integration",
-      "policy": "Apple-only CarWithin control listener and Bonjour transport; no application, concrete protocol, UI or core implementation dependency. Host supplies run validity, localization and session admission."
+      "policy": "Apple control listener and Bonjour transport plus platform-neutral incremental control message pump; no concrete protocol, app, UI or core dependency."
     },
     {
       "pattern": "App/DerPlay/AutomotiveEasyConn/**",
@@ -29,7 +29,7 @@
     {
       "pattern": "Modules/DerPlayReceiverSupport/**",
       "owner": "derplay-integration",
-      "policy": "DerPlay-owned receiver recovery, ordered output composition and instrument lifecycle policies; no CarWithin receiver transport or UI implementation."
+      "policy": "DerPlay-owned ordered output composition; instrument recovery now belongs exclusively to DerPlayCore."
     },
     {
       "pattern": "Modules/DerPlayIntegrationContracts/**",
@@ -64,17 +64,17 @@
     {
       "pattern": "App/ANTBMSClient.swift",
       "owner": "shared-boundary",
-      "policy": "BLE and family policy remain here; Core owns full observations, freshness and persisted device selection/profile storage. Keep original preference keys and read-only protocol."
+      "policy": "BLE and family policy remain here; Core owns full observations, freshness, persisted selection, connection deadlines, disconnect confirmation and retry timing. Keep original preference keys and read-only protocol."
     },
     {
       "pattern": "App/CarPlayControls.swift",
       "owner": "shared-boundary",
-      "policy": "Upstream control identifiers and UI boundary; the shared touch allocator and snapshot data type live only in DerPlayCore."
+      "policy": "App localization and raster boundary; control identifiers live in SDK, shared touch allocator in Core."
     },
     {
       "pattern": "App/NativeReceiver.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary runtime adapter; Core owns provider resource lifetime, preview flow, keyframe accounting, touch attribution and geometry, sessions and media routing. Control listener lives in DerPlayCarWithinTransport; RTSP and concrete protocol sessions remain here."
+      "policy": "Temporary host composition; Core owns resource lifetime, preview, keyframe and instrument recovery, touch dispatch, geometry, sessions and media routes. Control listener/pump live in transport, concrete RTSP dispatch and HID encoding in CarWithinControlSession."
     },
     {
       "pattern": "App/PxcConnection.swift",
@@ -181,15 +181,18 @@
     "Tools/test_zeeho62_handshake.sh"
   ],
   "dependencyDirection": [
-    "CarWithinCore -> no DerPlay dependency",
-    "DerPlayIntegration -> CarWithinCore contracts and public adapter points",
-    "DerPlayApplication -> DerPlayIntegration + CarWithinCore public APIs",
+    "DerPlayCore -> DerPlay SDK only (no provider dependency)",
+    "DerPlay SDK -> no concrete vendor or application dependency",
+    "CarWithin engine -> no DerPlay dependency",
+    "Concrete extensions -> DerPlay SDK + own vendor engine",
+    "DerPlayApplication -> DerPlayCore + SDK; remaining legacy dependencies are migration debt",
     "AppHost -> composes all modules and owns iOS Info.plist / entitlements"
   ],
   "intentionallyRemovedSharedPaths": [
     "App/EasyConnLegacyBridge.swift"
   ],
   "retiredDerPlayPaths": [
-    "App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift"
+    "App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift",
+    "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift"
   ]
 }

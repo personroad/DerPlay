@@ -40,6 +40,8 @@ jobs:
         run: swift test --package-path Modules/DerPlayCore
       - name: Build independent Apple control listener transport
         run: swift build --package-path Modules/DerPlayCarWithinTransport
+      - name: Exercise CarWithin incremental RTSP and record-layer handoff
+        run: python3 Tools/test_carwithin_control_pump.py
       - name: Verify autonomous core dependencies
         run: python3 Tools/verify_derplay_core_boundary.py
       - name: Verify receiver recovery module boundary

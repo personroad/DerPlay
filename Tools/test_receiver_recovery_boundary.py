@@ -4,17 +4,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 receiver = (ROOT / "App/NativeReceiver.swift").read_text()
-policy = (ROOT / "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift").read_text()
+policy = (ROOT / "Modules/DerPlayCore/Sources/DerPlayCore/InstrumentRecoveryPolicy.swift").read_text()
 
-assert "typealias ReconnectingInstrument = DerPlayReceiverSupport.ReconnectingInstrument" in receiver
-assert "private var instrumentReconnectProbe: InstrumentRecoveryProbe?" in receiver
-assert "InstrumentRecoveryPolicy.shouldReportStale(" in receiver
+assert "typealias ReconnectingInstrument = DerPlayCore.ReconnectingInstrument" in receiver
+assert "private var instrumentRecovery = InstrumentRecoveryState()" in receiver
+assert "self.instrumentRecovery.reportStale(" in receiver
+assert "InstrumentRecoveryPolicy.shouldReportStale(" in policy
 assert "InstrumentRecoveryPolicy.staleVideoDelay" in receiver
-assert "self.instrumentReconnectProbe = probe" in receiver
-assert "instrumentReconnectProbe = nil" in receiver
+assert "self.instrumentRecovery.begin(" in receiver
+assert "instrumentRecovery.reset()" in receiver
 assert "private enum ReconnectingInstrument" not in receiver
 assert "public enum InstrumentRecoveryPolicy" in policy
 assert "currentGeneration == probe.receiverGeneration" in policy
 assert "currentAddress == probe.address" in policy
 assert "(lastInstrumentVideoAt ?? 0) < probe.reconnectStartedAt" in policy
-print("PASS: NativeReceiver delegates stale-video recovery decisions to DerPlayReceiverSupport")
+print("PASS: NativeReceiver delegates stale-video recovery decisions to DerPlayCore")
+
+assert "owner.instrumentRecovery.observeVideo(" in receiver
+assert "private var instrumentReconnectProbe" not in receiver
+assert "private var lastInstrumentVideoAt" not in receiver

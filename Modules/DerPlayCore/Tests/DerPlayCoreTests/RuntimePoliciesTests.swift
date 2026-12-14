@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import DerPlayIntegrationContracts
 @testable import DerPlayCore
 
 final class RuntimePoliciesTests: XCTestCase {
@@ -103,5 +104,39 @@ final class RuntimePoliciesTests: XCTestCase {
         XCTAssertEqual(store.profile(for: old), "legacy-family"); XCTAssertNil(store.profile(for: next))
         defaults.set("external UI update", forKey: "antBMSName")
         XCTAssertEqual(store.name, "external UI update")
+    }
+}
+
+extension RuntimePoliciesTests {
+    func testInputEndpointDispatchReleaseAndPersistentAppearance() {
+        final class Endpoint: ProjectionInputEndpoint {
+            var contacts: [[ProjectionPixelContact]] = []
+            var controls: [ProjectionControlCommand] = []
+            var playback: [ProjectionPlaybackAction] = []
+            var appearance: [Bool] = []
+            func sendPixelContacts(_ value: [ProjectionPixelContact]) { contacts.append(value) }
+            func sendControl(_ value: ProjectionControlCommand) { controls.append(value) }
+            func sendPlayback(_ value: ProjectionPlaybackAction) { playback.append(value) }
+            func setNightMode(_ value: Bool) { appearance.append(value) }
+        }
+        let endpoint = Endpoint()
+        var input = ProjectionInputState(contactCount: 2)
+        input.configure(width: 800, height: 480)
+        let point = TouchPoint(id: 1, x: 1, y: 1)
+        ProjectionInputState.dispatch(input.update(source: "local", points: [point], now: 1), endpoint: { endpoint })
+        ProjectionInputState.dispatch(input.update(source: "local", points: [], now: 2), endpoint: { endpoint })
+        XCTAssertEqual(endpoint.contacts.count, 2)
+        XCTAssertEqual(endpoint.contacts[0][0], .init(slot: 0, x: 799, y: 479, down: true))
+        XCTAssertFalse(endpoint.contacts[1][0].down)
+        XCTAssertFalse(ProjectionInputState.press(.home, endpoint: nil))
+        XCTAssertTrue(ProjectionInputState.press(.home, endpoint: endpoint))
+        XCTAssertEqual(endpoint.controls, [.home])
+        input.applyAppearance(to: endpoint); XCTAssertTrue(endpoint.appearance.isEmpty)
+        XCTAssertTrue(input.changeAppearance(true)); input.applyAppearance(to: endpoint)
+        XCTAssertFalse(input.changeAppearance(true))
+        input.resetRun()
+        let next = Endpoint(); input.applyAppearance(to: next)
+        XCTAssertEqual(endpoint.appearance, [true]); XCTAssertEqual(next.appearance, [true])
+        XCTAssertEqual(ProjectionControlCommand.allCases.map(\.rawValue), ["home","back","select","knobPrevious","knobNext","previous","playPause","next","siri","hookSwitch"])
     }
 }

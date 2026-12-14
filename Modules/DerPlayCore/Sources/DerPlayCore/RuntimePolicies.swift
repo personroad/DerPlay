@@ -78,17 +78,13 @@ public struct ProjectionInputState {
     private var slots: TouchSlots
     private var lastLocalTap: TimeInterval?
     private var localTouchInProgress = false
+    private var nightMode: Bool?
     public init(contactCount: Int) { slots = TouchSlots(count: contactCount) }
     public mutating func configure(width: Int, height: Int) { size = (width, height) }
     public var configuredCanvas: ProjectionCanvas? {
         size.flatMap { ProjectionCanvas(width: $0.width, height: $0.height) }
     }
-    public struct PixelContact: Equatable {
-        public let slot: Int
-        public let x: UInt16
-        public let y: UInt16
-        public let down: Bool
-    }
+    public typealias PixelContact = ProjectionPixelContact
     public mutating func update(source: String, points: [TouchPoint], now: TimeInterval) -> [[PixelContact]] {
         guard let size else { return [] }
         if source == "local" {
@@ -104,6 +100,22 @@ public struct ProjectionInputState {
                     y: pixel?.y ?? UInt16(clamping: Int((min(max(entry.y, 0), 1) * Double(max(size.height - 1, 0))).rounded())), down: entry.down)
             }
         }
+    }
+    /// Route every full slot report, including releases, to the selected input endpoint.
+    public static func dispatch(_ reports: [[PixelContact]], endpoint: () -> ProjectionInputEndpoint?) {
+        for report in reports { endpoint()?.sendPixelContacts(report) }
+    }
+    @discardableResult public static func press(_ command: ProjectionControlCommand, endpoint: ProjectionInputEndpoint?) -> Bool {
+        guard let endpoint else { return false }
+        endpoint.sendControl(command); return true
+    }
+    /// Preserve global appearance across reconnects, applying to every new session.
+    public mutating func changeAppearance(_ night: Bool) -> Bool {
+        guard nightMode != night else { return false }
+        nightMode = night; return true
+    }
+    public func applyAppearance(to endpoint: ProjectionInputEndpoint) {
+        if let nightMode { endpoint.setNightMode(nightMode) }
     }
     public mutating func consumeLocalTap() -> TimeInterval? {
         defer { lastLocalTap = nil }

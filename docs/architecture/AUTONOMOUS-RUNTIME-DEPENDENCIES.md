@@ -4,9 +4,10 @@ Direct imports (including conditional imports) and manually identified seams. Th
 
 | App source | Direct imports | Remaining seam |
 |---|---|---|
-| `NativeReceiver.swift` | AVFoundation, CoreGraphics, DerPlayAutomotiveEasyConn, DerPlayCarWithinTransport, DerPlayCore, DerPlayIntegrationContracts, DerPlayReceiverSupport, Foundation, Network | Control listener and Bonjour are now a separate Apple transport package; protocol session admission and callbacks remain here. Core owns resource registry, preview flow, keyframe request accounting, touch pixels/attribution, ordered output actions and media routes. |
-| `ANTBMSClient.swift` | CoreBluetooth, DerPlayCore, Foundation, UIKit | Bluetooth transport and family policy remain here; full live samples, freshness and persisted selection/profile storage use Core. |
-| `CarPlayControls.swift` | DerPlayCore, Foundation | Control identifiers and local raster boundary; shared slot allocator moved to Core. |
+| `NativeReceiver.swift` | AVFoundation, CoreGraphics, DerPlayAutomotiveEasyConn, DerPlayCarWithinTransport, DerPlayCore, DerPlayIntegrationContracts, DerPlayReceiverSupport, Foundation, Network | Control listener and Bonjour are now a separate Apple transport package; protocol admission and composition remain here. Core owns resources, preview, keyframe and instrument recovery, input dispatch and routes. Concrete RTSP dispatch and HID encoding moved to the CarWithin adapter. |
+| `ANTBMSClient.swift` | CoreBluetooth, DerPlayCore, Foundation, UIKit | Bluetooth transport and family policy remain here; full live samples, freshness, selection/profile storage and connection/retry timing use Core. |
+| `CarPlayControls.swift` | DerPlayCore, DerPlayIntegrationContracts, Foundation | Localized app-facing control aliases and raster boundary; identifiers in SDK and slot allocator in Core. |
+| `DerPlay/Adapters/CarWithinControlSession.swift` | DerPlayCarWithinTransport, DerPlayIntegrationContracts, Foundation | Concrete pairing, authentication, RTSP dispatch, media-session ownership and HID input endpoint. Still compiled in App; admission and media callbacks supplied by host. |
 | `DerPlay/Adapters/CarWithinVideoSourceAdapter.swift` | DerPlayIntegrationContracts, Foundation | Actual CarWithin callback to SDK frame source; native session remains in the App target. |
 | `DerPlay/Adapters/DerPlayVideoOutputAdapter.swift` | DerPlayIntegrationContracts | Actual SDK video output provider; transport lifecycle still owned by host. |
 | `PxcConnection.swift` | DerPlayAutomotiveEasyConn, DerPlayIntegrationContracts, Foundation, OpenCfMotoCore | Native PXC sockets, condition/timer ownership, identity provider and engine selection remain here; actual negotiated video format now uses the SDK. |
@@ -17,7 +18,7 @@ Direct imports (including conditional imports) and manually identified seams. Th
 | `ReceiverConfiguration.swift` | Darwin, Foundation, Security | Host Wi-Fi, preferences, profile and app configuration. |
 | `OpenCfMotoPxcBridge.swift` | DerPlayAutomotiveEasyConn, DerPlayIntegrationContracts, DerPlayVehicleProfiles, Foundation, OpenCfMotoCore | Vendor PXC bridge now exposes SDK geometry and media format directly, without a PxcConnection nested type dependency. |
 
-The separate `Modules/DerPlayCarWithinTransport` package owns NWListener creation, port fallback and both Bonjour advertisements. It imports Foundation and Network only. It is not a complete CarWithin provider; authentication, RTSP, media and admission remain in App.
+The separate `Modules/DerPlayCarWithinTransport` package owns NWListener creation, port fallback and both Bonjour advertisements. It imports Foundation and Network only. It also owns the incremental control-message pump. Concrete pairing, authentication, RTSP dispatch and HID encoding live in the CarWithin control-session adapter, still in App. Admission and media composition remain in host.
 
 ## Migration gates
 

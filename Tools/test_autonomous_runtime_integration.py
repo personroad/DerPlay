@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'App'
 receiver = (APP/'NativeReceiver.swift').read_text()
 start = receiver.index('    private func makeProjectionRouter(')
-end = receiver.index('    private func respond(', start)
+end = receiver.index('    private func configureMedia(', start)
 route = receiver[start:end].replace('private func makeProjectionRouter', 'func makeProjectionRouter', 1)
 
 bms = (APP/'ANTBMSClient.swift').read_text()
@@ -72,8 +72,7 @@ final class Lease { var allowed = false; func accepts(_ id: UUID) -> Bool { allo
 final class NativeReceiver {
     let recorder = Recorder()
     var receivedBrowserVideo = false
-    var lastInstrumentVideoAt: TimeInterval?
-    var instrumentVideoStale = false
+    var instrumentRecovery = InstrumentRecoveryState()
     var onFirstBrowserVideo: (() -> Void)?
     var onFirstInstrumentVideo: (() -> Void)?
     let koveVideoSource = Lease()
@@ -139,10 +138,10 @@ final class BMSSelectionFixture: NSObject {
         config.zxmotoAddress = "a"; config.carLifeEnabled = true; config.carLinkHeadUnitAddress = "a"; config.carLinkRelayAddress = "a"
         let expected = ["browser","zeeho62","ninebot","kove800XEY","cfmoto62","eylink","tailing","declaredJPEG","tailingSeven","zxmoto","carLife","carLinkDirect","carLinkRelay"]
         let receiver = NativeReceiver(), router = receiver.makeProjectionRouter(configuration: config, media: sourceMedia)
-        router.publish(frames[2]); precondition(!receiver.receivedBrowserVideo && receiver.lastInstrumentVideoAt == nil)
+        router.publish(frames[2]); precondition(!receiver.receivedBrowserVideo && receiver.instrumentRecovery.lastVideoAt == nil)
         precondition(receiver.recorder.events.map(\.id) == expected)
         receiver.recorder.events.removeAll()
-        router.publish(frames[0]); precondition(receiver.receivedBrowserVideo && receiver.lastInstrumentVideoAt != nil)
+        router.publish(frames[0]); precondition(receiver.receivedBrowserVideo && receiver.instrumentRecovery.lastVideoAt != nil)
         precondition(receiver.recorder.events.map(\.id) == expected)
         precondition(receiver.recorder.events.allSatisfy { $0.data == data && $0.codec == .h264 && ($0.keyframe == nil || $0.keyframe == true) })
         precondition(router.outputProviders.count == expected.count && router.outputProviders.allSatisfy { $0.capabilities == [.projectionOutput] })

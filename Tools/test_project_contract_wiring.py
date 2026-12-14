@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 
 root = Path(__file__).resolve().parents[1]
 project = (root / "TDSCarKit.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
@@ -29,3 +30,9 @@ assert "relativePath = Modules/DerPlayCarWithinTransport;" in project
 assert "productName = DerPlayCarWithinTransport;" in project
 assert (root / "Modules/DerPlayCarWithinTransport/Package.swift").is_file()
 print("PASS: separate CarWithin Apple control listener package is linked into the iOS app target")
+
+assert 'path = "App/DerPlay/Adapters/CarWithinControlSession.swift"' in project
+file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "App/DerPlay/Adapters/CarWithinControlSession.swift";', project).group(1)
+build_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = ' + file_ref + r';', project).group(1)
+assert any(build_ref in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project))
+print("PASS: concrete CarWithin control-session adapter is in the App target")

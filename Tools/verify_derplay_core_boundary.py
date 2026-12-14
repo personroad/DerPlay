@@ -62,3 +62,16 @@ assert 'var negotiatedCanvas: ProjectionCanvas?' in pxc and 'var negotiatedCanva
 assert 'PxcConnection.MediaSize' not in bridge
 assert 'conn.negotiatedVideoFormat ?? conn.mediaSize' in output
 print('PASS: native/vendor negotiated video format boundary and actual encoder wiring')
+
+# Runtime paths transferred in the control/input/recovery slice.
+assert 'private typealias SessionState = CarWithinControlSession' in receiver and 'try state.receive(data, identity:' in receiver
+assert 'CarPlayInfo.HID' not in receiver and 'ProjectionInputState.dispatch(reports' in receiver
+assert 'instrumentRecovery.reportStale(' in receiver and 'instrumentRecovery.observeVideo(' in receiver
+for old in ('private var instrumentReconnectProbe', 'private var lastInstrumentVideoAt', 'private var instrumentVideoStale'):
+    assert old not in receiver, old
+assert 'private var recovery = VehicleConnectionRecovery()' in bms and 'recovery.timeout(' in bms and 'recovery.nextRetryDelay()' in bms
+assert 'typealias CarPlayControl = ProjectionControlCommand' in controls
+adapter = (ROOT / 'App/DerPlay/Adapters/CarWithinControlSession.swift').read_text()
+assert 'ControlMessagePump' in adapter and 'extension CarPlayMediaSession: ProjectionInputEndpoint' in adapter
+assert not (ROOT / 'Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift').exists()
+print('PASS: live control session, input endpoint and recovery ownership wiring')
