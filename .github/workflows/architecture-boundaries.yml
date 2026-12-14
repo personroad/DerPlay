@@ -1,0 +1,50 @@
+name: Architecture boundaries
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  boundaries:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate source ownership
+        run: python3 Tools/verify_architecture_ownership.py
+      - name: Test DerPlay integration contracts
+        run: swift test --package-path Modules/DerPlayIntegrationContracts
+      - name: Audit upstream changes without merging
+        run: |
+          mkdir -p build/architecture
+          python3 Tools/audit_upstream_sync.py \
+            --baseline-zip Upstream/snapshots/CarWithin-base-ffc00a14.zip \
+            --upstream-zip Upstream/snapshots/CarWithin-75d6b348.zip \
+            --active-root . \
+            --report build/architecture/upstream-diff.md \
+            --json build/architecture/upstream-diff.json
+      - name: Regenerate Xcode project and resolve local packages
+        run: |
+          python3 Tools/generate_project.py
+          xcodebuild -resolvePackageDependencies -project TDSCarKit.xcodeproj -scheme TDSCarKit
+      - name: Check patch formatting
+        run: git diff --check
+      - name: Upload architecture audit
+        uses: actions/upload-artifact@v7
+        with:
+          name: architecture-audit
+          path: build/architecture/
+          if-no-files-found: error
+          retention-days: 14
