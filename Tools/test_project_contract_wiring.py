@@ -24,3 +24,8 @@ assert "relativePath = Modules/DerPlayReceiverSupport;" in project
 assert "productName = DerPlayReceiverSupport;" in project
 assert (root / "Modules/DerPlayReceiverSupport/Package.swift").is_file()
 print("PASS: DerPlay receiver support package is linked into the iOS app target")
+
+assert "relativePath = Modules/DerPlayCarWithinTransport;" in project
+assert "productName = DerPlayCarWithinTransport;" in project
+assert (root / "Modules/DerPlayCarWithinTransport/Package.swift").is_file()
+print("PASS: separate CarWithin Apple control listener package is linked into the iOS app target")

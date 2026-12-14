@@ -47,12 +47,14 @@ DRIVER='''import Foundation
             first.close()
         }
         let conn = makeConn(candidate ? .init(address: "127.0.0.2", port: 10932, package: "fixture") : nil)
-        defer { conn.close() }
+        precondition(conn.negotiatedCanvas == nil && conn.negotiatedVideoFormat == nil)
+        defer { conn.close(); precondition(conn.negotiatedCanvas == nil) }
         if CommandLine.arguments.contains("cancelProbe") {
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) { conn.close() }
         }
         do {
             try conn.start()
+            precondition(conn.negotiatedVideoFormat == conn.mediaSize && conn.negotiatedCanvas == conn.mediaSize.canvas)
             if candidate { precondition(conn.automotiveResolvedEndpoint.port == 10932); print("EXPLICIT PORT ACCEPTED") }
             print("READY \\(conn.mediaSize.width)x\\(conn.mediaSize.height)@\\(conn.mediaSize.fps) bitrate=\\(conn.peerVideoBitrate ?? 0)")
             _ = try conn.waitForH264Request()
@@ -93,7 +95,7 @@ def build(work):
     pxc=(APP/'PxcConnection.swift').read_text().replace('import OpenCfMotoCore\n','')
     (work/'PxcConnection.swift').write_text(pxc)
     (work/'Driver.swift').write_text(DRIVER.replace('127.0.0.2', CAR))
-    subprocess.run(['swiftc','-swift-version','5',str(work/'Socket.swift'),str(work/'Stubs.swift'),str(work/'Driver.swift'),str(work/'PxcConnection.swift'),str(APP/'TailingProtocol.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift'),str(ROOT/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(work/'driver')],check=True)
+    subprocess.run(['swiftc','-swift-version','5',str(work/'Socket.swift'),str(work/'Stubs.swift'),str(work/'Driver.swift'),str(work/'PxcConnection.swift'),str(ROOT/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift'),str(APP/'TailingProtocol.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift'),str(ROOT/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(work/'driver')],check=True)
     return work/'driver'
 
 def exact(s,n):

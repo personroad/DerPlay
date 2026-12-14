@@ -18,7 +18,8 @@ assert 'projectionFrames.publish(frame)' in receiver
 source = (ROOT/'App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift').read_text()
 assert 'presentationTimeNanoseconds: nil' in source and 'source.connect(to: media' in receiver
 assert 'onAutomotiveTouches: automotiveTouchBridge' in receiver and 'onEasyConnTouches: easyConnTouchBridge' in receiver
-assert 'canvas?.touchPixels(x: entry.x, y: entry.y)' in receiver
+assert 'self.inputState.update(source: source, points: points' in receiver
+assert 'canvas?.touchPixels(x: entry.x, y: entry.y)' in (ROOT/'Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift').read_text()
 assert 'while lifecycle.releasingSockets { condition.wait() }' in pxc
 assert pxc.index('sockets.forEach { $0.close() }',pxc.index('func close()')) < pxc.index('lifecycle.finishClose()')
 with tempfile.TemporaryDirectory() as tmp:

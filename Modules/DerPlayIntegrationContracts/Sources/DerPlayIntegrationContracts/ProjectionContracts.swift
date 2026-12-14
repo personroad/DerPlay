@@ -88,6 +88,19 @@ public struct ProjectionCanvas: Hashable, Codable, Sendable {
     }
 }
 
+/// Video format shared by vehicle-output engines and the product media path.
+/// Whether a format is a default or was negotiated is reported separately by
+/// the provider; the value alone is not proof of a successful handshake.
+public struct ProjectionVideoFormat: Equatable, Sendable {
+    public let width: Int
+    public let height: Int
+    public let fps: Int
+    public init(width: Int, height: Int, fps: Int) {
+        self.width = width; self.height = height; self.fps = fps
+    }
+    public var canvas: ProjectionCanvas? { ProjectionCanvas(width: width, height: height) }
+}
+
 public enum ProjectionVideoCodec: String, Codable, Sendable {
     case h264
     case hevc

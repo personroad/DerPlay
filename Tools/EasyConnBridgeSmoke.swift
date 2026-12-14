@@ -3,7 +3,6 @@ import OpenCfMotoCore
 
 // Only the app's value types are reproduced; bridge, signer, protocol, sockets and engine are production code.
 struct TailingPhoneInfo { let model = "iPhone" }
-enum PxcConnection { struct MediaSize { let width: Int; let height: Int; let fps: Int } }
 private enum Failure: Error { case check(String) }
 private func expect(_ condition: @autoclosure () throws -> Bool, _ label: String) throws {
     guard try condition() else { throw Failure.check(label) }

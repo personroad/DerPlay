@@ -12,6 +12,11 @@
       "policy": "DerPlay-owned runtime core; only stable SDK and platform-neutral system dependencies; no concrete provider, UI or vendor dependency."
     },
     {
+      "pattern": "Modules/DerPlayCarWithinTransport/**",
+      "owner": "derplay-integration",
+      "policy": "Apple-only CarWithin control listener and Bonjour transport; no application, concrete protocol, UI or core implementation dependency. Host supplies run validity, localization and session admission."
+    },
+    {
       "pattern": "App/DerPlay/AutomotiveEasyConn/**",
       "owner": "derplay-integration",
       "policy": "DerPlay-owned adapters only; no CarWithin protocol implementation should be copied here."
@@ -59,7 +64,7 @@
     {
       "pattern": "App/ANTBMSClient.swift",
       "owner": "shared-boundary",
-      "policy": "Existing BLE provider and settings; DerPlayCore owns full observation storage and freshness. Keep complete BMS protocol fields and read-only transport behavior."
+      "policy": "BLE and family policy remain here; Core owns full observations, freshness and persisted device selection/profile storage. Keep original preference keys and read-only protocol."
     },
     {
       "pattern": "App/CarPlayControls.swift",
@@ -69,7 +74,7 @@
     {
       "pattern": "App/NativeReceiver.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary legacy runtime adapter and composition boundary. DerPlayCore owns generation, session resource admission/retirement, ordered execution, video routes and browser audio dispatch; preserve transport queue and protocol behavior."
+      "policy": "Temporary runtime adapter; Core owns provider resource lifetime, preview flow, keyframe accounting, touch attribution and geometry, sessions and media routing. Control listener lives in DerPlayCarWithinTransport; RTSP and concrete protocol sessions remain here."
     },
     {
       "pattern": "App/PxcConnection.swift",

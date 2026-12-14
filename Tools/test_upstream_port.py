@@ -26,7 +26,7 @@ assert "private var lifecycle = PxcSessionLifecycle()" in pxc
 assert "while lifecycle.releasingSockets { condition.wait() }" in pxc
 assert "lifecycle.finishClose()" in pxc and "condition.broadcast()" in pxc
 assert "_airplay._tcp" in plist and "NSLocalNetworkUsageDescription" in plist
-assert "Bonjour 服务注册被 iOS 拒绝（NoAuth）" in read("App/NativeReceiver.swift")
+assert "Bonjour 服务注册被 iOS 拒绝（NoAuth）" in read("Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift")
 for path in ["App/PxcConnection.swift", "App/VideoOutputServer.swift", "Sources/TDSCarKitCore/AnnexB.swift", "Sources/TDSCarKitCore/VideoCodec.swift", "Sources/TDSCarKitCore/WebSocketFraming.swift"]:
     text = read(path)
     assert "<<<<<<<" not in text and ">>>>>>>" not in text and "=======" not in text, path

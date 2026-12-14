@@ -1,5 +1,8 @@
 import Foundation
 import OpenCfMotoCore
+#if canImport(DerPlayIntegrationContracts)
+import DerPlayIntegrationContracts
+#endif
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
@@ -12,7 +15,7 @@ import DerPlayAutomotiveEasyConn
 /// 2. 手机向 仪表:10930 发一次探测帧（0x70000010），仪表回 {"status":true} 后手机主动断开；
 /// 3. 仪表反过来连回手机的三个端口，在 10922 上驱动控制握手（通道选择、身份、SN 校验）；
 /// 4. 10921 上仪表下发采集配置与开流请求，10920 上仪表用 114 逐帧"拉"裸 H.264。
-final class PxcConnection: @unchecked Sendable {
+final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     enum Variant: Equatable {
         case standard, ns150la, ns125la, ns150gx25, yilianTravel, qj600RS, ufr150vvl, easyConnLegacy, zontes150D, cfmoto800MTX, voge250RR, nwt150Pro2025
 
@@ -25,11 +28,7 @@ final class PxcConnection: @unchecked Sendable {
         var sendsControlHeartbeat: Bool { self == .cfmoto800MTX }
     }
 
-    struct MediaSize: Equatable {
-        let width: Int
-        let height: Int
-        let fps: Int
-    }
+    typealias MediaSize = ProjectionVideoFormat
 
     private enum Port {
         static let control: UInt16 = 10922
@@ -221,6 +220,16 @@ final class PxcConnection: @unchecked Sendable {
         condition.lock(); defer { condition.unlock() }
         return negotiated
     }
+
+    /// Do not label the initial fallback as a peer-negotiated format. The
+    /// existing encoder may still read mediaSize during compatibility teardown.
+    var negotiatedVideoFormat: ProjectionVideoFormat? {
+        #if canImport(OpenCfMotoCore)
+        if let openCfMoto { return openCfMoto.negotiatedVideoFormat }
+        #endif
+        return condition.withLock { configured && !closed ? negotiated : nil }
+    }
+    var negotiatedCanvas: ProjectionCanvas? { negotiatedVideoFormat?.canvas }
 
     /// 由本机 IP 推出来的仪表网关地址：春风仪表热点固定把仪表放在网关（.1）。
     static func gateway(for localIP: String) -> String? {

@@ -13,7 +13,7 @@ assert declared, "missing NSBonjourServices"
 # Service types explicitly registered or browsed by the app. Search app sources,
 # not test fixtures, so this catches future runtime additions as well.
 used = set()
-for source in (ROOT / "App").glob("*.swift"):
+for source in [*(ROOT / "App").rglob("*.swift"), *(ROOT / "Modules").glob("*/Sources/**/*.swift")]:
     text = source.read_text(encoding="utf-8")
     used.update(m.group(1).rstrip(".").casefold() for m in re.finditer(r'["\'](_[A-Za-z0-9-]+\._(?:tcp|udp))\.?["\']', text))
 missing = sorted(used - declared)

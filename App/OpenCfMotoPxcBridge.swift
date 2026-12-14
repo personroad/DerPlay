@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(DerPlayIntegrationContracts)
+import DerPlayIntegrationContracts
+#endif
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
@@ -10,7 +13,7 @@ import OpenCfMotoCore
 
 /// Runs the OpenCfMoto session engine found in the 1.0.86 source lineage.
 /// The existing output/encoder calls remain synchronous; socket handlers and pull queues are the real engine.
-final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
+final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unchecked Sendable {
     /// Match OpenCfMoto's per-process identity lifetime across reconnects.
     private static let processPhoneUUID = UUID().uuidString.lowercased()
     /// OpenCfMoto caches its in-memory RSA identity for the process; do the same here.
@@ -56,11 +59,18 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
         self.onTouches = onTouches; self.log = log
     }
 
-    var mediaSize: PxcConnection.MediaSize {
+    var mediaSize: ProjectionVideoFormat {
         condition.lock(); defer { condition.unlock() }
         let size = canvas ?? .defaultLandscape
         return .init(width: size.width, height: size.height, fps: max(1, min(60, size.requestedFps ?? 30)))
     }
+
+    var negotiatedVideoFormat: ProjectionVideoFormat? {
+        condition.lock(); defer { condition.unlock() }
+        guard !closed, let canvas else { return nil }
+        return .init(width: canvas.width, height: canvas.height, fps: max(1, min(60, canvas.requestedFps ?? 30)))
+    }
+    var negotiatedCanvas: ProjectionCanvas? { negotiatedVideoFormat?.canvas }
 
     var diagnosticState: String {
         condition.lock(); defer { condition.unlock() }

@@ -18,7 +18,9 @@ swiftc -swift-version 5 -I "$bin/Modules" \
   "$root/Sources/TDSCarKitCore/Binary.swift" \
   "$root/App/TailingProtocol.swift" "$root/App/TailingDisplayProfile.swift" \
   "$root/App/TailingSocket.swift" "$root/App/EasyConnHuidSigner.swift" \
-  "$root/App/OpenCfMotoDashDiscovery.swift" "$root/App/OpenCfMotoPxcBridge.swift" \
+  "$root/App/OpenCfMotoDashDiscovery.swift" "$root/App/OpenCfMotoPxcBridge.swift" "$root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift" \
+  "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift" \
+  "$root/Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift" \
   "$root/Tools/EasyConnBridgeSmoke.swift" -o "$work/wire-test"
 "$work/wire-test"
 swiftc -swift-version 5 -I "$bin/Modules" \

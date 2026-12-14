@@ -75,9 +75,9 @@ assert "player.allowsExternalPlayback = true" in receiver
 assert "player.usesExternalPlaybackWhileExternalScreenIsActive = false" in receiver
 assert "savedCandidate == .airPlay ? .browser : savedCandidate" not in receiver
 assert 'defaults.set(HeadUnitOutput.browser.rawValue, forKey: "headUnitOutputV2")' not in receiver
-# The runtime _airplay._tcp service in NativeReceiver is the incoming CarPlay
+# The runtime _airplay._tcp service in CarWithinControlListener is the incoming CarPlay
 # accessory endpoint; it is not the app's outgoing HLS media route. Keep it.
 native = (ROOT / "App/NativeReceiver.swift").read_text()
-assert 'type: "_airplay._tcp"' in native
+assert 'type: "_airplay._tcp"' in (ROOT / "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift").read_text()
 assert "airPlayStreamID: configuration.airPlayStreamID" in native
 print("PASS: external-display scenes declined; iPhone system mirroring remains OS-owned; app AirPlay HLS is selectable, session-scoped and explicitly routed")

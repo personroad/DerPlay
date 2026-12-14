@@ -18,6 +18,11 @@ route = receiver[start:end].replace('private func makeProjectionRouter', 'func m
 bms = (APP/'ANTBMSClient.swift').read_text()
 bms_storage = bms[bms.index('    private var vehicleData ='):bms.index('    var onChange:')]
 bms_fresh = bms[bms.index('    var freshReading:'):bms.index('    init(defaults:')]
+bms_saved = bms[bms.index('    var savedID:'):bms.index('    private struct Link')]
+bms_selection = bms[bms.index('    var selectedID:'):bms.index('    var presentation:')]
+bms_init = bms[bms.index('    init(defaults:'):bms.index('    deinit {')]
+bms_persist = bms[bms.index('    private func persist('):bms.index('    @discardableResult\n    func confirmSelection()')].replace('private func persist', 'func persist', 1)
+
 fixture = r'''
 import Foundation
 import DerPlayCore
@@ -99,6 +104,18 @@ final class BMSStorageFixture {
 // ACTUAL_BMS_FRESH
     func receive(_ value: ANTBMSSample?) { sample = value }
 }
+final class BMSSelectionFixture: NSObject {
+    struct Selection { let id: UUID; let name: String; let family: BMSFamily }
+    private var pendingSelection: Selection?
+    private let selectionStore: VehicleSelectionStore
+    var sample: ANTBMSSample?
+    enum Phase { case needsFamily }
+    func update(_ message: String, phase: Phase) {}
+// ACTUAL_BMS_SAVED
+// ACTUAL_BMS_SELECTION
+// ACTUAL_BMS_INIT
+// ACTUAL_BMS_PERSIST
+}
 @main struct Main {
     static func main() {
         let data = Data([0,0,0,1,0x65,0x42])
@@ -170,6 +187,26 @@ final class BMSStorageFixture {
         bms.receive(sample); precondition(bms.sample == sample)
         bms.receive(nil); bms.selectedID = a
         precondition(bms.sample == nil)
+        let suite = "DerPlay.BMSSelectionFixture.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let yy = UUID(), ant = UUID()
+        defaults.set(yy.uuidString.lowercased(), forKey: "experimentalYYBMSPeripheral")
+        defaults.set("YY legacy", forKey: "experimentalYYBMSName")
+        defaults.set(true, forKey: "experimentalYYBMSEnabled")
+        let migrated = BMSSelectionFixture(defaults: defaults)
+        precondition(migrated.savedID == yy && migrated.savedName == "YY legacy" && migrated.savedFamily == .yanyang)
+        precondition(defaults.string(forKey: "antBMSPeripheral") == yy.uuidString.lowercased())
+        precondition(defaults.bool(forKey: "antBMSEnabled") && !defaults.bool(forKey: "experimentalYYBMSEnabled"))
+        migrated.persist(.init(id: ant, name: "ANT device", family: .ant))
+        let restored = BMSSelectionFixture(defaults: defaults)
+        precondition(restored.savedID == ant && restored.savedFamily == .ant)
+        precondition(restored.rememberedFamily(for: yy) == .yanyang)
+        defaults.set("unsupported-family", forKey: "bmsFamily." + ant.uuidString)
+        let invalid = BMSSelectionFixture(defaults: defaults)
+        precondition(invalid.savedID == nil && invalid.savedName == "未选择")
+        precondition(invalid.rememberedFamily(for: yy) == .yanyang)
+        print("PASS: actual BMS selection persistence, one-time YY migration, unsupported selection clearing and unrelated profiles")
         print("PASS: actual BMS sample storage and freshness accessors preserve native readings, expiry and selection reset")
         print("PASS: actual source adapter, actual route plan, ordered output dispatch, registered capabilities, both codecs, disabled routes and Kove source lease")
     }
@@ -187,7 +224,7 @@ with tempfile.TemporaryDirectory() as temp:
                         *extra,*map(str,files)],check=True)
     module('DerPlayIntegrationContracts',[])
     module('DerPlayCore',['-I',temp,'-L',temp,'-lDerPlayIntegrationContracts'])
-    (path/'Main.swift').write_text(fixture.replace('// ACTUAL_ROUTE',route).replace('// ACTUAL_BMS_STORAGE',bms_storage).replace('// ACTUAL_BMS_FRESH',bms_fresh))
+    (path/'Main.swift').write_text(fixture.replace('// ACTUAL_ROUTE',route).replace('// ACTUAL_BMS_STORAGE',bms_storage).replace('// ACTUAL_BMS_FRESH',bms_fresh).replace('// ACTUAL_BMS_SAVED',bms_saved).replace('// ACTUAL_BMS_SELECTION',bms_selection).replace('// ACTUAL_BMS_INIT',bms_init).replace('// ACTUAL_BMS_PERSIST',bms_persist))
     sources = [ROOT/'Sources/TDSCarKitCore'/name for name in ['Binary.swift','Localization.swift','AnnexB.swift','VideoCodec.swift','BMSFamily.swift','ANTBMSProtocol.swift']]
     sources += [APP/'DerPlay/Adapters'/name for name in ['CarWithinVideoSourceAdapter.swift','DerPlayVideoOutputAdapter.swift']]
     subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-D','DEBUG','-I',temp,'-L',temp,'-lDerPlayCore','-lDerPlayIntegrationContracts',

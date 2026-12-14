@@ -457,7 +457,7 @@ final class CfmotoOutput {
                         try conn.start()
                         guard active else { break }
                         if profile.usesOpenCfMotoCore { publishAutomotiveState(.negotiated) }
-                        let size = conn.mediaSize
+                        let size = conn.negotiatedVideoFormat ?? conn.mediaSize
                         let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery)
                         if profile.automotiveAdapter != nil {
                             publishAutomotiveState(.negotiated)

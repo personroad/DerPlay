@@ -283,7 +283,8 @@ def run(root, validate):
         ford_protocol = ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift'
         profile_catalog = ROOT/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift'
         canvas_catalog = ROOT/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift'
-        extra = [str(path) for path in [adapter, ford_protocol, profile_catalog, canvas_catalog] if path.exists()]
+        sdk = ROOT/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift'
+        extra = [str(path) for path in [adapter, ford_protocol, profile_catalog, canvas_catalog, sdk] if path.exists()]
         subprocess.run(['swiftc','-swift-version','5',str(src),str(app/'MotorcycleProfile.swift'),*extra,str(app/'TailingProtocol.swift'),str(root/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(temp/'test')],check=True)
         return json.loads(subprocess.check_output([str(temp/'test')],text=True))
 

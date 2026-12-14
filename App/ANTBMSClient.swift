@@ -12,8 +12,8 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private(set) var phase: BMSConnectionPhase = .idle
     var isConfirmingSelection: Bool { pendingSelection != nil }
     var isScanning: Bool { central?.isScanning == true }
-    var savedID: UUID? { defaults.string(forKey: "antBMSPeripheral").flatMap(UUID.init(uuidString:)) }
-    var savedName: String { defaults.string(forKey: "antBMSName") ?? "未选择" }
+    var savedID: UUID? { selectionStore.identifier }
+    var savedName: String { selectionStore.name ?? "未选择" }
     var savedFamily: BMSFamily? { savedID.flatMap { rememberedFamily(for: $0) } }
     private struct Link {
         let priority: Int
@@ -21,7 +21,7 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let reader: CBCharacteristic
     }
     private static let supportedServices = Set(BMSFamily.allCases.flatMap { $0.channels.map { CBUUID(string: $0.service) } })
-    private let defaults: UserDefaults
+    private let selectionStore: VehicleSelectionStore
     private var central: CBCentralManager?
     private var peripheral: CBPeripheral?
     private var discovered: [UUID: CBPeripheral] = [:]
@@ -63,13 +63,13 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var onLog: ((String) -> Void)?
     func suggestedFamily(for id: UUID) -> BMSFamily? {
         if let pendingSelection, pendingSelection.id == id { return pendingSelection.family }
-        return BMSSelectionPolicy.family(saved: defaults.string(forKey: "bmsFamily." + id.uuidString),
+        return BMSSelectionPolicy.family(saved: selectionStore.profile(for: id),
                                          inferred: found[id]?.family)
     }
     var selectedID: UUID? { pendingSelection?.id ?? savedID }
     var selectedName: String { pendingSelection?.name ?? savedName }
     func rememberedFamily(for id: UUID) -> BMSFamily? {
-        if let raw = defaults.string(forKey: "bmsFamily." + id.uuidString) { return BMSFamily(rawValue: raw) }
+        if let raw = selectionStore.profile(for: id) { return BMSFamily(rawValue: raw) }
         return savedID == id ? .ant : nil // Legacy ANT selections had no family field.
     }
     var presentation: BMSConnectionPresentation {
@@ -85,18 +85,17 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         return vehicleData.sample(sourceID: id.uuidString, now: ProcessInfo.processInfo.systemUptime, maximumAge: 5)?.reading
     }
     init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
+        let selectionStore = VehicleSelectionStore(defaults: defaults, keys: .init(identifier: "antBMSPeripheral", name: "antBMSName", profilePrefix: "bmsFamily."))
+        self.selectionStore = selectionStore
         // Move the former isolated YY entry into the unified client once; preserve ANT choices.
         if !defaults.bool(forKey: "bmsUnifiedYYMigration") {
             if let raw = defaults.string(forKey: "experimentalYYBMSPeripheral"), let id = UUID(uuidString: raw) {
-                let familyKey = "bmsFamily." + id.uuidString
-                let activeANT = defaults.bool(forKey: "antBMSEnabled") && defaults.string(forKey: "antBMSPeripheral") == raw
-                if defaults.string(forKey: familyKey) == nil, !activeANT {
-                    defaults.set(BMSFamily.yanyang.rawValue, forKey: familyKey)
+                let activeANT = defaults.bool(forKey: "antBMSEnabled") && selectionStore.rawIdentifier == raw
+                if selectionStore.profile(for: id) == nil, !activeANT {
+                    selectionStore.setProfile(BMSFamily.yanyang.rawValue, for: id)
                 }
                 if defaults.bool(forKey: "experimentalYYBMSEnabled"), !defaults.bool(forKey: "antBMSEnabled") {
-                    defaults.set(raw, forKey: "antBMSPeripheral")
-                    defaults.set(defaults.string(forKey: "experimentalYYBMSName") ?? "彦阳保护板", forKey: "antBMSName")
+                    selectionStore.save(rawIdentifier: raw, name: defaults.string(forKey: "experimentalYYBMSName") ?? "彦阳保护板")
                     defaults.set(true, forKey: "antBMSEnabled")
                 }
             }
@@ -109,10 +108,9 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     @discardableResult
     private func clearUnsupportedSelection() -> Bool {
         guard let id = selectedID,
-              let raw = defaults.string(forKey: "bmsFamily." + id.uuidString),
+              let raw = selectionStore.profile(for: id),
               BMSFamily(rawValue: raw) == nil else { return false }
-        defaults.removeObject(forKey: "antBMSPeripheral")
-        defaults.removeObject(forKey: "antBMSName")
+        selectionStore.clearSelection()
         sample = nil
         update("原板型已不再支持，请重新选择设备与板型", phase: .needsFamily)
         return true
@@ -172,9 +170,7 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         return true
     }
     private func persist(_ selection: Selection) {
-        defaults.set(selection.id.uuidString, forKey: "antBMSPeripheral")
-        defaults.set(selection.name, forKey: "antBMSName")
-        defaults.set(selection.family.rawValue, forKey: "bmsFamily." + selection.id.uuidString)
+        selectionStore.save(id: selection.id, name: selection.name, profile: selection.family.rawValue)
     }
     @discardableResult
     func confirmSelection() -> Bool {
@@ -204,7 +200,7 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let id=selectedID else { return }
         automaticReconnect = true
         if let pendingSelection { self.pendingSelection = Selection(id: id, name: pendingSelection.name, family: family) }
-        else { defaults.set(family.rawValue,forKey:"bmsFamily."+id.uuidString) }
+        else { selectionStore.setProfile(family.rawValue, for: id) }
         lastReadingUptime=nil
         reconnectWork?.cancel();reconnectWork=nil;scanTimeout?.cancel();scanTimeout=nil;central?.stopScan();clearConnection()
         if enabled { connectRememberedOrScan() } else { update(family.supportDescription) }
@@ -233,8 +229,8 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let id=selectedID
         pendingSelection=nil;lastReadingUptime=nil
         central?.stopScan();scanTimeout?.cancel();clearConnection();reconnectWork?.cancel();reconnectWork=nil
-        if let id { BMSAccessStore.remove(id);defaults.removeObject(forKey:"bmsFamily."+id.uuidString) }
-        defaults.removeObject(forKey:"antBMSPeripheral");defaults.removeObject(forKey:"antBMSName")
+        if let id { BMSAccessStore.remove(id);selectionStore.removeProfile(for: id) }
+        selectionStore.clearSelection()
         if enabled { scan() } else { update("未选择 BMS") }
     }
     func restoreSelection(id:UUID?,name:String?,family:String? = nil) {
@@ -243,9 +239,8 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         clearConnection();reconnectWork?.cancel();reconnectWork=nil
         central?.stopScan();scanTimeout?.cancel()
         if let id {
-            defaults.set(id.uuidString,forKey:"antBMSPeripheral");defaults.set(name ?? "BMS",forKey:"antBMSName")
-            if let family { defaults.set(family,forKey:"bmsFamily."+id.uuidString) }
-        } else { defaults.removeObject(forKey:"antBMSPeripheral");defaults.removeObject(forKey:"antBMSName") }
+            selectionStore.save(id: id, name: name ?? "BMS", profile: family)
+        } else { selectionStore.clearSelection() }
         if clearUnsupportedSelection() { return }
         if enabled { connectRememberedOrScan() } else { update("已恢复车辆 BMS 配置") }
     }

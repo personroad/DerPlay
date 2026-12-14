@@ -28,7 +28,7 @@ assert "airPlayRoutePicker?.isUserInteractionEnabled = false" in receiver
 assert "AVRoutePickerView.player" not in receiver, "the macOS-only player property must not be used on iOS"
 # The incoming CarPlay accessory publishes this service so iPhone can discover DerPlay.
 # It is not the outgoing AVPlayer/HLS route and must not be removed as a side effect.
-assert 'type: "_airplay._tcp"' in native
+assert 'type: "_airplay._tcp"' in (root / "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift").read_text()
 # System mirroring must continue to use the primary iPhone window, not an app-owned external scene.
 assert "connectingSceneSession.role == .windowApplication" in scene
 assert "configuration.delegateClass = nil" in scene

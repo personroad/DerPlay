@@ -38,6 +38,8 @@ jobs:
         run: swift test --package-path Modules/DerPlayReceiverSupport
       - name: Test autonomous DerPlay core without CarWithin
         run: swift test --package-path Modules/DerPlayCore
+      - name: Build independent Apple control listener transport
+        run: swift build --package-path Modules/DerPlayCarWithinTransport
       - name: Verify autonomous core dependencies
         run: python3 Tools/verify_derplay_core_boundary.py
       - name: Verify receiver recovery module boundary
