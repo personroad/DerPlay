@@ -95,7 +95,7 @@ private final class PictureProbe {
         let secret = SymmetricKey(size: .bits256)
         let history = CarPlayMediaSession.VerifiedMediaStreams(), lease = KoveVideoSourceLease()
         func newMedia(_ key: SymmetricKey, _ streams: CarPlayMediaSession.VerifiedMediaStreams) -> CarPlayMediaSession {
-            CarPlayMediaSession(queue: queue, secret: key, peerAddress: "127.0.0.1", audioEnabled: false, hevc: false, verifiedStreams: streams)
+            CarPlayMediaSession(queue: queue, secret: key, peerAddress: "127.0.0.1", audioEnabled: false, hevc: false, audioPolicy: DerPlayAudioPolicy(), verifiedStreams: streams)
         }
         var session = newMedia(secret, history)
         defer { queue.sync { session.stop() } }
@@ -257,7 +257,7 @@ private final class PictureProbe {
         // A normal EOF leaves their listener available; the source continues its record counter.
         let legacyKey = SymmetricKey(size: .bits256), closed = DispatchSemaphore(value: 0)
         queue.sync {
-            session = CarPlayMediaSession(queue: queue, secret: legacyKey, peerAddress: "127.0.0.1", audioEnabled: false, hevc: false)
+            session = CarPlayMediaSession(queue: queue, secret: legacyKey, peerAddress: "127.0.0.1", audioEnabled: false, hevc: false, audioPolicy: DerPlayAudioPolicy())
             probe = PictureProbe()
             observe()
             session.onLog = { if $0 == CWL("视频通道已关闭") { closed.signal() } }

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native event/video session adapted from PlayPort's AirPlaySession and media engine.
 import Foundation
+#if canImport(DerPlayIntegrationContracts)
+import DerPlayIntegrationContracts
+#endif
 import CryptoKit
 import AVFoundation
 
@@ -35,6 +38,7 @@ final class CarPlayMediaSession {
     private var hadAudio = false
     private let audioEnabled: Bool
     private let hevc: Bool
+    private let audioPolicy: any ProjectionAudioPolicy
     private var eventCipher: ControlCipher?
     private var eventParser = RTSPParser(allowResponses: true)
     private var screen: ScreenStream?
@@ -51,9 +55,9 @@ final class CarPlayMediaSession {
     /// Consumers opt in; existing output transports keep their current stop policies.
     var onVideoSourceState: ((UUID, Bool) -> Void)?
     init(queue: DispatchQueue, secret: SymmetricKey, peerAddress: String, audioEnabled: Bool, hevc: Bool,
-         verifiedStreams: VerifiedMediaStreams? = nil) {
+         audioPolicy: any ProjectionAudioPolicy, verifiedStreams: VerifiedMediaStreams? = nil) {
         self.queue = queue; self.secret = secret; self.peerAddress = peerAddress
-        self.audioEnabled = audioEnabled; self.hevc = hevc
+        self.audioEnabled = audioEnabled; self.hevc = hevc; self.audioPolicy = audioPolicy
         self.verifiedStreams = verifiedStreams
     }
     func setup(_ data: Data) throws -> Data {
@@ -77,10 +81,13 @@ final class CarPlayMediaSession {
                     let microphonePort = requestsMicrophone ? (stream["dataPort"] as? NSNumber).flatMap { UInt16(exactly: $0.intValue) }.flatMap { $0 > 0 ? $0 : nil } : nil
                     audio.removeValue(forKey: type.intValue)?.stop()
                     let output = try CarPlayAudio(secret: secret, peerAddress: peerAddress,
-                        connectionID: connectionID.uint64Value, format: format, microphonePort: microphonePort)
+                        connectionID: connectionID.uint64Value, format: format, microphonePort: microphonePort,
+                        playbackFlow: audioPolicy.makePlaybackFlow())
                     output.onLog = { [weak self] in self?.onLog?($0) }
                     // Keep calls and Siri on the iPhone; only intended playback goes to LAN viewers.
-                    if let onBrowserAudio, !requestsMicrophone, !["telephony", "speechrecognition"].contains(audioType) {
+                    if let onBrowserAudio, audioPolicy.route(browserAvailable: true,
+                        privatePlayback: ["telephony", "speechrecognition"].contains(audioType),
+                        microphoneRequested: requestsMicrophone) == .browser {
                         let streamType = type.intValue
                         output.onBrowserAudio = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }
                     }

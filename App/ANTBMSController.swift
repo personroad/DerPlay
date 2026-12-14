@@ -36,7 +36,8 @@ final class ANTBMSController: NSObject {
     private weak var rootPage: SettingsPageController?
     private var bmsSessionFamily: BMSFamily?
     private var bmsStructureKey = ""
-    private let bmsClient = ANTBMSClient()
+    private let bmsClient = ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification,
+                                         isForeground: { UIApplication.shared.applicationState == .active })
     private let bmsOverlay = BMSOverlayPresenter()
     private let bmsEnabledSwitch = UISwitch()
     private let bmsOverlaySwitch = UISwitch()

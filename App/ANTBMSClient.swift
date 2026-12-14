@@ -1,6 +1,5 @@
 import CoreBluetooth
 import Foundation
-import UIKit
 import DerPlayCore
 
 /// Read-only multibrand telemetry. Main-queue owned, explicit device and family selection.
@@ -21,6 +20,8 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let reader: CBCharacteristic
     }
     private static let supportedServices = Set(BMSFamily.allCases.flatMap { $0.channels.map { CBUUID(string: $0.service) } })
+    private let foregroundNotification: Notification.Name
+    private let isForeground: () -> Bool
     private let selectionStore: VehicleSelectionStore
     private var central: CBCentralManager?
     private var peripheral: CBPeripheral?
@@ -78,7 +79,9 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let id = selectedID else { return nil }
         return vehicleData.sample(sourceID: id.uuidString, now: ProcessInfo.processInfo.systemUptime, maximumAge: 5)?.reading
     }
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, foregroundNotification: Notification.Name,
+         isForeground: @escaping () -> Bool) {
+        self.foregroundNotification = foregroundNotification; self.isForeground = isForeground
         let selectionStore = VehicleSelectionStore(defaults: defaults, keys: .init(identifier: "antBMSPeripheral", name: "antBMSName", profilePrefix: "bmsFamily."))
         self.selectionStore = selectionStore
         // Move the former isolated YY entry into the unified client once; preserve ANT choices.
@@ -119,7 +122,7 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         automaticReconnect = true
         if foregroundObserver == nil {
             foregroundObserver = NotificationCenter.default.addObserver(
-                forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+                forName: foregroundNotification, object: nil, queue: .main
             ) { [weak self] _ in
                 self?.handleForeground()
             }
@@ -280,7 +283,7 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard enabled,let central,central.state == .poweredOn else{return}
         scanTimeout?.cancel()
         let services = Array(Self.supportedServices)
-        central.scanForPeripherals(withServices:UIApplication.shared.applicationState == .active || selectedFamily == .xiaoha ? nil:services,
+        central.scanForPeripherals(withServices:isForeground() || selectedFamily == .xiaoha ? nil:services,
             options:[CBCentralManagerScanOptionAllowDuplicatesKey:true])
         update(selectedFamily == .xiaoha && selectedID != nil ? "正在监听小哈广播电量…":"正在扫描 BMS 与电量计…", phase: .scanning)
         // A selected broadcast-only battery needs continuous listening, not GATT reconnect backoff.

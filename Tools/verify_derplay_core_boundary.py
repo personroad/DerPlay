@@ -75,3 +75,30 @@ adapter = (ROOT / 'App/DerPlay/Adapters/CarWithinControlSession.swift').read_tex
 assert 'ControlMessagePump' in adapter and 'extension CarPlayMediaSession: ProjectionInputEndpoint' in adapter
 assert not (ROOT / 'Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift').exists()
 print('PASS: live control session, input endpoint and recovery ownership wiring')
+
+# Control I/O and injected product policy boundaries, not merely type declarations.
+connection = (transport_package/'Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift').read_text()
+assert 'CarWithinControlConnection.start(connection' in receiver and 'CarWithinControlConnection.receive(connection' in receiver
+assert 'CarWithinControlConnection.send(wire' in receiver and 'ControlConnectionIO.receive(' in connection
+for old in ('connection.stateUpdateHandler =', 'connection.receive(minimumIncompleteLength:', 'connection.send(content:'):
+    assert old not in receiver, old
+media = (ROOT/'App/CarPlayMediaSession.swift').read_text()
+audio = (ROOT/'App/CarPlayAudio.swift').read_text()
+assert 'audioPolicy: DerPlayAudioPolicy()' in receiver and 'audioPolicy: audioPolicy' in adapter
+assert 'audioPolicy.route(browserAvailable:' in media and 'playbackFlow: audioPolicy.makePlaybackFlow()' in media
+assert 'private var playbackFlow: any ProjectionAudioPlaybackFlow' in audio and 'playbackFlow.played(frames:' in audio
+assert 'import DerPlayCore' not in media and 'import DerPlayCore' not in audio and 'import DerPlayCore' not in adapter
+for old in ('private var queuedFrames', 'private var buffering', 'private var retryPlaybackAt'):
+    assert old not in audio, old
+discovery = (ROOT/'App/TailingDiscovery.swift').read_text()
+assert 'OrderedDeviceProbe.first(' in discovery and 'DeviceDiscovery.candidates(' in discovery and 'DeviceDiscovery.isOnSameSubnet(' in discovery
+assert 'DispatchGroup()' not in discovery and 'private static func number(' not in discovery
+vc = (ROOT/'App/ReceiverViewController.swift').read_text()
+assert 'DeviceAutoStart<AutomotiveEasyConnAdapter.NetworkKey>()' in vc and vc.count('deviceAutoStart.finish(ticket)') == 2
+assert 'NetworkStartupRecovery.Wait()' in vc and 'NetworkStartupRecovery.Watch(initialAddress:' in vc
+assert 'networkStartupRecovery.shouldRestart(watch:' in vc and 'networkRestartCount' not in vc
+for old in ('instrumentAutoStartProbing', 'instrumentAutoStartSuppressed', 'instrumentAutoStartGeneration', 'automotiveObservedNetwork', 'automotiveSuppressedNetwork', 'automotiveSuppressUntilDisconnect'):
+    assert old not in vc, old
+assert 'import UIKit' not in bms and 'UIApplication' not in bms and 'isForeground() || selectedFamily == .xiaoha' in bms
+assert 'ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification' in (ROOT/'App/ANTBMSController.swift').read_text()
+print('PASS: actual control I/O, injected audio, device discovery, auto-start and BMS lifecycle boundary wiring')

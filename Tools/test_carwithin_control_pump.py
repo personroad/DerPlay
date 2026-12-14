@@ -7,6 +7,7 @@ import subprocess, tempfile, sys
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / 'Sources/TDSCarKitCore'
 PUMP = ROOT / 'Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift'
+IO = PUMP.with_name("ControlConnectionIO.swift")
 fixture = r'''
 import Foundation
 #if canImport(CryptoKit)
@@ -90,6 +91,35 @@ final class Harness {
         let invalid = Harness()
         do { try invalid.feed(Data("NOT A REQUEST\r\n\r\n".utf8)); preconditionFailure("accepted malformed RTSP") }
         catch { precondition(invalid.seen.isEmpty && invalid.writes.isEmpty && !invalid.pump.isEncrypted) }
+        // Exercise the real network-independent receive loop with manually delivered
+        // completions; only the NWConnection callback is substituted.
+        final class ReadFixture {
+            var pending: ControlConnectionIO.Completion?
+            var reads = 0
+            func read(_ completion: @escaping ControlConnectionIO.Completion) {
+                precondition(pending == nil); pending = completion; reads += 1
+            }
+            func deliver(_ data: Data?, _ complete: Bool = false, _ error: Error? = nil) {
+                let next = pending!; pending = nil; next(data, complete, error)
+            }
+        }
+        enum ReadError: Error { case failure }
+        for mode in ["eof", "error", "stale", "malformed"] {
+            let reader = ReadFixture(), actual = Harness()
+            var current = true, finished = 0, rejected = 0
+            ControlConnectionIO.receive(read: reader.read, isCurrent: { current }, process: actual.feed,
+                finish: { finished += 1 }, reject: { _ in rejected += 1 })
+            let wire = request("GET", "/terminal", 1)
+            reader.deliver(Data(wire.prefix(9))); precondition(reader.reads == 2 && actual.seen.isEmpty)
+            if mode == "stale" { current = false; reader.deliver(Data(wire.dropFirst(9)), true); precondition(finished == 0 && actual.seen.isEmpty) }
+            else if mode == "malformed" { reader.deliver(Data("!\r\n\r\n".utf8)); precondition(finished == 1 && rejected == 1 && actual.seen.isEmpty) }
+            else {
+                reader.deliver(Data(wire.dropFirst(9)), mode == "eof", mode == "error" ? ReadError.failure : nil)
+                precondition(finished == 1 && actual.seen == ["/terminal"] && rejected == 0)
+            }
+            precondition(reader.reads == 2 && reader.pending == nil)
+        }
+        print("PASS: actual control read loop: terminal bytes before retirement, stale completion, parser rejection, one outstanding read")
         #if canImport(CryptoKit)
         print("PASS: actual RTSP parser and ControlCipher: fragmentation, coalesced encrypted transition, M4 plaintext and malformed input")
         #else
@@ -101,7 +131,7 @@ final class Harness {
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp)
     (path/'Main.swift').write_text(fixture)
-    sources = [CORE/'Binary.swift', CORE/'Localization.swift', CORE/'RTSP.swift', PUMP]
+    sources = [CORE/'Binary.swift', CORE/'Localization.swift', CORE/'RTSP.swift', PUMP, IO]
     if sys.platform == 'darwin': sources.append(CORE/'Pairing.swift')
     subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors',*map(str,sources),str(path/'Main.swift'),'-o',str(path/'test')],check=True)
     subprocess.run([str(path/'test')],check=True)

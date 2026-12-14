@@ -1,3 +1,4 @@
+import DerPlayCore
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
@@ -126,7 +127,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let wifiPathMonitor = NWPathMonitor(requiredInterfaceType: .wifi)
     private var networkStartupTask: Task<Void, Never>?
     private var waitingForNetwork = false { didSet { refreshHomePlaybackMaterial() } }
-    private var networkRestartCount = 0
+    private var networkStartupRecovery = NetworkStartupRecovery()
     private var localStartupID: UUID?
     private let aspectRatioControl = ChoiceMenu(items: [CWL("预设比例")] + ReceiverConfiguration.aspectRatios.map(\.title))
     private let resolutionControl = ChoiceMenu(items: ReceiverConfiguration.resolutions.map { "\($0.label)（\($0.width)×\($0.height)）" })
@@ -270,12 +271,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let instrumentAutoStartSwitch = UISwitch()
     private let connectionAutoStartSwitch = UISwitch()
     private var instrumentAutoStartTimer: Timer?
-    private var instrumentAutoStartProbing = false
-    private var instrumentAutoStartSuppressed: String?
-    private var instrumentAutoStartGeneration = UUID()
-    private var automotiveObservedNetwork: AutomotiveEasyConnAdapter.NetworkKey?
-    private var automotiveSuppressedNetwork: AutomotiveEasyConnAdapter.NetworkKey?
-    private var automotiveSuppressUntilDisconnect = false
+    private var deviceAutoStart = DeviceAutoStart<AutomotiveEasyConnAdapter.NetworkKey>()
     private var automotiveAutoStartEnabled: Bool { UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.autoStartKey) }
 
     /// 春风 5 寸 / 6.2 寸共用地址与端口，只有画面规格不同。
@@ -772,7 +768,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         case .start:
             guard !running, !waitingForNetwork, !physicalSafeArea.isCalibrating else { return }
             if presentedViewController != nil { dismiss(animated: false) }
-            instrumentAutoStartSuppressed = nil
+            deviceAutoStart.suppressInstrument(nil)
             modeControl.selectedSegmentIndex = 1
             modeChanged()
             toggleReceiver()
@@ -1718,7 +1714,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 self?.fetchAutomotiveNetwork { [weak self] current in
                     guard let self, self.connectionSettingsEditable, !self.wifiJoinPending, self.outputMode == .automotiveEasyConn, current == network else { return }
                     if AutomotiveEasyConnAdapter.SentProfiles.bind(network, to: record) {
-                        self.instrumentAutoStartGeneration = UUID()
+                        self.deviceAutoStart.invalidate()
                         self.updateMotorcycleStatus("已绑定当前车机 Wi-Fi。")
                         self.reloadVisibleSettings()
                     }
@@ -1745,8 +1741,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         menu.addAction(UIAction { [weak self, weak menu] _ in
             guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
             UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: AutomotiveEasyConnAdapter.autoStartKey)
-            self.instrumentAutoStartGeneration = UUID()
-            self.automotiveSuppressedNetwork = nil; self.automotiveSuppressUntilDisconnect = false
+            self.deviceAutoStart.invalidate()
+            self.deviceAutoStart.clearAutomotiveSuppression()
             self.ensureInstrumentAutoStartTimer()
         }, for: .valueChanged)
         return menu
@@ -1760,12 +1756,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                  SettingsRow.action("绑定当前车机 Wi-Fi", icon: ("wifi", .systemBlue)) { [weak self] in self?.bindAutomotiveProfile(record) }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
                  SettingsRow.action("解除此记录的网络绑定") { [weak self] in
                      guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
-                     AutomotiveEasyConnAdapter.SentProfiles.unbind(record); self.instrumentAutoStartGeneration = UUID(); self.reloadVisibleSettings()
+                     AutomotiveEasyConnAdapter.SentProfiles.unbind(record); self.deviceAutoStart.invalidate(); self.reloadVisibleSettings()
                  }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
                  SettingsRow.action("删除此记录", destructive: true) { [weak self] in
                      guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
                      AutomotiveEasyConnAdapter.SentProfiles.remove(record)
-                     self.instrumentAutoStartGeneration = UUID(); self.reloadVisibleSettings()
+                     self.deviceAutoStart.invalidate(); self.reloadVisibleSettings()
                  }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }]
             })]
         }
@@ -3328,7 +3324,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             updateMotorcycleStatus("车机 IP 不在当前 Wi-Fi 网段，请核对地址或留空发现。"); return
         }
         let profile = automotive ? MotorcycleProfile.automotiveEasyConn.pxcProfile : MotorcycleProfile.voge250RR.pxcProfile
-        if automotive { instrumentAutoStartGeneration = UUID() }
+        if automotive { deviceAutoStart.invalidate() }
         let id = UUID()
         vogeTestSessionID = id
         automotiveTestActive = automotive
@@ -3372,9 +3368,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         updateMotorcycleStatus(CWL("已停止测试图案。"))
         log("\(automotive ? "汽车亿连" : "无极 250RR") · 已停止测试图案")
         if automotive {
-            instrumentAutoStartGeneration = UUID()
-            automotiveSuppressedNetwork = automotiveObservedNetwork
-            automotiveSuppressUntilDisconnect = automotiveObservedNetwork == nil
+            deviceAutoStart.invalidate()
+            deviceAutoStart.suppressObservedAutomotive()
             updateVideoAspect(); refreshVideoOutputSummary(); reloadVisibleSettings()
         }
     }
@@ -3428,7 +3423,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if modeControl.selectedSegmentIndex == 1 {
             log("本机 CarPlay 启动计时：开始")
         }
-        if !restartingAutomatically { networkRestartCount = 0 }
+        if !restartingAutomatically { networkStartupRecovery.resetManualStart() }
         clearStartupHint()
         updateCheckTask?.cancel()
         view.endEditing(true)
@@ -3736,22 +3731,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : CWL("正在等待 Wi-Fi 分配 IP 地址…")
         networkStartupTask?.cancel()
         networkStartupTask = Task { [weak self] in
-            var candidate: String?
+            var policy = NetworkStartupRecovery.Wait()
             for _ in 0..<(waitingForVehicle ? 120 : 20) {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 guard !Task.isCancelled, let self else { return }
                 let address = self.localCarPlayAddress
-                if let address, address == candidate, UIApplication.shared.applicationState == .active {
+                if policy.observe(address: address, foreground: UIApplication.shared.applicationState == .active) {
                     self.waitingForNetwork = false
                     self.modeControl.isEnabled = true
                     self.setEditing(true)
-                    self.restartingAutomatically = self.networkRestartCount > 0
+                    self.restartingAutomatically = self.networkStartupRecovery.hasRestarted
                     self.toggleReceiver()
                     self.restartingAutomatically = false
                     if !self.running, !self.waitingForNetwork { self.endProjectionActivity() }
                     return
                 }
-                candidate = address
             }
             guard let self else { return }
             self.stop()
@@ -3762,20 +3756,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private func watchStartupAddress(_ initialAddress: String) {
         networkStartupTask?.cancel()
         networkStartupTask = Task { [weak self] in
-            var candidate: String?
-            var stableSamples = 0
-            var lostAddress = false
+            var policy = NetworkStartupRecovery.Watch(initialAddress: initialAddress)
             for _ in 0..<90 {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 guard !Task.isCancelled, let self, self.running, !self.displayedVideo else { return }
                 let address = self.localCarPlayAddress
                 self.refreshNetworkAddresses()
-                if address == nil { lostAddress = true }
-                if address != candidate { candidate = address; stableSamples = 0 }
-                stableSamples += 1
-                guard let address, address != initialAddress || lostAddress, stableSamples >= 3,
-                      self.networkRestartCount < 2, UIApplication.shared.applicationState == .active else { continue }
-                self.networkRestartCount += 1
+                guard self.networkStartupRecovery.shouldRestart(watch: &policy, address: address,
+                    foreground: UIApplication.shared.applicationState == .active) else { continue }
                 self.log(CWL("启动期间 Wi-Fi 已切换或恢复，使用当前地址重新连接 CarPlay"))
                 self.stop(keepVehicleNavigation: true)
                 self.restartingAutomatically = true
@@ -3792,11 +3780,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if !preservingProjectionActivity { endProjectionActivity() }
         handlebarBluetooth.stop()
         if !keepVehicleNavigation { stopVehicleProjection() }
-        instrumentAutoStartGeneration = UUID()
-        instrumentAutoStartSuppressed = allowInstrumentAutoRestart ? nil : instrumentAutoStartEndpoint()?.key
+        deviceAutoStart.invalidate()
+        deviceAutoStart.suppressInstrument(allowInstrumentAutoRestart ? nil : instrumentAutoStartEndpoint()?.key)
         if outputMode == .automotiveEasyConn && !allowInstrumentAutoRestart {
-            automotiveSuppressedNetwork = automotiveObservedNetwork
-            automotiveSuppressUntilDisconnect = automotiveObservedNetwork == nil
+            deviceAutoStart.suppressObservedAutomotive()
         }
         if !keepVehicleNavigation {
             antBMS.setReceiving(false)
@@ -3930,8 +3917,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         instrumentAutoStartSwitch.setOn(enabled, animated: false)
         connectionAutoStartSwitch.setOn(enabled, animated: false)
         UserDefaults.standard.set(enabled, forKey: "experimentalInstrumentAutoStart")
-        instrumentAutoStartGeneration = UUID()
-        instrumentAutoStartSuppressed = nil
+        deviceAutoStart.invalidate()
+        deviceAutoStart.suppressInstrument(nil)
         ensureInstrumentAutoStartTimer()
     }
     private func ensureInstrumentAutoStartTimer() {
@@ -3947,20 +3934,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private func probeAutomotiveAutoStart() {
         guard automotiveAutoStartEnabled else { return }
         guard let local = ReceiverConfiguration.wifiIPv4Address() else {
-            automotiveObservedNetwork = nil; automotiveSuppressedNetwork = nil; automotiveSuppressUntilDisconnect = false; return
+            deviceAutoStart.automotiveDisconnected(); return
         }
-        guard !instrumentAutoStartProbing, !automotiveTestActive, UIApplication.shared.applicationState == .active else { return }
+        guard !deviceAutoStart.isProbing, !automotiveTestActive, UIApplication.shared.applicationState == .active else { return }
         // Observe the network while running too, so manual stop can suppress that exact car.
-        instrumentAutoStartProbing = true
-        let generation = instrumentAutoStartGeneration
+        guard let ticket = deviceAutoStart.begin() else { return }
         fetchAutomotiveNetwork { [weak self] network in
-            guard let self else { return }; self.instrumentAutoStartProbing = false
-            guard generation == self.instrumentAutoStartGeneration, self.outputMode == .automotiveEasyConn,
+            guard let self else { return }
+            guard self.deviceAutoStart.finish(ticket), self.outputMode == .automotiveEasyConn,
                   self.automotiveAutoStartEnabled, let network,
                   UIApplication.shared.applicationState == .active, ReceiverConfiguration.wifiIPv4Address() == local else { return }
-            if let previous = self.automotiveObservedNetwork, previous != network { self.automotiveSuppressUntilDisconnect = false; self.automotiveSuppressedNetwork = nil }
-            self.automotiveObservedNetwork = network
-            guard !self.automotiveSuppressUntilDisconnect, self.automotiveSuppressedNetwork != network,
+            self.deviceAutoStart.observeAutomotive(network)
+            guard self.deviceAutoStart.allowsAutomotive(network),
                   self.connectionSettingsEditable, !self.wifiJoinPending, !self.wifiAddSavePending,
                   !self.physicalSafeArea.isCalibrating, self.derPlayIdentityPicker == nil,
                   self.modeControl.selectedSegmentIndex == 1, self.identity != nil, self.presentedViewController == nil,
@@ -3971,7 +3956,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             // Start the real PXC lifecycle exactly once, rather than a speculative probe followed
             // by a second handshake. No protocol fallback on rejection; retry requires user action
             // or observing a different network. Wi-Fi association itself cannot wake a sleeping car.
-            self.automotiveSuppressedNetwork = network
+            self.deviceAutoStart.suppressAutomotive(network)
             guard self.applyAutomotiveProfile(record) else { return }
             self.log("汽车亿连：已授权的车机 Wi-Fi 配置匹配，前台启动本机 CarPlay")
             self.toggleReceiver()
@@ -3980,19 +3965,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private func probeInstrumentAutoStart() {
         if outputMode == .automotiveEasyConn { probeAutomotiveAutoStart(); return }
         if !outputMode.cfmoto, ReceiverConfiguration.wifiIPv4Address() == nil {
-            instrumentAutoStartSuppressed = nil
+            deviceAutoStart.suppressInstrument(nil)
         }
-        guard instrumentAutoStartSwitch.isOn, !instrumentAutoStartProbing, !running, !waitingForNetwork,
+        guard instrumentAutoStartSwitch.isOn, !deviceAutoStart.isProbing, !running, !waitingForNetwork,
               modeControl.selectedSegmentIndex == 1, identity != nil,
               UIApplication.shared.applicationState == .active, presentedViewController == nil,
-              let endpoint = instrumentAutoStartEndpoint(), endpoint.key != instrumentAutoStartSuppressed else { return }
+              let endpoint = instrumentAutoStartEndpoint(), deviceAutoStart.allowsInstrument(endpoint.key) else { return }
         // Validate all normal start requirements before sending an experimental discovery request.
         if needsNetworkDetails {
             guard !(ssidField.text ?? "").isEmpty, openNetworkSwitch.isOn || !(passwordField.text ?? "").isEmpty else { return }
         }
         guard (1...196).contains(Int(channelField.text ?? "") ?? 36) else { return }
-        instrumentAutoStartProbing = true
-        let generation = instrumentAutoStartGeneration
+        guard let ticket = deviceAutoStart.begin() else { return }
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let verified = endpoint.targets.contains {
                 if let mode = endpoint.ninebot {
@@ -4012,13 +3996,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                self.instrumentAutoStartProbing = false
-                guard verified, generation == self.instrumentAutoStartGeneration,
+                let current = self.deviceAutoStart.finish(ticket)
+                guard verified, current,
                       self.instrumentAutoStartSwitch.isOn, !self.running, !self.waitingForNetwork,
                       self.modeControl.selectedSegmentIndex == 1,
                       UIApplication.shared.applicationState == .active, self.presentedViewController == nil,
                       self.instrumentAutoStartEndpoint()?.key == endpoint.key else { return }
-                self.instrumentAutoStartSuppressed = endpoint.key
+                self.deviceAutoStart.suppressInstrument(endpoint.key)
                 self.log("实验自动启动：已收到当前档位的仪表探测应答，启动本机 CarPlay")
                 self.toggleReceiver()
             }
@@ -4362,7 +4346,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         logScreenCaptureDiagnostics("didEnterBackground")
         sameDevice.endMediaEvidence()
         stopVogeTestPattern()
-        instrumentAutoStartGeneration = UUID()
+        deviceAutoStart.invalidate()
         instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
         updateCheckTask?.cancel()
         receiverBrowser.stop()

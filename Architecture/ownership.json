@@ -7,14 +7,29 @@
   },
   "rules": [
     {
+      "pattern": "App/TailingDiscovery.swift",
+      "owner": "shared-boundary",
+      "policy": "Concrete Darwin interface/socket adapter; Core owns address ranking and ordered probe scheduling."
+    },
+    {
+      "pattern": "App/CarPlayMediaSession.swift",
+      "owner": "shared-boundary",
+      "policy": "Concrete protocol media session. Audio privacy and per-stream playback flow supplied through SDK."
+    },
+    {
+      "pattern": "App/CarPlayAudio.swift",
+      "owner": "shared-boundary",
+      "policy": "Concrete audio codec/engine/transport. Playback flow supplied through SDK; no direct Core dependency."
+    },
+    {
       "pattern": "Modules/DerPlayCore/**",
       "owner": "derplay-integration",
-      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies."
+      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies. Owns ordered discovery, foreground auto-start arbitration and injected audio routing/playback policy."
     },
     {
       "pattern": "Modules/DerPlayCarWithinTransport/**",
       "owner": "derplay-integration",
-      "policy": "Apple control listener and Bonjour transport plus platform-neutral incremental control message pump; no concrete protocol, app, UI or core dependency."
+      "policy": "Apple listener, Bonjour, control connection start/read/write and incremental message pump; no app, UI or core dependency."
     },
     {
       "pattern": "App/DerPlay/AutomotiveEasyConn/**",
@@ -64,7 +79,7 @@
     {
       "pattern": "App/ANTBMSClient.swift",
       "owner": "shared-boundary",
-      "policy": "BLE and family policy remain here; Core owns full observations, freshness, persisted selection, connection deadlines, disconnect confirmation and retry timing. Keep original preference keys and read-only protocol."
+      "policy": "BLE and family policy remain here; Core owns full observations, freshness, persisted selection, connection deadlines, disconnect confirmation and retry timing. Keep original preference keys and read-only protocol. UI-independent foreground hooks injected by ANTBMSController; no UIKit import."
     },
     {
       "pattern": "App/CarPlayControls.swift",
@@ -74,7 +89,7 @@
     {
       "pattern": "App/NativeReceiver.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary host composition; Core owns resource lifetime, preview, keyframe and instrument recovery, touch dispatch, geometry, sessions and media routes. Control listener/pump live in transport, concrete RTSP dispatch and HID encoding in CarWithinControlSession."
+      "policy": "Temporary host composition; Core owns resource lifetime, preview, keyframe and instrument recovery, touch dispatch, geometry, sessions and media routes. Control listener/pump live in transport, concrete RTSP dispatch and HID encoding in CarWithinControlSession. Control connection I/O belongs to the transport; admission and retirement remain host-coordinated. Audio policy injected through SDK."
     },
     {
       "pattern": "App/PxcConnection.swift",
@@ -99,7 +114,7 @@
     {
       "pattern": "App/ReceiverViewController.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary composition root. Keep protocol orchestration separate from DerPlay UI and output presentation."
+      "policy": "Temporary composition root. Keep protocol orchestration separate from DerPlay UI and output presentation. Device auto-start ticket and suppression state are Core-owned; UI/system eligibility remains here."
     },
     {
       "pattern": "App/DisplayViewArea.swift",

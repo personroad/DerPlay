@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+#if canImport(DerPlayIntegrationContracts)
+import DerPlayIntegrationContracts
+#endif
 import AVFoundation
 import CryptoKit
 import Darwin
@@ -58,19 +61,16 @@ final class CarPlayAudio {
     private let output: AVAudioFormat
     private let decoder: NativeAudioDecoder
     private var microphone: NativeMicrophone?
-    private var queuedFrames = 0
+    private var playbackFlow: any ProjectionAudioPlaybackFlow
     private var active = true
     private var playing = false
     private var rejected = 0
     private var firstTimestamp: UInt32?
     private var lastTimestamp: UInt32?
-    private var buffering = true
     private var packets = 0
     private var latePackets = 0
     private var overflowPackets = 0
-    private var underruns = 0
     private var nextStatistics = 0.0
-    private var retryPlaybackAt = 0.0
     private let feedbackLock = NSLock()
     private var renderedSampleTime: UInt32?
     private var browserClock: (rtp: UInt32, host: UInt64)?
@@ -82,8 +82,9 @@ final class CarPlayAudio {
     #endif
     var onLog: ((String) -> Void)?
     var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
-    init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil) throws {
+    init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow) throws {
         self.queue = Self.renderQueue; self.connectionID = connectionID; self.format = format
+        self.playbackFlow = playbackFlow
         decoder = try NativeAudioDecoder(format: format)
         output = decoder.output
         cipher = AudioStream(secret: secret, connectionID: connectionID)
@@ -110,11 +111,10 @@ final class CarPlayAudio {
                 return
             }
             let frames = Int(buffer.frameLength)
-            guard queuedFrames + frames <= format.sampleRate * 2 else { overflowPackets += 1; return }
+            guard playbackFlow.canEnqueue(frames: frames, sampleRate: format.sampleRate) else { overflowPackets += 1; return }
             if !playing {
                 let now = ProcessInfo.processInfo.systemUptime
-                guard now >= retryPlaybackAt else { return }
-                retryPlaybackAt = now + 0.5
+                guard playbackFlow.beginPlaybackAttempt(now: now) else { return }
                 #if os(iOS)
                 let session = AVAudioSession.sharedInstance()
                 let needsDuplexCategory = microphone != nil || Self.hasSpeakerOverride
@@ -167,25 +167,21 @@ final class CarPlayAudio {
                 #endif
             }
             guard let player else { return }
-            queuedFrames += frames
+            playbackFlow.scheduled(frames: frames)
             player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
                 self?.queue.async { [weak self] in
                     guard let self, self.active else { return }
-                    self.queuedFrames = max(0, self.queuedFrames - frames)
-                    if self.queuedFrames == 0, !self.buffering {
-                        self.player?.pause(); self.buffering = true; self.underruns += 1
-                    }
+                    if self.playbackFlow.played(frames: frames) { self.player?.pause() }
                 }
             }
-            let prebuffer = format.sampleRate * (format.isAAC ? 180 : 40) / 1000
-            if buffering, queuedFrames >= prebuffer {
-                player.play(); buffering = false
+            if playbackFlow.readyToResume(sampleRate: format.sampleRate, isAAC: format.isAAC) {
+                player.play()
             }
             updateFeedback()
             let now = ProcessInfo.processInfo.systemUptime
             if now >= nextStatistics {
                 nextStatistics = now + 5
-                onLog?(CWL("音频状态：数据包={1}，队列={2}ms，欠载={3}，延迟={4}，溢出={5}，拒绝={6}", [String(describing: packets), String(describing: queuedFrames * 1000 / format.sampleRate), String(describing: underruns), String(describing: latePackets), String(describing: overflowPackets), String(describing: rejected)]))
+                onLog?(CWL("音频状态：数据包={1}，队列={2}ms，欠载={3}，延迟={4}，溢出={5}，拒绝={6}", [String(describing: packets), String(describing: playbackFlow.queuedFrames * 1000 / format.sampleRate), String(describing: playbackFlow.underruns), String(describing: latePackets), String(describing: overflowPackets), String(describing: rejected)]))
             }
 
         } catch {
@@ -242,7 +238,7 @@ final class CarPlayAudio {
     private func stopOnQueue() {
         guard active else { return }; active = false
         if let microphone { DispatchQueue.main.async { microphone.stop() } }; microphone = nil
-        data.stop(); control.stop(); player?.stop(); engine?.stop(); queuedFrames = 0
+        data.stop(); control.stop(); player?.stop(); engine?.stop(); playbackFlow.clearQueue()
         if playing {
             playing = false; Self.playingStreams -= 1
             #if os(iOS)

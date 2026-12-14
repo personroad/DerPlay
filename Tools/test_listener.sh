@@ -15,6 +15,6 @@ xcrun swiftc -O -parse-as-library -swift-version 5 \
   "$project_root/App/AirPlayCredentials.swift" \
   "$project_root/App/DerPlay/Models/FullscreenSafeAreaGeometry.swift" "$project_root/App/DerPlay/Models/DerPlayPhysicalSafeAreaPolicy.swift" \
   "$project_root/App/DerPlayDockPosition.swift" "$project_root/App/CarPlayInfo.swift" "$project_root/App/CarPlayMediaSession.swift" "$project_root/App/MediaSockets.swift" \
-  "$project_root/App/CarPlayAudio.swift" \
+  "$project_root/App/CarPlayAudio.swift" "$project_root/Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift" "$project_root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift" \
   "$project_root/Tools/ListenerSmoke.swift" "$work_dir/crypto.o" -o "$work_dir/listener-test"
 "$work_dir/listener-test" "$project_root/.local/Identity"

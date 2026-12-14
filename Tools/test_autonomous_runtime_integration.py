@@ -106,6 +106,8 @@ final class BMSStorageFixture {
 final class BMSSelectionFixture: NSObject {
     struct Selection { let id: UUID; let name: String; let family: BMSFamily }
     private var pendingSelection: Selection?
+    private let foregroundNotification: Notification.Name
+    private let isForeground: () -> Bool
     private let selectionStore: VehicleSelectionStore
     var sample: ANTBMSSample?
     enum Phase { case needsFamily }
@@ -193,16 +195,16 @@ final class BMSSelectionFixture: NSObject {
         defaults.set(yy.uuidString.lowercased(), forKey: "experimentalYYBMSPeripheral")
         defaults.set("YY legacy", forKey: "experimentalYYBMSName")
         defaults.set(true, forKey: "experimentalYYBMSEnabled")
-        let migrated = BMSSelectionFixture(defaults: defaults)
+        let migrated = BMSSelectionFixture(defaults: defaults, foregroundNotification: .init("FixtureForeground"), isForeground: { true })
         precondition(migrated.savedID == yy && migrated.savedName == "YY legacy" && migrated.savedFamily == .yanyang)
         precondition(defaults.string(forKey: "antBMSPeripheral") == yy.uuidString.lowercased())
         precondition(defaults.bool(forKey: "antBMSEnabled") && !defaults.bool(forKey: "experimentalYYBMSEnabled"))
         migrated.persist(.init(id: ant, name: "ANT device", family: .ant))
-        let restored = BMSSelectionFixture(defaults: defaults)
+        let restored = BMSSelectionFixture(defaults: defaults, foregroundNotification: .init("FixtureForeground"), isForeground: { true })
         precondition(restored.savedID == ant && restored.savedFamily == .ant)
         precondition(restored.rememberedFamily(for: yy) == .yanyang)
         defaults.set("unsupported-family", forKey: "bmsFamily." + ant.uuidString)
-        let invalid = BMSSelectionFixture(defaults: defaults)
+        let invalid = BMSSelectionFixture(defaults: defaults, foregroundNotification: .init("FixtureForeground"), isForeground: { true })
         precondition(invalid.savedID == nil && invalid.savedName == "未选择")
         precondition(invalid.rememberedFamily(for: yy) == .yanyang)
         print("PASS: actual BMS selection persistence, one-time YY migration, unsupported selection clearing and unrelated profiles")

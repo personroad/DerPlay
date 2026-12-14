@@ -7,6 +7,6 @@ xcrun clang -c Sources/CTDSCarKitCrypto/TDSCarKitCrypto.c -I Sources/CTDSCarKitC
 xcrun clang -c Sources/CTDSCarKitCrypto/DLSecp256k1.c -I Sources/CTDSCarKitCrypto/include -o "$test_dir/dl.o"
 xcrun swiftc -swift-version 5 -import-objc-header Sources/CTDSCarKitCrypto/include/TDSCarKitCrypto.h \
   Sources/TDSCarKitCore/*.swift Sources/TDSCarKitCore/Vendor/BigInt/*.swift \
-  App/{CarPlayAudio,CarPlayMediaSession,MediaSockets}.swift Tools/FirstVideoSmoke.swift \
+  App/{CarPlayAudio,CarPlayMediaSession,MediaSockets}.swift Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift Tools/FirstVideoSmoke.swift \
   "$test_dir/crypto.o" "$test_dir/dl.o" -o "$test_dir/test"
 "$test_dir/test"

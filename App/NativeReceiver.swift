@@ -217,24 +217,22 @@ final class NativeReceiver {
                 let id = UUID()
                 let state = SessionState(credentials: self.airPlayIdentity, queue: self.queue,
                     audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
-                    useVerifiedStreams: self.usesKoveVideoLifecycle)
+                    audioPolicy: DerPlayAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
                 guard self.sessionManager.admit(id: id, connection: connection, session: state) else { connection.cancel(); return }
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
-                connection.stateUpdateHandler = { [weak self, weak connection] update in
-                    guard let self, let connection else { return }
-                    guard !self.usesKoveVideoLifecycle || self.sessionManager.matches(id: id, connection: connection, session: state) else { return }
-                    switch update {
-                    case .ready:
-                        self.log(CWL("收到控制连接"))
-                        self.receive(connection, id: id, state: state, configuration: configuration, identity: identity)
-                    case .failed, .cancelled:
-                        if self.sessionManager.session(id: id) === state { self.retireDiagnosticControl(state) }
-                        if self.usesKoveVideoLifecycle { self.closeMediaSession(id: id, state: state) }
-                        else { state.stopMedia(); self.sessionManager.retire(id: id) }
-                    default: break
-                    }
-                }
-                connection.start(queue: self.queue)
+                CarWithinControlConnection.start(connection, queue: self.queue, isCurrent: { [weak self] connection in
+                    guard let self else { return false }
+                    return !self.usesKoveVideoLifecycle || self.sessionManager.matches(id: id, connection: connection, session: state)
+                }, onReady: { [weak self] connection in
+                    guard let self else { return }
+                    self.log(CWL("收到控制连接"))
+                    self.receive(connection, id: id, state: state, configuration: configuration, identity: identity)
+                }, onTerminal: { [weak self] _ in
+                    guard let self else { return }
+                    if self.sessionManager.session(id: id) === state { self.retireDiagnosticControl(state) }
+                    if self.usesKoveVideoLifecycle { self.closeMediaSession(id: id, state: state) }
+                    else { state.stopMedia(); self.sessionManager.retire(id: id) }
+                })
             })
         listenerResource.install(provider)
         provider.start(port: port)
@@ -686,42 +684,37 @@ final class NativeReceiver {
     private typealias SessionState = CarWithinControlSession
     private func receive(_ connection: NWConnection, id: UUID, state: SessionState,
                          configuration: ReceiverConfiguration, identity: AccessoryIdentity) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 32768) { [weak self] data, _, complete, error in
-            guard let self, self.sessionManager.connection(id: id) != nil else { return }
-            guard !self.usesKoveVideoLifecycle || self.sessionManager.matches(id: id, connection: connection, session: state) else { return }
-            do {
-                if let data, !data.isEmpty {
-                    try state.receive(data, identity: identity,
-                        makeInfo: {
-                            let info = CarPlayInfo.build(configuration)
-                            let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
-                            self.log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; peer presentation unverified")
-                            return body
-                        }, configureMedia: { media in
-                            self.configureMedia(media, state: state, configuration: configuration)
-                        }, onCommand: { type, url in
-                            self.handleCarWithinCommand(type: type, url: url, state: state)
-                        }, send: { wire in
-                            connection.send(content: wire, completion: .contentProcessed { [weak self] error in
-                                if let error { self?.log(CWL("控制通道写入失败：{1}", [String(describing: error.localizedDescription)])); connection.cancel() }
-                            })
-                        }, onVerified: {
-                            let run = self.generation
-                            DispatchQueue.main.async { [weak self] in
-                                guard let self, self.generation == run else { return }
-                                self.onControlVerified?()
-                            }
-                        }, log: { self.log($0) })
-                }
-                if complete || error != nil {
-                    self.finishReceive(connection, id: id, state: state)
-                }
-                else { self.receive(connection, id: id, state: state, configuration: configuration, identity: identity) }
-            } catch {
-                self.log(CWL("控制连接被拒绝：{1}", [String(describing: error)]))
-                self.finishReceive(connection, id: id, state: state)
-            }
-        }
+        CarWithinControlConnection.receive(connection, isCurrent: { [weak self] in
+            guard let self, self.sessionManager.connection(id: id) != nil else { return false }
+            return !self.usesKoveVideoLifecycle || self.sessionManager.matches(id: id, connection: connection, session: state)
+        }, process: { [weak self] data in
+            guard let self else { return }
+            try state.receive(data, identity: identity,
+                makeInfo: {
+                    let info = CarPlayInfo.build(configuration)
+                    let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+                    self.log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; peer presentation unverified")
+                    return body
+                }, configureMedia: { media in
+                    self.configureMedia(media, state: state, configuration: configuration)
+                }, onCommand: { type, url in
+                    self.handleCarWithinCommand(type: type, url: url, state: state)
+                }, send: { wire in
+                    CarWithinControlConnection.send(wire, connection: connection, onFailure: { [weak self] error in
+                        self?.log(CWL("控制通道写入失败：{1}", [String(describing: error.localizedDescription)]))
+                    })
+                }, onVerified: {
+                    let run = self.generation
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.generation == run else { return }
+                        self.onControlVerified?()
+                    }
+                }, log: { self.log($0) })
+        }, finish: { [weak self] in
+            self?.finishReceive(connection, id: id, state: state)
+        }, reject: { [weak self] error in
+            self?.log(CWL("控制连接被拒绝：{1}", [String(describing: error)]))
+        })
     }
     private func finishReceive(_ connection: NWConnection, id: UUID, state: SessionState) {
         retireDiagnosticControl(state)

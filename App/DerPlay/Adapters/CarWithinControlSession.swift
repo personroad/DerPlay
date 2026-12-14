@@ -18,11 +18,12 @@ final class CarWithinControlSession {
     private let queue: DispatchQueue
     private let audioEnabled: Bool
     private let hevc: Bool
+    private let audioPolicy: any ProjectionAudioPolicy
     private let useVerifiedStreams: Bool
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, useVerifiedStreams: Bool) {
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) {
         self.queue = queue; self.audioEnabled = audioEnabled; self.hevc = hevc
-        self.useVerifiedStreams = useVerifiedStreams
+        self.audioPolicy = audioPolicy; self.useVerifiedStreams = useVerifiedStreams
         if let credentials {
             setup = PairSetup(identifier: credentials.identifier, signingKey: credentials.signingKey) {
                 try credentials.saveController($0, key: $1)
@@ -79,7 +80,7 @@ final class CarWithinControlSession {
             }
             if self.media == nil {
                 let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: peerAddress,
-                                                audioEnabled: audioEnabled, hevc: hevc,
+                                                audioEnabled: audioEnabled, hevc: hevc, audioPolicy: audioPolicy,
                                                 verifiedStreams: useVerifiedStreams ? verifiedStreams : nil)
                 configureMedia(media)
                 self.media = media

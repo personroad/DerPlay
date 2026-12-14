@@ -4,16 +4,18 @@ from pathlib import Path
 import argparse, re
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
-    'NativeReceiver.swift': 'Control listener and Bonjour are now a separate Apple transport package; protocol admission and composition remain here. Core owns resources, preview, keyframe and instrument recovery, input dispatch and routes. Concrete RTSP dispatch and HID encoding moved to the CarWithin adapter.',
-    'ANTBMSClient.swift': 'Bluetooth transport and family policy remain here; full live samples, freshness, selection/profile storage and connection/retry timing use Core.',
+    'NativeReceiver.swift': 'Control listener, Bonjour and accepted connection I/O are in the separate Apple transport package; admission, retirement and composition remain here. Core owns resources, preview, keyframe and instrument recovery, input dispatch and routes. Concrete RTSP dispatch and HID encoding moved to the CarWithin adapter.',
+    'ANTBMSClient.swift': 'Bluetooth transport and family policy remain here; full samples, freshness, selection and recovery use Core. Foreground hooks are injected by product controller; no UIKit import.',
     'CarPlayControls.swift': 'Localized app-facing control aliases and raster boundary; identifiers in SDK and slot allocator in Core.',
     'DerPlay/Adapters/CarWithinControlSession.swift': 'Concrete pairing, authentication, RTSP dispatch, media-session ownership and HID input endpoint. Still compiled in App; admission and media callbacks supplied by host.',
     'DerPlay/Adapters/CarWithinVideoSourceAdapter.swift': 'Actual CarWithin callback to SDK frame source; native session remains in the App target.',
     'DerPlay/Adapters/DerPlayVideoOutputAdapter.swift': 'Actual SDK video output provider; transport lifecycle still owned by host.',
     'PxcConnection.swift': 'Native PXC sockets, condition/timer ownership, identity provider and engine selection remain here; actual negotiated video format now uses the SDK.',
     'CfmotoOutput.swift': 'PXC output worker consumes the SDK negotiated format; CoreMedia/VideoToolbox encoder, reconnect policy and input geometry remain here.',
-    'ReceiverViewController.swift': 'UIKit/SwiftUI, lifecycle, permissions, BLE, BMS, settings, host UI composition.',
-    'CarPlayMediaSession.swift': 'Media listeners, screen/audio stream parsing, callbacks and timing.',
+    'ReceiverViewController.swift': 'UIKit/SwiftUI, system eligibility, permissions, BLE, BMS, settings and host composition; Core owns foreground auto-start tickets, suppression and startup address stability/restart allowance.',
+    'CarPlayMediaSession.swift': 'Media listeners, screen/audio parsing and timing; audio privacy and flow policy injected through SDK.',
+    'CarPlayAudio.swift': 'Concrete native audio engine and codec; per-stream playback flow through SDK, no Core import.',
+    'TailingDiscovery.swift': 'Darwin mask and socket adapter; Core owns subnet/candidate policy and ordered concurrent probe selection.',
     'VideoOutputServer.swift': 'Browser/AirPlay output transport, local TLS, audio/video and input callbacks.',
     'ReceiverConfiguration.swift': 'Host Wi-Fi, preferences, profile and app configuration.',
     'OpenCfMotoPxcBridge.swift': 'Vendor PXC bridge now exposes SDK geometry and media format directly, without a PxcConnection nested type dependency.',
@@ -24,7 +26,7 @@ def report():
         text = (ROOT/'App'/name).read_text()
         imports = sorted(set(re.findall(r'^\s*(?:@\w+\s+)?import\s+(\w+)',text,re.M)))
         lines.append(f'| `{name}` | {", ".join(imports) or "None"} | {seam} |')
-    lines += ['', 'The separate `Modules/DerPlayCarWithinTransport` package owns NWListener creation, port fallback and both Bonjour advertisements. It imports Foundation and Network only. It also owns the incremental control-message pump. Concrete pairing, authentication, RTSP dispatch and HID encoding live in the CarWithin control-session adapter, still in App. Admission and media composition remain in host.', '', '## Migration gates', '', '1. Keep existing `TDSCarKitCore` free from DerPlay or UI imports; no upstream pin changes.', '2. Move queue-owned receiver composition behind AppHost injection only after output adapters have device-backed tests.', '3. Separate PXC transport, named protocol variants and vendor routing without changing port ownership or authentication.', '4. Keep UI, permissions, signing, CoreGraphics overlays and app settings in host/adapters; validate Apple SDK build before moving files between targets.', '5. PXC negotiated geometry now uses the SDK; CarPlay source geometry and actual source PTS remain open. Do not invent timestamps or silently replace the configured canvas.', '']
+    lines += ['', 'The separate `Modules/DerPlayCarWithinTransport` package owns NWListener creation, port fallback and both Bonjour advertisements. It imports Foundation and Network only. It also owns accepted connection start/read/write and the incremental control-message pump. Concrete pairing, authentication, RTSP dispatch and HID encoding live in the CarWithin control-session adapter, still in App. Admission and media composition remain in host.', '', '## Migration gates', '', '1. Keep existing `TDSCarKitCore` free from DerPlay or UI imports; no upstream pin changes.', '2. Move queue-owned receiver composition behind AppHost injection only after output adapters have device-backed tests.', '3. Separate PXC transport, named protocol variants and vendor routing without changing port ownership or authentication.', '4. Keep UI, permissions, signing, CoreGraphics overlays and app settings in host/adapters; validate Apple SDK build before moving files between targets.', '5. PXC negotiated geometry now uses the SDK; CarPlay source geometry and actual source PTS remain open. Do not invent timestamps or silently replace the configured canvas.', '']
     return '\n'.join(lines)
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(); parser.add_argument('--output', type=Path); parser.add_argument('--check',type=Path); args=parser.parse_args(); text=report()
