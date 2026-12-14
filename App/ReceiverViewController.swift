@@ -1,3 +1,6 @@
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
 #if os(iOS) && !targetEnvironment(macCatalyst)
 import ActivityKit
 #endif

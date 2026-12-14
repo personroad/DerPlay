@@ -1,6 +1,9 @@
 import Foundation
 import Network
 import CoreGraphics
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
 
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {

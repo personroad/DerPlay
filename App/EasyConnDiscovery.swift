@@ -1,6 +1,9 @@
 import Foundation
 import Darwin
 import Network
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
 
 /// New profiles only. Existing CFMOTO presets retain their fixed 10930 startup behavior.
 final class EasyConnDiscovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {

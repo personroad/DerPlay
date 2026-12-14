@@ -1,3 +1,13 @@
+# 0.0.1 Build62
+
+- **Actual module extraction:** moved the DerPlay-owned `AutomotiveEasyConnAdapter.swift` out of the App source tree into the standalone local Swift package `Modules/DerPlayAutomotiveEasyConn`. The old source file was removed; this is not a duplicate copy.
+- Updated app consumers to import the standalone automotive integration module and updated the Xcode project generator to link its local package product.
+- Preserved existing automotive adapter behavior, preference keys, service-name matching, touch parsing, canvas limits, network bindings and connection history. No OpenCfMoto PXC handshake, CarPlay receiver lifecycle, or HID session behavior was changed.
+- Added six module tests and wired package tests, source ownership checks and project wiring checks into architecture CI.
+- Updated legacy smoke harness paths; generic EasyConn routing, OpenCfMoto routing, FFmpeg H.264 decoded-pixel equivalence and project wiring checks passed.
+- This is the first real Integration code extraction only. `NativeReceiver`, `PxcConnection`, `MotorcycleProfile` and `ReceiverViewController` remain shared boundaries for later migrations.
+- Apple Xcode/iOS SDK build, IPA generation, iPhone installation and physical dashboard acceptance have not been performed here.
+
 # 0.0.1 Build60
 
 - Port selected low-risk fixes from CarWithin upstream 75d6b34 on top of Build59; do not merge the 82 commits wholesale.

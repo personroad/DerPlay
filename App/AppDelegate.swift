@@ -1,4 +1,7 @@
 import UIKit
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
 #if !targetEnvironment(macCatalyst)
 import AppIntents
 

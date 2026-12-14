@@ -1,3 +1,13 @@
+# 0.0.1 Build62
+
+- **真实模块迁移：** 将 DerPlay 自有的 `AutomotiveEasyConnAdapter.swift` 从 App 源码目录迁移到独立 Swift Package `Modules/DerPlayAutomotiveEasyConn`；旧路径文件已删除，不是复制一份后继续双重维护。
+- 将 iOS App 的汽车亿连调用点改为导入独立模块；Xcode 工程生成器增加本地 Package 产品依赖。
+- 保留汽车亿连适配器原有公开行为、偏好设置键、服务名匹配、触控解析、画布约束、网络绑定和连接记录语义；不改 OpenCfMoto PXC 握手、CarPlay 接收生命周期或 HID 会话。
+- 增加 6 项独立模块测试，并把包测试、源码所有权检查和工程接线检查加入架构 CI。
+- 更新原有 smoke harness 的源码路径；通用 EasyConn 路由、OpenCfMoto 路由、FFmpeg H.264 像素一致性和项目接线检查通过。
+- 本次完成的是第一块真实 Integration 代码迁移；`NativeReceiver`、`PxcConnection`、`MotorcycleProfile`、`ReceiverViewController` 等共享边界仍未完成拆分。
+- 当前环境未提供 Apple Xcode/iOS SDK，尚未生成 IPA 或完成 iPhone/车机真机验收。
+
 # 0.0.1 Build60
 
 - 基于 Build59 合并 CarWithin 上游 75d6b34 的经过审查的低风险修复；不执行 82 个提交的整体合并。

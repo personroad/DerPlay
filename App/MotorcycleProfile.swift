@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
 
 /// Stable IDs are saved independently of menu order.
 enum MotorcycleProfile: String, CaseIterable {

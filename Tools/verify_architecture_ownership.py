@@ -48,8 +48,28 @@ def main() -> int:
         if not any(fnmatch.fnmatch(rel, pattern) for pattern in app_patterns):
             fail(f"DerPlay-owned source is not covered by ownership rules: {rel}")
 
+    for rel in data.get("retiredDerPlayPaths", []):
+        if (ROOT / rel).exists():
+            fail(f"retired DerPlay implementation path was reintroduced: {rel}")
+
+    # Standalone DerPlay integration packages must be covered by explicit ownership
+    # rules as well; they must not silently drift back into the upstream-owned tree.
+    integration_patterns = [r["pattern"] for r in rules if r.get("owner") == "derplay-integration"]
+    package_sources = ROOT / "Modules/DerPlayAutomotiveEasyConn/Sources"
+    package_files = list(package_sources.rglob("*.swift")) if package_sources.exists() else []
+    for source in package_files:
+        rel = source.relative_to(ROOT).as_posix()
+        if not any(fnmatch.fnmatch(rel, pattern) for pattern in integration_patterns):
+            fail(f"DerPlay integration package source is not covered by ownership rules: {rel}")
+        text = source.read_text(encoding="utf-8", errors="replace")
+        for token in ("import TDSCarKitCore", "import CarWithinCore", "import UIKit", "import SwiftUI"):
+            if token in text:
+                fail(f"integration policy package depends on host/upstream implementation: {rel} contains {token!r}")
+
     print("PASS: ownership manifest is valid")
     print(f"PASS: {len(data['sharedFilesFromThreeWayAudit'])} overlapping upstream paths are tracked")
+    print(f"PASS: {len(package_files)} extracted integration package sources are ownership-checked")
+    print(f"PASS: {len(data.get('retiredDerPlayPaths', []))} migrated source paths remain retired")
     print(f"PASS: {len(removed)} deleted shared paths have explicit tombstones")
     print("PASS: CarWithin core has no DerPlay/UI imports")
     print(f"PASS: {len(list((ROOT / 'App/DerPlay').rglob('*.swift')))} DerPlay Swift files are covered")

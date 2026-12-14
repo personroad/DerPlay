@@ -30,6 +30,8 @@ jobs:
         run: python3 Tools/test_shared_listener_contract.py
       - name: Test DerPlay integration contracts
         run: swift test --package-path Modules/DerPlayIntegrationContracts
+      - name: Test DerPlay automotive EasyConn adapter module
+        run: swift test --package-path Modules/DerPlayAutomotiveEasyConn
       - name: Audit upstream changes without merging
         run: |
           mkdir -p build/architecture

@@ -2,6 +2,9 @@ import CoreImage
 import CoreMedia
 import Foundation
 import VideoToolbox
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
 #if canImport(OpenCfMotoCore)
 import OpenCfMotoCore
 #endif

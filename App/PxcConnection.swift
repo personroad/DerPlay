@@ -1,5 +1,8 @@
 import Foundation
 import OpenCfMotoCore
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
 
 /// CarWithin 的车型专用 CFMOTO / PXC 会话实现。通用 PXC、自动识别与 Legacy 档由
 /// `usesOpenCfMotoCore` 路由到 `OpenCfMotoPxcBridge`，避免重复维护通用握手引擎。

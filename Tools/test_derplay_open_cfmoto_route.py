@@ -52,7 +52,7 @@ assert "AutomotiveEasyConnAdapter.normalizedTouch" in output
 assert "sourceWidth: source.width" in output and "sourceHeight: source.height" in output
 assert "resolvedDimensions(ssid: ssidField.text)" in controller
 assert "return .autoMatch" in controller
-canvas_source = (APP / "DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift").read_text()
+canvas_source = (ROOT / "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift").read_text()
 assert "return (requested.0 & ~15, requested.1 & ~15)" in canvas_source
 assert "PXC 对齐" in canvas_source
 assert "_EasyConn._tcp" in discovery

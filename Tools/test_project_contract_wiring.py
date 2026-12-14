@@ -9,3 +9,8 @@ assert 'path = "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift"' in pro
 assert (root / "Modules/DerPlayIntegrationContracts/Package.swift").is_file()
 print("PASS: local contract package is linked into the iOS app target")
 print("PASS: app-owned mode adapter is included in generated Xcode sources")
+
+assert "relativePath = Modules/DerPlayAutomotiveEasyConn;" in project
+assert "productName = DerPlayAutomotiveEasyConn;" in project
+assert (root / "Modules/DerPlayAutomotiveEasyConn/Package.swift").is_file()
+print("PASS: DerPlay Automotive EasyConn adapter package is linked into the iOS app target")

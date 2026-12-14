@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
 #if canImport(OpenCfMotoCore)
 import OpenCfMotoCore
 
