@@ -190,7 +190,7 @@ def run(root, validate):
         for (rate,expected): (UInt32, Int?) in [(0,nil),(500_000,500_000),(8_000_000,8_000_000),(10_000_000,10_000_000),(50_000_000,50_000_000),(100_000_001,nil)] {
             var config = body(2016,756,60); config.append(Data(repeating: 0,count: 8)); config.appendLE(rate); config.append(Data(repeating: 0,count: 8))
             precondition(AutomotiveEasyConnAdapter.peerBitrate(config) == expected)
-            precondition(AutomotiveEasyConnAdapter.isFordOrdinaryCapture(config) == (rate <= 100_000_000))
+            precondition(FordPlainProtocol.isOrdinaryCapture(config) == (rate <= 100_000_000))
             let capture = try PxcConnection.captureConfiguration(config, automotiveAdapter: ford)
             precondition(capture.peerBitrate == expected && capture.replyPayload.count == 8)
             let old = try PxcConnection.captureConfiguration(body(800,480,30)); precondition(old.peerBitrate == nil)
@@ -199,10 +199,10 @@ def run(root, validate):
             config[29] = 1
             let extended = try PxcConnection.captureConfiguration(config, automotiveAdapter: ford)
             precondition(extended.replyPayload.count == 9 && extended.replyPayload.last == 0)
-            config[28] = 1; precondition(!AutomotiveEasyConnAdapter.isFordOrdinaryCapture(config))
+            config[28] = 1; precondition(!FordPlainProtocol.isOrdinaryCapture(config))
             referenceCases += 7
         }
-        let reply = AutomotiveEasyConnAdapter.fordClientInfo(package: "com.personroad.derplay")
+        let reply = FordPlainProtocol.clientInfo(package: "com.personroad.derplay")
         precondition(reply["phoneType"] as? String == "iPhone" && reply["packageName"] as? String == "com.personroad.derplay" && reply["pubkey"] == nil && reply["encryptedHUID"] == nil)
         referenceCases += 1
         var newCases = 0
@@ -216,7 +216,7 @@ def run(root, validate):
             newCases += 1
         }
         for (raw, valid) in [(#"{"code":4161,"type":2}"#, true), (#"{"code":true,"type":2}"#, false), (#"{"code":2.5,"type":2}"#, false), (#"{"code":2147483648,"type":2}"#, false), (#"{"code":1}"#, false), ("[]", false)] {
-            precondition((AutomotiveEasyConnAdapter.buttonDiagnostic(Data(raw.utf8)) != nil) == valid)
+            precondition((FordPlainProtocol.buttonDiagnostic(Data(raw.utf8)) != nil) == valid)
             newCases += 1
         }
         // Automotive-only bounded decode queue: lost inter-frame references
@@ -250,14 +250,11 @@ def run(root, validate):
             gateCases += 6
         }
         FileHandle.standardError.write(Data("PASS: automotive decode queue admission/recovery \\(gateCases)\\n".utf8))
-        let enabled = AutomotiveEasyConnAdapter(handshake: .fordPlain)
         let allowed: [Int32: String] = [4160:"play",4163:"pause",4161:"next",4162:"previous",4167:"playPause",4224:"back",4359:"select",4353:"knobPrevious",4354:"knobNext",4144:"siri"]
         for code: Int32 in [4160,4161,4162,4163,4167,4176,4177,4128,4144,4224,4353,4354,4355,4356,4357,4358,4359,-1] {
             for type: Int32 in [0,1,2,3,4,5] {
-                precondition(enabled.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))
-                precondition(ford.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))
-                precondition(AutomotiveEasyConnAdapter().buttonAction(code:code,type:type) == nil)
-                newCases += 3
+                precondition(FordPlainProtocol.buttonAction(code:code,type:type) == (type == 2 ? allowed[code] : nil))
+                newCases += 1
             }
         }
         FileHandle.standardError.write(Data("PASS: automotive-only codec and button diagnostic checks \\(newCases)\\n".utf8))
@@ -283,9 +280,10 @@ def run(root, validate):
         src = temp/'Fixture.swift'
         src.write_text(stubs+'\nenum PxcConnection {\n'+variant+'\n'+capture+'\n}\n'+profile+'\nstruct MenuFixture {\n'+menu+'\n'+signature+checks+entry)
         adapter = ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'
+        ford_protocol = ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift'
         profile_catalog = ROOT/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift'
         canvas_catalog = ROOT/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift'
-        extra = [str(path) for path in [adapter, profile_catalog, canvas_catalog] if path.exists()]
+        extra = [str(path) for path in [adapter, ford_protocol, profile_catalog, canvas_catalog] if path.exists()]
         subprocess.run(['swiftc','-swift-version','5',str(src),str(app/'MotorcycleProfile.swift'),*extra,str(app/'TailingProtocol.swift'),str(root/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(temp/'test')],check=True)
         return json.loads(subprocess.check_output([str(temp/'test')],text=True))
 

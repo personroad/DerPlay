@@ -597,7 +597,7 @@ final class CfmotoOutput {
                             // A retired plain-handshake challenge is not transient.
                             // Stop rather than repeatedly requesting an incompatible handshake.
                             if profile.automotiveAdapter != nil,
-                               error is AutomotiveEasyConnAdapter.ConnectionError {
+                               error is FordPlainProtocol.ConnectionError {
                                 publishAutomotiveState(.disconnected)
                                 clearConnection(conn)
                                 conn.close()
