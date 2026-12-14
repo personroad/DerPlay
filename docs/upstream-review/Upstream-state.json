@@ -1,0 +1,13 @@
+﻿{
+    "mergeExit":  1,
+    "overlapReview":  21,
+    "upstreamOnly":  82,
+    "candidateTree":  "31aa80a6a0e0cf77a88ca3894e6548843afddb99",
+    "imported":  "ffc00a1409a19f1339804aefcafa33602ce229ad",
+    "overlapConverged":  0,
+    "mergeResult":  "conflicts",
+    "derPlayOnly":  188,
+    "latest":  "75d6b348406041adefd43aeea2d4b73543571dc9",
+    "repository":  "https://github.com/xmz28/CarWithin.git",
+    "candidate":  "6b5a56f31fb177984bfed0e05fffeae4d9cab168"
+}

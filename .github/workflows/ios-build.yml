@@ -61,6 +61,10 @@ jobs:
         id: bonjour
         continue-on-error: true
         run: python3 Tools/test_bonjour_privacy_configuration.py 2>&1 | tee ios-validation/bonjour-privacy.log
+      - name: Verify selected upstream stability ports
+        id: upstream_port
+        continue-on-error: true
+        run: python3 Tools/test_upstream_port.py 2>&1 | tee ios-validation/upstream-port.log
       - name: Verify screen-mirroring compatibility guard
         id: mirror
         continue-on-error: true
@@ -98,11 +102,12 @@ jobs:
           MIRROR: ${{ steps.mirror.outcome }}
           AIRPLAY: ${{ steps.airplay.outcome }}
           BONJOUR: ${{ steps.bonjour.outcome }}
+          UPSTREAM_PORT: ${{ steps.upstream_port.outcome }}
         run: |
           {
-            printf 'legacy=%s\ncore=%s\nshell=%s\nfusion=%s\naudit=%s\nmirror=%s\nairplay=%s\nbonjour=%s\n' "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR" "$AIRPLAY" "$BONJOUR"
+            printf 'legacy=%s\ncore=%s\nshell=%s\nfusion=%s\naudit=%s\nmirror=%s\nairplay=%s\nbonjour=%s\nupstream_port=%s\n' "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR" "$AIRPLAY" "$BONJOUR" "$UPSTREAM_PORT"
           } | tee ios-validation/regression-outcomes.log
-          for outcome in "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR" "$AIRPLAY" "$BONJOUR"; do
+          for outcome in "$LEGACY" "$CORE" "$SHELL_MODELS" "$FUSION" "$AUDIT" "$MIRROR" "$AIRPLAY" "$BONJOUR" "$UPSTREAM_PORT"; do
             test "$outcome" = success || exit 1
           done
       - name: Package unsigned IPA

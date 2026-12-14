@@ -1,3 +1,14 @@
+# 0.0.1 Build60
+
+- Port selected low-risk fixes from CarWithin upstream 75d6b34 on top of Build59; do not merge the 82 commits wholesale.
+- Add range-based Annex-B NAL parsing and preallocated output assembly to reduce per-frame Data copies.
+- Add independently tested WebSocket frame-header encoding and send browser media headers/payloads in one output buffer while preserving DerPlay browser playback statistics.
+- Port PXC teardown serialization so a new session waits until sockets from a concurrent close have actually been released.
+- Retain Build59 `_airplay._tcp` Bonjour declaration and NoAuth diagnostics; the user must still grant DerPlay Local Network access in iOS Settings.
+- Do not wholesale replace overlapping DerPlay files such as NativeReceiver, PxcConnection, ReceiverViewController, Info.plist, vehicle profiles, or the Xcode project; iAP2/MFi/RTSP handshake remains unchanged.
+- Add regression checks and Annex-B/WebSocket boundary unit tests.
+- Source-level checks only; GitHub Actions Xcode build and physical iPhone/head-unit acceptance remain required.
+
 # 0.0.1 Build59
 
 - Fix the shared Bonjour authorization failure that prevented every CarPlay mode from starting in Build58. `NativeReceiver` advertises `_airplay._tcp` through `NWListener.Service`, but the app's `NSBonjourServices` array omitted that service type; on-device Network.framework returned `NWError -65555 NoAuth`, after which the receiver stopped.

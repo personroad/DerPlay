@@ -91,6 +91,8 @@ final class PxcConnection: @unchecked Sendable {
     private var resources: [TailingSocket] = []
     private var heartbeatTimers: [ObjectIdentifier: DispatchSourceTimer] = [:]
     private var closed = false
+    /// Concurrent teardown must finish closing listening sockets before a new PXC session binds them.
+    private var releasingSockets = false
     private var failure: Error?
     private var identity: TailingIdentity?
     private var huid: String?
@@ -1375,8 +1377,12 @@ final class PxcConnection: @unchecked Sendable {
         if let openCfMoto { openCfMoto.close(); return }
         #endif
         condition.lock()
+        // A read failure can begin teardown just before the caller switches profiles.
+        // Every close waits until the previous close has released all listener descriptors.
+        while releasingSockets { condition.wait() }
         if closed { condition.unlock(); return }
         closed = true
+        releasingSockets = true
         if automotiveTouchOwner != nil {
             automotiveTouchOwner = nil
             automotiveTouchSlots.removeAll()
@@ -1397,5 +1403,9 @@ final class PxcConnection: @unchecked Sendable {
         condition.unlock()
         timers.forEach { $0.cancel() }
         sockets.forEach { $0.close() }
+        condition.lock()
+        releasingSockets = false
+        condition.broadcast()
+        condition.unlock()
     }
 }

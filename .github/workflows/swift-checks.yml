@@ -26,6 +26,8 @@ jobs:
         run: bash Tools/test.sh
       - name: Verify Bonjour local-network privacy declarations
         run: python3 Tools/test_bonjour_privacy_configuration.py
+      - name: Verify selected upstream stability ports
+        run: python3 Tools/test_upstream_port.py
       - name: Verify independent shell and application identity
         run: python3 Tools/verify_derplay_identity.py
       - name: Run transplanted shell tests

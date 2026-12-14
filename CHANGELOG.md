@@ -1,3 +1,14 @@
+# 0.0.1 Build60
+
+- 基于 Build59 合并 CarWithin 上游 75d6b34 的经过审查的低风险修复；不执行 82 个提交的整体合并。
+- 移植 Annex-B NAL 范围解析与一次性缓冲封装，减少每帧拆分、重组时的大量 Data 复制。
+- 移植 WebSocket 帧头独立编码及边界测试，浏览器媒体帧改为合并头部和载荷后发送；保留 DerPlay 浏览器播放统计功能。
+- 移植 PXC 连接关闭串行化：并发关闭必须等待旧监听 socket 释放后才允许下一会话继续绑定端口。
+- 保留 Build59 的 _airplay._tcp Bonjour 声明和 NoAuth 诊断；仍需用户在 iPhone 本地网络设置中允许 DerPlay。
+- 未整体移植与 DerPlay 冲突的 NativeReceiver、PxcConnection、ReceiverViewController、Info.plist、车型配置及工程文件；不改 iAP2/MFi/RTSP 握手。
+- 新增上游移植回归检查及 Annex-B/WebSocket 边界单元测试。
+- 已完成源码级测试；仍需 GitHub Actions 的 Xcode 真机目标编译及 iPhone/车机实测。
+
 # 0.0.1 Build59
 
 - 修复 Build58 中所有 CarPlay 模式启动时的 Bonjour 授权失败：`NativeReceiver` 通过 `NWListener.Service` 发布 `_airplay._tcp`，但 App `Info.plist` 的 `NSBonjourServices` 漏掉了该服务类型，真机因此返回 `NWError -65555 NoAuth`，监听器随后失败并停止整个接收会话。
