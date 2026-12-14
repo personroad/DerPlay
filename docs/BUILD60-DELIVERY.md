@@ -29,8 +29,27 @@ The uploaded device log showing `NWError -65555 - NoAuth` predates the Build59 c
 
 This port does not alter the shared `NativeReceiver` Bonjour advertisement or the iAP2/MFi/RTSP handshake.
 
-## Validation boundary
+## Local validation results
 
-Expected checks: Swift core tests; upstream-port structural regression; Bonjour privacy declaration; screen-mirroring compatibility; AirPlay route binding; DerPlay identity; existing transplant, settings, and protocol smoke suites; generated Xcode project; `git diff --check`.
+Passed:
 
-Not performed in this environment: Apple Xcode/iOS SDK build, IPA, install, iOS Local Network permission prompt, or real CarPlay/CarLife/vehicle acceptance. Do not describe source checks as device acceptance.
+- `Tools/test_upstream_port.py`
+- `Tools/test_bonjour_privacy_configuration.py`
+- `Tools/test_screen_mirroring_compatibility.py`
+- `Tools/test_airplay_route_binding.py`
+- `Tools/test_derplay_build_version.py`
+- `Tools/verify_derplay_identity.py`
+- Swift frontend syntax parse for changed media, PXC, receiver and UI sources
+- Standalone Annex-B/WebSocket boundary smoke
+- `Tools/test_derplay_automotive_media.py` (FFmpeg decoded pixel hashes identical)
+- `Tools/test_generic_easyconn_h264_relay.py` (90 H.264 access units preserved; pixel hashes identical)
+- PXC TCP fixture cases in `Test-Logs/build60/pxc-tcp-fixtures.log` (the completed run passed the listed cases)
+- `git diff --check`
+
+Environment limitations:
+
+- Full SwiftPM test cannot compile the C crypto target on this Linux host because Apple's `CommonCrypto/CommonCryptor.h` is unavailable.
+- The macOS-only Tailing smoke cannot compile here because `CoreGraphics` is unavailable.
+- A separate PXC fixture rerun was intermittent; the `cancelProbe` case was not included in the completed passing run and timed out in this Linux environment.
+
+Not performed: Apple Xcode/iOS SDK build, IPA, install, iOS Local Network permission prompt, or real CarPlay/CarLife/vehicle acceptance. Do not describe source checks as device acceptance.
