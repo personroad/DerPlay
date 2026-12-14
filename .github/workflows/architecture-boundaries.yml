@@ -36,12 +36,16 @@ jobs:
         run: swift test --package-path Modules/DerPlayVehicleProfiles
       - name: Test DerPlay receiver support module
         run: swift test --package-path Modules/DerPlayReceiverSupport
+      - name: Test autonomous DerPlay core without CarWithin
+        run: swift test --package-path Modules/DerPlayCore
+      - name: Verify autonomous core dependencies
+        run: python3 Tools/verify_derplay_core_boundary.py
       - name: Verify receiver recovery module boundary
         run: python3 Tools/test_receiver_recovery_boundary.py
       - name: Verify Build64 runtime wiring and PXC state
         run: python3 Tools/test_build64_runtime_boundaries.py
       - name: Verify runtime dependency inventory
-        run: python3 Tools/inventory_runtime_dependencies.py --check docs/architecture/BUILD64-RUNTIME-DEPENDENCIES.md
+        run: python3 Tools/inventory_runtime_dependencies.py --check docs/architecture/BUILD65-RUNTIME-DEPENDENCIES.md
       - name: Audit upstream changes without merging
         run: |
           mkdir -p build/architecture

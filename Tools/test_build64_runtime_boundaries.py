@@ -7,13 +7,13 @@ receiver = (ROOT/'App/NativeReceiver.swift').read_text()
 pxc = (ROOT/'App/PxcConnection.swift').read_text()
 registry = (ROOT/'Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift').read_text()
 start = re.findall(r'providers\[\.(\w+)\] = \{', receiver)
-stop = re.findall(r'^\s*\.(\w+): \{ self\.', receiver[receiver.index('ReceiverOutputRegistry.stop(['):], re.M)
+stop = re.findall(r'^\s*\.(\w+): \{ self\.', receiver[receiver.index('runtime.runOutputActions(order: ReceiverOutputRegistry.shutdownOrder, actions: ['):], re.M)
 for actual, name in [(start,'startupOrder'),(stop,'shutdownOrder')]:
     expected = re.findall(r'\.(\w+)', re.search(rf'{name}: \[Provider\] = \[(.*?)\]', registry).group(1))
     assert actual == expected, (name, actual, expected)
 assert receiver.index('self.stopOnQueue()', receiver.index('func start(configuration:')) < receiver.index('self.startOutputs(')
 stop_source = receiver[receiver.index('private func stopOnQueue()'):]
-assert stop_source.index('generation = UUID()') < stop_source.index('ReceiverOutputRegistry.stop(') < stop_source.index('sessions.removeAll()')
+assert stop_source.index('runtime.invalidateGeneration()') < stop_source.index('runtime.runOutputActions(order: ReceiverOutputRegistry.shutdownOrder') < stop_source.index('sessions.removeAll()')
 assert 'self.projectionFrames.publish(ProjectionVideoFrame(data: data,' in receiver
 assert 'presentationTimeNanoseconds: nil' in receiver
 assert 'onAutomotiveTouches: automotiveTouchBridge' in receiver and 'onEasyConnTouches: easyConnTouchBridge' in receiver

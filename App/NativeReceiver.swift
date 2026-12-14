@@ -2,6 +2,7 @@ import Foundation
 import Network
 import CoreGraphics
 import DerPlayIntegrationContracts
+import DerPlayCore
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
@@ -61,19 +62,24 @@ final class NativeReceiver {
     private var localPreviewTouchInProgress = false
     private var displaySize: (width: Int, height: Int)?
     private var nightMode: Bool?
-    private var generation = UUID()
+    private let runtime = DerPlayRuntime()
+    private var generation: UUID { runtime.generation }
     private var usesKoveVideoLifecycle = false
     private var airPlayIdentity: AirPlayCredentials?
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
     private let videoOutput = VideoOutputServer()
     // Same queue and same browser output call as before; no additional buffering.
-    private lazy var projectionFrames = ProjectionFrameRelay { [weak self] frame in
-        switch frame.codec {
-        case .h264: self?.videoOutput.append(frame.data, codec: .h264)
-        case .hevc: self?.videoOutput.append(frame.data, codec: .h265)
-        case .jpeg: break // Native CarPlay never supplies JPEG access units.
+    private lazy var projectionFrames: MediaRouter = {
+        let router = MediaRouter()
+        router.register(id: "browser") { [weak self] frame in
+            switch frame.codec {
+            case .h264: self?.videoOutput.append(frame.data, codec: .h264)
+            case .hevc: self?.videoOutput.append(frame.data, codec: .h265)
+            case .jpeg: break // Native CarPlay never supplies JPEG access units.
+            }
         }
-    }
+        return router
+    }()
     private let carLife = CarLifeOutput()
     private let zeeho = ZeehoOutput()
     private lazy var zeeho62 = Zeeho62Legacy.ReconnectingOutput(queue: queue)
@@ -587,7 +593,7 @@ final class NativeReceiver {
                                        airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address)
             }
         }
-        ReceiverOutputRegistry.start(providers)
+        runtime.runOutputActions(order: ReceiverOutputRegistry.startupOrder, actions: providers)
     }
 
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
@@ -768,12 +774,12 @@ final class NativeReceiver {
     private func stopOnQueue() {
         zeehoConfirmHeld = false
         DispatchQueue.main.async { [weak self] in self?.discoveryService?.stop(); self?.discoveryService = nil }
-        generation = UUID(); listener?.cancel(); listener = nil
+        runtime.invalidateGeneration(); listener?.cancel(); listener = nil
         instrumentReconnectProbe = nil
         receivedBrowserVideo = false
         lastInstrumentVideoAt = nil
         instrumentVideoStale = false
-        ReceiverOutputRegistry.stop([
+        runtime.runOutputActions(order: ReceiverOutputRegistry.shutdownOrder, actions: [
             .browser: { self.videoOutput.stop() },
             .carLife: { self.carLife.stop() },
             .zeeho: { self.zeeho.stop() },

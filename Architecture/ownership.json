@@ -1,11 +1,16 @@
 {
   "schemaVersion": 1,
   "baseline": {
-    "derplay": "Build64 candidate; exact commit and tree are pinned in the OneClick Update/manifest.json",
+    "derplay": "Build65 candidate; exact commit and tree pinned in OneClick manifest",
     "carwithinBase": "ffc00a1409a19f1339804aefcafa33602ce229ad",
     "carwithinReviewed": "75d6b348406041adefd43aeea2d4b73543571dc9"
   },
   "rules": [
+    {
+      "pattern": "Modules/DerPlayCore/**",
+      "owner": "derplay-integration",
+      "policy": "DerPlay-owned runtime core; only stable SDK and platform-neutral system dependencies; no concrete provider, UI or vendor dependency."
+    },
     {
       "pattern": "App/DerPlay/AutomotiveEasyConn/**",
       "owner": "derplay-integration",
@@ -24,7 +29,7 @@
     {
       "pattern": "Modules/DerPlayIntegrationContracts/**",
       "owner": "derplay-integration",
-      "policy": "Stable, UI-independent contracts between the CarWithin core and DerPlay adapters; no app UI or concrete upstream implementation."
+      "policy": "DerPlay-owned SDK and stable UI-independent extension contracts; no concrete upstream or UI dependency."
     },
     {
       "pattern": "Modules/DerPlayVehicleProfiles/**",
@@ -54,7 +59,7 @@
     {
       "pattern": "App/NativeReceiver.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary composition root. Future extension registration only; keep upstream receiver lifecycle intact."
+      "policy": "Temporary legacy runtime adapter and composition boundary. DerPlayCore owns generation and ordered execution; preserve transport queue and protocol behavior."
     },
     {
       "pattern": "App/PxcConnection.swift",

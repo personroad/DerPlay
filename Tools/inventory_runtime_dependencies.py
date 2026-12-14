@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Read-only direct-import inventory for the next CarWithinCore/AppHost migration."""
+"""Read-only direct-import inventory for the DerPlay autonomous core / provider migration."""
 from pathlib import Path
 import argparse, re
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
-    'NativeReceiver.swift': 'Network listener/session orchestration; receiver queue, output providers, NetService, UI callbacks and host configuration.',
+    'NativeReceiver.swift': 'Network listener/session orchestration; queue and concrete outputs remain here; generation, ordered actions and browser frame routing now use DerPlayCore.',
     'PxcConnection.swift': 'Native PXC sockets, condition/timer ownership, identity provider, OpenCfMoto and DerPlay Ford adapter.',
     'CfmotoOutput.swift': 'PXC output worker, CoreMedia/VideoToolbox encoder, reconnect policy and input geometry.',
     'ReceiverViewController.swift': 'UIKit/SwiftUI, lifecycle, permissions, BLE, BMS, settings, host UI composition.',
@@ -14,7 +14,7 @@ SOURCES = {
     'OpenCfMotoPxcBridge.swift': 'Vendor PXC bridge and app-side integration adapters.',
 }
 def report():
-    lines = ['# Build64 runtime dependency inventory', '', 'Direct imports (including conditional imports) and manually identified seams. This is not a transitive type/dependency graph or proof of package buildability.', '', '| App source | Direct imports | Remaining seam |', '|---|---|---|']
+    lines = ['# Build65 runtime dependency inventory', '', 'Direct imports (including conditional imports) and manually identified seams. This is not a transitive type/dependency graph or proof of package buildability.', '', '| App source | Direct imports | Remaining seam |', '|---|---|---|']
     for name, seam in SOURCES.items():
         text = (ROOT/'App'/name).read_text()
         imports = sorted(set(re.findall(r'^\s*(?:@\w+\s+)?import\s+(\w+)',text,re.M)))
