@@ -13,12 +13,12 @@ SOURCES = {
     'PxcConnection.swift': 'Native PXC sockets, condition/timer ownership, identity provider and engine selection remain here; actual negotiated video format now uses the SDK.',
     'CfmotoOutput.swift': 'PXC output worker consumes SDK negotiated format and injected Core output queue flow. Automotive-specific gate and concrete encoder remain here.',
     'MotorcycleOutput.swift': 'Concrete motorcycle transport and encoder; shared output queue policy supplied through SDK; KOVE instrument epoch and codec handling stay in engine.',
-    'ReceiverViewController.swift': 'UIKit/SwiftUI, system eligibility, permissions, BLE, BMS, settings and host composition; Core owns foreground auto-start tickets, suppression and startup address stability/restart allowance.',
+    'ReceiverViewController.swift': 'UIKit/SwiftUI, system eligibility, permissions, BLE, BMS, settings and host composition; Core owns foreground auto-start tickets, suppression and startup address stability/restart allowance and historical display settings. Host receives memory warnings and invokes the original output cache API.',
     'CarPlayMediaSession.swift': 'Concrete media transport moved to independent CarWithin transport package; session owns screen/audio parsing; audio privacy, microphone eligibility and flow policy injected through SDK.',
     'CarPlayAudio.swift': 'Concrete native audio engine and codec; audio receive sockets and encrypted microphone UDP uplink in independent transport. Per-stream playback flow and live background session lease through SDK, no Core or app keep-alive import.',
     'TailingDiscovery.swift': 'Darwin mask and socket adapter; Core owns subnet/candidate policy and ordered concurrent probe selection.',
     'VideoOutputServer.swift': 'Browser/AirPlay output transport, local TLS, audio/video and input callbacks; per-viewer byte accounting, audio admission and GOP skip/recovery injected from Core through SDK.',
-    'ReceiverConfiguration.swift': 'Host Wi-Fi, preferences, profile and app configuration.',
+    'ReceiverConfiguration.swift': 'Host interface/identity and protocol-specific validation; Core owns display choices, raster sizing, generic display and Wi-Fi credential validation.',
     'OpenCfMotoPxcBridge.swift': 'Vendor PXC bridge now exposes SDK geometry and media format directly, without a PxcConnection nested type dependency.',
 }
 def report():

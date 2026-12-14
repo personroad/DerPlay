@@ -1569,6 +1569,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             name: UIScreen.capturedDidChangeNotification, object: nil)
         logScreenCaptureDiagnostics("viewDidLoad")
         updateTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            self?.logInstrumentFootprint()
             self?.checkForUpdates(manual: false)
             self?.checkForVehiclePresetUpdates()
         }
@@ -1609,18 +1610,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         updateVideoAspect()
         reloadVisibleSettings()
     }
+    private let displaySettings = DisplaySettingsStore()
     private func saveDisplaySettings() {
-        let defaults = UserDefaults.standard
-        defaults.set(resolutionControl.selectedSegmentIndex, forKey: "displayResolutionIndex")
-        defaults.set(aspectRatioControl.selectedTitle, forKey: "displayAspectRatio")
-        defaults.set([0, 30, 60][max(0, frameRateControl.selectedSegmentIndex)], forKey: "displayMaxFPS")
-        defaults.set(["auto", "h264", "h265"][max(0, codecControl.selectedSegmentIndex)], forKey: "videoCodec")
-        defaults.set(sizeModeControl.selectedSegmentIndex, forKey: "displaySizeMode")
-        defaults.set(ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM, forKey: "widthPhysicalMM")
-        defaults.set(selectedPerformance.rawValue, forKey: "browserPerformance")
-        defaults.set(autoRestartSwitch.isOn, forKey: "autoRestart")
-        defaults.set(showTouchesSwitch.isOn, forKey: "showTouches")
-        defaults.set(carButtonSwitch.isOn, forKey: "carButton")
+        displaySettings.save(resolutionIndex: resolutionControl.selectedSegmentIndex,
+            aspectRatioTitle: aspectRatioControl.selectedTitle, sizeModeIndex: sizeModeControl.selectedSegmentIndex,
+            frameRateIndex: frameRateControl.selectedSegmentIndex, codecIndex: codecControl.selectedSegmentIndex,
+            iconWidthMM: ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM,
+            browserPerformance: selectedPerformance.rawValue, autoRestart: autoRestartSwitch.isOn,
+            showTouches: showTouchesSwitch.isOn, carButton: carButtonSwitch.isOn)
     }
     private var selectedPerformance: BrowserPerformance { BrowserPerformance.allCases[max(0, performanceControl.selectedSegmentIndex)] }
     private var followsCarScreen: Bool { sizeModeControl.selectedSegmentIndex == 0 }
@@ -3219,7 +3216,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             refreshWiFiPresetMenu()
         }
         audioSettingChanged()
-        UserDefaults.standard.set(resolutionControl.selectedSegmentIndex, forKey: "displayResolutionIndex")
         saveDisplaySettings()
         UserDefaults.standard.set(upstreamPiPTiming.selectedSegmentIndex != 0, forKey: "pictureInPictureEnabled")
         UserDefaults.standard.set(upstreamPiPTiming.selectedSegmentIndex, forKey: "pictureInPictureTiming")
@@ -3876,6 +3872,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         startupHintTask = task
         DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: task)
     }
+    private func logInstrumentFootprint() {
+        guard running, isZeehoAutoStartOutput, let mib = ProjectionMemory.footprintMiB() else { return }
+        log("\(outputMode.title) · 进程物理内存 \(mib) MiB · 前台=\(UIApplication.shared.applicationState == .active)")
+    }
+
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        guard running else { return }
+        let state = UIApplication.shared.applicationState
+        logInstrumentFootprint()
+        if isZeehoAutoStartOutput { receiver.discardZeehoRenderCaches() }
+        log("iOS 内存警告 · 投屏运行中 · 前台=\(state == .active)")
+    }
+
     private var isZeehoAutoStartOutput: Bool {
         outputMode.zeehoProfile != nil && outputMode != .qjSaisai450
     }
@@ -4412,31 +4422,25 @@ extension ReceiverViewController {
         if !defaults.bool(forKey: "didApplyLeftHandDefaultV2") {
             defaults.set(false, forKey: "rightHandDrive"); defaults.set(true, forKey: "didApplyLeftHandDefaultV2")
         }
-        if !defaults.bool(forKey: "didApplyBrowserDefaultV3") {
-            defaults.set(true, forKey: "videoOutputEnabled"); defaults.set(60, forKey: "displayMaxFPS")
-            defaults.set(true, forKey: "didApplyBrowserDefaultV3")
-        }
+        displaySettings.applyBrowserDefaultIfNeeded()
         driveControl.selectedSegmentIndex = defaults.bool(forKey: "rightHandDrive") ? 1 : 0
         driveControl.addTarget(self, action: #selector(driveChanged), for: .valueChanged)
         orientationControl.selectedSegmentIndex = defaults.bool(forKey: "portraitDisplay") ? 1 : 0
         orientationControl.addTarget(self, action: #selector(orientationChanged), for: .valueChanged)
-        resolutionControl.selectedSegmentIndex = min(ReceiverConfiguration.resolutions.count - 1, max(0,
-            defaults.object(forKey: "displayResolutionIndex") as? Int ?? ReceiverConfiguration.defaultResolutionIndex))
-        aspectRatioControl.selectedSegmentIndex = ReceiverConfiguration.aspectRatios.firstIndex {
-            $0.title == defaults.string(forKey: "displayAspectRatio")
-        }.map { $0 + 1 } ?? 0
-        sizeModeControl.selectedSegmentIndex = defaults.object(forKey: "displaySizeMode") as? Int ?? 0
-        frameRateControl.selectedSegmentIndex = [0: 0, 30: 1, 60: 2][defaults.object(forKey: "displayMaxFPS") as? Int ?? 60] ?? 2
+        let display = displaySettings.load(defaultIconWidthMM: CarPlayInfo.defaultWidthPhysicalMM)
+        resolutionControl.selectedSegmentIndex = display.resolutionIndex
+        aspectRatioControl.selectedSegmentIndex = display.aspectRatioIndex
+        sizeModeControl.selectedSegmentIndex = display.sizeModeIndex
+        frameRateControl.selectedSegmentIndex = display.frameRateIndex
         easyConnFPSControl.selectedSegmentIndex = defaults.integer(forKey: "derplay.genericEasyConn.maxFPS") == 60 ? 1 : 0
         easyConnFPSControl.addTarget(self, action: #selector(easyConnFPSChanged), for: .valueChanged)
-        codecControl.selectedSegmentIndex = ["auto": 0, "h264": 1, "h265": 2][defaults.string(forKey: "videoCodec") ?? "h264"] ?? 1
-        let savedWidth = defaults.object(forKey: "widthPhysicalMM") as? Int ?? CarPlayInfo.defaultWidthPhysicalMM
-        iconSizeControl.selectedSegmentIndex = ReceiverConfiguration.iconSizes.firstIndex { $0.widthMM == savedWidth } ?? 1
+        codecControl.selectedSegmentIndex = display.codecIndex
+        iconSizeControl.selectedSegmentIndex = ReceiverConfiguration.iconSizes.firstIndex { $0.widthMM == display.iconWidthMM } ?? 1
         performanceControl.selectedSegmentIndex = BrowserPerformance.allCases.firstIndex(of:
-            BrowserPerformance(rawValue: defaults.string(forKey: "browserPerformance") ?? "") ?? .auto) ?? 0
-        autoRestartSwitch.isOn = defaults.object(forKey: "autoRestart") as? Bool ?? false
-        showTouchesSwitch.isOn = defaults.bool(forKey: "showTouches")
-        carButtonSwitch.isOn = defaults.object(forKey: "carButton") as? Bool ?? true
+            BrowserPerformance(rawValue: display.browserPerformance) ?? .auto) ?? 0
+        autoRestartSwitch.isOn = display.autoRestart
+        showTouchesSwitch.isOn = display.showTouches
+        carButtonSwitch.isOn = display.carButton
         let displayControls: [UIControl] = [resolutionControl, aspectRatioControl, sizeModeControl, frameRateControl, codecControl, iconSizeControl,
                                             performanceControl, autoRestartSwitch, showTouchesSwitch, carButtonSwitch]
         displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) }

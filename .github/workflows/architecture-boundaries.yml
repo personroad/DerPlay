@@ -54,6 +54,10 @@ jobs:
         run: python3 Tools/test_gatt_channel_plan.py
       - name: Verify exact selected Ninebot upstream port
         run: python3 Tools/test_ninebot_upstream_port.py
+      - name: Verify selected memory/cache upstream port
+        run: python3 Tools/test_memory_upstream_port.py
+      - name: Exercise actual Core display configuration and ratio geometry
+        run: python3 Tools/test_projection_configuration_wiring.py
       - name: Test actual BLE advertisement decoding
         run: python3 Tools/test_ble_advertisement.py
       - name: Exercise CarWithin incremental RTSP and record-layer handoff

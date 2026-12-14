@@ -5,7 +5,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 swiftc -swift-version 5 "$root/App/CarPlayVehicleButtonPolicy.swift" "$root/Tools/CarPlayVehicleButtonSmoke.swift" -o "$tmp/oem"
 "$tmp/oem"
 # Retired layout fixture is optional, not a product acceptance gate.
-swiftc -swift-version 5 -warnings-as-errors "$root/App/DerPlay/Models/DisplayGeometry.swift" \
+swiftc -swift-version 5 -warnings-as-errors "$root/Modules/DerPlayCore/Sources/DerPlayCore/DisplayGeometry.swift" \
   "$root/Tools/DerPlayOriginalDisplayGeometrySmoke.swift" -o "$tmp/original-display"
 "$tmp/original-display"
 # Verify the actual active shell projections and declarations before Apple build.

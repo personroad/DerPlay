@@ -751,6 +751,63 @@
               "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
             }
           ]
+        },
+        "App/ProjectionMemory.swift": {
+          "beforeSHA256": null,
+          "afterSHA256": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551",
+          "destinationHashes": {
+            "App/ProjectionMemory.swift": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551"
+          },
+          "decision": "direct-sync",
+          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
+              "sha256": "213777619bbcd8fcbce64116d77d8466d9df4cabe873b5e9fd74077a170ecdd8"
+            },
+            {
+              "path": "Tools/test_memory_upstream_port.py",
+              "sha256": "57fd01a658f80ca4759fba57db1423b1dfb340138d33db54e3328c9d9fe3712a"
+            }
+          ]
+        },
+        "App/EylinkOutput.swift": {
+          "beforeSHA256": "b59015f6b74bfacf5ee5a484a8630f163eb499f74317c4d7ca9ad685b3aedf1a",
+          "afterSHA256": "3b7c87c257eb018754a5d3fa76ac366650cd436c5e0bb71ac1c40ee5a4c4126c",
+          "destinationHashes": {
+            "App/EylinkOutput.swift": "3b7c87c257eb018754a5d3fa76ac366650cd436c5e0bb71ac1c40ee5a4c4126c"
+          },
+          "decision": "direct-sync",
+          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
+              "sha256": "213777619bbcd8fcbce64116d77d8466d9df4cabe873b5e9fd74077a170ecdd8"
+            },
+            {
+              "path": "Tools/test_memory_upstream_port.py",
+              "sha256": "57fd01a658f80ca4759fba57db1423b1dfb340138d33db54e3328c9d9fe3712a"
+            }
+          ]
+        },
+        "App/ZeehoOutput.swift": {
+          "beforeSHA256": "67c6fa75d8e487a2edfb282f7ed8f94545b6081775a19acc8aff3b9e74e21dc8",
+          "afterSHA256": "053a236a2b2a167eab388eaada3592d1569b29897599d5eb70750cf8bb339e8e",
+          "destinationHashes": {
+            "App/ZeehoOutput.swift": "053a236a2b2a167eab388eaada3592d1569b29897599d5eb70750cf8bb339e8e"
+          },
+          "decision": "direct-sync",
+          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
+              "sha256": "213777619bbcd8fcbce64116d77d8466d9df4cabe873b5e9fd74077a170ecdd8"
+            },
+            {
+              "path": "Tools/test_memory_upstream_port.py",
+              "sha256": "57fd01a658f80ca4759fba57db1423b1dfb340138d33db54e3328c9d9fe3712a"
+            }
+          ]
         }
       }
     }

@@ -106,6 +106,11 @@ final class NativeReceiver {
     var onFailure: (() -> Void)?
     var onInstrumentRecoveryExpired: ((ReconnectingInstrument) -> Void)?
 
+    /// Reclaim only the non-legacy Zeeho render caches, on their existing owner queues.
+    func discardZeehoRenderCaches() {
+        queue.async { [weak self] in self?.zeeho.discardRenderCaches() }
+    }
+
     /// BMS updates are serialized with output startup; CoreGraphics images are
     /// immutable and reused by the instrument encoder until the next update.
     private let declaredJPEG = DeclaredJPEGOutput()

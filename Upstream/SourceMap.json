@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "8ca620514f8b6121680d26ee0049e354e166f865",
+  "reviewedAgainstDerPlay": "8b3300c338af74b7876a116f41d858fec9a7c731",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -164,7 +164,7 @@
         "App/DerPlay/Models/CarPlayPanePlacement.swift",
         "App/DerPlay/Models/DerPlayPhysicalSafeAreaPolicy.swift",
         "App/DerPlay/Models/DerPlayVideoInteractionPolicy.swift",
-        "App/DerPlay/Models/DisplayGeometry.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/DisplayGeometry.swift",
         "App/DerPlay/Models/FullscreenSafeAreaGeometry.swift",
         "App/DerPlay/Models/ModeRegionGeometry.swift",
         "App/DerPlay/Services/DerPlayAppearanceService.swift",
@@ -175,9 +175,127 @@
         "App/DerPlay/Views/DerPlayDockSettingsPage.swift",
         "App/DerPlay/Views/DerPlayGlassUI.swift",
         "App/DerPlay/Views/DerPlayVehicleInformationCard.swift",
-        "App/DerPlay/Views/NativeVideoFullscreenController.swift"
+        "App/DerPlay/Views/NativeVideoFullscreenController.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift"
       ],
-      "reason": "Product/controller split, auto-start, recovery and UI adapters. Targets are review locations, not equivalence proof."
+      "reason": "Product/controller split, auto-start, recovery and UI adapters. Targets are review locations, not equivalence proof.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 1435,
+          "originDeclaration": "private func saveDisplaySettings() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "declaration": "private func saveDisplaySettings() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
+              "sha256": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f",
+              "declaration": "public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,"
+            }
+          ],
+          "reason": "Actual UI reads the same values and delegates writes to the original keys."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 3075,
+          "originDeclaration": "fileprivate func configureSettingsControls() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "declaration": "fileprivate func configureSettingsControls() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
+              "sha256": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f",
+              "declaration": "public func load(defaultIconWidthMM: Int) -> Selection {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
+              "sha256": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f",
+              "declaration": "public func applyBrowserDefaultIfNeeded() {"
+            }
+          ],
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 1447,
+          "originDeclaration": "private func saveDisplaySettings() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "declaration": "private func saveDisplaySettings() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
+              "sha256": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f",
+              "declaration": "public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,"
+            }
+          ],
+          "reason": "Actual UI reads the same values and delegates writes to the original keys."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 3106,
+          "originDeclaration": "fileprivate func configureSettingsControls() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "declaration": "fileprivate func configureSettingsControls() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
+              "sha256": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f",
+              "declaration": "public func load(defaultIconWidthMM: Int) -> Selection {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
+              "sha256": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f",
+              "declaration": "public func applyBrowserDefaultIfNeeded() {"
+            }
+          ],
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 3071,
+          "originDeclaration": "private func logInstrumentFootprint() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "declaration": "private func logInstrumentFootprint() {"
+            }
+          ],
+          "reason": "Exact selected upstream memory diagnostics method retained."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 3076,
+          "originDeclaration": "override func didReceiveMemoryWarning() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "declaration": "override func didReceiveMemoryWarning() {"
+            }
+          ],
+          "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue."
+        }
+      ]
     },
     "App/BackgroundKeepAlive.swift": {
       "destinations": [
@@ -230,7 +348,7 @@
         "App/DerPlay/Models/CarPlayDisplayGeometry.swift",
         "App/DerPlay/Models/CarPlayGeometryEditor.swift",
         "App/DerPlay/Models/CarPlayGeometrySession.swift",
-        "App/DerPlay/Models/DisplayGeometry.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/DisplayGeometry.swift",
         "App/DerPlay/Models/FullscreenSafeAreaGeometry.swift",
         "App/DerPlay/Models/ModeRegionGeometry.swift"
       ],
@@ -241,9 +359,99 @@
         "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift",
         "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift",
         "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift",
-        "App/DerPlay/Adapters/DerPlaySettingsComposer.swift"
+        "App/DerPlay/Adapters/DerPlaySettingsComposer.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift"
       ],
-      "reason": "Configuration and vehicle defaults separated; settings semantics retained."
+      "reason": "Configuration and vehicle defaults separated; settings semantics retained. DerPlay Core now owns display catalog, size and credential policy and historical display settings.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5704a047187991ad7ef3a9ed9165816da70d75f6c8e4adba773d2ba654ead79a",
+          "originLine": 117,
+          "originDeclaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
+              "sha256": "b31785aa9b1bc38d326fc2a659bfe8eeac382c18ba6bc9949eca801be1e65dc3",
+              "declaration": "public static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {"
+            },
+            {
+              "path": "App/ReceiverConfiguration.swift",
+              "sha256": "99e1179af746a02ef56016d4344684d5267779b15a50f711dcf0a6d1cbbbbf21",
+              "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {"
+            }
+          ],
+          "reason": "Existing pixel-budget formula moved intact, compatibility call retained."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5704a047187991ad7ef3a9ed9165816da70d75f6c8e4adba773d2ba654ead79a",
+          "originLine": 164,
+          "originDeclaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {",
+          "targets": [
+            {
+              "path": "App/ReceiverConfiguration.swift",
+              "sha256": "99e1179af746a02ef56016d4344684d5267779b15a50f711dcf0a6d1cbbbbf21",
+              "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
+              "sha256": "b31785aa9b1bc38d326fc2a659bfe8eeac382c18ba6bc9949eca801be1e65dc3",
+              "declaration": "public static func supportsDisplay(width: Int, height: Int, fps: Int, physicalWidthMM: Int) -> Bool {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
+              "sha256": "b31785aa9b1bc38d326fc2a659bfe8eeac382c18ba6bc9949eca801be1e65dc3",
+              "declaration": "public static func wifiIssue(ssid: String, password: String) -> WiFiIssue? {"
+            }
+          ],
+          "reason": "Host preserves protocol-specific checks and localized error order; generic display and Wi-Fi checks moved to Core."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9f21b8d1b3cee6fd33c125c25fe16d27a918ad9e87112fc5375fc05459abbeaf",
+          "originLine": 118,
+          "originDeclaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
+              "sha256": "b31785aa9b1bc38d326fc2a659bfe8eeac382c18ba6bc9949eca801be1e65dc3",
+              "declaration": "public static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {"
+            },
+            {
+              "path": "App/ReceiverConfiguration.swift",
+              "sha256": "99e1179af746a02ef56016d4344684d5267779b15a50f711dcf0a6d1cbbbbf21",
+              "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {"
+            }
+          ],
+          "reason": "Existing pixel-budget formula moved intact, compatibility call retained."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9f21b8d1b3cee6fd33c125c25fe16d27a918ad9e87112fc5375fc05459abbeaf",
+          "originLine": 165,
+          "originDeclaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {",
+          "targets": [
+            {
+              "path": "App/ReceiverConfiguration.swift",
+              "sha256": "99e1179af746a02ef56016d4344684d5267779b15a50f711dcf0a6d1cbbbbf21",
+              "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
+              "sha256": "b31785aa9b1bc38d326fc2a659bfe8eeac382c18ba6bc9949eca801be1e65dc3",
+              "declaration": "public static func supportsDisplay(width: Int, height: Int, fps: Int, physicalWidthMM: Int) -> Bool {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
+              "sha256": "b31785aa9b1bc38d326fc2a659bfe8eeac382c18ba6bc9949eca801be1e65dc3",
+              "declaration": "public static func wifiIssue(ssid: String, password: String) -> WiFiIssue? {"
+            }
+          ],
+          "reason": "Host preserves protocol-specific checks and localized error order; generic display and Wi-Fi checks moved to Core."
+        }
+      ]
     },
     "App/EasyConnLegacyBridge.swift": {
       "destinations": [
@@ -263,8 +471,10 @@
       "reason": "Related discovery implementations; not established as equivalent."
     },
     "App/ProjectionMemory.swift": {
-      "destinations": [],
-      "reason": "No matching active implementation established; upstream diagnostic remains reviewable."
+      "destinations": [
+        "App/ProjectionMemory.swift"
+      ],
+      "reason": "Exact pinned candidate memory diagnostic imported; original upstream source retained."
     },
     "Sources/TDSCarKitCore/ZeehoCapabilities.swift": {
       "destinations": [

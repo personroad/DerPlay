@@ -29,7 +29,7 @@
     {
       "pattern": "Modules/DerPlayCore/**",
       "owner": "derplay-integration",
-      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies. Owns ordered discovery, foreground auto-start arbitration and injected audio routing/playback policy. Owns control admission and mode-bound retirement, projection source lease, shared vehicle output flow, microphone capture eligibility and vehicle discovery policy. Owns persistent output lifecycle plan; concrete composition stays outside Core."
+      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies. Owns ordered discovery, foreground auto-start arbitration and injected audio routing/playback policy. Owns control admission and mode-bound retirement, projection source lease, shared vehicle output flow, microphone capture eligibility and vehicle discovery policy. Owns persistent output lifecycle plan; concrete composition stays outside Core. Owns display catalog, sizing and validation, original ratio-fit geometry and live historical display preferences."
     },
     {
       "pattern": "Modules/DerPlayCarWithinTransport/**",
@@ -119,12 +119,12 @@
     {
       "pattern": "App/ReceiverConfiguration.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary configuration boundary. Move DerPlay-only settings to app-owned configuration and translate at the adapter."
+      "policy": "Shared adapter: platform interface/identity and protocol-specific validation remain here. Core owns generic display catalog, raster sizing, resolution/FPS/physical width and Wi-Fi credential policy."
     },
     {
       "pattern": "App/ReceiverViewController.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary composition root. Keep protocol orchestration separate from DerPlay UI and output presentation. Device auto-start ticket and suppression state are Core-owned; UI/system eligibility remains here."
+      "policy": "Temporary composition root. Keep protocol orchestration separate from DerPlay UI and output presentation. Device auto-start ticket and suppression state are Core-owned; UI/system eligibility remains here. Historical display preference read/write and default migration in Core; memory warning remains host-owned."
     },
     {
       "pattern": "App/DisplayViewArea.swift",
@@ -220,6 +220,7 @@
     "App/DerPlay/AutomotiveEasyConn/AutomotiveEasyConnAdapter.swift",
     "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift",
     "App/KoveVideoSourceLease.swift",
-    "App/MediaSockets.swift"
+    "App/MediaSockets.swift",
+    "App/DerPlay/Models/DisplayGeometry.swift"
   ]
 }

@@ -3,27 +3,30 @@ import Foundation
 
 /// Pure display geometry shared by the app and offline regression tests.
 /// A clarity tier supplies independent width/height bounds; it is not a fixed raster.
-enum DisplayGeometry {
-    struct Size: Equatable {
-        let width: Int
-        let height: Int
-        var isPortrait: Bool { height > width }
+public enum DisplayGeometry {
+    public struct Size: Equatable {
+        public let width: Int
+        public let height: Int
+        public init(width: Int, height: Int) { self.width = width; self.height = height }
+        public var isPortrait: Bool { height > width }
     }
 
-    struct Ratio: Equatable {
-        let width: Int
-        let height: Int
-        var title: String { "\(width):\(height)" }
+    public struct Ratio: Equatable {
+        public let width: Int
+        public let height: Int
+        public init(width: Int, height: Int) { self.width = width; self.height = height }
+        public var title: String { "\(width):\(height)" }
     }
 
-    struct Fit: Equatable {
-        let size: Size
-        let adjustedForMinimumSide: Bool
+    public struct Fit: Equatable {
+        public let size: Size
+        public let adjustedForMinimumSide: Bool
+        public init(size: Size, adjustedForMinimumSide: Bool) { self.size = size; self.adjustedForMinimumSide = adjustedForMinimumSide }
     }
 
     /// Fit an even raster with minimum relative ratio error within a bounded area loss.
     /// A tier that cannot meet the minimum is rejected, never stretched.
-    static func fit(ratioWidth: Int, ratioHeight: Int, maxWidth: Int, maxHeight: Int,
+    public static func fit(ratioWidth: Int, ratioHeight: Int, maxWidth: Int, maxHeight: Int,
                     minimumShortSide: Int = 320) -> Fit? {
         guard (1...16_384).contains(ratioWidth), (1...16_384).contains(ratioHeight),
               minimumShortSide > 0, minimumShortSide <= 16_384, (minimumShortSide...16_384).contains(maxWidth),
@@ -64,7 +67,7 @@ enum DisplayGeometry {
 
     /// First candidate is the requested tier; subsequent candidates are higher tiers
     /// already clamped to the protocol and performance ceilings.
-    static func fitPreservingRatio(ratioWidth: Int, ratioHeight: Int, landscapeBounds: [Size], absoluteBounds: Size? = nil) -> Fit? {
+    public static func fitPreservingRatio(ratioWidth: Int, ratioHeight: Int, landscapeBounds: [Size], absoluteBounds: Size? = nil) -> Fit? {
         for (index, candidate) in landscapeBounds.enumerated() {
             let oriented = orientedBounds(width: candidate.width, height: candidate.height, portrait: ratioHeight > ratioWidth)
             // Some decoders have fixed axis limits, independent of screen orientation.
@@ -77,11 +80,11 @@ enum DisplayGeometry {
     }
 
     /// Rotate a landscape clarity tier's bounds for portrait output.
-    static func orientedBounds(width: Int, height: Int, portrait: Bool) -> Size {
+    public static func orientedBounds(width: Int, height: Int, portrait: Bool) -> Size {
         portrait ? Size(width: height, height: width) : Size(width: width, height: height)
     }
 
-    static func fillsScreen(viewportWidth: Int, viewportHeight: Int, screenWidth: Int?, screenHeight: Int?,
+    public static func fillsScreen(viewportWidth: Int, viewportHeight: Int, screenWidth: Int?, screenHeight: Int?,
                             fullscreen: Bool, coverageTolerance: Double = 0.03) -> Bool {
         if fullscreen { return true }
         guard let screenWidth, let screenHeight, screenWidth > 0, screenHeight > 0,
@@ -91,7 +94,7 @@ enum DisplayGeometry {
             && range.contains(Double(viewportHeight) / Double(screenHeight))
     }
 
-    static func reducedRatio(width: Int, height: Int) -> Ratio? {
+    public static func reducedRatio(width: Int, height: Int) -> Ratio? {
         guard (160...16_384).contains(width), (160...16_384).contains(height) else { return nil }
         let divisor = gcd(width, height)
         guard divisor > 0 else { return nil }
@@ -100,7 +103,7 @@ enum DisplayGeometry {
 
     /// Stable order: landscape, square, portrait; within each group sort by the
     /// first (width) number descending. Existing items win exact-ratio duplicates.
-    static func orderedRatios(builtIn: [Ratio], discovered: [Ratio]) -> [Ratio] {
+    public static func orderedRatios(builtIn: [Ratio], discovered: [Ratio]) -> [Ratio] {
         var values = builtIn
         for ratio in discovered where ratio.width > 0 && ratio.height > 0 {
             if !values.contains(where: { $0.width * ratio.height == ratio.width * $0.height }) {
