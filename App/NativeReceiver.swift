@@ -4,6 +4,9 @@ import CoreGraphics
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif
+#if canImport(DerPlayReceiverSupport)
+import DerPlayReceiverSupport
+#endif
 
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {
@@ -67,21 +70,11 @@ final class NativeReceiver {
     private lazy var zeeho62 = Zeeho62Legacy.ReconnectingOutput(queue: queue)
     var onZeehoState: ((String) -> Void)?
     private let ninebot = NinebotOutput()
-    enum ReconnectingInstrument {
-        case ninebot, zeeho62, cfmoto
-
-        var name: String {
-            switch self {
-            case .ninebot: return "九号"
-            case .zeeho62: return "极核 6.2 寸"
-            case .cfmoto: return "春风"
-            }
-        }
-    }
+    typealias ReconnectingInstrument = DerPlayReceiverSupport.ReconnectingInstrument
     var onStaleInstrumentSource: ((ReconnectingInstrument) -> Void)?
     var onFirstInstrumentVideo: (() -> Void)?
     private var lastInstrumentVideoAt: TimeInterval?
-    private var instrumentReconnectProbe = UUID()
+    private var instrumentReconnectProbe: InstrumentRecoveryProbe?
     private var instrumentVideoStale = false
     var onNinebotState: ((String) -> Void)?
     var onMotorcycleState: ((String) -> Void)?
@@ -151,20 +144,29 @@ final class NativeReceiver {
     private func watchVideoAfterReconnect(_ instrument: ReconnectingInstrument, address: String, run: UUID) {
         queue.async { [weak self] in
             guard let self, self.generation == run else { return }
-            let probe = UUID(), reconnectAt = ProcessInfo.processInfo.systemUptime
+            let probe = InstrumentRecoveryProbe(
+                instrument: instrument,
+                address: address,
+                receiverGeneration: run,
+                reconnectStartedAt: ProcessInfo.processInfo.systemUptime
+            )
             self.instrumentReconnectProbe = probe
             if instrument != .ninebot {
-                self.requestKeyFrameOnQueue(reason: "\(instrument.name)回连")
+                self.requestKeyFrameOnQueue(reason: "\(instrument.displayName)回连")
             }
-            self.queue.asyncAfter(deadline: .now() + 3) { [weak self] in
-                guard let self, self.generation == run, self.instrumentReconnectProbe == probe,
-                      (self.lastInstrumentVideoAt ?? 0) < reconnectAt,
-                      ReceiverConfiguration.wifiIPv4Address() == address else { return }
+            self.queue.asyncAfter(deadline: .now() + InstrumentRecoveryPolicy.staleVideoDelay) { [weak self] in
+                guard let self, InstrumentRecoveryPolicy.shouldReportStale(
+                    probe: probe,
+                    activeProbe: self.instrumentReconnectProbe,
+                    currentGeneration: self.generation,
+                    currentAddress: ReceiverConfiguration.wifiIPv4Address(),
+                    lastInstrumentVideoAt: self.lastInstrumentVideoAt
+                ) else { return }
                 if instrument == .ninebot {
                     self.log(CWL("九号仪表已重新回应，但本机 CarPlay 未恢复新画面"))
                 } else {
                     self.instrumentVideoStale = true
-                    self.log("\(instrument.name)仪表已回连，但本机 CarPlay 未恢复新画面")
+                    self.log("\(instrument.displayName)仪表已回连，但本机 CarPlay 未恢复新画面")
                 }
                 DispatchQueue.main.async { [weak self] in self?.onStaleInstrumentSource?(instrument) }
             }
@@ -528,7 +530,7 @@ final class NativeReceiver {
     private func expireInstrumentRecovery(_ instrument: ReconnectingInstrument, run: UUID) {
         queue.async { [weak self] in
             guard let self, self.generation == run else { return }
-            self.log("\(instrument.name)仪表持续连接失败超过 3 分钟，停止当前投屏")
+            self.log("\(instrument.displayName)仪表持续连接失败超过 3 分钟，停止当前投屏")
             self.stopOnQueue()
             DispatchQueue.main.async { [weak self] in self?.onInstrumentRecoveryExpired?(instrument) }
         }
@@ -696,6 +698,7 @@ final class NativeReceiver {
         zeehoConfirmHeld = false
         DispatchQueue.main.async { [weak self] in self?.discoveryService?.stop(); self?.discoveryService = nil }
         generation = UUID(); listener?.cancel(); listener = nil
+        instrumentReconnectProbe = nil
         receivedBrowserVideo = false
         lastInstrumentVideoAt = nil
         instrumentVideoStale = false
