@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/xmz28/CarWithin.git",
+  "baseline": {
+    "commit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+    "archive": "Upstream/snapshots/CarWithin-base-ffc00a14.zip",
+    "sha256": "0646546f7fd4b89e12128b5d961f36af1481c3910c4fa6143b8c69268a495be8"
+  },
+  "latestReviewed": {
+    "commit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+    "archive": "Upstream/snapshots/CarWithin-75d6b348.zip",
+    "sha256": "97aa354b59f3b3db02a81f98fa18af1021315799b0edd67857257dddc146a472"
+  },
+  "upstreamPatch": {
+    "path": "Upstream/analysis/75d6b348/upstream-ffc00a14-to-75d6b348.patch",
+    "sha256": "45159afc621e7fb7f3004dc3ac486434e434f543979abeeaa4c9e38449bb3d44"
+  },
+  "analysisSource": "User-supplied Upstream-Analysis-75d6b3484060-20261214142013.zip",
+  "policy": "Snapshots are immutable evidence. Do not edit or build from these archives. Runtime source remains the composed app tree until a reviewed migration phase replaces it."
+}
