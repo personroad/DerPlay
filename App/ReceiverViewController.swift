@@ -3815,7 +3815,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         airPlayHealthTimer?.invalidate(); airPlayHealthTimer = nil
         airPlayLastVideoAt = nil; airPlayWaitingSince = nil
         airPlaySourceWasStale = false
-        airPlayRoutePicker.player = nil
         airPlayPlayer?.pause()
         airPlayPlayer?.replaceCurrentItem(with: nil)
         airPlayPlayer?.allowsExternalPlayback = false
@@ -6714,11 +6713,10 @@ extension ReceiverViewController {
             }
             airPlayPlayer = player
         }
-        // Bind the system route picker to this exact AVPlayer. Without this, the
-        // picker can change the app-wide audio route instead of routing the HLS
-        // video player, which can interrupt the incoming CarPlay media session.
-        airPlayRoutePicker.player = player
-        log("AirPlay 路由选择器已绑定当前 AVPlayer")
+        // On iOS, AVRoutePickerView selects the system media route and does not
+        // expose the macOS-only `player` property. Keep this AVPlayer eligible
+        // for external playback; iOS manages the selected route for playback.
+        log("AirPlay 使用 iOS 系统媒体路由选择器")
         // Replacing an item must also discard observations of that item's wait state.
         airPlayItemObservation = nil
         airPlayTimeObservation = nil
