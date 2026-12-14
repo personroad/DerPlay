@@ -17,7 +17,9 @@ final class CarWithinVideoSourceAdapter: ProjectionVideoFrameSourcePort {
             #if DEBUG
             lastArrivalUptime = ProcessInfo.processInfo.systemUptime
             #endif
-            let keyframe = (try? AnnexB.units(in: data))?.contains { codec.isRandomAccess($0) } ?? false
+            let keyframe = (try? AnnexB.unitRanges(in: data))?.contains {
+                codec.isRandomAccess(firstByte: data[$0.lowerBound])
+            } ?? false
             onFrame?(ProjectionVideoFrame(data: data, codec: codec == .h264 ? .h264 : .hevc,
                 presentationTimeNanoseconds: nil, isKeyFrame: keyframe))
         }

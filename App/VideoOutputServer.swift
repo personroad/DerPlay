@@ -550,15 +550,15 @@ final class VideoOutputServer {
         let sample: Data
         do { sample = try AnnexB.lengthPrefixed(picture, in: accessUnit) }
         catch { onLog?(CWL("视频帧转换失败：{1}", [String(describing: error.localizedDescription)])); return }
-        let annexB: Data
-        do { annexB = try AnnexB.annexB(picture, in: accessUnit) }
-        catch { onLog?(CWL("视频帧转换失败：{1}", [String(describing: error.localizedDescription)])); return }
         if let hls, let format {
             let event = hls.append(sample: sample, keyframe: keyframe, format: format, arrivalUs: Self.nowUs())
             if event == .ready { onAirPlayReady?(hls.id) }
             if event == .keyframeNeeded { onKeyframeRequest?(CWL("AirPlay 分段")) }
             return
         }
+        let annexB: Data
+        do { annexB = try AnnexB.annexB(picture, in: accessUnit) }
+        catch { onLog?(CWL("视频帧转换失败：{1}", [String(describing: error.localizedDescription)])); return }
         let frame = Frame(annexB: annexB, sample: sample, keyframe: keyframe, arrivalUs: Self.nowUs())
         cache(frame)
         for client in Array(clients.values) { deliver(frame, to: client) }

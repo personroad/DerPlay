@@ -16,3 +16,9 @@ vehicle-specific port, wake-up, identity and media exceptions out of the generic
 The upstream core sources are not rewritten; integration changes live in DerPlay's adapter layer.
 
 The package supports iOS 15/macOS 13; the host application's deployment target is unchanged.
+
+Build65 selected import: five package paths changed in the supplied CarWithin snapshot
+`75d6b348406041adefd43aeea2d4b73543571dc9` were imported byte-for-byte, preserving
+the original optional canvas override and its nil default. The origin tree above remains
+the base provenance, not an assertion that all active bytes are unchanged from it.
+See `docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md` in the composed source root.

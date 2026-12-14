@@ -221,6 +221,7 @@
     "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift",
     "App/KoveVideoSourceLease.swift",
     "App/MediaSockets.swift",
-    "App/DerPlay/Models/DisplayGeometry.swift"
+    "App/DerPlay/Models/DisplayGeometry.swift",
+    "App/DerPlay/Adapters/DerPlayAudioCapability.swift"
   ]
 }

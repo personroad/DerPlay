@@ -135,6 +135,18 @@ final class BMSSelectionFixture: NSObject {
         precondition(frames.count == 3 && frames.map(\.data) == [data, hevc, delta])
         precondition(frames.map(\.codec) == [.h264,.hevc,.h264] && frames.map(\.isKeyFrame) == [true,true,false])
         precondition(frames.allSatisfy { $0.presentationTimeNanoseconds == nil })
+        // The borrowed NAL ranges must respect a non-zero Data.startIndex and
+        // preserve the legacy all-or-nothing keyframe result for malformed AUs.
+        let offset = Data([0xff,0xff] + Array(data)).dropFirst(2)
+        let malformed = Data([0,0,0,1,0x65,0,0,0,1])
+        let checkMedia = CarPlayMediaSession(), checkSource = CarWithinVideoSourceAdapter()
+        var checked: [ProjectionVideoFrame] = []
+        checkSource.onFrame = { checked.append($0) }
+        checkSource.connect(to: checkMedia)
+        checkMedia.onVideo?(offset, .h264); checkMedia.onVideo?(malformed, .h264)
+        precondition(checked.count == 2 && checked[0].data == data && checked[0].isKeyFrame)
+        precondition(checked[1].data == malformed && !checked[1].isKeyFrame)
+
 
         var config = ReceiverConfiguration()
         config.videoOutputPort = 8080; config.zeehoAddress = "a"; config.zeehoProfile = .zeeho62

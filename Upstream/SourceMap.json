@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "8b3300c338af74b7876a116f41d858fec9a7c731",
+  "reviewedAgainstDerPlay": "7c08da4507e402f14897dbc8e704b69df5e60606",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -153,7 +153,6 @@
         "App/DerPlay/Adapters/DerPlayHomeActions.swift",
         "App/DerPlay/Adapters/DerPlaySettingsComposer.swift",
         "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift",
-        "App/DerPlay/Adapters/DerPlayAudioCapability.swift",
         "App/DerPlay/Coordinators/DerPlayFullscreenCoordinator.swift",
         "App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift",
         "App/DerPlay/Coordinators/DerPlayShellCoordinator.swift",
@@ -177,9 +176,11 @@
         "App/DerPlay/Views/DerPlayVehicleInformationCard.swift",
         "App/DerPlay/Views/NativeVideoFullscreenController.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
-        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift"
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift"
       ],
-      "reason": "Product/controller split, auto-start, recovery and UI adapters. Targets are review locations, not equivalence proof.",
+      "reason": "Product/controller split, auto-start, recovery and UI adapters. Targets are review locations, not equivalence proof. Sound preferences, effective route, restart budget and background state now in Core.",
       "reviewedSymbols": [
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -189,7 +190,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -208,7 +209,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -232,7 +233,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -251,7 +252,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -275,7 +276,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
               "declaration": "private func logInstrumentFootprint() {"
             }
           ],
@@ -289,11 +290,249 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d2374c1fc856531835da5991c769da341bc33c07a9104042cb0c261f43301bde",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
               "declaration": "override func didReceiveMemoryWarning() {"
             }
           ],
           "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 38,
+          "originDeclaration": "private enum SoundOutput: Int, CaseIterable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+              "sha256": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+              "declaration": "public enum ProjectionSoundOutput: Int, CaseIterable {"
+            }
+          ],
+          "reason": "Persisted identities moved; localized title and explanation retained in host."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 2115,
+          "originDeclaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+              "sha256": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+              "declaration": "public func persistSelection() { defaults.set(selectedOutput.rawValue, forKey: \"soundOutput\") }"
+            }
+          ],
+          "reason": "Only sound preference persistence mapped; other product settings remain host-owned."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 3983,
+          "originDeclaration": "fileprivate func soundPage() -> SettingsPageController {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "fileprivate func soundPage() -> SettingsPageController {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+              "sha256": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+              "declaration": "public func select(_ output: ProjectionSoundOutput) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+              "sha256": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+              "declaration": "public func availableOutputs(receivesRemoteAudio: Bool, videoOutputEnabled: Bool) -> [ProjectionSoundOutput] {"
+            }
+          ],
+          "reason": "UI retained; menu admission and selection delegated to Core."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 2936,
+          "originDeclaration": "private func browserStruggling(peer: String, reason: String) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "private func browserStruggling(peer: String, reason: String) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
+              "sha256": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d",
+              "declaration": "public func lightenIfNeeded(enabled: Bool, running: Bool) -> Int? {"
+            }
+          ],
+          "reason": "Original degradation budget and ordering migrated; host logging retained."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 2942,
+          "originDeclaration": "private func requestRestart(reason: String) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "private func requestRestart(reason: String) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
+              "sha256": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d",
+              "declaration": "public func request(reason: String, foreground: Bool) -> RequestDecision {"
+            }
+          ],
+          "reason": "Budget and foreground deferral migrated, host timer unchanged."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 2950,
+          "originDeclaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
+              "sha256": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d",
+              "declaration": "public func admitPerformanceRestart() -> Bool {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
+              "sha256": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d",
+              "declaration": "public func restorePerformance(_ state: PerformanceState) { performance = state }"
+            }
+          ],
+          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 38,
+          "originDeclaration": "private enum SoundOutput: Int, CaseIterable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+              "sha256": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+              "declaration": "public enum ProjectionSoundOutput: Int, CaseIterable {"
+            }
+          ],
+          "reason": "Persisted identities moved; localized title and explanation retained in host."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 2129,
+          "originDeclaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+              "sha256": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+              "declaration": "public func persistSelection() { defaults.set(selectedOutput.rawValue, forKey: \"soundOutput\") }"
+            }
+          ],
+          "reason": "Only sound preference persistence mapped; other product settings remain host-owned."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 4061,
+          "originDeclaration": "fileprivate func soundPage() -> SettingsPageController {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "fileprivate func soundPage() -> SettingsPageController {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+              "sha256": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+              "declaration": "public func select(_ output: ProjectionSoundOutput) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
+              "sha256": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+              "declaration": "public func availableOutputs(receivesRemoteAudio: Bool, videoOutputEnabled: Bool) -> [ProjectionSoundOutput] {"
+            }
+          ],
+          "reason": "UI retained; menu admission and selection delegated to Core."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 2953,
+          "originDeclaration": "private func browserStruggling(peer: String, reason: String) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "private func browserStruggling(peer: String, reason: String) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
+              "sha256": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d",
+              "declaration": "public func lightenIfNeeded(enabled: Bool, running: Bool) -> Int? {"
+            }
+          ],
+          "reason": "Original degradation budget and ordering migrated; host logging retained."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 2959,
+          "originDeclaration": "private func requestRestart(reason: String) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "private func requestRestart(reason: String) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
+              "sha256": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d",
+              "declaration": "public func request(reason: String, foreground: Bool) -> RequestDecision {"
+            }
+          ],
+          "reason": "Budget and foreground deferral migrated, host timer unchanged."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 2967,
+          "originDeclaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
+              "sha256": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d",
+              "declaration": "public func admitPerformanceRestart() -> Bool {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
+              "sha256": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d",
+              "declaration": "public func restorePerformance(_ state: PerformanceState) { performance = state }"
+            }
+          ],
+          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence."
         }
       ]
     },
@@ -507,7 +746,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
-              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -526,7 +765,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func send(_ data: Data, to client: Client) {",
-              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -550,7 +789,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func handleText(_ text: String, client: Client) throws {",
-              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -569,7 +808,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
-              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -588,7 +827,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func send(_ data: Data, to client: Client) {",
-              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -612,7 +851,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func handleText(_ text: String, client: Client) throws {",
-              "sha256": "d98e2ddf5a1100f341f93cbea8e5047b9fd0adbd09152df3089a2a6de8cb4e81"
+              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -621,6 +860,34 @@
             }
           ],
           "reason": "Ready handshake resets reference-loss state without discarding outstanding bytes."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
+          "originLine": 495,
+          "originDeclaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de",
+              "declaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {"
+            }
+          ],
+          "reason": "Candidate range-based NAL path and HLS early return reviewed; full Apple runtime pending."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
+          "originLine": 495,
+          "originDeclaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de",
+              "declaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {"
+            }
+          ],
+          "reason": "Candidate range-based NAL path and HLS early return reviewed; full Apple runtime pending."
         }
       ]
     }

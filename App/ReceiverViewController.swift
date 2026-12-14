@@ -24,6 +24,18 @@ import ImageIO
 import UniformTypeIdentifiers
 import Security
 
+private extension ProjectionSoundOutput {
+    var title: String { [CWL("在接收设备上播放"), CWL("由 iPhone 输出"), CWL("随画面传输（Wi-Fi）")][rawValue] }
+
+    var explanation: String {
+        switch self {
+        case .carWithin: return CWL("声音由当前接收设备播放，例如 iPad 的扬声器。")
+        case .phone: return CWL("用 iPhone 当前的声音输出。想让车机出声，请先配对并选中车机蓝牙。")
+        case .browser: return CWL("由接收画面的设备播放。画面自动播放后，若网页提示「开启声音」，点一下即可。")
+        }
+    }
+}
+
 final class ReceiverViewController: UIViewController, CLLocationManagerDelegate, UIScrollViewDelegate {
     private let receiver = NativeReceiver()
     private let antBMS = ANTBMSController()
@@ -42,42 +54,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var passwordLoadedForSSID: String?
     private let channelField = UITextField()
     private let openNetworkSwitch = UISwitch()
-    private enum SoundOutput: Int, CaseIterable {
-        // Retain the persisted values so the existing Wi-Fi preference survives this change.
-        case carWithin = 0, phone = 1, browser = 2
-
-        var title: String { [CWL("在接收设备上播放"), CWL("由 iPhone 输出"), CWL("随画面传输（Wi-Fi）")][rawValue] }
-
-        var explanation: String {
-            switch self {
-            case .carWithin: return CWL("声音由当前接收设备播放，例如 iPad 的扬声器。")
-            case .phone: return CWL("用 iPhone 当前的声音输出。想让车机出声，请先配对并选中车机蓝牙。")
-            case .browser: return CWL("由接收画面的设备播放。画面自动播放后，若网页提示「开启声音」，点一下即可。")
-            }
-        }
-    }
-    private var selectedSoundOutput: SoundOutput = {
-        let defaults = UserDefaults.standard
-        let receivesOnPad = UIDevice.current.userInterfaceIdiom == .pad
-        let legacy: SoundOutput = receivesOnPad && (defaults.object(forKey: "speakerAudio") as? Bool ?? true)
-            ? .carWithin : .phone
-        let saved = (defaults.object(forKey: "soundOutput") as? Int).flatMap(SoundOutput.init(rawValue:)) ?? legacy
-        if saved == .carWithin && !receivesOnPad {
-            defaults.set(SoundOutput.phone.rawValue, forKey: "soundOutput")
-            return .phone
-        }
-        return saved
-    }()
+    private typealias SoundOutput = ProjectionSoundOutput
+    private let soundSettings = SoundSettingsStore(receivesOnPad: UIDevice.current.userInterfaceIdiom == .pad)
     private var receivesAudioFromAnotherDevice: Bool { modeControl.selectedSegmentIndex == 0 }
     private var soundOutput: SoundOutput {
-        if outputMode == .carLife || outputMode == .carLinkDirect || outputMode == .airPlay || outputMode.usesInstrumentWiFi { return .phone }
-        if selectedSoundOutput == .carWithin && !receivesAudioFromAnotherDevice { return .phone }
-        if selectedSoundOutput == .browser && !videoOutputSwitch.isOn { return .phone }
-        return selectedSoundOutput
+        soundSettings.effectiveOutput(requiresPhone: outputMode == .carLife || outputMode == .carLinkDirect || outputMode == .airPlay || outputMode.usesInstrumentWiFi,
+            receivesRemoteAudio: receivesAudioFromAnotherDevice, videoOutputEnabled: videoOutputSwitch.isOn)
     }
-    private var carPlayAudioChannelEnabled: Bool {
-        UserDefaults.standard.object(forKey: "carPlayAudioChannelEnabled") as? Bool ?? true
-    }
+    private var carPlayAudioChannelEnabled: Bool { soundSettings.carPlayAudioChannelEnabled }
     private func carPlayAudioChannelSwitch() -> UISwitch {
         let toggle = UISwitch()
         toggle.isOn = audioRequiredForInstrument || carPlayAudioChannelEnabled
@@ -87,7 +71,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             guard self.connectionSettingsEditable, !self.audioRequiredForInstrument else {
                 toggle.isOn = self.audioRequiredForInstrument || self.carPlayAudioChannelEnabled; return
             }
-            UserDefaults.standard.set(toggle.isOn, forKey: "carPlayAudioChannelEnabled")
+            self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn
         }, for: .valueChanged)
         return toggle
     }
@@ -156,16 +140,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var reportedScreen: CarScreen?
     private var primaryViewer: UUID?
     private var screenAdaptation: DispatchWorkItem?
-    /// Automatic restarts for lighter settings in this connection; at most two.
-    private var autoRestarts = 0
-    /// 0 = normal, 1 = 30 FPS, 2 = also at most 720p. Raised by CWL("自动重启") when a browser keeps hitching.
-    private var lightLevel = 0
-    private var restartingAutomatically = false
-    private var pendingRestartReason: String?
-    private enum BrowserBackgroundRecovery { case ready, awaitingVideo, timedOut }
+    private let projectionRestart = ProjectionRestartCoordinator()
+    private var lightLevel: Int { projectionRestart.performance.lightLevel }
     private var instrumentSourceRecovery: NativeReceiver.ReconnectingInstrument?
     private var instrumentRecoveryDeferred = false
-    private var browserBackgroundRecovery: BrowserBackgroundRecovery = .ready
     private let appearanceControl = ChoiceMenu(items: ReceiverConfiguration.Appearance.allCases.map(\.title))
     /// CarPlay keys under the inline video.
     private let controlBar = UIStackView()
@@ -774,7 +752,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             toggleReceiver()
             if !running, !waitingForNetwork, !physicalSafeArea.isCalibrating { endProjectionActivity() }
         case .stop:
-            pendingRestartReason = nil
+            projectionRestart.clearPending()
             stop()
         case .automotiveTestStart:
             guard outputMode == .automotiveEasyConn, !automotiveTestActive,
@@ -1258,8 +1236,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onControlVerified = { [weak self] in self?.sameDevice.didVerifyControl() }
         receiver.onControlRetired = { [weak self] in self?.sameDevice.didRetireControl() }
         receiver.onFirstBrowserVideo = { [weak self] in
-            guard let self, self.running, self.outputMode == .browser, self.browserBackgroundRecovery != .ready else { return }
-            self.browserBackgroundRecovery = .ready
+            guard let self, self.running, self.outputMode == .browser, self.projectionRestart.receiveBrowserVideo() else { return }
             self.log(CWL("浏览器回连后已恢复 CarPlay 视频源"))
         }
         receiver.onFirstInstrumentVideo = { [weak self] in
@@ -1436,9 +1413,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onStaleBrowserSource = { [weak self] in
             guard let self, self.running, self.outputMode == .browser else { return }
             let reason = CWL("浏览器已重连，CarPlay 视频源停止更新")
-            if UIApplication.shared.applicationState == .background,
-               self.keepAlive.isRunning, self.browserAddress != nil, self.browserBackgroundRecovery == .ready {
-                self.browserBackgroundRecovery = .awaitingVideo
+            if self.projectionRestart.beginBackgroundRecovery(eligible: UIApplication.shared.applicationState == .background &&
+                self.keepAlive.isRunning && self.browserAddress != nil) {
                 self.restartCarPlay(reason: reason, preservingBackgroundAudio: true)
             } else {
                 self.requestRestart(reason: reason)
@@ -2497,7 +2473,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     // before configureDisplay and receiver.start. External outputs and fixed
     // or custom-area configurations keep their Build25 display path.
     private func beginLocalCalibrationIfNeeded() -> Bool {
-        guard usesLocalPhoneAutoGeometry, !running, !waitingForNetwork, !restartingAutomatically,
+        guard usesLocalPhoneAutoGeometry, !running, !waitingForNetwork, !projectionRestart.isAutomatic,
               fullscreenContainer == nil, settingsNavigation?.presentedViewController == nil,
               settingsNavigation == nil || settingsNavigation?.parent === self,
               connectionControlLayer?.acceptsPlaybackTap != false else { return false }
@@ -3215,7 +3191,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             WiFiPresetStore.upsert(ssid: config.ssid, channel: config.wifiChannel, isOpen: openNetworkSwitch.isOn)
             refreshWiFiPresetMenu()
         }
-        audioSettingChanged()
+        soundSettings.persistSelection()
         saveDisplaySettings()
         UserDefaults.standard.set(upstreamPiPTiming.selectedSegmentIndex != 0, forKey: "pictureInPictureEnabled")
         UserDefaults.standard.set(upstreamPiPTiming.selectedSegmentIndex, forKey: "pictureInPictureTiming")
@@ -3419,7 +3395,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if modeControl.selectedSegmentIndex == 1 {
             log("本机 CarPlay 启动计时：开始")
         }
-        if !restartingAutomatically { networkStartupRecovery.resetManualStart() }
+        if !projectionRestart.isAutomatic { networkStartupRecovery.resetManualStart() }
         clearStartupHint()
         updateCheckTask?.cancel()
         view.endEditing(true)
@@ -3514,9 +3490,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             // The HLS endpoint is session-scoped and exists only for the explicit
             // in-app AirPlay output mode. Browser and instrument modes stay unchanged.
             config.airPlayStreamID = outputMode == .airPlay ? UUID() : nil
-            if !restartingAutomatically {
-                autoRestarts = 0; lightLevel = 0; reportedScreen = nil; primaryViewer = nil
-                browserBackgroundRecovery = .ready
+            if !projectionRestart.isAutomatic {
+                projectionRestart.resetManualProjection(); reportedScreen = nil; primaryViewer = nil
                 instrumentSourceRecovery = nil
             }
             configureDisplay(&config)
@@ -3548,7 +3523,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             setPlaybackActionTitle(CWL("停止 CarPlay"))
             startButton.configuration?.image = UIImage(systemName: "stop.fill")
             statusLabel.text = CWL("正在启动本机 CarPlay…")
-            updateProjectionActivity(restartingAutomatically ? "reconnecting" : "connecting")
+            updateProjectionActivity(projectionRestart.isAutomatic ? "reconnecting" : "connecting")
             refreshHandlebarBluetooth()
             UIApplication.shared.isIdleTimerDisabled = true
             let startupID = UUID()
@@ -3736,9 +3711,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                     self.waitingForNetwork = false
                     self.modeControl.isEnabled = true
                     self.setEditing(true)
-                    self.restartingAutomatically = self.networkStartupRecovery.hasRestarted
-                    self.toggleReceiver()
-                    self.restartingAutomatically = false
+                    self.projectionRestart.performAutomatic(self.networkStartupRecovery.hasRestarted) { self.toggleReceiver() }
                     if !self.running, !self.waitingForNetwork { self.endProjectionActivity() }
                     return
                 }
@@ -3762,9 +3735,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                     foreground: UIApplication.shared.applicationState == .active) else { continue }
                 self.log(CWL("启动期间 Wi-Fi 已切换或恢复，使用当前地址重新连接 CarPlay"))
                 self.stop(keepVehicleNavigation: true)
-                self.restartingAutomatically = true
-                self.toggleReceiver()
-                self.restartingAutomatically = false
+                self.projectionRestart.performAutomatic { self.toggleReceiver() }
                 return
             }
         }
@@ -3825,7 +3796,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         lastFullscreenGeometryEvidence = nil
         sessionHasVehicleButton = false
         screenAdaptation?.cancel(); screenAdaptation = nil
-        reportedScreen = nil; primaryViewer = nil; pendingRestartReason = nil
+        reportedScreen = nil; primaryViewer = nil; projectionRestart.clearPending()
         instrumentRecoveryDeferred = false
         pictureInPicture.stop { [weak self] in
             guard let self, !self.running else { return }
@@ -4155,8 +4126,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if instrumentRecoveryDeferred, let instrument = instrumentSourceRecovery {
             instrumentRecoveryDeferred = false
             restartCarPlay(reason: "\(instrument.name)仪表已回连，正在恢复 CarPlay 视频源", recoveringInstrument: instrument)
-        } else if let reason = pendingRestartReason {
-            pendingRestartReason = nil
+        } else if let reason = projectionRestart.takePending() {
             restartCarPlay(reason: reason, forPerformance: true)
         } else {
             scheduleScreenAdaptation()
@@ -4229,26 +4199,25 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     private func browserStruggling(peer: String, reason: String) {
         log(CWL("浏览器 {1} 持续卡顿（{2}）", [String(describing: peer), String(describing: reason)]))
-        guard autoRestartSwitch.isOn, running, lightLevel < 2 else { return }
-        lightLevel += 1
-        requestRestart(reason: lightLevel == 1 ? CWL("画面卡顿，改用 30 FPS") : CWL("画面卡顿，改用 720P"))
+        guard let level = projectionRestart.lightenIfNeeded(enabled: autoRestartSwitch.isOn, running: running) else { return }
+        requestRestart(reason: level == 1 ? CWL("画面卡顿，改用 30 FPS") : CWL("画面卡顿，改用 720P"))
     }
     private func requestRestart(reason: String) {
-        guard autoRestarts < 2 else { log(CWL("本次连接已自动重启 2 次，不再重启：{1}", [String(describing: reason)])); return }
-        // Restarting off screen would drop the background keep-alive; wait until the app is back.
-        guard UIApplication.shared.applicationState == .active else {
-            pendingRestartReason = reason; log(CWL("回到 CarWithin 后重启：{1}", [String(describing: reason)])); return
+        switch projectionRestart.request(reason: reason, foreground: UIApplication.shared.applicationState == .active) {
+        case .exhausted:
+            log(CWL("本次连接已自动重启 2 次，不再重启：{1}", [String(describing: reason)]))
+        case .deferred:
+            // Restarting off screen would drop the background keep-alive; wait until the app is back.
+            log(CWL("回到 CarWithin 后重启：{1}", [String(describing: reason)]))
+        case .restart:
+            restartCarPlay(reason: reason, forPerformance: true)
         }
-        restartCarPlay(reason: reason, forPerformance: true)
     }
     private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {
         guard running, modeControl.selectedSegmentIndex == 1 else { return }
-        if forPerformance {
-            guard autoRestarts < 2 else { return }
-            autoRestarts += 1
-        }
+        if forPerformance, !projectionRestart.admitPerformanceRestart() { return }
         log(CWL("自动重启 CarPlay：{1}", [String(describing: reason)]))
-        let keepScreen = reportedScreen, keepViewer = primaryViewer, level = lightLevel, count = autoRestarts
+        let keepScreen = reportedScreen, keepViewer = primaryViewer, performance = projectionRestart.performance
         let recoveryOutput = outputMode
         let recoveringNinebot = recoveringInstrument == .ninebot
         updateProjectionActivity("reconnecting")
@@ -4267,10 +4236,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 return
             }
             self.reportedScreen = keepScreen; self.primaryViewer = keepViewer
-            self.lightLevel = level; self.autoRestarts = count
-            self.restartingAutomatically = true
-            self.toggleReceiver()
-            self.restartingAutomatically = false
+            self.projectionRestart.restorePerformance(performance)
+            self.projectionRestart.performAutomatic { self.toggleReceiver() }
             if !self.running, !self.waitingForNetwork { self.endProjectionActivity() }
             guard preservingBackgroundAudio || recoveringInstrument != nil else { return }
             guard self.running, let attemptID = self.localStartupID, attemptID != restartID else {
@@ -4288,8 +4255,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                     }
                     return
                 }
-                guard self.browserBackgroundRecovery == .awaitingVideo else { return }
-                self.browserBackgroundRecovery = .timedOut
+                guard self.projectionRestart.timeOutBackgroundRecovery() else { return }
                 self.requestRestart(reason: CWL("浏览器后台恢复未收到画面"))
             }
         }
@@ -4855,9 +4821,6 @@ extension ReceiverViewController {
         refreshVideoOutputSummary()
         updateVideoAspect()
         reloadVisibleSettings()
-    }
-    @objc private func audioSettingChanged() {
-        UserDefaults.standard.set(selectedSoundOutput.rawValue, forKey: "soundOutput")
     }
     @objc private func receiverNameChanged() {
         guard !running else { return }
@@ -5654,13 +5617,8 @@ extension ReceiverViewController {
                     .control("选择耳机或扬声器", icon: ("headphones", .systemOrange), audioRoutePicker)
                 ])]
             }
-            let choices = SoundOutput.allCases.filter { output in
-                switch output {
-                case .carWithin: return receivesAudioFromAnotherDevice
-                case .phone: return true
-                case .browser: return videoOutputSwitch.isOn
-                }
-            }
+            let choices = soundSettings.availableOutputs(receivesRemoteAudio: receivesAudioFromAnotherDevice,
+                videoOutputEnabled: videoOutputSwitch.isOn)
             let rows = choices.map { output in
                 let icons = ["speaker.wave.2.fill", "iphone", "wifi"]
                 var row = SettingsRow.action(output.title, icon: (icons[output.rawValue], .systemOrange)) { [unowned self] in
@@ -5668,8 +5626,7 @@ extension ReceiverViewController {
                         self.alert(CWL("请先停止 CarPlay"), CWL("停止后即可修改声音输出。"))
                         return
                     }
-                    self.selectedSoundOutput = output
-                    self.audioSettingChanged()
+                    self.soundSettings.select(output)
                 }
                 row.subtitle = { output.explanation }
                 row.checked = { [unowned self] in self.soundOutput == output }

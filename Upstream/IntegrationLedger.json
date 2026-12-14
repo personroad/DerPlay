@@ -763,7 +763,7 @@
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
-              "sha256": "213777619bbcd8fcbce64116d77d8466d9df4cabe873b5e9fd74077a170ecdd8"
+              "sha256": "4878792a2484098c0afb5dc1cc0d9307808733ce591eae901fc7e3a503e10caf"
             },
             {
               "path": "Tools/test_memory_upstream_port.py",
@@ -782,7 +782,7 @@
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
-              "sha256": "213777619bbcd8fcbce64116d77d8466d9df4cabe873b5e9fd74077a170ecdd8"
+              "sha256": "4878792a2484098c0afb5dc1cc0d9307808733ce591eae901fc7e3a503e10caf"
             },
             {
               "path": "Tools/test_memory_upstream_port.py",
@@ -801,11 +801,127 @@
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
-              "sha256": "213777619bbcd8fcbce64116d77d8466d9df4cabe873b5e9fd74077a170ecdd8"
+              "sha256": "4878792a2484098c0afb5dc1cc0d9307808733ce591eae901fc7e3a503e10caf"
             },
             {
               "path": "Tools/test_memory_upstream_port.py",
               "sha256": "57fd01a658f80ca4759fba57db1423b1dfb340138d33db54e3328c9d9fe3712a"
+            }
+          ]
+        },
+        "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkOptions.swift": {
+          "beforeSHA256": "10e40bd7458e8a45d740b29eced840feb381fc0fc52b1abc54bca92626615b7c",
+          "afterSHA256": "beb0e0182d5490932178738262d776587d90301fc08fdba3b7a99c7b445dcd7f",
+          "destinationHashes": {
+            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkOptions.swift": "beb0e0182d5490932178738262d776587d90301fc08fdba3b7a99c7b445dcd7f"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
+              "sha256": "09e537335fd1a43cee3b69ae6c7fc83b7e7e0678794216e1507ddd8e383d549c"
+            },
+            {
+              "path": "Tools/test_sound_restart_upstream_port.py",
+              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+            }
+          ]
+        },
+        "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": {
+          "beforeSHA256": "3d449f5d0501168f4d618414c2eddb328766880bf9f6b3f9123ede70048d4636",
+          "afterSHA256": "18b590b56397d8769ca9bed51f65dbdc4dffd514200b4869a6214e81062e4d27",
+          "destinationHashes": {
+            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": "18b590b56397d8769ca9bed51f65dbdc4dffd514200b4869a6214e81062e4d27"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
+              "sha256": "09e537335fd1a43cee3b69ae6c7fc83b7e7e0678794216e1507ddd8e383d549c"
+            },
+            {
+              "path": "Tools/test_sound_restart_upstream_port.py",
+              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+            }
+          ]
+        },
+        "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/MediaChannelHandler.swift": {
+          "beforeSHA256": "96b16f05b3dad542fa260fe70ed965e7cb73a3d0c503b7cc2c5c60e6853ee409",
+          "afterSHA256": "19231c60ba65690a91cef1a3de2c918ba28e0c1e29526627fc4c865edfc67718",
+          "destinationHashes": {
+            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/MediaChannelHandler.swift": "19231c60ba65690a91cef1a3de2c918ba28e0c1e29526627fc4c865edfc67718"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
+              "sha256": "09e537335fd1a43cee3b69ae6c7fc83b7e7e0678794216e1507ddd8e383d549c"
+            },
+            {
+              "path": "Tools/test_sound_restart_upstream_port.py",
+              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+            }
+          ]
+        },
+        "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/VideoTypes.swift": {
+          "beforeSHA256": "f24f2e2f2490945f2e59fc8165cd6e86d53ff4feab7047f1d6a9d424091b1b7b",
+          "afterSHA256": "b2e1719d0b5573d622dc11d48ac4022b6c7a5d958627f5f6f85226b086b264f7",
+          "destinationHashes": {
+            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/VideoTypes.swift": "b2e1719d0b5573d622dc11d48ac4022b6c7a5d958627f5f6f85226b086b264f7"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
+              "sha256": "09e537335fd1a43cee3b69ae6c7fc83b7e7e0678794216e1507ddd8e383d549c"
+            },
+            {
+              "path": "Tools/test_sound_restart_upstream_port.py",
+              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+            }
+          ]
+        },
+        "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkHandlerTests.swift": {
+          "beforeSHA256": "ec993e0569b4afc70b0489b652a218fb4277159a6ad8dfa2aecceca27cb1fce3",
+          "afterSHA256": "5d7acd9dc841f649ba79fb75dd22712977c7f9d82f5f9f3be588ba19d2ddd456",
+          "destinationHashes": {
+            "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkHandlerTests.swift": "5d7acd9dc841f649ba79fb75dd22712977c7f9d82f5f9f3be588ba19d2ddd456"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
+              "sha256": "09e537335fd1a43cee3b69ae6c7fc83b7e7e0678794216e1507ddd8e383d549c"
+            },
+            {
+              "path": "Tools/test_sound_restart_upstream_port.py",
+              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+            }
+          ]
+        },
+        "App/VideoOutputServer.swift": {
+          "beforeSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
+          "afterSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
+          "destinationHashes": {
+            "App/VideoOutputServer.swift": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de",
+            "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b"
+          },
+          "decision": "adapted",
+          "reason": "Reviewed all three upstream low-copy method changes; HLS return now precedes Annex B generation, delivery framing retained with Core viewer flow.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
+              "sha256": "09e537335fd1a43cee3b69ae6c7fc83b7e7e0678794216e1507ddd8e383d549c"
+            },
+            {
+              "path": "Tools/test_sound_restart_upstream_port.py",
+              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
             }
           ]
         }
