@@ -6,7 +6,11 @@ import DerPlayIntegrationContracts
 /// Product audio routing. Calls and speech recognition, including a requested
 /// microphone whose port cannot be used, must not be sent to LAN viewers.
 public struct DerPlayAudioPolicy: ProjectionAudioPolicy {
-    public init() {}
+    private let backgroundAudioSession: () -> Bool
+    public init(holdsBackgroundAudioSession: @escaping () -> Bool = { false }) {
+        backgroundAudioSession = holdsBackgroundAudioSession
+    }
+    public func holdsBackgroundAudioSession() -> Bool { backgroundAudioSession() }
     public func microphone(streamType: Int, audioType: String, inputRequested: Bool,
                            dataPort: Int?, isAAC: Bool, channels: Int) -> ProjectionMicrophoneDecision {
         let type = audioType.lowercased()

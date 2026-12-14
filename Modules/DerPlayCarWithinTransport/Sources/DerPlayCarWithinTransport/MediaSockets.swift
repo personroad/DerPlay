@@ -2,16 +2,16 @@ import Foundation
 import Darwin
 
 /// Queue-confined socket helpers. Ports are bound synchronously before SETUP replies.
-final class MediaTCPListener {
-    let port: UInt16
+public final class MediaTCPListener {
+    public let port: UInt16
     private var source: DispatchSourceRead?
-    var onConnection: ((MediaTCPConnection) -> Void)?
-    init(queue: DispatchQueue, peerAddress: String) throws {
+    public var onConnection: ((MediaTCPConnection) -> Void)?
+    public init(queue: DispatchQueue, peerAddress: String, malformedPeer: @escaping () -> Error, outputLimit: @escaping () -> Error) throws {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { throw POSIXError(.EIO) }
         var address = sockaddr_in(); address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size); address.sin_family = sa_family_t(AF_INET)
         var allowed = in_addr()
-        guard inet_pton(AF_INET, peerAddress, &allowed) == 1 else { close(fd); throw ProtocolError.malformed(CWL("需要 IPv4 媒体对端地址")) }
+        guard inet_pton(AF_INET, peerAddress, &allowed) == 1 else { close(fd); throw malformedPeer() }
         let bound = withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
         guard bound == 0, listen(fd, 2) == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { close(fd); throw POSIXError(.EIO) }
         var size = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -26,25 +26,26 @@ final class MediaTCPListener {
             let client = withUnsafeMutablePointer(to: &remote) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { accept(fd, $0, &count) } }
             guard client >= 0 else { return }
             guard remote.sin_addr.s_addr == allowed.s_addr, let callback = self.onConnection else { close(client); return }
-            callback(MediaTCPConnection(fd: client, queue: queue))
+            callback(MediaTCPConnection(fd: client, queue: queue, outputLimit: outputLimit))
         }
         source.setCancelHandler { close(fd) }; source.resume()
     }
-    func stop() { source?.cancel(); source = nil; onConnection = nil }
+    public func stop() { source?.cancel(); source = nil; onConnection = nil }
     deinit { stop() }
 }
 
-final class MediaTCPConnection {
-    enum End { case eof, rejectedInput, ioError(Int32) }
+public final class MediaTCPConnection {
+    public enum End { case eof, rejectedInput, ioError(Int32) }
     private let io: DispatchIO
     private let queue: DispatchQueue
+    private let outputLimit: () -> Error
     private var pending = 0
     private var stopped = false
-    var onBytes: ((Data) throws -> Void)?
-    var onClose: ((End) -> Void)?
-    var reportsTerminalState = false
-    init(fd: Int32, queue: DispatchQueue) {
-        self.queue = queue
+    public var onBytes: ((Data) throws -> Void)?
+    public var onClose: ((End) -> Void)?
+    public var reportsTerminalState = false
+    init(fd: Int32, queue: DispatchQueue, outputLimit: @escaping () -> Error) {
+        self.queue = queue; self.outputLimit = outputLimit
         var one: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
         // Touch and HID reports are tiny; Nagle would hold them back behind unacknowledged data.
@@ -52,7 +53,7 @@ final class MediaTCPConnection {
         io = DispatchIO(type: .stream, fileDescriptor: fd, queue: queue) { _ in close(fd) }
         io.setLimit(lowWater: 1); io.setLimit(highWater: 65536)
     }
-    func start() {
+    public func start() {
         io.read(offset: 0, length: Int.max, queue: queue) { [weak self] done, data, error in
             guard let self, !self.stopped else { return }
             do { if let data, !data.isEmpty { try self.onBytes?(Data(data)) } }
@@ -61,8 +62,8 @@ final class MediaTCPConnection {
             else if done { self.finish(.eof) }
         }
     }
-    func send(_ data: Data) throws {
-        guard !stopped, pending + data.count <= 256 * 1024 else { throw ProtocolError.limitExceeded(CWL("事件输出队列")) }
+    public func send(_ data: Data) throws {
+        guard !stopped, pending + data.count <= 256 * 1024 else { throw outputLimit() }
         pending += data.count
         let bytes = data.withUnsafeBytes { DispatchData(bytes: $0) }
         io.write(offset: 0, data: bytes, queue: queue) { [weak self] done, _, error in
@@ -77,12 +78,12 @@ final class MediaTCPConnection {
         stop()
         notify?(reason)
     }
-    func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil; if reportsTerminalState { onClose = nil } }
+    public func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil; if reportsTerminalState { onClose = nil } }
     deinit { stop() }
 }
 
-final class MediaTiming {
-    let port: UInt16
+public final class MediaTiming {
+    public let port: UInt16
     private var source: DispatchSourceRead?
     private var timer: DispatchSourceTimer?
     private var pending: Data?
@@ -90,7 +91,7 @@ final class MediaTiming {
     private let origin = Date().timeIntervalSince1970 + 2_208_988_800
     private let monotonic = ProcessInfo.processInfo.systemUptime
     private func now() -> Double { origin + ProcessInfo.processInfo.systemUptime - monotonic + offset }
-    func timestamp() -> UInt64 { Self.encode(now()).reduce(UInt64(0)) { ($0 << 8) | UInt64($1) } }
+    public func timestamp() -> UInt64 { Self.encode(now()).reduce(UInt64(0)) { ($0 << 8) | UInt64($1) } }
     private static func encode(_ time: Double) -> Data {
         let seconds = UInt64(time.rounded(.down)), fraction = UInt64((time - time.rounded(.down)) * 4_294_967_296)
         let value = (seconds << 32) | fraction
@@ -100,11 +101,11 @@ final class MediaTiming {
         let value = bytes.reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
         return Double(value >> 32) + Double(value & 0xffffffff) / 4_294_967_296
     }
-    init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16) throws {
+    public init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16, malformedPeer: () -> Error) throws {
         let fd = socket(AF_INET, SOCK_DGRAM, 0)
         guard fd >= 0 else { throw POSIXError(.EIO) }
         var remote = sockaddr_in(); remote.sin_len = UInt8(MemoryLayout<sockaddr_in>.size); remote.sin_family = sa_family_t(AF_INET); remote.sin_port = peerPort.bigEndian
-        guard inet_pton(AF_INET, peerAddress, &remote.sin_addr) == 1 else { close(fd); throw ProtocolError.malformed(CWL("时钟同步对端地址")) }
+        guard inet_pton(AF_INET, peerAddress, &remote.sin_addr) == 1 else { close(fd); throw malformedPeer() }
         var local = sockaddr_in(); local.sin_len = remote.sin_len; local.sin_family = remote.sin_family
         let bound = withUnsafePointer(to: &local) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
         guard bound == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { close(fd); throw POSIXError(.EIO) }
@@ -146,6 +147,6 @@ final class MediaTiming {
             timer.resume()
         }
     }
-    func stop() { timer?.cancel(); timer = nil; source?.cancel(); source = nil }
+    public func stop() { timer?.cancel(); timer = nil; source?.cancel(); source = nil }
     deinit { stop() }
 }

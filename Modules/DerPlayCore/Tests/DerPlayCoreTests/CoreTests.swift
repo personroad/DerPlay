@@ -4,6 +4,15 @@ import DerPlayIntegrationContracts
 @testable import DerPlayCore
 
 final class CoreTests: XCTestCase {
+    func testAudioPolicyReadsLiveHostLeaseThroughSDK() {
+        var holding = false
+        let policy: any ProjectionAudioPolicy = DerPlayAudioPolicy(holdsBackgroundAudioSession: { holding })
+        XCTAssertFalse(policy.holdsBackgroundAudioSession())
+        holding = true
+        XCTAssertTrue(policy.holdsBackgroundAudioSession())
+        holding = false
+        XCTAssertFalse(policy.holdsBackgroundAudioSession())
+    }
     func testGenerationInvalidatesOldCallbacksEvenOnRepeatedStop() {
         let runtime = DerPlayRuntime(); let first = runtime.generation
         XCTAssertTrue(runtime.isCurrent(first)); runtime.invalidateGeneration()
@@ -11,14 +20,15 @@ final class CoreTests: XCTestCase {
         runtime.invalidateGeneration(); XCTAssertFalse(runtime.isCurrent(second))
     }
     func testAsymmetricOutputOrderAndInactiveCleanup() {
-        let runtime = DerPlayRuntime(); var events: [String] = []
-        runtime.runOutputActions(order: ["B", "A"], actions: ["A": {events.append("A+")}, "B": {events.append("B+")}])
+        var events: [String] = []
         let stops: [String: () -> Void] = ["A": {events.append("A-")}, "B": {events.append("B-")}, "lease": {events.append("lease-")}]
-        runtime.runOutputActions(order: ["A", "lease", "B"], actions: stops)
-        runtime.runOutputActions(order: ["A", "lease", "B"], actions: stops)
-        XCTAssertEqual(events, ["B+", "A+", "A-", "lease-", "B-", "A-", "lease-", "B-"])
-        XCTAssertFalse(DerPlayRuntime.isCompletePlan(order: ["A", "A"], actions: ["A": {}]))
-        XCTAssertFalse(DerPlayRuntime.isCompletePlan(order: ["A"], actions: stops))
+        let lifecycle = OutputLifecycle(startupOrder: ["B", "A"], shutdownOrder: ["A", "lease", "B"], shutdownActions: stops)
+        lifecycle.stop() // first startup historically stops all bundled outputs
+        lifecycle.start(actions: ["A": {events.append("A+")}, "B": {events.append("B+")}])
+        lifecycle.stop(); lifecycle.stop()
+        XCTAssertEqual(events, ["A-", "lease-", "B-", "B+", "A+", "A-", "lease-", "B-", "A-", "lease-", "B-"])
+        XCTAssertFalse(OutputLifecycle<String>.isCompletePlan(order: ["A", "A"], actions: ["A": {}]))
+        XCTAssertFalse(OutputLifecycle<String>.isCompletePlan(order: ["A"], actions: stops))
     }
     func testMediaPreservesBytesCodecKeyframeAndUnknownPTS() {
         let router = MediaRouter(); var received: [ProjectionVideoFrame] = []

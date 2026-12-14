@@ -2,7 +2,7 @@ import Foundation
 import CoreBluetooth
 
 /// Owns the actual Apple central manager and its delegate callbacks. The BMS
-/// provider owns device/family selection, the GATT peripheral delegate and all
+/// provider owns device/family selection, channel selection and all
 /// read-only protocol logic. Main-queue confinement is unchanged.
 public final class BLECentralTransport: NSObject, CBCentralManagerDelegate {
     private var manager: CBCentralManager?

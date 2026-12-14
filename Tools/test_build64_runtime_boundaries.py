@@ -7,13 +7,13 @@ receiver = (ROOT/'App/NativeReceiver.swift').read_text()
 pxc = (ROOT/'App/PxcConnection.swift').read_text()
 registry = (ROOT/'Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift').read_text()
 start = re.findall(r'providers\[\.(\w+)\] = \{', receiver)
-stop = re.findall(r'^\s*\.(\w+): \{ self\.', receiver[receiver.index('runtime.runOutputActions(order: ReceiverOutputRegistry.shutdownOrder, actions: ['):], re.M)
+stop = re.findall(r'^\s*\.(\w+): \{ \[weak self\] in self\?\.', receiver[receiver.index('shutdownOrder: ReceiverOutputRegistry.shutdownOrder, shutdownActions: ['):receiver.index('private func startOutputs(')], re.M)
 for actual, name in [(start,'startupOrder'),(stop,'shutdownOrder')]:
     expected = re.findall(r'\.(\w+)', re.search(rf'{name}: \[Provider\] = \[(.*?)\]', registry).group(1))
     assert actual == expected, (name, actual, expected)
 assert receiver.index('self.stopOnQueue()', receiver.index('func start(configuration:')) < receiver.index('self.startOutputs(')
 stop_source = receiver[receiver.index('private func stopOnQueue()'):]
-assert stop_source.index('runtime.invalidateGeneration()') < stop_source.index('runtime.runOutputActions(order: ReceiverOutputRegistry.shutdownOrder') < stop_source.index('sessionManager.shutdown(')
+assert stop_source.index('runtime.invalidateGeneration()') < stop_source.index('outputLifecycle.stop()') < stop_source.index('sessionManager.shutdown(')
 assert 'projectionFrames.publish(frame)' in receiver
 source = (ROOT/'App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift').read_text()
 assert 'presentationTimeNanoseconds: nil' in source and 'source.connect(to: media' in receiver

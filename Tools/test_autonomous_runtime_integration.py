@@ -20,7 +20,11 @@ bms_storage = bms[bms.index('    private var vehicleData ='):bms.index('    var 
 bms_fresh = bms[bms.index('    var freshReading:'):bms.index('    init(defaults:')]
 bms_saved = bms[bms.index('    var savedID:'):bms.index('    private struct Link')]
 bms_selection = bms[bms.index('    var selectedID:'):bms.index('    var presentation:')]
+# This fixture tests preference migration only, not the Apple GATT delegate.
 bms_init = bms[bms.index('    init(defaults:'):bms.index('    deinit {')]
+start_gatt = bms_init.index('    private func configureGATT() {')
+end_gatt = bms_init.index('    @discardableResult', start_gatt)
+bms_init = (bms_init[:start_gatt] + bms_init[end_gatt:]).replace('        configureGATT()\n', '')
 bms_persist = bms[bms.index('    private func persist('):bms.index('    @discardableResult\n    func confirmSelection()')].replace('private func persist', 'func persist', 1)
 
 fixture = r'''

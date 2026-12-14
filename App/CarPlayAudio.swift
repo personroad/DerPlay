@@ -5,45 +5,9 @@ import DerPlayIntegrationContracts
 #endif
 import AVFoundation
 import CryptoKit
-import Darwin
-import Network
-
-private final class AudioDatagramPort {
-    let port: UInt16
-    private var source: DispatchSourceRead?
-    var onPacket: ((Data) -> Void)?
-    init(queue: DispatchQueue, peerAddress: String) throws {
-        let fd = socket(AF_INET, SOCK_DGRAM, 0)
-        guard fd >= 0 else { throw POSIXError(.EIO) }
-        var receiveBuffer: Int32 = 512 * 1024
-        setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &receiveBuffer, socklen_t(MemoryLayout<Int32>.size))
-        var allowed = in_addr()
-        guard inet_pton(AF_INET, peerAddress, &allowed) == 1 else { close(fd); throw ProtocolError.malformed(CWL("音频对端地址")) }
-        var address = sockaddr_in(); address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size); address.sin_family = sa_family_t(AF_INET)
-        let bound = withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
-        guard bound == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { close(fd); throw POSIXError(.EIO) }
-        var count = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let named = withUnsafeMutablePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &count) } }
-        guard named == 0 else { close(fd); throw POSIXError(.EIO) }
-        port = UInt16(bigEndian: address.sin_port)
-        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue); self.source = source
-        source.setEventHandler { [weak self] in
-            guard let self else { return }
-            // Bound the work per dispatch so media cannot starve control traffic.
-            var bytes = [UInt8](repeating: 0, count: 65536)
-            for _ in 0..<32 {
-                var peer = sockaddr_in(); var size = socklen_t(MemoryLayout<sockaddr_in>.size)
-                let length = withUnsafeMutablePointer(to: &peer) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { recvfrom(fd, &bytes, 65536, 0, $0, &size) } }
-                guard length > 0 else { break }
-                guard peer.sin_addr.s_addr == allowed.s_addr else { continue }
-                self.onPacket?(Data(bytes.prefix(length)))
-            }
-        }
-        source.setCancelHandler { close(fd) }; source.resume()
-    }
-    func stop() { source?.cancel(); source = nil; onPacket = nil }
-    deinit { stop() }
-}
+#if canImport(DerPlayCarWithinTransport)
+import DerPlayCarWithinTransport
+#endif
 
 final class CarPlayAudio {
     let dataPort: UInt16
@@ -62,6 +26,7 @@ final class CarPlayAudio {
     private let decoder: NativeAudioDecoder
     private var microphone: NativeMicrophone?
     private var playbackFlow: any ProjectionAudioPlaybackFlow
+    private let holdsBackgroundAudioSession: () -> Bool
     private var active = true
     private var playing = false
     private var rejected = 0
@@ -82,14 +47,17 @@ final class CarPlayAudio {
     #endif
     var onLog: ((String) -> Void)?
     var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
-    init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow) throws {
+    init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {
         self.queue = Self.renderQueue; self.connectionID = connectionID; self.format = format
         self.playbackFlow = playbackFlow
+        self.holdsBackgroundAudioSession = holdsBackgroundAudioSession
         decoder = try NativeAudioDecoder(format: format)
         output = decoder.output
         cipher = AudioStream(secret: secret, connectionID: connectionID)
-        data = try AudioDatagramPort(queue: Self.renderQueue, peerAddress: peerAddress)
-        control = try AudioDatagramPort(queue: Self.renderQueue, peerAddress: peerAddress)
+        data = try AudioDatagramPort(queue: Self.renderQueue, peerAddress: peerAddress,
+            malformedPeer: { ProtocolError.malformed(CWL("音频对端地址")) })
+        control = try AudioDatagramPort(queue: Self.renderQueue, peerAddress: peerAddress,
+            malformedPeer: { ProtocolError.malformed(CWL("音频对端地址")) })
         dataPort = data.port; controlPort = control.port
         if let microphonePort, !format.isAAC, format.channels == 1 {
             microphone = NativeMicrophone(secret: secret, connectionID: connectionID, address: peerAddress, port: microphonePort, format: format)
@@ -119,7 +87,7 @@ final class CarPlayAudio {
                 let session = AVAudioSession.sharedInstance()
                 let needsDuplexCategory = microphone != nil || Self.hasSpeakerOverride
                 var options: AVAudioSession.CategoryOptions = needsDuplexCategory ? [.defaultToSpeaker] : []
-                if BackgroundKeepAlive.holdsAudioSession { options.insert(.mixWithOthers) }
+                if holdsBackgroundAudioSession() { options.insert(.mixWithOthers) }
                 let category: AVAudioSession.Category = needsDuplexCategory ? .playAndRecord : .playback
                 if session.category != category || session.mode != .default || session.categoryOptions != options {
                     try session.setCategory(category, mode: .default, options: options)
@@ -136,7 +104,7 @@ final class CarPlayAudio {
                         Self.hasSpeakerOverride = true
                         onLog?(CWL("本机音频避开 CarPlay 路由，改用 iPhone 扬声器"))
                     } catch {
-                        Self.deactivateSessionIfIdle()
+                        Self.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
                         throw error
                     }
                 }
@@ -151,7 +119,7 @@ final class CarPlayAudio {
                 }
                 do { try engine.start() } catch {
                     #if os(iOS)
-                    Self.deactivateSessionIfIdle()
+                    Self.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
                     #endif
                     throw error
                 }
@@ -230,9 +198,9 @@ final class CarPlayAudio {
         // negotiate immediately, but the render queue always observes the old stop first.
         queue.async { self.stopOnQueue() }
     }
-    static func endMediaSession() {
+    static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {
         #if os(iOS)
-        renderQueue.async { deactivateSessionIfIdle(releaseSpeakerOverride: true) }
+        renderQueue.async { deactivateSessionIfIdle(releaseSpeakerOverride: true, holdsBackgroundAudioSession: holdsBackgroundAudioSession) }
         #endif
     }
     private func stopOnQueue() {
@@ -242,17 +210,17 @@ final class CarPlayAudio {
         if playing {
             playing = false; Self.playingStreams -= 1
             #if os(iOS)
-            Self.deactivateSessionIfIdle()
+            Self.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
             #endif
         }
     }
     #if os(iOS)
     /// Releases the shared session after the last stream, unless the background keep-alive still
     /// plays in it: deactivating would stop that player too and iOS would suspend the app.
-    private static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false) {
+    private static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {
         guard playingStreams == 0 else { return }
         let session = AVAudioSession.sharedInstance()
-        let keepAlive = BackgroundKeepAlive.holdsAudioSession
+        let keepAlive = holdsBackgroundAudioSession()
         if hasSpeakerOverride {
             // A CarPlay audio format change tears down the old RTP stream. Keep the
             // output route through that replacement so iOS does not renegotiate again.
@@ -332,7 +300,7 @@ final class NativeAudioDecoder {
 private final class NativeMicrophone {
     private let engine = AVAudioEngine()
     private let packetizer: MicrophonePacketizer
-    private let connection: NWConnection
+    private let connection: MicrophoneDatagramTransport
     private let rate: Int
     private let format: ReceiverAudioFormat
     private var opusEncoder: NativeOpusEncoder?
@@ -346,7 +314,7 @@ private final class NativeMicrophone {
     init(secret: SymmetricKey, connectionID: UInt64, address: String, port: UInt16, format: ReceiverAudioFormat) {
         self.rate = format.sampleRate; self.format = format
         packetizer = MicrophonePacketizer(secret: secret, connectionID: connectionID)
-        connection = NWConnection(host: NWEndpoint.Host(address), port: NWEndpoint.Port(rawValue: port)!, using: .udp)
+        connection = MicrophoneDatagramTransport(address: address, port: port)
     }
     func start() {
         guard active else { return }
@@ -421,9 +389,7 @@ private final class NativeMicrophone {
                     payload = encoded
                 } else { payload = pcm }
                 let wire = try packetizer.seal(payload, frames: UInt32(frames))
-                connection.send(content: wire, completion: .contentProcessed { [weak self] error in
-                    if error != nil { self?.stop() }
-                })
+                connection.send(wire, onError: { [weak self] in self?.stop() })
             }
         } catch {
             failures += 1
@@ -433,7 +399,7 @@ private final class NativeMicrophone {
     func stop() {
         guard active else { return }; active = false
         if installedTap { engine.inputNode.removeTap(onBus: 0); installedTap = false }
-        engine.stop(); connection.cancel(); converter = nil; pending.removeAll()
+        engine.stop(); connection.stop(); converter = nil; pending.removeAll()
     }
 }
 

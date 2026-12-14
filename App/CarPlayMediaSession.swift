@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native event/video session adapted from PlayPort's AirPlaySession and media engine.
 import Foundation
+#if canImport(DerPlayCarWithinTransport)
+import DerPlayCarWithinTransport
+#endif
 #if canImport(DerPlayIntegrationContracts)
 import DerPlayIntegrationContracts
 #endif
@@ -81,7 +84,8 @@ final class CarPlayMediaSession {
                     audio.removeValue(forKey: type.intValue)?.stop()
                     let output = try CarPlayAudio(secret: secret, peerAddress: peerAddress,
                         connectionID: connectionID.uint64Value, format: format, microphonePort: microphone.capturePort,
-                        playbackFlow: audioPolicy.makePlaybackFlow())
+                        playbackFlow: audioPolicy.makePlaybackFlow(),
+                        holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() })
                     output.onLog = { [weak self] in self?.onLog?($0) }
                     // Keep calls and Siri on the iPhone; only intended playback goes to LAN viewers.
                     if let onBrowserAudio, audioPolicy.route(browserAvailable: true,
@@ -109,8 +113,9 @@ final class CarPlayMediaSession {
             guard eventListener == nil else { throw ProtocolError.malformed(CWL("重复的初始 SETUP")) }
             let timingPort = (values["timingPort"] as? NSNumber)?.intValue ?? 0
             guard (0...65535).contains(timingPort) else { throw ProtocolError.malformed(CWL("时钟同步端口")) }
-            timing = try MediaTiming(queue: queue, peerAddress: peerAddress, peerPort: UInt16(timingPort))
-            let listener = try MediaTCPListener(queue: queue, peerAddress: peerAddress); eventListener = listener
+            timing = try MediaTiming(queue: queue, peerAddress: peerAddress, peerPort: UInt16(timingPort),
+                malformedPeer: { ProtocolError.malformed(CWL("时钟同步对端地址")) })
+            let listener = try makeMediaListener(); eventListener = listener
             listener.onConnection = { [weak self, weak listener] connection in
                 guard let self else { return }
                 guard self.verifiedStreams == nil || self.eventListener === listener else { connection.stop(); return }
@@ -126,12 +131,18 @@ final class CarPlayMediaSession {
         return try PropertyListSerialization.data(fromPropertyList: response, format: .binary, options: 0)
     }
 
+    private func makeMediaListener() throws -> MediaTCPListener {
+        try MediaTCPListener(queue: queue, peerAddress: peerAddress,
+            malformedPeer: { ProtocolError.malformed(CWL("需要 IPv4 媒体对端地址")) },
+            outputLimit: { ProtocolError.limitExceeded(CWL("事件输出队列")) })
+    }
+
     private func setupScreen(_ id: UInt64) throws -> UInt16 {
         guard let verifiedStreams else { return try setupLegacyScreen(id) }
         // A repeated SETUP for the live stream may reuse its reply, never a fresh cipher.
         if screenConnectionID == id, let videoListener { return videoListener.port }
         try verifiedStreams.checkScreenID(id)
-        let listener = try MediaTCPListener(queue: queue, peerAddress: peerAddress)
+        let listener = try makeMediaListener()
         verifiedStreams.rememberScreenID(id)
         stopVideoSource()
         let sourceID = UUID()
@@ -149,7 +160,7 @@ final class CarPlayMediaSession {
         screen = ScreenStream(secret: secret, connectionID: id, tracksOpeningPicture: false)
         videoPackets = 0
         videoBytes = 0
-        let listener = try MediaTCPListener(queue: queue, peerAddress: peerAddress); videoListener = listener
+        let listener = try makeMediaListener(); videoListener = listener
         listener.onConnection = { [weak self] connection in
             guard let self, self.video == nil else { connection.stop(); return }
             self.videoBytes = 0
@@ -312,7 +323,7 @@ final class CarPlayMediaSession {
     func stop() {
         guard verifiedStreams == nil || eventListener != nil || timing != nil else { return }
         audio.values.forEach { $0.stop() }; audio.removeAll()
-        if verifiedStreams == nil || hadAudio { hadAudio = false; CarPlayAudio.endMediaSession() }
+        if verifiedStreams == nil || hadAudio { hadAudio = false; CarPlayAudio.endMediaSession(holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() }) }
         stopVideoSource()
         eventListener?.stop(); event?.stop(); timing?.stop()
         eventListener = nil; videoListener = nil; event = nil; video = nil; timing = nil; screen = nil; eventCipher = nil

@@ -21,11 +21,11 @@ transport_manifest = json.loads(subprocess.check_output(['swift', 'package', '--
 assert transport_manifest['dependencies'] == [], 'transport must not import concrete app or core modules'
 for source in (transport_package / 'Sources').rglob('*.swift'):
     imports = set(re.findall(r'^\s*import\s+(\w+)', source.read_text(), re.M))
-    assert imports <= {'Foundation', 'Network'}, (source, imports)
+    assert imports <= {'Foundation', 'Network', 'Darwin'}, (source, imports)
 receiver = (ROOT / 'App/NativeReceiver.swift').read_text()
 assert 'import DerPlayCore' in receiver and 'private let runtime = DerPlayRuntime()' in receiver
 assert 'private var generation: UUID { runtime.generation }' in receiver
-assert 'runtime.runOutputActions(order: ReceiverOutputRegistry.startupOrder, actions: providers)' in receiver
+assert 'outputLifecycle.start(actions: providers)' in receiver and 'outputLifecycle.stop()' in receiver
 assert 'private let sessionManager = SessionManager<NWConnection, SessionState>' in receiver
 assert 'sessionManager.admitControl(' in receiver and 'sessionManager.shutdown(' in receiver
 assert 'private var connections:' not in receiver and 'private var sessions:' not in receiver
@@ -84,7 +84,7 @@ for old in ('connection.stateUpdateHandler =', 'connection.receive(minimumIncomp
     assert old not in receiver, old
 media = (ROOT/'App/CarPlayMediaSession.swift').read_text()
 audio = (ROOT/'App/CarPlayAudio.swift').read_text()
-assert 'audioPolicy: DerPlayAudioPolicy()' in receiver and 'audioPolicy: audioPolicy' in adapter
+assert 'audioPolicy: self.makeAudioPolicy()' in receiver and 'audioPolicy: audioPolicy' in adapter
 assert 'audioPolicy.route(browserAvailable:' in media and 'playbackFlow: audioPolicy.makePlaybackFlow()' in media
 assert 'private var playbackFlow: any ProjectionAudioPlaybackFlow' in audio and 'playbackFlow.played(frames:' in audio
 assert 'import DerPlayCore' not in media and 'import DerPlayCore' not in audio and 'import DerPlayCore' not in adapter
@@ -137,3 +137,25 @@ assert 'VehicleDiscoveryPolicy.admits(' in bms and 'VehicleDiscoveryPolicy.resol
 assert 'advertisement.localName ?? ""' in bms and 'manufacturerID: advertisement.manufacturerID' in bms
 assert 'relativePath = Modules/DerPlayBLETransport;' in project and 'productName = DerPlayBLETransport;' in project
 print('PASS: actual BMS central transport separation and product discovery admission wiring')
+
+peripheral = (ble_package/'Sources/DerPlayBLETransport/BLEPeripheralTransport.swift').read_text()
+assert 'CBPeripheralDelegate' not in bms and 'item.delegate = self' in peripheral
+assert 'gatt.attach(target)' in bms and 'gatt.detach()' in bms
+assert 'gatt.pumpWrites(to: writer)' in bms and 'gatt.writeOutstanding' in bms
+assert bms.index('parser.permitsRequest(frame)') < bms.index('gatt.enqueue(frame, for: writer)')
+assert 'sendQueue' not in bms and 'writePending' not in bms
+print('PASS: actual peripheral GATT transport and read-only request gate wiring')
+
+media_transport = (transport_package/'Sources/DerPlayCarWithinTransport/MediaSockets.swift').read_text()
+assert not (ROOT/'App/MediaSockets.swift').exists()
+assert 'import DerPlayCarWithinTransport' in media and 'try makeMediaListener()' in media
+assert 'ProtocolError' not in media_transport and 'CWL(' not in media_transport
+assert 'pending + data.count <= 256 * 1024' in media_transport
+print('PASS: concrete media TCP/UDP timing transport moved into independent package')
+
+assert 'BackgroundKeepAlive' not in audio and 'NWConnection' not in audio and 'Darwin.bind' not in audio
+assert 'MicrophoneDatagramTransport(address:' in audio and 'AudioDatagramPort(queue:' in audio
+assert 'holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession }' in receiver
+assert 'audioPolicy.holdsBackgroundAudioSession()' in media
+assert 'BackgroundKeepAlive.holdsAudioSession' in (ROOT/'App/BackgroundKeepAlive.swift').read_text()
+print('PASS: actual audio UDP transport and live background-audio lease injected through SDK')

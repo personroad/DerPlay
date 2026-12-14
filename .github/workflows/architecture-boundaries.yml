@@ -38,10 +38,12 @@ jobs:
         run: swift test --package-path Modules/DerPlayReceiverSupport
       - name: Test autonomous DerPlay core without CarWithin
         run: swift test --package-path Modules/DerPlayCore
-      - name: Build independent Apple control listener transport
+      - name: Build independent Apple control and media transport
         run: swift build --package-path Modules/DerPlayCarWithinTransport
-      - name: Build independent Apple BLE central transport
+      - name: Build independent Apple BLE central and peripheral transport
         run: swift build --package-path Modules/DerPlayBLETransport
+      - name: Test actual GATT write flow
+        run: python3 Tools/test_gatt_write_queue.py
       - name: Test actual BLE advertisement decoding
         run: python3 Tools/test_ble_advertisement.py
       - name: Exercise CarWithin incremental RTSP and record-layer handoff

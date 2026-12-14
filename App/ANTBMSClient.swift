@@ -5,7 +5,7 @@ import DerPlayBLETransport
 
 /// Read-only multibrand telemetry. Main-queue owned, explicit device and family selection.
 /// Existing ANT preference keys and the callback model remain compatible with older builds.
-final class ANTBMSClient: NSObject, CBPeripheralDelegate {
+final class ANTBMSClient: NSObject {
     private struct Selection { let id: UUID; let name: String; let family: BMSFamily }
     private var pendingSelection: Selection?
     private var recovery = VehicleConnectionRecovery()
@@ -25,7 +25,8 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
     private let isForeground: () -> Bool
     private let selectionStore: VehicleSelectionStore
     private var central: BLECentralTransport?
-    private var peripheral: CBPeripheral?
+    private let gatt = BLEPeripheralTransport()
+    private var peripheral: CBPeripheral? { gatt.peripheral }
     private var discovered: [UUID: CBPeripheral] = [:]
     private(set) var found = BMSScanResults()
     private var links: [Link] = []
@@ -40,8 +41,6 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
     private var enabled = false
     private var automaticReconnect = true
     private var scanRequested = false
-    private var writePending = false
-    private var sendQueue: [Data] = []
     private var foregroundObserver: NSObjectProtocol?
     private var access: BMSAccessStore.Access?
     private(set) var status = "未连接 BMS"
@@ -101,7 +100,16 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
             defaults.set(true, forKey: "bmsUnifiedYYMigration")
         }
         super.init()
+        configureGATT()
         clearUnsupportedSelection()
+    }
+    private func configureGATT() {
+        gatt.onServices = { [weak self] item, error in self?.handleServices(item, error: error) }
+        gatt.onCharacteristics = { [weak self] item, service, error in self?.handleCharacteristics(item, service: service, error: error) }
+        gatt.onNotification = { [weak self] item, characteristic, error in self?.handleNotification(item, characteristic: characteristic, error: error) }
+        gatt.onValue = { [weak self] item, characteristic, error in self?.handleValue(item, characteristic: characteristic, error: error) }
+        gatt.onWrite = { [weak self] item, characteristic, error in self?.handleWrite(item, characteristic: characteristic, error: error) }
+        gatt.onReadyToWrite = { [weak self] item in guard let self, item === self.peripheral else { return }; self.pumpWrites() }
     }
     @discardableResult
     private func clearUnsupportedSelection() -> Bool {
@@ -282,7 +290,7 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
         let serviceUUIDs = Array(Set(family.channels.map(\.service))).map(CBUUID.init(string:))
         let systemConnected = family == .ant ? central.retrieveConnectedPeripherals(withServices: serviceUUIDs).first { $0.identifier == id } : nil
         if let target = systemConnected ?? discovered[id] ?? central.retrievePeripherals(withIdentifiers:[id]).first {
-            central.stopScan();scanTimeout?.cancel();peripheral=target;target.delegate=self
+            central.stopScan();scanTimeout?.cancel();gatt.attach(target)
             parser=BMSReadOnlyProtocol(family:family,password:access?.password,mac:access?.mac)
             recovery.beginConnect(now: now)
             update("正在连接 \(selectedName)（\(family.shortName)）…", phase: .connecting);central.connect(target)
@@ -334,22 +342,22 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
         guard enabled,item === peripheral else{return}
         recovery.beginConnect(now: ProcessInfo.processInfo.systemUptime)
         update("已连接蓝牙，正在发现 \(selectedFamily.shortName) 通道…", phase: .discovering)
-        item.discoverServices(Array(Set(selectedFamily.channels.map(\.service))).map(CBUUID.init(string:)))
+        gatt.discoverServices(Array(Set(selectedFamily.channels.map(\.service))).map(CBUUID.init(string:)))
     }
     private func disconnected(_ item:CBPeripheral,_ reason:String) {
         if recovery.consumeDisconnect(item.identifier) {if enabled,peripheral==nil{scheduleReconnect()};return}
         guard item === peripheral else{return}
         clearConnection();guard enabled else{return};update(reason+"，等待重连", phase: .reconnecting);scheduleReconnect()
     }
-    func peripheral(_ item:CBPeripheral,didDiscoverServices error:Error?) {
+    private func handleServices(_ item:CBPeripheral,error:Error?) {
         guard enabled,item === peripheral else{return}
         let wanted=selectedFamily.channels.map{CBUUID(string:$0.service)}
         let services=(item.services ?? []).filter{wanted.contains($0.uuid)}
         guard error==nil,!services.isEmpty else{failConnection("未找到所选板型的服务，请核对板型", phase: .needsFamily);return}
         links=[];remainingServices=services.count
-        for service in services {item.discoverCharacteristics(nil,for:service)}
+        for service in services {gatt.discoverCharacteristics(for:service)}
     }
-    func peripheral(_ item:CBPeripheral,didDiscoverCharacteristicsFor service:CBService,error:Error?) {
+    private func handleCharacteristics(_ item:CBPeripheral,service:CBService,error:Error?) {
         guard enabled,item === peripheral else{return}
         if error==nil {
             let characteristics = service.characteristics ?? []
@@ -380,11 +388,11 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
         guard links.indices.contains(linkIndex) else{failConnection("所有候选通道均未收到有效 \(selectedFamily.shortName) 数据，请核对板型、登录信息或结束其他 App 连接", phase: .needsFamily);return}
         let next = links[linkIndex]
         if let reader, reader !== next.reader, reader.isNotifying {
-            item.setNotifyValue(false, for: reader)
+            gatt.setNotify(false, for: reader)
         }
         writer = next.writer
         reader = next.reader
-        sendQueue=[];writePending=false;sample=nil
+        gatt.resetWrites();sample=nil
         parser=BMSReadOnlyProtocol(family:selectedFamily,password:access?.password,mac:access?.mac)
         recovery.beginChannel(now: ProcessInfo.processInfo.systemUptime)
         update("正在订阅 \(selectedFamily.shortName) 候选通道 \(linkIndex+1)/\(links.count)…", phase: .subscribing)
@@ -392,15 +400,15 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
             update("等待校验有效的 \(selectedFamily.shortName) 实时数据…", phase: .waitingForData)
             poll()
         } else {
-            item.setNotifyValue(true, for: next.reader)
+            gatt.setNotify(true, for: next.reader)
         }
     }
-    func peripheral(_ item:CBPeripheral,didUpdateNotificationStateFor characteristic:CBCharacteristic,error:Error?) {
+    private func handleNotification(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {
         guard enabled,item === peripheral,characteristic === reader else{return}
         guard error==nil,characteristic.isNotifying else{nextChannel();return}
         update("等待校验有效的 \(selectedFamily.shortName) 实时数据…", phase: .waitingForData);poll()
     }
-    func peripheral(_ item:CBPeripheral,didUpdateValueFor characteristic:CBCharacteristic,error:Error?) {
+    private func handleValue(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {
         guard enabled,item === peripheral,characteristic === reader,error==nil,let data=characteristic.value else{return}
         let now=ProcessInfo.processInfo.systemUptime
         for reading in parser.append(data,now:now) {
@@ -409,9 +417,9 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
         }
         poll()
     }
-    func peripheral(_ item:CBPeripheral,didWriteValueFor characteristic:CBCharacteristic,error:Error?) {
+    private func handleWrite(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {
         guard item === peripheral,characteristic === writer else{return}
-        writePending=false
+        gatt.acknowledgeWrite()
         if error != nil {
             handleWriteFailure("BMS 读取请求发送失败")
         } else {
@@ -425,7 +433,6 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
             failConnection(reason)
         }
     }
-    func peripheralIsReady(toSendWriteWithoutResponse item:CBPeripheral) {if item === peripheral{pumpWrites()}}
     private func tick() {
         guard enabled else{return}
         let now=ProcessInfo.processInfo.systemUptime
@@ -441,7 +448,7 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
         }
         if sample != nil,freshReading==nil{update("BMS 数据已过期，等待恢复")}
         let firstTimeout = selectedFamily == .yanyang ? 30.0 : selectedFamily == .jbd ? 25.0 : 12.0
-        switch recovery.timeout(now: now, writeOutstanding: !sendQueue.isEmpty || writePending, firstDataTimeout: firstTimeout) {
+        switch recovery.timeout(now: now, writeOutstanding: gatt.writeOutstanding, firstDataTimeout: firstTimeout) {
         case .write: handleWriteFailure("BMS 发送超时"); return
         case .firstData, .interruptedData:
             if let error = parser.error { onLog?(error) }
@@ -456,33 +463,23 @@ final class ANTBMSClient: NSObject, CBPeripheralDelegate {
     }
     private func poll() {
         guard enabled,let item=peripheral,item.state == .connected,reader?.isNotifying==true,let writer,
-              sendQueue.isEmpty,!writePending else{return}
+              !gatt.writeOutstanding else{return}
         let now=ProcessInfo.processInfo.systemUptime
         guard let frame=parser.nextRequest(now:now) else{return}
         guard parser.permitsRequest(frame) else{failConnection("已阻止非读取命令");return}
-        let type: CBCharacteristicWriteType = writer.properties.contains(.write) ? .withResponse : .withoutResponse
-        let maximum=item.maximumWriteValueLength(for:type)
-        guard maximum>0 else{failConnection("BMS 写入长度不可用");return}
-        sendQueue=stride(from:0,to:frame.count,by:maximum).map{frame.subdata(in:$0..<min($0+maximum,frame.count))}
+        guard gatt.enqueue(frame, for: writer) else{failConnection("BMS 写入长度不可用");return}
         recovery.queuedWrite(now: now);pumpWrites()
     }
     private func pumpWrites() {
-        guard enabled,let item=peripheral,item.state == .connected,let writer,!writePending else{return}
-        let type: CBCharacteristicWriteType = writer.properties.contains(.write) ? .withResponse : .withoutResponse
-        while !sendQueue.isEmpty {
-            if type == .withoutResponse && !item.canSendWriteWithoutResponse{return}
-            let part=sendQueue.removeFirst();writePending=type == .withResponse
-            item.writeValue(part,for:writer,type:type)
-            if writePending{return}
-        }
+        guard enabled,let writer else{return}
+        gatt.pumpWrites(to: writer)
     }
     private func failConnection(_ message:String, phase: BMSConnectionPhase = .reconnecting){clearConnection();update(message, phase: phase);scheduleReconnect()}
     private func clearConnection() {
         let previous=peripheral
-        peripheral=nil;writer=nil;reader=nil;sample=nil;recovery.resetConnection()
-        links=[];linkIndex = -1;remainingServices=0;writePending=false;sendQueue=[];access=nil
+        gatt.detach();writer=nil;reader=nil;sample=nil;recovery.resetConnection()
+        links=[];linkIndex = -1;remainingServices=0;access=nil
         parser=BMSReadOnlyProtocol(family:.ant)
-        previous?.delegate=nil
         if let previous,previous.state != .disconnected {
             recovery.markDisconnecting(previous.identifier, now: ProcessInfo.processInfo.systemUptime)
             central?.cancelPeripheralConnection(previous)

@@ -33,4 +33,10 @@ public protocol ProjectionAudioPolicy {
     /// A new independent flow for each stream; confinement to its render queue
     /// is the provider's responsibility. No AVFoundation objects cross the port.
     func makePlaybackFlow() -> any ProjectionAudioPlaybackFlow
+    /// Live system audio-session lease, queried on the existing render queue.
+    func holdsBackgroundAudioSession() -> Bool
+}
+
+public extension ProjectionAudioPolicy {
+    func holdsBackgroundAudioSession() -> Bool { false }
 }

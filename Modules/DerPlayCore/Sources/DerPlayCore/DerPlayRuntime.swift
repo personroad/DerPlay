@@ -11,16 +11,7 @@ public final class DerPlayRuntime {
     public func invalidateGeneration() { generation = UUID() }
     public func isCurrent(_ token: UUID) -> Bool { generation == token }
 
-    /// Validates the complete batch before invoking any action. The caller supplies the
-    /// compatibility order (startup and teardown may be asymmetric).
-    public func runOutputActions<ID: Hashable>(order: [ID], actions: [ID: () -> Void]) {
-        precondition(Self.isCompletePlan(order: order, actions: actions), "Incomplete or duplicate output plan")
-        for id in order { actions[id]?() }
-    }
 
-    public static func isCompletePlan<ID: Hashable>(order: [ID], actions: [ID: () -> Void]) -> Bool {
-        Set(order).count == order.count && Set(order) == Set(actions.keys)
-    }
 }
 
 /// Synchronous media dispatch on the existing owner queue. No copies, buffering, or PTS synthesis.

@@ -196,6 +196,13 @@ final class NativeReceiver {
             self.listen(configuration: configuration, identity: identity, port: configuration.port, onReady: listening)
         }
     }
+    private func makeAudioPolicy() -> DerPlayAudioPolicy {
+        #if os(iOS)
+        return DerPlayAudioPolicy(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession })
+        #else
+        return DerPlayAudioPolicy()
+        #endif
+    }
     private func listen(configuration: ReceiverConfiguration, identity: AccessoryIdentity, port: UInt16?, onReady: ((UInt16) -> Void)?) {
         let generation = self.generation
         let advertisement: CarWithinControlListener.Advertisement?
@@ -218,7 +225,7 @@ final class NativeReceiver {
                 guard let (ticket, state) = self.sessionManager.admitControl(connection: connection, retirement: retirement, makeSession: {
                     SessionState(credentials: self.airPlayIdentity, queue: self.queue,
                         audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
-                        audioPolicy: DerPlayAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
+                        audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
                 }) else { connection.cancel(); return }
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
                 CarWithinControlConnection.start(connection, queue: self.queue, isCurrent: { [weak self] connection in
@@ -254,6 +261,30 @@ final class NativeReceiver {
     }
 
     /// Concrete output providers, invoked synchronously on the receiver queue.
+    private lazy var outputLifecycle = OutputLifecycle<ReceiverOutputRegistry.Provider>(
+        startupOrder: ReceiverOutputRegistry.startupOrder,
+        shutdownOrder: ReceiverOutputRegistry.shutdownOrder, shutdownActions: [
+            .browser: { [weak self] in self?.videoOutput.stop() },
+            .carLife: { [weak self] in self?.carLife.stop() },
+            .zeeho: { [weak self] in self?.zeeho.stop() },
+            .zeeho62: { [weak self] in self?.zeeho62.stop() },
+            .ninebot: { [weak self] in self?.ninebot.stop() },
+            .kove24: { [weak self] in self?.kove24.stop() },
+            .kove800XEY: { [weak self] in self?.kove800XEY.stop() },
+            .koveVideoLease: { [weak self] in self?.koveVideoSource.invalidate() },
+            .motorcycle: { [weak self] in self?.motorcycle.stop() },
+            .motorcyclePXC: { [weak self] in self?.motorcyclePXC.stop() },
+            .cfmoto5: { [weak self] in self?.cfmoto5.stop() },
+            .cfmoto62: { [weak self] in self?.cfmoto62.stop() },
+            .eylink: { [weak self] in self?.eylink.stop() },
+            .tailing: { [weak self] in self?.tailing.stop() },
+            .tailingSeven: { [weak self] in self?.tailingSeven.stop() },
+            .declaredJPEG: { [weak self] in self?.declaredJPEG.stop() },
+            .zxmoto: { [weak self] in self?.zxmoto.stop() },
+            .carLinkDirect: { [weak self] in self?.carLinkDirect.stop() },
+            .carLinkRelay: { [weak self] in self?.carLink.stop() }
+        ])
+
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
                               requestNinebotNavigation: (() -> Void)?) {
         var providers: [ReceiverOutputRegistry.Provider: () -> Void] = [:]
@@ -515,7 +546,7 @@ final class NativeReceiver {
                                        airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address)
             }
         }
-        runtime.runOutputActions(order: ReceiverOutputRegistry.startupOrder, actions: providers)
+        outputLifecycle.start(actions: providers)
     }
 
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
@@ -649,27 +680,7 @@ final class NativeReceiver {
         runtime.invalidateGeneration(); listenerResource.cancel { $0.stop() }
         instrumentRecovery.reset()
         receivedBrowserVideo = false
-        runtime.runOutputActions(order: ReceiverOutputRegistry.shutdownOrder, actions: [
-            .browser: { self.videoOutput.stop() },
-            .carLife: { self.carLife.stop() },
-            .zeeho: { self.zeeho.stop() },
-            .zeeho62: { self.zeeho62.stop() },
-            .ninebot: { self.ninebot.stop() },
-            .kove24: { self.kove24.stop() },
-            .kove800XEY: { self.kove800XEY.stop() },
-            .koveVideoLease: { self.koveVideoSource.invalidate() },
-            .motorcycle: { self.motorcycle.stop() },
-            .motorcyclePXC: { self.motorcyclePXC.stop() },
-            .cfmoto5: { self.cfmoto5.stop() },
-            .cfmoto62: { self.cfmoto62.stop() },
-            .eylink: { self.eylink.stop() },
-            .tailing: { self.tailing.stop() },
-            .tailingSeven: { self.tailingSeven.stop() },
-            .declaredJPEG: { self.declaredJPEG.stop() },
-            .zxmoto: { self.zxmoto.stop() },
-            .carLinkDirect: { self.carLinkDirect.stop() },
-            .carLinkRelay: { self.carLink.stop() }
-        ])
+        outputLifecycle.stop()
         #if DEBUG
         diagnosticStarted = ProcessInfo.processInfo.systemUptime
         diagnosticCPU = TailingPerformanceDiagnostics.cpuTime()
