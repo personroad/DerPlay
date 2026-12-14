@@ -1,3 +1,15 @@
+# 0.0.1 Build63
+
+- **Actual module extraction A:** created `Modules/DerPlayVehicleProfiles` and moved the four DerPlay-owned EasyConn profile definitions (`easyConnGeneric`, `easyConnGenericLegacy`, `easyConnGenericAuto`, `automotiveEasyConn`) into a standalone catalog. `MotorcycleProfile` remains a compatibility facade; stable raw IDs, menu order, canvas dimensions, FPS and PXC policy values are preserved.
+- Moved `EasyConnGenericCanvas` and its per-SSID learned-canvas preferences into the vehicle profile package without changing the legacy UserDefaults key prefix, seven raw values, dimensions or validation bounds.
+- **Actual module extraction B:** created `Modules/DerPlayReceiverSupport` and moved `ReconnectingInstrument`, immutable reconnect probes and the pure stale-video decision policy out of `NativeReceiver`. The receiver still owns queue scheduling, network checks, keyframe requests and UI callbacks.
+- **Actual module extraction C:** moved Ford plain-handshake service matching, CLIENT_INFO, ordinary capture validation, auxiliary business replies, button diagnostics and authentication-failure policy into `FordPlainProtocol`. `PxcConnection`, `EasyConnDiscovery` and `CfmotoOutput` now call that explicit protocol boundary. No automatic downgrade from secure/authenticated PXC to Ford plain mode was added.
+- Linked the new local packages through the Xcode project generator and expanded architecture CI/ownership checks across all DerPlay packages.
+- Preserved CarWithin named-vehicle behavior, PXC/iAP2/MFi/RTSP session flows, OpenCfMoto generic PXC, H.264, HID/touch, CarLife, CarLink, browser output and iPhone system Screen Mirroring.
+- **These are three real, bounded source migrations, not a claim that the whole CarWithin core is now a standalone package.** NativeReceiver output startup, the full PXC state machine, named vehicle definitions and ReceiverViewController remain in the App target and are next-stage work.
+- Local validation: 21 Swift package unit tests passed across four packages; 353 EasyConn/profile pure-logic and parser checks passed; all 16 CarPlay TCP fixture scenarios passed; 15 FFmpeg-decoded frames had identical pixel hashes; project wiring, screen mirroring, Bonjour/local-network, shared listener, upstream snapshot and source ownership checks passed.
+- The Linux environment lacks Apple `Darwin`, `CoreGraphics` and Xcode/iOS SDK. No Xcode iOS target build, IPA, iPhone installation, physical dashboard or UxPlay acceptance was performed.
+
 # 0.0.1 Build62
 
 - **Actual module extraction:** moved the DerPlay-owned `AutomotiveEasyConnAdapter.swift` out of the App source tree into the standalone local Swift package `Modules/DerPlayAutomotiveEasyConn`. The old source file was removed; this is not a duplicate copy.

@@ -1,3 +1,15 @@
+# 0.0.1 Build63
+
+- **真实模块迁移 A：** 新建 `Modules/DerPlayVehicleProfiles` Swift Package，将四个 DerPlay 自有 EasyConn 档位（`easyConnGeneric`、`easyConnGenericLegacy`、`easyConnGenericAuto`、`automotiveEasyConn`）的展示元数据、画布尺寸、FPS 和 PXC 策略从 `MotorcycleProfile` 的分支逻辑迁移到独立目录；`MotorcycleProfile` 保留为兼容门面，稳定 raw ID、菜单顺序和 PXC 配置值不变。
+- 将 `EasyConnGenericCanvas` 和按 SSID 保存的画布记忆逻辑迁移到 `DerPlayVehicleProfiles`，保持旧 UserDefaults 键、七种画布 raw value、尺寸和验证边界。
+- **真实模块迁移 B：** 新建 `Modules/DerPlayReceiverSupport`，将 `ReconnectingInstrument`、不可变回连探针和“回连后是否仍无新视频”的纯策略从 `NativeReceiver` 拆出；`NativeReceiver` 仍负责队列调度、网络地址检查、关键帧请求和 UI 回调。
+- **真实模块迁移 C：** 将 Ford 普通握手专用的服务名匹配、CLIENT_INFO、普通采集包校验、辅助业务应答、按键诊断及认证失败策略从通用 `AutomotiveEasyConnAdapter` 移至 `FordPlainProtocol`；`PxcConnection`、`EasyConnDiscovery` 和 `CfmotoOutput` 改为直接调用该协议边界。没有增加从安全/认证 PXC 自动降级到 Ford 明文模式的行为。
+- Xcode 工程生成器链接新的 VehicleProfiles 和 ReceiverSupport 本地 Package；架构 CI 对四个 DerPlay 包执行测试，并扫描所有 DerPlay Package 的所有权边界。
+- 保留 CarWithin 命名车型的既有行为、PXC/iAP2/MFi/RTSP 会话、OpenCfMoto 通用 PXC、H.264、HID/触控、CarLife、CarLink、浏览器及系统屏幕镜像行为。
+- **本次是三个有实际源码差异的模块化切片，不代表 CarWithin 核心已完整独立成包。** `NativeReceiver` 的输出启动分支、`PxcConnection` 的完整状态机、命名车型定义和 `ReceiverViewController` 仍留在 App 目标中，列为下一阶段任务。
+- 本地验证：四个 Swift Package 共 21 项单元测试通过；EasyConn/车型配置 353 项纯逻辑及解析检查通过；CarPlay TCP fixture 16 个场景通过；FFmpeg 15 帧解码像素哈希一致；工程接线、屏幕镜像、Bonjour/本地网络、共享监听器、上游快照及源码所有权检查通过。
+- Linux 环境缺少 Apple `Darwin`、`CoreGraphics` 和 Xcode/iOS SDK；未完成 Xcode iOS 目标编译、IPA、iPhone 安装、真实仪表及 UxPlay 验收。
+
 # 0.0.1 Build62
 
 - **真实模块迁移：** 将 DerPlay 自有的 `AutomotiveEasyConnAdapter.swift` 从 App 源码目录迁移到独立 Swift Package `Modules/DerPlayAutomotiveEasyConn`；旧路径文件已删除，不是复制一份后继续双重维护。
