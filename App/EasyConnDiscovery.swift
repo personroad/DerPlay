@@ -90,7 +90,7 @@ final class EasyConnDiscovery: NSObject, NetServiceBrowserDelegate, NetServiceDe
     }
     func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
         if fordLocalIP != nil {
-            guard services.count < 16, AutomotiveEasyConnAdapter.isFordServiceName(service.name) else { return }
+            guard services.count < 16, FordPlainProtocol.isServiceName(service.name) else { return }
         }
         services.append(service); service.delegate = self; service.resolve(withTimeout: 3)
     }
@@ -107,7 +107,7 @@ final class EasyConnDiscovery: NSObject, NetServiceBrowserDelegate, NetServiceDe
         let package: String
         let port: UInt16
         if fordLocalIP != nil {
-            guard AutomotiveEasyConnAdapter.isFordServiceName(sender.name) else { return }
+            guard FordPlainProtocol.isServiceName(sender.name) else { return }
             package = txt["packagename"].flatMap { String(data: $0, encoding: .utf8) } ?? ""
             port = UInt16(sender.port)
         } else if decodesVogeTXT {

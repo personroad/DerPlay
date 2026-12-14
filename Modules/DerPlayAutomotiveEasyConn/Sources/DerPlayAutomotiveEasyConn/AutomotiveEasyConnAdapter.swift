@@ -1,5 +1,4 @@
 import Foundation
-import CoreFoundation
 
 /// Compatibility preferences and retired wire helpers for older EasyConn installations.
 /// The active generic PXC session, discovery, media and touch path is OpenCfMotoPxcBridge.
@@ -28,52 +27,12 @@ public struct AutomotiveEasyConnAdapter: Equatable {
         self.sourceWidth = sourceWidth
         self.sourceHeight = sourceHeight
     }
-    public enum ConnectionError: LocalizedError {
-        case authenticationRequired
-        public var errorDescription: String? {
-            "车机要求身份认证；旧版兼容握手不支持认证挑战。"
-        }
-    }
     public static let buttonsKey = "derplay.automotiveEasyConn.fordButtons"
     public static let handshakeKey = "derplay.automotiveEasyConn.handshake"
     /// Retained only to read older saved records; the active UI exposes one OpenCfMoto PXC path.
     public enum Handshake: Int, CaseIterable {
         case standard, fordPlain
         public var title: String { self == .standard ? "标准 PXC" : "旧版普通握手（兼容）" }
-    }
-    // The Ford reference uses an unauthenticated ordinary projection protocol.
-    // Selected explicitly or by the approved initial automotive preset; never fall back from a challenged/secure session.
-    /// DashCast.Ford InstrumentDiscovery.matches: ordinary service names, including
-    /// Bonjour collision suffixes. No requirement for a motorcycle package TXT.
-    public static func isFordServiceName(_ name: String) -> Bool {
-        if name.uppercased().hasPrefix("EC_MIRROR_"), name.count > "EC_MIRROR_".count { return true }
-        return name.range(of: "^EasyConn(?: \\([0-9]+\\))?$", options: [.regularExpression, .caseInsensitive]) != nil
-    }
-    // DashCast.Ford EasyConnWire.observeBusiness/needsBusinessReply: explicitly
-    // reject unsupported ordinary requests; never execute extension payloads.
-    public static func fordAuxiliaryBusinessReply(command: UInt32, payload: Data) -> (command: UInt32, invalid: Bool)? {
-        if command == 0x10760 {
-            guard let object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
-                  let n = object["status"] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
-                  n.doubleValue.isFinite, n.doubleValue.rounded() == n.doubleValue,
-                  (0...3).contains(n.doubleValue) else { return (0x80000020, true) }
-            return (0x10761, false)
-        }
-        if command == 0x10600, payload.count < 16 { return (0x80000020, true) }
-        guard command & 0x80000001 == 0, command & 0xff000000 != 0x60000000,
-              ![UInt32(262160), 196656, 196640, 196672, 66224, 17170464, 17170480, 1610612816, 17367072].contains(command) else { return nil }
-        return (0x80000010, false)
-    }
-    public static func fordClientInfo(package: String) -> [String: Any] {
-        ["phoneType": "iPhone", "phoneName": "DerPlay", "packageName": package,
-         "supportFunction": 0, "token": 0]
-    }
-    public static func isFordOrdinaryCapture(_ payload: Data) -> Bool {
-        guard payload.count == 32 else { return false }
-        let b = Array(payload)
-        func u32(_ i: Int) -> UInt32 { (0..<4).reduce(0) { $0 | (UInt32(b[i + $1]) << ($1 * 8)) } }
-        return u32(8) == 2 && u32(4) <= 60 && u32(20) <= 100_000_000
-            && b[24] & 0xF0 == 0 && b[26] <= 4 && b[27] == 0 && b[28] == 0
     }
     public static let touchKey = "derplay.automotiveEasyConn.touchDialect"
     // Retired preference keys: only used to detect a pre-existing configuration
@@ -181,40 +140,6 @@ public struct AutomotiveEasyConnAdapter: Equatable {
         let b = Array(payload)
         let value = (0..<4).reduce(0) { $0 | (Int(b[20 + $1]) << ($1 * 8)) }
         return (1...100_000_000).contains(value) ? value : nil
-    }
-
-    /// Reference: Ford EasyConnWire.observeBusiness, 0x10350. Only expose numeric
-    /// fields; never include raw JSON, identifiers or other values in logs.
-    public static func buttonDiagnostic(_ payload: Data) -> (code: Int32, type: Int32)? {
-        guard let object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any] else { return nil }
-        func integer(_ key: String) -> Int32? {
-            guard let n = object[key] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
-                  n.doubleValue.isFinite, n.doubleValue.rounded() == n.doubleValue,
-                  n.doubleValue >= Double(Int32.min), n.doubleValue <= Double(Int32.max) else { return nil }
-            return n.int32Value
-        }
-        guard let code = integer("code"), let type = integer("type") else { return nil }
-        return (code, type)
-    }
-
-    // Ford EasyConnWire: type=2 is a single click. Only map semantically identical
-    // existing CarPlayControl raw values or existing MediaKey play/pause; no invented volume,
-    // directional focus, double-click or long-press behavior.
-    public func buttonAction(code: Int32, type: Int32) -> String? {
-        guard handshake == .fordPlain, type == 2 else { return nil }
-        switch code {
-        case 4160: return "play"
-        case 4163: return "pause"
-        case 4161: return "next"
-        case 4162: return "previous"
-        case 4167: return "playPause"
-        case 4224: return "back"
-        case 4359: return "select"
-        case 4353: return "knobPrevious"
-        case 4354: return "knobNext"
-        case 4144: return "siri"
-        default: return nil
-        }
     }
 
     /// Called under the output session lock. A lost inter-frame reference invalidates

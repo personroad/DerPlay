@@ -2,14 +2,6 @@ import XCTest
 import DerPlayAutomotiveEasyConn
 
 final class AdapterBoundaryTests: XCTestCase {
-    func testFordServiceNamesAreMatchedConservatively() {
-        XCTAssertTrue(AutomotiveEasyConnAdapter.isFordServiceName("EasyConn"))
-        XCTAssertTrue(AutomotiveEasyConnAdapter.isFordServiceName("EasyConn (2)"))
-        XCTAssertTrue(AutomotiveEasyConnAdapter.isFordServiceName("EC_MIRROR_123"))
-        XCTAssertFalse(AutomotiveEasyConnAdapter.isFordServiceName("EasyConnFake"))
-        XCTAssertFalse(AutomotiveEasyConnAdapter.isFordServiceName("_airplay._tcp"))
-    }
-
     func testOutputBoundsRejectOversizedAndTinyCanvases() {
         XCTAssertTrue(AutomotiveEasyConnAdapter.allowsOutput(width: 1280, height: 720))
         XCTAssertFalse(AutomotiveEasyConnAdapter.allowsOutput(width: 100, height: 720))

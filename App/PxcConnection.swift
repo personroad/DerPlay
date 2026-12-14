@@ -942,7 +942,7 @@ final class PxcConnection: @unchecked Sendable {
             guard condition.withLock({ fordC2P === socket }), (try? TailingProtocol.object(request.payload)) != nil else {
                 throw TailingError.protocolFailure("Ford CLIENT_INFO 顺序或格式异常")
             }
-            try respond(TailingProtocol.json(AutomotiveEasyConnAdapter.fordClientInfo(package: phone.package)))
+            try respond(TailingProtocol.json(FordPlainProtocol.clientInfo(package: phone.package)))
             condition.withLock { fordClientReady = true; condition.broadcast() }
             log("汽车亿连：Ford 普通 CLIENT_INFO 已回应，等待媒体协商")
         case Command.heartbeat:
@@ -963,11 +963,11 @@ final class PxcConnection: @unchecked Sendable {
             guard condition.withLock({ fordC2P === socket && fordClientReady }) else {
                 throw TailingError.protocolFailure("Ford 按键事件先于身份协商")
             }
-            if let key = AutomotiveEasyConnAdapter.buttonDiagnostic(request.payload) {
+            if let key = FordPlainProtocol.buttonDiagnostic(request.payload) {
                 try respond()
                 let forwarded = condition.withLock { () -> Bool in
                     guard !closed, mediaStarted, framesSent > 0, fordC2P === socket,
-                          let action = automotiveAdapter?.buttonAction(code: key.code, type: key.type),
+                          let action = FordPlainProtocol.buttonAction(code: key.code, type: key.type),
                           let onAutomotiveButton else { return false }
                     onAutomotiveButton(action, automotiveMediaRevision)
                     return true
@@ -978,10 +978,10 @@ final class PxcConnection: @unchecked Sendable {
                     payload: TailingProtocol.json(["errCode": -2147483647])))
             }
         case Command.channelAuth, Command.checkSN:
-            throw AutomotiveEasyConnAdapter.ConnectionError.authenticationRequired
+            throw FordPlainProtocol.ConnectionError.authenticationRequired
         default:
             guard condition.withLock({ fordC2P === socket && fordClientReady }) else { return }
-            if let reply = AutomotiveEasyConnAdapter.fordAuxiliaryBusinessReply(command: request.command, payload: request.payload) {
+            if let reply = FordPlainProtocol.auxiliaryBusinessReply(command: request.command, payload: request.payload) {
                 try socket.write(TailingProtocol.control(reply.command, identifier: request.identifier,
                     payload: reply.invalid ? TailingProtocol.json(["errCode": -2147483647]) : Data()))
             }
@@ -1033,7 +1033,7 @@ final class PxcConnection: @unchecked Sendable {
         case Command.configCapture:
             let body = request.payload
             if usesFordPlain {
-                guard AutomotiveEasyConnAdapter.isFordOrdinaryCapture(body), port == variant.reverseMediaPorts.media else {
+                guard FordPlainProtocol.isOrdinaryCapture(body), port == variant.reverseMediaPorts.media else {
                     throw TailingError.protocolFailure("Ford 仅支持普通 32 字节 H.264 媒体配置")
                 }
             }
