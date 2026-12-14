@@ -64,3 +64,17 @@ public struct VehicleDataSample: Equatable, Sendable {
         self.stateOfCharge = stateOfCharge; self.temperatureCelsius = temperatureCelsius
     }
 }
+
+/// A decoded native buffer travels on its existing audio owner queue. It need
+/// not be Sendable or copied into Data. The browser clock is the existing
+/// RTP/host-clock-derived microsecond stamp, not the original source PTS.
+public struct ProjectionDecodedAudioPacket<Buffer> {
+    public let buffer: Buffer
+    public let streamID: Int
+    public let browserClockMicroseconds: UInt64
+    public init(buffer: Buffer, streamID: Int, browserClockMicroseconds: UInt64) {
+        self.buffer = buffer
+        self.streamID = streamID
+        self.browserClockMicroseconds = browserClockMicroseconds
+    }
+}

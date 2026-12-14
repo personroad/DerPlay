@@ -13,9 +13,10 @@ for actual, name in [(start,'startupOrder'),(stop,'shutdownOrder')]:
     assert actual == expected, (name, actual, expected)
 assert receiver.index('self.stopOnQueue()', receiver.index('func start(configuration:')) < receiver.index('self.startOutputs(')
 stop_source = receiver[receiver.index('private func stopOnQueue()'):]
-assert stop_source.index('runtime.invalidateGeneration()') < stop_source.index('runtime.runOutputActions(order: ReceiverOutputRegistry.shutdownOrder') < stop_source.index('sessions.removeAll()')
-assert 'self.projectionFrames.publish(ProjectionVideoFrame(data: data,' in receiver
-assert 'presentationTimeNanoseconds: nil' in receiver
+assert stop_source.index('runtime.invalidateGeneration()') < stop_source.index('runtime.runOutputActions(order: ReceiverOutputRegistry.shutdownOrder') < stop_source.index('sessionManager.shutdown(')
+assert 'projectionFrames.publish(frame)' in receiver
+source = (ROOT/'App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift').read_text()
+assert 'presentationTimeNanoseconds: nil' in source and 'source.connect(to: media' in receiver
 assert 'onAutomotiveTouches: automotiveTouchBridge' in receiver and 'onEasyConnTouches: easyConnTouchBridge' in receiver
 assert 'canvas?.touchPixels(x: entry.x, y: entry.y)' in receiver
 assert 'while lifecycle.releasingSockets { condition.wait() }' in pxc

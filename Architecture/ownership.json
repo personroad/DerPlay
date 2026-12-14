@@ -57,9 +57,19 @@
       "policy": "DerPlay discovery adapter; protocol engine remains upstream/vendor-owned."
     },
     {
+      "pattern": "App/ANTBMSClient.swift",
+      "owner": "shared-boundary",
+      "policy": "Existing BLE provider and settings; DerPlayCore owns full observation storage and freshness. Keep complete BMS protocol fields and read-only transport behavior."
+    },
+    {
+      "pattern": "App/CarPlayControls.swift",
+      "owner": "shared-boundary",
+      "policy": "Upstream control identifiers and UI boundary; the shared touch allocator and snapshot data type live only in DerPlayCore."
+    },
+    {
       "pattern": "App/NativeReceiver.swift",
       "owner": "shared-boundary",
-      "policy": "Temporary legacy runtime adapter and composition boundary. DerPlayCore owns generation and ordered execution; preserve transport queue and protocol behavior."
+      "policy": "Temporary legacy runtime adapter and composition boundary. DerPlayCore owns generation, session resource admission/retirement, ordered execution, video routes and browser audio dispatch; preserve transport queue and protocol behavior."
     },
     {
       "pattern": "App/PxcConnection.swift",

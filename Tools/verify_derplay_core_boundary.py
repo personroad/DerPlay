@@ -20,7 +20,16 @@ receiver = (ROOT / 'App/NativeReceiver.swift').read_text()
 assert 'import DerPlayCore' in receiver and 'private let runtime = DerPlayRuntime()' in receiver
 assert 'private var generation: UUID { runtime.generation }' in receiver
 assert 'runtime.runOutputActions(order: ReceiverOutputRegistry.startupOrder, actions: providers)' in receiver
-assert 'private lazy var projectionFrames: MediaRouter' in receiver and 'router.register(id: "browser")' in receiver
+assert 'private let sessionManager = SessionManager<NWConnection, SessionState>' in receiver
+assert 'sessionManager.admit(' in receiver and 'sessionManager.shutdown(' in receiver
+assert 'private var connections:' not in receiver and 'private var sessions:' not in receiver
+assert 'makeProjectionRouter(configuration:' in receiver and 'router.register(provider: provider)' in receiver
+assert 'projectionFrames.publish(frame)' in receiver and 'source.connect(to: media' in receiver
+assert 'AudioRouter<AVAudioPCMBuffer>' in receiver
+bms = (ROOT / 'App/ANTBMSClient.swift').read_text()
+assert 'VehicleDataHub<ANTBMSSample>' in bms and 'return vehicleData.sample(' in bms
+controls = (ROOT / 'App/CarPlayControls.swift').read_text()
+assert 'struct TouchSlots' not in controls and 'typealias TouchPoint = DerPlayCore.TouchPoint' in controls
 project = (ROOT / 'TDSCarKit.xcodeproj/project.pbxproj').read_text()
 assert 'relativePath = Modules/DerPlayCore;' in project and 'productName = DerPlayCore;' in project
 print('PASS: standalone DerPlayCore and SDK local dependency graph, source imports and actual receiver wiring')

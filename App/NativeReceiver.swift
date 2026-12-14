@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import CoreGraphics
+import AVFoundation
 import DerPlayIntegrationContracts
 import DerPlayCore
 #if canImport(DerPlayAutomotiveEasyConn)
@@ -14,8 +15,7 @@ import DerPlayReceiverSupport
 final class NativeReceiver {
     private let queue = DispatchQueue(label: "TDSCarKit.receiver")
     private var listener: NWListener?
-    private var connections: [UUID: NWConnection] = [:]
-    private var sessions: [UUID: SessionState] = [:]
+    private let sessionManager = SessionManager<NWConnection, SessionState>(maximumConnections: 8)
     /// Access units handed to the main thread but not yet consumed. Over the limit, the local
     /// display skips to the next keyframe instead of dropping arbitrary (dependent) P-frames.
     private var localInFlight = 0
@@ -68,18 +68,6 @@ final class NativeReceiver {
     private var airPlayIdentity: AirPlayCredentials?
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
     private let videoOutput = VideoOutputServer()
-    // Same queue and same browser output call as before; no additional buffering.
-    private lazy var projectionFrames: MediaRouter = {
-        let router = MediaRouter()
-        router.register(id: "browser") { [weak self] frame in
-            switch frame.codec {
-            case .h264: self?.videoOutput.append(frame.data, codec: .h264)
-            case .hevc: self?.videoOutput.append(frame.data, codec: .h265)
-            case .jpeg: break // Native CarPlay never supplies JPEG access units.
-            }
-        }
-        return router
-    }()
     private let carLife = CarLifeOutput()
     private let zeeho = ZeehoOutput()
     private lazy var zeeho62 = Zeeho62Legacy.ReconnectingOutput(queue: queue)
@@ -215,7 +203,7 @@ final class NativeReceiver {
             self.videoOutput.onStaleBrowserSource = { [weak self] in
                 self?.queue.async { [weak self] in
                     guard let self, self.generation == browserSourceRun,
-                          !self.sessions.values.contains(where: { $0.media?.hasEventChannel == true }) else { return }
+                          !self.sessionManager.sessionValues.contains(where: { $0.media?.hasEventChannel == true }) else { return }
                     DispatchQueue.main.async { self.onStaleBrowserSource?() }
                 }
             }
@@ -284,22 +272,22 @@ final class NativeReceiver {
             }
             candidate.newConnectionHandler = { [weak self, weak candidate] connection in
                 guard let self, self.generation == generation, self.listener === candidate,
-                      self.connections.count < 8 else { connection.cancel(); return }
-                let id = UUID(); self.connections[id] = connection
+                      self.sessionManager.canAdmitConnection else { connection.cancel(); return }
+                let id = UUID()
                 let state = SessionState(credentials: self.airPlayIdentity)
-                self.sessions[id] = state
+                guard self.sessionManager.admit(id: id, connection: connection, session: state) else { connection.cancel(); return }
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
                 connection.stateUpdateHandler = { [weak self, weak connection] update in
                     guard let self, let connection else { return }
-                    guard !self.usesKoveVideoLifecycle || (self.connections[id] === connection && self.sessions[id] === state) else { return }
+                    guard !self.usesKoveVideoLifecycle || self.sessionManager.matches(id: id, connection: connection, session: state) else { return }
                     switch update {
                     case .ready:
                         self.log(CWL("收到控制连接"))
                         self.receive(connection, id: id, state: state, configuration: configuration, identity: identity)
                     case .failed, .cancelled:
-                        if self.sessions[id] === state { self.retireDiagnosticControl(state) }
+                        if self.sessionManager.session(id: id) === state { self.retireDiagnosticControl(state) }
                         if self.usesKoveVideoLifecycle { self.closeMediaSession(id: id, state: state) }
-                        else { state.media?.stop(); self.sessions.removeValue(forKey: id); self.connections.removeValue(forKey: id) }
+                        else { state.media?.stop(); self.sessionManager.retire(id: id) }
                     default: break
                     }
                 }
@@ -597,7 +585,7 @@ final class NativeReceiver {
     }
 
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
-    private var activeMedia: CarPlayMediaSession? { sessions.values.first(where: { $0.media != nil })?.media }
+    private var activeMedia: CarPlayMediaSession? { sessionManager.sessionValues.first(where: { $0.media != nil })?.media }
     /// All fingers currently held by `source` (normalized 0…1); an empty list releases them.
     func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {
         queue.async { [weak self] in
@@ -704,7 +692,7 @@ final class NativeReceiver {
         queue.async { [weak self] in
             guard let self, self.nightMode != night else { return }
             self.nightMode = night
-            self.sessions.values.forEach { $0.media?.setNightMode(night) }
+            self.sessionManager.sessionValues.forEach { $0.media?.setNightMode(night) }
         }
     }
     /// Thread-safe entry for decoders (local display, browser viewers) that need a fresh keyframe.
@@ -722,7 +710,7 @@ final class NativeReceiver {
         guard usesKoveVideoLifecycle else { sendLegacyKeyFrameRequest(); return }
         guard let request = keyframeWantedSince else { return }
         let source = koveVideoSource.currentSource
-        let available = sessions.values.compactMap(\.media).filter {
+        let available = sessionManager.sessionValues.compactMap(\.media).filter {
             $0.hasEventChannel && (source == nil || $0.videoSourceID == source)
         }
         // A browser can request an IDR before video SETUP. Prefer a live screen once
@@ -747,7 +735,7 @@ final class NativeReceiver {
     }
     private func sendLegacyKeyFrameRequest() {
         guard keyframeWantedSince != nil else { return }
-        guard let media = sessions.values.first(where: { $0.media?.hasEventChannel == true })?.media else { return }
+        guard let media = sessionManager.sessionValues.first(where: { $0.media?.hasEventChannel == true })?.media else { return }
         keyframeAttempts += 1
         keyframeLastSent = .now()
         guard media.requestKeyFrame() else { return }
@@ -767,9 +755,6 @@ final class NativeReceiver {
         keyframeWantedSince = nil
         let ms = (DispatchTime.now().uptimeNanoseconds - since.uptimeNanoseconds) / 1_000_000
         log(CWL("关键帧已到达（{1} ms，{2} 次请求）", [String(describing: ms), String(describing: keyframeAttempts)]))
-    }
-    private static func containsRandomAccess(_ accessUnit: Data, codec: VideoCodec) -> Bool {
-        (try? AnnexB.units(in: accessUnit))?.contains { codec.isRandomAccess($0) } ?? false
     }
     private func stopOnQueue() {
         zeehoConfirmHeld = false
@@ -810,9 +795,7 @@ final class NativeReceiver {
         touchSlots.reset()
         lastLocalPreviewTouchUptime = nil
         localPreviewTouchInProgress = false
-        for connection in connections.values { connection.cancel() }
-        connections.removeAll()
-        sessions.values.forEach { $0.media?.stop() }; sessions.removeAll()
+        sessionManager.shutdown(cancel: { $0.cancel() }, stop: { $0.media?.stop() })
     }
     private final class SessionState {
         let verifiedStreams = CarPlayMediaSession.VerifiedMediaStreams()
@@ -838,8 +821,8 @@ final class NativeReceiver {
     private func receive(_ connection: NWConnection, id: UUID, state: SessionState,
                          configuration: ReceiverConfiguration, identity: AccessoryIdentity) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 32768) { [weak self] data, _, complete, error in
-            guard let self, self.connections[id] != nil else { return }
-            guard !self.usesKoveVideoLifecycle || (self.connections[id] === connection && self.sessions[id] === state) else { return }
+            guard let self, self.sessionManager.connection(id: id) != nil else { return }
+            guard !self.usesKoveVideoLifecycle || self.sessionManager.matches(id: id, connection: connection, session: state) else { return }
             do {
                 if let data, !data.isEmpty {
                     var input = data
@@ -881,7 +864,7 @@ final class NativeReceiver {
     private func finishReceive(_ connection: NWConnection, id: UUID, state: SessionState) {
         retireDiagnosticControl(state)
         if usesKoveVideoLifecycle { closeMediaSession(id: id, state: state); connection.cancel() }
-        else { connection.cancel(); connections.removeValue(forKey: id) }
+        else { connection.cancel(); sessionManager.detachTransport(id: id) }
     }
     // Called on the receiver queue; never retain a capture beyond a retired control.
     private func retireDiagnosticControl(_ state: SessionState) {
@@ -896,10 +879,119 @@ final class NativeReceiver {
     private func closeMediaSession(id: UUID, state: SessionState) {
         // Stop on the actual terminal receive event, even if NWConnection's later
         // state callback no longer has a live weak connection reference.
-        guard sessions[id] === state else { return }
+        guard sessionManager.session(id: id) === state else { return }
         state.media?.stop(); state.media = nil
-        sessions.removeValue(forKey: id); connections.removeValue(forKey: id)
+        sessionManager.retire(id: id)
     }
+    /// Build one immutable ordered video route plan for each source session. The
+    /// core owns dispatch; the host supplies the existing transport methods. No
+    /// new buffer, queue, codec conversion, or source timestamp is introduced.
+    private func makeProjectionRouter(configuration: ReceiverConfiguration, media: CarPlayMediaSession) -> MediaRouter {
+        let router = MediaRouter()
+        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.1"
+        func add(_ id: String, observer: Bool = false, _ receive: @escaping (NativeReceiver, Data, VideoCodec, Bool) -> Void) {
+            let callback: (ProjectionVideoFrame) -> Void = { [weak self] frame in
+                guard let self else { return }
+                let codec: VideoCodec
+                switch frame.codec {
+                case .h264: codec = .h264
+                case .hevc: codec = .h265
+                case .jpeg: return // This CarPlay source never emits JPEG.
+                }
+                receive(self, frame.data, codec, frame.isKeyFrame)
+            }
+            if observer {
+                let registered = router.register(id: id, receive: callback)
+                precondition(registered, "Duplicate video observer")
+            } else {
+                let provider = DerPlayVideoOutputAdapter(id: id, appVersion: appVersion, receive: callback)
+                do { try router.register(provider: provider) }
+                catch { preconditionFailure("Invalid bundled video provider: \(id): \(error)") }
+            }
+        }
+        // Browser append remains unconditional; its existing server handles disabled output.
+        add("browser") { owner, data, codec, _ in owner.videoOutput.append(data, codec: codec) }
+        if configuration.videoOutputPort != nil {
+            add("browser-first-video", observer: true) { owner, _, _, keyframe in
+                if keyframe, !owner.receivedBrowserVideo {
+                    owner.receivedBrowserVideo = true
+                    DispatchQueue.main.async { [weak owner] in owner?.onFirstBrowserVideo?() }
+                }
+            }
+        }
+        if configuration.zeehoAddress != nil {
+            if configuration.zeehoProfile == .zeeho62 {
+                add("zeeho62") { $0.zeeho62.append($1, codec: $2, keyframe: $3) }
+            } else {
+                add("zeeho") { $0.zeeho.append($1, codec: $2, keyframe: $3) }
+            }
+        }
+        if configuration.ninebotAddress != nil || configuration.cfmotoProfile != nil ||
+            configuration.motorcycleProfile == .cfmoto800MTX ||
+            (configuration.zeehoAddress != nil && configuration.zeehoProfile == .zeeho62) {
+            add("instrument-video-state", observer: true) { owner, _, _, keyframe in
+                if owner.lastInstrumentVideoAt != nil || keyframe {
+                    if owner.lastInstrumentVideoAt == nil || owner.instrumentVideoStale {
+                        owner.instrumentVideoStale = false
+                        DispatchQueue.main.async { [weak owner] in owner?.onFirstInstrumentVideo?() }
+                    }
+                    owner.lastInstrumentVideoAt = ProcessInfo.processInfo.systemUptime
+                }
+            }
+        }
+        if configuration.ninebotAddress != nil {
+            add("ninebot") { $0.ninebot.append($1, codec: $2, keyframe: $3) }
+        }
+        if let profile = configuration.motorcycleProfile {
+            switch profile.transport {
+            case .kove800XEY:
+                add("kove800XEY") { $0.kove800XEY.append($1, codec: $2, keyframe: $3) }
+            case .kove24:
+                add("kove24") { $0.kove24.append($1, codec: $2, keyframe: $3) }
+            case .easyConn:
+                add("motorcyclePXC") { $0.motorcyclePXC.append($1, codec: $2, keyframe: $3) }
+            case .kove450RRH264:
+                add("motorcycle-kove450RR") { [weak media] owner, data, codec, keyframe in
+                    guard let media, owner.koveVideoSource.accepts(media.videoSourceID) else { return }
+                    owner.motorcycle.append(data, codec: codec, keyframe: keyframe)
+                }
+            default:
+                add("motorcycle") { $0.motorcycle.append($1, codec: $2, keyframe: $3) }
+            }
+        }
+        if let cfmoto = configuration.cfmotoProfile {
+            add("cfmoto") { owner, data, codec, keyframe in
+                let output = cfmoto == .sixInch ? owner.cfmoto62 : owner.cfmoto5
+                output.append(data, codec: codec, keyframe: keyframe)
+            }
+        }
+        if configuration.eylinkProfile != nil {
+            add("eylink") { $0.eylink.append($1, codec: $2, keyframe: $3) }
+        }
+        if configuration.tailingAddress != nil {
+            add("tailing") { owner, data, codec, _ in owner.tailing.append(data, codec: codec) }
+        }
+        if configuration.declaredProtocolOutput?.engine == .declaredJPEGV1 {
+            add("declaredJPEG") { $0.declaredJPEG.append($1, codec: $2, keyframe: $3) }
+        }
+        if configuration.tailingSevenAddress != nil {
+            add("tailingSeven") { owner, data, codec, _ in owner.tailingSeven.append(data, codec: codec) }
+        }
+        if configuration.zxmotoAddress != nil {
+            add("zxmoto") { owner, data, codec, _ in owner.zxmoto.append(data, codec: codec) }
+        }
+        if configuration.carLifeEnabled {
+            add("carLife") { owner, data, codec, _ in owner.carLife.append(data, codec: codec) }
+        }
+        if configuration.carLinkHeadUnitAddress != nil {
+            add("carLinkDirect") { owner, data, codec, _ in owner.carLinkDirect.append(data, codec: codec) }
+        }
+        if configuration.carLinkRelayAddress != nil {
+            add("carLinkRelay") { owner, data, codec, _ in owner.carLink.append(data, codec: codec) }
+        }
+        return router
+    }
+
     private func respond(_ request: RTSPRequest, state: SessionState, configuration: ReceiverConfiguration,
                          identity: AccessoryIdentity) throws -> RTSPResponse {
         switch (request.method, request.target.components(separatedBy: "?")[0]) {
@@ -950,21 +1042,28 @@ final class NativeReceiver {
                     }
                 }
                 if configuration.browserAudio {
-                    media.onBrowserAudio = { [weak self] stream, buffer, stamp in
-                        self?.videoOutput.appendAudio(buffer, stream: stream, stamp: stamp)
+                    let audioRouter = AudioRouter<AVAudioPCMBuffer>(outputs: [{ [weak self] packet in
+                        self?.videoOutput.appendAudio(packet.buffer, stream: packet.streamID, stamp: packet.browserClockMicroseconds)
+                    }])
+                    media.onBrowserAudio = { stream, buffer, stamp in
+                        audioRouter.publish(ProjectionDecodedAudioPacket(buffer: buffer, streamID: stream, browserClockMicroseconds: stamp))
                     }
                 }
                 if let nightMode { media.setNightMode(nightMode) }
+                let projectionFrames = makeProjectionRouter(configuration: configuration, media: media)
                 var reportedProjectionVideo = false
                 let projectionVideoReady = onProjectionVideoReady
-                media.onVideo = { [weak self, weak media, weak state] data, codec in
-                    guard let self, let media, !self.usesKoveVideoLifecycle || state?.media === media else { return }
+                let source = CarWithinVideoSourceAdapter()
+                source.onFrame = { [weak self, weak media, weak source] frame in
+                    guard let self, let media else { return }
+                    let data = frame.data
+                    let codec: VideoCodec = frame.codec == .h264 ? .h264 : .h265
                     #if DEBUG
-                    let diagnosticArrival = ProcessInfo.processInfo.systemUptime
+                    let diagnosticArrival = source?.lastArrivalUptime ?? ProcessInfo.processInfo.systemUptime
                     defer { self.recordPerformance(arrival: diagnosticArrival, bytes: data.count,
                         work: ProcessInfo.processInfo.systemUptime - diagnosticArrival) }
                     #endif
-                    let keyframe = Self.containsRandomAccess(data, codec: codec)
+                    let keyframe = frame.isKeyFrame
                     if keyframe, !reportedProjectionVideo, let projectionVideoReady {
                         reportedProjectionVideo = true
                         DispatchQueue.main.async { projectionVideoReady() }
@@ -972,53 +1071,7 @@ final class NativeReceiver {
                     if keyframe, self.koveVideoSource.currentSource == nil || self.koveVideoSource.accepts(media.videoSourceID) {
                         self.keyframeArrived()
                     }
-                    self.projectionFrames.publish(ProjectionVideoFrame(data: data,
-                        codec: codec == .h264 ? .h264 : .hevc, presentationTimeNanoseconds: nil,
-                        isKeyFrame: keyframe))
-                    if configuration.videoOutputPort != nil, keyframe, !self.receivedBrowserVideo {
-                        self.receivedBrowserVideo = true
-                        DispatchQueue.main.async { [weak self] in self?.onFirstBrowserVideo?() }
-                    }
-                    if configuration.zeehoAddress != nil {
-                        if configuration.zeehoProfile == .zeeho62 { self.zeeho62.append(data, codec: codec, keyframe: keyframe) }
-                        else { self.zeeho.append(data, codec: codec, keyframe: keyframe) }
-                    }
-                    if configuration.ninebotAddress != nil || configuration.cfmotoProfile != nil ||
-                        configuration.motorcycleProfile == .cfmoto800MTX ||
-                        (configuration.zeehoAddress != nil && configuration.zeehoProfile == .zeeho62) {
-                        if self.lastInstrumentVideoAt != nil || keyframe {
-                            if self.lastInstrumentVideoAt == nil || self.instrumentVideoStale {
-                                self.instrumentVideoStale = false
-                                DispatchQueue.main.async { [weak self] in self?.onFirstInstrumentVideo?() }
-                            }
-                            self.lastInstrumentVideoAt = ProcessInfo.processInfo.systemUptime
-                        }
-                    }
-                    if configuration.ninebotAddress != nil { self.ninebot.append(data, codec: codec, keyframe: keyframe) }
-                    if let profile = configuration.motorcycleProfile {
-                        if profile.transport == .kove800XEY { self.kove800XEY.append(data, codec: codec, keyframe: keyframe) }
-                        else if profile.transport == .kove24 { self.kove24.append(data, codec: codec, keyframe: keyframe) }
-                        else if profile.transport == .easyConn { self.motorcyclePXC.append(data, codec: codec, keyframe: keyframe) }
-                        else if profile.transport != .kove450RRH264 || self.koveVideoSource.accepts(media.videoSourceID) {
-                            self.motorcycle.append(data, codec: codec, keyframe: keyframe)
-                        }
-                    }
-                    if let cfmoto = configuration.cfmotoProfile {
-                        let output = cfmoto == .sixInch ? self.cfmoto62 : self.cfmoto5
-                        output.append(data, codec: codec, keyframe: keyframe)
-                    }
-                    if configuration.eylinkProfile != nil {
-                        self.eylink.append(data, codec: codec, keyframe: keyframe)
-                    }
-                    if configuration.tailingAddress != nil { self.tailing.append(data, codec: codec) }
-                    if configuration.declaredProtocolOutput?.engine == .declaredJPEGV1 {
-                        self.declaredJPEG.append(data, codec: codec, keyframe: keyframe)
-                    }
-                    if configuration.tailingSevenAddress != nil { self.tailingSeven.append(data, codec: codec) }
-                    if configuration.zxmotoAddress != nil { self.zxmoto.append(data, codec: codec, keyframe: keyframe) }
-                    if configuration.carLifeEnabled { self.carLife.append(data, codec: codec) }
-                    if configuration.carLinkHeadUnitAddress != nil { self.carLinkDirect.append(data, codec: codec) }
-                    if configuration.carLinkRelayAddress != nil { self.carLink.append(data, codec: codec) }
+                    projectionFrames.publish(frame)
                     guard self.localVideoEnabled else { return }
                     if self.localSkipping {
                         guard keyframe, self.localInFlight < self.maximumLocalInFlight / 2 else { return }
@@ -1048,6 +1101,10 @@ final class NativeReceiver {
                         }
                     }
                 }
+                source.connect(to: media, accepting: { [weak self, weak media, weak state] in
+                    guard let self, let media else { return false }
+                    return !self.usesKoveVideoLifecycle || state?.media === media
+                })
                 state.media = media
             }
             do {
@@ -1107,7 +1164,7 @@ final class NativeReceiver {
                     let pairedLocalTap = CarPlayVehicleButtonPolicy.hasRecentLocalPreviewTap(
                         lastTouchUptime: lastLocalPreviewTouchUptime, now: ProcessInfo.processInfo.systemUptime)
                     lastLocalPreviewTouchUptime = nil
-                    let activeMediaSessions = sessions.values.filter { $0.media != nil }
+                    let activeMediaSessions = sessionManager.sessionValues.filter { $0.media != nil }
                     if pairedLocalTap, activeMediaSessions.count == 1, activeMediaSessions.first === state {
                         let run = generation
                         DispatchQueue.main.async { [weak self] in

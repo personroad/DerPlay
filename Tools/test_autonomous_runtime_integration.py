@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Compile actual media route plan, SDK adapters and BMS storage against fixtures.
+
+The source adapter uses the real upstream AnnexB/VideoCodec parser. Output
+transports are recorders, not actual dashboards, and Apple frameworks are not
+part of this test. Run Xcode/vehicle regression separately.
+"""
+from pathlib import Path
+import os, subprocess, sys, tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / 'App'
+receiver = (APP/'NativeReceiver.swift').read_text()
+start = receiver.index('    private func makeProjectionRouter(')
+end = receiver.index('    private func respond(', start)
+route = receiver[start:end].replace('private func makeProjectionRouter', 'func makeProjectionRouter', 1)
+
+bms = (APP/'ANTBMSClient.swift').read_text()
+bms_storage = bms[bms.index('    private var vehicleData ='):bms.index('    var onChange:')]
+bms_fresh = bms[bms.index('    var freshReading:'):bms.index('    init(defaults:')]
+fixture = r'''
+import Foundation
+import DerPlayCore
+import DerPlayIntegrationContracts
+
+final class CarPlayMediaSession {
+    var onVideo: ((Data, VideoCodec) -> Void)?
+    let videoSourceID = UUID()
+}
+struct MotorcycleProfile: Equatable {
+    enum Transport { case kove800XEY, kove24, easyConn, kove450RRH264, other }
+    var transport: Transport
+    static let cfmoto800MTX = MotorcycleProfile(transport: .easyConn)
+}
+enum ZeehoProfile { case zeeho62, other }
+enum CfmotoProfile { case sixInch, fiveInch }
+struct DeclaredProtocolOutput { enum Engine { case declaredJPEGV1 }; let engine: Engine }
+struct ReceiverConfiguration {
+    var videoOutputPort: Int?
+    var zeehoAddress: String?
+    var zeehoProfile: ZeehoProfile = .other
+    var ninebotAddress: String?
+    var motorcycleProfile: MotorcycleProfile?
+    var cfmotoProfile: CfmotoProfile?
+    var eylinkProfile: Int?
+    var tailingAddress: String?
+    var declaredProtocolOutput: DeclaredProtocolOutput?
+    var tailingSevenAddress: String?
+    var zxmotoAddress: String?
+    var carLifeEnabled = false
+    var carLinkHeadUnitAddress: String?
+    var carLinkRelayAddress: String?
+}
+struct Delivery: Equatable { let id: String; let data: Data; let codec: VideoCodec; let keyframe: Bool? }
+final class Recorder { var events: [Delivery] = [] }
+final class Output {
+    let id: String; let recorder: Recorder
+    init(_ id: String, _ recorder: Recorder) { self.id = id; self.recorder = recorder }
+    func append(_ data: Data, codec: VideoCodec, keyframe: Bool) {
+        recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: keyframe))
+    }
+    func append(_ data: Data, codec: VideoCodec) {
+        recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: nil))
+    }
+}
+final class Lease { var allowed = false; func accepts(_ id: UUID) -> Bool { allowed } }
+final class NativeReceiver {
+    let recorder = Recorder()
+    var receivedBrowserVideo = false
+    var lastInstrumentVideoAt: TimeInterval?
+    var instrumentVideoStale = false
+    var onFirstBrowserVideo: (() -> Void)?
+    var onFirstInstrumentVideo: (() -> Void)?
+    let koveVideoSource = Lease()
+    // Each output instance has its own identity and one shared ordered event recorder.
+    lazy var videoOutput = Output("browser", recorder)
+    lazy var zeeho62 = Output("zeeho62", recorder)
+    lazy var zeeho = Output("zeeho", recorder)
+    lazy var ninebot = Output("ninebot", recorder)
+    lazy var motorcycle = Output("motorcycle", recorder)
+    lazy var kove800XEY = Output("kove800XEY", recorder)
+    lazy var kove24 = Output("kove24", recorder)
+    lazy var motorcyclePXC = Output("motorcyclePXC", recorder)
+    lazy var cfmoto62 = Output("cfmoto62", recorder)
+    lazy var cfmoto5 = Output("cfmoto5", recorder)
+    lazy var eylink = Output("eylink", recorder)
+    lazy var tailing = Output("tailing", recorder)
+    lazy var declaredJPEG = Output("declaredJPEG", recorder)
+    lazy var tailingSeven = Output("tailingSeven", recorder)
+    lazy var zxmoto = Output("zxmoto", recorder)
+    lazy var carLife = Output("carLife", recorder)
+    lazy var carLinkDirect = Output("carLinkDirect", recorder)
+    lazy var carLink = Output("carLinkRelay", recorder)
+// ACTUAL_ROUTE
+}
+final class BMSStorageFixture {
+    var selectedID: UUID?
+// ACTUAL_BMS_STORAGE
+// ACTUAL_BMS_FRESH
+    func receive(_ value: ANTBMSSample?) { sample = value }
+}
+@main struct Main {
+    static func main() {
+        let data = Data([0,0,0,1,0x65,0x42])
+        let hevc = Data([0,0,0,1,0x26,0x01,0x42])
+        let delta = Data([0,0,0,1,0x41,0x42])
+        let sourceMedia = CarPlayMediaSession(), source = CarWithinVideoSourceAdapter()
+        var accepted = true, frames: [ProjectionVideoFrame] = []
+        source.onFrame = { frames.append($0) }
+        source.connect(to: sourceMedia, accepting: { accepted })
+        sourceMedia.onVideo?(data, .h264); sourceMedia.onVideo?(hevc, .h265); sourceMedia.onVideo?(delta, .h264)
+        accepted = false; sourceMedia.onVideo?(data, .h264)
+        precondition(frames.count == 3 && frames.map(\.data) == [data, hevc, delta])
+        precondition(frames.map(\.codec) == [.h264,.hevc,.h264] && frames.map(\.isKeyFrame) == [true,true,false])
+        precondition(frames.allSatisfy { $0.presentationTimeNanoseconds == nil })
+
+        var config = ReceiverConfiguration()
+        config.videoOutputPort = 8080; config.zeehoAddress = "a"; config.zeehoProfile = .zeeho62
+        config.ninebotAddress = "a"; config.motorcycleProfile = .init(transport: .kove800XEY)
+        config.cfmotoProfile = .sixInch; config.eylinkProfile = 1; config.tailingAddress = "a"
+        config.declaredProtocolOutput = .init(engine: .declaredJPEGV1); config.tailingSevenAddress = "a"
+        config.zxmotoAddress = "a"; config.carLifeEnabled = true; config.carLinkHeadUnitAddress = "a"; config.carLinkRelayAddress = "a"
+        let expected = ["browser","zeeho62","ninebot","kove800XEY","cfmoto62","eylink","tailing","declaredJPEG","tailingSeven","zxmoto","carLife","carLinkDirect","carLinkRelay"]
+        let receiver = NativeReceiver(), router = receiver.makeProjectionRouter(configuration: config, media: sourceMedia)
+        router.publish(frames[2]); precondition(!receiver.receivedBrowserVideo && receiver.lastInstrumentVideoAt == nil)
+        precondition(receiver.recorder.events.map(\.id) == expected)
+        receiver.recorder.events.removeAll()
+        router.publish(frames[0]); precondition(receiver.receivedBrowserVideo && receiver.lastInstrumentVideoAt != nil)
+        precondition(receiver.recorder.events.map(\.id) == expected)
+        precondition(receiver.recorder.events.allSatisfy { $0.data == data && $0.codec == .h264 && ($0.keyframe == nil || $0.keyframe == true) })
+        precondition(router.outputProviders.count == expected.count && router.outputProviders.allSatisfy { $0.capabilities == [.projectionOutput] })
+        receiver.recorder.events.removeAll(); router.publish(frames[1])
+        precondition(receiver.recorder.events.allSatisfy { $0.data == hevc && $0.codec == .h265 })
+        let disabled = NativeReceiver(); disabled.makeProjectionRouter(configuration: .init(), media: sourceMedia).publish(frames[0])
+        precondition(disabled.recorder.events.map(\.id) == ["browser"] && !disabled.receivedBrowserVideo)
+        for (transport, name) in [(MotorcycleProfile.Transport.kove24,"kove24"),(.easyConn,"motorcyclePXC"),(.other,"motorcycle"),(.kove450RRH264,"motorcycle")] {
+            let owner = NativeReceiver(); var single = ReceiverConfiguration()
+            single.motorcycleProfile = .init(transport: transport); single.zeehoProfile = .other; single.zeehoAddress = "a"; single.cfmotoProfile = .fiveInch
+            let plan = owner.makeProjectionRouter(configuration: single, media: sourceMedia)
+            if transport == .kove450RRH264 {
+                plan.publish(frames[0]); precondition(owner.recorder.events.map(\.id) == ["browser","zeeho","cfmoto5"])
+                owner.recorder.events.removeAll(); owner.koveVideoSource.allowed = true
+            }
+            plan.publish(frames[0]); precondition(owner.recorder.events.map(\.id) == ["browser","zeeho",name,"cfmoto5"])
+        }
+        // A route owns only weak references to its host, and a source adapter owns no engine.
+        var retainedRouter: MediaRouter?
+        weak var weakHost: NativeReceiver?
+        do { let host = NativeReceiver(); weakHost = host; retainedRouter = host.makeProjectionRouter(configuration: config, media: sourceMedia) }
+        precondition(weakHost == nil); retainedRouter?.publish(frames[0])
+        let bms = BMSStorageFixture()
+        let a = UUID(), b = UUID()
+        bms.selectedID = a
+        var reading = ANTBMSReading(voltage: 72.5, current: 8, power: 580, stateOfCharge: 85,
+                                    stateOfHealth: 99, stateCode: 1, capacityAh: 30, remainingAh: 25,
+                                    cells: [4.1, nil, 4.09], temperatures: [24, nil], mosTemperature: 26,
+                                    protectionBits: 0, warningBits: 0)
+        reading.extraDetails = ["native": "retained"]
+        let now = ProcessInfo.processInfo.systemUptime
+        let sample = ANTBMSSample(reading: reading, uptime: now)
+        bms.receive(sample)
+        precondition(bms.sample == sample && bms.freshReading == reading)
+        bms.receive(.init(reading: reading, uptime: now + 0.01))
+        precondition(bms.sample?.reading == reading)
+        bms.receive(nil)
+        bms.receive(.init(reading: reading, uptime: now - 6))
+        precondition(bms.sample?.reading == reading && bms.freshReading == nil)
+        bms.receive(nil); bms.selectedID = b
+        precondition(bms.sample == nil && bms.freshReading == nil)
+        bms.receive(sample); precondition(bms.sample == sample)
+        bms.receive(nil); bms.selectedID = a
+        precondition(bms.sample == nil)
+        print("PASS: actual BMS sample storage and freshness accessors preserve native readings, expiry and selection reset")
+        print("PASS: actual source adapter, actual route plan, ordered output dispatch, registered capabilities, both codecs, disabled routes and Kove source lease")
+    }
+}
+'''
+
+with tempfile.TemporaryDirectory() as temp:
+    path = Path(temp)
+    env = dict(os.environ, LD_LIBRARY_PATH=temp, DYLD_LIBRARY_PATH=temp)
+    ext = 'dylib' if sys.platform == 'darwin' else 'so'
+    def module(name, extra):
+        files = sorted((ROOT/'Modules'/name/'Sources'/name).glob('*.swift'))
+        subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-emit-library','-emit-module','-module-name',name,
+                        '-emit-module-path',str(path/f'{name}.swiftmodule'), '-o',str(path/f'lib{name}.{ext}'),
+                        *extra,*map(str,files)],check=True)
+    module('DerPlayIntegrationContracts',[])
+    module('DerPlayCore',['-I',temp,'-L',temp,'-lDerPlayIntegrationContracts'])
+    (path/'Main.swift').write_text(fixture.replace('// ACTUAL_ROUTE',route).replace('// ACTUAL_BMS_STORAGE',bms_storage).replace('// ACTUAL_BMS_FRESH',bms_fresh))
+    sources = [ROOT/'Sources/TDSCarKitCore'/name for name in ['Binary.swift','Localization.swift','AnnexB.swift','VideoCodec.swift','BMSFamily.swift','ANTBMSProtocol.swift']]
+    sources += [APP/'DerPlay/Adapters'/name for name in ['CarWithinVideoSourceAdapter.swift','DerPlayVideoOutputAdapter.swift']]
+    subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-D','DEBUG','-I',temp,'-L',temp,'-lDerPlayCore','-lDerPlayIntegrationContracts',
+                    *map(str,sources),str(path/'Main.swift'),'-o',str(path/'smoke')],check=True)
+    subprocess.run([str(path/'smoke')],env=env,check=True)

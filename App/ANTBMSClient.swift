@@ -1,6 +1,7 @@
 import CoreBluetooth
 import Foundation
 import UIKit
+import DerPlayCore
 
 /// Read-only multibrand telemetry. Main-queue owned, explicit device and family selection.
 /// Existing ANT preference keys and the callback model remain compatible with older builds.
@@ -48,7 +49,16 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private var foregroundObserver: NSObjectProtocol?
     private var access: BMSAccessStore.Access?
     private(set) var status = "未连接 BMS"
-    private(set) var sample: ANTBMSSample?
+    private var vehicleData = VehicleDataHub<ANTBMSSample>()
+    // A selection change clears the previous device's observations. Keep the original
+    // full sample for ride statistics, cell data and protocol-specific fields.
+    private(set) var sample: ANTBMSSample? {
+        get { selectedID.flatMap { vehicleData.latest(sourceID: $0.uuidString) } }
+        set {
+            guard let newValue, let id = selectedID else { vehicleData.removeAll(); return }
+            vehicleData.update(sourceID: id.uuidString, sample: newValue, observedAt: newValue.uptime)
+        }
+    }
     var onChange: (() -> Void)?
     var onLog: ((String) -> Void)?
     func suggestedFamily(for id: UUID) -> BMSFamily? {
@@ -71,8 +81,8 @@ final class ANTBMSClient: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         pendingSelection?.family ?? savedFamily ?? .ant
     }
     var freshReading: ANTBMSReading? {
-        guard let sample, sample.isFresh(at: ProcessInfo.processInfo.systemUptime) else { return nil }
-        return sample.reading
+        guard let id = selectedID else { return nil }
+        return vehicleData.sample(sourceID: id.uuidString, now: ProcessInfo.processInfo.systemUptime, maximumAge: 5)?.reading
     }
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

@@ -48,7 +48,7 @@ final class CoreTests: XCTestCase {
         registry.unregister(id: good.id); XCTAssertTrue(registry.providers(for: .vehicleData).isEmpty)
     }
     func testVehicleDataWithoutProjectionProvider() throws {
-        var hub = VehicleDataHub(); let now = Date(timeIntervalSince1970: 100)
+        var hub = VehicleDataHub<VehicleDataSample>(); let now = Date(timeIntervalSince1970: 100)
         let sample = try XCTUnwrap(VehicleDataSample(observedAt: now, voltage: 48, current: -5, stateOfCharge: 80))
         XCTAssertTrue(hub.update(sourceID: "bms-a", sample: sample))
         XCTAssertEqual(hub.sample(sourceID: "bms-a", now: now.addingTimeInterval(1), maximumAge: 2), sample)
@@ -67,4 +67,81 @@ final class CoreTests: XCTestCase {
         let packet = ProjectionAudioPacket(data: Data([1,2]), format: "opaque", presentationTimeNanoseconds: nil)
         XCTAssertEqual(packet.data, Data([1,2])); XCTAssertNil(packet.presentationTimeNanoseconds)
     }
+    func testSessionAdmissionAndLegacyTwoPhaseTeardown() {
+        final class Resource {}
+        let manager = SessionManager<Resource, Resource>(maximumConnections: 1)
+        let a = UUID(), b = UUID(), transport = Resource(), state = Resource()
+        XCTAssertTrue(manager.admit(id: a, connection: transport, session: state))
+        XCTAssertFalse(manager.admit(id: b, connection: Resource(), session: Resource()))
+        XCTAssertTrue(manager.matches(id: a, connection: transport, session: state))
+        XCTAssertFalse(manager.matches(id: a, connection: Resource(), session: state))
+        manager.detachTransport(id: a)
+        XCTAssertNil(manager.connection(id: a)); XCTAssertTrue(manager.session(id: a) === state)
+        XCTAssertFalse(manager.admit(id: a, connection: Resource(), session: Resource()))
+        let secondTransport = Resource(), secondState = Resource()
+        XCTAssertTrue(manager.admit(id: b, connection: secondTransport, session: secondState))
+        var events: [String] = []
+        manager.shutdown(cancel: { resource in
+            XCTAssertTrue(resource === secondTransport); events.append("cancel")
+        }, stop: { resource in
+            XCTAssertEqual(manager.connectionCount, 0)
+            events.append(resource === state ? "old session" : "new session")
+        })
+        XCTAssertEqual(events.first, "cancel")
+        XCTAssertEqual(Set(events.dropFirst()), Set(["old session", "new session"]))
+        XCTAssertEqual(manager.connectionCount, 0); XCTAssertTrue(manager.sessionValues.isEmpty)
+        manager.shutdown(cancel: { _ in XCTFail() }, stop: { _ in XCTFail() })
+    }
+    func testFullVehicleObservationMonotonicAgeAndSelectionReset() {
+        struct Reading: Equatable { let cells: [Double?]; let alarms: UInt64 }
+        var hub = VehicleDataHub<Reading>()
+        let first = Reading(cells: [3.4, nil, 3.5], alarms: 1 << 42)
+        let second = Reading(cells: [3.7], alarms: 0)
+        XCTAssertTrue(hub.update(sourceID: "a", sample: first, observedAt: 100))
+        XCTAssertEqual(hub.sample(sourceID: "a", now: 105, maximumAge: 5), first)
+        XCTAssertNil(hub.sample(sourceID: "a", now: 105.001, maximumAge: 5))
+        XCTAssertNil(hub.sample(sourceID: "a", now: 99, maximumAge: 5))
+        XCTAssertEqual(hub.latest(sourceID: "a"), first)
+        XCTAssertFalse(hub.update(sourceID: "a", sample: second, observedAt: 99))
+        XCTAssertNil(hub.latest(sourceID: "b"))
+        hub.removeAll()
+        XCTAssertTrue(hub.update(sourceID: "b", sample: second, observedAt: 101))
+        XCTAssertNil(hub.latest(sourceID: "a")); XCTAssertEqual(hub.latest(sourceID: "b"), second)
+    }
+    func testRealOutputProviderRegistrationAndRemoval() throws {
+        final class Output: ProjectionOutputProvider {
+            let descriptor: ProviderDescriptor
+            var count = 0
+            init(_ id: String, sdk: Int = 1, capabilities: Set<ProviderCapability> = [.projectionOutput]) {
+                descriptor = .init(id: id, version: "0.0.1", sdkMajor: sdk, capabilities: capabilities)
+            }
+            func consumeVideo(_ frame: ProjectionVideoFrame) { count += 1 }
+        }
+        let router = MediaRouter(), output = Output("dash")
+        try router.register(provider: output)
+        XCTAssertThrowsError(try router.register(provider: Output("dash")))
+        XCTAssertThrowsError(try router.register(provider: Output("future", sdk: 2)))
+        XCTAssertThrowsError(try router.register(provider: Output("bms", capabilities: [.vehicleData])))
+        XCTAssertFalse(router.register(id: "dash") { _ in XCTFail() })
+        router.publish(.init(data: Data([1]), codec: .h264, presentationTimeNanoseconds: nil, isKeyFrame: true))
+        XCTAssertEqual(output.count, 1); XCTAssertEqual(router.outputProviders, [output.descriptor])
+        router.unregister(id: "dash")
+        router.publish(.init(data: Data([2]), codec: .hevc, presentationTimeNanoseconds: nil, isKeyFrame: false))
+        XCTAssertEqual(output.count, 1); XCTAssertTrue(router.outputProviders.isEmpty)
+        try router.register(provider: output)
+    }
+    func testDecodedAudioKeepsBufferIdentityStreamAndBrowserClock() {
+        final class Buffer {}
+        let buffer = Buffer()
+        var received = 0
+        let router = AudioRouter<Buffer>(outputs: [{ packet in
+            XCTAssertTrue(packet.buffer === buffer)
+            XCTAssertEqual(packet.streamID, 100)
+            XCTAssertEqual(packet.browserClockMicroseconds, 4321)
+            received += 1
+        }])
+        router.publish(.init(buffer: buffer, streamID: 100, browserClockMicroseconds: 4321))
+        XCTAssertEqual(received, 1)
+    }
+
 }
