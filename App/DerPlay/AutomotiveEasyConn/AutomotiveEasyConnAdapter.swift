@@ -1,9 +1,9 @@
 import Foundation
 import CoreFoundation
 
-/// Opt-in automotive policy. Does not redefine PXC packets or change motorcycle defaults.
-/// Wire evidence: DashCast.Ford App/EasyConnWire.swift (GPL-3.0-or-later),
-/// Headlink Messages.kt (Apache-2.0). See docs/automotive-easyconn-r43.md.
+/// Compatibility preferences and retired wire helpers for older EasyConn installations.
+/// The active generic PXC session, discovery, media and touch path is OpenCfMotoPxcBridge.
+/// Historical wire evidence is retained in docs/automotive-easyconn-r43.md.
 struct AutomotiveEasyConnAdapter: Equatable {
     // Reference DashCastAutomation: expose live session state only; never persist
     // a previous connection as current. "transmitting" means a TCP video write,
@@ -31,14 +31,15 @@ struct AutomotiveEasyConnAdapter: Equatable {
     enum ConnectionError: LocalizedError {
         case authenticationRequired
         var errorDescription: String? {
-            "车机要求身份认证；Ford 普通明文模式不支持，请手动选择正确的协议配置"
+            "车机要求身份认证；旧版兼容握手不支持认证挑战。"
         }
     }
     static let buttonsKey = "derplay.automotiveEasyConn.fordButtons"
     static let handshakeKey = "derplay.automotiveEasyConn.handshake"
+    /// Retained only to read older saved records; the active UI exposes one OpenCfMoto PXC path.
     enum Handshake: Int, CaseIterable {
         case standard, fordPlain
-        var title: String { self == .standard ? "标准 PXC" : "Ford 普通明文（实验）" }
+        var title: String { self == .standard ? "标准 PXC" : "旧版普通握手（兼容）" }
     }
     // The Ford reference uses an unauthenticated ordinary projection protocol.
     // Selected explicitly or by the approved initial automotive preset; never fall back from a challenged/secure session.
@@ -62,55 +63,6 @@ struct AutomotiveEasyConnAdapter: Equatable {
         guard command & 0x80000001 == 0, command & 0xff000000 != 0x60000000,
               ![UInt32(262160), 196656, 196640, 196672, 66224, 17170464, 17170480, 1610612816, 17367072].contains(command) else { return nil }
         return (0x80000010, false)
-    }
-    /// Offline Ford invitation format. Only use this parser for the automotive
-    /// path; do not fetch any URL or send Wi-Fi credentials in logs.
-    struct FordInvitation {
-        let ssid: String
-        let password: String
-        let address: String?
-        let channel: UInt8?
-        static func privateIPv4(_ value: String) -> Bool {
-            let parts = value.split(separator: ".", omittingEmptySubsequences: false)
-            guard parts.count == 4, parts.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy { (48...57).contains($0) } }),
-                  parts.compactMap({ UInt8($0) }).count == 4 else { return false }
-            let b = parts.compactMap { UInt8($0) }
-            return (b[0] == 10 || b[0] == 172 && (16...31).contains(b[1]) || b[0] == 192 && b[1] == 168) && b[3] != 0 && b[3] != 255
-        }
-        static func isReferenceURL(_ raw: String) -> Bool {
-            guard let u = URLComponents(string: raw) else { return false }
-            let host = u.host?.lowercased() ?? "", scheme = u.scheme?.lowercased() ?? ""
-            return ["carbitlink", "easyconn"].contains(scheme) || ["http", "https"].contains(scheme) &&
-                (host == "carbit.com.cn" || host.hasSuffix(".carbit.com.cn") || host == "carbit.cn" || host.hasSuffix(".carbit.cn") || scheme == "http" && u.path == "/connect" && privateIPv4(host))
-        }
-        init?(_ raw: String) {
-            let bytes = Array(raw.utf8)
-            guard bytes.count <= 4096, Self.isReferenceURL(raw), let u = URLComponents(string: raw),
-                  u.user == nil, u.password == nil, u.port == nil, u.fragment == nil,
-                  let query = u.percentEncodedQuery else { return nil }
-            let hex = { (v: UInt8) in (48...57).contains(v) || (65...70).contains(v) || (97...102).contains(v) }
-            for i in bytes.indices where bytes[i] == 37 { guard i+2 < bytes.count, hex(bytes[i+1]), hex(bytes[i+2]) else { return nil } }
-            var fields: [String: String] = [:]
-            for item in query.split(separator: "&", omittingEmptySubsequences: false) {
-                let pair = item.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-                guard pair.count == 2, let key = String(pair[0]).replacingOccurrences(of: "+", with: " ").removingPercentEncoding,
-                      let value = String(pair[1]).replacingOccurrences(of: "+", with: " ").removingPercentEncoding,
-                      fields[key] == nil else { return nil }
-                fields[key] = value
-            }
-            let action = fields["action"] ?? "", legacy = u.scheme?.lowercased() == "http" && u.path == "/connect" && Self.privateIPv4(u.host ?? "")
-            guard action == "wifi" || !legacy && (action.isEmpty || action == "connect" || (Int(action).map { $0 > 0 && $0 & 8 != 0 } ?? false)),
-                  let ssid = fields["ssid"], !ssid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, ssid.utf8.count <= 32,
-                  !ssid.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
-                  let password = fields["pwd"], password.isEmpty || ((8...63).contains(password.utf8.count) && password.utf8.allSatisfy { (32...126).contains($0) }) else { return nil }
-            let ip = fields["ip"] ?? ""
-            guard ip.isEmpty || Self.privateIPv4(ip) && (!legacy || u.host == ip), fields["channel"] == nil || fields["wifiChannel"] == nil else { return nil }
-            if let v = fields["channel"] ?? fields["wifiChannel"] {
-                guard !v.isEmpty, v.utf8.allSatisfy({ (48...57).contains($0) }), let ch = UInt8(v), (1...196).contains(ch) else { return nil }
-                channel = ch
-            } else { channel = nil }
-            self.ssid = ssid; self.password = password; address = ip.isEmpty ? nil : ip
-        }
     }
     static func fordClientInfo(package: String) -> [String: Any] {
         ["phoneType": "iPhone", "phoneName": "DerPlay", "packageName": package,
@@ -505,15 +457,15 @@ struct AutomotiveEasyConnAdapter: Equatable {
         if canvas == .autoMatch { Self.saveAutoCanvas(width: width, height: height) }
     }
 
-    static let title = "汽车亿连 PXC"
-    static let detail = "无线 PXC 实验 · H.264 · 超宽屏协商 · 最高 30/60 FPS"
-    static let instructions = "停车测试：打开汽车车机的无线亿连，退出官方手机投屏，手动加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入。搜索车机或填写 IP，再启动 CarPlay。可选择“使用 Ford 参考配置”，按 Ford 实测流程设置普通连接、自动匹配画布（首次默认 2016×756）、触控及兼容转码；也可保留原标准 PXC。先独立发送测试图案验证通道，无需启动 CarPlay；然后停止测试图案并启动 CarPlay。实际发送尺寸按车机协商。声音走手机或车机蓝牙。连接协议可手动选择标准 PXC 或 Ford 普通明文（仅兼容无认证的车机，不自动降级）。中控触控自动接收车机有效触点并交由公共 CarPlay 输入处理；扫码后可请求系统加入 Wi-Fi（需签名能力）；可在发送记录中绑定当前车机 Wi-Fi，选择仅已绑定网络的前台自动启动；USB 与车机主动唤醒尚未接通。已知车机按键直接转发现有控制；直传仅在源尺寸、帧率、Baseline 编码兼容时尝试，失败回兼容转码。失败请导出日志。"
+    static let title = "亿连"
+    static let detail = "EasyConn / PXC · OpenCfMoto 连接引擎 · H.264 · 自动设备发现"
+    static let instructions = "停车测试：打开车机无线亿连并退出官方手机投屏，加入车机 Wi-Fi，或让车机加入 iPhone 个人热点。仪表 IP 留空时自动发现；也可填写已确认的设备 IP。启动后由 OpenCfMoto 完成 Bonjour 发现、网关探测、同网段备用端口扫描、PXC 握手和设备配置识别。先可独立发送测试图案验证连接，无需启动 CarPlay；也可直接启动 CarPlay。视频优先使用兼容的 H.264 原码流，尺寸、编码或码率不兼容时自动回退转码。声音走 iPhone 或蓝牙；车机触控由 OpenCfMoto 解析后转入 CarPlay HID，实际能力取决于车机上报。未知设备不会自动降级到无认证握手。"
     static let canvasKey = "derplay.automotiveEasyConn.canvas"
     static let fpsKey = "derplay.automotiveEasyConn.maxFPS"
     private static let negotiatedWidthKey = "derplay.automotiveEasyConn.negotiatedWidth"
     private static let negotiatedHeightKey = "derplay.automotiveEasyConn.negotiatedHeight"
 
-    // Ford's auto-match behavior, respecting the existing CarPlay source validator.
+    // Auto-match the CarPlay source canvas to the previously negotiated EasyConn canvas.
     // Only actual negotiated dimensions (or an explicitly restored record) are stored.
     static func fittedSourceCanvas(width: Int, height: Int) -> (width: Int, height: Int)? {
         guard allowsOutput(width: width, height: height) else { return nil }
@@ -534,50 +486,29 @@ struct AutomotiveEasyConnAdapter: Equatable {
         guard canvas == .autoMatch else { return canvas.dimensions }
         return fittedSourceCanvas(width: defaults.integer(forKey: negotiatedWidthKey), height: defaults.integer(forKey: negotiatedHeightKey)) ?? canvas.dimensions
     }
-    /// The single automotive entry explicitly defaults to the Ford reference on first use.
-    /// Never replace a stored protocol or any individually configured preference.
-    static func applyFordDefaultsIfUnconfigured(defaults: UserDefaults = .standard) {
-        defer { clearRetiredInputPreferences(defaults: defaults) }
-        guard defaults.object(forKey: handshakeKey) == nil else { return }
-        // If an earlier build already configured automotive parameters, preserve its
-        // original implicit standard-PXC protocol instead of silently changing it.
-        let existing = [canvasKey, fpsKey, touchKey, buttonsKey, headlinkButtonsKey, relayKey]
-        guard existing.allSatisfy({ defaults.object(forKey: $0) == nil }) else {
-            defaults.set(Handshake.standard.rawValue, forKey: handshakeKey)
-            return
-        }
-        applyFordReferencePreset(defaults: defaults)
-    }
-    /// Explicit reference preset: never automatically switch from authenticated PXC.
-    static func applyFordReferencePreset(defaults: UserDefaults = .standard) {
-        clearSavedInvitation(defaults: defaults)
-        defaults.set(Handshake.fordPlain.rawValue, forKey: handshakeKey)
-        defaults.set(Canvas.autoMatch.rawValue, forKey: canvasKey)
-        resetAutoCanvas(defaults: defaults)
-        defaults.set(30, forKey: fpsKey)
-        clearRetiredInputPreferences(defaults: defaults)
-        defaults.set(false, forKey: relayKey)
-    }
-
     enum Canvas: Int, CaseIterable {
         case hd = 0, halfWide, wide, fullHD, compact, tall, wide1600, ultraWideSource, autoMatch, wvga, instrumentWide
         var dimensions: (width: Int, height: Int) {
+            let requested: (Int, Int)
             switch self {
-            case .hd: return (1280, 720)
-            case .halfWide: return (2016, 756)
-            case .wide: return (1920, 720)
-            case .fullHD: return (1920, 1080)
-            case .compact: return (1024, 600)
-            case .tall: return (720, 1280)
-            case .wide1600: return (1600, 720)
+            case .hd: requested = (1280, 720)
+            case .halfWide: requested = (2016, 756)
+            case .wide: requested = (1920, 720)
+            case .fullHD: requested = (1920, 1080)
+            case .compact: requested = (1024, 600)
+            case .tall: requested = (720, 1280)
+            case .wide1600: requested = (1600, 720)
             // Existing CarPlay source validator limits each edge to 3840; output may be wider.
-            case .ultraWideSource: return (3584, 672)
-            case .autoMatch: return (2016, 756)
-            case .wvga: return (800, 480)
-            case .instrumentWide: return (800, 384)
+            case .ultraWideSource: requested = (3584, 672)
+            case .autoMatch: requested = (2016, 756)
+            case .wvga: requested = (800, 480)
+            case .instrumentWide: requested = (800, 384)
             }
+            // OpenCfMoto PXC rounds REQ_CONFIG_CAPTURE down to 16-pixel boundaries.
+            // Request the same CarPlay source raster so compatible Baseline streams can pass through.
+            return (requested.0 & ~15, requested.1 & ~15)
         }
-        var title: String { self == .autoMatch ? "自动匹配车机（默认 2016×756）" : "\(dimensions.width)×\(dimensions.height)" }
+        var title: String { self == .autoMatch ? "自动匹配车机（默认 2016×752，PXC 对齐）" : "\(dimensions.width)×\(dimensions.height)" }
     }
 
     /// Separate single-edge and total-pixel budget. Validate aligned dimensions as well.

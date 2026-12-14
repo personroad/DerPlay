@@ -1,3 +1,5 @@
+> **Historical note (Build52):** this document describes the retired experimental adapter and its reverse-engineering evidence. It is not the active generic EasyConn connection path. Build52 routes the single generic `亿连` entry through OpenCfMoto PXC discovery, automatic profile selection, media and touch. The old adapter code is not selected by the current UI.
+
 # Automotive EasyConn R43 — reference integration (experimental)
 
 R43 preserves CarWithin as the sole primary upstream. It implements selected wire facts in DerPlay's existing adapter and shared opt-in PXC hooks, not a second CarPlay receiver. No reference app is built or embedded, no keys, certificates, signing materials or device logs from the supplied reference ZIPs are incorporated. Original R518 and CarWithin packages remain intact. No vehicle compatibility is certified.

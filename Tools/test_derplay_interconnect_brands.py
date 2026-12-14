@@ -20,7 +20,9 @@ assert re.findall(r'index: HeadUnitOutput\.(\w+)\.menuIndex',standalone)==['airP
 assert 'case .carLife: return "CarLife"' in s and 'case .automotiveEasyConn: return CWL("亿连")' in s
 assert 'case .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto: return .automotiveEasyConn' in s
 assert '.selectableOutput' in s.split('let savedOutput =',1)[1].split('for (field, key)',1)[0]
-assert 'AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured' in s
+assert 'AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured' not in s
+profile = (root/'App/MotorcycleProfile.swift').read_text()
+assert 'usesOpenCfMotoCore: true' in profile and 'automaticBikeProfile: true' in profile
 assert 'HeadUnitOutput.menuOrder.filter { brand.2.contains($0) }' in page
 assert 'choices.map(\\.title)' in page
 assert 'select(choices[menu.selectedSegmentIndex].menuIndex, nil)' in page

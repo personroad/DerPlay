@@ -381,8 +381,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let airPlayCard = UIStackView()
     private let carLifeCardStatus = UILabel()
     private let airPlayCardStatus = UILabel()
-    private let airPlayRoutePicker = AVRoutePickerView()
     private let airPlayRetryButton = UIButton(type: .system)
+    private let airPlayActionsRow: UIStackView = {
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 12
+        return row
+    }()
+    private var airPlayRoutePicker: AVRoutePickerView?
     private let browserURLLabel = UILabel()
     private let browserViewersLabel = StatusLabel()
     private let browserCopyButton = UIButton(type: .system)
@@ -578,9 +585,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var airPlayWaitingSince: TimeInterval?
     private var airPlaySourceWasStale = false
     private var airPlayTimeObservation: NSKeyValueObservation?
-    #if DEBUG
+    /// Last published AirPlay player state. Kept in Release too so field logs
+    /// distinguish an audio-route change from successful external video playback.
     private var airPlayDiagnostic = ""
-    #endif
     private static let lastAirPlayDeviceKey = "lastAirPlayDeviceName"
     private var airPlayReady = false
     private let airPlayStatus = StatusLabel()
@@ -588,13 +595,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         airPlayStatus.text = message
         airPlayCardStatus.text = message
         scheduleDashboardRefresh()
-        airPlayRoutePicker.isUserInteractionEnabled = airPlayReady
-        airPlayRoutePicker.alpha = airPlayReady ? 1 : 0.45
-        if airPlayReady {
-            airPlayRoutePicker.accessibilityTraits.remove(.notEnabled)
-        } else {
-            airPlayRoutePicker.accessibilityTraits.insert(.notEnabled)
-        }
     }
     private let vehiclePresetStore = VehiclePresetStore()
     private let automaticVehiclePresetUpdate = UISwitch()
@@ -886,6 +886,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        logScreenCaptureDiagnostics("viewDidAppear")
         homePreviewHasAppeared = true
         installSystemAppearanceObserver()
         if !running, !physicalSafeArea.isCalibrating { modeChanged() }
@@ -1156,25 +1157,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         tailingSettings.addAction(UIAction { [weak self] _ in self?.revealSettings(output: true) }, for: .touchUpInside)
         tailingCard.addArrangedSubview(tailingSettings)
 
-        configureConnectionCard(airPlayCard, title: CWL("AirPlay 连接"), symbol: "airplayvideo", color: .systemBlue,
-            instructions: CWL("接收设备与 iPhone 连同一 Wi-Fi。启动 CarPlay 后，可在这里选择设备。"),
+        configureConnectionCard(airPlayCard, title: CWL("AirPlay 视频投送"), symbol: "airplayvideo", color: .systemBlue,
+            instructions: CWL("接收设备与 iPhone 连同一 Wi-Fi。启动 CarPlay 并准备好画面后，点击 AirPlay 图标选择电视或接收器。系统屏幕镜像仍可从 iPhone 控制中心单独启动。"),
             status: airPlayCardStatus)
-        airPlayRoutePicker.prioritizesVideoDevices = true
-        // Native route picker appearance is supplied by the SwiftUI overlay on iOS.
-        airPlayRoutePicker.tintColor = .clear
-        airPlayRoutePicker.activeTintColor = .clear
-        airPlayRoutePicker.backgroundColor = .clear
-        airPlayRoutePicker.layer.cornerRadius = 22
-        airPlayRoutePicker.layer.masksToBounds = true
-        airPlayRoutePicker.accessibilityLabel = CWL("选择 AirPlay 设备")
-        airPlayRoutePicker.isUserInteractionEnabled = false
-        airPlayRoutePicker.alpha = 0.45
-        airPlayRoutePicker.accessibilityTraits.insert(.notEnabled)
         airPlayRetryButton.configuration = .tinted()
         airPlayRetryButton.configuration?.title = CWL("重试 AirPlay")
         airPlayRetryButton.addAction(UIAction { [weak self] _ in self?.retryAirPlayTransport() }, for: .touchUpInside)
         airPlayRetryButton.isHidden = true
-        airPlayCard.addArrangedSubview(airPlayRetryButton)
+        airPlayActionsRow.addArrangedSubview(airPlayRetryButton)
 
         inlineVideoContainer.isHidden = true
         inlineVideoContainer.clipsToBounds = true
@@ -1389,6 +1379,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         antBMS.attach(to: videoSurface)
         videoSurface.onLog = { [weak self] in self?.log($0) }
+        log("[MirrorDiag] H264Surface initialized; displayLayer=\(videoSurface.hasDisplayLayer)")
         videoSurface.onKeyframeNeeded = { [weak self] reason in
             guard let self else { return }
             if self.pausesLocalPreviewWhenInactive, UIApplication.shared.applicationState != .active { return }
@@ -1471,6 +1462,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onAirPlayReady = { [weak self] id in
             guard let self, self.airPlayStreamID == id else { return }
             self.airPlayReady = true
+            self.airPlayRoutePicker?.isUserInteractionEnabled = false
             self.startAirPlayTransport()
         }
         receiver.onVideoOutputState = { [weak self] message in
@@ -1571,6 +1563,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         NotificationCenter.default.addObserver(self, selector: #selector(backgrounded), name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(airPlayAudioRouteChanged),
             name: AVAudioSession.routeChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(screenCaptureStateChanged(_:)),
+            name: UIScreen.capturedDidChangeNotification, object: nil)
+        logScreenCaptureDiagnostics("viewDidLoad")
         updateTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             self?.checkForUpdates(manual: false)
             self?.checkForVehiclePresetUpdates()
@@ -1648,7 +1643,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private var genericEasyConnCanvas: EasyConnGenericCanvas {
-        EasyConnGenericCanvas(rawValue: UserDefaults.standard.integer(forKey: "derplay.genericEasyConn.canvas.\(outputMode.rawValue)")) ?? .landscape
+        let key = "derplay.genericEasyConn.canvas.\(outputMode.rawValue)"
+        guard UserDefaults.standard.object(forKey: key) != nil,
+              let stored = EasyConnGenericCanvas(rawValue: UserDefaults.standard.integer(forKey: key)) else {
+            return .autoMatch
+        }
+        return stored
     }
 
     private func genericEasyConnCanvasMenu() -> ChoiceMenu {
@@ -1671,9 +1671,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     private var automotiveFPS: Int {
         AutomotiveEasyConnAdapter(maxFPS: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.fpsKey)).maxFPS
-    }
-    private var automotiveHandshake: AutomotiveEasyConnAdapter.Handshake {
-        .init(rawValue: UserDefaults.standard.integer(forKey: AutomotiveEasyConnAdapter.handshakeKey)) ?? .standard
     }
     @discardableResult
     private func applyAutomotiveProfile(_ record: AutomotiveEasyConnAdapter.SentProfile) -> Bool {
@@ -1767,40 +1764,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             })]
         }
     }
-    private func confirmFordReferencePreset() {
-        guard connectionSettingsEditable, outputMode == .automotiveEasyConn, !wifiJoinPending else { return }
-        let confirmation = UIAlertController(title: "使用 Ford 参考配置？", message: "采用 DashCast.Ford 的普通无线亿连、自动匹配车机尺寸（首次 2016×756）、H.264 兼容转码、自动识别车机触控报文及手机/车机蓝牙音频。现有标准 PXC 仍可选择，不自动降低认证。当前车机 IP 和 Wi-Fi 保留。", preferredStyle: .alert)
-        confirmation.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
-        confirmation.addAction(UIAlertAction(title: "使用参考配置", style: .default) { [weak self] _ in
-            guard let self, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn, !self.wifiJoinPending else { return }
-            AutomotiveEasyConnAdapter.applyFordReferencePreset()
-            self.instrumentAutoStartGeneration = UUID()
-            self.updateVideoAspect(); self.refreshVideoOutputSummary(); self.reloadVisibleSettings()
-            self.updateMotorcycleStatus("已选 Ford 参考配置。请先加入车机 Wi-Fi，再测试通道或启动 CarPlay。")
-        })
-        (settingsNavigation?.topViewController ?? self).present(confirmation, animated: true)
-    }
-    private func automotiveHandshakeMenu() -> ChoiceMenu {
-        let menu = ChoiceMenu(items: AutomotiveEasyConnAdapter.Handshake.allCases.map(\.title))
-        menu.selectedSegmentIndex = automotiveHandshake.rawValue
-        menu.isEnabled = connectionSettingsEditable
-        menu.addAction(UIAction { [weak self, weak menu] _ in
-            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn,
-                  let value = AutomotiveEasyConnAdapter.Handshake(rawValue: menu.selectedSegmentIndex) else { return }
-            UserDefaults.standard.set(value.rawValue, forKey: AutomotiveEasyConnAdapter.handshakeKey)
-        }, for: .valueChanged)
-        return menu
-    }
-    private func automotiveFeatureMenu(key: String, items: [String]) -> ChoiceMenu {
-        let menu = ChoiceMenu(items: items)
-        menu.selectedSegmentIndex = UserDefaults.standard.bool(forKey: key) ? 1 : 0
-        menu.isEnabled = connectionSettingsEditable
-        menu.addAction(UIAction { [weak self, weak menu] _ in
-            guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
-            UserDefaults.standard.set(menu.selectedSegmentIndex == 1, forKey: key)
-        }, for: .valueChanged)
-        return menu
-    }
     private func automotiveChoiceMenu(canvas: Bool) -> ChoiceMenu {
         let menu = ChoiceMenu(items: canvas ? AutomotiveEasyConnAdapter.Canvas.allCases.map(\.title) : ["30 FPS", "60 FPS"])
         menu.selectedSegmentIndex = canvas ? automotiveCanvas.rawValue : (automotiveFPS == 60 ? 1 : 0)
@@ -1842,7 +1805,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 return DisplayPlan(width: size.width, height: size.height, fps: automotiveFPS, codec: .h264, iconWidthMM: icon)
             }
             if profile.isGenericEasyConn {
-                let size = genericEasyConnCanvas.dimensions
+                let size = genericEasyConnCanvas.resolvedDimensions(ssid: ssidField.text)
                 return DisplayPlan(width: size.width, height: size.height, fps: profile == .easyConnGeneric ? genericEasyConnFPSLimit : 30, codec: .h264, iconWidthMM: icon)
             }
             return DisplayPlan(width: profile.width, height: profile.height, fps: 30, codec: .h264, iconWidthMM: icon)
@@ -2271,10 +2234,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         videoOutputPortField.isEnabled = !running && outputMode == .browser && videoOutputSwitch.isOn
         secureVideoOutputPortField.isEnabled = videoOutputPortField.isEnabled
         if outputMode == .airPlay {
+            installAirPlayRoutePickerIfNeeded()
+            airPlayRoutePicker?.isUserInteractionEnabled = isAirPlayRoutePickerEnabled
             videoOutputPortField.isEnabled = !running
             if !running {
                 updateAirPlayStatus(browserPort == nil ? CWL("播放端口请输入 1–65535。") : CWL("等待启动 CarPlay。"))
             }
+        } else if !running {
+            removeAirPlayRoutePicker()
         }
         secureVideoOutputPortField.placeholder = String(defaultSecurePort)
         portStatus.text = browserPortError ?? (running ? CWL("停止 CarPlay 后可修改端口。") : CWL("启动 CarPlay 后即可打开上方地址。"))
@@ -2388,7 +2355,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : followsCarScreen ? (screen.map { CWL("车机屏幕 {1}", [String(describing: $0.title)]) } ?? CWL("尚无车机屏幕，用固定分辨率")) : CWL("固定尺寸")
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
         config.browserAudio = config.audioEnabled && soundOutput == .browser && config.videoOutputPort != nil && outputMode == .browser
-        if outputMode == .airPlay, config.videoOutputPort != nil { config.airPlayStreamID = UUID() }
         if let profile = outputMode.zeehoProfile {
             config.zeehoHandlebarInput = outputMode == .zeehoAE6
             config.zeehoProfile = profile
@@ -2403,12 +2369,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if let profile = outputMode.motorcycleProfile {
             config.motorcycleProfile = profile
             if profile == .easyConnGeneric { config.genericEasyConnMaxFPS = genericEasyConnFPSLimit }
-            if profile.isAutomotiveEasyConn {
-                config.genericEasyConnMaxFPS = automotiveFPS
-                config.automotiveHandshake = automotiveHandshake
-                config.automotiveCanvas = automotiveCanvas
-                config.automotiveRelayRequested = UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey)
-            }
+            if profile.isAutomotiveEasyConn { config.genericEasyConnMaxFPS = automotiveFPS }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
                 config.eryaControlPort = UInt16(eryaControlPortField.text ?? "") ?? 0
@@ -3345,7 +3306,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     // Reuse the existing independent test-pattern output; no second receiver or HID stack.
-    // Like Ford's connection-only flow, it does not require MFi or a CarPlay session.
+    // Like OpenCfMoto's independent connection flow, it does not require MFi or a CarPlay session.
     @objc private func toggleVogeTestPattern() {
         if vogeTestSessionID != nil { stopVogeTestPattern(); return }
         let automotive = outputMode == .automotiveEasyConn
@@ -3360,12 +3321,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if automotive, !addressOverride.isEmpty, (!ReceiverConfiguration.validCarLinkAddress(addressOverride) || addressOverride == address || !TailingDiscovery.isOnSameSubnet(localIP: address, peerIP: addressOverride)) {
             updateMotorcycleStatus("车机 IP 不在当前 Wi-Fi 网段，请核对地址或留空发现。"); return
         }
-        var profile = automotive ? MotorcycleProfile.automotiveEasyConn.pxcProfile : MotorcycleProfile.voge250RR.pxcProfile
-        if automotive {
-            profile.automotiveAdapter = .init(maxFPS: automotiveFPS, handshake: automotiveHandshake,
-                canvas: automotiveCanvas, relayRequested: UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.relayKey))
-            instrumentAutoStartGeneration = UUID()
-        }
+        let profile = automotive ? MotorcycleProfile.automotiveEasyConn.pxcProfile : MotorcycleProfile.voge250RR.pxcProfile
+        if automotive { instrumentAutoStartGeneration = UUID() }
         let id = UUID()
         vogeTestSessionID = id
         automotiveTestActive = automotive
@@ -3557,6 +3514,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: supportsCarPlayAudio(outputPort: outputPort),
                 videoOutputPort: outputPort, secureVideoOutputPort: httpsPort,
                 deviceID: ReceiverConfiguration.persistentDeviceID())
+            // The HLS endpoint is session-scoped and exists only for the explicit
+            // in-app AirPlay output mode. Browser and instrument modes stay unchanged.
+            config.airPlayStreamID = outputMode == .airPlay ? UUID() : nil
             if !restartingAutomatically {
                 autoRestarts = 0; lightLevel = 0; reportedScreen = nil; primaryViewer = nil
                 browserBackgroundRecovery = .ready
@@ -3845,6 +3805,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         waitingForNetwork = false
         clearStartupHint()
         airPlayReady = false
+        airPlayRoutePicker?.isUserInteractionEnabled = false
         airPlayItemObservation = nil
         airPlayRouteObservation = nil
         airPlayTimeObservation = nil
@@ -3855,6 +3816,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         airPlayPlayer?.replaceCurrentItem(with: nil)
         airPlayPlayer?.allowsExternalPlayback = false
         airPlayPlayer = nil
+        airPlayDiagnostic = ""
         airPlayStreamID = nil; airPlayStreamURL = nil
         airPlayRetryButton.isHidden = true
         updateAirPlayStatus(CWL("等待启动 CarPlay。"))
@@ -4138,7 +4100,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         carLifeAddressField.isEnabled = value
         carLinkHeadUnitAddressField.isEnabled = value
     }
+    private func logScreenCaptureDiagnostics(_ event: String) {
+        let screen = viewIfLoaded?.window?.windowScene?.screen ?? UIScreen.main
+        let session = AVAudioSession.sharedInstance()
+        let outputs = session.currentRoute.outputs.map { "\($0.portType.rawValue)/\($0.portName)" }.joined(separator: ",")
+        let sceneState = viewIfLoaded?.window?.windowScene?.activationState.rawValue.description ?? "-"
+        log("[MirrorDiag] event=\(event) captured=\(screen.isCaptured) appState=\(UIApplication.shared.applicationState.rawValue) sceneState=\(sceneState) screen=\(Int(screen.bounds.width))x\(Int(screen.bounds.height)) audioCategory=\(session.category.rawValue) audioMode=\(session.mode.rawValue) audioOptions=\(session.categoryOptions.rawValue) otherAudio=\(session.isOtherAudioPlaying) route=[\(outputs)] displayLayer=\(videoSurface.hasDisplayLayer)")
+    }
+
+    @objc private func screenCaptureStateChanged(_ note: Notification) {
+        let screen = note.object as? UIScreen
+        logScreenCaptureDiagnostics("screenCapturedChanged objectCaptured=\(screen.map { String($0.isCaptured) } ?? "unknown")")
+    }
+
     @objc private func willResignActive() {
+        logScreenCaptureDiagnostics("willResignActive")
         updateFullscreenSurfaceGeometry(allowLocal: false)
         antBMS.collapseReservedDetails()
         physicalSafeArea.cancelCalibration()
@@ -4158,6 +4134,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         pictureInPicture.awaitAutomaticStart()
     }
     @objc private func becameActive() {
+        logScreenCaptureDiagnostics("didBecomeActive")
         refreshNetworkAddresses()
         refreshProjectionActivity()
         physicalSafeArea.scheduleLocalCalibrationResumeIfNeeded()
@@ -4365,6 +4342,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         skippedLocalVideo = false
     }
     @objc private func foregrounded() {
+        logScreenCaptureDiagnostics("willEnterForeground")
         ensureInstrumentAutoStartTimer()
         refreshNetworkAddresses()
         guard running else {
@@ -4375,6 +4353,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
     }
     @objc private func backgrounded() {
+        logScreenCaptureDiagnostics("didEnterBackground")
         sameDevice.endMediaEvidence()
         stopVogeTestPattern()
         instrumentAutoStartGeneration = UUID()
@@ -4500,16 +4479,18 @@ extension ReceiverViewController {
         let previousOutput = defaults.object(forKey: "headUnitOutput") as? Int
         let legacyOutput: HeadUnitOutput = defaults.bool(forKey: "carLifeEnabled") ? .carLife : .browser
         let migratedOutput = previousOutput.map { $0 == 1 ? HeadUnitOutput.carLife : .browser } ?? legacyOutput
-        let restoredOutput = (savedOutput.flatMap(HeadUnitOutput.init(rawValue:)) ?? migratedOutput).selectableOutput
-        // Map only the three retired DerPlay experiments to the single automotive entry; other IDs remain stable.
+        let savedCandidate = (savedOutput.flatMap(HeadUnitOutput.init(rawValue:)) ?? migratedOutput).selectableOutput
+        // Keep the user's selected output mode. System Control Center mirroring is
+        // independent of the optional in-app AirPlay media-output mode.
+        let restoredOutput = savedCandidate
+        // Map only the three retired DerPlay experiments to the single EasyConn entry; other IDs remain stable.
         headUnitOutput.selectedSegmentIndex = HeadUnitOutput.menuOrder.firstIndex(of: restoredOutput) ?? HeadUnitOutput.browser.menuIndex
         if let id = defaults.string(forKey: "importedVehiclePresetID"),
            let index = vehiclePresets.firstIndex(where: { $0.id == id }) {
             headUnitOutput.selectedSegmentIndex = HeadUnitOutput.menuOrder.count + index
         }
         if outputMode == .automotiveEasyConn {
-            AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured(defaults: defaults)
-            // Persist migration without transferring the retired motorcycle IP or profile.
+            // Persist the single EasyConn entry without carrying over a retired protocol choice.
             defaults.set(HeadUnitOutput.automotiveEasyConn.rawValue, forKey: "headUnitOutputV2")
         }
         headUnitOutput.addTarget(self, action: #selector(headUnitOutputChanged), for: .valueChanged)
@@ -4690,46 +4671,24 @@ extension ReceiverViewController {
             return
         }
         let token = UUID(), mode = outputMode, original = motorcycleAddressField.text ?? ""
-        let fordLocalIP = mode == .automotiveEasyConn && automotiveHandshake == .fordPlain ? local : nil
+        let expected = original.trimmingCharacters(in: .whitespacesAndNewlines)
         easyConnDiscoveryToken = token
-        updateMotorcycleStatus("正在搜索亿连 mDNS 服务…")
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let expected = original.trimmingCharacters(in: .whitespacesAndNewlines)
-            let endpoints: [EasyConnDiscovery.Endpoint]
-            if let fordLocalIP {
-                endpoints = EasyConnDiscovery.findFordCandidates(localIP: fordLocalIP, expected: expected.isEmpty ? nil : expected)
+        updateMotorcycleStatus("正在使用 OpenCfMoto 发现亿连设备…")
+        Task { [weak self] in
+            let endpoint = await OpenCfMotoDashDiscovery.findEndpoint(
+                localIP: local, expectedHost: expected.isEmpty ? nil : expected, timeout: 5)
+            guard let self, self.easyConnDiscoveryToken == token else { return }
+            self.easyConnDiscoveryToken = nil
+            guard self.connectionSettingsEditable, self.outputMode == mode,
+                  self.localCarPlayAddress == local,
+                  (self.motorcycleAddressField.text ?? "") == original else { return }
+            if let endpoint {
+                self.log("[OpenCfMoto] Bonjour 候选：\(endpoint.address):\(endpoint.port)\(endpoint.package.isEmpty ? "" : " · \(endpoint.package)")；尚需 PXC 探测确认")
+                self.updateMotorcycleStatus("发现亿连设备：\(endpoint.address):\(endpoint.port)。启动时由 OpenCfMoto 完成 PXC 探测和握手。")
             } else {
-                endpoints = EasyConnDiscovery.find(expected: expected.isEmpty ? nil : expected).map { [$0] } ?? []
+                self.updateMotorcycleStatus("Bonjour 暂未发现设备；启动时 OpenCfMoto 仍会继续网关探测和同网段备用端口扫描。")
             }
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.easyConnDiscoveryToken == token else { return }
-                self.easyConnDiscoveryToken = nil
-                guard self.connectionSettingsEditable, self.outputMode == mode,
-                      self.localCarPlayAddress == local,
-                      (self.motorcycleAddressField.text ?? "") == original else { return }
-                if fordLocalIP != nil {
-                    // Discovery is not a successful invitation. Do not persist the
-                    // first candidate and thereby disable the runtime fallback list.
-                    guard !endpoints.isEmpty else {
-                        self.updateMotorcycleStatus("未发现车机候选；请确认车机互联页面、Wi-Fi 及本地网络权限，或手动填写 IP。")
-                        return
-                    }
-                    self.updateMotorcycleStatus("发现 \(endpoints.count) 个亿连候选；启动时依次握手验证，不自动改变协议。")
-                    self.log("汽车亿连候选（未验证）：" + endpoints.map { "\($0.address):\($0.port)" }.joined(separator: "、"))
-                    self.reloadVisibleSettings()
-                    return
-                }
-                guard let endpoint = endpoints.first, endpoint.address != local,
-                      TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: endpoint.address) else {
-                    self.updateMotorcycleStatus("未发现同网段亿连服务；可留空尝试网关，或填写实际 IP。")
-                    return
-                }
-                // Legacy keeps its existing fixed probe port; do not imply that mDNS identifies a variant.
-                self.motorcycleAddressField.text = endpoint.address
-                self.saveMotorcycleAddress()
-                self.updateMotorcycleStatus("\(fordLocalIP != nil ? "连接候选（待握手）" : "发现服务")：\(endpoint.address):\(endpoint.port) · \(endpoint.package)。协议仍需手动选择。")
-                self.reloadVisibleSettings()
-            }
+            self.reloadVisibleSettings()
         }
     }
 
@@ -4767,7 +4726,7 @@ extension ReceiverViewController {
                 self.alert(CWL("相机不可用"), CWL("可在系统设置允许 CarWithin 使用相机，或粘贴二维码原文。"))
                 return
             }
-            let scanner = InstrumentQRScannerViewController(automotiveFord: output == .automotiveEasyConn, onRead: { [weak self] qr in
+            let scanner = InstrumentQRScannerViewController(onRead: { [weak self] qr in
                 self?.applyInstrumentQR(qr, for: output)
             }, onUnavailable: { [weak self] in
                 self?.alert(CWL("相机不可用"), CWL("可在系统设置允许 CarWithin 使用相机，或粘贴二维码原文。"))
@@ -4794,7 +4753,7 @@ extension ReceiverViewController {
         alert.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
         alert.addAction(UIAlertAction(title: CWL("导入"), style: .default) { [weak self, weak alert] _ in
             guard let self, self.offersInstrumentQRImport, self.outputMode == output else { return }
-            guard let text = alert?.textFields?.first?.text, let qr = EasyConnInstrumentQR(text: text, automotiveFord: output == .automotiveEasyConn) else {
+            guard let text = alert?.textFields?.first?.text, let qr = EasyConnInstrumentQR(text: text) else {
                 self.updateInstrumentQRStatus(CWL("无法读取二维码。请确认使用了当前仪表互联页面的二维码。"))
                 return
             }
@@ -4805,11 +4764,7 @@ extension ReceiverViewController {
 
     private func applyInstrumentQR(_ qr: EasyConnInstrumentQR, for output: HeadUnitOutput) {
         guard offersInstrumentQRImport, outputMode == output else { return }
-        if output == .automotiveEasyConn, qr.fordInvitation {
-            motorcycleAddressField.text = qr.address ?? ""
-            saveMotorcycleAddress()
-            if let channel = qr.channel { channelField.text = String(channel) }
-        } else if let address = qr.address {
+        if let address = qr.address {
             if outputMode.cfmoto {
                 cfmotoAddressField.text = address
                 UserDefaults.standard.set(address, forKey: "cfmotoAddress")
@@ -4892,7 +4847,6 @@ extension ReceiverViewController {
     }
 
     @objc private func headUnitOutputChanged() {
-        if outputMode == .automotiveEasyConn { AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured() }
         easyConnDiscoveryToken = nil
         stopVogeTestPattern()
         saveMotorcycleAddress()
@@ -5076,7 +5030,9 @@ extension ReceiverViewController {
                     .guide(CWL("浏览器"), icon: ("globe", .systemTeal),
                            CWL("车机连同一个 Wi-Fi。在「连接设置」选浏览器，启动 CarPlay，再用车机打开首页显示的 HTTP 地址。")),
                     .guide(CWL("车机或仪表"), icon: ("car.fill", .systemIndigo),
-                           CWL("使用仪表时先加入仪表 Wi-Fi，再按连接设置中的仪表说明操作。CarLife 先打开车机上的 CarLife；AirPlay 在连接设置中选择接收设备。"))
+                           CWL("使用仪表时先加入仪表 Wi-Fi，再按连接设置中的仪表说明操作。CarLife 先打开车机上的 CarLife。")),
+                    .guide(CWL("iPhone 系统屏幕镜像"), icon: ("airplayvideo", .systemBlue),
+                           CWL("如需把 DerPlay 整个界面投到电视或电脑，请从 iPhone 控制中心打开「屏幕镜像」，选择 UxPlay 或电视。镜像由 iOS 系统管理，不需要在 DerPlay 内选择 AirPlay 输出。"))
                 ]),
                 SettingsSection(CWL("3. 常见问题"), [
                     .guide(CWL("画中画"), icon: ("pip.fill", .systemPurple), CWL("锁屏前，请在 iPhone「设置 › 通用 › CarPlay › 对应的车辆名称」中打开「锁定时允许 CarPlay」。后台运行会增加耗电。画中画仅显示实时画面。离开 App 时自动开启需打开 iPhone「设置 › 通用 › 画中画」中的自动选项。")),
@@ -5233,9 +5189,6 @@ extension ReceiverViewController {
                     carPlayRows.append(.page(CWL("实验功能"), icon: ("flask", .systemOrange)) { [unowned self] in self.browserOriginalExperimentsPage() })
                 } else if outputMode == .carLife {
                     carPlayRows.append(.field(CWL("车机 IP 地址"), carLifeAddressField, placeholder: CWL("留空自动发现"), icon: ("network", .systemBlue)))
-                } else if outputMode == .airPlay {
-                    carPlayRows.append(.page(CWL("AirPlay 设置"), icon: ("airplay.video", .systemBlue)) { [unowned self] in self.headUnitPage() })
-                    carPlayRows.append(.view(airPlayRetryButton))
                 } else if outputMode.usesInstrumentWiFi || outputMode == .carLinkDirect {
                     carPlayRows.append(.page(CWL("仪表设置"), icon: ("speedometer", .systemBlue)) { [unowned self] in self.headUnitPage() })
                     if outputMode.usesInstrumentWiFi {
@@ -5329,7 +5282,7 @@ extension ReceiverViewController {
             let browserIndex = HeadUnitOutput.browser.menuIndex
             var rows = [row(CWL("本机 CarPlay"), index: browserIndex, browser: false, icon: ("iphone", .systemOrange)),
                         row(HeadUnitOutput.browser.title, index: browserIndex, browser: true, icon: ("globe", .systemBlue)),
-                        row(HeadUnitOutput.airPlay.title, index: HeadUnitOutput.airPlay.menuIndex, icon: ("airplay.video", .systemPurple)),
+                        row(HeadUnitOutput.airPlay.title, index: HeadUnitOutput.airPlay.menuIndex, icon: ("airplayvideo", .systemBlue)),
                         row(HeadUnitOutput.carLinkDirect.title, index: HeadUnitOutput.carLinkDirect.menuIndex, icon: ("DerPlayBrandCarlink", .systemBlue)),
                         row(HeadUnitOutput.carLife.title, index: HeadUnitOutput.carLife.menuIndex, icon: ("DerPlayBrandCarLife", .systemBlue)),
                         row(HeadUnitOutput.automotiveEasyConn.title, index: HeadUnitOutput.automotiveEasyConn.menuIndex, icon: ("DerPlayBrandEasyConnection", .systemBlue))]
@@ -5400,8 +5353,7 @@ extension ReceiverViewController {
         }
     }
 
-    // R518 dashboard status/content publication; Build25 supplies the real URL
-    // and native picker. Other output cards retain their original operations.
+    // Publish the home dashboard's current connection and browser status.
     @objc private func dashboardStatusChanged(_ notification: Notification) {
         guard notification.object is StatusLabel else { return }
         scheduleDashboardRefresh()
@@ -5409,7 +5361,7 @@ extension ReceiverViewController {
 
     private func scheduleDashboardRefresh() {
         derPlayShell.scheduleDashboardStatus { [weak self] in
-            guard let self else { return ([], nil, false, false, false) }
+            guard let self else { return ([], nil, false) }
             var lines: [String?] = [self.statusLabel.text, self.startupHint.isHidden ? nil : self.startupHint.text]
             let needsCertificate = self.identity == nil && !self.derPlayIdentityImporting && !self.running && !self.waitingForNetwork
             if self.derPlayIdentityImporting { lines = [CWL("验证中…")] }
@@ -5422,7 +5374,6 @@ extension ReceiverViewController {
                     case .browser: if self.videoOutputSwitch.isOn { lines.append(self.browserViewersLabel.text) }
                     case .carLife: lines.append(self.carLifeStatus.text)
                     case .carLinkDirect: lines.append(self.carLinkStatus.text)
-                    case .airPlay: lines.append(self.airPlayStatus.text)
                     default:
                         if self.outputMode.ninebotMode != nil { lines.append(self.ninebotStatus.text) }
                         else if self.outputMode.zeehoProfile != nil { lines.append(self.zeehoStatus.text) }
@@ -5434,8 +5385,7 @@ extension ReceiverViewController {
             }
             let address = self.outputMode == .browser && self.videoOutputSwitch.isOn && self.running && self.displayedVideo
                 ? self.browserURL : nil
-            let showAirPlay = self.outputMode == .airPlay && self.modeControl.selectedSegmentIndex != 2
-            return (lines, address, showAirPlay, showAirPlay && self.running && self.airPlayReady, needsCertificate)
+            return (lines, address, needsCertificate)
         }
     }
 
@@ -5450,8 +5400,7 @@ extension ReceiverViewController {
                 guard let self, self.running, self.displayedVideo, self.outputMode == .browser,
                       self.videoOutputSwitch.isOn, self.browserURL == address else { return }
                 self.derPlayShell.copyBrowserAccessAddress(address)
-            },
-            airPlayPicker: airPlayRoutePicker))
+            }))
     }
 
     private func installSystemAppearanceObserver() {
@@ -5495,12 +5444,9 @@ extension ReceiverViewController {
             if let profile = outputMode.motorcycleProfile {
                 var rows: [SettingsRow] = [.info(CWL("仪表画面"), profile.detail)]
                 if profile.isAutomotiveEasyConn {
-                    rows = [.info("车机画面", profile.detail)]
-                    rows.append(.action("使用 Ford 参考配置", icon: ("car", .systemBlue)) { [weak self] in self?.confirmFordReferencePreset() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
-                    rows.append(.control("汽车连接协议（实验）", icon: ("network", .systemBlue), automotiveHandshakeMenu()))
-                    rows.append(.control("汽车初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
-                    rows.append(.control("汽车协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
-                    rows.append(.control("汽车视频传输（实验）", icon: ("film", .systemBlue), automotiveFeatureMenu(key: AutomotiveEasyConnAdapter.relayKey, items: ["兼容转码", "优先 H.264 直传"])))
+                    rows = [.info("亿连画面", profile.detail)]
+                    rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
+                    rows.append(.control("亿连协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
                 }
                 if profile.isGenericEasyConn {
                     rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), genericEasyConnCanvasMenu()))
@@ -6638,11 +6584,10 @@ extension ReceiverViewController {
                 .field(CWL("仪表 IP 地址"), motorcycleAddressField, placeholder: profile.defaultAddress.isEmpty ? CWL("留空自动查找") : profile.defaultAddress), .note(motorcycleStatus)]
             if profile.isAutomotiveEasyConn {
                 rows = [.info("车机画面", profile.detail), .field("车机 IP 地址", motorcycleAddressField, placeholder: CWL("留空自动查找")), .note(motorcycleStatus)]
-                rows.append(.action("使用 Ford 参考配置", icon: ("car", .systemBlue)) { [weak self] in self?.confirmFordReferencePreset() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
                 rows.append(.action(automotiveTestActive ? "停止车机测试图案" : "独立连接车机并发送测试图案", icon: ("display", .systemBlue)) { [weak self] in self?.toggleVogeTestPattern() }.enabledWhen { [weak self] in
                     guard let self else { return false }; return self.automotiveTestActive || self.connectionSettingsEditable && !self.wifiJoinPending && !self.wifiAddSavePending
                 })
-                rows.append(.guide("无线亿连连接顺序", icon: ("info.circle", .systemBlue), "停车测试：车机打开无线亿连，iPhone 加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入；允许本地网络，蓝牙连接车机播放声音。可先独立发送测试图案，无需 MFi。看到图案后停止测试，再按启动 CarPlay；已有证书沿用原配置。"))
+                rows.append(.guide("无线亿连连接顺序", icon: ("info.circle", .systemBlue), "停车测试：车机打开无线亿连，iPhone 加入车机 Wi-Fi，或手动开启 iPhone 个人热点并让车机加入；允许本地网络。仪表 IP 留空由 OpenCfMoto 自动发现，也可填写已确认的设备 IP。可先独立发送测试图案，无需 MFi；看到图案后停止测试，再启动 CarPlay。声音走 iPhone 或蓝牙。"))
                 rows.append(.guide("汽车亿连快捷指令", icon: ("bolt.circle", .systemBlue), "可在快捷指令查询实时 CarPlay / 汽车亿连状态；通过「连接汽车亿连测试图案」「停止汽车亿连测试图案」独立验证车机通道，或使用原有「启动本机 CarPlay」。状态查询不打开 App；控制动作沿用前台授权流程。"))
                 rows.append(.control("车机 Wi-Fi 自动启动（实验）", icon: ("bolt.circle", .systemBlue), automotiveAutoStartMenu()))
                 rows.append(.action("匹配当前车机 Wi-Fi", icon: ("wifi", .systemBlue)) { [weak self] in self?.matchAutomotiveNetwork() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
@@ -6707,12 +6652,36 @@ extension ReceiverViewController {
     }
 
     private func airPlayOutputSections() -> [SettingsSection] {
-        [
-            SettingsSection(CWL("AirPlay（实验）"), footer: CWL("在主界面的 AirPlay 连接卡选择设备。画面有缓冲，触控在 iPhone 上操作，声音沿用 iPhone 或车机蓝牙。"), [
+        installAirPlayRoutePickerIfNeeded()
+        return [
+            SettingsSection(CWL("AirPlay（实验）"), footer: CWL("CarPlay 画面准备完成后，使用下面的设备选择器投送到 AirPlay 电视或接收器。系统屏幕镜像仍由 iPhone 控制中心独立管理。当前输出为视频流，存在缓冲延迟；触控在 iPhone 上操作，声音沿用 iPhone 或车机蓝牙。"), [
+                .control(CWL("AirPlay 视频设备"), icon: ("airplayvideo", .systemBlue), airPlayActionsRow),
                 .field(CWL("播放端口"), videoOutputPortField),
                 .note(airPlayStatus)
             ])
         ]
+    }
+
+    private func installAirPlayRoutePickerIfNeeded() {
+        guard airPlayRoutePicker == nil else { return }
+        let picker = AVRoutePickerView()
+        picker.prioritizesVideoDevices = true
+        picker.tintColor = .systemBlue
+        picker.activeTintColor = .systemGreen
+        picker.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        picker.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        picker.accessibilityLabel = CWL("选择 AirPlay 视频设备")
+        picker.isUserInteractionEnabled = isAirPlayRoutePickerEnabled
+        airPlayRoutePicker = picker
+        airPlayActionsRow.insertArrangedSubview(picker, at: 0)
+        log("AirPlay 视频路由选择器已按需安装到输出设置（优先视频接收设备）")
+    }
+
+    private func removeAirPlayRoutePicker() {
+        guard let picker = airPlayRoutePicker else { return }
+        picker.removeFromSuperview()
+        airPlayRoutePicker = nil
+        log("已移除 AirPlay 视频路由选择器")
     }
 
     private func prepareExternalOutput(configuration: ReceiverConfiguration) {
@@ -6731,6 +6700,11 @@ extension ReceiverViewController {
         airPlayStreamID = id
         airPlayStreamURL = URL(string: "http://\(configuration.address):\(port)/airplay/\(id.uuidString)/master.m3u8")
         updateAirPlayStatus(CWL("正在准备直播画面…"))
+    }
+
+    private var isAirPlayRoutePickerEnabled: Bool {
+        guard running, airPlayReady, let item = airPlayPlayer?.currentItem else { return false }
+        return item.status == .readyToPlay
     }
 
     private var airPlaySourceIsStale: Bool {
@@ -6757,12 +6731,19 @@ extension ReceiverViewController {
             // Local video stays on the CarPlay surface. Each session owns its player.
             player = AVPlayer()
             player.allowsExternalPlayback = true
-            player.usesExternalPlaybackWhileExternalScreenIsActive = true
+            // Do not hijack Control Center's full-screen mirroring route merely
+            // because an external screen is active. The user explicitly chooses
+            // this AVPlayer stream with the in-app AVRoutePickerView.
+            player.usesExternalPlaybackWhileExternalScreenIsActive = false
             airPlayRouteObservation = player.observe(\.isExternalPlaybackActive, options: [.new]) { [weak self] _, _ in
                 DispatchQueue.main.async { [weak self] in self?.refreshAirPlayPlaybackStatus() }
             }
             airPlayPlayer = player
         }
+        // On iOS, AVRoutePickerView selects the system media route and does not
+        // expose the macOS-only `player` property. Keep this AVPlayer eligible
+        // for external playback; iOS manages the selected route for playback.
+        log("AirPlay 使用 iOS 系统媒体路由选择器")
         // Replacing an item must also discard observations of that item's wait state.
         airPlayItemObservation = nil
         airPlayTimeObservation = nil
@@ -6773,10 +6754,8 @@ extension ReceiverViewController {
             RunLoop.main.add(timer, forMode: .common)
             airPlayHealthTimer = timer
         }
-        #if DEBUG
         airPlayDiagnostic = ""
         log(CWL("AirPlay HLS 已就绪：{1}", [String(describing: url.absoluteString)]))
-        #endif
         airPlayTimeObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { [weak self] in self?.refreshAirPlayPlaybackStatus() }
         }
@@ -6794,6 +6773,7 @@ extension ReceiverViewController {
     @objc private func airPlayAudioRouteChanged() {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            self.logScreenCaptureDiagnostics("audioRouteChanged")
             self.refreshAirPlayPlaybackStatus()
             self.refreshHandlebarBluetooth()
             self.log("当前声音路由：\(self.audioRouteDescription)")
@@ -6804,13 +6784,12 @@ extension ReceiverViewController {
     private func refreshAirPlayPlaybackStatus() {
         guard running, outputMode == .airPlay, airPlayReady, let player = airPlayPlayer,
               let item = player.currentItem else { return }
-        #if DEBUG
+        airPlayRoutePicker?.isUserInteractionEnabled = isAirPlayRoutePickerEnabled
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map { "\($0.portType.rawValue)/\($0.portName)" }.joined(separator: ", ")
         let error = item.error as NSError?
         let errorDetail = error.map { "\($0.domain)(\($0.code)) \($0.localizedDescription)" } ?? "–"
         let diagnostic = CWL("AirPlay 播放器：item={1} time={2} 外部视频={3} 路由={4} 等待={5} 错误={6}", [String(describing: item.status.rawValue), String(describing: player.timeControlStatus.rawValue), String(describing: player.isExternalPlaybackActive), String(describing: outputs), String(describing: player.reasonForWaitingToPlay?.rawValue ?? "–"), String(describing: errorDetail)])
         if diagnostic != airPlayDiagnostic { airPlayDiagnostic = diagnostic; log(diagnostic) }
-        #endif
         let now = ProcessInfo.processInfo.systemUptime
         if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
             if airPlayWaitingSince == nil { airPlayWaitingSince = now }
@@ -7564,9 +7543,9 @@ private final class InstrumentQRScannerViewController: UIViewController, DataSca
     private let onUnavailable: () -> Void
     private var finished = false
 
-    init(automotiveFord: Bool = false, onRead: @escaping (EasyConnInstrumentQR) -> Void, onUnavailable: @escaping () -> Void) {
+    init(onRead: @escaping (EasyConnInstrumentQR) -> Void, onUnavailable: @escaping () -> Void) {
         self.handler = { text in
-            guard let qr = EasyConnInstrumentQR(text: text, automotiveFord: automotiveFord) else { return nil }
+            guard let qr = EasyConnInstrumentQR(text: text) else { return nil }
             return { onRead(qr) }
         }
         self.scannerTitle = CWL("扫码仪表二维码（实验）")

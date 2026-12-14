@@ -299,9 +299,10 @@ final class NativeReceiver {
                         ? { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: generation) }
                         : nil
                     var pxc = profile.pxcProfile
-                    if profile == .easyConnGeneric { pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS }
-                    if profile.isAutomotiveEasyConn { pxc.automotiveAdapter = .init(maxFPS: configuration.genericEasyConnMaxFPS, handshake: configuration.automotiveHandshake, canvas: configuration.automotiveCanvas, relayRequested: configuration.automotiveRelayRequested, sourceFPS: configuration.maxFPS, sourceWidth: configuration.width, sourceHeight: configuration.height) }
-                    self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
+                    if profile == .easyConnGeneric || profile.isAutomotiveEasyConn {
+                        pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS
+                    }
+                    self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, ssid: configuration.ssid, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected,
                         onAutomotiveTouches: { [weak self] points in self?.touches(source: "automotive-easyconn", points, expectedGeneration: generation) },

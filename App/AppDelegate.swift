@@ -114,7 +114,18 @@ struct CarWithinShortcuts: AppShortcutsProvider {
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        let configuration = UISceneConfiguration(name: "Receiver", sessionRole: connectingSceneSession.role)
+        // System Screen Mirroring is handled by iOS. On iOS 16–26, AirPlay can
+        // offer a second non-interactive external-display scene automatically.
+        // Returning a configuration without our app SceneDelegate declines that
+        // scene; attaching our own window there replaces normal mirroring with a
+        // separate, non-interactive app window (the frozen-home-screen symptom).
+        guard connectingSceneSession.role == .windowApplication else {
+            NSLog("[ScreenMirror] Declining non-application scene role: %@", connectingSceneSession.role.rawValue as NSString)
+            let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+            configuration.delegateClass = nil
+            return configuration
+        }
+        let configuration = UISceneConfiguration(name: "Receiver", sessionRole: .windowApplication)
         configuration.delegateClass = SceneDelegate.self
         return configuration
     }
@@ -148,7 +159,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        guard let scene = scene as? UIWindowScene else { return }
+        // Defensive second gate: only the built-in application scene owns the
+        // interactive DerPlay window. Leave external-display scenes empty so
+        // UIKit continues mirroring the primary iPhone window.
+        guard session.role == .windowApplication,
+              let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
         let controller = ReceiverViewController()
         receiverController = controller

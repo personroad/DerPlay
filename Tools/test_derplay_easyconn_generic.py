@@ -52,18 +52,18 @@ def run(root, validate):
         let auto = MotorcycleProfile.easyConnGenericAuto
         precondition(auto.isExperimental && auto.isGenericEasyConn && auto.pxcProfile.automaticBikeProfile && auto.pxcProfile.pxcVariant == .easyConnLegacy)
         precondition(auto.autoStartPxcProfile == nil && auto.pxcProfile.fps == 30 && auto.pxcProfile.bitrate == 6_000_000)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automaticBikeProfile } == [standard, auto])
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automaticBikeProfile } == [standard, auto, MotorcycleProfile.automotiveEasyConn])
         precondition(standard.isExperimental && legacy.isExperimental && standard.transport == .easyConn && legacy.transport == .easyConn)
         precondition(standard.rawValue != legacy.rawValue && standard.defaultAddress.isEmpty && legacy.defaultAddress.isEmpty)
         precondition(standard.pxcProfile.pxcVariant == .standard && legacy.pxcProfile.pxcVariant == .easyConnLegacy)
         precondition(standard.pxcProfile.discoversEasyConn && legacy.pxcProfile.discoversEasyConn)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.usesOpenCfMotoCore } == [standard, legacy, auto])
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.usesOpenCfMotoCore } == [standard, legacy, auto, MotorcycleProfile.automotiveEasyConn])
         for namedLegacy in [MotorcycleProfile.benelli552X2024Test2, .benelli552X2025, .benelli552X2026] {
             precondition(!namedLegacy.pxcProfile.usesOpenCfMotoCore && namedLegacy.pxcProfile.pxcVariant == .easyConnLegacy)
         }
         precondition(standard.autoStartPxcProfile == nil && legacy.autoStartPxcProfile == nil)
         precondition(legacy.pxcProfile.fps == 30 && legacy.pxcProfile.bitrate == 6_000_000 && legacy.pxcProfile.genericMediaPolicy(peerFPS: 60) == nil)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard])
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard, MotorcycleProfile.automotiveEasyConn])
         var cases = 0
         for limit in [30, 60, 0, 999] {
             var p = standard.pxcProfile; p.negotiatedFPSLimit = limit
@@ -79,7 +79,20 @@ def run(root, validate):
             precondition(size.width >= 320 && size.height >= 320 && size.width % 2 == 0 && size.height % 2 == 0)
             precondition(EasyConnGenericCanvas(rawValue: canvas.rawValue) == canvas)
         }
-        precondition(Set(EasyConnGenericCanvas.allCases.map(\\.title)).count == 6)
+        precondition(Set(EasyConnGenericCanvas.allCases.map(\\.title)).count == 7)
+        let suiteName = "DerPlay.EasyConnCanvasFixture.\\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let initialAuto = EasyConnGenericCanvas.autoMatch.resolvedDimensions(ssid: "bike-wifi", defaults: defaults)
+        precondition(initialAuto.width == 800 && initialAuto.height == 480)
+        EasyConnGenericCanvasMemory.save(width: 1072, height: 2336, ssid: " bike-wifi ", defaults: defaults)
+        let learnedAuto = EasyConnGenericCanvas.autoMatch.resolvedDimensions(ssid: "bike-wifi", defaults: defaults)
+        precondition(learnedAuto.width == 1072 && learnedAuto.height == 2336)
+        let otherSSID = EasyConnGenericCanvas.autoMatch.resolvedDimensions(ssid: "another-bike", defaults: defaults)
+        precondition(otherSSID.width == 800 && otherSSID.height == 480)
+        EasyConnGenericCanvasMemory.save(width: 5000, height: 2336, ssid: "bike-wifi", defaults: defaults)
+        let stillLearned = EasyConnGenericCanvasMemory.learned(ssid: "bike-wifi", defaults: defaults)!
+        precondition(stillLearned.width == 1072 && stillLearned.height == 2336)
         func body(_ width: UInt16, _ height: UInt16, _ fps: UInt32) -> Data {
             var data = Data(); data.appendLE(width); data.appendLE(height); data.appendLE(fps); data.appendLE(UInt32(2)); return data
         }
@@ -98,8 +111,9 @@ def run(root, validate):
         }
         let car = MotorcycleProfile.automotiveEasyConn
         precondition(car.isExperimental && car.isAutomotiveEasyConn && !car.isGenericEasyConn && car.autoStartPxcProfile == nil)
-        precondition(car.pxcProfile.automotiveAdapter != nil && car.pxcProfile.negotiatedFPSLimit == nil && car.pxcProfile.usesExperimentalDiscovery)
-        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automotiveAdapter != nil } == [car])
+        precondition(car.pxcProfile.automotiveAdapter == nil && car.pxcProfile.negotiatedFPSLimit == 30 && car.pxcProfile.usesExperimentalDiscovery)
+        precondition(car.pxcProfile.usesOpenCfMotoCore && car.pxcProfile.automaticBikeProfile && car.pxcProfile.discoversEasyConn)
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.automotiveAdapter != nil }.isEmpty)
         var automotiveCases = 0
         for canvas in AutomotiveEasyConnAdapter.Canvas.allCases {
             let size = canvas.dimensions
@@ -107,7 +121,7 @@ def run(root, validate):
             precondition(AutomotiveEasyConnAdapter.Canvas(rawValue: canvas.rawValue) == canvas)
             automotiveCases += 1
         }
-        for (w,h) in [(2016,756),(4032,756),(4096,720),(1920,1080),(3840,2160),(720,1280),(240,240),(2017,755)] {
+        for (w,h) in [(2016,756),(4032,756),(4096,720),(1920,1080),(3840,2160),(720,1280),(1072,2336),(4096,2024),(240,240),(2017,755)] {
             for limit in [30,60,0,999] {
                 let adapter = AutomotiveEasyConnAdapter(maxFPS: limit)
                 for rate: UInt32 in [0,1,25,30,45,60,61,UInt32.max] {
@@ -121,6 +135,8 @@ def run(root, validate):
                 }
             }
         }
+        precondition(AutomotiveEasyConnAdapter.allowsOutput(width: 1072, height: 2336), "logged portrait PXC canvas must be accepted")
+        precondition(AutomotiveEasyConnAdapter().mediaPolicy(width: 1072, height: 2336, peerFPS: 30).bitrate >= 1_000_000)
         for (w,h) in [(239,720),(4097,720),(4096,4096),(3840,2161),(720,4097)] {
             do { _ = try PxcConnection.captureConfiguration(body(UInt16(w),UInt16(h),30), automotiveAdapter: .init()); preconditionFailure("invalid auto size accepted") }
             catch { automotiveCases += 1 }
@@ -162,6 +178,11 @@ def run(root, validate):
         precondition(ford.mediaKeyAction(eventBody(4,0,1042)) == "home")
         let center = AutomotiveEasyConnAdapter.normalizedTouch(x: 2016, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720)!
         precondition(abs(center.0 - 0.5) < 0.002 && abs(center.1 - 0.5) < 0.002)
+        let portraitCenter = AutomotiveEasyConnAdapter.normalizedTouch(x: 536, y: 1168,
+            outputWidth: 1072, outputHeight: 2336, sourceWidth: 800, sourceHeight: 480)!
+        precondition(abs(portraitCenter.0 - 0.5) < 0.01 && abs(portraitCenter.1 - 0.5) < 0.01)
+        precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 536, y: 200,
+            outputWidth: 1072, outputHeight: 2336, sourceWidth: 800, sourceHeight: 480) == nil)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 378, outputWidth: 4032, outputHeight: 756, sourceWidth: 1280, sourceHeight: 720) == nil)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 800, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
         precondition(AutomotiveEasyConnAdapter.normalizedTouch(x: 5, y: 0, outputWidth: 0, outputHeight: 800, sourceWidth: 800, sourceHeight: 400) == nil)
@@ -240,10 +261,10 @@ def run(root, validate):
             }
         }
         FileHandle.standardError.write(Data("PASS: automotive-only codec and button diagnostic checks \\(newCases)\\n".utf8))
-        FileHandle.standardError.write(Data("PASS: Ford/Headlink reference wire, touch phases, aspect mapping, bitrate, plain identity checks \\(referenceCases)\\n".utf8))
+        FileHandle.standardError.write(Data("PASS: retired adapter wire compatibility, touch phases, aspect mapping, bitrate, identity checks \\(referenceCases)\\n".utf8))
 
         FileHandle.standardError.write(Data("PASS: automotive media policy, wide capture bounds, source canvas and isolation checks \\(automotiveCases)\\n".utf8))
-        FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 6 canvas choices, explicit protocol separation\\n".utf8))
+        FileHandle.standardError.write(Data("PASS: \\(cases) pure media policy/parser checks, 7 canvas choices, explicit protocol separation\\n".utf8))
     }
     ''' if validate else ''
     # In Swift 5 mode the fixture's main is synchronous. Production networking is not mocked as successful.
@@ -288,6 +309,6 @@ def main():
     build50=json.loads(BUILD50.read_text())
     assert current['profiles'][:-1] == build50, 'Build50 vehicle profile behavior changed'
     assert current['profiles'][-1][0] == 'automotiveEasyConn'
-    print('PASS: 64 unchanged upstream mode identities/routing, authorized protocol order, 1 automotive entry; all retired experiment profiles retained internally.')
+    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; existing named vehicle profiles retain their Build50 behavior.')
 
 if __name__=='__main__': main()

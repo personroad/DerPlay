@@ -21,6 +21,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
     private let frames = FrameQueue(capacity: 6)
     private let localIP: String
     private let targetIP: String
+    private let ssid: String?
     private let phone: TailingPhoneInfo
     private let automaticProfile: Bool
     private let linkOptions: LinkOptions
@@ -39,11 +40,11 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
     private var sent = 0
     private var stateText = "未启动"
 
-    init(localIP: String, targetIP: String, phone: TailingPhoneInfo, automaticProfile: Bool = false,
+    init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,
          linkOptions: LinkOptions = LinkOptions(), allowLoopbackForTesting: Bool = false,
          onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
          log: @escaping (String) -> Void) {
-        self.localIP = localIP; self.targetIP = targetIP
+        self.localIP = localIP; self.targetIP = targetIP; self.ssid = ssid
         self.phone = phone; self.automaticProfile = automaticProfile
         self.linkOptions = linkOptions; self.allowLoopbackForTesting = allowLoopbackForTesting
         self.onTouches = onTouches; self.log = log
@@ -57,7 +58,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
 
     var diagnosticState: String {
         condition.lock(); defer { condition.unlock() }
-        return "EasyConn legacy：状态=\(stateText)，画布=\(canvas.map { "\($0.width)×\($0.height)" } ?? "未收到")，开流=\(started)，待处理拉帧=\(requests)，提交队列=\(frames.pendingCount)，已写入TCP=\(sent)，关键帧门=\(frames.isGateClosed)，关闭=\(closed)"
+        return "OpenCfMoto PXC：状态=\(stateText)，画布=\(canvas.map { "\($0.width)×\($0.height)" } ?? "未收到")，开流=\(started)，待处理拉帧=\(requests)，提交队列=\(frames.pendingCount)，已写入TCP=\(sent)，关键帧门=\(frames.isGateClosed)，关闭=\(closed)"
     }
 
     func start() throws {
@@ -130,6 +131,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
         condition.lock()
         guard !closed else { condition.unlock(); return }
         var message: String?
+        var learnedCanvas: VideoCanvas?
         var touchUpdate: ([EasyConnNormalizedTouch], VideoCanvas)?
         switch event {
         case .state(let state):
@@ -150,7 +152,9 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
                 touchState.reset()
                 if let canvas { touchUpdate = ([], canvas) }
             }
-        case .canvas(let value): canvas = value
+        case .canvas(let value):
+            canvas = value
+            learnedCanvas = value
         case .mediaStarted: started = true
         case .touch(let touch):
             guard let canvas, let points = touchState.update(touch, canvas: canvas) else {
@@ -160,20 +164,26 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
             touchUpdate = (points, canvas)
         case .stats(let stats):
             sent = stats.framesSent
-            message = "[EasyConn 发送统计] 已写入TCP=\(stats.framesSent)帧 / \(stats.bytesSent)字节，关键帧=\(stats.keyframesSent)，空拉帧=\(stats.missedPulls)；TCP写入不等于仪表已显示"
+            message = "[OpenCfMoto PXC 发送统计] 已写入TCP=\(stats.framesSent)帧 / \(stats.bytesSent)字节，关键帧=\(stats.keyframesSent)，空拉帧=\(stats.missedPulls)；TCP写入不等于仪表已显示"
         case .dashIdentified(let info):
-            message = "[EasyConn 仪表] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
-        default: break
+            message = "[OpenCfMoto PXC 仪表] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
         }
         condition.broadcast(); condition.unlock()
+        if let learnedCanvas {
+            EasyConnGenericCanvasMemory.save(width: learnedCanvas.width, height: learnedCanvas.height, ssid: ssid)
+            log("[OpenCfMoto PXC 画布记忆] 已记住 \(learnedCanvas.width)×\(learnedCanvas.height)（Wi-Fi=\((ssid ?? "").isEmpty ? "默认" : "当前 SSID")）；下次启动将自动匹配 CarPlay 画布")
+        }
         if let touchUpdate { onTouches?(touchUpdate.0, touchUpdate.1) }
         if let message { log(message) }
     }
 
     func prepare(canvas next: VideoCanvas, parameters: EncoderParameters) {
         condition.lock()
-        if automaticProfile && (!(240...1920).contains(next.width) || !(240...1920).contains(next.height) || next.width * next.height > 1920 * 1080 || next.width % 2 != 0 || next.height % 2 != 0) {
-            failure = TailingError.protocolFailure("亿连自动档仪表协商尺寸超出实验安全范围")
+        // PXC may negotiate portrait phone canvases as well as landscape dashboards.
+        // Keep the shared per-edge + total-pixel safety budget, but do not apply the
+        // landscape 2160-pixel height cap to portrait sessions (e.g. 1072×2336).
+        if automaticProfile && !AutomotiveEasyConnAdapter.allowsOutput(width: next.width, height: next.height) {
+            failure = TailingError.protocolFailure("亿连仪表协商画布尺寸超出安全范围（单边 240–4096，总像素不超过 3840×2160）")
             condition.broadcast(); condition.unlock(); return
         }
         if let previous = canvas, previous.width != next.width || previous.height != next.height {
@@ -215,7 +225,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, @unchecked Sendable {
         condition.lock(); defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(10)
         while requests == 0 && !closed && failure == nil {
-            if !condition.wait(until: deadline) { throw TailingError.timeout("EasyConn legacy 未收到仪表114拉帧请求，阶段：\(stateText)") }
+            if !condition.wait(until: deadline) { throw TailingError.timeout("OpenCfMoto PXC 未收到仪表114拉帧请求，阶段：\(stateText)") }
         }
         try checkLocked()
         requests -= 1

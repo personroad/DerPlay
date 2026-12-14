@@ -7,3 +7,5 @@ xcrun swiftc -parse-as-library -swift-version 5 \
   "$project_root"/Sources/TDSCarKitCore/{Binary,VideoCodec,AnnexB,Localization}.swift \
   "$project_root/App/FragmentedMP4.swift" "$project_root/Tools/AirPlayHLSSmoke.swift" -o "$work_dir/hls-test"
 "$work_dir/hls-test"
+
+python3 "$project_root/Tools/test_airplay_route_binding.py"

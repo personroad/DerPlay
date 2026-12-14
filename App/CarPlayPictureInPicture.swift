@@ -50,7 +50,8 @@ final class CarPlayPictureInPicture: NSObject {
 
     @objc private func sourceReadinessChanged(_ note: Notification) {
         DispatchQueue.main.async { [weak self] in
-            guard let self, note.object as? AVSampleBufferDisplayLayer === self.surface.pictureInPictureLayer else { return }
+            guard let self, let currentLayer = self.surface.existingPictureInPictureLayer,
+                  note.object as? AVSampleBufferDisplayLayer === currentLayer else { return }
             self.controller?.invalidatePlaybackState()
             self.sourceMayBeReady()
         }

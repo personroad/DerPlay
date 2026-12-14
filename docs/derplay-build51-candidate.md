@@ -1,3 +1,5 @@
+> Superseded by Build52. The current generic EasyConn route is OpenCfMoto PXC automatic discovery/profile selection; this file records the previous Build51 candidate only.
+
 # DerPlay 0.0.1 Build51 candidate
 
 ## Base and scope

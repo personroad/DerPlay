@@ -1,3 +1,63 @@
+# 0.0.1 Build58
+
+- 恢复 DerPlay 独立的 AirPlay 视频投送模式，同时保留 Build57 的 iPhone 系统屏幕镜像 Scene 修复；两种输出由用户分别选择，不再互相替代。
+- 互联模式重新提供「AirPlay」选项；只有明确选择该模式并启动 CarPlay 时，才为当前会话创建独立 HLS 地址、启动 AVPlayer，并显示视频优先的 `AVRoutePickerView`。
+- 修正 AirPlay 路由控件：使用 iOS 支持的 `AVRoutePickerView`，不访问 macOS 专属的 `player` 属性；显式关闭 AVPlayer 因外接屏幕出现而自动切换外部播放，避免无意抢占控制中心屏幕镜像。用户仍可在 DerPlay AirPlay 输出设置中主动选择媒体接收设备。
+- 保留 AppDelegate/SceneDelegate 对非交互式外接显示 Scene 的拒绝逻辑；不为系统屏幕镜像创建 DerPlay 自有外接窗口。
+- 说明：`NativeReceiver` 运行时发布的 `_airplay._tcp` 是 iPhone 连接 DerPlay CarPlay 接收端所需的输入服务，不是 DerPlay 的 HLS 视频发送广播；本轮保留该 CarPlay 输入服务。
+- 保留亿连 PXC/OpenCfMoto、Browser、CarLife、CarLink、车型配置、触控和本机视频显示。HLS 仍为实验性、视频-only 输出；UxPlay/智能电视兼容性和真机 AirPlay 仍待验收。
+- 本候选完成静态回归、HLS/fMP4 smoke 和 Swift 语法解析；未在当前环境执行 Apple Xcode/iOS SDK 编译、IPA 或 iPhone/UxPlay 真机测试。
+
+# 0.0.1 Build57
+
+- 修复 iPhone 系统屏幕镜像被 DerPlay 外接显示场景替换的问题：`AppDelegate` 仅为 `.windowApplication` 配置 `SceneDelegate`；对系统提供的非交互式外接显示场景返回无 delegate 的配置，`SceneDelegate` 再做一次角色校验，不创建第二个 `UIWindow`。
+- 这对应 iOS 16–26 的 UIScene 外接显示行为：如果普通应用把自己的窗口附加到 `windowExternalDisplayNonInteractive` 场景，系统会停止镜像主屏幕，外部屏幕改为显示单独的应用窗口。DerPlay 现在让 iOS 继续镜像 iPhone 主窗口。
+- 暂停 DerPlay 自己的实验性 AirPlay HLS 视频发送入口：从互联模式菜单移除、旧设置迁移到浏览器输出。更正：`NativeReceiver` 仍发布 `_airplay._tcp` 作为 iPhone 发现 DerPlay CarPlay 接收端的输入服务；它不是 app-level HLS 视频发送广播。iPhone 控制中心的系统「屏幕镜像」仍由 iOS 管理。
+- 保留 CarPlay、亿连 PXC、浏览器输出、CarLife、CarLink、车型适配、触控和本机视频渲染逻辑；不改其连接协议。
+- 静态回归覆盖外接显示 Scene 拒绝、app-level HLS 输出模式迁移和视频层延迟创建。尚未完成 Apple Xcode 编译、iPhone 安装及 UxPlay 真机验收。
+
+# 0.0.1 Build56
+
+- 延迟创建本机 `AVSampleBufferDisplayLayer`：打开 DerPlay 和浏览主界面时不再预先分配/挂载硬件视频显示层；只有收到 CarPlay 视频参数集、真正准备本机视频显示时才创建。
+- 停止 CarPlay 并重置本机视频会话时，移除显示层、停止媒体请求、清空显示图像并解除通知观察；下一次会话按需重新创建。
+- 增加 AirPlay 屏幕镜像诊断：记录 `UIScreen.isCaptured` 变化、App/Scene 生命周期、音频会话类别/模式/选项、当前输出路由及显示层是否存在。
+- 不改 CarPlay iAP2/MFi/RTSP/H.264 协议、浏览器流、AirPlay HLS 封装或触控坐标逻辑。
+- 本候选的目标是验证“打开 DerPlay 即导致 UxPlay 镜像冻结”是否与空闲硬件视频显示层有关；静态回归通过不等于已证明真机根因，仍需在 iPhone + UxPlay 上测试。
+
+# 0.0.1 Build55
+
+- 修复 AirPlay 输出路由选择器未绑定到 DerPlay 的 AVPlayer 的问题：现在 `AVRoutePickerView.player` 明确指向当前 HLS 播放器，避免只切换应用级音频路由而没有路由视频播放器。
+- 停止 AirPlay 输出时解除播放器绑定，避免旧会话残留。
+- 将 AirPlay 播放器状态（AVPlayerItem 状态、播放时间状态、外部视频状态、音频路由和错误）保留到 Release 日志。
+- 将 AirPlay HLS HTTP 请求日志保留到 Release，便于确认接收端是否真正请求播放列表、初始化段和视频分段。
+- 本轮属于 AirPlay 路由接线与诊断修复；尚未完成 Apple Xcode 编译、UxPlay/电视互操作及真机验收。
+
+# 0.0.1 Build54
+
+- 对齐 OpenCfMoto 的 DashMemory 思路：通用 PXC 在连接时按 Wi-Fi SSID 记住实际协商画布；默认「自动匹配上次仪表画布」，下次启动 CarPlay 时使用该尺寸和横竖比例。
+- 对齐 OpenCfMoto 的画布坐标语义：PXC 触控先按当前视频的居中等比视口反算，再转换为 CarPlay HID 坐标；黑边区域不作为触控目标。
+- 保留 OpenCfMoto 原有 PXC 握手、身份认证、触控帧解析和 GhostTouchFilter，不改已正常工作的连接及媒体协议。
+- 增加竖屏画布学习、SSID 隔离和 1072×2336 画布下触控视口映射测试。
+- 本次完成源码与可运行的纯逻辑/协议回归测试；仍需 Xcode 真机编译，并在仪表上复测首次学习后的第二次启动、画面方向及触控位置。
+
+# 0.0.1 Build53
+
+- 修复通用亿连 OpenCfMoto PXC 连接在视频画布协商后立即失败的问题：之前把 2160 像素高度限制错误地用于竖屏画布。
+- 统一使用亿连输出的单边尺寸与总像素预算校验，允许日志中实际协商的 1072×2336 画布（单边不超过 4096、总像素不超过 3840×2160）。
+- 增加 1072×2336、4096×2024 竖向/超长画布测试；超出单边或总像素预算仍会安全拒绝。
+- 不修改 CarWithin 现有命名车型、R518、BMS、音频核心及其他互联模式。
+- 本次完成源码和模拟/静态测试；尚未完成 Apple Xcode 编译及真实车机复测。
+
+# 0.0.1 Build52
+
+- Fix the single generic EasyConn entry to use OpenCfMoto PXC discovery, automatic device-profile selection, session, media pull and touch path.
+- Remove the active Ford-specific default, handshake selector and candidate scan from the user flow; a gateway address is no longer treated as a verified dashboard.
+- Use the same OpenCfMoto Bonjour discovery for manual search; leave the address blank for full automatic discovery.
+- Keep existing named vehicle profiles on their original CarWithin implementation.
+- Align generic EasyConn source canvas to PXC 16-pixel capture dimensions and allow negotiated wide displays up to 3840×2160.
+- Keep H.264 direct relay gated by Baseline/profile/canvas/FPS/bitrate/queue compatibility; fall back to the existing transcode path when needed.
+- No Apple Xcode build, IPA, or physical dashboard acceptance is claimed.
+
 # 版本更新记录（Changelog）
 
 [English](CHANGELOG.en.md) · **简体中文** · [返回项目首页](README.md)
