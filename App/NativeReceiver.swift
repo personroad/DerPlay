@@ -169,12 +169,15 @@ final class NativeReceiver {
                 self.reportFailure(CWL("当前构建未包含本机 CarPlay 接收引擎。"))
                 return
             }
+            let run = self.generation
             let engine = sourceFactory(self.queue, configuration)
+            guard self.generation == run else { engine.stop(); return }
             do { try self.runtime.installSource(engine) }
             catch {
                 // Registration did not transfer ownership to Core. Retire the
                 // rejected candidate explicitly; do not start any outputs.
                 engine.stop()
+                guard self.generation == run else { return }
                 self.reportFailure("Projection source registration: \(error)")
                 return
             }

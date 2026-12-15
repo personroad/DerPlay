@@ -123,6 +123,24 @@ class ProvenanceTests(unittest.TestCase):
             retired['reviewedFileSHA256']=digest((root/old).read_bytes())
             self.assertEqual(source_record(root,old,base,routes,'base')['symbols'][1]['status'],'review-stale')
 
+    def test_review_binds_previous_only_mapped_destinations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); old='Old.swift'; moved='Memory.swift'
+            base={old:b'func old() {}\n'}; candidate={old:b'func new() {}\n'}
+            (root/old).write_bytes(candidate[old]); (root/moved).write_bytes(b'func old() {}\n')
+            (root/'review.md').write_bytes(b'evidence')
+            routes={old:{'destinations':[], 'originDestinations':{'base':[moved]}}}
+            entry=dict(beforeSHA256=digest(base[old]),afterSHA256=digest(candidate[old]),
+                       destinationHashes={old:digest(candidate[old])},decision='direct-sync',reason='reviewed fixture',
+                       evidence=[{'path':'review.md','sha256':digest(b'evidence')}])
+            def row(): return review(root,base,candidate,routes,'base','new',{old:entry})[0]
+            self.assertEqual(row()['disposition'],'pending')
+            self.assertEqual(row().get('previousOnlyDestinationHashes'),{moved:digest((root/moved).read_bytes())})
+            entry['previousOnlyDestinationHashes']={moved:digest((root/moved).read_bytes())}
+            self.assertEqual(row()['disposition'],'direct-sync')
+            (root/moved).write_bytes(b'func changed() {}\n')
+            self.assertEqual(row()['disposition'],'pending')
+
     def test_decision_bound_to_current_bytes_and_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);p=root/'a.swift';p.write_bytes(b'new');e=root/'review.md';e.write_bytes(b'evidence')

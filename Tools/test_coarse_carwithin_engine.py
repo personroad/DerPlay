@@ -118,8 +118,10 @@ final class ReplacementSession: ReceiverControlSessionPort {
                  onVerified: () -> Void, log: (String) -> Void) throws {}
 }
 final class ReplacementEngine: ReceiverProjectionEngine {
-    let descriptor: ProviderDescriptor
-    init(sdkMajor: Int = 1) { descriptor = ProviderDescriptor(id: "replacement", version: "1", sdkMajor: sdkMajor, capabilities: [.projectionSource]) }
+    private let metadata: ProviderDescriptor
+    var duringDescriptor: (() -> Void)?
+    var descriptor: ProviderDescriptor { duringDescriptor?(); return metadata }
+    init(sdkMajor: Int = 1) { metadata = ProviderDescriptor(id: "replacement", version: "1", sdkMajor: sdkMajor, capabilities: [.projectionSource]) }
     var connection: ((NWConnection) -> Void)?
     var emit: ((any ReceiverMediaSession) -> Void)?
     var eof: (() -> Void)?
@@ -227,6 +229,37 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         factoryEngine.connection?(NWConnection())
         precondition(factoryEngine.emit != nil && factoryHost.sessionManager.connectionCount == 1)
         factoryHost.stopOnQueue()
+    }
+    // Retire the run while the selected source is being constructed.
+    let constructionEngine = ReplacementEngine()
+    weak var constructionHostRef: NativeReceiver?
+    var retireConstruction = true
+    let constructionHost = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in
+        if retireConstruction { constructionHostRef?.stopOnQueue() }
+        return ReceiverProjectionSource(constructionEngine)
+    })
+    constructionHostRef = constructionHost
+    constructionHost.queue.sync {
+        constructionHost.start(configuration: cfg)
+        precondition(constructionEngine.starts == 0 && constructionEngine.stops == 1)
+        precondition(constructionHost.runtime.sourceDescriptor == nil && constructionHost.outputsStarted == 0)
+        retireConstruction = false
+        constructionHost.start(configuration: cfg)
+        precondition(constructionEngine.starts == 1 && constructionHost.outputsStarted == 1)
+        constructionHost.stopOnQueue()
+    }
+    // Retire the run while reading the injected provider descriptor.
+    let descriptorEngine = ReplacementEngine()
+    let descriptorHost = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(descriptorEngine) })
+    descriptorHost.queue.sync {
+        descriptorEngine.duringDescriptor = { [weak descriptorHost] in descriptorHost?.stopOnQueue() }
+        descriptorHost.start(configuration: cfg)
+        precondition(descriptorEngine.starts == 0 && descriptorEngine.stops == 1)
+        precondition(descriptorHost.runtime.sourceDescriptor == nil && descriptorHost.outputsStarted == 0 && descriptorHost.failures == 0)
+        descriptorEngine.duringDescriptor = nil
+        descriptorHost.start(configuration: cfg)
+        precondition(descriptorEngine.starts == 1 && descriptorHost.outputsStarted == 1)
+        descriptorHost.stopOnQueue()
     }
     // Rejected source must never start outputs, and must release its own
     // resources even though Core did not take ownership.

@@ -778,7 +778,7 @@
             "App/EylinkOutput.swift": "3b7c87c257eb018754a5d3fa76ac366650cd436c5e0bb71ac1c40ee5a4c4126c"
           },
           "decision": "direct-sync",
-          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending.",
+          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending. Checkpoint 113: separately bind previous-only mapped shared memory helper; exact candidate bytes and original source guard reverified.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
@@ -787,8 +787,15 @@
             {
               "path": "Tools/test_memory_upstream_port.py",
               "sha256": "57fd01a658f80ca4759fba57db1423b1dfb340138d33db54e3328c9d9fe3712a"
+            },
+            {
+              "path": "docs/architecture/COARSE-SOURCE-REGISTRATION-PREVIOUS-MAPPING.md",
+              "sha256": "ac41cc6a0e28671e4cb3ee06f6cbcf4e2f91b4ba53ce5caafcdd85bf0f593934"
             }
-          ]
+          ],
+          "previousOnlyDestinationHashes": {
+            "App/ProjectionMemory.swift": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551"
+          }
         },
         "App/ZeehoOutput.swift": {
           "beforeSHA256": "67c6fa75d8e487a2edfb282f7ed8f94545b6081775a19acc8aff3b9e74e21dc8",
@@ -1545,7 +1552,7 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "5adf2792a1ab906fa8abaa3f0de77591ecaaaa6d65369d2cebcdea1b9991cfdd",
+            "App/NativeReceiver.swift": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
             "App/DerPlay/Adapters/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
             "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
@@ -1553,7 +1560,7 @@
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift": "4f84016b12de9f904184c22ce6c94a405a7787cb09a0ef24a44044c1f70f09d0",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift": "3468226e0c320ead6e3451cb61dc514b9e6ccf7fb9e89ca4ea779a97acdc312a",
-            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "04679e583eb1e22731811e0da106109e2575ad817ddb7d0ab44bcb942e38d71d",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "6fb91cc0c4babdb46d4d4ae11a5b4dabf708b63f8fd237f6ebd7aac18b0612a8",
             "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "1674ae694933ff72cedb6e74ddc32204711cddf295ba254f34b9a71c2c870b98",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift": "235850d1367244ca90775d4291f3b748ab5582c738ecf17c8be055bf7d3307a9",
@@ -1615,6 +1622,10 @@
             {
               "path": "docs/architecture/COARSE-FACTORY-ADMISSION-ARCHIVE-VALIDATION.md",
               "sha256": "2464e4f9edf591a623e5680d63e5b735cd66395849295c0c91d86c58fde02811"
+            },
+            {
+              "path": "docs/architecture/COARSE-SOURCE-REGISTRATION-PREVIOUS-MAPPING.md",
+              "sha256": "ac41cc6a0e28671e4cb3ee06f6cbcf4e2f91b4ba53ce5caafcdd85bf0f593934"
             }
           ]
         },

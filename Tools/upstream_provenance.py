@@ -181,6 +181,12 @@ def review(root, base, candidate, routes, base_commit, candidate_commit, ledger)
                                candidate_commit if rel in candidate else base_commit)
         entry = ledger.get(rel, {})
         destination_hashes = {d['path']:d['sha256'] for d in record['destinations']}
+        # A commit-specific route may disappear in the candidate while the
+        # previously migrated implementation remains active. Keep that review
+        # scope separate from exact candidate-byte direct-sync verification.
+        previous = source_record(root, rel, base[rel], routes, base_commit) if rel in base and rel in candidate else None
+        previous_only = {d['path']:d['sha256'] for d in previous['destinations']
+                         if d['path'] not in destination_hashes} if previous else {}
         decision = entry.get('decision')
         evidence = entry.get('evidence')
         valid_evidence = isinstance(evidence, list) and bool(evidence) and all(
@@ -195,9 +201,11 @@ def review(root, base, candidate, routes, base_commit, candidate_commit, ledger)
                  decision in DECISIONS and
                  isinstance(entry.get('reason'),str) and bool(entry['reason'].strip()) and
                  valid_evidence and entry.get('destinationHashes') == destination_hashes and
+                 entry.get('previousOnlyDestinationHashes', {}) == previous_only and
                  (decision!='direct-sync' or direct) and
                  (decision not in {'adapted','equivalent'} or bool(destination_hashes)))
-        rows.append(dict(change, path=rel, mapping=record,
+        rows.append(dict(change, path=rel, mapping=record, previousMapping=previous,
+                         previousOnlyDestinationHashes=previous_only,
                          disposition=entry['decision'] if valid else 'pending',
                          review=entry if valid else None))
     return rows
@@ -309,6 +317,8 @@ def main():
            '| Upstream changed path | Change | Active review locations | Decision |','|---|---|---|---|']
     for r in rows:
         dest=', '.join('`'+d['path']+'`' for d in r['mapping']['destinations'])
+        if r['previousOnlyDestinationHashes']:
+            dest += ('; ' if dest else '') + 'previous-only: ' + ', '.join('`'+p+'`' for p in r['previousOnlyDestinationHashes'])
         if not dest:
             dest='**Explicitly deferred; no active destination**' if r['disposition']=='deferred' else '**No mapping — review required**'
         lines.append(f"| `{r['path']}` | {r['change']} | {dest} | {r['disposition']} |")

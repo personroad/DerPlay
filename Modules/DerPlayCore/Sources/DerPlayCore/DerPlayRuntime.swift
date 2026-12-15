@@ -15,15 +15,21 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
     private var sourceRegistry = ProviderRegistry()
     private var isStopping = false
     private var isStartingOutputs = false
-    public enum SourceError: Error { case alreadyInstalled, stopping }
+    private var isInstallingSource = false
+    public enum SourceError: Error { case alreadyInstalled, stopping, retiredRun }
 
     /// Registration is the lifetime of the selected source, not proof of a
     /// network connection, authentication or streaming. No implicit fallback.
     public var sourceDescriptor: ProviderDescriptor? { sourceRegistry.providers(for: .projectionSource).first }
     public func installSource(_ source: Listener) throws {
         guard !isStopping else { throw SourceError.stopping }
-        guard sourceDescriptor == nil else { throw SourceError.alreadyInstalled }
+        guard sourceDescriptor == nil, !isInstallingSource else { throw SourceError.alreadyInstalled }
+        isInstallingSource = true
+        defer { isInstallingSource = false }
+        let run = generation
         let descriptor = source.descriptor
+        // The descriptor is provider code and can synchronously retire the run.
+        guard isCurrent(run) else { throw SourceError.retiredRun }
         guard descriptor.capabilities.contains(.projectionSource) else { throw ProviderRegistry.RegistrationError.invalidDescriptor }
         try sourceRegistry.register(descriptor)
         listener.install(source)

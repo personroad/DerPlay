@@ -68,6 +68,38 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(runtime.isSourceCurrent(old)); XCTAssertTrue(runtime.isSourceCurrent(replacement))
         XCTAssertEqual(runtime.sourceDescriptor, replacement.descriptor)
     }
+    func testSourceDescriptorCannotInstallAcrossRuntimeRetirement() throws {
+        final class Resource {}
+        final class Source: DerPlayProvider {
+            var onDescriptor: (() -> Void)?
+            var descriptor: ProviderDescriptor {
+                onDescriptor?()
+                return .init(id: "source", version: "1", sdkMajor: 1, capabilities: [.projectionSource])
+            }
+        }
+        let outputs = OutputLifecycle<String, Resource>(resources: Resource(), startupOrder: [], shutdownOrder: [], shutdownActions: [:])
+        let runtime = DerPlayRuntime<Resource, Resource, Source, String, Resource>(maximumConnections: 1, outputs: outputs)
+        let candidate = Source()
+        candidate.onDescriptor = {
+            runtime.stop(cancelListener: { _ in XCTFail("unregistered candidate") }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        }
+        XCTAssertThrowsError(try runtime.installSource(candidate))
+        XCTAssertNil(runtime.sourceDescriptor)
+        XCTAssertFalse(runtime.isSourceCurrent(candidate))
+        candidate.onDescriptor = nil
+        // Clear the baseline's wrongly admitted source before testing restart.
+        runtime.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        let replacement = Source()
+        let nested = Source()
+        replacement.onDescriptor = {
+            do { try runtime.installSource(nested); XCTFail("nested registration") }
+            catch { }
+        }
+        try runtime.installSource(replacement)
+        XCTAssertTrue(runtime.isSourceCurrent(replacement))
+        XCTAssertFalse(runtime.isSourceCurrent(nested))
+        replacement.onDescriptor = nil
+    }
     func testRuntimeRejectsReentrantStopAndSourceInstallationDuringTeardown() throws {
         final class Resource {}
         var events: [String] = []
