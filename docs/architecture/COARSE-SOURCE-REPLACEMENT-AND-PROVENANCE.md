@@ -8,9 +8,9 @@ Baseline: `377d3a8af4b3890aed5ce21e32bc05f023002db6` (0.0.1 Build65, internal). 
 
 The compile-time `DERPLAY_EXCLUDE_LOCAL_ENGINE` gate is authoritative: it returns a receiver with no local source even when a replacement factory is supplied. This prevents a source-exclusion acceptance build from silently reintroducing an engine through dependency injection.
 
-`Tools/test_coarse_carwithin_engine.py` now compiles the actual AppHost, actual erased source/session contracts, actual NativeReceiver start/attach path, and Core. A recording replacement provider is selected, registered, started, notified ready, and stopped through the same runtime; the source descriptor is retired. A separate compile with `DERPLAY_EXCLUDE_LOCAL_ENGINE` confirms that the default, `includeCarWithin: true`, and injected replacement factory all produce no source and start no outputs. This is a source/fixture acceptance, not a complete Apple app build or a real alternate engine.
+`Tools/test_coarse_carwithin_engine.py` now compiles the actual AppHost, actual erased source/session contracts, actual NativeReceiver start/attach path, and Core. A recording replacement provider is selected, registered, started, notified ready, and stopped through the same runtime; the source descriptor is retired. A rejected provider descriptor is stopped before output startup. The fixture also drives control callbacks after EOF and after replacement and verifies that stale callbacks cannot configure media, issue commands, or verify the new run. A separate compile with `DERPLAY_EXCLUDE_LOCAL_ENGINE` confirms that the default, `includeCarWithin: true`, and injected replacement factory all produce no source and start no outputs. This is a source/fixture acceptance, not a complete Apple app build or a real alternate engine.
 
-The existing CarWithin engine remains the default and its original preflight, advertisement, session, control, RTSP response, authentication, codec and transport behavior remains unchanged. `NativeReceiver.swift` and all 11 package manifests are unchanged.
+The existing CarWithin engine remains the default and its original preflight, advertisement, session, control, RTSP response, authentication, codec and transport behavior remains unchanged. `NativeReceiver` now explicitly stops a rejected source candidate before reporting registration failure, and binds control-ready, media-configuration, command and verification callbacks to the current runtime generation and active receiving-session ticket. Late callbacks after EOF or source replacement are ignored. The engine implementation and all 11 package manifests are unchanged.
 
 ## Provenance matching quality
 
@@ -40,7 +40,7 @@ The report now distinguishes “no active destination, explicitly deferred” fr
 - DerPlayKoveProtocol Swift tests: 5 passed.
 - DerPlayNinebotProtocol Swift tests: 4 passed.
 - Provenance tests: 8 passed, including exact-overload selection, signature-mismatch ambiguity preservation, current hash validation and the real pinned snapshots.
-- Actual coarse CarWithin/AppHost fixture: passed, including replacement provider selection and compile-time exclusion of injected providers.
+- Actual coarse CarWithin/AppHost fixture: passed, including replacement provider selection, rejected-provider cleanup, EOF/replacement callback suppression and compile-time exclusion of injected providers.
 - Project contract wiring: passed.
 - Core dependency boundary: passed.
 - Architecture ownership manifest: passed (36 DerPlay Swift files covered; 56 extracted integration sources checked).

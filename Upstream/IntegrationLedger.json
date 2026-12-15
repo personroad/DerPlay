@@ -1545,7 +1545,7 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+            "App/NativeReceiver.swift": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
             "App/DerPlay/Adapters/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
             "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
@@ -1574,7 +1574,7 @@
             "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c"
           },
           "decision": "adapted",
-          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence).",
+          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1591,6 +1591,10 @@
             {
               "path": "docs/architecture/COARSE-BROWSER-AND-LAUNCH.md",
               "sha256": "d2197712bdbc325c50d2c8155a3340cbabb7b82f33bd11bbf85aa936413c071b"
+            },
+            {
+              "path": "docs/architecture/COARSE-SOURCE-REPLACEMENT-AND-PROVENANCE.md",
+              "sha256": "f45b5e8b40a9fc357e80042250d716ebe93c447a63f48970eacd53ce3bdc8bea"
             }
           ]
         },

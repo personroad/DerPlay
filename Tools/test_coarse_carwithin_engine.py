@@ -40,14 +40,14 @@ final class NativeReceiver {
     var sessionManager:SessionManager<NWConnection,SessionState>{runtime.sessions}
     var generation:UUID{runtime.generation}
     var usesKoveVideoLifecycle=false
-    var outputsStarted=0, failures=0, mediaConfigured=0, commands=0, retired=0, listening=0
+    var outputsStarted=0, failures=0, mediaConfigured=0, commands=0, retired=0, listening=0, milestones=0
     var onLog:((String)->Void)?;var onControlVerified:(()->Void)?
     init(sourceFactory:SourceFactory?) { self.sourceFactory=sourceFactory }
     func log(_ message:String){}
     func reportFailure(_ message:String){failures+=1}
     func fail(_ message:String){stopOnQueue();reportFailure(message)}
     func stopOnQueue(){runtime.stop(cancelListener:{$0.stop()},resetBeforeOutputs:{},resetAfterOutputs:{},cancelConnection:{$0.cancel()},stopSession:{$0.stopMedia()})}
-    func reportStartupMilestone(_ m:ProjectionStartupMilestone){}
+    func reportStartupMilestone(_ m:ProjectionStartupMilestone){milestones+=1}
     func configureMedia(_ media:any ReceiverMediaSession,state:SessionState,configuration:ReceiverConfiguration){mediaConfigured+=1}
     func handleCarWithinCommand(type:String,url:String?,state:SessionState){commands+=1}
     func retireDiagnosticControl(_ state:SessionState){if state.retireVerification(){retired+=1}}
@@ -111,13 +111,18 @@ final class ReplacementSession: ReceiverControlSessionPort {
                  onVerified: () -> Void, log: (String) -> Void) throws {}
 }
 final class ReplacementEngine: ReceiverProjectionEngine {
-    let descriptor = ProviderDescriptor(id: "replacement", version: "1", sdkMajor: 1, capabilities: [.projectionSource])
+    let descriptor: ProviderDescriptor
+    init(sdkMajor: Int = 1) { descriptor = ProviderDescriptor(id: "replacement", version: "1", sdkMajor: sdkMajor, capabilities: [.projectionSource]) }
+    var connection: ((NWConnection) -> Void)?
+    var emit: ((any ReceiverMediaSession) -> Void)?
+    var eof: (() -> Void)?
     var starts = 0
     var stops = 0
     func start(advertise: Bool, isCurrent: @escaping () -> Bool, log: @escaping (String) -> Void,
                mainLog: @escaping (String) -> Void, onReady: @escaping (UInt16) -> Void,
                onFailure: @escaping (String) -> Void, onConnection: @escaping (NWConnection) -> Void) {
         starts += 1
+        connection = onConnection
         if isCurrent() { onReady(34567) }
     }
     func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {
@@ -128,7 +133,12 @@ final class ReplacementEngine: ReceiverProjectionEngine {
                 onReady: @escaping () -> Void, configureMedia: @escaping (any ReceiverMediaSession) -> Void,
                 onCommand: @escaping (String, String?) -> Void, onVerified: @escaping () -> Void,
                 onReadEnd: @escaping (NWConnection) -> Void, onTerminal: @escaping (NWConnection) -> Void,
-                log: @escaping (String) -> Void) {}
+                log: @escaping (String) -> Void) {
+        // Deliberately deliver callbacks without consulting isReceiving, to
+        // test the real host boundary after EOF or source replacement.
+        emit = { media in onReady(); configureMedia(media); onCommand("fixture", nil); onVerified() }
+        eof = { onReadEnd(connection) }
+    }
     func stop() { stops += 1 }
 }
 @main struct Test {
@@ -170,6 +180,40 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         precondition(replacementEngine?.stops == 1)
         precondition(replacementHost.runtime.sourceDescriptor == nil)
     }
+    // Rejected source must never start outputs, and must release its own
+    // resources even though Core did not take ownership.
+    let rejected = ReplacementEngine(sdkMajor: 999)
+    let rejectedHost = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(rejected) })
+    rejectedHost.queue.sync {
+        rejectedHost.start(configuration: cfg)
+        precondition(rejected.starts == 0 && rejected.stops == 1)
+        precondition(rejectedHost.failures == 1 && rejectedHost.outputsStarted == 0 && rejectedHost.runtime.sourceDescriptor == nil)
+    }
+    var replacementVerified = 0
+    replacementHost.onControlVerified = { replacementVerified += 1 }
+    replacementHost.queue.sync {
+        replacementHost.start(configuration: cfg)
+        let old = replacementEngine!, c = NWConnection()
+        old.connection?(c)
+        old.emit?(CarPlayMediaSession())
+        precondition(replacementHost.mediaConfigured == 1 && replacementHost.commands == 1 && replacementHost.milestones == 1)
+        old.eof?()
+        old.emit?(CarPlayMediaSession())
+        precondition(replacementHost.mediaConfigured == 1 && replacementHost.commands == 1 && replacementHost.milestones == 1)
+        replacementHost.start(configuration: cfg)
+        let new = replacementEngine!, next = NWConnection()
+        new.connection?(next)
+        old.emit?(CarPlayMediaSession())
+        precondition(replacementHost.mediaConfigured == 1 && replacementHost.commands == 1 && replacementHost.milestones == 1)
+        new.emit?(CarPlayMediaSession())
+        precondition(replacementHost.mediaConfigured == 2 && replacementHost.commands == 2 && replacementHost.milestones == 2)
+    }
+    // Drain earlier enqueued verification plus the deliberately delayed old
+    // callbacks. Only the current source's verification may reach the UI.
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    precondition(replacementVerified == 1)
+    replacementHost.queue.sync { replacementHost.stopOnQueue() }
+    print("PASS: rejected source released without output startup; late EOF/replacement callbacks cannot configure media, issue commands or verify the new run")
     // Actual host admission and retirement over the new erased handles, not a
     // second implementation of the session manager or the start branch.
     host.queue.sync {

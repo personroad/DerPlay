@@ -171,7 +171,13 @@ final class NativeReceiver {
             }
             let engine = sourceFactory(self.queue, configuration)
             do { try self.runtime.installSource(engine) }
-            catch { self.fail("CarWithin source registration: \(error)"); return }
+            catch {
+                // Registration did not transfer ownership to Core. Retire the
+                // rejected candidate explicitly; do not start any outputs.
+                engine.stop()
+                self.reportFailure("Projection source registration: \(error)")
+                return
+            }
             self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
             self.inputState.configure(width: configuration.width, height: configuration.height)
             self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
@@ -219,17 +225,23 @@ final class NativeReceiver {
                         self?.sessionManager.isControlTransportCurrent(ticket, connection: connection, session: state) == true
                     }, isReceiving: { [weak self] connection in
                         self?.sessionManager.isControlReceiving(ticket, connection: connection, session: state) == true
-                    }, onReady: { [weak self] in
-                        if configuration.tracksLocalOpeningPicture { self?.reportStartupMilestone(.controlTCP) }
-                    }, configureMedia: { [weak self] media in
-                        self?.configureMedia(media, state: state, configuration: configuration)
-                    }, onCommand: { [weak self] type, url in
-                        self?.handleCarWithinCommand(type: type, url: url, state: state)
-                    }, onVerified: { [weak self] in
-                        guard let self else { return }
-                        let run = self.generation
+                    }, onReady: { [weak self, weak connection] in
+                        guard let self, let connection, self.generation == generation,
+                              self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
+                        if configuration.tracksLocalOpeningPicture { self.reportStartupMilestone(.controlTCP) }
+                    }, configureMedia: { [weak self, weak connection] media in
+                        guard let self, let connection, self.generation == generation,
+                              self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
+                        self.configureMedia(media, state: state, configuration: configuration)
+                    }, onCommand: { [weak self, weak connection] type, url in
+                        guard let self, let connection, self.generation == generation,
+                              self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
+                        self.handleCarWithinCommand(type: type, url: url, state: state)
+                    }, onVerified: { [weak self, weak connection] in
+                        guard let self, let connection, self.generation == generation,
+                              self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
                         DispatchQueue.main.async { [weak self] in
-                            guard let self, self.generation == run else { return }
+                            guard let self, self.generation == generation else { return }
                             self.onControlVerified?()
                         }
                     }, onReadEnd: { [weak self] connection in

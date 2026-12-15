@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 AppHost projection-source replacement seam and exact-signature provenance review",
+  "reviewedAgainstDerPlay": "Build65 AppHost source replacement and stale control callback rejection",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -57,7 +57,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
@@ -71,7 +71,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -90,7 +90,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -109,12 +109,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -138,7 +138,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -186,12 +186,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -215,7 +215,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -264,12 +264,12 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6"
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6"
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1"
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
@@ -302,12 +302,12 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6"
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6"
+              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1"
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
