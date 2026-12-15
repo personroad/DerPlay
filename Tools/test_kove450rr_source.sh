@@ -12,6 +12,6 @@ xcrun swiftc -swift-version 5 -parse-as-library \
   "$root"/Sources/TDSCarKitCore/*.swift "$root"/Sources/TDSCarKitCore/Vendor/BigInt/*.swift \
   "$root"/App/{CarPlayAudio,CarPlayMediaSession}.swift "$root/Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift" "$root/Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift" "$root/Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift" "$root/Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift" "$root/Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift" "$root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift" "$root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift" \
   "$root"/App/{TailingSocket,TailingProtocol,TailingDisplayProfile,Zeeho62MediaSize}.swift \
-  "$root"/App/{NinebotProtocol,NinebotH264Encoder,TailingH264Decoder}.swift \
+  "$root"/Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift "$root"/App/{NinebotH264Encoder,TailingH264Decoder}.swift \
   "$root"/Tools/{Kove450RRTestVideo,Kove450RRSourceSmoke}.swift "$work/core.o" "$work/dl.o" -o "$work/source-test"
 "$work/source-test"

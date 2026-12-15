@@ -1,11 +1,12 @@
 // Adapted from xmz28/ninebot_pro.
 import Foundation
 
-final class NinebotH264Packetizer {
-    static let videoPort: UInt16 = 5012
-    static let controlPort: UInt16 = 5013
-    static let headerSize = 20
-    static let chunkSize = 1_380
+public final class NinebotH264Packetizer {
+    public init() {}
+    public static let videoPort: UInt16 = 5012
+    public static let controlPort: UInt16 = 5013
+    public static let headerSize = 20
+    public static let chunkSize = 1_380
 
     private static let sequenceLock = NSLock()
     private static var nextSequence: UInt16 = 0
@@ -18,7 +19,7 @@ final class NinebotH264Packetizer {
         return value
     }
 
-    func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {
+    public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {
         guard !annexB.isEmpty else { return [] }
         var result: [Data] = []
         let copies = isKeyframe && repeatKeyframe ? 2 : 1
@@ -48,7 +49,7 @@ final class NinebotH264Packetizer {
         return result
     }
 
-    static func heartbeat(counter: UInt32) -> Data {
+    public static func heartbeat(counter: UInt32) -> Data {
         var bytes = [UInt8](repeating: 0, count: 20)
         bytes[0] = 0x85
         bytes[1] = 0xcc
@@ -58,16 +59,16 @@ final class NinebotH264Packetizer {
         return Data(bytes)
     }
 
-    static let bye = Data([0x80, 0xcb, 0x00, 0x00])
+    public static let bye = Data([0x80, 0xcb, 0x00, 0x00])
 
-    static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {
+    public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {
         let bytes = [UInt8](data)
         guard bytes.count == 24, bytes.starts(with: [0x85, 0xcc, 0, 5]),
               bytes[4..<12].elementsEqual([0, 0, 0, 1, 0, 0, 0, 0]), bytes.readLE32(at: 16) == 2 else { return nil }
         return (bytes.readLE32(at: 12), bytes.readLE32(at: 20))
     }
 
-    static func heartbeatReplyCounter(_ data: Data) -> UInt32? {
+    public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {
         let bytes = [UInt8](data)
         guard bytes.count == 20,
               bytes[0] == 0x85, bytes[1] == 0xcc, bytes[2] == 0, bytes[3] == 4,
@@ -80,20 +81,20 @@ final class NinebotH264Packetizer {
     }
 }
 
-final class NinebotJPEGPacketizer {
-    static let headerSize = 20
-    static let chunkSize = 1_400
+public final class NinebotJPEGPacketizer {
+    public static let headerSize = 20
+    public static let chunkSize = 1_400
 
     private let ssrc: UInt32
-    private(set) var sequence: UInt16 = 0
+    public private(set) var sequence: UInt16 = 0
     private var packetCount: UInt32 = 0
     private var octetCount: UInt32 = 0
 
-    init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {
+    public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {
         self.ssrc = ssrc
     }
 
-    func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {
+    public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {
         let bytes = [UInt8](jpeg)
         guard bytes.count >= 4,
               bytes[0] == 0xff, bytes[1] == 0xd8,
@@ -126,7 +127,7 @@ final class NinebotJPEGPacketizer {
         return result
     }
 
-    static func heartbeat(counter: UInt32) -> Data {
+    public static func heartbeat(counter: UInt32) -> Data {
         var bytes = [UInt8](repeating: 0, count: 16)
         bytes[0] = 0x85
         bytes[1] = 0xcc
@@ -139,7 +140,7 @@ final class NinebotJPEGPacketizer {
         return Data(bytes)
     }
 
-    func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {
+    public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {
         let reason = Array("jlibrtp says bye bye!".utf8)
         let byeLength = 44
         var bytes = [UInt8](repeating: 0, count: 28 + byeLength)
@@ -164,8 +165,8 @@ final class NinebotJPEGPacketizer {
     }
 }
 
-enum H264AnnexB {
-    static func convertFromAVCC(_ data: Data) throws -> Data {
+public enum H264AnnexB {
+    public static func convertFromAVCC(_ data: Data) throws -> Data {
         let bytes = [UInt8](data)
         guard !bytes.isEmpty else { return data }
         // VideoToolbox 输出始终是 AVCC。不能用"开头像起始码"来猜格式：
@@ -187,7 +188,7 @@ enum H264AnnexB {
         return result
     }
 
-    static func containsNAL(type: UInt8, in data: Data) -> Bool {
+    public static func containsNAL(type: UInt8, in data: Data) -> Bool {
         let bytes = [UInt8](data)
         guard bytes.count >= 4 else { return false }
         for index in 0..<(bytes.count - 3) {
@@ -206,16 +207,16 @@ enum H264AnnexB {
     }
 }
 
-enum NinebotProtocolError: LocalizedError {
+public enum NinebotProtocolError: LocalizedError {
     case incompleteAVCCLength
     case unknownH264Framing
     case invalidJPEG
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
-        case .incompleteAVCCLength: CWL("H.264 长度前缀不完整")
-        case .unknownH264Framing: CWL("未知 H.264 封装")
-        case .invalidJPEG: CWL("JPEG 数据不完整")
+        case .incompleteAVCCLength: Bundle.main.localizedString(forKey: "H.264 长度前缀不完整", value: "H.264 长度前缀不完整", table: nil)
+        case .unknownH264Framing: Bundle.main.localizedString(forKey: "未知 H.264 封装", value: "未知 H.264 封装", table: nil)
+        case .invalidJPEG: Bundle.main.localizedString(forKey: "JPEG 数据不完整", value: "JPEG 数据不完整", table: nil)
         }
     }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 KOVE transport and corrected named raster after 501d529",
+  "reviewedAgainstDerPlay": "Build65 Ninebot wire, BMS credentials and startup touch after 144113f",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -105,9 +105,10 @@
         "App/DerPlay/Adapters/CarWithinControlSession.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift",
-        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift"
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/StartupTouchBoundary.swift"
       ],
-      "reason": "Moved touch slot allocation and HID endpoint boundary; retain protocol report semantics."
+      "reason": "Moved touch slot allocation and HID endpoint boundary; retain protocol report semantics. DerPlay-specific existing startup view-area touch filter also moved to Core; this is a related local policy, not an upstream method equivalence."
     },
     "App/CarPlayAudio.swift": {
       "destinations": [
@@ -3064,6 +3065,806 @@
             }
           ],
           "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        }
+      ]
+    },
+    "App/NinebotProtocol.swift": {
+      "destinations": [
+        "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift"
+      ],
+      "reason": "Original wire/credential implementation physically moved; AppHost aliases preserve live calls. Full source normalization verified by Tools/test_ninebot_bms_boundary.py.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 4,
+          "originDeclaration": "final class NinebotH264Packetizer {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public final class NinebotH264Packetizer {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 13,
+          "originDeclaration": "private static func takeSequence() -> UInt16 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "private static func takeSequence() -> UInt16 {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 21,
+          "originDeclaration": "func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 63,
+          "originDeclaration": "static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 70,
+          "originDeclaration": "static func heartbeatReplyCounter(_ data: Data) -> UInt32? {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 83,
+          "originDeclaration": "final class NinebotJPEGPacketizer {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public final class NinebotJPEGPacketizer {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 92,
+          "originDeclaration": "init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 96,
+          "originDeclaration": "func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 142,
+          "originDeclaration": "func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 167,
+          "originDeclaration": "enum H264AnnexB {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public enum H264AnnexB {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 168,
+          "originDeclaration": "static func convertFromAVCC(_ data: Data) throws -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func convertFromAVCC(_ data: Data) throws -> Data {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 190,
+          "originDeclaration": "static func containsNAL(type: UInt8, in data: Data) -> Bool {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func containsNAL(type: UInt8, in data: Data) -> Bool {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 201,
+          "originDeclaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 209,
+          "originDeclaration": "enum NinebotProtocolError: LocalizedError {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public enum NinebotProtocolError: LocalizedError {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 223,
+          "originDeclaration": "private extension Array where Element == UInt8 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "private extension Array where Element == UInt8 {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 224,
+          "originDeclaration": "mutating func writeBE(_ value: UInt16, at index: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "mutating func writeBE(_ value: UInt16, at index: Int) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 229,
+          "originDeclaration": "mutating func writeBE(_ value: UInt32, at index: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "mutating func writeBE(_ value: UInt32, at index: Int) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 235,
+          "originDeclaration": "mutating func writeLE(_ value: UInt16, at index: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "mutating func writeLE(_ value: UInt16, at index: Int) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 240,
+          "originDeclaration": "mutating func writeLE(_ value: UInt32, at index: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "mutating func writeLE(_ value: UInt32, at index: Int) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 246,
+          "originDeclaration": "func readBE32(at index: Int) -> UInt32 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "func readBE32(at index: Int) -> UInt32 {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 253,
+          "originDeclaration": "func readLE32(at index: Int) -> UInt32 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "func readLE32(at index: Int) -> UInt32 {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 4,
+          "originDeclaration": "final class NinebotH264Packetizer {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public final class NinebotH264Packetizer {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 13,
+          "originDeclaration": "private static func takeSequence() -> UInt16 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "private static func takeSequence() -> UInt16 {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 21,
+          "originDeclaration": "func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 63,
+          "originDeclaration": "static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 70,
+          "originDeclaration": "static func heartbeatReplyCounter(_ data: Data) -> UInt32? {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 83,
+          "originDeclaration": "final class NinebotJPEGPacketizer {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public final class NinebotJPEGPacketizer {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 92,
+          "originDeclaration": "init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 96,
+          "originDeclaration": "func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 142,
+          "originDeclaration": "func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 167,
+          "originDeclaration": "enum H264AnnexB {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public enum H264AnnexB {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 168,
+          "originDeclaration": "static func convertFromAVCC(_ data: Data) throws -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func convertFromAVCC(_ data: Data) throws -> Data {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 190,
+          "originDeclaration": "static func containsNAL(type: UInt8, in data: Data) -> Bool {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func containsNAL(type: UInt8, in data: Data) -> Bool {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 201,
+          "originDeclaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 209,
+          "originDeclaration": "enum NinebotProtocolError: LocalizedError {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public enum NinebotProtocolError: LocalizedError {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 223,
+          "originDeclaration": "private extension Array where Element == UInt8 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "private extension Array where Element == UInt8 {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 224,
+          "originDeclaration": "mutating func writeBE(_ value: UInt16, at index: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "mutating func writeBE(_ value: UInt16, at index: Int) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 229,
+          "originDeclaration": "mutating func writeBE(_ value: UInt32, at index: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "mutating func writeBE(_ value: UInt32, at index: Int) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 235,
+          "originDeclaration": "mutating func writeLE(_ value: UInt16, at index: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "mutating func writeLE(_ value: UInt16, at index: Int) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 240,
+          "originDeclaration": "mutating func writeLE(_ value: UInt32, at index: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "mutating func writeLE(_ value: UInt32, at index: Int) {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 246,
+          "originDeclaration": "func readBE32(at index: Int) -> UInt32 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "func readBE32(at index: Int) -> UInt32 {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 253,
+          "originDeclaration": "func readLE32(at index: Int) -> UInt32 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "func readLE32(at index: Int) -> UInt32 {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        }
+      ]
+    },
+    "App/BMSAccessStore.swift": {
+      "destinations": [
+        "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift"
+      ],
+      "reason": "Original wire/credential implementation physically moved; AppHost aliases preserve live calls. Full source normalization verified by Tools/test_ninebot_bms_boundary.py.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 5,
+          "originDeclaration": "enum BMSAccessStore {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public enum BMSAccessStore {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 6,
+          "originDeclaration": "struct Access: Codable { var password: String; var mac: String }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public struct Access: Codable {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 7,
+          "originDeclaration": "static func load(_ id: UUID) throws -> Access? {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public static func load(_ id: UUID) throws -> Access? {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 15,
+          "originDeclaration": "static func save(_ access: Access, id: UUID) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public static func save(_ access: Access, id: UUID) throws {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 24,
+          "originDeclaration": "static func remove(_ id: UUID) { SecItemDelete(base(id) as CFDictionary) }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public static func remove(_ id: UUID) { SecItemDelete(base(id) as CFDictionary) }"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 25,
+          "originDeclaration": "private static func base(_ id: UUID) -> [CFString: Any] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "private static func base(_ id: UUID) -> [CFString: Any] {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 28,
+          "originDeclaration": "enum Failure: LocalizedError {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "enum Failure: LocalizedError {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 5,
+          "originDeclaration": "enum BMSAccessStore {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public enum BMSAccessStore {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 6,
+          "originDeclaration": "struct Access: Codable { var password: String; var mac: String }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public struct Access: Codable {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 7,
+          "originDeclaration": "static func load(_ id: UUID) throws -> Access? {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public static func load(_ id: UUID) throws -> Access? {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 15,
+          "originDeclaration": "static func save(_ access: Access, id: UUID) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public static func save(_ access: Access, id: UUID) throws {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 24,
+          "originDeclaration": "static func remove(_ id: UUID) { SecItemDelete(base(id) as CFDictionary) }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "public static func remove(_ id: UUID) { SecItemDelete(base(id) as CFDictionary) }"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 25,
+          "originDeclaration": "private static func base(_ id: UUID) -> [CFString: Any] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "private static func base(_ id: UUID) -> [CFString: Any] {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7",
+          "originLine": 28,
+          "originDeclaration": "enum Failure: LocalizedError {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+              "sha256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+              "declaration": "enum Failure: LocalizedError {"
+            }
+          ],
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
         }
       ]
     }

@@ -1378,6 +1378,25 @@
               "sha256": "172c67783948adf36cc6d17dd6a1fb7b4b4818a4a35d4da94aa479dc8ccdbaac"
             }
           ]
+        },
+        "Tools/Kove450RRSourceSmoke.swift": {
+          "beforeSHA256": "79bb6848b20bffd288463a83c0ea6231a7171ae16aa3a27023bb71ec4946bba2",
+          "afterSHA256": "d5da16b976439a7730e35afc073faaf33c78fed0c0f34c368d3151ebc55067c3",
+          "destinationHashes": {
+            "Tools/Kove450RRSourceSmoke.swift": "33713debefcc91786330c7e2ede1bf5e0337ea5cb302eafbca59ea304ba1ad9e"
+          },
+          "decision": "adapted",
+          "reason": "All added upstream Ninebot first-picture fixture lines imported with only existing SDK milestone and injected audio policy seams. Exact hunk comparison verified; Apple test execution still pending. Test-source disposition only.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-NINEBOT-BMS-TOUCH-PORT.md",
+              "sha256": "33712bc9b977f103c139f546bdac795bc49a9a87b4ae115274a65d093168ae5f"
+            },
+            {
+              "path": "Tools/test_ninebot_bms_boundary.py",
+              "sha256": "c3d2184b64aab1368aa3c7b1d0bf90bd97300ff2a456e3bd6f39bfbbc431fab2"
+            }
+          ]
         }
       }
     }

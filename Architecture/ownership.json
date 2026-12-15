@@ -7,6 +7,16 @@
   },
   "rules": [
     {
+      "pattern": "Modules/DerPlayNinebotProtocol/**",
+      "owner": "derplay-integration",
+      "policy": "Independent original Ninebot wire and H264 framing with minimal API/localization seam; no product dependencies."
+    },
+    {
+      "pattern": "Modules/DerPlayBMSCredentials/**",
+      "owner": "derplay-integration",
+      "policy": "Independent original BMS Keychain implementation; preserve service/account, accessibility and JSON format; no app or UI dependency."
+    },
+    {
       "pattern": "Modules/DerPlayKoveProtocol/**",
       "owner": "derplay-integration",
       "policy": "Standalone original upstream KOVE framing and parser; only public access seam. Preserve source map and wire semantics."
@@ -249,6 +259,8 @@
     "App/DerPlay/Models/DisplayGeometry.swift",
     "App/DerPlay/Adapters/DerPlayAudioCapability.swift",
     "App/Kove24Protocol.swift",
-    "App/Kove24Connection.swift"
+    "App/Kove24Connection.swift",
+    "App/NinebotProtocol.swift",
+    "App/BMSAccessStore.swift"
   ]
 }
