@@ -329,7 +329,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
@@ -343,7 +343,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -362,7 +362,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -381,12 +381,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -410,7 +410,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -458,12 +458,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -487,7 +487,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -536,12 +536,12 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2"
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2"
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52"
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
@@ -574,12 +574,12 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2"
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2"
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52"
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
@@ -644,11 +644,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
+              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling: KOVE stop/retire before cancel; legacy cancel then detach; actual ticket callback wired."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -658,12 +658,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
+              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
+              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -672,7 +672,7 @@
               "declaration": "func stopMedia(retire: Bool = false) {"
             }
           ],
-          "reason": "Original close responsibility now split across mode-bound terminal/EOF admission and original media stop; Core retirement guards identity."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -715,11 +715,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
+              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling: KOVE stop/retire before cancel; legacy cancel then detach; actual ticket callback wired."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -729,12 +729,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
+              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
+              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -743,7 +743,67 @@
               "declaration": "func stopMedia(retire: Bool = false) {"
             }
           ],
-          "reason": "Original close responsibility now split across mode-bound terminal/EOF admission and original media stop; Core retirement guards identity."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
+          "originLine": 586,
+          "originDeclaration": "func requestKeyFrame(reason: String) {",
+          "targets": [
+            {
+              "path": "App/NativeReceiver.swift",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
+              "line": 707
+            }
+          ],
+          "reason": "Keyframe request owner queue, optional expected generation."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
+          "originLine": 613,
+          "originDeclaration": "func requestKeyFrame(reason: String) {",
+          "targets": [
+            {
+              "path": "App/NativeReceiver.swift",
+              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
+              "line": 707
+            }
+          ],
+          "reason": "Keyframe request owner queue, optional expected generation."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
+          "originLine": 696,
+          "originDeclaration": "init(credentials: AirPlayCredentials?) {",
+          "targets": [
+            {
+              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
+              "line": 26
+            }
+          ],
+          "reason": "Pairing credential initialization moved to coarse control session; adapted flags."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
+          "originLine": 723,
+          "originDeclaration": "init(credentials: AirPlayCredentials?) {",
+          "targets": [
+            {
+              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
+              "line": 26
+            }
+          ],
+          "reason": "Pairing credential initialization moved to coarse control session; adapted flags."
         }
       ]
     },
@@ -784,6 +844,66 @@
             }
           ],
           "reason": "Original ordered raw control IDs now SDK enum; App retains typealias and original localized presentation."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1f58ab28998034f0c151be5d57e6793b0412aee2ed92679cade69373b648a46",
+          "originLine": 50,
+          "originDeclaration": "init(count: Int) { slots = Array(repeating: nil, count: count) }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift",
+              "sha256": "2874188e674e58ccdbf24678c9b87be487add07de3e96e6a4d4f885106fe6e6e",
+              "declaration": "public init(count: Int) { slots = Array(repeating: nil, count: count) }",
+              "line": 18
+            }
+          ],
+          "reason": "Original contact slot array initializer retained with public access."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1f58ab28998034f0c151be5d57e6793b0412aee2ed92679cade69373b648a46",
+          "originLine": 50,
+          "originDeclaration": "init(count: Int) { slots = Array(repeating: nil, count: count) }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift",
+              "sha256": "2874188e674e58ccdbf24678c9b87be487add07de3e96e6a4d4f885106fe6e6e",
+              "declaration": "public init(count: Int) { slots = Array(repeating: nil, count: count) }",
+              "line": 18
+            }
+          ],
+          "reason": "Original contact slot array initializer retained with public access."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1f58ab28998034f0c151be5d57e6793b0412aee2ed92679cade69373b648a46",
+          "originLine": 54,
+          "originDeclaration": "mutating func update(source: String, points: [TouchPoint]) -> [(slot: Int, x: Double, y: Double, down: Bool)] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift",
+              "sha256": "2874188e674e58ccdbf24678c9b87be487add07de3e96e6a4d4f885106fe6e6e",
+              "declaration": "public mutating func update(source: String, points: [TouchPoint]) -> [[Contact]] {",
+              "line": 23
+            }
+          ],
+          "reason": "Original per-source touch slot update; adapted to release-before-reuse report sequence, not wire encoding."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1f58ab28998034f0c151be5d57e6793b0412aee2ed92679cade69373b648a46",
+          "originLine": 54,
+          "originDeclaration": "mutating func update(source: String, points: [TouchPoint]) -> [(slot: Int, x: Double, y: Double, down: Bool)] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift",
+              "sha256": "2874188e674e58ccdbf24678c9b87be487add07de3e96e6a4d4f885106fe6e6e",
+              "declaration": "public mutating func update(source: String, points: [TouchPoint]) -> [[Contact]] {",
+              "line": 23
+            }
+          ],
+          "reason": "Original per-source touch slot update; adapted to release-before-reuse report sequence, not wire encoding."
         }
       ]
     },
@@ -795,7 +915,159 @@
         "Modules/DerPlayCore/Sources/DerPlayCore/AudioRouter.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift"
       ],
-      "reason": "Extracted actual UDP transport and injected audio flow/lease; retain codec implementation."
+      "reason": "Extracted actual UDP transport and injected audio flow/lease; retain codec implementation.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 12,
+          "originDeclaration": "init(queue: DispatchQueue, peerAddress: String) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift",
+              "sha256": "9cc646d38c1cc284a48f602ca8a96979edd0b192aa31dfce17e1741920945738",
+              "declaration": "public init(queue: DispatchQueue, peerAddress: String, malformedPeer: () -> Error) throws {",
+              "line": 8
+            }
+          ],
+          "reason": "Original UDP socket receive port, buffer and peer filtering; malformed peer error injected."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 12,
+          "originDeclaration": "init(queue: DispatchQueue, peerAddress: String) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift",
+              "sha256": "9cc646d38c1cc284a48f602ca8a96979edd0b192aa31dfce17e1741920945738",
+              "declaration": "public init(queue: DispatchQueue, peerAddress: String, malformedPeer: () -> Error) throws {",
+              "line": 8
+            }
+          ],
+          "reason": "Original UDP socket receive port, buffer and peer filtering; malformed peer error injected."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 41,
+          "originDeclaration": "func stop() { source?.cancel(); source = nil; onPacket = nil }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift",
+              "sha256": "9cc646d38c1cc284a48f602ca8a96979edd0b192aa31dfce17e1741920945738",
+              "declaration": "public func stop() { source?.cancel(); source = nil; onPacket = nil }",
+              "line": 37
+            }
+          ],
+          "reason": "Original datagram read source cancellation and packet callback removal."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 41,
+          "originDeclaration": "func stop() { source?.cancel(); source = nil; onPacket = nil }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift",
+              "sha256": "9cc646d38c1cc284a48f602ca8a96979edd0b192aa31dfce17e1741920945738",
+              "declaration": "public func stop() { source?.cancel(); source = nil; onPacket = nil }",
+              "line": 37
+            }
+          ],
+          "reason": "Original datagram read source cancellation and packet callback removal."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 85,
+          "originDeclaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil) throws {",
+          "targets": [
+            {
+              "path": "App/CarPlayAudio.swift",
+              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
+              "line": 50
+            }
+          ],
+          "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 85,
+          "originDeclaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil) throws {",
+          "targets": [
+            {
+              "path": "App/CarPlayAudio.swift",
+              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
+              "line": 50
+            }
+          ],
+          "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 232,
+          "originDeclaration": "func stop() {",
+          "targets": [
+            {
+              "path": "App/CarPlayAudio.swift",
+              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "declaration": "func stop() {",
+              "line": 196
+            }
+          ],
+          "reason": "Native audio stream stop queues self.stopOnQueue on original render queue."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 232,
+          "originDeclaration": "func stop() {",
+          "targets": [
+            {
+              "path": "App/CarPlayAudio.swift",
+              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "declaration": "func stop() {",
+              "line": 196
+            }
+          ],
+          "reason": "Native audio stream stop queues self.stopOnQueue on original render queue."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 437,
+          "originDeclaration": "func stop() {",
+          "targets": [
+            {
+              "path": "App/CarPlayAudio.swift",
+              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "declaration": "func stop() {",
+              "line": 399
+            }
+          ],
+          "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 437,
+          "originDeclaration": "func stop() {",
+          "targets": [
+            {
+              "path": "App/CarPlayAudio.swift",
+              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "declaration": "func stop() {",
+              "line": 399
+            }
+          ],
+          "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data."
+        }
+      ]
     },
     "App/CarPlayMediaSession.swift": {
       "destinations": [
@@ -908,6 +1180,414 @@
             }
           ],
           "reason": "Protocol subscription/poll stays in client; channel cursor and active endpoint pair moved."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 77,
+          "originDeclaration": "init(defaults: UserDefaults = .standard) {",
+          "targets": [
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "init(defaults: UserDefaults = .standard, foregroundNotification: Notification.Name,",
+              "line": 75
+            }
+          ],
+          "reason": "Client selection-store initializer, foreground injection and GATT configuration; adapted persistent selection."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 77,
+          "originDeclaration": "init(defaults: UserDefaults = .standard) {",
+          "targets": [
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "init(defaults: UserDefaults = .standard, foregroundNotification: Notification.Name,",
+              "line": 75
+            }
+          ],
+          "reason": "Client selection-store initializer, foreground injection and GATT configuration; adapted persistent selection."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 301,
+          "originDeclaration": "func centralManager(_ central:CBCentralManager,didDiscover item:CBPeripheral,advertisementData:[String:Any],rssi RSSI:NSNumber) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+              "sha256": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,",
+              "line": 37
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleDiscovery(_ item: CBPeripheral, advertisement: BLEAdvertisement) {",
+              "line": 312
+            }
+          ],
+          "reason": "Discovery delegate converts advertisement and routes selection/sample policy."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 301,
+          "originDeclaration": "func centralManager(_ central:CBCentralManager,didDiscover item:CBPeripheral,advertisementData:[String:Any],rssi RSSI:NSNumber) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+              "sha256": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,",
+              "line": 37
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleDiscovery(_ item: CBPeripheral, advertisement: BLEAdvertisement) {",
+              "line": 312
+            }
+          ],
+          "reason": "Discovery delegate converts advertisement and routes selection/sample policy."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 324,
+          "originDeclaration": "func centralManager(_ central:CBCentralManager,didConnect item:CBPeripheral) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+              "sha256": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) { onConnect?(peripheral) }",
+              "line": 45
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleConnect(_ item: CBPeripheral) {",
+              "line": 334
+            }
+          ],
+          "reason": "Connect delegate forwards selected peripheral and begins service discovery."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 324,
+          "originDeclaration": "func centralManager(_ central:CBCentralManager,didConnect item:CBPeripheral) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+              "sha256": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) { onConnect?(peripheral) }",
+              "line": 45
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleConnect(_ item: CBPeripheral) {",
+              "line": 334
+            }
+          ],
+          "reason": "Connect delegate forwards selected peripheral and begins service discovery."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 330,
+          "originDeclaration": "func centralManager(_ central:CBCentralManager,didFailToConnect item:CBPeripheral,error:Error?) {disconnected(item,\"BMS 连接失败\")}",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+              "sha256": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) { onConnectFailure?(peripheral) }",
+              "line": 46
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func disconnected(_ item:CBPeripheral,_ reason:String) {",
+              "line": 340
+            }
+          ],
+          "reason": "Connect-failure delegate routes distinct failure reason via start wiring to reconnect handler."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 330,
+          "originDeclaration": "func centralManager(_ central:CBCentralManager,didFailToConnect item:CBPeripheral,error:Error?) {disconnected(item,\"BMS 连接失败\")}",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+              "sha256": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) { onConnectFailure?(peripheral) }",
+              "line": 46
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func disconnected(_ item:CBPeripheral,_ reason:String) {",
+              "line": 340
+            }
+          ],
+          "reason": "Connect-failure delegate routes distinct failure reason via start wiring to reconnect handler."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 331,
+          "originDeclaration": "func centralManager(_ central:CBCentralManager,didDisconnectPeripheral item:CBPeripheral,error:Error?) {disconnected(item,\"BMS 已断开\")}",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+              "sha256": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) { onDisconnect?(peripheral) }",
+              "line": 47
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func disconnected(_ item:CBPeripheral,_ reason:String) {",
+              "line": 340
+            }
+          ],
+          "reason": "Disconnect delegate routes distinct disconnect reason via start wiring to reconnect handler."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 331,
+          "originDeclaration": "func centralManager(_ central:CBCentralManager,didDisconnectPeripheral item:CBPeripheral,error:Error?) {disconnected(item,\"BMS 已断开\")}",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift",
+              "sha256": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) { onDisconnect?(peripheral) }",
+              "line": 47
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func disconnected(_ item:CBPeripheral,_ reason:String) {",
+              "line": 340
+            }
+          ],
+          "reason": "Disconnect delegate routes distinct disconnect reason via start wiring to reconnect handler."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 337,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didDiscoverServices error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didDiscoverServices error: Error?) {",
+              "line": 44
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleServices(_ item:CBPeripheral,error:Error?) {",
+              "line": 345
+            }
+          ],
+          "reason": "Service callback and selected-family service discovery."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 337,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didDiscoverServices error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didDiscoverServices error: Error?) {",
+              "line": 44
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleServices(_ item:CBPeripheral,error:Error?) {",
+              "line": 345
+            }
+          ],
+          "reason": "Service callback and selected-family service discovery."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 345,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didDiscoverCharacteristicsFor service:CBService,error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {",
+              "line": 47
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleCharacteristics(_ item:CBPeripheral,service:CBService,error:Error?) {",
+              "line": 353
+            }
+          ],
+          "reason": "Characteristic callback and family channel ranking."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 345,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didDiscoverCharacteristicsFor service:CBService,error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {",
+              "line": 47
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleCharacteristics(_ item:CBPeripheral,service:CBService,error:Error?) {",
+              "line": 353
+            }
+          ],
+          "reason": "Characteristic callback and family channel ranking."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 391,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didUpdateNotificationStateFor characteristic:CBCharacteristic,error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {",
+              "line": 50
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleNotification(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
+              "line": 386
+            }
+          ],
+          "reason": "Notification state callback and active-reader check."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 391,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didUpdateNotificationStateFor characteristic:CBCharacteristic,error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {",
+              "line": 50
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleNotification(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
+              "line": 386
+            }
+          ],
+          "reason": "Notification state callback and active-reader check."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 396,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didUpdateValueFor characteristic:CBCharacteristic,error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {",
+              "line": 53
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleValue(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
+              "line": 391
+            }
+          ],
+          "reason": "Value callback and active-reader parsing/sample update."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 396,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didUpdateValueFor characteristic:CBCharacteristic,error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {",
+              "line": 53
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleValue(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
+              "line": 391
+            }
+          ],
+          "reason": "Value callback and active-reader parsing/sample update."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 405,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didWriteValueFor characteristic:CBCharacteristic,error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {",
+              "line": 56
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleWrite(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
+              "line": 400
+            }
+          ],
+          "reason": "Write acknowledgement callback and next fragment/failure handling."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "originLine": 405,
+          "originDeclaration": "func peripheral(_ item:CBPeripheral,didWriteValueFor characteristic:CBCharacteristic,error:Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift",
+              "sha256": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+              "declaration": "public func peripheral(_ item: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {",
+              "line": 56
+            },
+            {
+              "path": "App/ANTBMSClient.swift",
+              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "declaration": "private func handleWrite(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
+              "line": 400
+            }
+          ],
+          "reason": "Write acknowledgement callback and next fragment/failure handling."
         }
       ]
     },
@@ -1054,6 +1734,36 @@
             }
           ],
           "reason": "Socket adapter still owns concrete transport; original candidate priority and ordered batch lifecycle are Core-owned; new Bonjour hint uses same eligibility and fallback."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ae56f1e291870acbde06cefacc51646b39f3178ea29572cd3b67a68f3ce81257",
+          "originLine": 137,
+          "originDeclaration": "func add(address: String, socket: TailingSocket) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift",
+              "sha256": "13953dfefa47310d08966e092802fe1efbd365be541e20d89a44d0bfe159460b",
+              "declaration": "func add(address: String, socket: Connection) {",
+              "line": 115
+            }
+          ],
+          "reason": "Original locked connections array append, generalized socket type."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "fecbb5986f06f27434ae0172377272ed1be9268cc9c0ccfbc2d2b553d0947649",
+          "originLine": 176,
+          "originDeclaration": "func add(address: String, socket: TailingSocket) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift",
+              "sha256": "13953dfefa47310d08966e092802fe1efbd365be541e20d89a44d0bfe159460b",
+              "declaration": "func add(address: String, socket: Connection) {",
+              "line": 115
+            }
+          ],
+          "reason": "Original locked connections array append, generalized socket type."
         }
       ]
     },
@@ -1622,6 +2332,246 @@
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 771,
+          "originDeclaration": "override func viewDidAppear(_ animated: Bool) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewDidAppear(_ animated: Bool) {",
+              "line": 885
+            }
+          ],
+          "reason": "Primary controller appearance and startup."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 780,
+          "originDeclaration": "override func viewDidAppear(_ animated: Bool) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewDidAppear(_ animated: Bool) {",
+              "line": 885
+            }
+          ],
+          "reason": "Primary controller appearance and startup."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 814,
+          "originDeclaration": "override func viewDidLoad() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewDidLoad() {",
+              "line": 936
+            }
+          ],
+          "reason": "Primary controller view load, DerPlay shell adaptation."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 823,
+          "originDeclaration": "override func viewDidLoad() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewDidLoad() {",
+              "line": 936
+            }
+          ],
+          "reason": "Primary controller view load, DerPlay shell adaptation."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 1391,
+          "originDeclaration": "deinit {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "deinit {",
+              "line": 1572
+            }
+          ],
+          "reason": "Primary controller deinit timer/Wi-Fi cancellation."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 1402,
+          "originDeclaration": "deinit {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "deinit {",
+              "line": 1572
+            }
+          ],
+          "reason": "Primary controller deinit timer/Wi-Fi cancellation."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 1592,
+          "originDeclaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
+              "line": 2078
+            }
+          ],
+          "reason": "Primary controller trait change and appearance."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 1606,
+          "originDeclaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
+              "line": 2078
+            }
+          ],
+          "reason": "Primary controller trait change and appearance."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 5482,
+          "originDeclaration": "required init?(coder: NSCoder) { return nil }",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "required init?(coder: NSCoder) { return nil }",
+              "line": 7611
+            }
+          ],
+          "reason": "Code scanner unsupported coder init."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 5581,
+          "originDeclaration": "required init?(coder: NSCoder) { return nil }",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "required init?(coder: NSCoder) { return nil }",
+              "line": 7611
+            }
+          ],
+          "reason": "Code scanner unsupported coder init."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 5484,
+          "originDeclaration": "override func viewDidLoad() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewDidLoad() {",
+              "line": 7613
+            }
+          ],
+          "reason": "Code scanner view load."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 5583,
+          "originDeclaration": "override func viewDidLoad() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewDidLoad() {",
+              "line": 7613
+            }
+          ],
+          "reason": "Code scanner view load."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 5501,
+          "originDeclaration": "override func viewDidAppear(_ animated: Bool) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewDidAppear(_ animated: Bool) {",
+              "line": 7630
+            }
+          ],
+          "reason": "Code scanner appearance starts capture."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 5600,
+          "originDeclaration": "override func viewDidAppear(_ animated: Bool) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewDidAppear(_ animated: Bool) {",
+              "line": 7630
+            }
+          ],
+          "reason": "Code scanner appearance starts capture."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 5508,
+          "originDeclaration": "override func viewWillDisappear(_ animated: Bool) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewWillDisappear(_ animated: Bool) {",
+              "line": 7637
+            }
+          ],
+          "reason": "Code scanner disappearance stops capture."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 5607,
+          "originDeclaration": "override func viewWillDisappear(_ animated: Bool) {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "declaration": "override func viewWillDisappear(_ animated: Bool) {",
+              "line": 7637
+            }
+          ],
+          "reason": "Code scanner disappearance stops capture."
         }
       ],
       "retiredSymbols": [
@@ -1707,6 +2657,126 @@
             }
           ],
           "reason": "Pinned status distinguishes queued frames from TCP writes; preserved non-MotoPlay status and original encoding path."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "f182544be0505a4385cd4d22d386230ea7e02164a6435b5140959b327d4f4473",
+          "originLine": 53,
+          "originDeclaration": "init(name: String = \"cfmoto\") {",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
+              "line": 201
+            }
+          ],
+          "reason": "Outer output queue initializer, injected flow."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
+          "originLine": 55,
+          "originDeclaration": "init(name: String = \"cfmoto\") {",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
+              "line": 201
+            }
+          ],
+          "reason": "Outer output queue initializer, injected flow."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "f182544be0505a4385cd4d22d386230ea7e02164a6435b5140959b327d4f4473",
+          "originLine": 59,
+          "originDeclaration": "func start(localAddress: String, targetAddress: String, phone: TailingPhoneInfo, profile: CfmotoProfile,",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
+              "line": 208
+            }
+          ],
+          "reason": "Outer start, added SSID and options."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
+          "originLine": 61,
+          "originDeclaration": "func start(localAddress: String, targetAddress: String, phone: TailingPhoneInfo, profile: CfmotoProfile,",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
+              "line": 208
+            }
+          ],
+          "reason": "Outer start, added SSID and options."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "f182544be0505a4385cd4d22d386230ea7e02164a6435b5140959b327d4f4473",
+          "originLine": 130,
+          "originDeclaration": "init(queue: DispatchQueue, localAddress: String, targetAddress: String, phone: TailingPhoneInfo,",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
+              "line": 313
+            }
+          ],
+          "reason": "Inner protocol session initializer, flow and options."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
+          "originLine": 134,
+          "originDeclaration": "init(queue: DispatchQueue, localAddress: String, targetAddress: String, phone: TailingPhoneInfo,",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
+              "line": 313
+            }
+          ],
+          "reason": "Inner protocol session initializer, flow and options."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "f182544be0505a4385cd4d22d386230ea7e02164a6435b5140959b327d4f4473",
+          "originLine": 727,
+          "originDeclaration": "func close() {",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "declaration": "func close() {",
+              "line": 1401
+            }
+          ],
+          "reason": "Inner close, frame admission and cleanup including automotive touch."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
+          "originLine": 759,
+          "originDeclaration": "func close() {",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "declaration": "func close() {",
+              "line": 1401
+            }
+          ],
+          "reason": "Inner close, frame admission and cleanup including automotive touch."
         }
       ]
     },
@@ -1716,7 +2786,69 @@
         "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift"
       ],
-      "reason": "Shared queue flow and KOVE source lease; motorcycle engine remains."
+      "reason": "Shared queue flow and KOVE source lease; motorcycle engine remains.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "2ea7aad2c9858eb5313451d21a45f6dd16a2a2374000d3af3012e3e050f3f51a",
+          "originLine": 10,
+          "originDeclaration": "init(name: String = \"cfmoto\") {",
+          "targets": [
+            {
+              "path": "App/MotorcycleOutput.swift",
+              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
+              "line": 14
+            }
+          ],
+          "reason": "Outer output initializer with original queue label, added flow factory."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "2ea7aad2c9858eb5313451d21a45f6dd16a2a2374000d3af3012e3e050f3f51a",
+          "originLine": 10,
+          "originDeclaration": "init(name: String = \"cfmoto\") {",
+          "targets": [
+            {
+              "path": "App/MotorcycleOutput.swift",
+              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
+              "line": 14
+            }
+          ],
+          "reason": "Outer output initializer with original queue label, added flow factory."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "2ea7aad2c9858eb5313451d21a45f6dd16a2a2374000d3af3012e3e050f3f51a",
+          "originLine": 87,
+          "originDeclaration": "init(queue: DispatchQueue, localAddress: String, targetAddress: String, device: UUID?,",
+          "targets": [
+            {
+              "path": "App/MotorcycleOutput.swift",
+              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, device: UUID?,",
+              "line": 91
+            }
+          ],
+          "reason": "Inner session initializer with original protocol profile/KOVE recovery/ports and input flow injection."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "2ea7aad2c9858eb5313451d21a45f6dd16a2a2374000d3af3012e3e050f3f51a",
+          "originLine": 87,
+          "originDeclaration": "init(queue: DispatchQueue, localAddress: String, targetAddress: String, device: UUID?,",
+          "targets": [
+            {
+              "path": "App/MotorcycleOutput.swift",
+              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, device: UUID?,",
+              "line": 91
+            }
+          ],
+          "reason": "Inner session initializer with original protocol profile/KOVE recovery/ports and input flow injection."
+        }
+      ]
     },
     "App/PxcConnection.swift": {
       "destinations": [
@@ -1895,6 +3027,126 @@
             }
           ],
           "reason": "Actual PxcConnection.MediaSize alias of SDK width/height/fps value; negotiated format bridge uses same type."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 116,
+          "originDeclaration": "init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
+              "line": 163
+            }
+          ],
+          "reason": "PXC session initializer, extended options."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 119,
+          "originDeclaration": "init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
+              "line": 163
+            }
+          ],
+          "reason": "PXC session initializer, extended options."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 234,
+          "originDeclaration": "func start() throws {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "declaration": "func start() throws {",
+              "line": 335
+            }
+          ],
+          "reason": "Session start dispatches native or OpenCfMoto."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 247,
+          "originDeclaration": "func start() throws {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "declaration": "func start() throws {",
+              "line": 335
+            }
+          ],
+          "reason": "Session start dispatches native or OpenCfMoto."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 987,
+          "originDeclaration": "func checkHealth() throws {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "declaration": "func checkHealth() throws {",
+              "line": 1390
+            }
+          ],
+          "reason": "Health checks delegate or lock native state."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 1020,
+          "originDeclaration": "func checkHealth() throws {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "declaration": "func checkHealth() throws {",
+              "line": 1390
+            }
+          ],
+          "reason": "Health checks delegate or lock native state."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 996,
+          "originDeclaration": "private func checkLocked() throws {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "declaration": "private func checkLocked() throws {",
+              "line": 1399
+            }
+          ],
+          "reason": "Native locked failure/closed check."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 1029,
+          "originDeclaration": "private func checkLocked() throws {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "declaration": "private func checkLocked() throws {",
+              "line": 1399
+            }
+          ],
+          "reason": "Native locked failure/closed check."
         }
       ]
     },
@@ -2088,6 +3340,111 @@
             }
           ],
           "reason": "Pinned per-instrument key/default logic adapted in existing Core store; nil preserves old key and extended formats."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5b3c4185aece7288d529874125cf5ea03d4aec8acb6916c2858c1bc151555035",
+          "originLine": 39,
+          "originDeclaration": "private static func key(_ output: Int) -> String { \"carPlayViewArea.\\(output)\" }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
+              "declaration": "private static func key(_ output: Int, instrument: String?) -> String {",
+              "line": 47
+            }
+          ],
+          "reason": "Original output-specific carPlayViewArea key with added instrument suffix; not geometry session key."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5b3c4185aece7288d529874125cf5ea03d4aec8acb6916c2858c1bc151555035",
+          "originLine": 46,
+          "originDeclaration": "func save(output: Int, defaults: UserDefaults = .standard) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
+              "declaration": "public func save(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) {",
+              "line": 181
+            }
+          ],
+          "reason": "Original four-edge save/remove, default-area and instrument scope adaptation; not nested Settings local split serialization."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "originLine": 58,
+          "originDeclaration": "func save(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
+              "declaration": "public func save(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) {",
+              "line": 181
+            }
+          ],
+          "reason": "Original four-edge save/remove, default-area and instrument scope adaptation; not nested Settings local split serialization."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5b3c4185aece7288d529874125cf5ea03d4aec8acb6916c2858c1bc151555035",
+          "originLine": 95,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/DisplayViewArea.swift",
+              "sha256": "f331b3ecc4415343232fdaa82fa809422f22eb5f2cdba8bd483b899c45473267",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 47
+            }
+          ],
+          "reason": "Stepper accessory unsupported coder initializer followed by stepper enabled override."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "originLine": 107,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/DisplayViewArea.swift",
+              "sha256": "f331b3ecc4415343232fdaa82fa809422f22eb5f2cdba8bd483b899c45473267",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 47
+            }
+          ],
+          "reason": "Stepper accessory unsupported coder initializer followed by stepper enabled override."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5b3c4185aece7288d529874125cf5ea03d4aec8acb6916c2858c1bc151555035",
+          "originLine": 111,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/DisplayViewArea.swift",
+              "sha256": "f331b3ecc4415343232fdaa82fa809422f22eb5f2cdba8bd483b899c45473267",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 64
+            }
+          ],
+          "reason": "ViewAreaPreview unsupported coder initializer followed by geometry update."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "originLine": 123,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/DisplayViewArea.swift",
+              "sha256": "f331b3ecc4415343232fdaa82fa809422f22eb5f2cdba8bd483b899c45473267",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 64
+            }
+          ],
+          "reason": "ViewAreaPreview unsupported coder initializer followed by geometry update."
         }
       ]
     },
@@ -2257,6 +3614,96 @@
             }
           ],
           "reason": "Current network provider and selected subnet/explicit-host constraint; engine chooses candidate port, not identical old fixed-port behavior."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "6580d6c9d012fa8541c4cea4cb99af07ddcf104321a8c4c6c854854348d2429a",
+          "originLine": 27,
+          "originDeclaration": "init(localIP: String, targetIP: String, port: UInt16, phone: TailingPhoneInfo,",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+              "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,",
+              "line": 55
+            }
+          ],
+          "reason": "Outer bridge initializer, extended engine-selected port/profile/canvas/touch."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
+          "originLine": 29,
+          "originDeclaration": "init(localIP: String, targetIP: String, port: UInt16, phone: TailingPhoneInfo, profile: BikeProfileID = .legacy,",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+              "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,",
+              "line": 55
+            }
+          ],
+          "reason": "Outer bridge initializer, extended engine-selected port/profile/canvas/touch."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "6580d6c9d012fa8541c4cea4cb99af07ddcf104321a8c4c6c854854348d2429a",
+          "originLine": 163,
+          "originDeclaration": "func close() {",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+              "declaration": "func close() {",
+              "line": 295
+            }
+          ],
+          "reason": "Bridge close, engine/task/frames and subscription release."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
+          "originLine": 183,
+          "originDeclaration": "func close() {",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+              "declaration": "func close() {",
+              "line": 295
+            }
+          ],
+          "reason": "Bridge close, engine/task/frames and subscription release."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "6580d6c9d012fa8541c4cea4cb99af07ddcf104321a8c4c6c854854348d2429a",
+          "originLine": 181,
+          "originDeclaration": "init(localIP: String, targetIP: String, port: UInt16) {",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+              "declaration": "init(localIP: String, policy: EasyConnPeerPolicy, allowLoopbackForTesting: Bool) {",
+              "line": 318
+            }
+          ],
+          "reason": "Nested network-provider initializer replacement; now explicit peer/subnet policy and engine-selected port, not original fixed-port semantics."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
+          "originLine": 201,
+          "originDeclaration": "init(localIP: String, targetIP: String, port: UInt16) {",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+              "declaration": "init(localIP: String, policy: EasyConnPeerPolicy, allowLoopbackForTesting: Bool) {",
+              "line": 318
+            }
+          ],
+          "reason": "Nested network-provider initializer replacement; now explicit peer/subnet policy and engine-selected port, not original fixed-port semantics."
         }
       ]
     },
@@ -2280,7 +3727,339 @@
         "App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift",
         "App/DerPlay/Views/DerPlayDockSettingsPage.swift"
       ],
-      "reason": "Settings composition and product-owned pages; original settings implementation remains."
+      "reason": "Settings composition and product-owned pages; original settings implementation remains.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 46,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 47
+            }
+          ],
+          "reason": "ChoiceMenu coder initializer."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 46,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 47
+            }
+          ],
+          "reason": "ChoiceMenu coder initializer."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 187,
+          "originDeclaration": "static func info(_ title: String, _ value: String) -> Self { SettingsRow(title: title, detail: { value }, kind: .info) }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "static func info(_ title: String, _ value: String, icon: (String, UIColor)? = nil) -> Self { SettingsRow(title: title, icon: icon, detail: { value }, kind: .info) }",
+              "line": 246
+            }
+          ],
+          "reason": "Info row factory, optional icon added."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 187,
+          "originDeclaration": "static func info(_ title: String, _ value: String) -> Self { SettingsRow(title: title, detail: { value }, kind: .info) }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "static func info(_ title: String, _ value: String, icon: (String, UIColor)? = nil) -> Self { SettingsRow(title: title, icon: icon, detail: { value }, kind: .info) }",
+              "line": 246
+            }
+          ],
+          "reason": "Info row factory, optional icon added."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 221,
+          "originDeclaration": "init(_ header: String?, footer: String? = nil, _ rows: [SettingsRow]) {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "init(_ header: String?, footer: String? = nil, centered: Bool = false, _ rows: [SettingsRow]) {",
+              "line": 293
+            }
+          ],
+          "reason": "Settings section initializer, centering option."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 221,
+          "originDeclaration": "init(_ header: String?, footer: String? = nil, _ rows: [SettingsRow]) {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "init(_ header: String?, footer: String? = nil, centered: Bool = false, _ rows: [SettingsRow]) {",
+              "line": 293
+            }
+          ],
+          "reason": "Settings section initializer, centering option."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 238,
+          "originDeclaration": "init(title: String, build: @escaping () -> [SettingsSection]) {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "init(title: String, balancesRootHeader: Bool = false, build: @escaping () -> [SettingsSection]) {",
+              "line": 441
+            }
+          ],
+          "reason": "SettingsPageController initializer adapted to UIViewController."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 238,
+          "originDeclaration": "init(title: String, build: @escaping () -> [SettingsSection]) {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "init(title: String, balancesRootHeader: Bool = false, build: @escaping () -> [SettingsSection]) {",
+              "line": 441
+            }
+          ],
+          "reason": "SettingsPageController initializer adapted to UIViewController."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 243,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 447
+            }
+          ],
+          "reason": "SettingsPageController unsupported coder init."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 243,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 447
+            }
+          ],
+          "reason": "SettingsPageController unsupported coder init."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 307,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }",
+              "line": 613
+            }
+          ],
+          "reason": "SettingsPageController table row count."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 307,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }",
+              "line": 613
+            }
+          ],
+          "reason": "SettingsPageController table row count."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 308,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }",
+              "line": 614
+            }
+          ],
+          "reason": "SettingsPageController header title."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 308,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }",
+              "line": 614
+            }
+          ],
+          "reason": "SettingsPageController header title."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 309,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }",
+              "line": 615
+            }
+          ],
+          "reason": "SettingsPageController footer title."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 309,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }",
+              "line": 615
+            }
+          ],
+          "reason": "SettingsPageController footer title."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 311,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+              "line": 655
+            }
+          ],
+          "reason": "SettingsPageController cell creation/cache."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 311,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+              "line": 655
+            }
+          ],
+          "reason": "SettingsPageController cell creation/cache."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 365,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {",
+              "line": 785
+            }
+          ],
+          "reason": "SettingsPageController row selection and disabled guard."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 365,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {",
+              "line": 785
+            }
+          ],
+          "reason": "SettingsPageController row selection and disabled guard."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 380,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {",
+              "line": 811
+            }
+          ],
+          "reason": "SettingsPageController swipe deletion confirmation."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e",
+          "originLine": 380,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {",
+          "targets": [
+            {
+              "path": "App/SettingsUI.swift",
+              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "declaration": "func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {",
+              "line": 811
+            }
+          ],
+          "reason": "SettingsPageController swipe deletion confirmation."
+        }
+      ]
     },
     "App/VideoOutputServer.swift": {
       "destinations": [
@@ -2440,6 +4219,36 @@
             }
           ],
           "reason": "Candidate range-based NAL path and HLS early return reviewed; full Apple runtime pending."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
+          "originLine": 54,
+          "originDeclaration": "init(connection: NWConnection, secure: Bool) {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935",
+              "declaration": "init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {",
+              "line": 54
+            }
+          ],
+          "reason": "Original viewer init stores transport, security and endpoint peer; added viewer flow."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
+          "originLine": 54,
+          "originDeclaration": "init(connection: NWConnection, secure: Bool) {",
+          "targets": [
+            {
+              "path": "App/VideoOutputServer.swift",
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935",
+              "declaration": "init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {",
+              "line": 54
+            }
+          ],
+          "reason": "Original viewer init stores transport, security and endpoint peer; added viewer flow."
         }
       ]
     },
@@ -5618,6 +7427,870 @@
             }
           ],
           "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        }
+      ]
+    },
+    "App/AppReleaseViews.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "512a699919cd079e278c5f7a39419bd72bdbb7886bab1c83a65e978735e69032",
+          "originLine": 48,
+          "originDeclaration": "nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,",
+          "targets": [
+            {
+              "path": "App/AppReleaseViews.swift",
+              "sha256": "35f80796dd2aad8066a51c076d0e8e7b3296fc82b1643cd66b504a94df03ad2a",
+              "declaration": "nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,",
+              "line": 48
+            }
+          ],
+          "reason": "Download progress delegate didWriteData; same request identity and size limit."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "512a699919cd079e278c5f7a39419bd72bdbb7886bab1c83a65e978735e69032",
+          "originLine": 48,
+          "originDeclaration": "nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,",
+          "targets": [
+            {
+              "path": "App/AppReleaseViews.swift",
+              "sha256": "35f80796dd2aad8066a51c076d0e8e7b3296fc82b1643cd66b504a94df03ad2a",
+              "declaration": "nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,",
+              "line": 48
+            }
+          ],
+          "reason": "Download progress delegate didWriteData; same request identity and size limit."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "512a699919cd079e278c5f7a39419bd72bdbb7886bab1c83a65e978735e69032",
+          "originLine": 68,
+          "originDeclaration": "nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,",
+          "targets": [
+            {
+              "path": "App/AppReleaseViews.swift",
+              "sha256": "35f80796dd2aad8066a51c076d0e8e7b3296fc82b1643cd66b504a94df03ad2a",
+              "declaration": "nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,",
+              "line": 68
+            }
+          ],
+          "reason": "Download completion delegate didFinishDownloadingTo; same response/asset verification and destination move."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "512a699919cd079e278c5f7a39419bd72bdbb7886bab1c83a65e978735e69032",
+          "originLine": 68,
+          "originDeclaration": "nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,",
+          "targets": [
+            {
+              "path": "App/AppReleaseViews.swift",
+              "sha256": "35f80796dd2aad8066a51c076d0e8e7b3296fc82b1643cd66b504a94df03ad2a",
+              "declaration": "nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,",
+              "line": 68
+            }
+          ],
+          "reason": "Download completion delegate didFinishDownloadingTo; same response/asset verification and destination move."
+        }
+      ]
+    },
+    "App/CarPlayPictureInPicture.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 299,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 300
+            }
+          ],
+          "reason": "PiP failedToStart delegate, identity guard and stop-pending branch."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 299,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 300
+            }
+          ],
+          "reason": "PiP failedToStart delegate, identity guard and stop-pending branch."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 326,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 327
+            }
+          ],
+          "reason": "PiP restoreUserInterface delegate, controller identity and completion handling."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 326,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 327
+            }
+          ],
+          "reason": "PiP restoreUserInterface delegate, controller identity and completion handling."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 342,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 343
+            }
+          ],
+          "reason": "PiP setPlaying callback, live stream is not independently pausable."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 342,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 343
+            }
+          ],
+          "reason": "PiP setPlaying callback, live stream is not independently pausable."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 358,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 359
+            }
+          ],
+          "reason": "PiP didTransitionToRenderSize no-op delegate."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 358,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 359
+            }
+          ],
+          "reason": "PiP didTransitionToRenderSize no-op delegate."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 361,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 362
+            }
+          ],
+          "reason": "PiP skipByInterval delegate completes immediately."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 361,
+          "originDeclaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
+              "line": 362
+            }
+          ],
+          "reason": "PiP skipByInterval delegate completes immediately."
+        }
+      ]
+    },
+    "App/EasyConnDiscovery.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "2a9b41d47ac3866d6b32d135e91854ebb5c46e040eb8cb1e3bb72d3d4f4996cc",
+          "originLine": 13,
+          "originDeclaration": "init(expected: String?, decodesVogeTXT: Bool = false) {",
+          "targets": [
+            {
+              "path": "App/EasyConnDiscovery.swift",
+              "sha256": "30c6ca13f0f6585337cdd6dd6bee6dfa095fb6d22b7bf4cd924463a64e0336ed",
+              "declaration": "init(expected: String?, decodesVogeTXT: Bool = false, fordLocalIP: String? = nil) {",
+              "line": 19
+            }
+          ],
+          "reason": "Original expected host and Voge TXT mode initialization; added Ford local IP scope."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "2a9b41d47ac3866d6b32d135e91854ebb5c46e040eb8cb1e3bb72d3d4f4996cc",
+          "originLine": 13,
+          "originDeclaration": "init(expected: String?, decodesVogeTXT: Bool = false) {",
+          "targets": [
+            {
+              "path": "App/EasyConnDiscovery.swift",
+              "sha256": "30c6ca13f0f6585337cdd6dd6bee6dfa095fb6d22b7bf4cd924463a64e0336ed",
+              "declaration": "init(expected: String?, decodesVogeTXT: Bool = false, fordLocalIP: String? = nil) {",
+              "line": 19
+            }
+          ],
+          "reason": "Original expected host and Voge TXT mode initialization; added Ford local IP scope."
+        }
+      ]
+    },
+    "App/NinebotOutput.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "20cf574ef499a8d0755305d6c762ce0a0cad91e704ac8841ba8e384429a2c77b",
+          "originLine": 51,
+          "originDeclaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+              "line": 57
+            }
+          ],
+          "reason": "Outer BMS overlay forwarding."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "20cf574ef499a8d0755305d6c762ce0a0cad91e704ac8841ba8e384429a2c77b",
+          "originLine": 75,
+          "originDeclaration": "func navigationConfirmed() {",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "declaration": "func navigationConfirmed() {",
+              "line": 81
+            }
+          ],
+          "reason": "Outer navigation-confirmation forwarding."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "20cf574ef499a8d0755305d6c762ce0a0cad91e704ac8841ba8e384429a2c77b",
+          "originLine": 156,
+          "originDeclaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+              "line": 165
+            }
+          ],
+          "reason": "Inner session BMS overlay."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "20cf574ef499a8d0755305d6c762ce0a0cad91e704ac8841ba8e384429a2c77b",
+          "originLine": 162,
+          "originDeclaration": "init(queue: DispatchQueue, mode: Mode, targetAddress: String,",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "declaration": "init(queue: DispatchQueue, makeDecoder: @escaping DecoderFactory, mode: Mode, targetAddress: String,",
+              "line": 171
+            }
+          ],
+          "reason": "Inner session initializer with decoder factory."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "20cf574ef499a8d0755305d6c762ce0a0cad91e704ac8841ba8e384429a2c77b",
+          "originLine": 234,
+          "originDeclaration": "func navigationConfirmed() {",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "declaration": "func navigationConfirmed() {",
+              "line": 246
+            }
+          ],
+          "reason": "Inner navigation-confirmation handler."
+        }
+      ]
+    },
+    "App/SupportViews.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 87,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 166
+            }
+          ],
+          "reason": "ContributionsViewController coder init; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 88,
+          "originDeclaration": "deinit { refreshTask?.cancel() }",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "deinit { refreshTask?.cancel() }",
+              "line": 167
+            }
+          ],
+          "reason": "ContributionsViewController deinit; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 90,
+          "originDeclaration": "override func viewDidLoad() {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func viewDidLoad() {",
+              "line": 169
+            }
+          ],
+          "reason": "ContributionsViewController view load; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 126,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {",
+              "line": 205
+            }
+          ],
+          "reason": "ContributionsViewController header title; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 133,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {",
+              "line": 212
+            }
+          ],
+          "reason": "ContributionsViewController footer title; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 157,
+          "originDeclaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
+              "line": 236
+            }
+          ],
+          "reason": "ContributionsViewController trait change; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 165,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+              "line": 244
+            }
+          ],
+          "reason": "ContributionsViewController cell; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 232,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 311
+            }
+          ],
+          "reason": "SupportInformationViewController coder init; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 233,
+          "originDeclaration": "override func viewDidLoad() {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func viewDidLoad() {",
+              "line": 312
+            }
+          ],
+          "reason": "SupportInformationViewController view load; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 239,
+          "originDeclaration": "override func numberOfSections(in tableView: UITableView) -> Int { 3 }",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func numberOfSections(in tableView: UITableView) -> Int { 3 }",
+              "line": 318
+            }
+          ],
+          "reason": "SupportInformationViewController section count; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 241,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {",
+              "line": 320
+            }
+          ],
+          "reason": "SupportInformationViewController header title; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 244,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {",
+              "line": 323
+            }
+          ],
+          "reason": "SupportInformationViewController footer title; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 249,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+              "line": 328
+            }
+          ],
+          "reason": "SupportInformationViewController cell; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 323,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 402
+            }
+          ],
+          "reason": "DeveloperSupportViewController coder init; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 324,
+          "originDeclaration": "deinit { refreshTask?.cancel() }",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "deinit { refreshTask?.cancel() }",
+              "line": 403
+            }
+          ],
+          "reason": "DeveloperSupportViewController deinit; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 325,
+          "originDeclaration": "override func viewDidLoad() {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func viewDidLoad() {",
+              "line": 404
+            }
+          ],
+          "reason": "DeveloperSupportViewController view load; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 348,
+          "originDeclaration": "override func numberOfSections(in tableView: UITableView) -> Int { 3 }",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func numberOfSections(in tableView: UITableView) -> Int { 3 }",
+              "line": 427
+            }
+          ],
+          "reason": "DeveloperSupportViewController section count; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 350,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {",
+              "line": 429
+            }
+          ],
+          "reason": "DeveloperSupportViewController header title; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 353,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {",
+              "line": 432
+            }
+          ],
+          "reason": "DeveloperSupportViewController footer title; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 356,
+          "originDeclaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
+              "line": 435
+            }
+          ],
+          "reason": "DeveloperSupportViewController trait change; distinct controller context."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "originLine": 361,
+          "originDeclaration": "override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+          "targets": [
+            {
+              "path": "App/SupportViews.swift",
+              "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+              "declaration": "override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
+              "line": 440
+            }
+          ],
+          "reason": "DeveloperSupportViewController cell; distinct controller context."
+        }
+      ]
+    },
+    "App/ZeehoOutput.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "67c6fa75d8e487a2edfb282f7ed8f94545b6081775a19acc8aff3b9e74e21dc8",
+          "originLine": 12,
+          "originDeclaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+          "targets": [
+            {
+              "path": "App/ZeehoOutput.swift",
+              "sha256": "053a236a2b2a167eab388eaada3592d1569b29897599d5eb70750cf8bb339e8e",
+              "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+              "line": 12
+            }
+          ],
+          "reason": "Outer BMS overlay forwarding."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "67c6fa75d8e487a2edfb282f7ed8f94545b6081775a19acc8aff3b9e74e21dc8",
+          "originLine": 135,
+          "originDeclaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+          "targets": [
+            {
+              "path": "App/ZeehoOutput.swift",
+              "sha256": "053a236a2b2a167eab388eaada3592d1569b29897599d5eb70750cf8bb339e8e",
+              "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+              "line": 145
+            }
+          ],
+          "reason": "Inner BMS overlay handling."
+        }
+      ]
+    },
+    "Tools/CfmotoNegotiationSmoke.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b07cf332d44cea51cc0f982317c5e4fa8c83cf0be9bf764046fc909b6e7b2e4a",
+          "originLine": 215,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+              "line": 224
+            }
+          ],
+          "reason": "NS150GX fixture socket helper."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b07cf332d44cea51cc0f982317c5e4fa8c83cf0be9bf764046fc909b6e7b2e4a",
+          "originLine": 224,
+          "originDeclaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+              "declaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {",
+              "line": 233
+            }
+          ],
+          "reason": "NS150GX fixture media helper."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b07cf332d44cea51cc0f982317c5e4fa8c83cf0be9bf764046fc909b6e7b2e4a",
+          "originLine": 325,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+              "line": 441
+            }
+          ],
+          "reason": "800MT-X fixture socket helper."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b07cf332d44cea51cc0f982317c5e4fa8c83cf0be9bf764046fc909b6e7b2e4a",
+          "originLine": 347,
+          "originDeclaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+              "declaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {",
+              "line": 463
+            }
+          ],
+          "reason": "800MT-X fixture media helper."
+        }
+      ]
+    },
+    "Tools/TailingProtocolSmoke.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "0f670f6c6f68b360e33c932c391378fbe942da340367f7be1b9515b13659455b",
+          "originLine": 77,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/TailingProtocolSmoke.swift",
+              "sha256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+              "line": 77
+            }
+          ],
+          "reason": "NS150LA fixture socket helper."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "0f670f6c6f68b360e33c932c391378fbe942da340367f7be1b9515b13659455b",
+          "originLine": 216,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/TailingProtocolSmoke.swift",
+              "sha256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+              "line": 216
+            }
+          ],
+          "reason": "Voge250RR fixture socket helper."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "0f670f6c6f68b360e33c932c391378fbe942da340367f7be1b9515b13659455b",
+          "originLine": 324,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/TailingProtocolSmoke.swift",
+              "sha256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+              "line": 324
+            }
+          ],
+          "reason": "Zontes150D fixture socket helper."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "0f670f6c6f68b360e33c932c391378fbe942da340367f7be1b9515b13659455b",
+          "originLine": 517,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/TailingProtocolSmoke.swift",
+              "sha256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+              "line": 527
+            }
+          ],
+          "reason": "Simulated instrument socket helper."
+        }
+      ]
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkOptions.swift": {
+      "destinations": [],
+      "reason": "Same-path declaration identity review; no runtime equivalence inferred.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "10e40bd7458e8a45d740b29eced840feb381fc0fc52b1abc54bca92626615b7c",
+          "originLine": 52,
+          "originDeclaration": "public init() {}",
+          "targets": [
+            {
+              "path": "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkOptions.swift",
+              "sha256": "beb0e0182d5490932178738262d776587d90301fc08fdba3b7a99c7b445dcd7f",
+              "declaration": "public init() {}",
+              "line": 52
+            }
+          ],
+          "reason": "LinkTimings default initializer."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "10e40bd7458e8a45d740b29eced840feb381fc0fc52b1abc54bca92626615b7c",
+          "originLine": 111,
+          "originDeclaration": "public init() {}",
+          "targets": [
+            {
+              "path": "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkOptions.swift",
+              "sha256": "beb0e0182d5490932178738262d776587d90301fc08fdba3b7a99c7b445dcd7f",
+              "declaration": "public init() {}",
+              "line": 113
+            }
+          ],
+          "reason": "LinkOptions default initializer, added fields."
         }
       ]
     }

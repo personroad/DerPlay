@@ -72,20 +72,24 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
                                   retireVerification: (Session) -> Void, stop: (Session, Bool) -> Void,
                                   cancel: (Connection) -> Void) {
         guard isControlReceiving(ticket, connection: connection, session: session) else { return }
-        retireVerification(session)
+        // Retire ownership before calling provider code: stop/cancel may
+        // synchronously deliver the same EOF or terminal callback. Legacy
+        // sessions still retain their media until the terminal notification.
         if ticket.retirement == .onReadEnd {
-            stop(session, true); retire(id: ticket.id); cancel(connection)
+            retire(id: ticket.id)
+            retireVerification(session); stop(session, true); cancel(connection)
         } else {
-            cancel(connection); detachTransport(id: ticket.id)
+            detachTransport(id: ticket.id)
+            retireVerification(session); cancel(connection)
         }
     }
 
     public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,
                                        retireVerification: (Session) -> Void, stop: (Session, Bool) -> Void) {
         guard isControlTransportCurrent(ticket, connection: connection, session: session) else { return }
+        retire(id: ticket.id)
         retireVerification(session)
         stop(session, ticket.retirement == .onReadEnd)
-        retire(id: ticket.id)
     }
 
     /// Cancel transports first, then stop remaining protocol sessions, as before.

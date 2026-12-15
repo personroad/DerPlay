@@ -1545,7 +1545,7 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
+            "App/NativeReceiver.swift": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
             "App/DerPlay/Adapters/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
             "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
@@ -1554,7 +1554,7 @@
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift": "4f84016b12de9f904184c22ce6c94a405a7787cb09a0ef24a44044c1f70f09d0",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift": "3468226e0c320ead6e3451cb61dc514b9e6ccf7fb9e89ca4ea779a97acdc312a",
             "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "1648efc523922f14bb45cb28d3ba65a2df09a840be3ff36749f109f317dd618e",
-            "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
+            "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "1674ae694933ff72cedb6e74ddc32204711cddf295ba254f34b9a71c2c870b98",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift": "235850d1367244ca90775d4291f3b748ab5582c738ecf17c8be055bf7d3307a9",
             "Modules/DerPlayCore/Sources/DerPlayCore/OutputLifecycle.swift": "b45d0343eb37d8b2d5d7c538e6fc045ba73c7f70d87c2066303dedf4e04434a7",
@@ -1574,7 +1574,7 @@
             "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c"
           },
           "decision": "adapted",
-          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.; Retired provider transport predicates and EOF/terminal callbacks now require the captured generation during ordered shutdown.",
+          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.; Retired provider transport predicates and EOF/terminal callbacks now require the captured generation during ordered shutdown.; Core single-session EOF/terminal ownership now retires before external callbacks, preserving legacy two-phase lifecycle.; Same-run video admission now validates both Core ticket and current media identity, preserving legacy two-phase lifecycle.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1599,6 +1599,10 @@
             {
               "path": "docs/architecture/COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md",
               "sha256": "8d301bfd188ae8f884e36f38da33b23452aea8285167393b340742de5253415e"
+            },
+            {
+              "path": "docs/architecture/COARSE-SESSION-RETIREMENT-AND-PROVENANCE.md",
+              "sha256": "0d9fe0c36969b6ee61697f0db8cd3c5ed99e9a4708b15d5f8f6b90f26a8445e1"
             }
           ]
         },

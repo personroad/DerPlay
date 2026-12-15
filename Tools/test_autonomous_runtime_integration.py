@@ -14,6 +14,9 @@ receiver = (APP/'NativeReceiver.swift').read_text()
 start = receiver.index('    private func makeProjectionRouter(')
 end = receiver.index('    private func configureMedia(', start)
 route = receiver[start:end].replace('private func makeProjectionRouter', 'func makeProjectionRouter', 1)
+start = receiver.index('        source.connect(to: media, accepting:', end)
+end = receiver.index('\n    }',start)
+media_acceptance = receiver[start:end]
 
 bms = (APP/'ANTBMSClient.swift').read_text()
 bms_storage = bms[bms.index('    private var vehicleData ='):bms.index('    var onChange:')]
@@ -110,6 +113,23 @@ final class NativeReceiver {
     lazy var carLink = Output("carLinkRelay", recorder)
 // ACTUAL_ROUTE
 }
+// Compile the actual media acceptance closure against the real Core registry.
+// Native video callback delivery remains on the receiver owner queue.
+final class MediaFixtureState { var media: (any ReceiverMediaSession)? }
+final class MediaFixtureProvider: DerPlayProvider {
+    let descriptor = ProviderDescriptor(id: "fixture", version: "1", sdkMajor: 1, capabilities: [.projectionSource])
+}
+final class MediaFixtureResources {}
+final class MediaRetirementHost {
+    let runtime = DerPlayRuntime<NWConnection,MediaFixtureState,MediaFixtureProvider,String,MediaFixtureResources>(maximumConnections: 2,
+        outputs: OutputLifecycle(resources: MediaFixtureResources(), startupOrder: [], shutdownOrder: [], shutdownActions: [:]))
+    var sessionManager: SessionManager<NWConnection,MediaFixtureState> { runtime.sessions }
+    var usesKoveVideoLifecycle = false
+    func connect(_ media: CarPlayMediaSession, state: MediaFixtureState, sessionID: UUID, source: CarWithinVideoSourceAdapter) {
+        let previewRun = runtime.generation
+// ACTUAL_MEDIA_ACCEPTANCE
+    }
+}
 final class BMSStorageFixture {
     var selectedID: UUID?
 // ACTUAL_BMS_STORAGE
@@ -156,6 +176,35 @@ final class BMSSelectionFixture: NSObject {
         precondition(checked.count == 2 && checked[0].data == data && checked[0].isKeyFrame)
         precondition(checked[1].data == malformed && !checked[1].isKeyFrame)
 
+
+        // A retired session or superseded media object must not feed any
+        // output while the same runtime generation remains active.
+        for eager in [false, true] {
+            let host = MediaRetirementHost(); host.usesKoveVideoLifecycle = eager
+            let connection = NWConnection(), state = MediaFixtureState()
+            let (ticket, _) = host.sessionManager.admitControl(connection: connection,
+                retirement: eager ? .onReadEnd : .onTransportEnd, makeSession: { state })!
+            let oldMedia = CarPlayMediaSession(), newMedia = CarPlayMediaSession()
+            let oldSource = CarWithinVideoSourceAdapter(), newSource = CarWithinVideoSourceAdapter()
+            var delivered: [UInt8] = []
+            oldSource.onFrame = { _ in delivered.append(1) }; newSource.onFrame = { _ in delivered.append(2) }
+            state.media = oldMedia; host.connect(oldMedia,state:state,sessionID:ticket.id,source:oldSource)
+            oldMedia.onVideo?(data,.h264)
+            state.media = newMedia; host.connect(newMedia,state:state,sessionID:ticket.id,source:newSource)
+            oldMedia.onVideo?(data,.h264); newMedia.onVideo?(data,.h264)
+            precondition(delivered == [1,2], "superseded media must be rejected")
+            host.sessionManager.finishControlRead(ticket, connection: connection, session: state,
+                retireVerification: { _ in }, stop: { _,_ in }, cancel: { _ in })
+            // Legacy keeps its media alive until terminal, eager does not.
+            newMedia.onVideo?(data,.h264)
+            precondition(delivered == (eager ? [1,2] : [1,2,2]))
+            host.sessionManager.finishControlTransport(ticket, connection: connection, session: state,
+                retireVerification: { _ in }, stop: { _,_ in })
+            let count = delivered.count
+            newMedia.onVideo?(data,.h264)
+            precondition(delivered.count == count, "retired session must not feed output in same run")
+        }
+        print("PASS: actual video acceptance rejects superseded/retired media and preserves legacy EOF-to-terminal delivery")
 
         var config = ReceiverConfiguration()
         config.videoOutputPort = 8080; config.zeehoAddress = "a"; config.zeehoProfile = .zeeho62
@@ -263,7 +312,7 @@ with tempfile.TemporaryDirectory() as temp:
                         *extra,*map(str,files)],check=True)
     module('DerPlayIntegrationContracts',[])
     module('DerPlayCore',['-I',temp,'-L',temp,'-lDerPlayIntegrationContracts'])
-    (path/'Main.swift').write_text(fixture.replace('// ACTUAL_ROUTE',route).replace('// ACTUAL_BMS_STORAGE',bms_storage).replace('// ACTUAL_BMS_FRESH',bms_fresh).replace('// ACTUAL_BMS_SAVED',bms_saved).replace('// ACTUAL_BMS_SELECTION',bms_selection).replace('// ACTUAL_BMS_INIT',bms_init).replace('// ACTUAL_BMS_PERSIST',bms_persist))
+    (path/'Main.swift').write_text(fixture.replace('// ACTUAL_MEDIA_ACCEPTANCE',media_acceptance).replace('// ACTUAL_ROUTE',route).replace('// ACTUAL_BMS_STORAGE',bms_storage).replace('// ACTUAL_BMS_FRESH',bms_fresh).replace('// ACTUAL_BMS_SAVED',bms_saved).replace('// ACTUAL_BMS_SELECTION',bms_selection).replace('// ACTUAL_BMS_INIT',bms_init).replace('// ACTUAL_BMS_PERSIST',bms_persist))
     sources = [ROOT/'Sources/TDSCarKitCore'/name for name in ['Binary.swift','Localization.swift','AnnexB.swift','VideoCodec.swift','BMSFamily.swift','ANTBMSProtocol.swift']]
     (path/'Ports.swift').write_text((APP/'DerPlay/Adapters/ReceiverProjectionSource.swift').read_text().replace('import Network\n','').replace('import AVFoundation\n',''))
     sources.append(path/'Ports.swift')

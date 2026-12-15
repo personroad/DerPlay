@@ -48,7 +48,7 @@ final class NativeReceiver {
     func fail(_ message:String){stopOnQueue();reportFailure(message)}
     func stopOnQueue(){runtime.stop(cancelListener:{$0.stop()},resetBeforeOutputs:{},resetAfterOutputs:{},cancelConnection:{$0.cancel()},stopSession:{$0.stopMedia()})}
     func reportStartupMilestone(_ m:ProjectionStartupMilestone){milestones+=1}
-    func configureMedia(_ media:any ReceiverMediaSession,state:SessionState,configuration:ReceiverConfiguration){mediaConfigured+=1}
+    func configureMedia(_ media:any ReceiverMediaSession,state:SessionState,sessionID:UUID,configuration:ReceiverConfiguration){mediaConfigured+=1}
     func handleCarWithinCommand(type:String,url:String?,state:SessionState){commands+=1}
     func retireDiagnosticControl(_ state:SessionState){if state.retireVerification(){retired+=1}}
     func makeAudioPolicy()->any ProjectionAudioPolicy{Policy()}
@@ -103,8 +103,14 @@ final class ReplacementSession: ReceiverControlSessionPort {
     var receiverMedia: (any ReceiverMediaSession)?
     var peerAddress = ""
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
+    var stops = 0
+    var onStop: (() -> Void)?
     func retireVerification() -> Bool { true }
-    func stopMedia(retire: Bool) { if retire { receiverMedia = nil } }
+    func stopMedia(retire: Bool) {
+        stops += 1
+        if stops == 1 { onStop?() }
+        if retire { receiverMedia = nil }
+    }
     func receive(_ data: Data, identity: AccessoryIdentity, makeInfo: () throws -> Data,
                  configureMedia: (any ReceiverMediaSession) -> Void,
                  onCommand: (String, String?) -> Void, send: (Data) -> Void,
@@ -117,6 +123,8 @@ final class ReplacementEngine: ReceiverProjectionEngine {
     var emit: ((any ReceiverMediaSession) -> Void)?
     var eof: (() -> Void)?
     var onStop: (() -> Void)?
+    var session: ReplacementSession?
+    var terminal: (() -> Void)?
     var starts = 0
     var stops = 0
     func start(advertise: Bool, isCurrent: @escaping () -> Bool, log: @escaping (String) -> Void,
@@ -127,7 +135,9 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         if isCurrent() { onReady(34567) }
     }
     func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {
-        ReceiverControlSession(ReplacementSession())
+        let state = ReplacementSession()
+        session = state
+        return ReceiverControlSession(state)
     }
     func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,
                 isTransportCurrent: @escaping (NWConnection) -> Bool, isReceiving: @escaping (NWConnection) -> Bool,
@@ -139,6 +149,7 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         // test the real host boundary after EOF or source replacement.
         emit = { media in onReady(); configureMedia(media); onCommand("fixture", nil); onVerified() }
         eof = { onReadEnd(connection) }
+        terminal = { onTerminal(connection) }
         onStop = {
             // A replacement engine may synchronously notify its terminal
             // callbacks during stop. Core must already own retirement.
@@ -227,6 +238,26 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         precondition(replacementHost.retired == before)
         precondition(replacementHost.sessionManager.connectionCount == 0 && replacementHost.sessionManager.sessionValues.isEmpty)
     }
+    // A live provider can synchronously notify terminal while its admitted
+    // session is being stopped, without retiring the entire receiver run.
+    replacementHost.queue.sync {
+        for eager in [false, true] {
+            replacementHost.start(configuration: cfg)
+            replacementHost.usesKoveVideoLifecycle = eager
+            let engine = replacementEngine!, connection = NWConnection()
+            engine.connection?(connection)
+            let session = engine.session!
+            session.onStop = { [weak engine] in engine?.terminal?() }
+            let before = replacementHost.retired
+            if eager { engine.eof?() } else { engine.terminal?() }
+            precondition(session.stops == 1 && replacementHost.retired == before + 1)
+            precondition(replacementHost.sessionManager.sessionValues.isEmpty)
+            engine.terminal?()
+            precondition(session.stops == 1)
+        }
+        replacementHost.stopOnQueue()
+    }
+    print("PASS: actual host session teardown rejects synchronous duplicate terminal in both retirement modes")
     print("PASS: synchronous callbacks during provider stop cannot bypass Core ordered retirement")
     print("PASS: rejected source released without output startup; late EOF/replacement callbacks cannot configure media, issue commands or verify the new run")
     // Actual host admission and retirement over the new erased handles, not a

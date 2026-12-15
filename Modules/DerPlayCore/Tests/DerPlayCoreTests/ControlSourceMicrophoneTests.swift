@@ -5,6 +5,55 @@ import DerPlayIntegrationContracts
 
 final class ControlSourceMicrophoneTests: XCTestCase {
     final class Resource {}
+    func testSynchronousTerminalDuringSessionRetirementIsIgnored() {
+        for mode in [SessionManager<Resource, Resource>.ControlRetirement.onReadEnd, .onTransportEnd] {
+            let manager = SessionManager<Resource, Resource>(maximumConnections: 1)
+            let connection = Resource(), state = Resource()
+            let (ticket, _) = manager.admitControl(connection: connection, retirement: mode, makeSession: { state })!
+            var stops = 0, verifications = 0, cancellations = 0
+            func stop(_ session: Resource, _ eager: Bool) {
+                stops += 1
+                XCTAssertTrue(session === state)
+                if stops == 1 {
+                    manager.finishControlTransport(ticket, connection: connection, session: state,
+                        retireVerification: { _ in verifications += 1 }, stop: stop)
+                }
+            }
+            if mode == .onReadEnd {
+                manager.finishControlRead(ticket, connection: connection, session: state,
+                    retireVerification: { _ in verifications += 1 }, stop: stop, cancel: { _ in cancellations += 1 })
+                XCTAssertEqual(cancellations, 1)
+            } else {
+                manager.finishControlTransport(ticket, connection: connection, session: state,
+                    retireVerification: { _ in verifications += 1 }, stop: stop)
+            }
+            XCTAssertEqual(stops, 1)
+            XCTAssertEqual(verifications, 1)
+            XCTAssertEqual(manager.connectionCount, 0)
+            XCTAssertTrue(manager.sessionValues.isEmpty)
+        }
+    }
+
+    func testLegacyCancelCanSynchronouslyDeliverEOFAndTerminal() {
+        let manager = SessionManager<Resource, Resource>(maximumConnections: 1)
+        let connection = Resource(), state = Resource()
+        let (ticket, _) = manager.admitControl(connection: connection, retirement: .onTransportEnd, makeSession: { state })!
+        var events: [String] = []
+        manager.finishControlRead(ticket, connection: connection, session: state,
+            retireVerification: { _ in events.append("verify") }, stop: { _, _ in XCTFail("legacy EOF must retain media") }, cancel: { _ in
+                events.append("cancel")
+                manager.finishControlRead(ticket, connection: connection, session: state,
+                    retireVerification: { _ in XCTFail("duplicate EOF") }, stop: { _, _ in XCTFail() }, cancel: { _ in XCTFail() })
+                manager.finishControlTransport(ticket, connection: connection, session: state,
+                    retireVerification: { _ in events.append("terminal verify") }, stop: { _, eager in
+                        XCTAssertFalse(eager); events.append("stop")
+                    })
+            })
+        XCTAssertEqual(events, ["verify", "cancel", "terminal verify", "stop"])
+        XCTAssertEqual(manager.connectionCount, 0)
+        XCTAssertTrue(manager.sessionValues.isEmpty)
+    }
+
     func testControlReadAndTransportRetirementModes() throws {
         let manager = SessionManager<Resource, Resource>(maximumConnections: 1)
         let transport = Resource(), state = Resource()

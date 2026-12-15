@@ -234,7 +234,7 @@ final class NativeReceiver {
                     }, configureMedia: { [weak self, weak connection] media in
                         guard let self, let connection, self.generation == generation,
                               self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
-                        self.configureMedia(media, state: state, configuration: configuration)
+                        self.configureMedia(media, state: state, sessionID: ticket.id, configuration: configuration)
                     }, onCommand: { [weak self, weak connection] type, url in
                         guard let self, let connection, self.generation == generation,
                               self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
@@ -896,7 +896,7 @@ final class NativeReceiver {
         return router
     }
 
-    private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, configuration: ReceiverConfiguration) {
+    private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {
         media.onLog = { [weak self] in self?.log($0) }
         if configuration.tracksLocalOpeningPicture {
             let run = generation
@@ -1011,8 +1011,11 @@ final class NativeReceiver {
             }
         }
         source.connect(to: media, accepting: { [weak self, weak media, weak state] in
-            guard let self, let media, self.runtime.isCurrent(previewRun) else { return false }
-            return !self.usesKoveVideoLifecycle || state?.media === media
+            guard let self, let media, let state, self.runtime.isCurrent(previewRun) else { return false }
+            // Video callbacks are on the receiver owner queue. Legacy EOF
+            // deliberately retains the session until terminal; fully retired
+            // sessions and replaced media must not publish in the same run.
+            return self.sessionManager.session(id: sessionID) === state && state.media === media
         })
     }
 
