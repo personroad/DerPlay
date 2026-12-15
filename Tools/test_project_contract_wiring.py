@@ -70,3 +70,11 @@ build=(root/'Tools/build_engine_absent_host.sh').read_text()
 assert 'EXCLUDED_SOURCE_FILE_NAMES=CarWithinEngine.swift CarWithinControlSession.swift CarPlayMediaSession.swift' in build
 assert 'DERPLAY_EXCLUDE_LOCAL_ENGINE' in build and 'CODE_SIGNING_ALLOWED=NO' in build
 print('PASS: actual host-facing source/session/media boundary, production source inclusion and explicit engine-absent source exclusion invocation')
+
+launch=(root/'Tools/launch_engine_absent_host.sh').read_text()
+scene=(root/'App/AppDelegate.swift').read_text()
+workflow=(root/'.github/workflows/architecture-boundaries.yml').read_text()
+assert 'build_engine_absent_host.sh' in launch and 'simctl create' in launch and 'simctl install "$udid"' in launch and 'simctl launch "$udid"' in launch and 'simctl delete "$udid"' in launch
+assert 'DerPlayEngineAbsentReady.txt' in launch and 'DerPlayEngineAbsentReady.txt' in scene and '!receiver.hasProjectionSource' in scene and 'controller.view.window === window' in scene
+assert 'launch_engine_absent_host.sh' in workflow
+print('PASS: actual source-excluded scene marker and disposable simulator acceptance invocation (not executed by this source check)')

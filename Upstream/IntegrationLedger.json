@@ -908,12 +908,12 @@
           "beforeSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
           "afterSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
           "destinationHashes": {
-            "App/VideoOutputServer.swift": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de",
+            "App/VideoOutputServer.swift": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935",
             "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b"
           },
           "decision": "adapted",
-          "reason": "Reviewed all three upstream low-copy method changes; HLS return now precedes Annex B generation, delivery framing retained with Core viewer flow.",
+          "reason": "Reviewed all three upstream low-copy method changes; HLS return now precedes Annex B generation, delivery framing retained with Core viewer flow.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence).",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -922,6 +922,10 @@
             {
               "path": "Tools/test_sound_restart_upstream_port.py",
               "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+            },
+            {
+              "path": "docs/architecture/COARSE-BROWSER-AND-LAUNCH.md",
+              "sha256": "d2197712bdbc325c50d2c8155a3340cbabb7b82f33bd11bbf85aa936413c071b"
             }
           ]
         },
@@ -1480,14 +1484,19 @@
           "afterSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
           "destinationHashes": {
             "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
-            "App/CfmotoOutput.swift": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c"
+            "App/CfmotoOutput.swift": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+            "App/OpenCfMotoDashDiscovery.swift": "dde59ae8d48ae3d1e3ebd1d35efed1ac0c16aa01a68949fef420777f588bf489"
           },
           "decision": "adapted",
-          "reason": "Current unified OpenCfMoto adapter implements pinned capture/profile/write-stat functionality; old duplicate bridge stays retired; current identity/discovery/reconnect policies retained. This is a source disposition only, not Apple or device acceptance.",
+          "reason": "Current unified OpenCfMoto adapter implements pinned capture/profile/write-stat functionality; old duplicate bridge stays retired; current identity/discovery/reconnect policies retained. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence).",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
               "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            },
+            {
+              "path": "docs/architecture/COARSE-BROWSER-AND-LAUNCH.md",
+              "sha256": "d2197712bdbc325c50d2c8155a3340cbabb7b82f33bd11bbf85aa936413c071b"
             }
           ]
         },
@@ -1532,7 +1541,7 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+            "App/NativeReceiver.swift": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
             "App/DerPlay/Adapters/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
             "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
@@ -1561,7 +1570,7 @@
             "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c"
           },
           "decision": "adapted",
-          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.",
+          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence).",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1574,6 +1583,10 @@
             {
               "path": "docs/architecture/COARSE-ENGINE-EXCLUSION.md",
               "sha256": "bac88d9bdba5a38cd23468056c11d13e27e4db9189e1acc5be8eb0e96f1a2d66"
+            },
+            {
+              "path": "docs/architecture/COARSE-BROWSER-AND-LAUNCH.md",
+              "sha256": "d2197712bdbc325c50d2c8155a3340cbabb7b82f33bd11bbf85aa936413c071b"
             }
           ]
         },

@@ -7,12 +7,15 @@ import sys
 import tempfile
 import zipfile
 import unittest
-from upstream_provenance import archive_files, delta, digest, review, source_record
+from upstream_provenance import archive_files, declarations, delta, digest, review, source_record
 from audit_upstream_sync import file_map, DEFAULT_EXCLUDES
 
 ROOT=Path(__file__).resolve().parents[1]
 
 class ProvenanceTests(unittest.TestCase):
+    def test_inline_main_actor_anchor(self):
+        self.assertEqual(declarations(b'    @MainActor static func routeProjection() {}\n')[0]['name'], 'routeProjection')
+
     def test_moved_split_renamed_symbols_and_deletion(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

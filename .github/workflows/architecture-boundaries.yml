@@ -94,6 +94,8 @@ jobs:
         run: python3 Tools/test_control_listener_publication.py
       - name: Preview retirement and backlog balance fixture (recording display)
         run: python3 Tools/test_preview_run_retirement.py
+      - name: Browser owner-queue and audio retirement fixture (recording endpoints)
+        run: python3 Tools/test_browser_run_retirement.py
       - name: Verify autonomous core dependencies
         run: python3 Tools/verify_derplay_core_boundary.py
       - name: Verify receiver recovery module boundary
@@ -121,8 +123,8 @@ jobs:
           xcodebuild -resolvePackageDependencies -project TDSCarKit.xcodeproj -scheme TDSCarKit
       - name: Build actual iOS app for simulator (unsigned)
         run: xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-      - name: Build same host excluding concrete local engine source (unsigned)
-        run: bash Tools/build_engine_absent_host.sh
+      - name: Build and launch same host excluding concrete local engine source (disposable simulator)
+        run: bash Tools/launch_engine_absent_host.sh
       - name: Check patch formatting
         run: git diff --check
       - name: Upload architecture audit

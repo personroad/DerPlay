@@ -120,12 +120,13 @@ final class VideoOutputServer {
 
     func start(port: UInt16, securePort: UInt16? = nil, width: Int, height: Int, fps: Int,
                performance: BrowserPerformance = .auto, showTouches: Bool = false, preferredViewer: UUID? = nil,
-               browserAudio: Bool = false, airPlayStreamID: UUID? = nil, airPlayAddress: String? = nil) {
+               browserAudio: Bool = false, airPlayStreamID: UUID? = nil, airPlayAddress: String? = nil,
+               configureCallbacks: @escaping (VideoOutputServer) -> Void) {
         queue.async { [weak self] in
             self?.performance = performance; self?.showTouches = showTouches
             self?.startOnQueue(port: port, securePort: securePort, width: width, height: height, fps: fps,
                                preferredViewer: preferredViewer, browserAudio: browserAudio, airPlayStreamID: airPlayStreamID,
-                               airPlayAddress: airPlayAddress)
+                               airPlayAddress: airPlayAddress, configureCallbacks: configureCallbacks)
         }
     }
 
@@ -134,7 +135,8 @@ final class VideoOutputServer {
         queue.async { [weak self] in self?.appendOnQueue(accessUnit, codec: codec) }
     }
 
-    func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, stamp: UInt64) {
+    func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, stamp: UInt64, isCurrent: @escaping () -> Bool) {
+        guard isCurrent() else { return }
         let frames = Int(buffer.frameLength)
         let channels = Int(buffer.format.channelCount)
         guard (1...4096).contains(frames), (1...2).contains(channels), let planes = buffer.floatChannelData else { return }
@@ -155,7 +157,7 @@ final class VideoOutputServer {
         samples.withUnsafeBytes { packet.append(contentsOf: $0) }
         let wire = packet
         queue.async { [weak self] in
-            guard let self, self.browserAudio else { return }
+            guard let self, self.browserAudio, isCurrent() else { return }
             // Video can wait for the next keyframe while the same connection still has
             // capacity for audio. Only the actual socket backlog limits audio writes.
             for client in Array(self.clients.values) where client.wantsAudio && client.streamStarted
@@ -186,9 +188,14 @@ final class VideoOutputServer {
     // MARK: Listener
 
     private func startOnQueue(port: UInt16, securePort: UInt16?, width: Int, height: Int, fps: Int, preferredViewer: UUID?,
-                              browserAudio: Bool, airPlayStreamID: UUID?, airPlayAddress: String?) {
+                              browserAudio: Bool, airPlayStreamID: UUID?, airPlayAddress: String?,
+                              configureCallbacks: (VideoOutputServer) -> Void) {
         stopOnQueue()
+        // Closing old clients can emit releases. They must use the old run's
+        // callbacks, never callbacks installed for the replacement listener.
+        configureCallbacks(self)
         self.browserAudio = browserAudio
+        let run = generation
         if let airPlayStreamID, let airPlayAddress {
             hls = CarPlayHLS(id: airPlayStreamID, origin: "http://\(airPlayAddress):\(port)")
             // A static CarPlay screen may stop emitting frames. Requests must not depend
@@ -196,13 +203,12 @@ final class VideoOutputServer {
             let timer = DispatchSource.makeTimerSource(queue: queue)
             timer.schedule(deadline: .now() + 1, repeating: 1)
             timer.setEventHandler { [weak self] in
-                guard let self, self.hls != nil else { return }
+                guard let self, self.generation == run, self.hls != nil else { return }
                 self.onKeyframeRequest?(CWL("AirPlay 分段"))
             }
             timer.resume(); hlsKeyframeTimer = timer
         }
         self.width = width; self.height = height; self.fps = fps
-        let run = generation
         returningViewer = preferredViewer
         if preferredViewer != nil {
             queue.asyncAfter(deadline: .now() + 6) { [weak self] in
@@ -801,7 +807,8 @@ final class VideoOutputServer {
 
     private func report(_ message: String) {
         onLog?(message)
-        DispatchQueue.main.async { [weak self] in self?.onState?(message) }
+        let callback = onState
+        DispatchQueue.main.async { callback?(message) }
     }
 
     // MARK: WebSocket framing

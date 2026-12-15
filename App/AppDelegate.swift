@@ -191,6 +191,19 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = navigation
         window.makeKeyAndVisible()
         self.window = window
+        #if DERPLAY_EXCLUDE_LOCAL_ENGINE
+        // Acceptance-only handshake with the disposable simulator launch test.
+        // A process launch alone does not establish that the real scene loaded.
+        DispatchQueue.main.async { [weak window, weak controller] in
+            guard let window, let controller, !receiver.hasProjectionSource,
+                  window.isKeyWindow, controller.isViewLoaded, controller.view.window === window,
+                  let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+            do {
+                try Data("source=absent\nscene=visible\n".utf8).write(
+                    to: cache.appendingPathComponent("DerPlayEngineAbsentReady.txt"), options: .atomic)
+            } catch { NSLog("Engine-absent launch acceptance marker: %@", String(describing: error)) }
+        }
+        #endif
         if let command = Self.pendingProjection {
             Self.pendingProjection = nil
             controller.handleProjectionCommand(command)

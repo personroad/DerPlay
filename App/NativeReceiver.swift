@@ -173,30 +173,7 @@ final class NativeReceiver {
             do { try self.runtime.installSource(engine) }
             catch { self.fail("CarWithin source registration: \(error)"); return }
             self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
-            self.videoOutput.onLog = { [weak self] in self?.log($0) }
-            self.videoOutput.onAirPlayReady = { [weak self] id in
-                DispatchQueue.main.async { [weak self] in self?.onAirPlayReady?(id) }
-            }
-            self.videoOutput.onState = { [weak self] in self?.onVideoOutputState?($0) }
-            self.videoOutput.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: $0) }
             self.inputState.configure(width: configuration.width, height: configuration.height)
-            self.videoOutput.onTouches = { [weak self] source, points in self?.touches(source: source, points) }
-            self.videoOutput.onControl = { [weak self] in self?.press($0) }
-            self.videoOutput.onDisplay = { [weak self] display, viewerID in
-                DispatchQueue.main.async { self?.onBrowserDisplay?(display, viewerID) }
-            }
-            let browserSourceRun = self.generation
-            self.videoOutput.onStaleBrowserSource = { [weak self] in
-                self?.queue.async { [weak self] in
-                    guard let self, self.generation == browserSourceRun,
-                          !self.sessionManager.sessionValues.contains(where: { $0.media?.hasEventChannel == true }) else { return }
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self, self.generation == browserSourceRun else { return }
-                        self.onStaleBrowserSource?()
-                    }
-                }
-            }
-            self.videoOutput.onStruggling = { [weak self] peer, reason in DispatchQueue.main.async { self?.onBrowserStruggling?(peer, reason) } }
             self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
                               requestNinebotNavigation: requestNinebotNavigation)
             self.startCarWithin(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
@@ -217,8 +194,13 @@ final class NativeReceiver {
                 guard let self, let engine else { return false }
                 return self.generation == generation && self.runtime.isSourceCurrent(engine)
             }, log: { [weak self] in self?.log($0) }, mainLog: { [weak self] in self?.onLog?($0) },
-            onReady: { [weak self] actualPort in guard self != nil else { return }; onReady?(actualPort) },
-            onFailure: { [weak self] in self?.fail($0) }, onConnection: { [weak self, weak engine] connection in
+            onReady: { [weak self] actualPort in
+                guard let self, self.generation == generation else { return }
+                onReady?(actualPort)
+            }, onFailure: { [weak self, weak engine] message in
+                guard let self, let engine, self.generation == generation, self.runtime.isSourceCurrent(engine) else { return }
+                self.fail(message)
+            }, onConnection: { [weak self, weak engine] connection in
                 guard let self, let engine, self.generation == generation, self.runtime.isSourceCurrent(engine) else { connection.cancel(); return }
                 let retirement: SessionManager<NWConnection, SessionState>.ControlRetirement = self.usesKoveVideoLifecycle ? .onReadEnd : .onTransportEnd
                 guard let (ticket, state) = self.sessionManager.admitControl(connection: connection, retirement: retirement, makeSession: {
@@ -312,6 +294,47 @@ final class NativeReceiver {
         queue = ownerQueue
         runtime = DerPlayRuntime(maximumConnections: 8,
             outputs: ReceiverOutputResources(queue: ownerQueue).makeLifecycle())
+    }
+
+    /// Installed on the browser server's owner queue after the previous server
+    /// has stopped. Old callbacks retain their original run, even across queues.
+    private func configureBrowserCallbacks(_ output: VideoOutputServer, run: UUID) {
+        output.onLog = { [weak self] in self?.log($0) }
+        output.onAirPlayReady = { [weak self] id in
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.generation == run else { return }
+                self.onAirPlayReady?(id)
+            }
+        }
+        output.onState = { [weak self] message in
+            guard let self, self.generation == run else { return }
+            self.onVideoOutputState?(message)
+        }
+        output.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: $0, expectedGeneration: run) }
+        output.onTouches = { [weak self] source, points in self?.touches(source: source, points, expectedGeneration: run) }
+        output.onControl = { [weak self] in self?.press($0, expectedGeneration: run) }
+        output.onDisplay = { [weak self] display, viewerID in
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.generation == run else { return }
+                self.onBrowserDisplay?(display, viewerID)
+            }
+        }
+        output.onStaleBrowserSource = { [weak self] in
+            self?.queue.async { [weak self] in
+                guard let self, self.generation == run,
+                      !self.sessionManager.sessionValues.contains(where: { $0.media?.hasEventChannel == true }) else { return }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.generation == run else { return }
+                    self.onStaleBrowserSource?()
+                }
+            }
+        }
+        output.onStruggling = { [weak self] peer, reason in
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.generation == run else { return }
+                self.onBrowserStruggling?(peer, reason)
+            }
+        }
     }
 
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
@@ -574,11 +597,13 @@ final class NativeReceiver {
         }
         providers[.browser] = {
             if let port = configuration.videoOutputPort {
+                let run = self.generation
                 self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
                                        width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
                                        performance: configuration.browserPerformance, showTouches: configuration.showTouches,
                                        preferredViewer: preferredViewer, browserAudio: configuration.browserAudio,
-                                       airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address)
+                                       airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address,
+                                       configureCallbacks: { [weak self] output in self?.configureBrowserCallbacks(output, run: run) })
             }
         }
         runtime.startOutputs(actions: providers)
@@ -641,8 +666,11 @@ final class NativeReceiver {
         }
     }
 
-    func press(_ control: CarPlayControl) {
-        queue.async { [weak self] in self?.pressOnQueue(control) }
+    func press(_ control: CarPlayControl, expectedGeneration: UUID? = nil) {
+        queue.async { [weak self] in
+            guard let self, expectedGeneration == nil || self.generation == expectedGeneration else { return }
+            self.pressOnQueue(control)
+        }
     }
 
     private func pressOnQueue(_ control: CarPlayControl) {
@@ -659,8 +687,11 @@ final class NativeReceiver {
         }
     }
     /// Thread-safe entry for decoders (local display, browser viewers) that need a fresh keyframe.
-    func requestKeyFrame(reason: String) {
-        queue.async { [weak self] in self?.requestKeyFrameOnQueue(reason: reason) }
+    func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {
+        queue.async { [weak self] in
+            guard let self, expectedGeneration == nil || self.generation == expectedGeneration else { return }
+            self.requestKeyFrameOnQueue(reason: reason)
+        }
     }
     private func requestKeyFrameOnQueue(reason: String) {
         guard keyFrameRecovery.request(reason: reason, now: DispatchTime.now().uptimeNanoseconds) else { return }
@@ -894,8 +925,13 @@ final class NativeReceiver {
             }
         }
         if configuration.browserAudio {
+            let run = generation
+            // Audio renders on a separate owner queue. The same run check is
+            // evaluated again after the browser queue receives the wire packet.
+            let isCurrent = { [weak self] in self?.runtime.isCurrent(run) == true }
             let audioRouter = AudioRouter<AVAudioPCMBuffer>(outputs: [{ [weak self] packet in
-                self?.videoOutput.appendAudio(packet.buffer, stream: packet.streamID, stamp: packet.browserClockMicroseconds)
+                self?.videoOutput.appendAudio(packet.buffer, stream: packet.streamID,
+                    stamp: packet.browserClockMicroseconds, isCurrent: isCurrent)
             }])
             media.onBrowserAudio = { stream, buffer, stamp in
                 audioRouter.publish(ProjectionDecodedAudioPacket(buffer: buffer, streamID: stream, browserClockMicroseconds: stamp))

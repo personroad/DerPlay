@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 coarse engine exclusion and first-video retirement after 36ecac5",
+  "reviewedAgainstDerPlay": "Build65 coarse browser retirement and engine launch after d8b94e9",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -57,7 +57,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
@@ -71,7 +71,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -90,7 +90,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -109,12 +109,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -138,7 +138,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -186,12 +186,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -215,7 +215,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -264,12 +264,12 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd"
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd"
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6"
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
@@ -302,12 +302,12 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd"
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd"
+              "sha256": "f41bc88652d6a8feca7925b153a683e3d340e13fb4671e91ad43dc6c8e204df6"
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
@@ -632,7 +632,7 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "d576b3102ff425aa951c448dc441bcacfccce0662359a0287882df90ed839522"
+              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc"
             }
           ],
           "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy."
@@ -651,7 +651,7 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "d576b3102ff425aa951c448dc441bcacfccce0662359a0287882df90ed839522"
+              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc"
             }
           ],
           "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy."
@@ -1175,6 +1175,110 @@
             }
           ],
           "reason": "Original ready/awaitingVideo/timedOut state in actual Core restart coordinator and live browser callback."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 1409,
+          "originDeclaration": "private func saveCurrentWiFiPreset() -> Bool {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
+            },
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
+            }
+          ],
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 3894,
+          "originDeclaration": "func refresh() {",
+          "targets": [
+            {
+              "path": "App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift",
+              "sha256": "53a5c6136cf5e8f4a08fde06e8e77b312d07ed09fd00fcf512774dc768461bf4",
+              "declaration": "func refreshPreview() {"
+            }
+          ],
+          "reason": "Current layout draft preview; persists only upon explicit validated save."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 4251,
+          "originDeclaration": "private func wifiForm(adding: Bool) -> SettingsPageController {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "declaration": "private func wifiListPage() -> SettingsPageController {"
+            },
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
+            }
+          ],
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 1421,
+          "originDeclaration": "private func saveCurrentWiFiPreset() -> Bool {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
+            },
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
+            }
+          ],
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 3972,
+          "originDeclaration": "func refresh() {",
+          "targets": [
+            {
+              "path": "App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift",
+              "sha256": "53a5c6136cf5e8f4a08fde06e8e77b312d07ed09fd00fcf512774dc768461bf4",
+              "declaration": "func refreshPreview() {"
+            }
+          ],
+          "reason": "Current layout draft preview; persists only upon explicit validated save."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 4329,
+          "originDeclaration": "private func wifiForm(adding: Bool) -> SettingsPageController {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "declaration": "private func wifiListPage() -> SettingsPageController {"
+            },
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
+            }
+          ],
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
         }
       ]
     },
@@ -1696,7 +1800,8 @@
     "App/EasyConnLegacyBridge.swift": {
       "destinations": [
         "App/OpenCfMotoPxcBridge.swift",
-        "App/CfmotoOutput.swift"
+        "App/CfmotoOutput.swift",
+        "App/OpenCfMotoDashDiscovery.swift"
       ],
       "reason": "Related replacement engine paths; upstream implementation was not imported wholesale; manual review required. Optional pinned 552X 2025 capture size ported through existing unified bridge; advanced profile and remaining upstream behavior still pending.",
       "symbolAliases": {
@@ -1721,6 +1826,44 @@
             }
           ],
           "reason": "Pinned optional capture-size and learned-canvas portion of upstream start mapped to existing unified vendor bridge; profile selection and other behavior not claimed equivalent. Reviewed actual profileOverride selection (legacy/nkAdvanced/automatic) and same prior capture option; current independent bridge test exercises real vendor types."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "6580d6c9d012fa8541c4cea4cb99af07ddcf104321a8c4c6c854854348d2429a",
+          "originLine": 177,
+          "originDeclaration": "private final class SelectedNetwork: NetworkProvider, @unchecked Sendable {",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+              "declaration": "private final class LocalSubnetNetworkProvider: NetworkProvider, @unchecked Sendable {"
+            },
+            {
+              "path": "App/OpenCfMotoDashDiscovery.swift",
+              "sha256": "dde59ae8d48ae3d1e3ebd1d35efed1ac0c16aa01a68949fef420777f588bf489",
+              "declaration": "struct EasyConnPeerPolicy: Sendable {"
+            }
+          ],
+          "reason": "Current network provider and selected subnet/explicit-host constraint; engine chooses candidate port, not identical old fixed-port behavior."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
+          "originLine": 197,
+          "originDeclaration": "private final class SelectedNetwork: NetworkProvider, @unchecked Sendable {",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+              "declaration": "private final class LocalSubnetNetworkProvider: NetworkProvider, @unchecked Sendable {"
+            },
+            {
+              "path": "App/OpenCfMotoDashDiscovery.swift",
+              "sha256": "dde59ae8d48ae3d1e3ebd1d35efed1ac0c16aa01a68949fef420777f588bf489",
+              "declaration": "struct EasyConnPeerPolicy: Sendable {"
+            }
+          ],
+          "reason": "Current network provider and selected subnet/explicit-host constraint; engine chooses candidate port, not identical old fixed-port behavior."
         }
       ]
     },
@@ -1762,7 +1905,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
-              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -1781,7 +1924,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func send(_ data: Data, to client: Client) {",
-              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -1805,7 +1948,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func handleText(_ text: String, client: Client) throws {",
-              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -1824,7 +1967,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
-              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -1843,7 +1986,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func send(_ data: Data, to client: Client) {",
-              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -1867,7 +2010,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func handleText(_ text: String, client: Client) throws {",
-              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de"
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -1885,7 +2028,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de",
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935",
               "declaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {"
             }
           ],
@@ -1899,7 +2042,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "cfba204fc5d34fb3cf7279c751e0fa62c0b568ed11385e2909035e50c76902de",
+              "sha256": "b830d3783603e4beabb6325ff6110356b255d95965bc56f67c6b17e31b5bb935",
               "declaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {"
             }
           ],
@@ -4532,7 +4675,7 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "d576b3102ff425aa951c448dc441bcacfccce0662359a0287882df90ed839522"
+              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc"
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
@@ -4551,7 +4694,7 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "d576b3102ff425aa951c448dc441bcacfccce0662359a0287882df90ed839522"
+              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc"
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
@@ -4560,6 +4703,34 @@
             }
           ],
           "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "aab1910b6062d4dd37d84ca645e9b5243c9bfc19b2db848eb41e8a3e865e21b7",
+          "originLine": 68,
+          "originDeclaration": "static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {",
+          "targets": [
+            {
+              "path": "App/AppDelegate.swift",
+              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc",
+              "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {"
+            }
+          ],
+          "reason": "Existing main-actor route; inline annotation formerly missed by lexical parser."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "aab1910b6062d4dd37d84ca645e9b5243c9bfc19b2db848eb41e8a3e865e21b7",
+          "originLine": 68,
+          "originDeclaration": "static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {",
+          "targets": [
+            {
+              "path": "App/AppDelegate.swift",
+              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc",
+              "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {"
+            }
+          ],
+          "reason": "Existing main-actor route; inline annotation formerly missed by lexical parser."
         }
       ]
     },
@@ -4594,6 +4765,154 @@
             }
           ],
           "reason": "Original layer gravity/frame/attachment and notification observers now created lazily; deliberate behavior change for idle mirroring, not equivalence."
+        }
+      ]
+    },
+    "App/AccessoryIdentityStore.swift": {
+      "destinations": [
+        "App/DerPlayIdentityImport.swift"
+      ],
+      "reason": "Reviewed related implementation location, not behavior equivalence.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "4a91aa6313631535714aa77e339b7488e1bd8873b072d4413499eb2f989cb4b3",
+          "originLine": 63,
+          "originDeclaration": "static func deleteStoredIdentity() {",
+          "targets": [
+            {
+              "path": "App/AccessoryIdentityStore.swift",
+              "sha256": "0cd38b1dee7da786877c3e0dd930cf99f30e69b1093ad79ca286e9b0efe2a9d1",
+              "declaration": "static func clearIdentity() throws {"
+            }
+          ],
+          "reason": "Clear marker and legacy Keychain deletion replace old individual deletion."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "4a91aa6313631535714aa77e339b7488e1bd8873b072d4413499eb2f989cb4b3",
+          "originLine": 90,
+          "originDeclaration": "private static func replacePrivateKey(_ representation: Data) throws {",
+          "targets": [
+            {
+              "path": "App/AccessoryIdentityStore.swift",
+              "sha256": "0cd38b1dee7da786877c3e0dd930cf99f30e69b1093ad79ca286e9b0efe2a9d1",
+              "declaration": "static func importMaterial(_ material: DerPlayIdentityImport.Material) throws -> AccessoryIdentity {"
+            },
+            {
+              "path": "App/DerPlayIdentityImport.swift",
+              "sha256": "7832f5229a46eb85ba184b648cc1214a8c09407bd775140cd0ec4379ffb51bed",
+              "declaration": "static func write(_ record: Record) throws {"
+            }
+          ],
+          "reason": "Combined identity record replaces individual private-key write; source trace, not equivalent storage semantics."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "4a91aa6313631535714aa77e339b7488e1bd8873b072d4413499eb2f989cb4b3",
+          "originLine": 120,
+          "originDeclaration": "private static func replaceData(_ data: Data, account: String) throws {",
+          "targets": [
+            {
+              "path": "App/AccessoryIdentityStore.swift",
+              "sha256": "0cd38b1dee7da786877c3e0dd930cf99f30e69b1093ad79ca286e9b0efe2a9d1",
+              "declaration": "static func importMaterial(_ material: DerPlayIdentityImport.Material) throws -> AccessoryIdentity {"
+            },
+            {
+              "path": "App/DerPlayIdentityImport.swift",
+              "sha256": "7832f5229a46eb85ba184b648cc1214a8c09407bd775140cd0ec4379ffb51bed",
+              "declaration": "static func write(_ record: Record) throws {"
+            }
+          ],
+          "reason": "Combined identity record replaces individual certificate writes; source trace only."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "4a91aa6313631535714aa77e339b7488e1bd8873b072d4413499eb2f989cb4b3",
+          "originLine": 63,
+          "originDeclaration": "static func deleteStoredIdentity() {",
+          "targets": [
+            {
+              "path": "App/AccessoryIdentityStore.swift",
+              "sha256": "0cd38b1dee7da786877c3e0dd930cf99f30e69b1093ad79ca286e9b0efe2a9d1",
+              "declaration": "static func clearIdentity() throws {"
+            }
+          ],
+          "reason": "Clear marker and legacy Keychain deletion replace old individual deletion."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "4a91aa6313631535714aa77e339b7488e1bd8873b072d4413499eb2f989cb4b3",
+          "originLine": 90,
+          "originDeclaration": "private static func replacePrivateKey(_ representation: Data) throws {",
+          "targets": [
+            {
+              "path": "App/AccessoryIdentityStore.swift",
+              "sha256": "0cd38b1dee7da786877c3e0dd930cf99f30e69b1093ad79ca286e9b0efe2a9d1",
+              "declaration": "static func importMaterial(_ material: DerPlayIdentityImport.Material) throws -> AccessoryIdentity {"
+            },
+            {
+              "path": "App/DerPlayIdentityImport.swift",
+              "sha256": "7832f5229a46eb85ba184b648cc1214a8c09407bd775140cd0ec4379ffb51bed",
+              "declaration": "static func write(_ record: Record) throws {"
+            }
+          ],
+          "reason": "Combined identity record replaces individual private-key write; source trace, not equivalent storage semantics."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "4a91aa6313631535714aa77e339b7488e1bd8873b072d4413499eb2f989cb4b3",
+          "originLine": 120,
+          "originDeclaration": "private static func replaceData(_ data: Data, account: String) throws {",
+          "targets": [
+            {
+              "path": "App/AccessoryIdentityStore.swift",
+              "sha256": "0cd38b1dee7da786877c3e0dd930cf99f30e69b1093ad79ca286e9b0efe2a9d1",
+              "declaration": "static func importMaterial(_ material: DerPlayIdentityImport.Material) throws -> AccessoryIdentity {"
+            },
+            {
+              "path": "App/DerPlayIdentityImport.swift",
+              "sha256": "7832f5229a46eb85ba184b648cc1214a8c09407bd775140cd0ec4379ffb51bed",
+              "declaration": "static func write(_ record: Record) throws {"
+            }
+          ],
+          "reason": "Combined identity record replaces individual certificate writes; source trace only."
+        }
+      ]
+    },
+    "Tools/EasyConnBridgeSmoke.swift": {
+      "destinations": [
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift"
+      ],
+      "reason": "Reviewed related implementation location, not behavior equivalence.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ca1c9f63f446ccbb1f6e61429a8d2363078863804bd358840f22ff0f873d9f5c",
+          "originLine": 6,
+          "originDeclaration": "enum PxcConnection { struct MediaSize { let width: Int; let height: Int; let fps: Int } }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift",
+              "sha256": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
+              "declaration": "public struct ProjectionVideoFormat: Equatable, Sendable {"
+            }
+          ],
+          "reason": "Legacy test-only media-size shim replaced by existing SDK type used by bridge; no new product implementation."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "ca1c9f63f446ccbb1f6e61429a8d2363078863804bd358840f22ff0f873d9f5c",
+          "originLine": 6,
+          "originDeclaration": "enum PxcConnection { struct MediaSize { let width: Int; let height: Int; let fps: Int } }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift",
+              "sha256": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
+              "declaration": "public struct ProjectionVideoFormat: Equatable, Sendable {"
+            }
+          ],
+          "reason": "Legacy test-only media-size shim replaced by existing SDK type used by bridge; no new product implementation."
         }
       ]
     }

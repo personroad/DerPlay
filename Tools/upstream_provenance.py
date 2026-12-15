@@ -14,7 +14,7 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DECL = re.compile(r'^\s*(?:(?:public|private|fileprivate|internal|open|final|static|class|mutating|nonmutating|override|nonisolated|convenience|required|indirect|distributed|lazy|weak|unowned)\s+)*(?P<kind>class|struct|enum|protocol|actor|extension|func|typealias|init|deinit)\b\s*(?P<name>[\w]+)?')
+DECL = re.compile(r'^\s*(?:@MainActor\s+)?(?:(?:public|private|fileprivate|internal|open|final|static|class|mutating|nonmutating|override|nonisolated|convenience|required|indirect|distributed|lazy|weak|unowned)\s+)*(?P<kind>class|struct|enum|protocol|actor|extension|func|typealias|init|deinit)\b\s*(?P<name>[\w]+)?')
 DECISIONS = {'direct-sync', 'adapted', 'equivalent', 'deferred'}
 
 

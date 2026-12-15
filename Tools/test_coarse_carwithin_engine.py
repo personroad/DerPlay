@@ -40,7 +40,7 @@ final class NativeReceiver {
     var sessionManager:SessionManager<NWConnection,SessionState>{runtime.sessions}
     var generation:UUID{runtime.generation}
     var usesKoveVideoLifecycle=false
-    var outputsStarted=0, failures=0, mediaConfigured=0, commands=0, retired=0
+    var outputsStarted=0, failures=0, mediaConfigured=0, commands=0, retired=0, listening=0
     var onLog:((String)->Void)?;var onControlVerified:(()->Void)?
     init(sourceFactory:SourceFactory?) { self.sourceFactory=sourceFactory }
     func log(_ message:String){}
@@ -55,7 +55,7 @@ final class NativeReceiver {
     func start(configuration:ReceiverConfiguration){
 // ACTUAL_SELECTION
         runtime.startOutputs(actions:["output":{self.outputsStarted+=1}])
-        startCarWithin(engine:engine,configuration:configuration,identity:AccessoryIdentity(),advertise:true,onReady:nil)
+        startCarWithin(engine:engine,configuration:configuration,identity:AccessoryIdentity(),advertise:true,onReady:{_ in self.listening+=1})
     }
 // ACTUAL_START
 }
@@ -84,8 +84,8 @@ final class CarWithinControlSession: ReceiverControlSessionPort {
 }
 final class CarWithinControlListener {
     struct Advertisement { let name:String;let deviceID:String;let discoveryType:String;let airPlayTXT:[String:String] }
-    static var last:CarWithinControlListener?; let advertisement:Advertisement?; let current:()->Bool; let ready:(UInt16)->Void; let connection:(NWConnection)->Void; var stopped=false
-    init(queue:DispatchQueue,advertisement:Advertisement?,isCurrent:@escaping ()->Bool,localize:@escaping(String,[String])->String,log:@escaping(String)->Void,mainLog:@escaping(String)->Void,onReady:@escaping(UInt16)->Void,onFailure:@escaping(String)->Void,onConnection:@escaping(NWConnection)->Void) {self.advertisement=advertisement;current=isCurrent;ready=onReady;connection=onConnection;Self.last=self}
+    static var last:CarWithinControlListener?; let advertisement:Advertisement?; let current:()->Bool; let ready:(UInt16)->Void; let failure:(String)->Void; let connection:(NWConnection)->Void; var stopped=false
+    init(queue:DispatchQueue,advertisement:Advertisement?,isCurrent:@escaping ()->Bool,localize:@escaping(String,[String])->String,log:@escaping(String)->Void,mainLog:@escaping(String)->Void,onReady:@escaping(UInt16)->Void,onFailure:@escaping(String)->Void,onConnection:@escaping(NWConnection)->Void) {self.advertisement=advertisement;current=isCurrent;ready=onReady;failure=onFailure;connection=onConnection;Self.last=self}
     func start(port:UInt16?) { if current(){ ready(port ?? 23456) } }
     func stop(){stopped=true}
 }
@@ -135,6 +135,8 @@ struct Policy:ProjectionAudioPolicy {
         precondition(host.sessionManager.sessionValues.isEmpty && next.cancelled==1)
         host.start(configuration:cfg)
         let stale=NWConnection();active.connection(stale);precondition(stale.cancelled==1)
+        active.ready(22222);active.failure("retired provider failure")
+        precondition(host.listening==2 && host.failures==0)
         precondition(host.outputsStarted==2 && host.runtime.sourceDescriptor?.id=="carwithin")
         host.stopOnQueue();precondition(host.runtime.sourceDescriptor==nil)
     }
