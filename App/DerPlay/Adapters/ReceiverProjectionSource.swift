@@ -1,0 +1,78 @@
+import Foundation
+import Network
+import AVFoundation
+import DerPlayIntegrationContracts
+
+/// Apple host boundary, not a new SDK or protocol engine. The stable SDK
+/// supplies capability and input contracts; native buffer/transport values stay
+/// on the existing owner queue. These references let Core retain a selected
+/// engine and admitted sessions without naming their concrete implementations.
+protocol ReceiverMediaSession: ProjectionInputEndpoint {
+    var videoSourceID: UUID? { get }
+    var videoSourceActive: Bool { get }
+    var hasEventChannel: Bool { get }
+    var onLog: ((String) -> Void)? { get set }
+    var onBrowserAudio: ((Int, AVAudioPCMBuffer, UInt64) -> Void)? { get set }
+    var onVideo: ((Data, VideoCodec) -> Void)? { get set }
+    var onVideoSourceState: ((UUID, Bool) -> Void)? { get set }
+    var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)? { get set }
+    func requestKeyFrame() -> Bool
+}
+
+protocol ReceiverControlSessionPort: AnyObject {
+    var receiverMedia: (any ReceiverMediaSession)? { get }
+    var peerAddress: String { get set }
+    var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)? { get set }
+    func retireVerification() -> Bool
+    func stopMedia(retire: Bool)
+    func receive(_ data: Data, identity: AccessoryIdentity, makeInfo: () throws -> Data,
+                 configureMedia: (any ReceiverMediaSession) -> Void,
+                 onCommand: (String, String?) -> Void, send: (Data) -> Void,
+                 onVerified: () -> Void, log: (String) -> Void) throws
+}
+
+/// One reference per admitted control session, not per packet/frame. Core's
+/// existing reference identity checks and retirement tickets remain unchanged.
+final class ReceiverControlSession {
+    let implementation: any ReceiverControlSessionPort
+    init(_ implementation: any ReceiverControlSessionPort) { self.implementation = implementation }
+    var media: (any ReceiverMediaSession)? { implementation.receiverMedia }
+    var peerAddress: String {
+        get { implementation.peerAddress }
+        set { implementation.peerAddress = newValue }
+    }
+    var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)? {
+        get { implementation.onStartupMilestone }
+        set { implementation.onStartupMilestone = newValue }
+    }
+    func retireVerification() -> Bool { implementation.retireVerification() }
+    func stopMedia(retire: Bool = false) { implementation.stopMedia(retire: retire) }
+}
+
+protocol ReceiverProjectionEngine: DerPlayProvider {
+    func start(advertise: Bool, isCurrent: @escaping () -> Bool,
+               log: @escaping (String) -> Void, mainLog: @escaping (String) -> Void,
+               onReady: @escaping (UInt16) -> Void, onFailure: @escaping (String) -> Void,
+               onConnection: @escaping (NWConnection) -> Void)
+    func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession
+    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,
+                isTransportCurrent: @escaping (NWConnection) -> Bool,
+                isReceiving: @escaping (NWConnection) -> Bool,
+                onReady: @escaping () -> Void,
+                configureMedia: @escaping (any ReceiverMediaSession) -> Void,
+                onCommand: @escaping (String, String?) -> Void,
+                onVerified: @escaping () -> Void,
+                onReadEnd: @escaping (NWConnection) -> Void,
+                onTerminal: @escaping (NWConnection) -> Void,
+                log: @escaping (String) -> Void)
+    func stop()
+}
+
+/// Core's generic registry needs a reference-conforming type, rather than a
+/// protocol existential. Exactly one handle per selected source/run.
+final class ReceiverProjectionSource: DerPlayProvider {
+    let implementation: any ReceiverProjectionEngine
+    init(_ implementation: any ReceiverProjectionEngine) { self.implementation = implementation }
+    var descriptor: ProviderDescriptor { implementation.descriptor }
+    func stop() { implementation.stop() }
+}

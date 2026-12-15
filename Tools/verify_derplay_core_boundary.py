@@ -37,8 +37,8 @@ transport = (ROOT / 'Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinT
 engine = (ROOT/'App/DerPlay/Adapters/CarWithinEngine.swift').read_text()
 assert 'private let listener = ListenerResource<Listener>()' in runtime_source
 assert 'try self.runtime.installSource(engine)' in receiver and 'self.runtime.isSourceCurrent(engine)' in receiver
-assert 'CarWithinEngine: DerPlayProvider' in engine and 'provider.start(port: configuration.port)' in engine
-assert 'engine.makeSession(audioPolicy:' in receiver and 'listener?.stop()' in engine
+assert 'CarWithinEngine: ReceiverProjectionEngine' in engine and 'provider.start(port: configuration.port)' in engine
+assert 'engine.implementation.makeSession(audioPolicy:' in receiver and 'listener?.stop()' in engine
 assert 'private var airPlayIdentity' not in receiver and 'private var airPlayIdentity' in engine
 assert 'self.isCurrent(), self.listener === candidate' in transport
 assert 'NWListener(using:' not in receiver and 'NetService(domain:' not in receiver
@@ -71,7 +71,7 @@ assert 'if let negotiated { onNegotiatedCanvas?(negotiated) }' in output
 print('PASS: native/vendor negotiated video format boundary and actual encoder wiring')
 
 # Runtime paths transferred in the control/input/recovery slice.
-assert 'private typealias SessionState = CarWithinControlSession' in receiver and 'try state.receive(data, identity:' in engine and 'engine.attach(connection' in receiver
+assert 'private typealias SessionState = ReceiverControlSession' in receiver and 'try state.implementation.receive(data, identity:' in engine and 'engine.implementation.attach(connection' in receiver
 assert 'CarPlayInfo.HID' not in receiver and 'ProjectionInputState.dispatch(reports' in receiver
 assert 'instrumentRecovery.reportStale(' in receiver and 'instrumentRecovery.observeVideo(' in receiver
 for old in ('private var instrumentReconnectProbe', 'private var lastInstrumentVideoAt', 'private var instrumentVideoStale'):
@@ -79,7 +79,7 @@ for old in ('private var instrumentReconnectProbe', 'private var lastInstrumentV
 assert 'private var recovery = VehicleConnectionRecovery()' in bms and 'recovery.timeout(' in bms and 'recovery.nextRetryDelay()' in bms
 assert 'typealias CarPlayControl = ProjectionControlCommand' in controls
 adapter = (ROOT / 'App/DerPlay/Adapters/CarWithinControlSession.swift').read_text()
-assert 'ControlMessagePump' in adapter and 'extension CarPlayMediaSession: ProjectionInputEndpoint' in adapter
+assert 'ControlMessagePump' in adapter and 'extension CarPlayMediaSession: ReceiverMediaSession' in adapter
 assert not (ROOT / 'Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift').exists()
 print('PASS: live control session, input endpoint and recovery ownership wiring')
 

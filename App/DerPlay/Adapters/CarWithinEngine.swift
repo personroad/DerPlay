@@ -7,7 +7,7 @@ import DerPlayCarWithinTransport
 /// transport and per-control-session state remain intact. Core owns the active
 /// source, admission, generation and cross-output lifecycle. All methods are
 /// confined to the original receiver queue; no new queue or media relay.
-final class CarWithinEngine: DerPlayProvider {
+final class CarWithinEngine: ReceiverProjectionEngine {
     // Version of this adapter contract, not a claim that the whole upstream pin is upgraded.
     let descriptor = ProviderDescriptor(id: "carwithin", version: "1", sdkMajor: 1,
                                         capabilities: [.projectionSource])
@@ -74,21 +74,21 @@ final class CarWithinEngine: DerPlayProvider {
         provider.start(port: configuration.port)
     }
 
-    func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> CarWithinControlSession {
-        CarWithinControlSession(credentials: airPlayIdentity, queue: queue,
+    func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {
+        ReceiverControlSession(CarWithinControlSession(credentials: airPlayIdentity, queue: queue,
             audioEnabled: configuration.audioEnabled, hevc: configuration.hevc,
             audioPolicy: audioPolicy, useVerifiedStreams: useVerifiedStreams,
-            tracksOpeningPicture: configuration.tracksOpeningPicture)
+            tracksOpeningPicture: configuration.tracksOpeningPicture))
     }
 
     /// The host admits the session before calling this method. It retains the
     /// original retirement policy and receives only the business callbacks;
     /// the engine handles native control I/O and its own protocol requests.
-    func attach(_ connection: NWConnection, state: CarWithinControlSession, identity: AccessoryIdentity,
+    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,
                 isTransportCurrent: @escaping (NWConnection) -> Bool,
                 isReceiving: @escaping (NWConnection) -> Bool,
                 onReady: @escaping () -> Void,
-                configureMedia: @escaping (CarPlayMediaSession) -> Void,
+                configureMedia: @escaping (any ReceiverMediaSession) -> Void,
                 onCommand: @escaping (String, String?) -> Void,
                 onVerified: @escaping () -> Void,
                 onReadEnd: @escaping (NWConnection) -> Void,
@@ -103,7 +103,7 @@ final class CarWithinEngine: DerPlayProvider {
                 CarWithinControlConnection.receive(connection, isCurrent: { isReceiving(connection) },
                     process: { data in
                         guard isReceiving(connection) else { return }
-                        try state.receive(data, identity: identity, makeInfo: {
+                        try state.implementation.receive(data, identity: identity, makeInfo: {
                             let info = try configuration.makeInfo()
                             log("DerPlay /info serialized geometry: " + info.geometryEvidence + "; peer presentation unverified")
                             return info.body

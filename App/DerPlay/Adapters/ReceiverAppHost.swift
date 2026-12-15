@@ -4,11 +4,16 @@ import Foundation
 /// owns its lifetime. No new runtime, queue or provider-specific UI policy.
 enum ReceiverAppHost {
     static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {
-        NativeReceiver(sourceFactory: includeCarWithin ? makeCarWithinEngine : nil)
+        #if DERPLAY_EXCLUDE_LOCAL_ENGINE
+        return NativeReceiver(sourceFactory: nil)
+        #else
+        return NativeReceiver(sourceFactory: includeCarWithin ? makeCarWithinEngine : nil)
+        #endif
     }
 
-    static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> CarWithinEngine {
-        CarWithinEngine(queue: queue, configuration: .init(
+    #if !DERPLAY_EXCLUDE_LOCAL_ENGINE
+    static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {
+        ReceiverProjectionSource(CarWithinEngine(queue: queue, configuration: .init(
             name: configuration.name, deviceID: configuration.deviceID, port: configuration.port,
             discoveryType: ReceiverConfiguration.discoveryType, features: CarPlayInfo.features(audio: configuration.audioEnabled),
             audioEnabled: configuration.audioEnabled, width: configuration.width, height: configuration.height,
@@ -19,7 +24,7 @@ enum ReceiverAppHost {
                 let info = CarPlayInfo.build(configuration)
                 let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
                 return (body, CarPlayInfo.declarationEvidence(body))
-            }))
+            })))
     }
-
+    #endif
 }

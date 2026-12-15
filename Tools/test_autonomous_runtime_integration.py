@@ -32,9 +32,17 @@ import Foundation
 import DerPlayCore
 import DerPlayIntegrationContracts
 
-final class CarPlayMediaSession {
+// Platform-only stand-ins; compile the actual host port below.
+final class AVAudioPCMBuffer {}
+final class NWConnection {}
+struct AccessoryIdentity {}
+final class CarPlayMediaSession: ReceiverMediaSession {
     var onVideo: ((Data, VideoCodec) -> Void)?
-    let videoSourceID = UUID()
+    let videoSourceID: UUID? = UUID()
+    var videoSourceActive=false;var hasEventChannel=false
+    var onLog:((String)->Void)?;var onBrowserAudio:((Int,AVAudioPCMBuffer,UInt64)->Void)?
+    var onVideoSourceState:((UUID,Bool)->Void)?;var onStartupMilestone:((ProjectionStartupMilestone)->Void)?
+    func requestKeyFrame()->Bool{false};func sendPixelContacts(_ c:[ProjectionPixelContact]){};func sendControl(_ c:ProjectionControlCommand){};func sendPlayback(_ a:ProjectionPlaybackAction){};func setNightMode(_ n:Bool){}
 }
 struct MotorcycleProfile: Equatable {
     enum Transport { case kove800XEY, kove24, easyConn, kove450RRH264, other }
@@ -72,8 +80,9 @@ final class Output {
         recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: nil))
     }
 }
-final class Lease { var allowed = false; func accepts(_ id: UUID) -> Bool { allowed } }
+final class Lease { var allowed = false; func accepts(_ id: UUID?) -> Bool { allowed } }
 final class NativeReceiver {
+    var generation = UUID()
     let recorder = Recorder()
     var receivedBrowserVideo = false
     var instrumentRecovery = InstrumentRecoveryState()
@@ -165,6 +174,19 @@ final class BMSSelectionFixture: NSObject {
         precondition(router.outputProviders.count == expected.count && router.outputProviders.allSatisfy { $0.capabilities == [.projectionOutput] })
         receiver.recorder.events.removeAll(); router.publish(frames[1])
         precondition(receiver.recorder.events.allSatisfy { $0.data == hevc && $0.codec == .h265 })
+        // Notifications already enqueued on main must not report success for a
+        // replacement run. A new route still reports its own first keyframe.
+        let notifications = NativeReceiver()
+        var browserNotices=0, instrumentNotices=0
+        notifications.onFirstBrowserVideo={browserNotices+=1}
+        notifications.onFirstInstrumentVideo={instrumentNotices+=1}
+        notifications.makeProjectionRouter(configuration:config,media:sourceMedia).publish(frames[0])
+        notifications.generation=UUID();notifications.receivedBrowserVideo=false;notifications.instrumentRecovery.reset()
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        precondition(browserNotices==0 && instrumentNotices==0)
+        notifications.makeProjectionRouter(configuration:config,media:sourceMedia).publish(frames[0])
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        precondition(browserNotices==1 && instrumentNotices==1)
         let disabled = NativeReceiver(); disabled.makeProjectionRouter(configuration: .init(), media: sourceMedia).publish(frames[0])
         precondition(disabled.recorder.events.map(\.id) == ["browser"] && !disabled.receivedBrowserVideo)
         for (transport, name) in [(MotorcycleProfile.Transport.kove24,"kove24"),(.easyConn,"motorcyclePXC"),(.other,"motorcycle"),(.kove450RRH264,"motorcycle")] {
@@ -225,7 +247,7 @@ final class BMSSelectionFixture: NSObject {
         precondition(invalid.rememberedFamily(for: yy) == .yanyang)
         print("PASS: actual BMS selection persistence, one-time YY migration, unsupported selection clearing and unrelated profiles")
         print("PASS: actual BMS sample storage and freshness accessors preserve native readings, expiry and selection reset")
-        print("PASS: actual source adapter, actual route plan, ordered output dispatch, registered capabilities, both codecs, disabled routes and Kove source lease")
+        print("PASS: actual source adapter, actual route plan, ordered output dispatch, registered capabilities, both codecs, disabled routes, retired first-video notifications and Kove source lease")
     }
 }
 '''
@@ -243,6 +265,8 @@ with tempfile.TemporaryDirectory() as temp:
     module('DerPlayCore',['-I',temp,'-L',temp,'-lDerPlayIntegrationContracts'])
     (path/'Main.swift').write_text(fixture.replace('// ACTUAL_ROUTE',route).replace('// ACTUAL_BMS_STORAGE',bms_storage).replace('// ACTUAL_BMS_FRESH',bms_fresh).replace('// ACTUAL_BMS_SAVED',bms_saved).replace('// ACTUAL_BMS_SELECTION',bms_selection).replace('// ACTUAL_BMS_INIT',bms_init).replace('// ACTUAL_BMS_PERSIST',bms_persist))
     sources = [ROOT/'Sources/TDSCarKitCore'/name for name in ['Binary.swift','Localization.swift','AnnexB.swift','VideoCodec.swift','BMSFamily.swift','ANTBMSProtocol.swift']]
+    (path/'Ports.swift').write_text((APP/'DerPlay/Adapters/ReceiverProjectionSource.swift').read_text().replace('import Network\n','').replace('import AVFoundation\n',''))
+    sources.append(path/'Ports.swift')
     sources += [APP/'DerPlay/Adapters'/name for name in ['CarWithinVideoSourceAdapter.swift','DerPlayVideoOutputAdapter.swift']]
     subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-D','DEBUG','-I',temp,'-L',temp,'-lDerPlayCore','-lDerPlayIntegrationContracts',
                     *map(str,sources),str(path/'Main.swift'),'-o',str(path/'smoke')],check=True)

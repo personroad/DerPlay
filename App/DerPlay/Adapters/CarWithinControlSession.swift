@@ -6,7 +6,7 @@ import DerPlayIntegrationContracts
 /// verification, authentication, RTSP dispatch and native media lifetime. Host
 /// supplies immutable session configuration, product information and UI/media
 /// routing callbacks. No vehicle engine or UI implementation is referenced here.
-final class CarWithinControlSession {
+final class CarWithinControlSession: ReceiverControlSessionPort {
     private let verifiedStreams = CarPlayMediaSession.VerifiedMediaStreams()
     private let control = ControlMessagePump<RTSPParser, ControlCipher>(parser: RTSPParser())
     private var authenticated = false
@@ -14,6 +14,7 @@ final class CarWithinControlSession {
     private var setup: PairSetup?
     private var verify: PairVerify?
     private(set) var media: CarPlayMediaSession?
+    var receiverMedia: (any ReceiverMediaSession)? { media }
     var peerAddress = ""
     private let queue: DispatchQueue
     private let audioEnabled: Bool
@@ -39,7 +40,7 @@ final class CarWithinControlSession {
 
     func receive(_ data: Data, identity: AccessoryIdentity,
                  makeInfo: () throws -> Data,
-                 configureMedia: (CarPlayMediaSession) -> Void,
+                 configureMedia: (any ReceiverMediaSession) -> Void,
                  onCommand: (String, String?) -> Void,
                  send: (Data) -> Void, onVerified: () -> Void, log: (String) -> Void) throws {
         try control.receive(data,
@@ -72,7 +73,7 @@ final class CarWithinControlSession {
 
     private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,
                          makeInfo: () throws -> Data,
-                         configureMedia: (CarPlayMediaSession) -> Void,
+                         configureMedia: (any ReceiverMediaSession) -> Void,
                          onCommand: (String, String?) -> Void,
                          log: (String) -> Void) throws -> RTSPResponse {
         switch (request.method, request.target.components(separatedBy: "?")[0]) {
@@ -174,7 +175,7 @@ final class CarWithinControlSession {
 }
 
 /// All CarPlay wire-level HID encoding stays inside the concrete provider.
-extension CarPlayMediaSession: ProjectionInputEndpoint {
+extension CarPlayMediaSession: ReceiverMediaSession {
     func sendPixelContacts(_ contacts: [ProjectionPixelContact]) {
         touch(contacts.map { CarPlayInfo.TouchContact(slot: $0.slot, x: $0.x, y: $0.y, down: $0.down) })
     }

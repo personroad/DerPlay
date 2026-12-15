@@ -119,6 +119,10 @@ jobs:
         run: |
           python3 Tools/generate_project.py
           xcodebuild -resolvePackageDependencies -project TDSCarKit.xcodeproj -scheme TDSCarKit
+      - name: Build actual iOS app for simulator (unsigned)
+        run: xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Build same host excluding concrete local engine source (unsigned)
+        run: bash Tools/build_engine_absent_host.sh
       - name: Check patch formatting
         run: git diff --check
       - name: Upload architecture audit

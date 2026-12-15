@@ -1104,9 +1104,10 @@
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift": "d30364a8c8aa86752f500b97dbce78caf3a7099cd0d72145071de5c4a2f19ed0",
             "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift": "de52074eca09894e21225cb6bc42f6c1215cd5834934f38ce1e6ab8fd3308b46",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift": "8f8177ee76aff2a2c031295b4857bb48bf167c1d01cdbe92723f7fd02ea07490",
-            "App/DerPlay/Adapters/CarWithinControlSession.swift": "bd5da5ca5e7127ed0b9ec45430ba123941118a47a075ae31e2c1c65510b310c2",
-            "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "08486280a586e71ff8dcd36cb7c0b1153862b214daa669bcab7e9df8b3b64ab8",
-            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2"
+            "App/DerPlay/Adapters/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+            "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
+            "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c"
           },
           "decision": "adapted",
           "reason": "Actual screen setup/video TCP milestones and initial picture recovery integrated with existing media and Core SDK.",
@@ -1122,6 +1123,10 @@
             {
               "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
               "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
+            },
+            {
+              "path": "docs/architecture/COARSE-ENGINE-EXCLUSION.md",
+              "sha256": "bac88d9bdba5a38cd23468056c11d13e27e4db9189e1acc5be8eb0e96f1a2d66"
             }
           ]
         },
@@ -1527,9 +1532,9 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "ccc7746d1fb5b4e5ae5ad0e3d22e2ef37c10e8a5378a0b611c3e4f5510f03023",
-            "App/DerPlay/Adapters/CarWithinControlSession.swift": "bd5da5ca5e7127ed0b9ec45430ba123941118a47a075ae31e2c1c65510b310c2",
-            "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "08486280a586e71ff8dcd36cb7c0b1153862b214daa669bcab7e9df8b3b64ab8",
+            "App/NativeReceiver.swift": "1b3d484da80d0eef2f190e027fed4d3628c99f40e97c1180a1c2dcd00a7465fd",
+            "App/DerPlay/Adapters/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+            "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "246b0ab159bdca17f7f2b1c0a586d976fb545b6dd0b40657480f3d028e5d7828",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
@@ -1551,8 +1556,9 @@
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
             "App/DerPlay/Adapters/ReceiverOutputResources.swift": "607331cef40a7136bdf8279c1d2405c3270008323bf65e6209023321fa559d2d",
-            "App/DerPlay/Adapters/CarWithinEngine.swift": "bbdec3bc0bbb5631f7a958a768a3146f10ca938d1551ecf357be32c4be6ba317",
-            "App/DerPlay/Adapters/ReceiverAppHost.swift": "fcfd847a95c968cec22c95e004c12fe7db35dd742167d2e8d40c6de463e5225f"
+            "App/DerPlay/Adapters/CarWithinEngine.swift": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+            "App/DerPlay/Adapters/ReceiverAppHost.swift": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682",
+            "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c"
           },
           "decision": "adapted",
           "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.",
@@ -1564,6 +1570,10 @@
             {
               "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
               "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
+            },
+            {
+              "path": "docs/architecture/COARSE-ENGINE-EXCLUSION.md",
+              "sha256": "bac88d9bdba5a38cd23468056c11d13e27e4db9189e1acc5be8eb0e96f1a2d66"
             }
           ]
         },
@@ -1735,7 +1745,7 @@
           "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
           "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "6520d16bbd1967995b5df784e793caaf24f3f64ac3057bf3e3938cb373d9728c"
+            "TDSCarKit.xcodeproj/project.pbxproj": "ea2020d9173a67975e5f13d57c420e37f3a4e324a0dbd624552cf36cc152f1d0"
           },
           "decision": "adapted",
           "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline.",
@@ -1747,6 +1757,10 @@
             {
               "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
               "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
+            },
+            {
+              "path": "docs/architecture/COARSE-ENGINE-EXCLUSION.md",
+              "sha256": "bac88d9bdba5a38cd23468056c11d13e27e4db9189e1acc5be8eb0e96f1a2d66"
             }
           ]
         },

@@ -55,3 +55,18 @@ file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "
 build_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = ' + file_ref + r';', project).group(1)
 assert any(build_ref in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project))
 print("PASS: source-selection composition root is in actual App sources")
+
+# Same App target, source-exclusion acceptance invocation. Shared primitives and
+# transport packages remain; this is not a full binary exclusion or launch claim.
+receiver=(root/'App/NativeReceiver.swift').read_text()
+ports=(root/'App/DerPlay/Adapters/ReceiverProjectionSource.swift').read_text()
+composition=(root/'App/DerPlay/Adapters/ReceiverAppHost.swift').read_text()
+assert all(t not in receiver for t in ('CarWithinEngine','CarWithinControlSession','CarPlayMediaSession'))
+assert 'ReceiverProjectionEngine: DerPlayProvider' in ports and 'ReceiverMediaSession: ProjectionInputEndpoint' in ports
+assert 'ReceiverProjectionSource(CarWithinEngine(' in composition and '#if !DERPLAY_EXCLUDE_LOCAL_ENGINE' in composition
+assert '#if DERPLAY_EXCLUDE_LOCAL_ENGINE\n        return NativeReceiver(sourceFactory: nil)' in composition
+assert 'path = "App/DerPlay/Adapters/ReceiverProjectionSource.swift"' in project
+build=(root/'Tools/build_engine_absent_host.sh').read_text()
+assert 'EXCLUDED_SOURCE_FILE_NAMES=CarWithinEngine.swift CarWithinControlSession.swift CarPlayMediaSession.swift' in build
+assert 'DERPLAY_EXCLUDE_LOCAL_ENGINE' in build and 'CODE_SIGNING_ALLOWED=NO' in build
+print('PASS: actual host-facing source/session/media boundary, production source inclusion and explicit engine-absent source exclusion invocation')

@@ -15,7 +15,7 @@ import DerPlayReceiverSupport
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {
     private let queue: DispatchQueue
-    typealias SourceFactory = (DispatchQueue, ReceiverConfiguration) -> CarWithinEngine
+    typealias SourceFactory = (DispatchQueue, ReceiverConfiguration) -> ReceiverProjectionSource
     private let sourceFactory: SourceFactory?
     var hasProjectionSource: Bool { sourceFactory != nil }
     private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }
@@ -147,7 +147,10 @@ final class NativeReceiver {
                 } else {
                     self.log("\(instrument.displayName)仪表已回连，但本机 CarPlay 未恢复新画面")
                 }
-                DispatchQueue.main.async { [weak self] in self?.onStaleInstrumentSource?(instrument) }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.generation == run else { return }
+                    self.onStaleInstrumentSource?(instrument)
+                }
             }
         }
     }
@@ -187,7 +190,10 @@ final class NativeReceiver {
                 self?.queue.async { [weak self] in
                     guard let self, self.generation == browserSourceRun,
                           !self.sessionManager.sessionValues.contains(where: { $0.media?.hasEventChannel == true }) else { return }
-                    DispatchQueue.main.async { self.onStaleBrowserSource?() }
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.generation == browserSourceRun else { return }
+                        self.onStaleBrowserSource?()
+                    }
                 }
             }
             self.videoOutput.onStruggling = { [weak self] peer, reason in DispatchQueue.main.async { self?.onBrowserStruggling?(peer, reason) } }
@@ -203,10 +209,10 @@ final class NativeReceiver {
         return DerPlayAudioPolicy()
         #endif
     }
-    private func startCarWithin(engine: CarWithinEngine, configuration: ReceiverConfiguration, identity: AccessoryIdentity,
+    private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,
                                 advertise: Bool, onReady: ((UInt16) -> Void)?) {
         let generation = self.generation
-        engine.start(advertise: advertise,
+        engine.implementation.start(advertise: advertise,
             isCurrent: { [weak self, weak engine] in
                 guard let self, let engine else { return false }
                 return self.generation == generation && self.runtime.isSourceCurrent(engine)
@@ -216,7 +222,7 @@ final class NativeReceiver {
                 guard let self, let engine, self.generation == generation, self.runtime.isSourceCurrent(engine) else { connection.cancel(); return }
                 let retirement: SessionManager<NWConnection, SessionState>.ControlRetirement = self.usesKoveVideoLifecycle ? .onReadEnd : .onTransportEnd
                 guard let (ticket, state) = self.sessionManager.admitControl(connection: connection, retirement: retirement, makeSession: {
-                    engine.makeSession(audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
+                    engine.implementation.makeSession(audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
                 }) else { connection.cancel(); return }
                 if configuration.tracksLocalOpeningPicture {
                     state.onStartupMilestone = { [weak self, weak state, weak connection] milestone in
@@ -226,7 +232,7 @@ final class NativeReceiver {
                     }
                 }
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
-                engine.attach(connection, state: state, identity: identity,
+                engine.implementation.attach(connection, state: state, identity: identity,
                     isTransportCurrent: { [weak self] connection in
                         self?.sessionManager.isControlTransportCurrent(ticket, connection: connection, session: state) == true
                     }, isReceiving: { [weak self] connection in
@@ -267,7 +273,11 @@ final class NativeReceiver {
             guard let self, self.generation == run else { return }
             self.log("\(instrument.displayName)仪表持续连接失败超过 3 分钟，停止当前投屏")
             self.stopOnQueue()
-            DispatchQueue.main.async { [weak self] in self?.onInstrumentRecoveryExpired?(instrument) }
+            let retiredRun = self.generation
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.generation == retiredRun else { return }
+                self.onInstrumentRecoveryExpired?(instrument)
+            }
         }
     }
 
@@ -294,7 +304,7 @@ final class NativeReceiver {
     }
 
     /// Core retains the actual output objects and their unconditional ordered shutdown plan.
-    private let runtime: DerPlayRuntime<NWConnection, SessionState, CarWithinEngine, ReceiverOutputRegistry.Provider, ReceiverOutputResources>
+    private let runtime: DerPlayRuntime<NWConnection, SessionState, ReceiverProjectionSource, ReceiverOutputRegistry.Provider, ReceiverOutputResources>
 
     init(sourceFactory: SourceFactory?) {
         self.sourceFactory = sourceFactory
@@ -656,7 +666,7 @@ final class NativeReceiver {
         guard keyFrameRecovery.request(reason: reason, now: DispatchTime.now().uptimeNanoseconds) else { return }
         sendKeyFrameRequest()
     }
-    private func sendKeyFrameRequest(to previous: CarPlayMediaSession? = nil) {
+    private func sendKeyFrameRequest(to previous: (any ReceiverMediaSession)? = nil) {
         guard usesKoveVideoLifecycle else { sendLegacyKeyFrameRequest(); return }
         guard let request = keyFrameRecovery.pendingSince else { return }
         let source = koveVideoSource.currentSource
@@ -686,7 +696,7 @@ final class NativeReceiver {
             self.sendLegacyKeyFrameRequest()
         }
     }
-    private func attemptKeyFrameRequest(to media: CarPlayMediaSession) -> Bool {
+    private func attemptKeyFrameRequest(to media: any ReceiverMediaSession) -> Bool {
         let attempt = keyFrameRecovery.recordAttempt(now: DispatchTime.now().uptimeNanoseconds)
         guard media.requestKeyFrame() else { return false }
         if attempt.number == 1 { log(CWL("已请求关键帧（{1}）", [String(describing: attempt.reason)])) }
@@ -716,7 +726,7 @@ final class NativeReceiver {
             inputState.resetRun()
         }, cancelConnection: { $0.cancel() }, stopSession: { $0.stopMedia() })
     }
-    private typealias SessionState = CarWithinControlSession
+    private typealias SessionState = ReceiverControlSession
     // Called on the receiver queue; never retain a capture beyond a retired control.
     private func retireDiagnosticControl(_ state: SessionState) {
         guard state.retireVerification() else { return }
@@ -729,8 +739,9 @@ final class NativeReceiver {
     /// Build one immutable ordered video route plan for each source session. The
     /// core owns dispatch; the host supplies the existing transport methods. No
     /// new buffer, queue, codec conversion, or source timestamp is introduced.
-    private func makeProjectionRouter(configuration: ReceiverConfiguration, media: CarPlayMediaSession) -> MediaRouter {
+    private func makeProjectionRouter(configuration: ReceiverConfiguration, media: any ReceiverMediaSession) -> MediaRouter {
         let router = MediaRouter()
+        let routeRun = generation
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.1"
         func add(_ id: String, observer: Bool = false, _ receive: @escaping (NativeReceiver, Data, VideoCodec, Bool) -> Void) {
             let callback: (ProjectionVideoFrame) -> Void = { [weak self] frame in
@@ -758,7 +769,10 @@ final class NativeReceiver {
             add("browser-first-video", observer: true) { owner, _, _, keyframe in
                 if keyframe, !owner.receivedBrowserVideo {
                     owner.receivedBrowserVideo = true
-                    DispatchQueue.main.async { [weak owner] in owner?.onFirstBrowserVideo?() }
+                    DispatchQueue.main.async { [weak owner] in
+                        guard let owner, owner.generation == routeRun else { return }
+                        owner.onFirstBrowserVideo?()
+                    }
                 }
             }
         }
@@ -774,7 +788,10 @@ final class NativeReceiver {
             (configuration.zeehoAddress != nil && configuration.zeehoProfile == .zeeho62) {
             add("instrument-video-state", observer: true) { owner, _, _, keyframe in
                 if owner.instrumentRecovery.observeVideo(isKeyFrame: keyframe, now: ProcessInfo.processInfo.systemUptime) {
-                    DispatchQueue.main.async { [weak owner] in owner?.onFirstInstrumentVideo?() }
+                    DispatchQueue.main.async { [weak owner] in
+                        guard let owner, owner.generation == routeRun else { return }
+                        owner.onFirstInstrumentVideo?()
+                    }
                 }
             }
         }
@@ -831,7 +848,7 @@ final class NativeReceiver {
         return router
     }
 
-    private func configureMedia(_ media: CarPlayMediaSession, state: SessionState, configuration: ReceiverConfiguration) {
+    private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, configuration: ReceiverConfiguration) {
         media.onLog = { [weak self] in self?.log($0) }
         if configuration.tracksLocalOpeningPicture {
             let run = generation
