@@ -66,16 +66,16 @@ def resolve(root, rel):
     return path
 
 
-def routes_for(root, rel, routes):
+def routes_for(root, rel, routes, commit):
     route = routes.get(rel, {})
-    mapped = list(route.get('destinations', []))
+    mapped = list(route.get('destinations', [])) + list(route.get('originDestinations', {}).get(commit, []))
     if resolve(root, rel).is_file():
         mapped.insert(0, rel)
     return list(dict.fromkeys(mapped)), route
 
 
 def source_record(root, rel, data, routes, commit):
-    targets, route = routes_for(root, rel, routes)
+    targets, route = routes_for(root, rel, routes, commit)
     destinations = []
     index = []
     for target in targets:
@@ -97,9 +97,22 @@ def source_record(root, rel, data, routes, commit):
             reviewed = [link for link in route.get('reviewedSymbols', [])
                         if link['originCommit'] == commit and link['originSHA256'] == digest(data)
                         and link['originLine'] == declaration['line'] and link['originDeclaration'] == declaration['declaration']]
-            if len(reviewed) > 1:
+            retired = [link for link in route.get('retiredSymbols', [])
+                       if link['originCommit'] == commit and link['originSHA256'] == digest(data)
+                       and link['originLine'] == declaration['line'] and link['originDeclaration'] == declaration['declaration']]
+            if len(reviewed) + len(retired) > 1:
                 raise ValueError(f'duplicate reviewed symbol: {rel}:{declaration["line"]}')
-            if reviewed:
+            if retired:
+                link = retired[0]
+                hashes = {d['path']: d['sha256'] for d in destinations}
+                # A deliberately removed private helper has no implementation
+                # target. Bind the review to its actual former file and require
+                # no remaining lexical candidates. Any edit requires re-review.
+                valid = (not matches and rel in hashes and
+                         link.get('reviewedFileSHA256') == hashes[rel] and bool(link['reason'].strip()))
+                symbols.append(dict(declaration, candidates=matches,
+                                    status='reviewed-retired' if valid else 'review-stale', reviewReason=link['reason']))
+            elif reviewed:
                 link = reviewed[0]
                 hashes = {d['path']: d['sha256'] for d in destinations}
                 explicit = []
@@ -196,7 +209,10 @@ def main():
     for rel in routes:
         if not any(rel in o for o in [*origins.values(),candidate]):
             raise ValueError(f'unknown origin route: {rel}')
-        for dest in routes[rel]['destinations']:
+        origin_routes = routes[rel].get('originDestinations', {})
+        if any(commit not in {manifest['baseline']['commit'], manifest['latestReviewed']['commit'], candidate_commit} for commit in origin_routes):
+            raise ValueError(f'unknown origin-specific commit: {rel}')
+        for dest in routes[rel].get('destinations', []) + [d for paths in origin_routes.values() for d in paths]:
             if not resolve(root,dest).is_file():
                 raise ValueError(f'stale source-map route: {rel} -> {dest}')
     provenance=[]
@@ -235,6 +251,7 @@ def main():
                         'unmappedSwiftDeclarations':sum(d['status']=='unmapped' for r in provenance for d in r['symbols']),
                         'ambiguousSwiftDeclarations':sum(d['status']=='ambiguous' for r in provenance for d in r['symbols']),
                         'reviewedSwiftLinks':sum(d['status']=='reviewed-link' for r in provenance for d in r['symbols']),
+                        'reviewedRetiredSwiftDeclarations':sum(d['status']=='reviewed-retired' for r in provenance for d in r['symbols']),
                         'staleSwiftLinks':sum(d['status']=='review-stale' for r in provenance for d in r['symbols'])}}
     args.json.parent.mkdir(parents=True,exist_ok=True)
     args.json.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

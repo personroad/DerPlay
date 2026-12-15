@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 coarse browser retirement and engine launch after d8b94e9",
+  "reviewedAgainstDerPlay": "Build65 coarse BMS provider and historical retired provenance after 36ef165",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -614,7 +614,8 @@
         "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/VehicleSelectionStore.swift",
         "App/ANTBMSClient.swift",
-        "App/AppDelegate.swift"
+        "App/AppDelegate.swift",
+        "App/DerPlay/Adapters/ReceiverBMSProvider.swift"
       ],
       "reason": "Data and selection ownership separated from controller. Actual client construction now occurs in the scene composition root; same client and UI configuration.",
       "reviewedSymbols": [
@@ -626,16 +627,21 @@
           "targets": [
             {
               "path": "App/ANTBMSController.swift",
-              "declaration": "init(client: ANTBMSClient) {",
-              "sha256": "99d720069f725bf89cc11038d1f8cad47b143d943ae7aa485cad26b367609d3d"
+              "declaration": "init(client: any ReceiverBMSProvider) {",
+              "sha256": "93a1c8f06a7be1ca7a48c4bcb544ae54a0b4815dca0bb66fa4945f10ec591113"
             },
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc"
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e"
+            },
+            {
+              "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
+              "sha256": "e31a82948aac124a400830b02b29028ec31397874eae5b438e24385f03b3b518",
+              "declaration": "static func makeBMSProvider(foregroundNotification: Notification.Name,"
             }
           ],
-          "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy."
+          "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -645,16 +651,21 @@
           "targets": [
             {
               "path": "App/ANTBMSController.swift",
-              "declaration": "init(client: ANTBMSClient) {",
-              "sha256": "99d720069f725bf89cc11038d1f8cad47b143d943ae7aa485cad26b367609d3d"
+              "declaration": "init(client: any ReceiverBMSProvider) {",
+              "sha256": "93a1c8f06a7be1ca7a48c4bcb544ae54a0b4815dca0bb66fa4945f10ec591113"
             },
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc"
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e"
+            },
+            {
+              "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
+              "sha256": "e31a82948aac124a400830b02b29028ec31397874eae5b438e24385f03b3b518",
+              "declaration": "static func makeBMSProvider(foregroundNotification: Notification.Name,"
             }
           ],
-          "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy."
+          "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
         }
       ]
     },
@@ -1279,6 +1290,24 @@
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
+        }
+      ],
+      "retiredSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "originLine": 3541,
+          "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
+          "reviewedFileSHA256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+          "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 3573,
+          "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
+          "reviewedFileSHA256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+          "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         }
       ]
     },
@@ -4662,7 +4691,8 @@
     },
     "App/AppDelegate.swift": {
       "destinations": [
-        "App/DerPlay/Adapters/ReceiverAppHost.swift"
+        "App/DerPlay/Adapters/ReceiverAppHost.swift",
+        "App/DerPlay/Adapters/ReceiverBMSProvider.swift"
       ],
       "reason": "Original scene now injects selected receiver; actual product assembly remains in original scene.",
       "reviewedSymbols": [
@@ -4675,15 +4705,20 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc"
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e"
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
               "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+            },
+            {
+              "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
+              "sha256": "e31a82948aac124a400830b02b29028ec31397874eae5b438e24385f03b3b518",
+              "declaration": "static func makeBMSProvider(foregroundNotification: Notification.Name,"
             }
           ],
-          "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained."
+          "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -4694,15 +4729,20 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc"
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e"
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
               "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+            },
+            {
+              "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
+              "sha256": "e31a82948aac124a400830b02b29028ec31397874eae5b438e24385f03b3b518",
+              "declaration": "static func makeBMSProvider(foregroundNotification: Notification.Name,"
             }
           ],
-          "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained."
+          "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -4712,7 +4752,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc",
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
               "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {"
             }
           ],
@@ -4726,7 +4766,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "5ec9b98d646ee957ac2c6e02c7780dc1f1700a462d95eb253463b2be0ba044cc",
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
               "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {"
             }
           ],
@@ -4913,6 +4953,31 @@
             }
           ],
           "reason": "Legacy test-only media-size shim replaced by existing SDK type used by bridge; no new product implementation."
+        }
+      ]
+    },
+    "App/EylinkOutput.swift": {
+      "destinations": [],
+      "originDestinations": {
+        "ffc00a1409a19f1339804aefcafa33602ce229ad": [
+          "App/ProjectionMemory.swift"
+        ]
+      },
+      "reason": "Baseline-only memory diagnostic moved to shared pinned upstream helper; candidate original Eylink file remains byte-identical.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b59015f6b74bfacf5ee5a484a8630f163eb499f74317c4d7ca9ad685b3aedf1a",
+          "originLine": 1008,
+          "originDeclaration": "private static func currentMemoryMB() -> Int {",
+          "targets": [
+            {
+              "path": "App/ProjectionMemory.swift",
+              "sha256": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551",
+              "declaration": "static func footprintMiB() -> Int? {"
+            }
+          ],
+          "reason": "Same physical footprint sampling; helper returns nil on failure, both current Eylink diagnostic call sites supply zero as before."
         }
       ]
     }

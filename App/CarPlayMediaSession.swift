@@ -122,7 +122,7 @@ final class CarPlayMediaSession {
             let listener = try makeMediaListener(); eventListener = listener
             listener.onConnection = { [weak self, weak listener] connection in
                 guard let self else { return }
-                guard self.verifiedStreams == nil || self.eventListener === listener else { connection.stop(); return }
+                guard let listener, self.eventListener === listener else { connection.stop(); return }
                 self.acceptEvent(connection)
             }
             if let proposed = values["features"] as? [String] {
@@ -165,14 +165,14 @@ final class CarPlayMediaSession {
         videoPackets = 0
         videoBytes = 0
         let listener = try makeMediaListener(); videoListener = listener
-        listener.onConnection = { [weak self] connection in
-            guard let self, self.video == nil else { connection.stop(); return }
+        listener.onConnection = { [weak self, weak listener] connection in
+            guard let self, let listener, self.videoListener === listener, self.video == nil else { connection.stop(); return }
             self.videoBytes = 0
             self.videoPackets = 0
             self.video = connection; self.onLog?(CWL("视频 TCP 通道已连接"))
             self.onStartupMilestone?(.videoTCP)
-            connection.onBytes = { [weak self] bytes in
-                guard let self, let screen = self.screen else { return }
+            connection.onBytes = { [weak self, weak connection] bytes in
+                guard let self, let connection, self.video === connection, let screen = self.screen else { return }
                 self.videoBytes += bytes.count
                 do {
                     for unit in try screen.append(bytes) {
@@ -184,7 +184,10 @@ final class CarPlayMediaSession {
                     }
                 } catch { self.onLog?(CWL("视频数据被拒绝：{1}", [String(describing: error)])); throw error }
             }
-            connection.onClose = { [weak self] _ in self?.video = nil; self?.onLog?(CWL("视频通道已关闭")) }
+            connection.onClose = { [weak self, weak connection] _ in
+                guard let self, let connection, self.video === connection else { return }
+                self.video = nil; self.onLog?(CWL("视频通道已关闭"))
+            }
             connection.start()
             self.armFirstVideoRecovery()
         }
@@ -258,7 +261,7 @@ final class CarPlayMediaSession {
             writeKey: PairVerify.derive(secret, salt: "Events-Salt", info: "Events-Write-Encryption-Key"))
         onLog?(CWL("加密事件通道已连接"))
         connection.onBytes = { [weak self, weak connection] bytes in
-            guard let self, let connection, self.verifiedStreams == nil || self.event === connection, let cipher = self.eventCipher else { return }
+            guard let self, let connection, self.event === connection, let cipher = self.eventCipher else { return }
             for request in try self.eventParser.append(cipher.receive(bytes)) {
                 if request.method.hasPrefix("RTSP/") || request.method.hasPrefix("HTTP/") {
                     // Answer to one of our commands; only failures are worth a log line.
@@ -269,7 +272,9 @@ final class CarPlayMediaSession {
             }
         }
         connection.onClose = { [weak self, weak connection] _ in
-            guard let self, self.verifiedStreams == nil || self.event === connection else { return }
+            // Legacy write completions may arrive after a stopped socket
+            // has been replaced. Only its current owner can clear the channel.
+            guard let self, let connection, self.event === connection else { return }
             self.event = nil; self.eventCipher = nil; self.onLog?(CWL("事件通道已关闭"))
         }
         connection.start()

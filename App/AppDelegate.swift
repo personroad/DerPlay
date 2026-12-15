@@ -177,8 +177,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #else
         let receiver = ReceiverAppHost.makeReceiver()
         #endif
-        let bmsClient = ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification,
-                                     isForeground: { UIApplication.shared.applicationState == .active })
+        let bmsClient = ReceiverAppHost.makeBMSProvider(foregroundNotification: UIApplication.willEnterForegroundNotification,
+                                                         isForeground: { UIApplication.shared.applicationState == .active })
         let controller = ReceiverViewController(receiver: receiver, antBMS: ANTBMSController(client: bmsClient))
         receiverController = controller
         let navigation = ReceiverNavigationController(rootViewController: controller)

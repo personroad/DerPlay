@@ -55,6 +55,25 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(source_record(root,old,raw,routes,'base')['symbols'][0]['status'],'review-stale')
             self.assertEqual(source_record(root,old,raw,routes,'new')['symbols'][0]['status'],'unmapped')
 
+    def test_origin_specific_route_and_retired_symbol(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); old='Old.swift'; new='Memory.swift'
+            base=b'func currentMemory() {}\nfunc unused() {}\n'
+            candidate=b'func newMethod() {}\n'
+            (root/old).write_bytes(candidate); (root/new).write_bytes(b'func footprint() {}\n')
+            origin=lambda line,decl: dict(originCommit='base',originSHA256=digest(base),originLine=line,originDeclaration=decl,reason='fixture review')
+            link=dict(origin(1,'func currentMemory() {}'),targets=[{'path':new,'sha256':digest((root/new).read_bytes()),'declaration':'func footprint() {}'}])
+            retired=dict(origin(2,'func unused() {}'),reviewedFileSHA256=digest(candidate))
+            routes={old:{'destinations':[], 'originDestinations':{'base':[new]}, 'reviewedSymbols':[link], 'retiredSymbols':[retired]}}
+            original=source_record(root,old,base,routes,'base')
+            self.assertEqual([d['status'] for d in original['symbols']],['reviewed-link','reviewed-retired'])
+            self.assertEqual(source_record(root,old,candidate,routes,'new')['status'],'identical')
+            (root/old).write_bytes(candidate+b'// edited\n')
+            self.assertEqual(source_record(root,old,base,routes,'base')['symbols'][1]['status'],'review-stale')
+            (root/old).write_bytes(candidate+b'func unused() {}\n')
+            retired['reviewedFileSHA256']=digest((root/old).read_bytes())
+            self.assertEqual(source_record(root,old,base,routes,'base')['symbols'][1]['status'],'review-stale')
+
     def test_decision_bound_to_current_bytes_and_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);p=root/'a.swift';p.write_bytes(b'new');e=root/'review.md';e.write_bytes(b'evidence')

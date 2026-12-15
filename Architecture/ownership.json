@@ -7,6 +7,11 @@
   },
   "rules": [
     {
+      "pattern": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
+      "owner": "app-host-configuration",
+      "policy": "Coarse vehicle-data capability selection and existing typed read-only client boundary; retain full sample and independent BMS lifecycle; no second data store."
+    },
+    {
       "pattern": "App/DerPlay/Adapters/ReceiverAppHost.swift",
       "owner": "app-host-configuration",
       "policy": "Actual source selection and existing /info product serialization; no duplicate runtime or protocol implementation."

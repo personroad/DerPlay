@@ -1102,7 +1102,7 @@
           "beforeSHA256": "b32681fdb62b736dc6adb2b830d0a61bd7e803d25332d45bb4fb38ff59da6b82",
           "afterSHA256": "28e2c0ed3b07b50bfc8b03272957dfc7f54ce6d67925e8bb9c018e3d481d11f1",
           "destinationHashes": {
-            "App/CarPlayMediaSession.swift": "17da52f9d2f166593beae1c0e4ae8523eb145286ed0fe52bbc20f550bd176110",
+            "App/CarPlayMediaSession.swift": "97d711868a2495a36c1021d35f9700510bf33ca520de54d664a030693b78dc49",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift": "9cc646d38c1cc284a48f602ca8a96979edd0b192aa31dfce17e1741920945738",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift": "d30364a8c8aa86752f500b97dbce78caf3a7099cd0d72145071de5c4a2f19ed0",
@@ -1131,6 +1131,10 @@
             {
               "path": "docs/architecture/COARSE-ENGINE-EXCLUSION.md",
               "sha256": "bac88d9bdba5a38cd23468056c11d13e27e4db9189e1acc5be8eb0e96f1a2d66"
+            },
+            {
+              "path": "docs/architecture/COARSE-BMS-AND-RETIRED-PROVENANCE.md",
+              "sha256": "869d4bef8c12a90816a2c08f81b0b99c1559fd3c6b4c6e77962a983503a4ee85"
             }
           ]
         },
@@ -1758,7 +1762,7 @@
           "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
           "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "ea2020d9173a67975e5f13d57c420e37f3a4e324a0dbd624552cf36cc152f1d0"
+            "TDSCarKit.xcodeproj/project.pbxproj": "308ca54c354a6732da9206b0cef6423e2526b1784d2b800e539dd706eb29b50f"
           },
           "decision": "adapted",
           "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline.",
@@ -1774,6 +1778,10 @@
             {
               "path": "docs/architecture/COARSE-ENGINE-EXCLUSION.md",
               "sha256": "bac88d9bdba5a38cd23468056c11d13e27e4db9189e1acc5be8eb0e96f1a2d66"
+            },
+            {
+              "path": "docs/architecture/COARSE-BMS-AND-RETIRED-PROVENANCE.md",
+              "sha256": "869d4bef8c12a90816a2c08f81b0b99c1559fd3c6b4c6e77962a983503a4ee85"
             }
           ]
         },

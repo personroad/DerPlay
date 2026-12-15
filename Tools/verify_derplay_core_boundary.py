@@ -109,7 +109,11 @@ for old in ('instrumentAutoStartProbing', 'instrumentAutoStartSuppressed', 'inst
 assert 'import UIKit' not in bms and 'UIApplication' not in bms and 'VehicleDiscoveryPolicy.scansAllServices(foreground: isForeground()' in bms
 host = (ROOT/'App/AppDelegate.swift').read_text()
 bms_controller = (ROOT/'App/ANTBMSController.swift').read_text()
-assert 'ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification' in host
+bms_provider = (ROOT/'App/DerPlay/Adapters/ReceiverBMSProvider.swift').read_text()
+assert 'ReceiverAppHost.makeBMSProvider(foregroundNotification: UIApplication.willEnterForegroundNotification' in host
+assert 'extension ANTBMSClient: ReceiverBMSProvider' in bms_provider and 'try registry.register(descriptor)' in bms_provider
+assert 'private let bmsClient: any ReceiverBMSProvider' in bms_controller
+assert 'ANTBMSClient(' not in host
 assert 'ANTBMSController(client: bmsClient)' in host and 'self.bmsClient = client' in bms_controller
 assert 'ANTBMSClient(' not in bms_controller and 'private let antBMS: ANTBMSController' in vc
 assert 'ReceiverAppHost.makeReceiver()' in host and 'ReceiverViewController(receiver: receiver,' in host

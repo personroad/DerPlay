@@ -78,3 +78,9 @@ assert 'build_engine_absent_host.sh' in launch and 'simctl create' in launch and
 assert 'DerPlayEngineAbsentReady.txt' in launch and 'DerPlayEngineAbsentReady.txt' in scene and '!receiver.hasProjectionSource' in scene and 'controller.view.window === window' in scene
 assert 'launch_engine_absent_host.sh' in workflow
 print('PASS: actual source-excluded scene marker and disposable simulator acceptance invocation (not executed by this source check)')
+
+# The actual coarse BMS port is built in the product target, not merely a file reference.
+bms_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "App/DerPlay/Adapters/ReceiverBMSProvider.swift";', project).group(1)
+bms_build = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = '+bms_ref+r';', project).group(1)
+assert any(bms_build in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*files = \(([^)]*)\)', project))
+print('PASS: coarse BMS provider linked in actual source build phase')

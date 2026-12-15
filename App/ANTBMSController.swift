@@ -36,7 +36,7 @@ final class ANTBMSController: NSObject {
     private weak var rootPage: SettingsPageController?
     private var bmsSessionFamily: BMSFamily?
     private var bmsStructureKey = ""
-    private let bmsClient: ANTBMSClient
+    private let bmsClient: any ReceiverBMSProvider
     private let bmsOverlay = BMSOverlayPresenter()
     private let bmsEnabledSwitch = UISwitch()
     private let bmsOverlaySwitch = UISwitch()
@@ -63,7 +63,7 @@ final class ANTBMSController: NSObject {
     private weak var bmsDevicePage: SettingsPageController?
     private var bmsDeviceList: [BMSScanResults.Device] = []
 
-    init(client: ANTBMSClient) {
+    init(client: any ReceiverBMSProvider) {
         self.bmsClient = client
         super.init()
         configureBMS()

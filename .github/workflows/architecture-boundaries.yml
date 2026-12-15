@@ -90,10 +90,14 @@ jobs:
         run: python3 Tools/test_startup_progress_wiring.py
       - name: Coarse CarWithin adapter and host selection fixture (recording endpoints)
         run: python3 Tools/test_coarse_carwithin_engine.py
+      - name: Coarse BMS provider and actual client fixture (recording BLE)
+        run: python3 Tools/test_coarse_bms_provider.py
       - name: Listener retirement and deferred publication fixture (recording endpoints)
         run: python3 Tools/test_control_listener_publication.py
       - name: Preview retirement and backlog balance fixture (recording display)
         run: python3 Tools/test_preview_run_retirement.py
+      - name: Legacy media channel ownership fixture (recording sockets)
+        run: python3 Tools/test_media_channel_retirement.py
       - name: Browser owner-queue and audio retirement fixture (recording endpoints)
         run: python3 Tools/test_browser_run_retirement.py
       - name: Verify autonomous core dependencies
