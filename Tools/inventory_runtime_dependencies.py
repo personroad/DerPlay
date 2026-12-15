@@ -10,6 +10,7 @@ SOURCES = {
     'DerPlay/Adapters/CarWithinControlSession.swift': 'Concrete pairing, authentication, RTSP dispatch, media-session ownership and HID input endpoint. Still compiled in App; Core owns admission/retirement and host supplies media callbacks.',
     'DerPlay/Adapters/CarWithinVideoSourceAdapter.swift': 'Actual CarWithin callback to SDK frame source; range-based NAL keyframe detection avoids copying each payload; native session remains in the App target.',
     'DerPlay/Adapters/DerPlayVideoOutputAdapter.swift': 'Actual SDK video output provider; transport lifecycle still owned by host.',
+    'DisplayViewArea.swift': 'Compatibility alias of the Core model; original UIKit controls remain here. Historical and R518 extended display records use Core storage.',
     'PxcConnection.swift': 'Native PXC sockets, condition/timer ownership, identity provider and engine selection remain here; actual negotiated video format now uses the SDK.',
     'CfmotoOutput.swift': 'PXC output worker consumes SDK negotiated format and injected Core output queue flow. Automotive-specific gate and concrete encoder remain here.',
     'MotorcycleOutput.swift': 'Concrete motorcycle transport and encoder; shared output queue policy supplied through SDK; KOVE instrument epoch and codec handling stay in engine.',

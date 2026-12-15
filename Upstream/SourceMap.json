@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 internal startup/discovery source slice after 2a5ca41",
+  "reviewedAgainstDerPlay": "Build65 display/PXC/support source slice after 47a4f09",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -654,7 +654,121 @@
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift",
         "App/OpenCfMotoPxcBridge.swift"
       ],
-      "reason": "Ford policy, engine-specific geometry and close lifecycle boundaries."
+      "reason": "Ford policy, engine-specific geometry and close lifecycle boundaries.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 494,
+          "originDeclaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
+            }
+          ],
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 852,
+          "originDeclaration": "func waitForH264Request() throws -> Int {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "declaration": "func waitForH264Request() throws -> Int {"
+            }
+          ],
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 980,
+          "originDeclaration": "private func stopHeartbeat(for socket: TailingSocket) {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
+            }
+          ],
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 1022,
+          "originDeclaration": "func close() {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "declaration": "func close() {"
+            }
+          ],
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 510,
+          "originDeclaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
+            }
+          ],
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 874,
+          "originDeclaration": "func waitForH264Request() throws -> Int {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "declaration": "func waitForH264Request() throws -> Int {"
+            }
+          ],
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 1012,
+          "originDeclaration": "private func stopHeartbeat(for socket: TailingSocket) {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
+            }
+          ],
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 1055,
+          "originDeclaration": "func close() {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "declaration": "func close() {"
+            }
+          ],
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        }
+      ]
     },
     "App/MotorcycleProfile.swift": {
       "destinations": [
@@ -672,9 +786,96 @@
         "App/DerPlay/Models/CarPlayGeometrySession.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/DisplayGeometry.swift",
         "App/DerPlay/Models/FullscreenSafeAreaGeometry.swift",
-        "App/DerPlay/Models/ModeRegionGeometry.swift"
+        "App/DerPlay/Models/ModeRegionGeometry.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift"
       ],
-      "reason": "Geometry adapter and product-owned editing/model logic."
+      "reason": "Full legacy/R518 model and persistence moved to Core; App alias and UI remain. Upstream instrument-specific scope is pending.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5b3c4185aece7288d529874125cf5ea03d4aec8acb6916c2858c1bc151555035",
+          "originLine": 6,
+          "originDeclaration": "struct DisplayViewArea: Equatable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "declaration": "public struct DisplayViewArea: Equatable {"
+            }
+          ],
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5b3c4185aece7288d529874125cf5ea03d4aec8acb6916c2858c1bc151555035",
+          "originLine": 24,
+          "originDeclaration": "func rect(width: Int, height: Int) -> Rect {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "declaration": "public func rect(width: Int, height: Int) -> Rect {"
+            }
+          ],
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "5b3c4185aece7288d529874125cf5ea03d4aec8acb6916c2858c1bc151555035",
+          "originLine": 41,
+          "originDeclaration": "static func load(output: Int, defaults: UserDefaults = .standard) -> DisplayViewArea {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "declaration": "public static func load(output: Int, defaults: UserDefaults = .standard) -> DisplayViewArea {"
+            }
+          ],
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "originLine": 6,
+          "originDeclaration": "struct DisplayViewArea: Equatable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "declaration": "public struct DisplayViewArea: Equatable {"
+            }
+          ],
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "originLine": 24,
+          "originDeclaration": "func rect(width: Int, height: Int) -> Rect {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "declaration": "public func rect(width: Int, height: Int) -> Rect {"
+            }
+          ],
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "originLine": 53,
+          "originDeclaration": "static func load(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) -> DisplayViewArea {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "declaration": "public static func load(output: Int, defaults: UserDefaults = .standard) -> DisplayViewArea {"
+            }
+          ],
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+        }
+      ]
     },
     "App/ReceiverConfiguration.swift": {
       "destinations": [

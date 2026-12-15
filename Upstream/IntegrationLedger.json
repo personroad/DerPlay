@@ -1169,6 +1169,101 @@
               "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
             }
           ]
+        },
+        "App/SupporterDirectory.swift": {
+          "beforeSHA256": "084166bda595b392326b5931e04cfbd9b00888f86743d53c7c506abc94d28154",
+          "afterSHA256": "652a3af8b1afed42f41b9d0ccaf9c40f3d8e659f936914966ce9d6a2ec396b86",
+          "destinationHashes": {
+            "App/SupporterDirectory.swift": "652a3af8b1afed42f41b9d0ccaf9c40f3d8e659f936914966ce9d6a2ec396b86"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate bytes imported after baseline comparison; source disposition only. Apple appearance/cache and actual device acceptance remain pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-PXC-DISPLAY-SUPPORT-75D6B348-PORT.md",
+              "sha256": "f34acade51e0195791a3fad96c398eae63ec57f871f79c749a43e14b9afe400f"
+            },
+            {
+              "path": "Tools/test_supporter_upstream_port.py",
+              "sha256": "5970b20542419c3852b43953c0d70e43a9ead39f884d3eb49d75da1b50a1fdb9"
+            }
+          ]
+        },
+        "App/SupportViews.swift": {
+          "beforeSHA256": "ee17531107ba706c6964586fbdd4fad822f618db6cd5337a6562f374bbe9373e",
+          "afterSHA256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3",
+          "destinationHashes": {
+            "App/SupportViews.swift": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate bytes imported after baseline comparison; source disposition only. Apple appearance/cache and actual device acceptance remain pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-PXC-DISPLAY-SUPPORT-75D6B348-PORT.md",
+              "sha256": "f34acade51e0195791a3fad96c398eae63ec57f871f79c749a43e14b9afe400f"
+            },
+            {
+              "path": "Tools/test_supporter_upstream_port.py",
+              "sha256": "5970b20542419c3852b43953c0d70e43a9ead39f884d3eb49d75da1b50a1fdb9"
+            }
+          ]
+        },
+        "Tools/SupporterDirectorySmoke.swift": {
+          "beforeSHA256": "a5d36c37701079deb5fd7c36c52cc39f212f2bbae5163f420c96dae80c0a05fc",
+          "afterSHA256": "e4f3c78ee2b46dd7d4dec32f0d8cfc091277fa18aed538e2e8b59dbcd75aa685",
+          "destinationHashes": {
+            "Tools/SupporterDirectorySmoke.swift": "e4f3c78ee2b46dd7d4dec32f0d8cfc091277fa18aed538e2e8b59dbcd75aa685"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate bytes imported after baseline comparison; source disposition only. Apple appearance/cache and actual device acceptance remain pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-PXC-DISPLAY-SUPPORT-75D6B348-PORT.md",
+              "sha256": "f34acade51e0195791a3fad96c398eae63ec57f871f79c749a43e14b9afe400f"
+            },
+            {
+              "path": "Tools/test_supporter_upstream_port.py",
+              "sha256": "5970b20542419c3852b43953c0d70e43a9ead39f884d3eb49d75da1b50a1fdb9"
+            }
+          ]
+        },
+        "Tools/ZeehoBMSOutputSmoke.swift": {
+          "beforeSHA256": "692850d86b729eb730579d75c491b27ad4f251c4d537299d7210ce5dbb1accd2",
+          "afterSHA256": "88e885e6be151d5f65f219eac47bbfc7bceadb619d47781f6e8c29c6bece38a3",
+          "destinationHashes": {
+            "Tools/ZeehoBMSOutputSmoke.swift": "88e885e6be151d5f65f219eac47bbfc7bceadb619d47781f6e8c29c6bece38a3"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate bytes imported after baseline comparison; source disposition only. Apple appearance/cache and actual device acceptance remain pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-PXC-DISPLAY-SUPPORT-75D6B348-PORT.md",
+              "sha256": "f34acade51e0195791a3fad96c398eae63ec57f871f79c749a43e14b9afe400f"
+            },
+            {
+              "path": "Tools/test_supporter_upstream_port.py",
+              "sha256": "5970b20542419c3852b43953c0d70e43a9ead39f884d3eb49d75da1b50a1fdb9"
+            }
+          ]
+        },
+        "docs/zeeho-instrument-discovery.md": {
+          "beforeSHA256": null,
+          "afterSHA256": "34eeb3719427c01196ecc712fc8d62fca058f1748618a1733723d8ad1717791e",
+          "destinationHashes": {
+            "docs/zeeho-instrument-discovery.md": "34eeb3719427c01196ecc712fc8d62fca058f1748618a1733723d8ad1717791e"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate bytes imported after baseline comparison; source disposition only. Apple appearance/cache and actual device acceptance remain pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-PXC-DISPLAY-SUPPORT-75D6B348-PORT.md",
+              "sha256": "f34acade51e0195791a3fad96c398eae63ec57f871f79c749a43e14b9afe400f"
+            },
+            {
+              "path": "Tools/test_supporter_upstream_port.py",
+              "sha256": "5970b20542419c3852b43953c0d70e43a9ead39f884d3eb49d75da1b50a1fdb9"
+            }
+          ]
         }
       }
     }

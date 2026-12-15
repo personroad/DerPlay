@@ -177,3 +177,9 @@ assert 'selectedFamily.candidateEndpoints(' in bms and 'channels.hasNext' in bms
 for old in ('private struct Link', 'private var links:', 'linkIndex', 'remainingServices'):
     assert old not in bms, old
 print('PASS: live BMS service discovery and endpoint ownership in GATT transport; family ranking and read-only gate retained')
+
+area = (ROOT/'App/DisplayViewArea.swift').read_text()
+core_area = (ROOT/'Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift').read_text()
+assert 'typealias DisplayViewArea = DerPlayCore.DisplayViewArea' in area and 'struct DisplayViewArea:' not in area
+assert 'public struct DisplayViewArea: Equatable' in core_area and 'public static func loadSettings(' in core_area
+print('PASS: live display model alias and full historical record persistence owned by Core')

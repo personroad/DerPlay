@@ -68,6 +68,10 @@ jobs:
         run: python3 Tools/test_carwithin_control_pump.py
       - name: Verify pinned Zeeho discovery port and strict control frames
         run: python3 Tools/test_zeeho_discovery_port.py
+      - name: Verify native PXC pull and heartbeat compatibility
+        run: python3 Tools/test_pxc_pull_compatibility.py
+      - name: Verify pinned supporter directory and source imports
+        run: python3 Tools/test_supporter_upstream_port.py
       - name: Verify startup progress wiring
         run: python3 Tools/test_startup_progress_wiring.py
       - name: Verify autonomous core dependencies

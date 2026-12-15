@@ -1,21 +1,21 @@
 # Active autonomous architecture task ledger — Build65 internal worktree
 
-Current source iteration parent `2a5ca41514ae14db15f705bb7fc132f4a8dee471`. Product version 0.0.1 Build65 unchanged; not a release. This ledger supersedes previous status; historical records are evidence, not open tasks. DerPlayCore owns global policy and SDK; CarWithin and all concrete engines are capability extensions. No new scope, no reopening canceled A05/F02/F04. Preserve R518, existing protocols and settings, profile IDs, original references and authentication. No remote operations. The eight mandatory [CarWithin synchronization rules](CARWITHIN-SYNC-DISCIPLINE.md) apply to all migration lines; actual upstream version replacement and rollback are mandatory final acceptance gates.
+Current source iteration parent `47a4f09031ca339c42bbbe7a01716883f988dd3d`. Product version 0.0.1 Build65 unchanged; not a release. This ledger supersedes previous status; historical records are evidence, not open tasks. DerPlayCore owns global policy and SDK; CarWithin and all concrete engines are capability extensions. No new scope, no reopening canceled A05/F02/F04. Preserve R518, existing protocols and settings, profile IDs, original references and authentication. No remote operations. The eight mandatory [CarWithin synchronization rules](CARWITHIN-SYNC-DISCIPLINE.md) apply to all migration lines; actual upstream version replacement and rollback are mandatory final acceptance gates.
 
 | Line | Current actual source result and evidence | Outstanding work / acceptance |
 |---|---|---|
-| A Core | Prior settings, routing and recovery; actual discovery candidate priority and startup deadline classification now Core-owned | sole global runtime and remaining concrete provider composition |
-| B SDK | Actual startup milestones from control and media transports; previous audio/input/output contracts retained | complete source/provider lifecycle and capability negotiation |
-| C CarWithin | Actual control and media milestone callbacks; existing independent transport packages retained | complete independent RTSP/auth/HID/media provider; Apple build and no-CarWithin App |
-| D Runtime | Original session resources, lifecycle executor, host timers and startup evidence preserved; single Core startup progress state | concrete output ownership and global lifecycle composition |
-| E Media | Actual screen setup/video connection and opening picture recovery adapted; prior low-copy and flow control retained | real source geometry/PTS, AVFoundation and performance |
-| F Outputs | Actual Zeeho Bonjour hint plus ordered TCP probe and manual discovery; saved address priority retained | independent output providers and resource ownership |
-| G Vehicle protocols | Five exact upstream paths imported; strict default Tailing frame checks and legacy 6.2 unchanged | concrete independent engines, Apple and device acceptance |
-| H BMS | Prior BLE/GATT and Core vehicle data slices retained, regression fixture passes | independent family parser, credentials and BMS capability/UI; Apple hardware |
-| I Application/Host | Actual discovery settings entry and host startup diagnostics; prior settings preserved | Application/AppHost separation and no-CarWithin target/launch |
-| J Upgrade | 24 explicit routes, 43 reviewed links, 0 stale; 21 direct, 8 adapted, 42 deferred, 32 pending of 103 paths; selected five-file source rollback/reapply passes | 24 unmapped origin records, 53 unmapped and 435 ambiguous lexical anchors; actual whole provider version replacement and rollback mandatory |
-| K Verification | Core 48, SDK 7; Tailing frame parser, startup/discovery wiring, real media/BMS fixture and source guards passed | Apple first-video smoke fails to launch without xcrun; real Bonjour, network, BLE, video and performance gates open |
-| L Delivery | Consolidated internal checkpoint, Build65 | formal delivery only after milestone/gates; Apple/IPA/Windows/device pending |
+| A Core | Full historical/R518 display model and record persistence now Core-owned, with App alias only | sole global runtime and concrete provider composition |
+| B SDK | Prior live SDK startup/media/input/output contracts retained | complete provider lifecycle and capability negotiation |
+| C CarWithin | Existing adapters and transport packages retained; avoid rewriting mature upstream | complete independent RTSP/auth/HID/media provider; Apple build and no-CarWithin App |
+| D Runtime | Core session and lifecycle state retained | concrete output ownership and final global lifecycle composition |
+| E Media | Actual R518 geometry record ownership and previous media wiring retained | source geometry/PTS, AVFoundation and performance |
+| F Outputs | Prior actual discovery and route wiring preserved | independent output providers and resources |
+| G Vehicle protocols | Adapted native QJ600RS dual heartbeat and UFR150VVL individual pull/64 cap; three actual loopback scenarios passed | remaining upstream PXC variants/profile/capture changes, independent engines, Apple and device acceptance |
+| H BMS | Prior live BLE/GATT and vehicle data slices retained; exact upstream Zeeho BMS cache smoke imported | independent family parser, credentials and BMS UI; Apple hardware |
+| I Application/Host | R518 full display record model moved; exact supporter directory/UI style port, existing home untouched | Application/AppHost separation, no-CarWithin target/launch, UIKit visual acceptance |
+| J Upgrade | 24 routes, 57 reviewed links, 0 stale; 26 direct, 8 adapted, 42 deferred, 27 pending of 103 paths | 23 unmapped origin records, 46 unmapped and 429 ambiguous lexical anchors; whole provider upgrade and rollback mandatory |
+| K Verification | Core 51, SDK 7; M2, Dock, settings fusion, actual native PXC 3 scenarios and supporter smoke passed; architecture checks passed | Ford suite incomplete (8 scenarios before timeout); Apple Zeeho smoke blocked by CoreGraphics; actual device, crypto and performance acceptance pending |
+| L Delivery | Consolidated internal checkpoint, Build65 unchanged | formal delivery only after milestone/gates; Apple/IPA/Windows/device pending |
 
 ## Completed source slices — do not repeat absent a demonstrated defect
 
@@ -90,3 +90,8 @@ These are source slices, not closed A–L lines. Integrated iOS build/device gat
 - Core ProjectionStartupProgress replaces duplicated SameDeviceProbe progress state. SDK milestones reported by actual control, RECORD, screen SETUP and video TCP callbacks with active-session checks. Core keeps verification and video evidence distinct; host timers, iAP2 and recovery budget retained. No source PTS inferred.
 - SourceMap adds 11 reviewed method links; 20 prior target declarations/bodies checked unchanged before updating file hashes. 12 candidate paths disposed (5 direct, 7 adapted); all other outstanding hunks retained. Review gate remains closed at 32 pending. See UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md.
 - Core 48 and SDK 7 tests plus actual Tailing parser/neutral matching, startup wiring, existing integration and source guards passed. Darwin Bonjour, Apple video recovery, full iOS build and device behavior not verified; first-video smoke fails at missing xcrun. Linux fixtures do not prove Apple transport behavior. No A–L line closed, no pin promotion, no Build bump, no remote operations. Source work remains incomplete, not wholly blocked by environment.
+
+
+## Display/PXC/support slice after 47a4f09
+
+See [actual source and verification evidence](UPSTREAM-PXC-DISPLAY-SUPPORT-75D6B348-PORT.md). DisplayViewArea Core migration, selected PXC heartbeat/pull changes, five exact upstream imports and 14 reviewed provenance links complete at source level; no A–L line fully closed. PxcConnection and DisplayViewArea upstream paths explicitly remain pending. No pin promotion, full engine rollback, or formal release. The original R518 record formats and profile IDs remain unchanged. Core/SDK and M2/Dock/settings fusion/source guards passed; native PXC test uses a synthetic identity, not real signing; Ford full suite was interrupted by execution timeout after eight reported passing cases; Zeeho BMS smoke fails on missing CoreGraphics. All other uncompleted source tasks remain open, not asserted platform-blocked.

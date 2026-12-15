@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Actual native PXC loopback for pinned QJ/UFR fixes.
+Identity is synthetic ONLY in this fixture; no RSA/authentication or device acceptance.
+Reuse the existing TCP fixture's OS socket port, actual parser and production PXC source.
+"""
+import pathlib, socket, struct, subprocess, tempfile, json, select
+import test_derplay_automotive_tcp as tcp
+
+DRIVER = r'''import Foundation
+@main struct Driver {
+    static func main() {
+        let qj = CommandLine.arguments[1] == "qj"
+        let overflow = CommandLine.arguments.contains("overflow")
+        let variant: PxcConnection.Variant = qj ? .qj600RS : .ufr150vvl
+        precondition(PxcConnection.Variant.qj600RS.sendsControlHeartbeat && !PxcConnection.Variant.standard.sendsControlHeartbeat)
+        precondition(PxcConnection.Variant.ufr150vvl.respondsToEveryPull && !PxcConnection.Variant.standard.respondsToEveryPull)
+        let conn = PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
+            phone: TailingPhoneInfo(package: "fixture", versionCode: 65, model: "fixture", systemVersion: "fixture", width: 800, height: 360, rotation: 0),
+            dashboard: "native fixture", identityProvider: { TailingIdentity() }, variant: variant, heartbeatInterval: 0.2, log: { print($0) })
+        defer { conn.close() }
+        do {
+            try conn.start()
+            precondition(conn.negotiatedVideoFormat == .init(width: 800, height: 360, fps: 30))
+            FileHandle.standardOutput.write(Data("NATIVE READY\n".utf8))
+            if overflow {
+                // Let the actual input worker consume the excessive pull batch before reading health.
+                while true { try conn.checkHealth(); Thread.sleep(forTimeInterval: 0.02) }
+            }
+            if !qj {
+                for _ in 0..<3 { _ = try conn.waitForH264Request(); try conn.sendEmptyFrame() }
+            }
+            _ = try conn.waitForH264Request()
+            try conn.sendH264(Data([0,0,0,1,0x65,0x42]), keyframe: true)
+            while true { try conn.checkHealth(); Thread.sleep(forTimeInterval: 0.02) }
+        } catch { print("NATIVE TERMINAL \(error.localizedDescription)") }
+    }
+}
+'''
+
+def build(work):
+    tcp.DRIVER = DRIVER
+    original = tcp.STUBS
+    start = original.index('struct TailingIdentity {')
+    end = original.index('enum NS150LAIdentity', start)
+    tcp.STUBS = original[:start]+'''struct TailingIdentity {
+    var phoneID: String { "fixture-identity-not-a-real-key" }
+    static func load() throws -> Self { throw TailingError.protocolFailure("no real identity in fixture") }
+    func sign(_ huid: String) throws -> Data { Data([1,2,3]) }
+    func publicKey() throws -> Data { Data([4,5,6]) }
+}
+'''+original[end:]
+    return tcp.build(work)
+
+def run(driver, variant, overflow=False):
+    sockets=[]
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+        probe.bind((tcp.CAR,10930));probe.listen();probe.settimeout(5)
+        p=subprocess.Popen([str(driver),variant]+(['overflow'] if overflow else []),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        try:
+            with probe.accept()[0] as invite:
+                invite.settimeout(4)
+                cmd,token,body=tcp.readctrl(invite)
+                assert cmd==0x70000010 and json.loads(body)['phoneType']=='Android'
+                invite.sendall(tcp.ctrl(0x70000011,b'{"status":true}',token))
+            def connect(port):
+                s=tcp.connected(port);sockets.append(s);return s
+            control=connect(10922);data=connect(10922)
+            for s,cmd in [(control,0x10000),(data,0x20000)]:
+                s.sendall(tcp.ctrl(cmd));assert tcp.readctrl(s)[0]==cmd+1
+            def response(s, expected):
+                for _ in range(20):
+                    cmd,token,payload=tcp.readctrl(s)
+                    if cmd==0x70000000:
+                        s.sendall(tcp.ctrl(0x70000001,token=token));continue
+                    assert cmd==expected,(cmd,expected);return payload
+                raise AssertionError('expected response not received')
+            control.sendall(tcp.ctrl(0x10010,b'{"HUName":"fixture","HUID":"fixture-only"}'))
+            identity=json.loads(response(control,0x10011));assert identity['phoneUUID']=='fixture-identity-not-a-real-key'
+            if variant=='qj':
+                for s in [control,data]:
+                    cmd,token,payload=tcp.readctrl(s);assert cmd==0x70000000 and payload==b''
+                    s.sendall(tcp.ctrl(0x70000001,token=token))
+                    s.sendall(tcp.ctrl(0x70000000,token=901));response(s,0x70000001)
+                control.sendall(tcp.ctrl(0x10450));assert len(response(control,0x10451))==45
+            media=connect(10921)
+            media.sendall(tcp.aux(16,struct.pack('<HHII',800,360,30,2)));assert tcp.readaux(media)[0]==17
+            media.sendall(tcp.aux(112));assert tcp.readaux(media)[0]==113
+            video=connect(10920)
+            # The unbuffered ready marker is written only after the real start() returns.
+            assert select.select([p.stdout],[],[],5)[0], "native session did not become ready"
+            ready=p.stdout.readline();assert ready.strip()=="NATIVE READY",ready
+            if overflow:
+                video.sendall(tcp.aux(114)*65)
+            else:
+                if variant=='ufr':
+                    video.sendall(tcp.aux(114)*3)
+                    assert tcp.exact(video,12)==bytes(12)
+                video.sendall(tcp.aux(114));assert tcp.exact(video,4)==struct.pack('<I',6)
+                assert tcp.exact(video,6)==b'\0\0\0\1\x65\x42'
+                video.shutdown(socket.SHUT_RDWR);video.close()
+            out=ready+p.communicate(timeout=6)[0]
+            assert p.returncode==0 and 'NATIVE READY' in out and 'NATIVE TERMINAL' in out,out
+            if variant=='qj': assert out.count('收到该控制连接的首个保活应答')==2,out
+            if overflow: assert '拉帧请求积压' in out,out
+            else: assert '距上次拉帧' in out,out
+            print('PASS native PXC',variant,'overflow' if overflow else 'pull / close',flush=True)
+        finally:
+            for s in sockets:s.close()
+            if p.poll() is None:p.kill();p.wait()
+    # Verify the released listener descriptors permit immediate replacement.
+    for port in [10920,10921,10922]:
+        with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind((tcp.PHONE,port));s.listen()
+
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory() as tmp:
+        driver=build(pathlib.Path(tmp))
+        for variant,overflow in [('qj',False),('ufr',False),('ufr',True)]:run(driver,variant,overflow)

@@ -5,6 +5,6 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 swiftc -swift-version 5 -warnings-as-errors \
   "$root/Sources/TDSCarKitCore/Localization.swift" \
-  "$root/App/DisplayViewArea.swift" "$root/Tools/Reference/DerPlayDisplayLayout.swift" \
+  "$root/Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift" "$root/Tools/Reference/DerPlayDisplayLayout.swift" \
   "$root/Tools/Reference/DerPlayLocalLayoutProfile.swift" "$root/Tools/DerPlayM2Smoke.swift" -o "$tmp/derplay-m2"
 "$tmp/derplay-m2"
