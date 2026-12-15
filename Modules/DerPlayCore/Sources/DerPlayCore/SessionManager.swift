@@ -8,6 +8,11 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
     private var sessions: [UUID: Session] = [:]
     private let maximumConnections: Int
     private var isShuttingDown = false
+    private var admissionSuspended = false
+
+    // Runtime teardown starts before the session cleanup phase.
+    func suspendAdmission() { admissionSuspended = true }
+    func resumeAdmission() { admissionSuspended = false }
 
     public init(maximumConnections: Int) {
         precondition(maximumConnections > 0)
@@ -15,7 +20,7 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
     }
 
     public var connectionCount: Int { connections.count }
-    public var canAdmitConnection: Bool { !isShuttingDown && connectionCount < maximumConnections }
+    public var canAdmitConnection: Bool { !admissionSuspended && !isShuttingDown && connectionCount < maximumConnections }
     public var sessionValues: Dictionary<UUID, Session>.Values { sessions.values }
     public func connection(id: UUID) -> Connection? { connections[id] }
     public func session(id: UUID) -> Session? { sessions[id] }

@@ -17,9 +17,12 @@ public final class OutputLifecycle<ID: Hashable, Resources: AnyObject> {
         self.shutdownActions = shutdownActions
     }
 
-    public func start(actions: [ID: () -> Void]) {
+    public func start(actions: [ID: () -> Void], whileCurrent: () -> Bool = { true }) {
         precondition(Self.isCompletePlan(order: startupOrder, actions: actions), "Incomplete or duplicate output startup plan")
-        for id in startupOrder { actions[id]?() }
+        for id in startupOrder {
+            guard whileCurrent() else { return }
+            actions[id]?()
+        }
     }
 
     public func stop() {

@@ -329,11 +329,11 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
-          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport."
+          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -343,16 +343,16 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "private func stopOnQueue() {"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
-              "sha256": "6d9bf5012c5635bdfeab7b62ec0963f8ff831b10b396f66fd2a9041f2501e89d",
+              "sha256": "04679e583eb1e22731811e0da106109e2575ad817ddb7d0ab44bcb942e38d71d",
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -362,16 +362,16 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "private func stopOnQueue() {"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
-              "sha256": "6d9bf5012c5635bdfeab7b62ec0963f8ff831b10b396f66fd2a9041f2501e89d",
+              "sha256": "04679e583eb1e22731811e0da106109e2575ad817ddb7d0ab44bcb942e38d71d",
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -381,12 +381,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -400,7 +400,7 @@
               "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -410,7 +410,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -429,7 +429,7 @@
               "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -458,12 +458,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -477,7 +477,7 @@
               "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -487,7 +487,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -506,7 +506,7 @@
               "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -536,15 +536,15 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52"
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52"
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196"
             }
           ],
-          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
+          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -574,15 +574,15 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52"
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52"
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196"
             }
           ],
-          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
+          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -644,11 +644,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
+              "sha256": "6436225ea78f12e926a5239e558fd514be71c1902e4d880513ac4bf02dff9600",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -658,12 +658,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
+              "sha256": "6436225ea78f12e926a5239e558fd514be71c1902e4d880513ac4bf02dff9600",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
+              "sha256": "6436225ea78f12e926a5239e558fd514be71c1902e4d880513ac4bf02dff9600",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -672,7 +672,7 @@
               "declaration": "func stopMedia(retire: Bool = false) {"
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -715,11 +715,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
+              "sha256": "6436225ea78f12e926a5239e558fd514be71c1902e4d880513ac4bf02dff9600",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -729,12 +729,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
+              "sha256": "6436225ea78f12e926a5239e558fd514be71c1902e4d880513ac4bf02dff9600",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
+              "sha256": "6436225ea78f12e926a5239e558fd514be71c1902e4d880513ac4bf02dff9600",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -743,7 +743,7 @@
               "declaration": "func stopMedia(retire: Bool = false) {"
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -753,12 +753,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 707
+              "line": 710
             }
           ],
-          "reason": "Keyframe request owner queue, optional expected generation."
+          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -768,12 +768,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ada2f6f35883a88ad3736a120c5f7a0d2ea16b0b5fc328672a1e57449160cf52",
+              "sha256": "5c7675c7b4b1c8c4ae35aec9dac69ea7322f62f07335f34d4336ded5c1707196",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 707
+              "line": 710
             }
           ],
-          "reason": "Keyframe request owner queue, optional expected generation."
+          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence)."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",

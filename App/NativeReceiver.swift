@@ -194,6 +194,9 @@ final class NativeReceiver {
     }
     private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,
                                 advertise: Bool, onReady: ((UInt16) -> Void)?) {
+        // Output startup may synchronously retire the selected source.
+        // Do not invoke a retired provider even if it ignores isCurrent.
+        guard runtime.isSourceCurrent(engine) else { return }
         let generation = self.generation
         engine.implementation.start(advertise: advertise,
             isCurrent: { [weak self, weak engine] in

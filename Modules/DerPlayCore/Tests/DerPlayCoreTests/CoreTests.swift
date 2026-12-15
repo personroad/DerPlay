@@ -93,6 +93,37 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testOutputStartupStopsAtRetiredRunAndRejectsNestedStart() {
+        final class Resource {}
+        var events: [String] = []
+        let outputs = OutputLifecycle(resources: Resource(), startupOrder: ["a", "b"], shutdownOrder: ["a", "b"], shutdownActions: ["a": { _ in events.append("a-") }, "b": { _ in events.append("b-") }])
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1, outputs: outputs)
+        runtime.startOutputs(actions: ["a": {
+            events.append("a+")
+            runtime.startOutputs(actions: ["a": { events.append("nested a+") }, "b": { events.append("nested b+") }])
+            runtime.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        }, "b": { events.append("stale b+") }])
+        XCTAssertEqual(events, ["a+", "a-", "b-"])
+        runtime.startOutputs(actions: ["a": { events.append("new a+") }, "b": { events.append("new b+") }])
+        XCTAssertEqual(Array(events.suffix(2)), ["new a+", "new b+"])
+    }
+
+    func testRuntimeSuspendsSessionAdmissionAcrossAllTeardownCallbacks() throws {
+        final class Resource {}
+        let outputs = OutputLifecycle<String, Resource>(resources: Resource(), startupOrder: [], shutdownOrder: [], shutdownActions: [:])
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 2, outputs: outputs)
+        try runtime.installSource(TestSource())
+        XCTAssertTrue(runtime.sessions.admit(id: UUID(), connection: Resource(), session: Resource()))
+        func rejectAdmission() {
+            XCTAssertFalse(runtime.sessions.canAdmitConnection)
+            XCTAssertFalse(runtime.sessions.admit(id: UUID(), connection: Resource(), session: Resource()))
+            XCTAssertNil(runtime.sessions.admitControl(connection: Resource(), retirement: .onReadEnd, makeSession: { XCTFail("constructed during shutdown"); return Resource() }))
+        }
+        runtime.stop(cancelListener: { _ in rejectAdmission() }, resetBeforeOutputs: { rejectAdmission() }, resetAfterOutputs: { rejectAdmission() }, cancelConnection: { _ in rejectAdmission() }, stopSession: { _ in rejectAdmission() })
+        XCTAssertEqual(runtime.sessions.connectionCount, 0)
+        XCTAssertTrue(runtime.sessions.admit(id: UUID(), connection: Resource(), session: Resource()))
+    }
+
     func testAsymmetricOutputOrderAndInactiveCleanup() {
         final class Resource {}
         var events: [String] = []

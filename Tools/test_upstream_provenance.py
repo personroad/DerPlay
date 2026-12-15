@@ -139,6 +139,19 @@ class ProvenanceTests(unittest.TestCase):
             entry['afterSHA256']=digest(b'new');p.write_bytes(b'other');entry['destinationHashes']={'a.swift':digest(b'other')}
             self.assertEqual(status(),'pending') # cannot claim direct sync for different bytes
 
+    def test_candidate_archive_rejects_empty_and_file_directory_collision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            candidate=Path(tmp)/'candidate.zip'
+            with zipfile.ZipFile(candidate,'w') as z:
+                z.writestr('CarWithin-fixture/',b'')
+            with self.assertRaisesRegex(ValueError,'empty source archive'):
+                archive_files(candidate)
+            with zipfile.ZipFile(candidate,'w') as z:
+                z.writestr('CarWithin-fixture/App',b'file')
+                z.writestr('CarWithin-fixture/App/Source.swift',b'content')
+            with self.assertRaisesRegex(ValueError,'file/directory collision'):
+                archive_files(candidate)
+
     def test_actual_snapshots_and_candidate_gate(self):
         manifest=json.loads((ROOT/'Upstream/manifest.json').read_text()); base=ROOT/manifest['baseline']['archive']; cand=ROOT/manifest['latestReviewed']['archive']
         with tempfile.TemporaryDirectory() as tmp:
@@ -167,14 +180,18 @@ class ProvenanceTests(unittest.TestCase):
                 for rel,content in after.items():
                     if rel=='App/MediaSockets.swift':content+=b'\n// synthetic upstream change\n'
                     z.writestr(rel,content)
-            result=subprocess.run(cmd+['--candidate-zip',str(candidate),'--candidate-commit','0'*40,'--require-reviewed'],capture_output=True)
+            with zipfile.ZipFile(candidate,'a') as z:
+                z.writestr('App/UnmappedCandidateFixture.swift',b'struct NewCandidateFixture {}')
+            report=dest/'review.md'
+            result=subprocess.run(cmd+['--candidate-zip',str(candidate),'--candidate-commit','0'*40,'--require-reviewed','--report',str(report)],capture_output=True)
             self.assertEqual(result.returncode,2,result.stderr.decode())
-            data=json.loads(out.read_text());self.assertEqual(len(data['changes']),1)
-            changed=data['changes'][0];self.assertEqual(changed['path'],'App/MediaSockets.swift')
+            data=json.loads(out.read_text());self.assertEqual(len(data['changes']),2)
+            self.assertIn('00000000:App/UnmappedCandidateFixture.swift',report.read_text())
+            changed=next(r for r in data['changes'] if r['path']=='App/MediaSockets.swift');self.assertEqual(changed['path'],'App/MediaSockets.swift')
             self.assertEqual(changed['disposition'],'pending');self.assertTrue(changed['mapping']['destinations'])
             # The full candidate, including paths that did not change from the
             # last reviewed snapshot, must have origin records under its own commit.
-            self.assertEqual({r['originPath'] for r in data['candidateProvenance']}, set(after))
+            self.assertEqual({r['originPath'] for r in data['candidateProvenance']}, set(after) | {'App/UnmappedCandidateFixture.swift'})
             self.assertTrue(all(r['originCommit']=='0'*40 for r in data['candidateProvenance']))
             # A different file tree cannot reuse either known pinned commit.
             for pin in ('baseline','latestReviewed'):

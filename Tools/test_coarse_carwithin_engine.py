@@ -40,6 +40,7 @@ final class NativeReceiver {
     var sessionManager:SessionManager<NWConnection,SessionState>{runtime.sessions}
     var generation:UUID{runtime.generation}
     var usesKoveVideoLifecycle=false
+    var stopDuringOutputStartup=false
     var outputsStarted=0, failures=0, mediaConfigured=0, commands=0, retired=0, listening=0, milestones=0
     var onLog:((String)->Void)?;var onControlVerified:(()->Void)?
     init(sourceFactory:SourceFactory?) { self.sourceFactory=sourceFactory }
@@ -54,7 +55,7 @@ final class NativeReceiver {
     func makeAudioPolicy()->any ProjectionAudioPolicy{Policy()}
     func start(configuration:ReceiverConfiguration){
 // ACTUAL_SELECTION
-        runtime.startOutputs(actions:["output":{self.outputsStarted+=1}])
+        runtime.startOutputs(actions:["output":{self.outputsStarted+=1; if self.stopDuringOutputStartup { self.stopOnQueue() }}])
         startCarWithin(engine:engine,configuration:configuration,identity:AccessoryIdentity(),advertise:true,onReady:{_ in self.listening+=1})
     }
 // ACTUAL_START
@@ -198,6 +199,15 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         replacementHost.stopOnQueue()
         precondition(replacementEngine?.stops == 1)
         precondition(replacementHost.runtime.sourceDescriptor == nil)
+    }
+    // A retired source must not be invoked at all after output startup stops the run.
+    let stoppedDuringStart = ReplacementEngine()
+    let interrupted = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(stoppedDuringStart) })
+    interrupted.queue.sync {
+        interrupted.stopDuringOutputStartup = true
+        interrupted.start(configuration: cfg)
+        precondition(stoppedDuringStart.starts == 0 && stoppedDuringStart.stops == 1)
+        precondition(interrupted.runtime.sourceDescriptor == nil && interrupted.listening == 0)
     }
     // Rejected source must never start outputs, and must release its own
     // resources even though Core did not take ownership.

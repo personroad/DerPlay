@@ -39,10 +39,15 @@ def archive_files(path):
             if name in result:
                 raise ValueError(f'duplicate archive path: {name}')
             result[name] = z.read(item)
+    if not result:
+        raise ValueError('empty source archive')
     # The supplied snapshots are root-relative; also support GitHub wrapper dirs.
     roots = {n.split('/')[0] for n in result}
     if len(roots) == 1 and next(iter(roots)).lower().startswith('carwithin-') and all('/' in n for n in result):
         result = {n.split('/', 1)[1]: data for n, data in result.items()}
+    for name in result:
+        if any(parent.as_posix() in result for parent in PurePosixPath(name).parents if parent.as_posix() != '.'):
+            raise ValueError(f'file/directory collision: {name}')
     return result
 
 
@@ -301,7 +306,12 @@ def main():
     lines+=['','## Origins without an active implementation destination','',
             'No destination is intentionally different from an unresolved decision. The following candidate paths have an explicit ledger disposition; they are not claimed as iOS implementations.','']
     disposition_by_path={r['path']:r for r in rows}
-    for origin in (r for r in provenance if r['status']=='unmapped'):
+    seen_origins=set()
+    for origin in (r for r in provenance + candidate_provenance if r['status']=='unmapped'):
+        origin_key=(origin['originCommit'],origin['originPath'])
+        if origin_key in seen_origins:
+            continue
+        seen_origins.add(origin_key)
         decision=disposition_by_path.get(origin['originPath']) if origin['originCommit']==candidate_commit else None
         if decision and decision['disposition']=='deferred':
             reason=decision['review']['reason']

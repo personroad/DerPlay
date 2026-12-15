@@ -14,6 +14,7 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
     private let listener = ListenerResource<Listener>()
     private var sourceRegistry = ProviderRegistry()
     private var isStopping = false
+    private var isStartingOutputs = false
     public enum SourceError: Error { case alreadyInstalled, stopping }
 
     /// Registration is the lifetime of the selected source, not proof of a
@@ -40,8 +41,11 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
 
     public func isCurrent(_ token: UUID) -> Bool { generation == token }
     public func startOutputs(actions: [OutputID: () -> Void]) {
-        guard !isStopping else { return }
-        outputs.start(actions: actions)
+        guard !isStopping, !isStartingOutputs else { return }
+        isStartingOutputs = true
+        defer { isStartingOutputs = false }
+        let run = generation
+        outputs.start(actions: actions, whileCurrent: { self.isCurrent(run) })
     }
 
     /// Preserve the receiver's actual teardown order, including initial cleanup and repeated stops.
@@ -53,7 +57,11 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
         // Do not start another teardown or accept a replacement mid-cleanup.
         guard !isStopping else { return }
         isStopping = true
-        defer { isStopping = false }
+        sessions.suspendAdmission()
+        defer {
+            sessions.resumeAdmission()
+            isStopping = false
+        }
         generationLock.withLock { generationValue = UUID() }
         sourceRegistry = ProviderRegistry()
         listener.cancel(cancelListener)
