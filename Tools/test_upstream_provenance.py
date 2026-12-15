@@ -40,6 +40,33 @@ class ProvenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'stale source-map'):
                 source_record(root,old,base[old],routes,'base')
 
+    def test_exact_declaration_signature_disambiguates_overloads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            first='Modules/First.swift'; second='Modules/Second.swift'; origin='App/Legacy.swift'
+            for path, text in [(first, 'func send(_ data: Data) {}\n'),
+                               (second, 'func send(_ text: String) {}\n')]:
+                target=root/path; target.parent.mkdir(parents=True, exist_ok=True); target.write_text(text)
+            raw=b'func send(_ data: Data) {}\n'
+            routes={origin:{'destinations':[first,second], 'reason':'overload fixture'}}
+            result=source_record(root,origin,raw,routes,'base')['symbols'][0]
+            self.assertEqual(result['status'],'candidate')
+            self.assertEqual([(c['path'],c['declaration']) for c in result['candidates']],
+                             [(first,'func send(_ data: Data) {}')])
+
+    def test_signature_mismatch_keeps_ambiguous_candidates_for_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            first='Modules/First.swift'; second='Modules/Second.swift'; origin='App/Legacy.swift'
+            for path, text in [(first, 'func send(_ payload: Data) {}\n'),
+                               (second, 'func send(_ value: Data) {}\n')]:
+                target=root/path; target.parent.mkdir(parents=True, exist_ok=True); target.write_text(text)
+            raw=b'func send(_ data: Data) {}\n'
+            routes={origin:{'destinations':[first,second], 'reason':'renamed parameter fixture'}}
+            result=source_record(root,origin,raw,routes,'base')['symbols'][0]
+            self.assertEqual(result['status'],'ambiguous')
+            self.assertEqual({c['path'] for c in result['candidates']},{first,second})
+
     def test_reviewed_split_method_links_require_current_hashes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); old='App/Old.swift'; new='Modules/Flow.swift'
@@ -100,6 +127,12 @@ class ProvenanceTests(unittest.TestCase):
             before,after=archive_files(base),archive_files(cand)
             self.assertEqual(set(r['path'] for r in data['changes']),set(delta(before,after)))
             self.assertEqual(data['summary']['originFileRecords'],len(before)+len(after))
+            self.assertEqual(data['summary']['deferredWithoutDestination'],21)
+            self.assertEqual(data['summary']['pendingDecisions'],0)
+            no_destination=[r for r in data['changes'] if r['mapping']['status']=='unmapped']
+            self.assertEqual(len(no_destination),21)
+            self.assertTrue(all(r['disposition']=='deferred' for r in no_destination))
+            self.assertEqual(data['summary']['ambiguousSwiftDeclarations'],209)
             moved=next(r for r in data['provenance'] if r['originPath']=='App/MediaSockets.swift')
             self.assertTrue(any(d['path'].startswith('Modules/DerPlayCarWithinTransport/') for d in moved['destinations']))
             self.assertTrue(any(s['name']=='MediaTCPListener' and s['candidates'] for s in moved['symbols']))

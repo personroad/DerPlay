@@ -91,6 +91,14 @@ def source_record(root, rel, data, routes, commit):
         for declaration in declarations(data):
             name = route.get('symbolAliases', {}).get(declaration['name'], declaration['name'])
             matches = [d for d in index if d['kind']==declaration['kind'] and d['name']==name]
+            # Prefer an exact declaration signature when same-named overloads
+            # or lifecycle methods exist in several destination types. If no
+            # exact declaration survives (for example, a renamed or adapted
+            # signature), retain the broader lexical candidates for review;
+            # never infer equivalence from a partial signature.
+            exact = [d for d in matches if d['declaration'] == declaration['declaration']]
+            if exact:
+                matches = exact
             # Explicit reviewed links may point from one original method to
             # multiple current methods (including renamed methods). Bind them
             # to the immutable origin and each exact destination file revision.
@@ -241,12 +249,14 @@ def main():
                                old['commit'],reviewed['commit'],historical.get('paths',{}))
     historical_pending=sum(r['disposition']=='pending' for r in historical_rows)
     missing=sum(r['status']=='unmapped' for r in provenance)
+    deferred_without_destination=sum(r['mapping']['status']=='unmapped' and r['disposition']=='deferred' for r in rows)
     payload={'baselineCommit':base_pin['commit'],'baselineSHA256':base_pin['sha256'],
              'candidateCommit':candidate_commit,'candidateSHA256':candidate_hash,'ledgerKey':ledger_key,
              'historicalRehearsal':not bool(args.candidate_zip),'provenance':provenance,'changes':rows,
              'historicalBacklog':historical_rows,
              'summary':{'originFileRecords':len(provenance),'explicitRoutes':len(routes),
-                        'unmappedOriginRecords':missing,'candidateChanges':len(rows),'pendingDecisions':pending,
+                        'unmappedOriginRecords':missing,'deferredWithoutDestination':deferred_without_destination,
+                        'candidateChanges':len(rows),'pendingDecisions':pending,
                         'priorPendingDecisions':historical_pending,
                         'unmappedSwiftDeclarations':sum(d['status']=='unmapped' for r in provenance for d in r['symbols']),
                         'ambiguousSwiftDeclarations':sum(d['status']=='ambiguous' for r in provenance for d in r['symbols']),
@@ -260,13 +270,23 @@ def main():
            *[f'- {k}: {v}' for k,v in payload['summary'].items()],'',
            '| Upstream changed path | Change | Active review locations | Decision |','|---|---|---|---|']
     for r in rows:
-        dest=', '.join('`'+d['path']+'`' for d in r['mapping']['destinations']) or '**No mapping — review required**'
+        dest=', '.join('`'+d['path']+'`' for d in r['mapping']['destinations'])
+        if not dest:
+            dest='**Explicitly deferred; no active destination**' if r['disposition']=='deferred' else '**No mapping — review required**'
         lines.append(f"| `{r['path']}` | {r['change']} | {dest} | {r['disposition']} |")
     if historical_rows:
         lines+=['','## Outstanding historical paths (not erased by a new candidate)','']
         lines += [f"- `{r['path']}`" for r in historical_rows if r['disposition']=='pending']
-    lines+=['','## Origins without an active review location','']
-    lines += [f"- `{r['originCommit'][:8]}:{r['originPath']}`" for r in provenance if r['status']=='unmapped']
+    lines+=['','## Origins without an active implementation destination','',
+            'No destination is intentionally different from an unresolved decision. The following candidate paths have an explicit ledger disposition; they are not claimed as iOS implementations.','']
+    disposition_by_path={r['path']:r for r in rows}
+    for origin in (r for r in provenance if r['status']=='unmapped'):
+        decision=disposition_by_path.get(origin['originPath']) if origin['originCommit']==candidate_commit else None
+        if decision and decision['disposition']=='deferred':
+            reason=decision['review']['reason']
+            lines.append(f"- `{origin['originCommit'][:8]}:{origin['originPath']}` — deferred: {reason}")
+        else:
+            lines.append(f"- `{origin['originCommit'][:8]}:{origin['originPath']}` — no active destination / disposition not attached to this origin revision")
     if args.report:
         args.report.parent.mkdir(parents=True,exist_ok=True); args.report.write_text('\n'.join(lines)+'\n',encoding='utf-8')
     print(json.dumps(payload['summary'],ensure_ascii=False))
