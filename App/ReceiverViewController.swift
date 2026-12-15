@@ -5319,7 +5319,7 @@ extension ReceiverViewController {
                 ("九号", ("DerPlayBrandNinebot", .systemBlue), [.ninebot43, .ninebot, .ninebotSeven]),
                 ("台铃", ("DerPlayBrandTailing", .systemRed), [.tailing, .tailingSeven]),
                 ("极核", ("DerPlayBrandZeeho", .systemOrange), [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]),
-                ("春风", ("DerPlayBrandCfmoto", .systemPurple), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR]),
+                ("春风", ("DerPlayBrandCfmoto", .systemPurple), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced]),
                 ("首驱", ("display", .systemOrange), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
                 ("新大洲本田", ("display", .systemOrange), [.ns150la, .sundiroNS125LA, .ns150gx25]),
                 ("五羊本田", ("display", .systemOrange), [.wuyangNWG150, .nwt150Pro2025, .wuyangNWF150]),

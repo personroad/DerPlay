@@ -12,8 +12,13 @@ flat = [mode for group in groups.values() for mode in group]
 assert len(flat)==len(set(flat)), 'duplicate mode in brand groups'
 assert set(flat)==set(order)-{'browser','airPlay','carLife','carLinkDirect','automotiveEasyConn'}, 'unclassified or lost built-in mode'
 assert groups['钱江']==['qjSRT550','qjSaisai450','qjSaisai600RS']
-assert len(order)==68 and order[:5]==['browser','airPlay','carLinkDirect','carLife','automotiveEasyConn']
-assert order[-3:]==['wuyangNWF150','storr500','vogeDS625X'] and groups['高金']==['storr500']
+assert len(order)==72 and order[:5]==['browser','airPlay','carLinkDirect','carLife','automotiveEasyConn']
+assert order[-7:]==['wuyangNWF150','storr500','vogeDS625X','cfmoto450MT','cfmoto450NK','cfmoto675NK','cfmoto800NKAdvanced'] and groups['高金']==['storr500']
+assert groups['春风'][-4:]==order[-4:], 'experimental MotoPlay modes must use the existing CFMOTO brand row'
+# The quick selector and interconnect page must classify the same CFMOTO modes.
+quick=s.split('fileprivate func configureSettingsControls()',1)[1].split('headUnitOutput.groups',1)[0]
+quick_cfmoto=re.search(r'CWL\("春风"\), \[([^\]]+)\]',quick)
+assert quick_cfmoto and re.findall(r'\.(\w+)',quick_cfmoto[1])==groups['春风']
 assert not {'easyConnGeneric','easyConnGenericLegacy','easyConnGenericAuto'}.intersection(order)
 assert '亿连' not in groups and '百度 CarLife' not in page
 standalone = page.split('var rows = [',1)[1].split('// Presentation only',1)[0]

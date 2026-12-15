@@ -116,6 +116,7 @@ final class ReplacementEngine: ReceiverProjectionEngine {
     var connection: ((NWConnection) -> Void)?
     var emit: ((any ReceiverMediaSession) -> Void)?
     var eof: (() -> Void)?
+    var onStop: (() -> Void)?
     var starts = 0
     var stops = 0
     func start(advertise: Bool, isCurrent: @escaping () -> Bool, log: @escaping (String) -> Void,
@@ -138,8 +139,15 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         // test the real host boundary after EOF or source replacement.
         emit = { media in onReady(); configureMedia(media); onCommand("fixture", nil); onVerified() }
         eof = { onReadEnd(connection) }
+        onStop = {
+            // A replacement engine may synchronously notify its terminal
+            // callbacks during stop. Core must already own retirement.
+            precondition(!isReceiving(connection) && !isTransportCurrent(connection))
+            onReadEnd(connection)
+            onTerminal(connection)
+        }
     }
-    func stop() { stops += 1 }
+    func stop() { stops += 1; onStop?(); onStop = nil }
 }
 @main struct Test {
  static func main() throws {
@@ -212,7 +220,14 @@ final class ReplacementEngine: ReceiverProjectionEngine {
     // callbacks. Only the current source's verification may reach the UI.
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
     precondition(replacementVerified == 1)
-    replacementHost.queue.sync { replacementHost.stopOnQueue() }
+    replacementHost.queue.sync {
+        let before = replacementHost.retired
+        precondition(replacementHost.sessionManager.connectionCount == 1)
+        replacementHost.stopOnQueue()
+        precondition(replacementHost.retired == before)
+        precondition(replacementHost.sessionManager.connectionCount == 0 && replacementHost.sessionManager.sessionValues.isEmpty)
+    }
+    print("PASS: synchronous callbacks during provider stop cannot bypass Core ordered retirement")
     print("PASS: rejected source released without output startup; late EOF/replacement callbacks cannot configure media, issue commands or verify the new run")
     // Actual host admission and retirement over the new erased handles, not a
     // second implementation of the session manager or the start branch.

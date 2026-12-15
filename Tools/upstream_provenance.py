@@ -128,6 +128,12 @@ def source_record(root, rel, data, routes, commit):
                     if target['path'] not in targets:
                         raise ValueError(f'reviewed symbol target outside file route: {rel} -> {target["path"]}')
                     found = [d for d in index if d['path'] == target['path'] and d['declaration'] == target['declaration']]
+                    # A reviewed, hash-bound line is required to distinguish
+                    # identical declaration text in different types in one file.
+                    # Legacy links without a line still require a unique match.
+                    if 'line' in target:
+                        line = target['line']
+                        found = [d for d in found if type(line) is int and line > 0 and d['line'] == line]
                     if hashes.get(target['path']) == target['sha256'] and len(found) == 1:
                         explicit.extend(found)
                 valid = bool(link['targets']) and len(explicit) == len(link['targets']) and bool(link['reason'].strip())

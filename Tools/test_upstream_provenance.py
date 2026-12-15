@@ -82,6 +82,28 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(source_record(root,old,raw,routes,'base')['symbols'][0]['status'],'review-stale')
             self.assertEqual(source_record(root,old,raw,routes,'new')['symbols'][0]['status'],'unmapped')
 
+    def test_reviewed_duplicate_declaration_requires_exact_line_and_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); old='Old.swift'; new='New.swift'
+            raw=b'func stop() {}\n'
+            target=b'class First {\n func stop() {}\n}\nclass Second {\n func stop() {}\n}\n'
+            (root/new).write_bytes(target)
+            link={'originCommit':'base','originSHA256':digest(raw),'originLine':1,
+                  'originDeclaration':'func stop() {}','reason':'reviewed second type',
+                  'targets':[{'path':new,'declaration':'func stop() {}','sha256':digest(target)}]}
+            routes={old:{'destinations':[new],'reviewedSymbols':[link]}}
+            def record(): return source_record(root,old,raw,routes,'base')['symbols'][0]
+            self.assertEqual(record()['status'],'review-stale')
+            link['targets'][0]['line']=5
+            self.assertEqual(record()['status'],'reviewed-link')
+            self.assertEqual(record()['candidates'][0]['line'],5)
+            for invalid in (4,0,True,'5'):
+                link['targets'][0]['line']=invalid
+                self.assertEqual(record()['status'],'review-stale')
+            link['targets'][0]['line']=5
+            (root/new).write_bytes(target+b'// edited\n')
+            self.assertEqual(record()['status'],'review-stale')
+
     def test_origin_specific_route_and_retired_symbol(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); old='Old.swift'; new='Memory.swift'
@@ -132,7 +154,9 @@ class ProvenanceTests(unittest.TestCase):
             no_destination=[r for r in data['changes'] if r['mapping']['status']=='unmapped']
             self.assertEqual(len(no_destination),21)
             self.assertTrue(all(r['disposition']=='deferred' for r in no_destination))
-            self.assertEqual(data['summary']['ambiguousSwiftDeclarations'],209)
+            self.assertEqual(data['summary']['ambiguousSwiftDeclarations'],167)
+            self.assertEqual(data['summary']['reviewedSwiftLinks'],337)
+            self.assertEqual(data['summary']['staleSwiftLinks'],0)
             moved=next(r for r in data['provenance'] if r['originPath']=='App/MediaSockets.swift')
             self.assertTrue(any(d['path'].startswith('Modules/DerPlayCarWithinTransport/') for d in moved['destinations']))
             self.assertTrue(any(s['name']=='MediaTCPListener' and s['candidates'] for s in moved['symbols']))

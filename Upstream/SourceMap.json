@@ -1,13 +1,285 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 AppHost source replacement and stale control callback rejection",
+  "reviewedAgainstDerPlay": "Build65 provider-stop guard, line-bound declaration review and MotoPlay brand regression",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
       "destinations": [
         "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift"
       ],
-      "reason": "Moved event/video TCP and timing implementations; injected protocol errors."
+      "reason": "Moved event/video TCP and timing implementations; injected protocol errors.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 9,
+          "originDeclaration": "init(queue: DispatchQueue, peerAddress: String) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public init(queue: DispatchQueue, peerAddress: String, malformedPeer: @escaping () -> Error, outputLimit: @escaping () -> Error) throws {",
+              "line": 9
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 33,
+          "originDeclaration": "func stop() { source?.cancel(); source = nil; onConnection = nil }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public func stop() { source?.cancel(); source = nil; onConnection = nil }",
+              "line": 33
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 34,
+          "originDeclaration": "deinit { stop() }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "deinit { stop() }",
+              "line": 34
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 46,
+          "originDeclaration": "init(fd: Int32, queue: DispatchQueue) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "init(fd: Int32, queue: DispatchQueue, outputLimit: @escaping () -> Error) {",
+              "line": 47
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 80,
+          "originDeclaration": "func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil; if reportsTerminalState { onClose = nil } }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil; if reportsTerminalState { onClose = nil } }",
+              "line": 81
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 81,
+          "originDeclaration": "deinit { stop() }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "deinit { stop() }",
+              "line": 82
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 103,
+          "originDeclaration": "init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16, malformedPeer: () -> Error) throws {",
+              "line": 104
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 149,
+          "originDeclaration": "func stop() { timer?.cancel(); timer = nil; source?.cancel(); source = nil }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public func stop() { timer?.cancel(); timer = nil; source?.cancel(); source = nil }",
+              "line": 150
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 150,
+          "originDeclaration": "deinit { stop() }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "deinit { stop() }",
+              "line": 151
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 9,
+          "originDeclaration": "init(queue: DispatchQueue, peerAddress: String) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public init(queue: DispatchQueue, peerAddress: String, malformedPeer: @escaping () -> Error, outputLimit: @escaping () -> Error) throws {",
+              "line": 9
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 33,
+          "originDeclaration": "func stop() { source?.cancel(); source = nil; onConnection = nil }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public func stop() { source?.cancel(); source = nil; onConnection = nil }",
+              "line": 33
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 34,
+          "originDeclaration": "deinit { stop() }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "deinit { stop() }",
+              "line": 34
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 46,
+          "originDeclaration": "init(fd: Int32, queue: DispatchQueue) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "init(fd: Int32, queue: DispatchQueue, outputLimit: @escaping () -> Error) {",
+              "line": 47
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 80,
+          "originDeclaration": "func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil; if reportsTerminalState { onClose = nil } }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil; if reportsTerminalState { onClose = nil } }",
+              "line": 81
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 81,
+          "originDeclaration": "deinit { stop() }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "deinit { stop() }",
+              "line": 82
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 103,
+          "originDeclaration": "init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16, malformedPeer: () -> Error) throws {",
+              "line": 104
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 149,
+          "originDeclaration": "func stop() { timer?.cancel(); timer = nil; source?.cancel(); source = nil }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "public func stop() { timer?.cancel(); timer = nil; source?.cancel(); source = nil }",
+              "line": 150
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "1897c5a07ed1104a677808a2d73e70b1375f27f928e89d3f6b9651ca8119b7f7",
+          "originLine": 150,
+          "originDeclaration": "deinit { stop() }",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
+              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "declaration": "deinit { stop() }",
+              "line": 151
+            }
+          ],
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        }
+      ]
     },
     "App/KoveVideoSourceLease.swift": {
       "destinations": [
@@ -57,7 +329,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
@@ -71,7 +343,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -90,7 +362,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -109,12 +381,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -138,7 +410,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -186,12 +458,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -215,7 +487,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1",
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -264,12 +536,12 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1"
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1"
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2"
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
@@ -302,12 +574,12 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1"
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2"
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "54902e2b5533d8e1ce046ad963ff8d7cde99c5c7cb5fa3967580f202798fc9b1"
+              "sha256": "efcd3e3899160813dc5593478fe36b5de9b8c3d7063b9c9f6e478641bb3b9bb2"
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected."
@@ -552,6 +824,36 @@
             }
           ],
           "reason": "Same ordered diagnostic milestones now SDK; actual SETUP and video connection emit original cases."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b32681fdb62b736dc6adb2b830d0a61bd7e803d25332d45bb4fb38ff59da6b82",
+          "originLine": 341,
+          "originDeclaration": "deinit { stop() }",
+          "targets": [
+            {
+              "path": "App/CarPlayMediaSession.swift",
+              "sha256": "97d711868a2495a36c1021d35f9700510bf33ca520de54d664a030693b78dc49",
+              "declaration": "deinit { stop() }",
+              "line": 370
+            }
+          ],
+          "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "28e2c0ed3b07b50bfc8b03272957dfc7f54ce6d67925e8bb9c018e3d481d11f1",
+          "originLine": 352,
+          "originDeclaration": "deinit { stop() }",
+          "targets": [
+            {
+              "path": "App/CarPlayMediaSession.swift",
+              "sha256": "97d711868a2495a36c1021d35f9700510bf33ca520de54d664a030693b78dc49",
+              "declaration": "deinit { stop() }",
+              "line": 370
+            }
+          ],
+          "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
         }
       ]
     },
@@ -666,6 +968,36 @@
             }
           ],
           "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "7f17b88a3a8bb2bdaab9800e40233ae7a6e7e61a9c85212fd40d8b390e381ead",
+          "originLine": 62,
+          "originDeclaration": "deinit {",
+          "targets": [
+            {
+              "path": "App/ANTBMSController.swift",
+              "sha256": "93a1c8f06a7be1ca7a48c4bcb544ae54a0b4815dca0bb66fa4945f10ec591113",
+              "declaration": "deinit {",
+              "line": 74
+            }
+          ],
+          "reason": "Controller observer removal, not BLE client deinitializer. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "7f17b88a3a8bb2bdaab9800e40233ae7a6e7e61a9c85212fd40d8b390e381ead",
+          "originLine": 62,
+          "originDeclaration": "deinit {",
+          "targets": [
+            {
+              "path": "App/ANTBMSController.swift",
+              "sha256": "93a1c8f06a7be1ca7a48c4bcb544ae54a0b4815dca0bb66fa4945f10ec591113",
+              "declaration": "deinit {",
+              "line": 74
+            }
+          ],
+          "reason": "Controller observer removal, not BLE client deinitializer. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
         }
       ]
     },
@@ -773,7 +1105,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -792,7 +1124,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -816,7 +1148,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -835,7 +1167,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -859,7 +1191,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func logInstrumentFootprint() {"
             }
           ],
@@ -873,7 +1205,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "override func didReceiveMemoryWarning() {"
             }
           ],
@@ -901,7 +1233,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             },
             {
@@ -920,7 +1252,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {"
             },
             {
@@ -944,7 +1276,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func browserStruggling(peer: String, reason: String) {"
             },
             {
@@ -963,7 +1295,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func requestRestart(reason: String) {"
             },
             {
@@ -982,7 +1314,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
             },
             {
@@ -1020,7 +1352,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             },
             {
@@ -1039,7 +1371,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {"
             },
             {
@@ -1063,7 +1395,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func browserStruggling(peer: String, reason: String) {"
             },
             {
@@ -1082,7 +1414,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func requestRestart(reason: String) {"
             },
             {
@@ -1101,7 +1433,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
             },
             {
@@ -1125,7 +1457,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func scanZeehoDashes() {"
             }
           ],
@@ -1140,7 +1472,7 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func exportOrShareSessionLogs() {",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351"
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d"
             }
           ],
           "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
@@ -1154,7 +1486,7 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func shareExportedSessionLogs() {",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351"
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d"
             }
           ],
           "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
@@ -1195,12 +1527,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             }
           ],
@@ -1228,12 +1560,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func wifiListPage() -> SettingsPageController {"
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
             }
           ],
@@ -1247,12 +1579,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             }
           ],
@@ -1280,12 +1612,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func wifiListPage() -> SettingsPageController {"
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
             }
           ],
@@ -1298,7 +1630,7 @@
           "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "originLine": 3541,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+          "reviewedFileSHA256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         },
         {
@@ -1306,7 +1638,7 @@
           "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "originLine": 3573,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
+          "reviewedFileSHA256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         }
       ]
@@ -1316,7 +1648,39 @@
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift",
         "App/CarPlayAudio.swift"
       ],
-      "reason": "Live background audio lease passed by host; original keepalive retained."
+      "reason": "Live background audio lease passed by host; original keepalive retained.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "e8ecc6998651bc6d82b466bc9efbbf45bcbc0aef44ada64bf17c08c3e958f71d",
+          "originLine": 74,
+          "originDeclaration": "func stop() {",
+          "targets": [
+            {
+              "path": "App/BackgroundKeepAlive.swift",
+              "sha256": "0d95aa0735a8f6abb95fd2662f3765ad7d25649490ffc7bb7628b0c4ef477ffb",
+              "declaration": "func stop() {",
+              "line": 74
+            }
+          ],
+          "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "e8ecc6998651bc6d82b466bc9efbbf45bcbc0aef44ada64bf17c08c3e958f71d",
+          "originLine": 74,
+          "originDeclaration": "func stop() {",
+          "targets": [
+            {
+              "path": "App/BackgroundKeepAlive.swift",
+              "sha256": "0d95aa0735a8f6abb95fd2662f3765ad7d25649490ffc7bb7628b0c4ef477ffb",
+              "declaration": "func stop() {",
+              "line": 74
+            }
+          ],
+          "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        }
+      ]
     },
     "App/CfmotoOutput.swift": {
       "destinations": [
@@ -4482,6 +4846,66 @@
             }
           ],
           "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 51,
+          "originDeclaration": "static func heartbeat(counter: UInt32) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
+              "line": 52
+            }
+          ],
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 129,
+          "originDeclaration": "static func heartbeat(counter: UInt32) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
+              "line": 130
+            }
+          ],
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 51,
+          "originDeclaration": "static func heartbeat(counter: UInt32) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
+              "line": 52
+            }
+          ],
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "originLine": 129,
+          "originDeclaration": "static func heartbeat(counter: UInt32) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
+              "line": 130
+            }
+          ],
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
         }
       ]
     },
@@ -4771,6 +5195,96 @@
             }
           ],
           "reason": "Existing main-actor route; inline annotation formerly missed by lexical parser."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "aab1910b6062d4dd37d84ca645e9b5243c9bfc19b2db848eb41e8a3e865e21b7",
+          "originLine": 10,
+          "originDeclaration": "func perform() async throws -> some IntentResult {",
+          "targets": [
+            {
+              "path": "App/AppDelegate.swift",
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "declaration": "func perform() async throws -> some IntentResult {",
+              "line": 13
+            }
+          ],
+          "reason": "Original Open/Start/Stop AppIntent body and enclosing intent type. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "aab1910b6062d4dd37d84ca645e9b5243c9bfc19b2db848eb41e8a3e865e21b7",
+          "originLine": 22,
+          "originDeclaration": "func perform() async throws -> some IntentResult {",
+          "targets": [
+            {
+              "path": "App/AppDelegate.swift",
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "declaration": "func perform() async throws -> some IntentResult {",
+              "line": 25
+            }
+          ],
+          "reason": "Original Open/Start/Stop AppIntent body and enclosing intent type. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "aab1910b6062d4dd37d84ca645e9b5243c9bfc19b2db848eb41e8a3e865e21b7",
+          "originLine": 34,
+          "originDeclaration": "func perform() async throws -> some IntentResult {",
+          "targets": [
+            {
+              "path": "App/AppDelegate.swift",
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "declaration": "func perform() async throws -> some IntentResult {",
+              "line": 37
+            }
+          ],
+          "reason": "Original Open/Start/Stop AppIntent body and enclosing intent type. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "aab1910b6062d4dd37d84ca645e9b5243c9bfc19b2db848eb41e8a3e865e21b7",
+          "originLine": 10,
+          "originDeclaration": "func perform() async throws -> some IntentResult {",
+          "targets": [
+            {
+              "path": "App/AppDelegate.swift",
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "declaration": "func perform() async throws -> some IntentResult {",
+              "line": 13
+            }
+          ],
+          "reason": "Original Open/Start/Stop AppIntent body and enclosing intent type. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "aab1910b6062d4dd37d84ca645e9b5243c9bfc19b2db848eb41e8a3e865e21b7",
+          "originLine": 22,
+          "originDeclaration": "func perform() async throws -> some IntentResult {",
+          "targets": [
+            {
+              "path": "App/AppDelegate.swift",
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "declaration": "func perform() async throws -> some IntentResult {",
+              "line": 25
+            }
+          ],
+          "reason": "Original Open/Start/Stop AppIntent body and enclosing intent type. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "aab1910b6062d4dd37d84ca645e9b5243c9bfc19b2db848eb41e8a3e865e21b7",
+          "originLine": 34,
+          "originDeclaration": "func perform() async throws -> some IntentResult {",
+          "targets": [
+            {
+              "path": "App/AppDelegate.swift",
+              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "declaration": "func perform() async throws -> some IntentResult {",
+              "line": 37
+            }
+          ],
+          "reason": "Original Open/Start/Stop AppIntent body and enclosing intent type. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
         }
       ]
     },
@@ -4978,6 +5492,132 @@
             }
           ],
           "reason": "Same physical footprint sampling; helper returns nil on failure, both current Eylink diagnostic call sites supply zero as before."
+        }
+      ]
+    },
+    "App/BMSCardPreviewView.swift": {
+      "destinations": [],
+      "reason": "Same-path BMS card preview; explicitly reviewed original and reserved-preview declaration identity.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90",
+          "originLine": 45,
+          "originDeclaration": "override init(frame: CGRect) {",
+          "targets": [
+            {
+              "path": "App/BMSCardPreviewView.swift",
+              "sha256": "5567c676b5be1d0ea3d8ab4214f227b6f284146d97d2b291a89be52991ed881b",
+              "declaration": "override init(frame: CGRect) {",
+              "line": 45
+            }
+          ],
+          "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90",
+          "originLine": 86,
+          "originDeclaration": "func nudge(dx: Double, dy: Double) -> Bool {",
+          "targets": [
+            {
+              "path": "App/BMSCardPreviewView.swift",
+              "sha256": "5567c676b5be1d0ea3d8ab4214f227b6f284146d97d2b291a89be52991ed881b",
+              "declaration": "func nudge(dx: Double, dy: Double) -> Bool {",
+              "line": 86
+            }
+          ],
+          "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90",
+          "originLine": 92,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/BMSCardPreviewView.swift",
+              "sha256": "5567c676b5be1d0ea3d8ab4214f227b6f284146d97d2b291a89be52991ed881b",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 92
+            }
+          ],
+          "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90",
+          "originLine": 94,
+          "originDeclaration": "override func draw(_ rect: CGRect) {",
+          "targets": [
+            {
+              "path": "App/BMSCardPreviewView.swift",
+              "sha256": "5567c676b5be1d0ea3d8ab4214f227b6f284146d97d2b291a89be52991ed881b",
+              "declaration": "override func draw(_ rect: CGRect) {",
+              "line": 94
+            }
+          ],
+          "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90",
+          "originLine": 45,
+          "originDeclaration": "override init(frame: CGRect) {",
+          "targets": [
+            {
+              "path": "App/BMSCardPreviewView.swift",
+              "sha256": "5567c676b5be1d0ea3d8ab4214f227b6f284146d97d2b291a89be52991ed881b",
+              "declaration": "override init(frame: CGRect) {",
+              "line": 45
+            }
+          ],
+          "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90",
+          "originLine": 86,
+          "originDeclaration": "func nudge(dx: Double, dy: Double) -> Bool {",
+          "targets": [
+            {
+              "path": "App/BMSCardPreviewView.swift",
+              "sha256": "5567c676b5be1d0ea3d8ab4214f227b6f284146d97d2b291a89be52991ed881b",
+              "declaration": "func nudge(dx: Double, dy: Double) -> Bool {",
+              "line": 86
+            }
+          ],
+          "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90",
+          "originLine": 92,
+          "originDeclaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+          "targets": [
+            {
+              "path": "App/BMSCardPreviewView.swift",
+              "sha256": "5567c676b5be1d0ea3d8ab4214f227b6f284146d97d2b291a89be52991ed881b",
+              "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
+              "line": 92
+            }
+          ],
+          "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90",
+          "originLine": 94,
+          "originDeclaration": "override func draw(_ rect: CGRect) {",
+          "targets": [
+            {
+              "path": "App/BMSCardPreviewView.swift",
+              "sha256": "5567c676b5be1d0ea3d8ab4214f227b6f284146d97d2b291a89be52991ed881b",
+              "declaration": "override func draw(_ rect: CGRect) {",
+              "line": 94
+            }
+          ],
+          "reason": "Original BMSCardPreviewView type and body; not reserved-area preview. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
         }
       ]
     }

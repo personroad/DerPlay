@@ -19,6 +19,8 @@ import DerPlayIntegrationContracts
 final class Resource {}
 final class Source: DerPlayProvider {
     let descriptor: ProviderDescriptor
+    private(set) var stops = 0
+    func stop() { stops += 1 }
     init(sdk:Int=1) { descriptor=ProviderDescriptor(id:"fixture",version:"1",sdkMajor:sdk,capabilities:[.projectionSource]) }
 }
 func CWL(_ text:String)->String{text}
@@ -28,7 +30,7 @@ final class SelectionHost {
         outputs:OutputLifecycle(resources:Resource(),startupOrder:["output"],shutdownOrder:[],shutdownActions:[:]))
     var sourceFactory:((DispatchQueue,Int)->Source)?
     var failures=0, starts=0
-    func stopOnQueue(){runtime.stop(cancelListener:{_ in},resetBeforeOutputs:{},resetAfterOutputs:{},cancelConnection:{_ in},stopSession:{_ in})}
+    func stopOnQueue(){runtime.stop(cancelListener:{$0.stop()},resetBeforeOutputs:{},resetAfterOutputs:{},cancelConnection:{_ in},stopSession:{_ in})}
     func fail(_ message:String){stopOnQueue();reportFailure(message)}
     func reportFailure(_ message:String){failures+=1}
     func start(configuration:Int) {
@@ -55,9 +57,10 @@ final class Host {
         selection.queue.sync {
             selection.start(configuration:1)
             precondition(selection.failures==1 && selection.starts==0 && selection.runtime.sourceDescriptor==nil)
-            selection.sourceFactory={_,_ in Source(sdk:2)}
+            let rejected = Source(sdk:2)
+            selection.sourceFactory={_,_ in rejected}
             selection.start(configuration:1)
-            precondition(selection.failures==2 && selection.starts==0 && selection.runtime.sourceDescriptor==nil)
+            precondition(selection.failures==2 && selection.starts==0 && selection.runtime.sourceDescriptor==nil && rejected.stops==1)
             selection.sourceFactory={_,_ in Source()}
             selection.start(configuration:1)
             precondition(selection.failures==2 && selection.starts==1 && selection.runtime.sourceDescriptor?.id=="fixture")

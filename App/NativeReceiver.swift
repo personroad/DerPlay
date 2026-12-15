@@ -222,9 +222,11 @@ final class NativeReceiver {
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
                 engine.implementation.attach(connection, state: state, identity: identity,
                     isTransportCurrent: { [weak self] connection in
-                        self?.sessionManager.isControlTransportCurrent(ticket, connection: connection, session: state) == true
+                        guard let self, self.generation == generation else { return false }
+                        return self.sessionManager.isControlTransportCurrent(ticket, connection: connection, session: state)
                     }, isReceiving: { [weak self] connection in
-                        self?.sessionManager.isControlReceiving(ticket, connection: connection, session: state) == true
+                        guard let self, self.generation == generation else { return false }
+                        return self.sessionManager.isControlReceiving(ticket, connection: connection, session: state)
                     }, onReady: { [weak self, weak connection] in
                         guard let self, let connection, self.generation == generation,
                               self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
@@ -245,11 +247,14 @@ final class NativeReceiver {
                             self.onControlVerified?()
                         }
                     }, onReadEnd: { [weak self] connection in
-                        guard let self else { return }
+                        // Core invalidates the run before invoking provider.stop(). A
+                        // synchronous provider callback must not retire sessions ahead
+                        // of Core's ordered output/transport shutdown.
+                        guard let self, self.generation == generation else { return }
                         self.sessionManager.finishControlRead(ticket, connection: connection, session: state,
                             retireVerification: self.retireDiagnosticControl, stop: { $0.stopMedia(retire: $1) }, cancel: { $0.cancel() })
                     }, onTerminal: { [weak self] connection in
-                        guard let self else { return }
+                        guard let self, self.generation == generation else { return }
                         self.sessionManager.finishControlTransport(ticket, connection: connection, session: state,
                             retireVerification: self.retireDiagnosticControl, stop: { $0.stopMedia(retire: $1) })
                     }, log: { [weak self] in self?.log($0) })
