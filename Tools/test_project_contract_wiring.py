@@ -44,3 +44,9 @@ print("PASS: independent BLE central transport package is linked into the iOS ap
 
 assert 'path = "App/DerPlay/Adapters/ReceiverOutputResources.swift"' in project
 print('PASS: concrete output assembly in generated App sources')
+
+assert 'path = "App/DerPlay/Adapters/CarWithinEngine.swift"' in project
+file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "App/DerPlay/Adapters/CarWithinEngine.swift";', project).group(1)
+build_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = ' + file_ref + r';', project).group(1)
+assert any(build_ref in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project))
+print("PASS: coarse CarWithin engine is in actual App sources")

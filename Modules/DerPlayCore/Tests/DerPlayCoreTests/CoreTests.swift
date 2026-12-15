@@ -4,6 +4,13 @@ import DerPlayIntegrationContracts
 @testable import DerPlayCore
 
 final class CoreTests: XCTestCase {
+    private final class TestSource: DerPlayProvider {
+        let descriptor: ProviderDescriptor
+        init(id: String = "source", sdk: Int = 1, capabilities: Set<ProviderCapability> = [.projectionSource]) {
+            descriptor = .init(id: id, version: "1", sdkMajor: sdk, capabilities: capabilities)
+        }
+    }
+
     func testAudioPolicyReadsLiveHostLeaseThroughSDK() {
         var holding = false
         let policy: any ProjectionAudioPolicy = DerPlayAudioPolicy(holdsBackgroundAudioSession: { holding })
@@ -16,31 +23,50 @@ final class CoreTests: XCTestCase {
     func testGenerationInvalidatesOldCallbacksEvenOnRepeatedStop() {
         final class Resource {}
         let outputs = OutputLifecycle<String, Resource>(resources: Resource(), startupOrder: [], shutdownOrder: [], shutdownActions: [:])
-        let runtime = DerPlayRuntime<Resource, Resource, Resource, String, Resource>(maximumConnections: 1, outputs: outputs)
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1, outputs: outputs)
         let first = runtime.generation
         func stop() { runtime.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in }) }
         XCTAssertTrue(runtime.isCurrent(first)); stop()
         XCTAssertFalse(runtime.isCurrent(first)); let second = runtime.generation
         stop(); XCTAssertFalse(runtime.isCurrent(second))
     }
-    func testRuntimeOwnsListenerSessionsAndOrderedOutputLifecycle() {
+    func testRuntimeOwnsListenerSessionsAndOrderedOutputLifecycle() throws {
         final class Resource {}
         var events: [String] = []
         let outputs = OutputLifecycle(resources: Resource(), startupOrder: ["output"], shutdownOrder: ["output", "lease"], shutdownActions: ["output": { _ in events.append("output-") }, "lease": { _ in events.append("lease-") }])
-        let runtime = DerPlayRuntime<Resource, Resource, Resource, String, Resource>(maximumConnections: 1, outputs: outputs)
-        let listener = Resource(), connection = Resource(), session = Resource(), id = UUID()
-        runtime.listener.install(listener)
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1, outputs: outputs)
+        let listener = TestSource(), connection = Resource(), session = Resource(), id = UUID()
+        try runtime.installSource(listener)
+        XCTAssertEqual(runtime.sourceDescriptor, listener.descriptor)
+        XCTAssertThrowsError(try runtime.installSource(TestSource(id: "other")))
         XCTAssertTrue(runtime.sessions.admit(id: id, connection: connection, session: session))
         runtime.startOutputs(actions: ["output": { events.append("output+") }])
         let run = runtime.generation
         runtime.stop(cancelListener: { item in
-            XCTAssertTrue(item === listener); XCTAssertFalse(runtime.isCurrent(run)); events.append("listener-")
+            XCTAssertTrue(item === listener); XCTAssertFalse(runtime.isCurrent(run)); XCTAssertFalse(runtime.isSourceCurrent(listener)); events.append("listener-")
         }, resetBeforeOutputs: { events.append("before") }, resetAfterOutputs: { events.append("after") },
         cancelConnection: { item in XCTAssertTrue(item === connection); events.append("connection-") },
         stopSession: { item in XCTAssertTrue(item === session); events.append("session-") })
         XCTAssertEqual(events, ["output+", "listener-", "before", "output-", "lease-", "after", "connection-", "session-"])
-        XCTAssertFalse(runtime.listener.matches(listener)); XCTAssertEqual(runtime.sessions.connectionCount, 0)
+        XCTAssertFalse(runtime.isSourceCurrent(listener)); XCTAssertNil(runtime.sourceDescriptor); XCTAssertEqual(runtime.sessions.connectionCount, 0)
         XCTAssertNil(runtime.sessions.session(id: id))
+    }
+    func testRuntimeSourceCapabilityAndReplacementWithoutVendor() throws {
+        final class Resource {}
+        let outputs = OutputLifecycle<String, Resource>(resources: Resource(), startupOrder: [], shutdownOrder: [], shutdownActions: [:])
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1, outputs: outputs)
+        XCTAssertNil(runtime.sourceDescriptor)
+        runtime.startOutputs(actions: [:]) // actual Core can run with no source installed
+        XCTAssertThrowsError(try runtime.installSource(TestSource(sdk: 2)))
+        XCTAssertThrowsError(try runtime.installSource(TestSource(capabilities: [.vehicleData])))
+        XCTAssertNil(runtime.sourceDescriptor)
+        let old = TestSource(), replacement = TestSource(id: "next")
+        try runtime.installSource(old)
+        XCTAssertTrue(runtime.isSourceCurrent(old))
+        runtime.stop(cancelListener: { item in XCTAssertTrue(item === old) }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        try runtime.installSource(replacement)
+        XCTAssertFalse(runtime.isSourceCurrent(old)); XCTAssertTrue(runtime.isSourceCurrent(replacement))
+        XCTAssertEqual(runtime.sourceDescriptor, replacement.descriptor)
     }
     func testAsymmetricOutputOrderAndInactiveCleanup() {
         final class Resource {}
@@ -57,7 +83,7 @@ final class CoreTests: XCTestCase {
     func testRuntimeRetainsActualOutputResourcesWithoutOwnerCapture() {
         final class Resource { var stops = 0 }
         weak var observed: Resource?
-        var runtime: DerPlayRuntime<Resource, Resource, Resource, String, Resource>?
+        var runtime: DerPlayRuntime<Resource, Resource, TestSource, String, Resource>?
         do {
             let resource = Resource()
             observed = resource

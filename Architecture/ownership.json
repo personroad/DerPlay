@@ -7,6 +7,11 @@
   },
   "rules": [
     {
+      "pattern": "App/DerPlay/Adapters/CarWithinEngine.swift",
+      "owner": "derplay-integration",
+      "policy": "Coarse source adapter; original listener, identity and codec preflight, session factory. Core owns source registration and global admission/stop."
+    },
+    {
       "pattern": "Modules/DerPlayNinebotProtocol/**",
       "owner": "derplay-integration",
       "policy": "Independent original Ninebot wire and H264 framing with minimal API/localization seam; no product dependencies."

@@ -3,10 +3,26 @@ import DerPlayIntegrationContracts
 
 /// Queue-confined foundation. The AppHost owns queue marshalling and concrete transports.
 /// No socket, UI, CarWithin, or vendor imports. No hidden async lifecycle changes.
-public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Listener: AnyObject, OutputID: Hashable, OutputResources: AnyObject> {
+public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Listener: DerPlayProvider, OutputID: Hashable, OutputResources: AnyObject> {
     public private(set) var generation = UUID()
     public let sessions: SessionManager<Connection, Session>
-    public let listener = ListenerResource<Listener>()
+    private let listener = ListenerResource<Listener>()
+    private var sourceRegistry = ProviderRegistry()
+    public enum SourceError: Error { case alreadyInstalled }
+
+    /// Registration is the lifetime of the selected source, not proof of a
+    /// network connection, authentication or streaming. No implicit fallback.
+    public var sourceDescriptor: ProviderDescriptor? { sourceRegistry.providers(for: .projectionSource).first }
+    public func installSource(_ source: Listener) throws {
+        guard sourceDescriptor == nil else { throw SourceError.alreadyInstalled }
+        let descriptor = source.descriptor
+        guard descriptor.capabilities.contains(.projectionSource) else { throw ProviderRegistry.RegistrationError.invalidDescriptor }
+        try sourceRegistry.register(descriptor)
+        listener.install(source)
+    }
+    public func isSourceCurrent(_ source: Listener) -> Bool {
+        sourceDescriptor != nil && listener.matches(source)
+    }
     public var outputResources: OutputResources { outputs.resources }
     private let outputs: OutputLifecycle<OutputID, OutputResources>
 
@@ -24,6 +40,7 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
                      resetAfterOutputs: () -> Void, cancelConnection: (Connection) -> Void,
                      stopSession: (Session) -> Void) {
         generation = UUID()
+        sourceRegistry = ProviderRegistry()
         listener.cancel(cancelListener)
         resetBeforeOutputs()
         outputs.stop()

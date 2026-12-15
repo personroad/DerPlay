@@ -4,7 +4,6 @@ import CoreGraphics
 import AVFoundation
 import DerPlayIntegrationContracts
 import DerPlayCore
-import DerPlayCarWithinTransport
 import DerPlayKoveProtocol
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
@@ -16,7 +15,6 @@ import DerPlayReceiverSupport
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {
     private let queue: DispatchQueue
-    private var listenerResource: ListenerResource<CarWithinControlListener> { runtime.listener }
     private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }
     private var previewFlow = LocalPreviewFlow()
 
@@ -50,7 +48,6 @@ final class NativeReceiver {
     private var inputState = ProjectionInputState(contactCount: CarPlayInfo.touchContacts)
     private var generation: UUID { runtime.generation }
     private var usesKoveVideoLifecycle = false
-    private var airPlayIdentity: AirPlayCredentials?
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
     private var videoOutput: VideoOutputServer { runtime.outputResources.videoOutput }
     private var carLife: CarLifeOutput { runtime.outputResources.carLife }
@@ -186,20 +183,7 @@ final class NativeReceiver {
             self.videoOutput.onStruggling = { [weak self] peer, reason in DispatchQueue.main.async { self?.onBrowserStruggling?(peer, reason) } }
             self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
                               requestNinebotNavigation: requestNinebotNavigation)
-            do { self.airPlayIdentity = advertise ? try AirPlayCredentials() : nil }
-            catch { self.fail(CWL("AirPlay 身份创建失败：{1}", [String(describing: error.localizedDescription)])); return }
-            if configuration.audioEnabled {
-                do {
-                    for bits: UInt64 in [0x10000000, 0x20000000, 0x40000000] {
-                        let format = try ReceiverAudioFormat(bits: bits)
-                        _ = try NativeAudioDecoder(format: format)
-                        _ = try NativeOpusEncoder(rate: format.sampleRate)
-                    }
-                    self.log(CWL("原生 Opus 语音编解码器可用（16/24/48 kHz）"))
-                } catch { self.fail(CWL("无线音频编解码器不可用：{1}", [String(describing: error.localizedDescription)])); return }
-            }
-            self.log(CWL("请求 {1}×{2} @ {3} FPS，{4}；音频{5}", [String(describing: configuration.width), String(describing: configuration.height), String(describing: configuration.maxFPS), String(describing: configuration.videoCodec.displayName), String(describing: configuration.audioEnabled ? CWL("已启用（PCM/AAC/Opus）") : CWL("已关闭"))]))
-            self.listen(configuration: configuration, identity: identity, port: configuration.port, onReady: listening)
+            self.startCarWithin(configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
         }
     }
     private func makeAudioPolicy() -> DerPlayAudioPolicy {
@@ -209,30 +193,23 @@ final class NativeReceiver {
         return DerPlayAudioPolicy()
         #endif
     }
-    private func listen(configuration: ReceiverConfiguration, identity: AccessoryIdentity, port: UInt16?, onReady: ((UInt16) -> Void)?) {
+    private func startCarWithin(configuration: ReceiverConfiguration, identity: AccessoryIdentity,
+                                advertise: Bool, onReady: ((UInt16) -> Void)?) {
         let generation = self.generation
-        let advertisement: CarWithinControlListener.Advertisement?
-        if let airPlayIdentity {
-            let features = CarPlayInfo.features(audio: configuration.audioEnabled)
-            let txt: [String: String] = ["deviceid": configuration.deviceID,
-                "features": String(format: "0x%x,0x%x", UInt32(truncatingIfNeeded: features), UInt32(truncatingIfNeeded: features >> 32)),
-                "flags": "0x4", "model": "TDSCarKit1,1", "srcvers": "509.11", "protovers": "1.1",
-                "pi": airPlayIdentity.identifier, "pk": airPlayIdentity.signingKey.publicKey.rawRepresentation.map { String(format: "%02x", $0) }.joined()]
-            advertisement = .init(name: configuration.name, deviceID: configuration.deviceID,
-                discoveryType: ReceiverConfiguration.discoveryType, airPlayTXT: txt)
-        } else { advertisement = nil }
-        let provider = CarWithinControlListener(queue: queue, advertisement: advertisement,
-            isCurrent: { [weak self] in self?.generation == generation }, localize: CWL,
-            log: { [weak self] in self?.log($0) }, mainLog: { [weak self] in self?.onLog?($0) },
+        let engine = CarWithinEngine(queue: queue, configuration: configuration)
+        do { try runtime.installSource(engine) }
+        catch { fail("CarWithin source registration: \(error)"); return }
+        engine.start(advertise: advertise,
+            isCurrent: { [weak self, weak engine] in
+                guard let self, let engine else { return false }
+                return self.generation == generation && self.runtime.isSourceCurrent(engine)
+            }, log: { [weak self] in self?.log($0) }, mainLog: { [weak self] in self?.onLog?($0) },
             onReady: { [weak self] actualPort in guard self != nil else { return }; onReady?(actualPort) },
-            onFailure: { [weak self] in self?.fail($0) }, onConnection: { [weak self] connection in
-                guard let self, self.generation == generation else { connection.cancel(); return }
+            onFailure: { [weak self] in self?.fail($0) }, onConnection: { [weak self, weak engine] connection in
+                guard let self, let engine, self.generation == generation, self.runtime.isSourceCurrent(engine) else { connection.cancel(); return }
                 let retirement: SessionManager<NWConnection, SessionState>.ControlRetirement = self.usesKoveVideoLifecycle ? .onReadEnd : .onTransportEnd
                 guard let (ticket, state) = self.sessionManager.admitControl(connection: connection, retirement: retirement, makeSession: {
-                    SessionState(credentials: self.airPlayIdentity, queue: self.queue,
-                        audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
-                        audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle,
-                        tracksOpeningPicture: configuration.ninebotAddress != nil || configuration.tracksLocalOpeningPicture)
+                    engine.makeSession(audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
                 }) else { connection.cancel(); return }
                 if configuration.tracksLocalOpeningPicture {
                     state.onStartupMilestone = { [weak self, weak state, weak connection] milestone in
@@ -242,21 +219,34 @@ final class NativeReceiver {
                     }
                 }
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
-                CarWithinControlConnection.start(connection, queue: self.queue, isCurrent: { [weak self] connection in
-                    self?.sessionManager.isControlTransportCurrent(ticket, connection: connection, session: state) == true
-                }, onReady: { [weak self] connection in
-                    guard let self, self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
-                    self.log(CWL("收到控制连接"))
-                    if configuration.tracksLocalOpeningPicture { self.reportStartupMilestone(.controlTCP) }
-                    self.receive(connection, ticket: ticket, state: state, configuration: configuration, identity: identity)
-                }, onTerminal: { [weak self] connection in
-                    guard let self else { return }
-                    self.sessionManager.finishControlTransport(ticket, connection: connection, session: state,
-                        retireVerification: self.retireDiagnosticControl, stop: { $0.stopMedia(retire: $1) })
-                })
+                engine.attach(connection, state: state, identity: identity,
+                    isTransportCurrent: { [weak self] connection in
+                        self?.sessionManager.isControlTransportCurrent(ticket, connection: connection, session: state) == true
+                    }, isReceiving: { [weak self] connection in
+                        self?.sessionManager.isControlReceiving(ticket, connection: connection, session: state) == true
+                    }, onReady: { [weak self] in
+                        if configuration.tracksLocalOpeningPicture { self?.reportStartupMilestone(.controlTCP) }
+                    }, configureMedia: { [weak self] media in
+                        self?.configureMedia(media, state: state, configuration: configuration)
+                    }, onCommand: { [weak self] type, url in
+                        self?.handleCarWithinCommand(type: type, url: url, state: state)
+                    }, onVerified: { [weak self] in
+                        guard let self else { return }
+                        let run = self.generation
+                        DispatchQueue.main.async { [weak self] in
+                            guard let self, self.generation == run else { return }
+                            self.onControlVerified?()
+                        }
+                    }, onReadEnd: { [weak self] connection in
+                        guard let self else { return }
+                        self.sessionManager.finishControlRead(ticket, connection: connection, session: state,
+                            retireVerification: self.retireDiagnosticControl, stop: { $0.stopMedia(retire: $1) }, cancel: { $0.cancel() })
+                    }, onTerminal: { [weak self] connection in
+                        guard let self else { return }
+                        self.sessionManager.finishControlTransport(ticket, connection: connection, session: state,
+                            retireVerification: self.retireDiagnosticControl, stop: { $0.stopMedia(retire: $1) })
+                    }, log: { [weak self] in self?.log($0) })
             })
-        listenerResource.install(provider)
-        provider.start(port: port)
     }
     private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {
         let run = generation
@@ -283,7 +273,7 @@ final class NativeReceiver {
     }
 
     /// Core retains the actual output objects and their unconditional ordered shutdown plan.
-    private let runtime: DerPlayRuntime<NWConnection, SessionState, CarWithinControlListener, ReceiverOutputRegistry.Provider, ReceiverOutputResources>
+    private let runtime: DerPlayRuntime<NWConnection, SessionState, CarWithinEngine, ReceiverOutputRegistry.Provider, ReceiverOutputResources>
 
     init() {
         let ownerQueue = DispatchQueue(label: "TDSCarKit.receiver")
@@ -699,41 +689,6 @@ final class NativeReceiver {
         }, cancelConnection: { $0.cancel() }, stopSession: { $0.stopMedia() })
     }
     private typealias SessionState = CarWithinControlSession
-    private func receive(_ connection: NWConnection, ticket: SessionManager<NWConnection, SessionState>.ControlTicket, state: SessionState,
-                         configuration: ReceiverConfiguration, identity: AccessoryIdentity) {
-        CarWithinControlConnection.receive(connection, isCurrent: { [weak self] in
-            self?.sessionManager.isControlReceiving(ticket, connection: connection, session: state) == true
-        }, process: { [weak self] data in
-            guard let self else { return }
-            try state.receive(data, identity: identity,
-                makeInfo: {
-                    let info = CarPlayInfo.build(configuration)
-                    let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
-                    self.log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; peer presentation unverified")
-                    return body
-                }, configureMedia: { media in
-                    self.configureMedia(media, state: state, configuration: configuration)
-                }, onCommand: { type, url in
-                    self.handleCarWithinCommand(type: type, url: url, state: state)
-                }, send: { wire in
-                    CarWithinControlConnection.send(wire, connection: connection, onFailure: { [weak self] error in
-                        self?.log(CWL("控制通道写入失败：{1}", [String(describing: error.localizedDescription)]))
-                    })
-                }, onVerified: {
-                    let run = self.generation
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self, self.generation == run else { return }
-                        self.onControlVerified?()
-                    }
-                }, log: { self.log($0) })
-        }, finish: { [weak self] in
-            guard let self else { return }
-            self.sessionManager.finishControlRead(ticket, connection: connection, session: state,
-                retireVerification: self.retireDiagnosticControl, stop: { $0.stopMedia(retire: $1) }, cancel: { $0.cancel() })
-        }, reject: { [weak self] error in
-            self?.log(CWL("控制连接被拒绝：{1}", [String(describing: error)]))
-        })
-    }
     // Called on the receiver queue; never retain a capture beyond a retired control.
     private func retireDiagnosticControl(_ state: SessionState) {
         guard state.retireVerification() else { return }

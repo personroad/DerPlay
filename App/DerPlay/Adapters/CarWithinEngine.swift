@@ -1,0 +1,110 @@
+import Foundation
+import Network
+import DerPlayIntegrationContracts
+import DerPlayCarWithinTransport
+
+/// Coarse CarWithin capability adapter. The existing protocol, pairing, codecs,
+/// transport and per-control-session state remain intact. Core owns the active
+/// source, admission, generation and cross-output lifecycle. All methods are
+/// confined to the original receiver queue; no new queue or media relay.
+final class CarWithinEngine: DerPlayProvider {
+    // Version of this adapter contract, not a claim that the whole upstream pin is upgraded.
+    let descriptor = ProviderDescriptor(id: "carwithin", version: "1", sdkMajor: 1,
+                                        capabilities: [.projectionSource])
+    private let queue: DispatchQueue
+    private let configuration: ReceiverConfiguration
+    private var airPlayIdentity: AirPlayCredentials?
+    private var listener: CarWithinControlListener?
+
+    init(queue: DispatchQueue, configuration: ReceiverConfiguration) {
+        self.queue = queue
+        self.configuration = configuration
+    }
+
+    func start(advertise: Bool, isCurrent: @escaping () -> Bool,
+               log: @escaping (String) -> Void, mainLog: @escaping (String) -> Void,
+               onReady: @escaping (UInt16) -> Void, onFailure: @escaping (String) -> Void,
+               onConnection: @escaping (NWConnection) -> Void) {
+        guard isCurrent() else { return }
+        precondition(listener == nil)
+        do { airPlayIdentity = advertise ? try AirPlayCredentials() : nil }
+        catch { onFailure(CWL("AirPlay 身份创建失败：{1}", [String(describing: error.localizedDescription)])); return }
+        if configuration.audioEnabled {
+            do {
+                for bits: UInt64 in [0x10000000, 0x20000000, 0x40000000] {
+                    let format = try ReceiverAudioFormat(bits: bits)
+                    _ = try NativeAudioDecoder(format: format)
+                    _ = try NativeOpusEncoder(rate: format.sampleRate)
+                }
+                log(CWL("原生 Opus 语音编解码器可用（16/24/48 kHz）"))
+            } catch { onFailure(CWL("无线音频编解码器不可用：{1}", [String(describing: error.localizedDescription)])); return }
+        }
+        log(CWL("请求 {1}×{2} @ {3} FPS，{4}；音频{5}", [String(describing: configuration.width), String(describing: configuration.height), String(describing: configuration.maxFPS), String(describing: configuration.videoCodec.displayName), String(describing: configuration.audioEnabled ? CWL("已启用（PCM/AAC/Opus）") : CWL("已关闭"))]))
+        let advertisement: CarWithinControlListener.Advertisement?
+        if let airPlayIdentity {
+            let features = CarPlayInfo.features(audio: configuration.audioEnabled)
+            let txt: [String: String] = ["deviceid": configuration.deviceID,
+                "features": String(format: "0x%x,0x%x", UInt32(truncatingIfNeeded: features), UInt32(truncatingIfNeeded: features >> 32)),
+                "flags": "0x4", "model": "TDSCarKit1,1", "srcvers": "509.11", "protovers": "1.1",
+                "pi": airPlayIdentity.identifier, "pk": airPlayIdentity.signingKey.publicKey.rawRepresentation.map { String(format: "%02x", $0) }.joined()]
+            advertisement = .init(name: configuration.name, deviceID: configuration.deviceID,
+                discoveryType: ReceiverConfiguration.discoveryType, airPlayTXT: txt)
+        } else { advertisement = nil }
+        let provider = CarWithinControlListener(queue: queue, advertisement: advertisement,
+            isCurrent: isCurrent, localize: CWL, log: log, mainLog: mainLog,
+            onReady: onReady, onFailure: onFailure, onConnection: onConnection)
+        listener = provider
+        provider.start(port: configuration.port)
+    }
+
+    func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> CarWithinControlSession {
+        CarWithinControlSession(credentials: airPlayIdentity, queue: queue,
+            audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
+            audioPolicy: audioPolicy, useVerifiedStreams: useVerifiedStreams,
+            tracksOpeningPicture: configuration.ninebotAddress != nil || configuration.tracksLocalOpeningPicture)
+    }
+
+    /// The host admits the session before calling this method. It retains the
+    /// original retirement policy and receives only the business callbacks;
+    /// the engine handles native control I/O and its own protocol requests.
+    func attach(_ connection: NWConnection, state: CarWithinControlSession, identity: AccessoryIdentity,
+                isTransportCurrent: @escaping (NWConnection) -> Bool,
+                isReceiving: @escaping (NWConnection) -> Bool,
+                onReady: @escaping () -> Void,
+                configureMedia: @escaping (CarPlayMediaSession) -> Void,
+                onCommand: @escaping (String, String?) -> Void,
+                onVerified: @escaping () -> Void,
+                onReadEnd: @escaping (NWConnection) -> Void,
+                onTerminal: @escaping (NWConnection) -> Void,
+                log: @escaping (String) -> Void) {
+        let configuration = self.configuration
+        CarWithinControlConnection.start(connection, queue: queue, isCurrent: isTransportCurrent,
+            onReady: { connection in
+                guard isReceiving(connection) else { return }
+                log(CWL("收到控制连接"))
+                onReady()
+                CarWithinControlConnection.receive(connection, isCurrent: { isReceiving(connection) },
+                    process: { data in
+                        guard isReceiving(connection) else { return }
+                        try state.receive(data, identity: identity, makeInfo: {
+                            let info = CarPlayInfo.build(configuration)
+                            let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+                            log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; peer presentation unverified")
+                            return body
+                        }, configureMedia: configureMedia, onCommand: onCommand, send: { wire in
+                            CarWithinControlConnection.send(wire, connection: connection, onFailure: { error in
+                                log(CWL("控制通道写入失败：{1}", [String(describing: error.localizedDescription)]))
+                            })
+                        }, onVerified: onVerified, log: log)
+                    }, finish: { onReadEnd(connection) }, reject: { error in
+                        log(CWL("控制连接被拒绝：{1}", [String(describing: error)]))
+                    })
+            }, onTerminal: onTerminal)
+    }
+
+    func stop() {
+        listener?.stop()
+        listener = nil
+        airPlayIdentity = nil
+    }
+}

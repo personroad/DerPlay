@@ -34,11 +34,15 @@ assert 'makeProjectionRouter(configuration:' in receiver and 'router.register(pr
 assert 'projectionFrames.publish(frame)' in receiver and 'source.connect(to: media' in receiver
 assert 'AudioRouter<AVAudioPCMBuffer>' in receiver
 transport = (ROOT / 'Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift').read_text()
-assert 'private var listenerResource: ListenerResource<CarWithinControlListener> { runtime.listener }' in receiver and 'public let listener = ListenerResource<Listener>()' in runtime_source
-assert 'listenerResource.install(provider)' in receiver and 'provider.start(port: port)' in receiver
+engine = (ROOT/'App/DerPlay/Adapters/CarWithinEngine.swift').read_text()
+assert 'private let listener = ListenerResource<Listener>()' in runtime_source
+assert 'try runtime.installSource(engine)' in receiver and 'self.runtime.isSourceCurrent(engine)' in receiver
+assert 'CarWithinEngine: DerPlayProvider' in engine and 'provider.start(port: configuration.port)' in engine
+assert 'engine.makeSession(audioPolicy:' in receiver and 'listener?.stop()' in engine
+assert 'private var airPlayIdentity' not in receiver and 'private var airPlayIdentity' in engine
 assert 'self.isCurrent(), self.listener === candidate' in transport
 assert 'NWListener(using:' not in receiver and 'NetService(domain:' not in receiver
-assert 'generation = UUID()\n        listener.cancel(cancelListener)' in runtime_source and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
+assert 'generation = UUID()\n        sourceRegistry = ProviderRegistry()\n        listener.cancel(cancelListener)' in runtime_source and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
 assert 'private var previewFlow = LocalPreviewFlow()' in receiver and 'previewFlow.admit(isKeyFrame:' in receiver and 'previewFlow.consumed()' in receiver
 assert 'keyFrameRecovery.request(' in receiver and 'keyFrameRecovery.recordAttempt(' in receiver and 'keyFrameRecovery.arrived(' in receiver
 assert 'inputState.configure(width:' in receiver and 'inputState.update(source:' in receiver and 'inputState.consumeLocalTap()' in receiver
@@ -65,7 +69,7 @@ assert 'conn.negotiatedVideoFormat ?? conn.mediaSize' in output
 print('PASS: native/vendor negotiated video format boundary and actual encoder wiring')
 
 # Runtime paths transferred in the control/input/recovery slice.
-assert 'private typealias SessionState = CarWithinControlSession' in receiver and 'try state.receive(data, identity:' in receiver
+assert 'private typealias SessionState = CarWithinControlSession' in receiver and 'try state.receive(data, identity:' in engine and 'engine.attach(connection' in receiver
 assert 'CarPlayInfo.HID' not in receiver and 'ProjectionInputState.dispatch(reports' in receiver
 assert 'instrumentRecovery.reportStale(' in receiver and 'instrumentRecovery.observeVideo(' in receiver
 for old in ('private var instrumentReconnectProbe', 'private var lastInstrumentVideoAt', 'private var instrumentVideoStale'):
@@ -79,8 +83,8 @@ print('PASS: live control session, input endpoint and recovery ownership wiring'
 
 # Control I/O and injected product policy boundaries, not merely type declarations.
 connection = (transport_package/'Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift').read_text()
-assert 'CarWithinControlConnection.start(connection' in receiver and 'CarWithinControlConnection.receive(connection' in receiver
-assert 'CarWithinControlConnection.send(wire' in receiver and 'ControlConnectionIO.receive(' in connection
+assert 'CarWithinControlConnection.start(connection' in engine and 'CarWithinControlConnection.receive(connection' in engine
+assert 'CarWithinControlConnection.send(wire' in engine and 'ControlConnectionIO.receive(' in connection
 for old in ('connection.stateUpdateHandler =', 'connection.receive(minimumIncompleteLength:', 'connection.send(content:'):
     assert old not in receiver, old
 media = (ROOT/'App/CarPlayMediaSession.swift').read_text()

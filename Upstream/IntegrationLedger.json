@@ -1057,7 +1057,7 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "777767afda47edf94c6524af022ae4935a87221ebd5b833f9bd1d019cb2226fd"
+              "sha256": "cea59839bb76af5361c6682fb1abe3dd10890fdc866267238ecec176d0f55669"
             }
           ]
         },
@@ -1082,7 +1082,7 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "777767afda47edf94c6524af022ae4935a87221ebd5b833f9bd1d019cb2226fd"
+              "sha256": "cea59839bb76af5361c6682fb1abe3dd10890fdc866267238ecec176d0f55669"
             }
           ]
         },
@@ -1109,7 +1109,7 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "777767afda47edf94c6524af022ae4935a87221ebd5b833f9bd1d019cb2226fd"
+              "sha256": "cea59839bb76af5361c6682fb1abe3dd10890fdc866267238ecec176d0f55669"
             }
           ]
         },
@@ -1395,6 +1395,21 @@
             {
               "path": "Tools/test_ninebot_bms_boundary.py",
               "sha256": "c3d2184b64aab1368aa3c7b1d0bf90bd97300ff2a456e3bd6f39bfbbc431fab2"
+            }
+          ]
+        },
+        "docs/凯越450RR曼岛一代-适配与试错记录.md": {
+          "beforeSHA256": "c821a1729c9e6fc2f42267d70b3832c74647d86238a7916c70db0cb9035ccef6",
+          "afterSHA256": "71976b6e6687908fffaf93892779ca3fcdd292c52dbb9bc3accac8d7187a843d",
+          "destinationHashes": {
+            "docs/凯越450RR曼岛一代-适配与试错记录.md": "71976b6e6687908fffaf93892779ca3fcdd292c52dbb9bc3accac8d7187a843d"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate technical note for Android-specific upstream observations; not iOS runtime port or device evidence.",
+          "evidence": [
+            {
+              "path": "docs/architecture/COARSE-CARWITHIN-ENGINE-PORT.md",
+              "sha256": "1e04ba7cc24f6701295302d7b92c6b5bc9d5b05205ddeec02f37b2b722df4f6a"
             }
           ]
         }

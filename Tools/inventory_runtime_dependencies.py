@@ -10,6 +10,7 @@ SOURCES = {
     'DerPlay/Adapters/BMSAccessStoreAlias.swift': 'Host compatibility typealias of standalone BMS Keychain package; no duplicate credential store.',
     'DerPlay/Adapters/NinebotProtocolAliases.swift': 'Host aliases of standalone Ninebot H264/JPEG framing and heartbeat types; encoder/output and UDP/KCP remain App-hosted.',
     'CarPlayControls.swift': 'Localized app-facing control aliases; identifiers in SDK, slot allocator and original startup touch boundary in Core.',
+    'DerPlay/Adapters/CarWithinEngine.swift': 'Coarse source adapter owns original AirPlay identity, codec preflight, listener and control-session creation. Core holds selected provider and admission; original protocol internals intact.',
     'DerPlay/Adapters/CarWithinControlSession.swift': 'Concrete pairing, authentication, RTSP dispatch, media-session ownership and HID input endpoint. Still compiled in App; Core owns admission/retirement and host supplies media callbacks.',
     'DerPlay/Adapters/CarWithinVideoSourceAdapter.swift': 'Actual CarWithin callback to SDK frame source; range-based NAL keyframe detection avoids copying each payload; native session remains in the App target.',
     'DerPlay/Adapters/DerPlayVideoOutputAdapter.swift': 'Actual SDK video output provider; transport lifecycle still owned by host.',
