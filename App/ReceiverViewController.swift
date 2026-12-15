@@ -427,12 +427,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         case cfmoto800MTX = 61
         case voge250RR = 62
         case nwt150Pro2025 = 63
+        // Match the pinned upstream IDs; 64...67 are reserved for the not-yet-ported MotoPlay profiles.
+        case wuyangNWF150 = 68, storr500 = 69, vogeDS625X = 70
         case carLinkDirect = 201
         case declaredProtocol = 202
         case easyConnGeneric = 203, easyConnGenericLegacy = 204, easyConnGenericAuto = 205
         case automotiveEasyConn = 206
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .airPlay, .carLinkDirect, .carLife, .automotiveEasyConn, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
+        static let menuOrder: [Self] = [.browser, .airPlay, .carLinkDirect, .carLife, .automotiveEasyConn, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard, .wuyangNWF150, .storr500, .vogeDS625X]
         // Retired DerPlay-only experiment IDs are reserved for preference migration, not selectable.
         var selectableOutput: Self {
             switch self {
@@ -534,6 +536,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             case .sundiroNS125LA: return .sundiroNS125LA
             case .ns150gx25: return .ns150gx25
             case .wuyangNWG150: return .wuyangNWG150
+            case .wuyangNWF150: return .wuyangNWF150
+            case .storr500: return .storr500
+            case .vogeDS625X: return .vogeDS625X
             case .nwt150Pro2025: return .nwt150Pro2025
             case .zongshenRT150E: return .zongshenRT150E
             case .kove650: return .kove650
@@ -4369,11 +4374,12 @@ extension ReceiverViewController {
             (CWL("极核"), [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]),
             (CWL("春风"), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR]),
             (CWL("首驱"), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
-            (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025]),
+            (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .wuyangNWF150]),
+            (CWL("高金"), [.storr500]),
             (CWL("赛科龙"), [.zongshenRT150E]),
             (CWL("豪爵"), [.ufr150vvl]),
             (CWL("张雪"), [.zxmoto820r, .zxmoto25, .zxmoto26]),
-            (CWL("贝纳利"), [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK]), (CWL("无极"), [.vogeDS800X, .vogeSR150C, .voge250RR]),
+            (CWL("贝纳利"), [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK]), (CWL("无极"), [.vogeDS800X, .vogeSR150C, .voge250RR, .vogeDS625X]),
             (CWL("升仕"), [.zontes150D, .zontes368E, .zontes368G, .zontes703RR]),
             (CWL("钱江"), [.qjSRT550, .qjSaisai450, .qjSaisai600RS]),
             (CWL("凯越"), [.kove625X, .kove650, .kove450Rally, .kove450R, .kove450RR, .kove450RRManIsland2, .kove450RRHighPerf, .kove800X, .kove800XEasyConn, .kove800XTravel24, .kove800XHard]),
@@ -5297,12 +5303,13 @@ extension ReceiverViewController {
                 ("春风", ("DerPlayBrandCfmoto", .systemPurple), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR]),
                 ("首驱", ("display", .systemOrange), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
                 ("新大洲本田", ("display", .systemOrange), [.ns150la, .sundiroNS125LA, .ns150gx25]),
-                ("五羊本田", ("display", .systemOrange), [.wuyangNWG150, .nwt150Pro2025]),
+                ("五羊本田", ("display", .systemOrange), [.wuyangNWG150, .nwt150Pro2025, .wuyangNWF150]),
+                ("高金", ("display", .systemOrange), [.storr500]),
                 ("赛科龙", ("display", .systemOrange), [.zongshenRT150E]),
                 ("豪爵", ("display", .systemOrange), [.ufr150vvl]),
                 ("张雪", ("display", .systemOrange), [.zxmoto820r, .zxmoto25, .zxmoto26]),
                 ("贝纳利", ("display", .systemOrange), [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK]),
-                ("无极", ("display", .systemOrange), [.vogeDS800X, .vogeSR150C, .voge250RR]),
+                ("无极", ("display", .systemOrange), [.vogeDS800X, .vogeSR150C, .voge250RR, .vogeDS625X]),
                 ("升仕", ("display", .systemOrange), [.zontes150D, .zontes368E, .zontes368G, .zontes703RR]),
                 ("钱江", ("display", .systemOrange), [.qjSRT550, .qjSaisai450, .qjSaisai600RS]),
                 ("凯越", ("display", .systemOrange), [.kove625X, .kove450Rally, .kove800X, .kove650, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]),

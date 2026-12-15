@@ -1,6 +1,83 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "五羊本田 NWF150 智能扶手版": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wuyang Honda NWF150 Smart Armrest Edition"
+          }
+        }
+      }
+    },
+    "高金 STORR500 铁甲蛹": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaokin STORR500"
+          }
+        }
+      }
+    },
+    "无极 DS625X（2026 款）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voge DS625X (2026)"
+          }
+        }
+      }
+    },
+    "打开智能扶手版仪表互联页面，加入仪表 Wi-Fi，结束原厂 App 投屏，再启动 CarPlay。此档使用 600×726 竖屏画布。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the instrument connection page, join its Wi-Fi, stop projection in the original app, then start CarPlay. This profile uses a 600×726 portrait canvas."
+          }
+        }
+      }
+    },
+    "加入仪表 Wi-Fi，打开仪表投屏页面后启动 CarPlay。480×638 面板按 480×624 竖屏输出。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join the instrument Wi-Fi, open its projection page and start CarPlay. The 480×638 panel uses a 480×624 portrait output."
+          }
+        }
+      }
+    },
+    "退出咕咕行投屏，打开仪表的手机互联页面，连接仪表 Wi-Fi 后启动 CarPlay。支持仪表对时，输出尺寸由仪表协商。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit GuGuXing projection, open the instrument phone connection page, join its Wi-Fi and start CarPlay. Clock synchronization is supported; output size is negotiated."
+          }
+        }
+      }
+    },
+    "高金": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaokin"
+          }
+        }
+      }
+    },
     "九号": {
       "extractionState": "manual",
       "localizations": {

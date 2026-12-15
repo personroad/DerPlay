@@ -1264,6 +1264,60 @@
               "sha256": "5970b20542419c3852b43953c0d70e43a9ead39f884d3eb49d75da1b50a1fdb9"
             }
           ]
+        },
+        "App/Info.plist": {
+          "beforeSHA256": "99c96329b14f92cdc878837ff78ef74e30c98a2fe34c147f36d70bfbb442c2a4",
+          "afterSHA256": "fca1c40ad6e15359c3663d537546c53917c84ebb25052257f9e9695c01edf66f",
+          "destinationHashes": {
+            "App/Info.plist": "a0deba837e042784e466dfc076c5b0d135f04850bee6a46d05ef2e19055b343f"
+          },
+          "decision": "deferred",
+          "reason": "Only upstream product version numbers changed; preserve DerPlay 0.0.1 Build65.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-RUNTIME-PXC-PROFILES-75D6B348-PORT.md",
+              "sha256": "fbbf522be8ebca37e70b34c4587595b81616a91f40521787c65b66fd30ad24ea"
+            }
+          ]
+        },
+        "docs/625X-test-report-2026-12.md": {
+          "beforeSHA256": null,
+          "afterSHA256": "58174593cef243e78959f01f28edec96d783336b3c9d081a8d76ded225c87df2",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Original Android-only 625X CarWith experiment retained in pinned snapshot; not iOS acceptance; defer active documentation import under existing Android scope.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-RUNTIME-PXC-PROFILES-75D6B348-PORT.md",
+              "sha256": "fbbf522be8ebca37e70b34c4587595b81616a91f40521787c65b66fd30ad24ea"
+            }
+          ]
+        },
+        "docs/625X-test-images/instrument-carlife-masked.jpg": {
+          "beforeSHA256": null,
+          "afterSHA256": "c4365c01826c8d016c1531d7ad3c4afb1600cffb1a7b76ac0d98cc5aed3fa775",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Image belongs to explicitly deferred Android-only 625X test report; immutable original retained.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-RUNTIME-PXC-PROFILES-75D6B348-PORT.md",
+              "sha256": "fbbf522be8ebca37e70b34c4587595b81616a91f40521787c65b66fd30ad24ea"
+            }
+          ]
+        },
+        "docs/625X-test-images/phone-carlife-848x480-masked.jpg": {
+          "beforeSHA256": null,
+          "afterSHA256": "228a95c99b7d7aa786e5f1d83a5e527dff61df1089dd74173d7ae5aab1837c19",
+          "destinationHashes": {},
+          "decision": "deferred",
+          "reason": "Image belongs to explicitly deferred Android-only 625X test report; immutable original retained.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-RUNTIME-PXC-PROFILES-75D6B348-PORT.md",
+              "sha256": "fbbf522be8ebca37e70b34c4587595b81616a91f40521787c65b66fd30ad24ea"
+            }
+          ]
         }
       }
     }

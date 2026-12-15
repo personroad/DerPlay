@@ -53,11 +53,49 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "be44a2f6f9ca60c559d4279dde6a76b98774a3eb214ec25d2ce09172036feb28",
+              "sha256": "dc29484f83ad730a5911ee6ced9f3dd419a22e1c4141bf25815e3087d9bed9a8",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
           "reason": "Generation-bound main-queue notification of SDK milestone from actual transport."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
+          "originLine": 649,
+          "originDeclaration": "private func stopOnQueue() {",
+          "targets": [
+            {
+              "path": "App/NativeReceiver.swift",
+              "sha256": "dc29484f83ad730a5911ee6ced9f3dd419a22e1c4141bf25815e3087d9bed9a8",
+              "declaration": "private func stopOnQueue() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
+              "sha256": "ded1244401c6cda396b2b1a61f22f84c1c76137447e0157affc6f965bc7d31b2",
+              "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
+            }
+          ],
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
+          "originLine": 676,
+          "originDeclaration": "private func stopOnQueue() {",
+          "targets": [
+            {
+              "path": "App/NativeReceiver.swift",
+              "sha256": "dc29484f83ad730a5911ee6ced9f3dd419a22e1c4141bf25815e3087d9bed9a8",
+              "declaration": "private func stopOnQueue() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
+              "sha256": "ded1244401c6cda396b2b1a61f22f84c1c76137447e0157affc6f965bc7d31b2",
+              "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
+            }
+          ],
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence."
         }
       ]
     },
@@ -259,7 +297,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -278,7 +316,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -302,7 +340,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -321,7 +359,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -345,7 +383,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func logInstrumentFootprint() {"
             }
           ],
@@ -359,7 +397,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "override func didReceiveMemoryWarning() {"
             }
           ],
@@ -387,7 +425,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             },
             {
@@ -406,7 +444,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {"
             },
             {
@@ -430,7 +468,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func browserStruggling(peer: String, reason: String) {"
             },
             {
@@ -449,7 +487,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func requestRestart(reason: String) {"
             },
             {
@@ -468,7 +506,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
             },
             {
@@ -506,7 +544,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             },
             {
@@ -525,7 +563,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {"
             },
             {
@@ -549,7 +587,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func browserStruggling(peer: String, reason: String) {"
             },
             {
@@ -568,7 +606,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func requestRestart(reason: String) {"
             },
             {
@@ -587,7 +625,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
             },
             {
@@ -611,7 +649,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
               "declaration": "private func scanZeehoDashes() {"
             }
           ],
@@ -664,7 +702,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
             }
           ],
@@ -678,7 +716,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
               "declaration": "func waitForH264Request() throws -> Int {"
             }
           ],
@@ -692,7 +730,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
             }
           ],
@@ -706,7 +744,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
               "declaration": "func close() {"
             }
           ],
@@ -720,7 +758,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
             }
           ],
@@ -734,7 +772,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
               "declaration": "func waitForH264Request() throws -> Int {"
             }
           ],
@@ -748,7 +786,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
             }
           ],
@@ -762,11 +800,39 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6b9fdd1b54b9604214784047f0534b19fa0846e86d6d93925ff0c3bc89ea9be2",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
               "declaration": "func close() {"
             }
           ],
           "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "originLine": 186,
+          "originDeclaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard) throws -> CaptureConfiguration {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {"
+            }
+          ],
+          "reason": "Native capture parser retained; candidate STORR alignment and heartbeat variants ported, automotive capture limits/reply remain separate. Partial mapping only."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "originLine": 199,
+          "originDeclaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard) throws -> CaptureConfiguration {",
+          "targets": [
+            {
+              "path": "App/PxcConnection.swift",
+              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {"
+            }
+          ],
+          "reason": "Native capture parser retained; candidate STORR alignment and heartbeat variants ported, automotive capture limits/reply remain separate. Partial mapping only."
         }
       ]
     },

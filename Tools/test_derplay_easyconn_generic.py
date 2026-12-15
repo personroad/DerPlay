@@ -105,6 +105,14 @@ def run(root, validate):
                 cases += 1
             }
         }
+        let storr = try PxcConnection.captureConfiguration(body(480,638,30), variant: .storr500)
+        precondition(storr.size.width == 480 && storr.size.height == 624)
+        let heartbeat = try PxcConnection.captureConfiguration(body(800,386,30), variant: .standardHeartbeat)
+        precondition(heartbeat.size.width == 800 && heartbeat.size.height == 386)
+        precondition(MotorcycleProfile.wuyangNWF150.pxcProfile.pxcVariant == .ns150gx25)
+        precondition(MotorcycleProfile.storr500.pxcProfile.pxcVariant == .storr500)
+        precondition(MotorcycleProfile.vogeDS625X.pxcProfile.pxcVariant == .qj600RS)
+        cases += 5
         for bad in [body(239,480,30),body(1921,480,30),body(800,1081,30),Data([1,2,3])] {
             do { _ = try PxcConnection.captureConfiguration(bad); preconditionFailure("invalid dimensions accepted") }
             catch { cases += 1 }
@@ -306,10 +314,17 @@ def main():
     expected = [original_by_mode[mode] for mode in ['browser','airPlay','carLinkDirect','carLife']]
     expected += [['206','automotiveEasyConn','亿连','automotiveEasyConn','true']]
     expected += [row for row in original if row[1] not in {'browser','airPlay','carLinkDirect','carLife'}]
-    assert current['menu'] == expected, 'unapproved change in stable IDs, titles, order or routing'
+    new_rows = [["68","wuyangNWF150","五羊本田 NWF150 智能扶手版（实验）","wuyangNWF150","true"], ["69","storr500","高金 STORR500 铁甲蛹（实验）","storr500","true"], ["70","vogeDS625X","无极 DS625X（2026 款）（实验）","vogeDS625X","true"]]
+    assert current['menu'] == expected + new_rows, 'unapproved change in stable IDs, titles, order or routing'
     build50=json.loads(BUILD50.read_text())
-    assert current['profiles'][:-1] == build50, 'Build50 vehicle profile behavior changed'
+    for row in build50:
+        if row[0] in ('cfmoto500SR', 'zontes368G'):
+            assert row[18] == 'standard'
+            row[18] = 'standardHeartbeat'
+    new_profiles = {row[0]: row for row in current['profiles'] if row[0] in {r[1] for r in new_rows}}
+    assert {key: row[4:6] for key, row in new_profiles.items()} == {'wuyangNWF150':['600','726'],'storr500':['480','624'],'vogeDS625X':['800','480']},new_profiles
+    assert [row for row in current['profiles'][:-1] if row[0] not in new_profiles] == build50, 'unapproved Build50 vehicle profile change'
     assert current['profiles'][-1][0] == 'automotiveEasyConn'
-    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; existing named vehicle profiles retain their Build50 behavior.')
+    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; three new experimental IDs; old profiles unchanged except two explicit heartbeat ports.')
 
 if __name__=='__main__': main()

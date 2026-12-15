@@ -3,15 +3,32 @@ import DerPlayIntegrationContracts
 
 /// Queue-confined foundation. The AppHost owns queue marshalling and concrete transports.
 /// No socket, UI, CarWithin, or vendor imports. No hidden async lifecycle changes.
-public final class DerPlayRuntime {
+public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Listener: AnyObject, OutputID: Hashable> {
     public private(set) var generation = UUID()
-    public init() {}
+    public let sessions: SessionManager<Connection, Session>
+    public let listener = ListenerResource<Listener>()
+    private let outputs: OutputLifecycle<OutputID>
 
-    /// Invalidate callbacks before existing transports are cancelled, even on repeated stops.
-    public func invalidateGeneration() { generation = UUID() }
+    public init(maximumConnections: Int, outputs: OutputLifecycle<OutputID>) {
+        sessions = SessionManager(maximumConnections: maximumConnections)
+        self.outputs = outputs
+    }
+
     public func isCurrent(_ token: UUID) -> Bool { generation == token }
+    public func startOutputs(actions: [OutputID: () -> Void]) { outputs.start(actions: actions) }
 
-
+    /// Preserve the receiver's actual teardown order, including initial cleanup and repeated stops.
+    /// Called on the same serial owner queue as admission and output startup.
+    public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,
+                     resetAfterOutputs: () -> Void, cancelConnection: (Connection) -> Void,
+                     stopSession: (Session) -> Void) {
+        generation = UUID()
+        listener.cancel(cancelListener)
+        resetBeforeOutputs()
+        outputs.stop()
+        resetAfterOutputs()
+        sessions.shutdown(cancel: cancelConnection, stop: stopSession)
+    }
 }
 
 /// Synchronous media dispatch on the existing owner queue. No copies, buffering, or PTS synthesis.

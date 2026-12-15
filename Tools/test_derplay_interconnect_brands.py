@@ -12,7 +12,8 @@ flat = [mode for group in groups.values() for mode in group]
 assert len(flat)==len(set(flat)), 'duplicate mode in brand groups'
 assert set(flat)==set(order)-{'browser','airPlay','carLife','carLinkDirect','automotiveEasyConn'}, 'unclassified or lost built-in mode'
 assert groups['钱江']==['qjSRT550','qjSaisai450','qjSaisai600RS']
-assert len(order)==65 and order[:5]==['browser','airPlay','carLinkDirect','carLife','automotiveEasyConn']
+assert len(order)==68 and order[:5]==['browser','airPlay','carLinkDirect','carLife','automotiveEasyConn']
+assert order[-3:]==['wuyangNWF150','storr500','vogeDS625X'] and groups['高金']==['storr500']
 assert not {'easyConnGeneric','easyConnGenericLegacy','easyConnGenericAuto'}.intersection(order)
 assert '亿连' not in groups and '百度 CarLife' not in page
 standalone = page.split('var rows = [',1)[1].split('// Presentation only',1)[0]
@@ -22,7 +23,9 @@ assert 'case .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto: ret
 assert '.selectableOutput' in s.split('let savedOutput =',1)[1].split('for (field, key)',1)[0]
 assert 'AutomotiveEasyConnAdapter.applyFordDefaultsIfUnconfigured' not in s
 profile = (root/'App/MotorcycleProfile.swift').read_text()
-assert 'usesOpenCfMotoCore: true' in profile and 'automaticBikeProfile: true' in profile
+catalog=(root/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift').read_text()
+assert 'usesOpenCfMotoCore: policy.usesOpenCfMotoCore' in profile and 'automaticBikeProfile: policy.automaticBikeProfile' in profile
+assert 'usesOpenCfMotoCore: Bool = true' in catalog and 'automaticBikeProfile: true' in catalog
 assert 'HeadUnitOutput.menuOrder.filter { brand.2.contains($0) }' in page
 assert 'choices.map(\\.title)' in page
 assert 'select(choices[menu.selectedSegmentIndex].menuIndex, nil)' in page

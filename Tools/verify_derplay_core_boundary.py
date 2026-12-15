@@ -23,21 +23,22 @@ for source in (transport_package / 'Sources').rglob('*.swift'):
     imports = set(re.findall(r'^\s*import\s+(\w+)', source.read_text(), re.M))
     assert imports <= {'Foundation', 'Network', 'Darwin'}, (source, imports)
 receiver = (ROOT / 'App/NativeReceiver.swift').read_text()
-assert 'import DerPlayCore' in receiver and 'private let runtime = DerPlayRuntime()' in receiver
+runtime_source = (ROOT/'Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift').read_text()
+assert 'import DerPlayCore' in receiver and 'private lazy var runtime = DerPlayRuntime<NWConnection' in receiver
 assert 'private var generation: UUID { runtime.generation }' in receiver
-assert 'outputLifecycle.start(actions: providers)' in receiver and 'outputLifecycle.stop()' in receiver
-assert 'private let sessionManager = SessionManager<NWConnection, SessionState>' in receiver
-assert 'sessionManager.admitControl(' in receiver and 'sessionManager.shutdown(' in receiver
+assert 'runtime.startOutputs(actions: providers)' in receiver and 'runtime.stop(cancelListener:' in receiver and 'outputs.stop()' in runtime_source
+assert 'private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }' in receiver and 'public let sessions: SessionManager<Connection, Session>' in runtime_source
+assert 'sessionManager.admitControl(' in receiver and 'sessions.shutdown(' in runtime_source
 assert 'private var connections:' not in receiver and 'private var sessions:' not in receiver
 assert 'makeProjectionRouter(configuration:' in receiver and 'router.register(provider: provider)' in receiver
 assert 'projectionFrames.publish(frame)' in receiver and 'source.connect(to: media' in receiver
 assert 'AudioRouter<AVAudioPCMBuffer>' in receiver
 transport = (ROOT / 'Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift').read_text()
-assert 'private let listenerResource = ListenerResource<CarWithinControlListener>()' in receiver
+assert 'private var listenerResource: ListenerResource<CarWithinControlListener> { runtime.listener }' in receiver and 'public let listener = ListenerResource<Listener>()' in runtime_source
 assert 'listenerResource.install(provider)' in receiver and 'provider.start(port: port)' in receiver
 assert 'self.isCurrent(), self.listener === candidate' in transport
 assert 'NWListener(using:' not in receiver and 'NetService(domain:' not in receiver
-assert 'runtime.invalidateGeneration(); listenerResource.cancel { $0.stop() }' in receiver
+assert 'generation = UUID()\n        listener.cancel(cancelListener)' in runtime_source and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
 assert 'private var previewFlow = LocalPreviewFlow()' in receiver and 'previewFlow.admit(isKeyFrame:' in receiver and 'previewFlow.consumed()' in receiver
 assert 'keyFrameRecovery.request(' in receiver and 'keyFrameRecovery.recordAttempt(' in receiver and 'keyFrameRecovery.arrived(' in receiver
 assert 'inputState.configure(width:' in receiver and 'inputState.update(source:' in receiver and 'inputState.consumeLocalTap()' in receiver

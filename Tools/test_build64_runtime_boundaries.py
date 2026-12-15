@@ -13,7 +13,9 @@ for actual, name in [(start,'startupOrder'),(stop,'shutdownOrder')]:
     assert actual == expected, (name, actual, expected)
 assert receiver.index('self.stopOnQueue()', receiver.index('func start(configuration:')) < receiver.index('self.startOutputs(')
 stop_source = receiver[receiver.index('private func stopOnQueue()'):]
-assert stop_source.index('runtime.invalidateGeneration()') < stop_source.index('outputLifecycle.stop()') < stop_source.index('sessionManager.shutdown(')
+assert 'runtime.stop(cancelListener: { $0.stop() }' in stop_source
+runtime = (ROOT/'Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift').read_text().split('public func stop(', 1)[1]
+assert runtime.index('generation = UUID()') < runtime.index('listener.cancel(') < runtime.index('resetBeforeOutputs()') < runtime.index('outputs.stop()') < runtime.index('resetAfterOutputs()') < runtime.index('sessions.shutdown(')
 assert 'projectionFrames.publish(frame)' in receiver
 source = (ROOT/'App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift').read_text()
 assert 'presentationTimeNanoseconds: nil' in source and 'source.connect(to: media' in receiver

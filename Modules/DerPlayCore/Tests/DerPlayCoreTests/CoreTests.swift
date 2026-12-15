@@ -14,10 +14,33 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(policy.holdsBackgroundAudioSession())
     }
     func testGenerationInvalidatesOldCallbacksEvenOnRepeatedStop() {
-        let runtime = DerPlayRuntime(); let first = runtime.generation
-        XCTAssertTrue(runtime.isCurrent(first)); runtime.invalidateGeneration()
+        final class Resource {}
+        let outputs = OutputLifecycle<String>(startupOrder: [], shutdownOrder: [], shutdownActions: [:])
+        let runtime = DerPlayRuntime<Resource, Resource, Resource, String>(maximumConnections: 1, outputs: outputs)
+        let first = runtime.generation
+        func stop() { runtime.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in }) }
+        XCTAssertTrue(runtime.isCurrent(first)); stop()
         XCTAssertFalse(runtime.isCurrent(first)); let second = runtime.generation
-        runtime.invalidateGeneration(); XCTAssertFalse(runtime.isCurrent(second))
+        stop(); XCTAssertFalse(runtime.isCurrent(second))
+    }
+    func testRuntimeOwnsListenerSessionsAndOrderedOutputLifecycle() {
+        final class Resource {}
+        var events: [String] = []
+        let outputs = OutputLifecycle(startupOrder: ["output"], shutdownOrder: ["output", "lease"], shutdownActions: ["output": { events.append("output-") }, "lease": { events.append("lease-") }])
+        let runtime = DerPlayRuntime<Resource, Resource, Resource, String>(maximumConnections: 1, outputs: outputs)
+        let listener = Resource(), connection = Resource(), session = Resource(), id = UUID()
+        runtime.listener.install(listener)
+        XCTAssertTrue(runtime.sessions.admit(id: id, connection: connection, session: session))
+        runtime.startOutputs(actions: ["output": { events.append("output+") }])
+        let run = runtime.generation
+        runtime.stop(cancelListener: { item in
+            XCTAssertTrue(item === listener); XCTAssertFalse(runtime.isCurrent(run)); events.append("listener-")
+        }, resetBeforeOutputs: { events.append("before") }, resetAfterOutputs: { events.append("after") },
+        cancelConnection: { item in XCTAssertTrue(item === connection); events.append("connection-") },
+        stopSession: { item in XCTAssertTrue(item === session); events.append("session-") })
+        XCTAssertEqual(events, ["output+", "listener-", "before", "output-", "lease-", "after", "connection-", "session-"])
+        XCTAssertFalse(runtime.listener.matches(listener)); XCTAssertEqual(runtime.sessions.connectionCount, 0)
+        XCTAssertNil(runtime.sessions.session(id: id))
     }
     func testAsymmetricOutputOrderAndInactiveCleanup() {
         var events: [String] = []

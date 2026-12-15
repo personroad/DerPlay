@@ -15,8 +15,8 @@ import DerPlayReceiverSupport
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {
     private let queue = DispatchQueue(label: "TDSCarKit.receiver")
-    private let listenerResource = ListenerResource<CarWithinControlListener>()
-    private let sessionManager = SessionManager<NWConnection, SessionState>(maximumConnections: 8)
+    private var listenerResource: ListenerResource<CarWithinControlListener> { runtime.listener }
+    private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }
     private var previewFlow = LocalPreviewFlow()
 
     func setLocalVideoEnabled(_ enabled: Bool) {
@@ -47,7 +47,6 @@ final class NativeReceiver {
     #endif
     private var keyFrameRecovery = KeyFrameRecovery()
     private var inputState = ProjectionInputState(contactCount: CarPlayInfo.touchContacts)
-    private let runtime = DerPlayRuntime()
     private var generation: UUID { runtime.generation }
     private var usesKoveVideoLifecycle = false
     private var airPlayIdentity: AirPlayCredentials?
@@ -283,7 +282,8 @@ final class NativeReceiver {
     }
 
     /// Concrete output providers, invoked synchronously on the receiver queue.
-    private lazy var outputLifecycle = OutputLifecycle<ReceiverOutputRegistry.Provider>(
+    private lazy var runtime = DerPlayRuntime<NWConnection, SessionState, CarWithinControlListener, ReceiverOutputRegistry.Provider>(
+        maximumConnections: 8, outputs: OutputLifecycle(
         startupOrder: ReceiverOutputRegistry.startupOrder,
         shutdownOrder: ReceiverOutputRegistry.shutdownOrder, shutdownActions: [
             .browser: { [weak self] in self?.videoOutput.stop() },
@@ -305,7 +305,7 @@ final class NativeReceiver {
             .zxmoto: { [weak self] in self?.zxmoto.stop() },
             .carLinkDirect: { [weak self] in self?.carLinkDirect.stop() },
             .carLinkRelay: { [weak self] in self?.carLink.stop() }
-        ])
+        ]))
 
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
                               requestNinebotNavigation: (() -> Void)?) {
@@ -568,7 +568,7 @@ final class NativeReceiver {
                                        airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address)
             }
         }
-        outputLifecycle.start(actions: providers)
+        runtime.startOutputs(actions: providers)
     }
 
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
@@ -699,19 +699,19 @@ final class NativeReceiver {
     }
     private func stopOnQueue() {
         zeehoConfirmHeld = false
-        runtime.invalidateGeneration(); listenerResource.cancel { $0.stop() }
-        instrumentRecovery.reset()
-        receivedBrowserVideo = false
-        outputLifecycle.stop()
-        #if DEBUG
-        diagnosticStarted = ProcessInfo.processInfo.systemUptime
-        diagnosticCPU = TailingPerformanceDiagnostics.cpuTime()
-        diagnosticFrames = 0; diagnosticBytes = 0; diagnosticPreviousArrival = nil
-        diagnosticGap = 0; diagnosticWork = 0; diagnosticMainDelay = 0; diagnosticMainWork = 0
-        #endif
-        previewFlow.resetRun(); keyFrameRecovery.resetRun()
-        inputState.resetRun()
-        sessionManager.shutdown(cancel: { $0.cancel() }, stop: { $0.stopMedia() })
+        runtime.stop(cancelListener: { $0.stop() }, resetBeforeOutputs: {
+            instrumentRecovery.reset()
+            receivedBrowserVideo = false
+        }, resetAfterOutputs: {
+            #if DEBUG
+            diagnosticStarted = ProcessInfo.processInfo.systemUptime
+            diagnosticCPU = TailingPerformanceDiagnostics.cpuTime()
+            diagnosticFrames = 0; diagnosticBytes = 0; diagnosticPreviousArrival = nil
+            diagnosticGap = 0; diagnosticWork = 0; diagnosticMainDelay = 0; diagnosticMainWork = 0
+            #endif
+            previewFlow.resetRun(); keyFrameRecovery.resetRun()
+            inputState.resetRun()
+        }, cancelConnection: { $0.cancel() }, stopSession: { $0.stopMedia() })
     }
     private typealias SessionState = CarWithinControlSession
     private func receive(_ connection: NWConnection, ticket: SessionManager<NWConnection, SessionState>.ControlTicket, state: SessionState,

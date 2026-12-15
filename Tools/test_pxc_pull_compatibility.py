@@ -9,9 +9,9 @@ import test_derplay_automotive_tcp as tcp
 DRIVER = r'''import Foundation
 @main struct Driver {
     static func main() {
-        let qj = CommandLine.arguments[1] == "qj"
+        let qj = CommandLine.arguments[1] != "ufr"
         let overflow = CommandLine.arguments.contains("overflow")
-        let variant: PxcConnection.Variant = qj ? .qj600RS : .ufr150vvl
+        let variant: PxcConnection.Variant = CommandLine.arguments[1] == "heartbeat" ? .standardHeartbeat : (qj ? .qj600RS : .ufr150vvl)
         precondition(PxcConnection.Variant.qj600RS.sendsControlHeartbeat && !PxcConnection.Variant.standard.sendsControlHeartbeat)
         precondition(PxcConnection.Variant.ufr150vvl.respondsToEveryPull && !PxcConnection.Variant.standard.respondsToEveryPull)
         let conn = PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
@@ -77,12 +77,13 @@ def run(driver, variant, overflow=False):
                 raise AssertionError('expected response not received')
             control.sendall(tcp.ctrl(0x10010,b'{"HUName":"fixture","HUID":"fixture-only"}'))
             identity=json.loads(response(control,0x10011));assert identity['phoneUUID']=='fixture-identity-not-a-real-key'
-            if variant=='qj':
+            if variant in ('qj','heartbeat'):
                 for s in [control,data]:
                     cmd,token,payload=tcp.readctrl(s);assert cmd==0x70000000 and payload==b''
                     s.sendall(tcp.ctrl(0x70000001,token=token))
                     s.sendall(tcp.ctrl(0x70000000,token=901));response(s,0x70000001)
-                control.sendall(tcp.ctrl(0x10450));assert len(response(control,0x10451))==45
+                if variant=='qj':
+                    control.sendall(tcp.ctrl(0x10450));assert len(response(control,0x10451))==45
             media=connect(10921)
             media.sendall(tcp.aux(16,struct.pack('<HHII',800,360,30,2)));assert tcp.readaux(media)[0]==17
             media.sendall(tcp.aux(112));assert tcp.readaux(media)[0]==113
@@ -101,7 +102,7 @@ def run(driver, variant, overflow=False):
                 video.shutdown(socket.SHUT_RDWR);video.close()
             out=ready+p.communicate(timeout=6)[0]
             assert p.returncode==0 and 'NATIVE READY' in out and 'NATIVE TERMINAL' in out,out
-            if variant=='qj': assert out.count('收到该控制连接的首个保活应答')==2,out
+            if variant in ('qj','heartbeat'): assert out.count('收到该控制连接的首个保活应答')==2,out
             if overflow: assert '拉帧请求积压' in out,out
             else: assert '距上次拉帧' in out,out
             print('PASS native PXC',variant,'overflow' if overflow else 'pull / close',flush=True)
@@ -116,4 +117,4 @@ def run(driver, variant, overflow=False):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         driver=build(pathlib.Path(tmp))
-        for variant,overflow in [('qj',False),('ufr',False),('ufr',True)]:run(driver,variant,overflow)
+        for variant,overflow in [('qj',False),('heartbeat',False),('ufr',False),('ufr',True)]:run(driver,variant,overflow)
