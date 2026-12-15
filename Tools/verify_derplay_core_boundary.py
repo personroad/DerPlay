@@ -36,13 +36,14 @@ assert 'AudioRouter<AVAudioPCMBuffer>' in receiver
 transport = (ROOT / 'Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift').read_text()
 engine = (ROOT/'App/DerPlay/Adapters/CarWithinEngine.swift').read_text()
 assert 'private let listener = ListenerResource<Listener>()' in runtime_source
-assert 'try runtime.installSource(engine)' in receiver and 'self.runtime.isSourceCurrent(engine)' in receiver
+assert 'try self.runtime.installSource(engine)' in receiver and 'self.runtime.isSourceCurrent(engine)' in receiver
 assert 'CarWithinEngine: DerPlayProvider' in engine and 'provider.start(port: configuration.port)' in engine
 assert 'engine.makeSession(audioPolicy:' in receiver and 'listener?.stop()' in engine
 assert 'private var airPlayIdentity' not in receiver and 'private var airPlayIdentity' in engine
 assert 'self.isCurrent(), self.listener === candidate' in transport
 assert 'NWListener(using:' not in receiver and 'NetService(domain:' not in receiver
-assert 'generation = UUID()\n        sourceRegistry = ProviderRegistry()\n        listener.cancel(cancelListener)' in runtime_source and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
+assert 'generationLock.withLock { generationValue = UUID() }\n        sourceRegistry = ProviderRegistry()\n        listener.cancel(cancelListener)' in runtime_source and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
+assert receiver.count('self.runtime.isCurrent(previewRun)') == 4
 assert 'private var previewFlow = LocalPreviewFlow()' in receiver and 'previewFlow.admit(isKeyFrame:' in receiver and 'previewFlow.consumed()' in receiver
 assert 'keyFrameRecovery.request(' in receiver and 'keyFrameRecovery.recordAttempt(' in receiver and 'keyFrameRecovery.arrived(' in receiver
 assert 'inputState.configure(width:' in receiver and 'inputState.update(source:' in receiver and 'inputState.consumeLocalTap()' in receiver
@@ -106,7 +107,17 @@ assert 'networkStartupRecovery.shouldRestart(watch:' in vc and 'networkRestartCo
 for old in ('instrumentAutoStartProbing', 'instrumentAutoStartSuppressed', 'instrumentAutoStartGeneration', 'automotiveObservedNetwork', 'automotiveSuppressedNetwork', 'automotiveSuppressUntilDisconnect'):
     assert old not in vc, old
 assert 'import UIKit' not in bms and 'UIApplication' not in bms and 'VehicleDiscoveryPolicy.scansAllServices(foreground: isForeground()' in bms
-assert 'ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification' in (ROOT/'App/ANTBMSController.swift').read_text()
+host = (ROOT/'App/AppDelegate.swift').read_text()
+bms_controller = (ROOT/'App/ANTBMSController.swift').read_text()
+assert 'ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification' in host
+assert 'ANTBMSController(client: bmsClient)' in host and 'self.bmsClient = client' in bms_controller
+assert 'ANTBMSClient(' not in bms_controller and 'private let antBMS: ANTBMSController' in vc
+assert 'ReceiverAppHost.makeReceiver()' in host and 'ReceiverViewController(receiver: receiver,' in host
+assert 'CarWithinEngine(queue:' not in receiver and 'ReceiverConfiguration' not in engine and 'CarPlayInfo.' not in engine
+start = receiver[receiver.index('func start(configuration:'):receiver.index('private func makeAudioPolicy()')]
+assert start.index('guard let sourceFactory = self.sourceFactory else') < start.index('try self.runtime.installSource(engine)') < start.index('self.startOutputs(')
+assert 'modeControl.selectedSegmentIndex == 2 || receiver.hasProjectionSource' in vc
+assert 'guard ticket.isValid else { return }' in transport and 'publication?.invalidate(); publication = nil' in transport
 print('PASS: actual control I/O, injected audio, device discovery, auto-start and BMS lifecycle boundary wiring')
 
 assert 'sessionManager.finishControlRead(' in receiver and 'sessionManager.finishControlTransport(' in receiver

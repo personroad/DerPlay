@@ -26,6 +26,14 @@ public final class CarWithinControlListener {
     private let onFailure: (String) -> Void
     private let onConnection: (NWConnection) -> Void
     private var listener: NWListener?
+    private var publication: PublicationTicket?
+
+    private final class PublicationTicket {
+        private let lock = NSLock()
+        private var valid = true
+        func invalidate() { lock.lock(); valid = false; lock.unlock() }
+        var isValid: Bool { lock.lock(); defer { lock.unlock() }; return valid }
+    }
     // NetService publication/cleanup is always on main, in dispatch order.
     private var discoveryService: NetService?
 
@@ -51,6 +59,8 @@ public final class CarWithinControlListener {
                 }
             }
             listener = candidate
+            let ticket = PublicationTicket()
+            publication = ticket
             candidate.stateUpdateHandler = { [weak self, weak candidate] state in
                 guard let self, let candidate, self.isCurrent(), self.listener === candidate else { return }
                 switch state {
@@ -62,17 +72,19 @@ public final class CarWithinControlListener {
                     // Strong capture ensures the paired main-queue stop can clean up
                     // an already-enqueued publication even if the host retires us.
                     DispatchQueue.main.async { [self] in
-                        if let advertisement {
+                        guard ticket.isValid else { return }
+                        if let advertisement = self.advertisement {
                             let service = NetService(domain: "local.", type: advertisement.discoveryType,
                                 name: advertisement.name, port: Int32(actualPort))
                             service.setTXTRecord(NetService.data(fromTXTRecord: [
                                 "app": Data("TDSCarKit".utf8), "deviceid": Data(advertisement.deviceID.utf8)]))
-                            discoveryService?.stop(); discoveryService = service; service.publish()
-                            mainLog(localize("正在通过 {1} 发布 {2}", [String(describing: advertisement.discoveryType), String(describing: advertisement.name)]))
+                            self.discoveryService?.stop(); self.discoveryService = service; service.publish()
+                            self.mainLog(self.localize("正在通过 {1} 发布 {2}", [String(describing: advertisement.discoveryType), String(describing: advertisement.name)]))
                         }
-                        onReady(actualPort)
+                        self.onReady(actualPort)
                     }
                 case .failed(let error):
+                    ticket.invalidate(); self.publication = nil
                     if let port, case .posix(.EADDRINUSE) = error {
                         self.log(self.localize("端口 {1} 已被占用，正在申请可用端口", [String(describing: port)]))
                         candidate.cancel(); self.listener = nil
@@ -97,6 +109,7 @@ public final class CarWithinControlListener {
     }
 
     public func stop() {
+        publication?.invalidate(); publication = nil
         DispatchQueue.main.async { [self] in discoveryService?.stop(); discoveryService = nil }
         listener?.cancel(); listener = nil
     }

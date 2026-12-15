@@ -15,6 +15,9 @@ import DerPlayReceiverSupport
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {
     private let queue: DispatchQueue
+    typealias SourceFactory = (DispatchQueue, ReceiverConfiguration) -> CarWithinEngine
+    private let sourceFactory: SourceFactory?
+    var hasProjectionSource: Bool { sourceFactory != nil }
     private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }
     private var previewFlow = LocalPreviewFlow()
 
@@ -159,6 +162,13 @@ final class NativeReceiver {
         queue.async { [weak self] in
             guard let self else { return }
             self.stopOnQueue()
+            guard let sourceFactory = self.sourceFactory else {
+                self.reportFailure(CWL("当前构建未包含本机 CarPlay 接收引擎。"))
+                return
+            }
+            let engine = sourceFactory(self.queue, configuration)
+            do { try self.runtime.installSource(engine) }
+            catch { self.fail("CarWithin source registration: \(error)"); return }
             self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
             self.videoOutput.onLog = { [weak self] in self?.log($0) }
             self.videoOutput.onAirPlayReady = { [weak self] id in
@@ -183,7 +193,7 @@ final class NativeReceiver {
             self.videoOutput.onStruggling = { [weak self] peer, reason in DispatchQueue.main.async { self?.onBrowserStruggling?(peer, reason) } }
             self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
                               requestNinebotNavigation: requestNinebotNavigation)
-            self.startCarWithin(configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
+            self.startCarWithin(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
         }
     }
     private func makeAudioPolicy() -> DerPlayAudioPolicy {
@@ -193,12 +203,9 @@ final class NativeReceiver {
         return DerPlayAudioPolicy()
         #endif
     }
-    private func startCarWithin(configuration: ReceiverConfiguration, identity: AccessoryIdentity,
+    private func startCarWithin(engine: CarWithinEngine, configuration: ReceiverConfiguration, identity: AccessoryIdentity,
                                 advertise: Bool, onReady: ((UInt16) -> Void)?) {
         let generation = self.generation
-        let engine = CarWithinEngine(queue: queue, configuration: configuration)
-        do { try runtime.installSource(engine) }
-        catch { fail("CarWithin source registration: \(error)"); return }
         engine.start(advertise: advertise,
             isCurrent: { [weak self, weak engine] in
                 guard let self, let engine else { return false }
@@ -265,8 +272,22 @@ final class NativeReceiver {
     }
 
     private func fail(_ message: String) {
-        log(message); stopOnQueue()
-        DispatchQueue.main.async { [weak self] in self?.onFailure?() }
+        log(message)
+        stopOnQueue()
+        notifyFailure()
+    }
+
+    private func reportFailure(_ message: String) {
+        log(message)
+        notifyFailure()
+    }
+
+    private func notifyFailure() {
+        let run = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == run else { return }
+            self.onFailure?()
+        }
     }
     func replyToCarLinkPairing(_ value: String, request: UUID) {
         queue.async { [weak self] in self?.carLinkDirect.reply(value, to: request) }
@@ -275,7 +296,8 @@ final class NativeReceiver {
     /// Core retains the actual output objects and their unconditional ordered shutdown plan.
     private let runtime: DerPlayRuntime<NWConnection, SessionState, CarWithinEngine, ReceiverOutputRegistry.Provider, ReceiverOutputResources>
 
-    init() {
+    init(sourceFactory: SourceFactory?) {
+        self.sourceFactory = sourceFactory
         let ownerQueue = DispatchQueue(label: "TDSCarKit.receiver")
         queue = ownerQueue
         runtime = DerPlayRuntime(maximumConnections: 8,
@@ -864,6 +886,7 @@ final class NativeReceiver {
         }
         inputState.applyAppearance(to: media)
         let projectionFrames = makeProjectionRouter(configuration: configuration, media: media)
+        let previewRun = generation
         var reportedProjectionVideo = false
         let projectionVideoReady = onProjectionVideoReady
         let source = CarWithinVideoSourceAdapter()
@@ -879,7 +902,10 @@ final class NativeReceiver {
             let keyframe = frame.isKeyFrame
             if keyframe, !reportedProjectionVideo, let projectionVideoReady {
                 reportedProjectionVideo = true
-                DispatchQueue.main.async { projectionVideoReady() }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.runtime.isCurrent(previewRun) else { return }
+                    projectionVideoReady()
+                }
             }
             if keyframe, self.koveVideoSource.currentSource == nil || self.koveVideoSource.accepts(media.videoSourceID) {
                 self.keyframeArrived()
@@ -892,26 +918,30 @@ final class NativeReceiver {
             case .deliver: break
             }
             DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                let current = self.runtime.isCurrent(previewRun)
                 #if DEBUG
                 let mainStarted = ProcessInfo.processInfo.systemUptime
                 #endif
-                self?.onVideo?(data, codec)
+                if current { self.onVideo?(data, codec) }
                 #if DEBUG
                 let mainElapsed = ProcessInfo.processInfo.systemUptime - mainStarted
                 #endif
-                self?.queue.async { [weak self] in
-                    if let self {
-                        self.previewFlow.consumed()
-                        #if DEBUG
-                        self.diagnosticMainDelay = max(self.diagnosticMainDelay, mainStarted - diagnosticArrival)
-                        self.diagnosticMainWork = max(self.diagnosticMainWork, mainElapsed)
-                        #endif
-                    }
+                self.queue.async { [weak self] in
+                    guard let self else { return }
+                    // The existing backlog counts every queued delivery across run
+                    // resets. Retired frames must still release their admission.
+                    self.previewFlow.consumed()
+                    #if DEBUG
+                    guard current, self.runtime.isCurrent(previewRun) else { return }
+                    self.diagnosticMainDelay = max(self.diagnosticMainDelay, mainStarted - diagnosticArrival)
+                    self.diagnosticMainWork = max(self.diagnosticMainWork, mainElapsed)
+                    #endif
                 }
             }
         }
         source.connect(to: media, accepting: { [weak self, weak media, weak state] in
-            guard let self, let media else { return false }
+            guard let self, let media, self.runtime.isCurrent(previewRun) else { return false }
             return !self.usesKoveVideoLifecycle || state?.media === media
         })
     }

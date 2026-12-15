@@ -4,7 +4,12 @@ import DerPlayIntegrationContracts
 /// Queue-confined foundation. The AppHost owns queue marshalling and concrete transports.
 /// No socket, UI, CarWithin, or vendor imports. No hidden async lifecycle changes.
 public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Listener: DerPlayProvider, OutputID: Hashable, OutputResources: AnyObject> {
-    public private(set) var generation = UUID()
+    // Platform UI callbacks can compare a captured run on the main queue while
+    // the receiver queue retires it. Protect only the generation value, not
+    // the queue-confined session/output state or media dispatch.
+    private let generationLock = NSLock()
+    private var generationValue = UUID()
+    public var generation: UUID { generationLock.withLock { generationValue } }
     public let sessions: SessionManager<Connection, Session>
     private let listener = ListenerResource<Listener>()
     private var sourceRegistry = ProviderRegistry()
@@ -39,7 +44,7 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
     public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,
                      resetAfterOutputs: () -> Void, cancelConnection: (Connection) -> Void,
                      stopSession: (Session) -> Void) {
-        generation = UUID()
+        generationLock.withLock { generationValue = UUID() }
         sourceRegistry = ProviderRegistry()
         listener.cancel(cancelListener)
         resetBeforeOutputs()

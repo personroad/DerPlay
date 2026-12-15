@@ -50,3 +50,8 @@ file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "
 build_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = ' + file_ref + r';', project).group(1)
 assert any(build_ref in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project))
 print("PASS: coarse CarWithin engine is in actual App sources")
+
+file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "App/DerPlay/Adapters/ReceiverAppHost.swift";', project).group(1)
+build_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = ' + file_ref + r';', project).group(1)
+assert any(build_ref in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project))
+print("PASS: source-selection composition root is in actual App sources")

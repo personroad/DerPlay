@@ -36,8 +36,7 @@ final class ANTBMSController: NSObject {
     private weak var rootPage: SettingsPageController?
     private var bmsSessionFamily: BMSFamily?
     private var bmsStructureKey = ""
-    private let bmsClient = ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification,
-                                         isForeground: { UIApplication.shared.applicationState == .active })
+    private let bmsClient: ANTBMSClient
     private let bmsOverlay = BMSOverlayPresenter()
     private let bmsEnabledSwitch = UISwitch()
     private let bmsOverlaySwitch = UISwitch()
@@ -64,7 +63,8 @@ final class ANTBMSController: NSObject {
     private weak var bmsDevicePage: SettingsPageController?
     private var bmsDeviceList: [BMSScanResults.Device] = []
 
-    override init() {
+    init(client: ANTBMSClient) {
+        self.bmsClient = client
         super.init()
         configureBMS()
         NotificationCenter.default.addObserver(self, selector: #selector(appWillEnterForeground),

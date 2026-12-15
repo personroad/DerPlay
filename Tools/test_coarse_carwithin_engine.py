@@ -14,9 +14,14 @@ final class NWConnection { var sent:[Data]=[]; var ready:(()->Void)?; var termin
 struct ReceiverConfiguration {
     enum Codec { case h264, h265; var displayName:String { "fixture" } }
     var audioEnabled=true; var width=800; var height=480; var maxFPS=30; var videoCodec:Codec = .h265
-    var deviceID="fixture-id"; var name="fixture-name"; var port:UInt16?=12345
+    var deviceID="fixture-id"; var name="fixture-name"; var port:UInt16=12345
     var ninebotAddress:String?; var tracksLocalOpeningPicture=false
     static let discoveryType="_fixture._tcp."
+}
+final class NativeReceiver {
+    typealias SourceFactory = (DispatchQueue, ReceiverConfiguration) -> CarWithinEngine
+    let sourceFactory:SourceFactory?
+    init(sourceFactory:SourceFactory?) { self.sourceFactory=sourceFactory }
 }
 enum Failure:Error { case fixture }
 struct AirPlayCredentials { static var fail=false; let identifier="fixture"; let signingKey=Key(); struct Key { let publicKey=PublicKey() }; struct PublicKey { let rawRepresentation=Data([1,2]) }; init() throws { if Self.fail { throw Failure.fixture } } }
@@ -52,7 +57,10 @@ struct Policy:ProjectionAudioPolicy {
 @main struct Test {
  static func main() throws {
     var cfg=ReceiverConfiguration(); cfg.tracksLocalOpeningPicture=true
-    let engine=CarWithinEngine(queue:DispatchQueue(label:"fixture"),configuration:cfg)
+    let absent=ReceiverAppHost.makeReceiver(includeCarWithin:false)
+    precondition(absent.sourceFactory == nil && CarWithinControlListener.last == nil)
+    let host=ReceiverAppHost.makeReceiver()
+    let engine=host.sourceFactory!(DispatchQueue(label:"fixture"),cfg)
     var current=true, port:UInt16?, failures=0, log:[String]=[]
     func start(_ advertise:Bool) { engine.start(advertise:advertise,isCurrent:{current},log:{log.append($0)},mainLog:{_ in},onReady:{port=$0},onFailure:{_ in failures+=1},onConnection:{_ in}) }
     AirPlayCredentials.fail=true;start(true);precondition(failures==1 && CarWithinControlListener.last==nil)
@@ -76,5 +84,5 @@ with tempfile.TemporaryDirectory() as tmp:
  subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',name,'-emit-module-path',str(p/(name+'.swiftmodule')),'-o',str(p/f'lib{name}.{ext}'),*map(str,sdk)],check=True)
  source=(root/'App/DerPlay/Adapters/CarWithinEngine.swift').read_text().replace('import Network\n','').replace('import DerPlayCarWithinTransport\n','')
  (p/'Engine.swift').write_text(source);(p/'Test.swift').write_text(fixture)
- subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+name,str(p/'Engine.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)
+ subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+name,str(p/'Engine.swift'),str(root/'App/DerPlay/Adapters/ReceiverAppHost.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],env=dict(os.environ,LD_LIBRARY_PATH=tmp,DYLD_LIBRARY_PATH=tmp),check=True)

@@ -826,6 +826,23 @@
         }
       }
     },
+    "当前构建未包含本机 CarPlay 接收引擎。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build does not include the local CarPlay receiver engine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前构建未包含本机 CarPlay 接收引擎。"
+          }
+        }
+      }
+    },
     "当前构建未包含 CarLink 直连组件。": {
       "extractionState": "manual",
       "localizations": {

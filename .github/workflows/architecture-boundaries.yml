@@ -88,8 +88,12 @@ jobs:
         run: python3 Tools/test_supporter_upstream_port.py
       - name: Verify startup progress wiring
         run: python3 Tools/test_startup_progress_wiring.py
-      - name: Coarse CarWithin adapter fixture (recording endpoints)
+      - name: Coarse CarWithin adapter and host selection fixture (recording endpoints)
         run: python3 Tools/test_coarse_carwithin_engine.py
+      - name: Listener retirement and deferred publication fixture (recording endpoints)
+        run: python3 Tools/test_control_listener_publication.py
+      - name: Preview retirement and backlog balance fixture (recording display)
+        run: python3 Tools/test_preview_run_retirement.py
       - name: Verify autonomous core dependencies
         run: python3 Tools/verify_derplay_core_boundary.py
       - name: Verify receiver recovery module boundary

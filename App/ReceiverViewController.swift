@@ -37,8 +37,16 @@ private extension ProjectionSoundOutput {
 }
 
 final class ReceiverViewController: UIViewController, CLLocationManagerDelegate, UIScrollViewDelegate {
-    private let receiver = NativeReceiver()
-    private let antBMS = ANTBMSController()
+    private let receiver: NativeReceiver
+
+    init(receiver: NativeReceiver, antBMS: ANTBMSController) {
+        self.receiver = receiver
+        self.antBMS = antBMS
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+    private let antBMS: ANTBMSController
     private let bluetooth = BLEBootstrap()
     private let sameDevice = SameDeviceProbe()
     private let transportProbe = DirectAccessoryTransport()
@@ -3398,6 +3406,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard !physicalSafeArea.isCalibrating, !derPlayIdentityImporting, derPlayIdentityPicker == nil else { return }
         if running || waitingForNetwork { stop(); return }
         guard !wifiAddSavePending, !wifiJoinPending else { return }
+        // Remote iPad projection uses its existing separate client path.
+        guard modeControl.selectedSegmentIndex == 2 || receiver.hasProjectionSource else {
+            statusLabel.text = CWL("当前构建未包含本机 CarPlay 接收引擎。")
+            return
+        }
         guard identity != nil else {
             revealSettings(certificate: true)
             return

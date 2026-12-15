@@ -168,7 +168,18 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard session.role == .windowApplication,
               let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
-        let controller = ReceiverViewController()
+        // The composition root selects the engine; product UI does not construct it.
+        // An engine-absent host can inject nil without starting a listener or outputs.
+        #if DERPLAY_NO_LOCAL_SOURCE
+        // Acceptance build: exercise the actual UI and BMS with no selected source.
+        // This flag does not remove linked CarWithin code from the binary.
+        let receiver = ReceiverAppHost.makeReceiver(includeCarWithin: false)
+        #else
+        let receiver = ReceiverAppHost.makeReceiver()
+        #endif
+        let bmsClient = ANTBMSClient(foregroundNotification: UIApplication.willEnterForegroundNotification,
+                                     isForeground: { UIApplication.shared.applicationState == .active })
+        let controller = ReceiverViewController(receiver: receiver, antBMS: ANTBMSController(client: bmsClient))
         receiverController = controller
         let navigation = ReceiverNavigationController(rootViewController: controller)
         let appearance = UINavigationBarAppearance()

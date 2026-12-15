@@ -1057,7 +1057,11 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "cea59839bb76af5361c6682fb1abe3dd10890fdc866267238ecec176d0f55669"
+              "sha256": "64d3f212ded5e0b0442957ab3f5a92cbdd1a2628198766d4e231761d47490e8b"
+            },
+            {
+              "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
+              "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
             }
           ]
         },
@@ -1082,7 +1086,11 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "cea59839bb76af5361c6682fb1abe3dd10890fdc866267238ecec176d0f55669"
+              "sha256": "64d3f212ded5e0b0442957ab3f5a92cbdd1a2628198766d4e231761d47490e8b"
+            },
+            {
+              "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
+              "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
             }
           ]
         },
@@ -1109,7 +1117,11 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "cea59839bb76af5361c6682fb1abe3dd10890fdc866267238ecec176d0f55669"
+              "sha256": "64d3f212ded5e0b0442957ab3f5a92cbdd1a2628198766d4e231761d47490e8b"
+            },
+            {
+              "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
+              "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
             }
           ]
         },
@@ -1478,7 +1490,7 @@
           "beforeSHA256": "be054aadd4c21c505ed6b0b61b5bcf20a6ec1e6be30db0e5ab58c018996d658f",
           "afterSHA256": "4075bf01c233823880367b79a3f8b8c20dfc28d8f0b43dd27ffbca9e4ff5a7f1",
           "destinationHashes": {
-            "App/Localization/Localizable.xcstrings": "ece2f4aaaba1f76fbb19af64ef331c76c281be4470b17c72f2fbe946e68ba5d5"
+            "App/Localization/Localizable.xcstrings": "bd7aa90ad0dcce8c302d091d5edeec921503cf2eb206072d3a04b1e87d8b4728"
           },
           "decision": "adapted",
           "reason": "All seven changed candidate entries equal current records; additional named-mode translations integrated without replacing existing DerPlay entries. This is a source disposition only, not Apple or device acceptance.",
@@ -1486,6 +1498,10 @@
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
               "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            },
+            {
+              "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
+              "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
             }
           ]
         },
@@ -1511,15 +1527,15 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
+            "App/NativeReceiver.swift": "ccc7746d1fb5b4e5ae5ad0e3d22e2ef37c10e8a5378a0b611c3e4f5510f03023",
             "App/DerPlay/Adapters/CarWithinControlSession.swift": "bd5da5ca5e7127ed0b9ec45430ba123941118a47a075ae31e2c1c65510b310c2",
             "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "08486280a586e71ff8dcd36cb7c0b1153862b214daa669bcab7e9df8b3b64ab8",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
-            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "65e94e53ff711e6773d273667ae20a33528ae8ef8ac2f2f4ead290e996570ac7",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "246b0ab159bdca17f7f2b1c0a586d976fb545b6dd0b40657480f3d028e5d7828",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift": "4f84016b12de9f904184c22ce6c94a405a7787cb09a0ef24a44044c1f70f09d0",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift": "3468226e0c320ead6e3451cb61dc514b9e6ccf7fb9e89ca4ea779a97acdc312a",
-            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "43f988104b1f85a91acf23674ac2d25635b5e18c183548ce099ea49dd7e0fbc4",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "1648efc523922f14bb45cb28d3ba65a2df09a840be3ff36749f109f317dd618e",
             "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "1674ae694933ff72cedb6e74ddc32204711cddf295ba254f34b9a71c2c870b98",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift": "235850d1367244ca90775d4291f3b748ab5582c738ecf17c8be055bf7d3307a9",
@@ -1535,7 +1551,8 @@
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
             "App/DerPlay/Adapters/ReceiverOutputResources.swift": "607331cef40a7136bdf8279c1d2405c3270008323bf65e6209023321fa559d2d",
-            "App/DerPlay/Adapters/CarWithinEngine.swift": "131e69179d3bfbd758823609a6deb786e0c05b76a36e053e32bfc3c6ae1b4d4a"
+            "App/DerPlay/Adapters/CarWithinEngine.swift": "bbdec3bc0bbb5631f7a958a768a3146f10ca938d1551ecf357be32c4be6ba317",
+            "App/DerPlay/Adapters/ReceiverAppHost.swift": "fcfd847a95c968cec22c95e004c12fe7db35dd742167d2e8d40c6de463e5225f"
           },
           "decision": "adapted",
           "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.",
@@ -1543,6 +1560,10 @@
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
               "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            },
+            {
+              "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
+              "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
             }
           ]
         },
@@ -1570,7 +1591,7 @@
           "beforeSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "afterSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "destinationHashes": {
-            "App/ReceiverViewController.swift": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
+            "App/ReceiverViewController.swift": "e81b816fb0f0d5a271c6c843d247ce40d476a0fa01cf575fc03591083bffa351",
             "Modules/DerPlayCore/Sources/DerPlayCore/DeviceAutoStart.swift": "02da9cf9de108976a77434de149461b04ec1418215cb94c103807f2643dd362e",
             "Modules/DerPlayCore/Sources/DerPlayCore/NetworkStartupRecovery.swift": "d4bcc4eff0db17e91fadf8075b2d9df843f9f0f788e88ebe90817989c1e72ca9",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "1674ae694933ff72cedb6e74ddc32204711cddf295ba254f34b9a71c2c870b98",
@@ -1613,6 +1634,10 @@
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
               "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            },
+            {
+              "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
+              "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
             }
           ]
         },
@@ -1710,7 +1735,7 @@
           "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
           "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "0b3f42d2259b4858c4c9d38cf159600f1b9adb4001e6825cefa4cbc4c12448a8"
+            "TDSCarKit.xcodeproj/project.pbxproj": "6520d16bbd1967995b5df784e793caaf24f3f64ac3057bf3e3938cb373d9728c"
           },
           "decision": "adapted",
           "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline.",
@@ -1718,6 +1743,10 @@
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
               "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            },
+            {
+              "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
+              "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
             }
           ]
         },

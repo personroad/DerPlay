@@ -5,6 +5,8 @@ Direct imports (including conditional imports) and manually identified seams. Th
 | App source | Direct imports | Remaining seam |
 |---|---|---|
 | `NativeReceiver.swift` | AVFoundation, CoreGraphics, DerPlayAutomotiveEasyConn, DerPlayCore, DerPlayIntegrationContracts, DerPlayKoveProtocol, DerPlayReceiverSupport, Foundation, Network | Control listener, Bonjour and accepted connection I/O are in the separate Apple transport package; Core owns admission and retirement; Core retains concrete output resources and the persistent lifecycle plan; host keeps configuration-dependent startup wiring. Core owns resources, preview, keyframe and instrument recovery, input dispatch and routes. Concrete RTSP dispatch and HID encoding moved to the CarWithin adapter. |
+| `DerPlay/Adapters/ReceiverAppHost.swift` | Foundation | Actual optional CarWithin source selection and original product /info serialization; engine receives only immutable engine values and the serializer callback. |
+| `AppDelegate.swift` | AppIntents, DerPlayAutomotiveEasyConn, UIKit | Scene composition injects the selected receiver and the existing BMS client into product UI; no duplicate BMS store or global runtime. |
 | `DerPlay/Adapters/ReceiverOutputResources.swift` | DerPlayCore, DerPlayReceiverSupport, Foundation | AppHost concrete output construction and typed ordered teardown; Core retains the resources and invokes shutdown on the existing owner queue. No independent provider package yet. |
 | `ANTBMSClient.swift` | CoreBluetooth, DerPlayBLETransport, DerPlayCore, Foundation | BLE central and peripheral transport, advertisement extraction, GATT delegate, candidate completion/ordering, active endpoint ownership and write flow in independent package; family protocol remains here; original Keychain implementation is now in independent DerPlayBMSCredentials, reached via a host typealias. Core owns scan scope, discovery admission, samples, selection and recovery. |
 | `DerPlay/Adapters/BMSAccessStoreAlias.swift` | DerPlayBMSCredentials | Host compatibility typealias of standalone BMS Keychain package; no duplicate credential store. |
@@ -34,7 +36,7 @@ The separate `Modules/DerPlayCarWithinTransport` package owns NWListener creatio
 ## Migration gates
 
 1. Keep existing `TDSCarKitCore` free from DerPlay or UI imports; no upstream pin changes.
-2. Move queue-owned receiver composition behind AppHost injection only after output adapters have device-backed tests.
+2. Validate the actual AppHost source-selection and BMS injection on Apple; full engine-absent application build/launch is still open.
 3. Separate PXC transport, named protocol variants and vendor routing without changing port ownership or authentication.
 4. Keep UI, permissions, signing, CoreGraphics overlays and app settings in host/adapters; validate Apple SDK build before moving files between targets.
 5. PXC negotiated geometry now uses the SDK; CarPlay source geometry and actual source PTS remain open. Do not invent timestamps or silently replace the configured canvas.

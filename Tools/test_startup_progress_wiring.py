@@ -9,7 +9,7 @@ for token in ('startupProgress.deadlineFailure(', 'startupProgress.note(next,', 
 assert 'private var controlVerified = false' not in probe and 'private var receivedVideo = false' not in probe
 assert 'receiver.onStartupMilestone = { [weak self] in self?.sameDevice.noteStartupMilestone($0) }' in host
 assert 'if #unavailable(iOS 17.0) { config.tracksLocalOpeningPicture = true }' in host
-assert 'configuration.ninebotAddress != nil || configuration.tracksLocalOpeningPicture' in text('App/DerPlay/Adapters/CarWithinEngine.swift')
+assert 'configuration.ninebotAddress != nil || configuration.tracksLocalOpeningPicture' in text('App/DerPlay/Adapters/ReceiverAppHost.swift')
 assert 'self?.reportStartupMilestone(.controlTCP)' in receiver and 'state.onStartupMilestone?(milestone)' in receiver
 assert 'self.sessionManager.isControlReceiving(ticket, connection: connection, session: state)' in receiver
 assert 'state.media === media else { return }' in receiver

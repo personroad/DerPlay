@@ -25,7 +25,7 @@ struct ListenerSmoke {
             pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(reservation, $0, &size) }
         }
         let occupiedPort = UInt16(bigEndian: address.sin_port)
-        let receiver = NativeReceiver()
+        let receiver = ReceiverAppHost.makeReceiver()
         receiver.onLog = { print($0) }
         receiver.onFailure = { print("FAIL: listener"); exit(3) }
         receiver.onListening = { actual in

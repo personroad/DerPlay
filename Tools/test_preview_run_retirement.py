@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Run the actual main-queue preview delivery block with real Core state.
+Recording display endpoint only: no VideoToolbox, actual frames, or Apple UI.
+"""
+from pathlib import Path
+import os, subprocess, sys, tempfile
+root=Path(__file__).resolve().parents[1]
+receiver=(root/'App/NativeReceiver.swift').read_text()
+start=receiver.index('            DispatchQueue.main.async { [weak self] in\n                guard let self else { return }\n                let current = self.runtime.isCurrent(previewRun)')
+end=receiver.index('\n        }\n        source.connect',start)
+block=receiver[start:end]
+start=receiver.index('            self.stopOnQueue()',receiver.index('    func start(configuration:'))
+end=receiver.index('            self.usesKoveVideoLifecycle',start)
+selection=receiver[start:end]
+fixture=r'''
+import Foundation
+import DerPlayCore
+import DerPlayIntegrationContracts
+final class Resource {}
+final class Source: DerPlayProvider {
+    let descriptor: ProviderDescriptor
+    init(sdk:Int=1) { descriptor=ProviderDescriptor(id:"fixture",version:"1",sdkMajor:sdk,capabilities:[.projectionSource]) }
+}
+func CWL(_ text:String)->String{text}
+final class SelectionHost {
+    let queue=DispatchQueue(label:"selection.owner")
+    let runtime=DerPlayRuntime<Resource,Resource,Source,String,Resource>(maximumConnections:1,
+        outputs:OutputLifecycle(resources:Resource(),startupOrder:["output"],shutdownOrder:[],shutdownActions:[:]))
+    var sourceFactory:((DispatchQueue,Int)->Source)?
+    var failures=0, starts=0
+    func stopOnQueue(){runtime.stop(cancelListener:{_ in},resetBeforeOutputs:{},resetAfterOutputs:{},cancelConnection:{_ in},stopSession:{_ in})}
+    func fail(_ message:String){stopOnQueue();reportFailure(message)}
+    func reportFailure(_ message:String){failures+=1}
+    func start(configuration:Int) {
+'''+selection+r'''
+        runtime.startOutputs(actions:["output":{self.starts+=1}])
+    }
+}
+final class Host {
+    let queue=DispatchQueue(label:"preview.owner")
+    let runtime=DerPlayRuntime<Resource,Resource,Source,String,Resource>(maximumConnections:1,
+        outputs:OutputLifecycle(resources:Resource(),startupOrder:[],shutdownOrder:[],shutdownActions:[:]))
+    var previewFlow=LocalPreviewFlow(limit:4)
+    var onVideo:((Data,Int)->Void)?
+    func enqueue(_ number:UInt8) {
+        let data=Data([number]), codec=1, previewRun=runtime.generation
+        precondition(previewFlow.admit(isKeyFrame:true) == .deliver)
+'''+block+r'''
+    }
+    func stop(){runtime.stop(cancelListener:{_ in},resetBeforeOutputs:{},resetAfterOutputs:{previewFlow.resetRun()},cancelConnection:{_ in},stopSession:{_ in})}
+}
+@main struct Main {
+    static func main(){
+        let selection=SelectionHost()
+        selection.queue.sync {
+            selection.start(configuration:1)
+            precondition(selection.failures==1 && selection.starts==0 && selection.runtime.sourceDescriptor==nil)
+            selection.sourceFactory={_,_ in Source(sdk:2)}
+            selection.start(configuration:1)
+            precondition(selection.failures==2 && selection.starts==0 && selection.runtime.sourceDescriptor==nil)
+            selection.sourceFactory={_,_ in Source()}
+            selection.start(configuration:1)
+            precondition(selection.failures==2 && selection.starts==1 && selection.runtime.sourceDescriptor?.id=="fixture")
+            selection.stopOnQueue()
+            precondition(selection.runtime.sourceDescriptor==nil)
+        }
+        let host=Host();var seen:[UInt8]=[]
+        host.onVideo={data,_ in seen.append(data[0])}
+        host.queue.sync {
+            host.enqueue(1);host.enqueue(2)
+            host.stop();host.enqueue(3)
+            precondition(host.previewFlow.inFlight==3)
+        }
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        host.queue.sync {precondition(host.previewFlow.inFlight==0)}
+        precondition(seen == [3])
+        host.queue.sync {host.enqueue(4);host.stop();host.stop()}
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        host.queue.sync {precondition(host.previewFlow.inFlight==0)}
+        precondition(seen == [3])
+        print("PASS: actual source-selection branch rejects absent/incompatible source before outputs, valid source starts; real preview code suppresses retired runs and balances every admission")
+    }
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ p=Path(tmp);ext='dylib' if sys.platform=='darwin' else 'so'
+ sdk='DerPlayIntegrationContracts';core='DerPlayCore'
+ for name,deps in [(sdk,[]),(core,['-I',tmp,'-L',tmp,'-l'+sdk])]:
+  sources=sorted((root/'Modules'/name/'Sources'/name).glob('*.swift'))
+  subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',name,'-emit-module-path',str(p/(name+'.swiftmodule')),'-o',str(p/f'lib{name}.{ext}'),*deps,*map(str,sources)],check=True)
+ (p/'Test.swift').write_text(fixture)
+ subprocess.run(['swiftc','-swift-version','5','-parse-as-library','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+sdk,'-l'+core,str(p/'Test.swift'),'-o',str(p/'test')],check=True)
+ subprocess.run([str(p/'test')],env=dict(os.environ,LD_LIBRARY_PATH=tmp,DYLD_LIBRARY_PATH=tmp),check=True)

@@ -12,11 +12,28 @@ final class CarWithinEngine: DerPlayProvider {
     let descriptor = ProviderDescriptor(id: "carwithin", version: "1", sdkMajor: 1,
                                         capabilities: [.projectionSource])
     private let queue: DispatchQueue
-    private let configuration: ReceiverConfiguration
+    /// Immutable engine-facing values. Product geometry and vehicle configuration
+    /// remain in the host's original /info serializer, evaluated at request time.
+    struct Configuration {
+        let name: String
+        let deviceID: String
+        let port: UInt16
+        let discoveryType: String
+        let features: UInt64
+        let audioEnabled: Bool
+        let width: Int
+        let height: Int
+        let maxFPS: Int
+        let hevc: Bool
+        let codecName: String
+        let tracksOpeningPicture: Bool
+        let makeInfo: () throws -> (body: Data, geometryEvidence: String)
+    }
+    private let configuration: Configuration
     private var airPlayIdentity: AirPlayCredentials?
     private var listener: CarWithinControlListener?
 
-    init(queue: DispatchQueue, configuration: ReceiverConfiguration) {
+    init(queue: DispatchQueue, configuration: Configuration) {
         self.queue = queue
         self.configuration = configuration
     }
@@ -39,16 +56,16 @@ final class CarWithinEngine: DerPlayProvider {
                 log(CWL("原生 Opus 语音编解码器可用（16/24/48 kHz）"))
             } catch { onFailure(CWL("无线音频编解码器不可用：{1}", [String(describing: error.localizedDescription)])); return }
         }
-        log(CWL("请求 {1}×{2} @ {3} FPS，{4}；音频{5}", [String(describing: configuration.width), String(describing: configuration.height), String(describing: configuration.maxFPS), String(describing: configuration.videoCodec.displayName), String(describing: configuration.audioEnabled ? CWL("已启用（PCM/AAC/Opus）") : CWL("已关闭"))]))
+        log(CWL("请求 {1}×{2} @ {3} FPS，{4}；音频{5}", [String(describing: configuration.width), String(describing: configuration.height), String(describing: configuration.maxFPS), String(describing: configuration.codecName), String(describing: configuration.audioEnabled ? CWL("已启用（PCM/AAC/Opus）") : CWL("已关闭"))]))
         let advertisement: CarWithinControlListener.Advertisement?
         if let airPlayIdentity {
-            let features = CarPlayInfo.features(audio: configuration.audioEnabled)
+            let features = configuration.features
             let txt: [String: String] = ["deviceid": configuration.deviceID,
                 "features": String(format: "0x%x,0x%x", UInt32(truncatingIfNeeded: features), UInt32(truncatingIfNeeded: features >> 32)),
                 "flags": "0x4", "model": "TDSCarKit1,1", "srcvers": "509.11", "protovers": "1.1",
                 "pi": airPlayIdentity.identifier, "pk": airPlayIdentity.signingKey.publicKey.rawRepresentation.map { String(format: "%02x", $0) }.joined()]
             advertisement = .init(name: configuration.name, deviceID: configuration.deviceID,
-                discoveryType: ReceiverConfiguration.discoveryType, airPlayTXT: txt)
+                discoveryType: configuration.discoveryType, airPlayTXT: txt)
         } else { advertisement = nil }
         let provider = CarWithinControlListener(queue: queue, advertisement: advertisement,
             isCurrent: isCurrent, localize: CWL, log: log, mainLog: mainLog,
@@ -59,9 +76,9 @@ final class CarWithinEngine: DerPlayProvider {
 
     func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> CarWithinControlSession {
         CarWithinControlSession(credentials: airPlayIdentity, queue: queue,
-            audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
+            audioEnabled: configuration.audioEnabled, hevc: configuration.hevc,
             audioPolicy: audioPolicy, useVerifiedStreams: useVerifiedStreams,
-            tracksOpeningPicture: configuration.ninebotAddress != nil || configuration.tracksLocalOpeningPicture)
+            tracksOpeningPicture: configuration.tracksOpeningPicture)
     }
 
     /// The host admits the session before calling this method. It retains the
@@ -87,10 +104,9 @@ final class CarWithinEngine: DerPlayProvider {
                     process: { data in
                         guard isReceiving(connection) else { return }
                         try state.receive(data, identity: identity, makeInfo: {
-                            let info = CarPlayInfo.build(configuration)
-                            let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
-                            log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; peer presentation unverified")
-                            return body
+                            let info = try configuration.makeInfo()
+                            log("DerPlay /info serialized geometry: " + info.geometryEvidence + "; peer presentation unverified")
+                            return info.body
                         }, configureMedia: configureMedia, onCommand: onCommand, send: { wire in
                             CarWithinControlConnection.send(wire, connection: connection, onFailure: { error in
                                 log(CWL("控制通道写入失败：{1}", [String(describing: error.localizedDescription)]))
