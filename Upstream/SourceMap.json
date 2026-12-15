@@ -55,7 +55,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
@@ -69,7 +69,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -88,7 +88,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -107,12 +107,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "private func startCarWithin(configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -131,7 +131,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "private func startCarWithin(configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -174,12 +174,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "private func startCarWithin(configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -198,7 +198,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d3919ed23a793b25ccb697fbcb4c96c94480966a263e32727b51595ea280ce52",
+              "sha256": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
               "declaration": "private func startCarWithin(configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
             },
             {
@@ -434,7 +434,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -453,7 +453,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -467,7 +467,7 @@
               "declaration": "public func applyBrowserDefaultIfNeeded() {"
             }
           ],
-          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence."
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -477,7 +477,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -496,7 +496,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -510,7 +510,7 @@
               "declaration": "public func applyBrowserDefaultIfNeeded() {"
             }
           ],
-          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence."
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -520,7 +520,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func logInstrumentFootprint() {"
             }
           ],
@@ -534,7 +534,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "override func didReceiveMemoryWarning() {"
             }
           ],
@@ -562,7 +562,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             },
             {
@@ -581,7 +581,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {"
             },
             {
@@ -605,7 +605,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func browserStruggling(peer: String, reason: String) {"
             },
             {
@@ -624,7 +624,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func requestRestart(reason: String) {"
             },
             {
@@ -643,7 +643,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
             },
             {
@@ -681,7 +681,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             },
             {
@@ -700,7 +700,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {"
             },
             {
@@ -724,7 +724,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func browserStruggling(peer: String, reason: String) {"
             },
             {
@@ -743,7 +743,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func requestRestart(reason: String) {"
             },
             {
@@ -762,7 +762,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
             },
             {
@@ -786,11 +786,39 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "fcf8b8b8b628c445a36160453d845fae798fc1f5dc81acac862950049a2db978",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
               "declaration": "private func scanZeehoDashes() {"
             }
           ],
           "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 5308,
+          "originDeclaration": "private func exportOrShareSessionLogs() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "declaration": "private func exportOrShareSessionLogs() {",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b"
+            }
+          ],
+          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 5319,
+          "originDeclaration": "private func shareExportedSessionLogs() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "declaration": "private func shareExportedSessionLogs() {",
+              "sha256": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b"
+            }
+          ],
+          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
         }
       ]
     },
@@ -811,7 +839,23 @@
         "App/DerPlay/AutomotiveEasyConn/AutomotiveH264Relay.swift",
         "App/OpenCfMotoPxcBridge.swift"
       ],
-      "reason": "Shared output flow, automotive strategy and engine adapters."
+      "reason": "Shared output flow, automotive strategy and engine adapters.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
+          "originLine": 741,
+          "originDeclaration": "private func reportVideoSubmitted() {",
+          "targets": [
+            {
+              "path": "App/CfmotoOutput.swift",
+              "declaration": "private func reportVideoSubmitted() {",
+              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c"
+            }
+          ],
+          "reason": "Pinned status distinguishes queued frames from TCP writes; preserved non-MotoPlay status and original encoding path."
+        }
+      ]
     },
     "App/MotorcycleOutput.swift": {
       "destinations": [
@@ -839,7 +883,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
             }
           ],
@@ -853,7 +897,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "func waitForH264Request() throws -> Int {"
             }
           ],
@@ -867,7 +911,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
             }
           ],
@@ -881,7 +925,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "func close() {"
             }
           ],
@@ -895,7 +939,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
             }
           ],
@@ -909,7 +953,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "func waitForH264Request() throws -> Int {"
             }
           ],
@@ -923,7 +967,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
             }
           ],
@@ -937,7 +981,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "func close() {"
             }
           ],
@@ -951,7 +995,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {"
             }
           ],
@@ -965,7 +1009,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
+              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
               "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {"
             }
           ],
@@ -979,7 +1023,65 @@
         "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift",
         "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift"
       ],
-      "reason": "DerPlay vehicle mode/catalog extraction; original profiles remain."
+      "reason": "DerPlay vehicle mode/catalog extraction; original profiles remain.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "c4ca699a67a6ddfd434719302d618f2ef0222b16e2fddebf2893bc2021107370",
+          "originLine": 79,
+          "originDeclaration": "func motoplaySettingsKey(ssid: String) -> String? {",
+          "targets": [
+            {
+              "path": "App/MotorcycleProfile.swift",
+              "declaration": "func motoplaySettingsKey(ssid: String) -> String? {",
+              "sha256": "afec4acf6e8ba8f23a0b93b10c2833ab003a243feccd496b5d17a9b2237f9970"
+            }
+          ],
+          "reason": "Pinned MotoPlay profile method, reused in actual settings and negotiated-canvas persistence; profile fixture verifies bounds, isolation and fallback."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "c4ca699a67a6ddfd434719302d618f2ef0222b16e2fddebf2893bc2021107370",
+          "originLine": 84,
+          "originDeclaration": "func motoplaySourceCanvas(ssid: String, defaults: UserDefaults = .standard) -> (width: Int, height: Int)? {",
+          "targets": [
+            {
+              "path": "App/MotorcycleProfile.swift",
+              "declaration": "func motoplaySourceCanvas(ssid: String, defaults: UserDefaults = .standard) -> (width: Int, height: Int)? {",
+              "sha256": "afec4acf6e8ba8f23a0b93b10c2833ab003a243feccd496b5d17a9b2237f9970"
+            }
+          ],
+          "reason": "Pinned MotoPlay profile method, reused in actual settings and negotiated-canvas persistence; profile fixture verifies bounds, isolation and fallback."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "c4ca699a67a6ddfd434719302d618f2ef0222b16e2fddebf2893bc2021107370",
+          "originLine": 95,
+          "originDeclaration": "func rememberMotoplayCanvas(width: Int, height: Int, ssid: String, defaults: UserDefaults = .standard) {",
+          "targets": [
+            {
+              "path": "App/MotorcycleProfile.swift",
+              "declaration": "func rememberMotoplayCanvas(width: Int, height: Int, ssid: String, defaults: UserDefaults = .standard) {",
+              "sha256": "afec4acf6e8ba8f23a0b93b10c2833ab003a243feccd496b5d17a9b2237f9970"
+            }
+          ],
+          "reason": "Pinned MotoPlay profile method, reused in actual settings and negotiated-canvas persistence; profile fixture verifies bounds, isolation and fallback."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "c4ca699a67a6ddfd434719302d618f2ef0222b16e2fddebf2893bc2021107370",
+          "originLine": 101,
+          "originDeclaration": "private static func isValidMotoplayCanvas(width: Int, height: Int) -> Bool {",
+          "targets": [
+            {
+              "path": "App/MotorcycleProfile.swift",
+              "declaration": "private static func isValidMotoplayCanvas(width: Int, height: Int) -> Bool {",
+              "sha256": "afec4acf6e8ba8f23a0b93b10c2833ab003a243feccd496b5d17a9b2237f9970"
+            }
+          ],
+          "reason": "Pinned MotoPlay profile method, reused in actual settings and negotiated-canvas persistence; profile fixture verifies bounds, isolation and fallback."
+        }
+      ]
     },
     "App/DisplayViewArea.swift": {
       "destinations": [
@@ -1002,11 +1104,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
-              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
               "declaration": "public struct DisplayViewArea: Equatable {"
             }
           ],
-          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending. Reviewed expanded per-instrument scope and 67 default margin; all previous extended records retained and scoped tests passed."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1016,7 +1118,7 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
-              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
               "declaration": "public func rect(width: Int, height: Int) -> Rect {"
             }
           ],
@@ -1030,11 +1132,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
-              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
-              "declaration": "public static func load(output: Int, defaults: UserDefaults = .standard) -> DisplayViewArea {"
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
+              "declaration": "public static func load(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) -> DisplayViewArea {"
             }
           ],
-          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending. MotoPlay per-instrument scope now passes through the existing extended R518 record store, with nil preserving the prior output key and defaults."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1044,11 +1146,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
-              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
               "declaration": "public struct DisplayViewArea: Equatable {"
             }
           ],
-          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending. Reviewed expanded per-instrument scope and 67 default margin; all previous extended records retained and scoped tests passed."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1058,7 +1160,7 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
-              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
               "declaration": "public func rect(width: Int, height: Int) -> Rect {"
             }
           ],
@@ -1072,11 +1174,39 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
-              "sha256": "dff6f6312b39c0ed81a2b3633bef6b4b4cf47a8096d66ac99769a9121f73cbf2",
-              "declaration": "public static func load(output: Int, defaults: UserDefaults = .standard) -> DisplayViewArea {"
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed",
+              "declaration": "public static func load(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) -> DisplayViewArea {"
             }
           ],
-          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending."
+          "reason": "Reviewed actual implementation location, not equivalence; instrument-scoped persistence remains pending. MotoPlay per-instrument scope now passes through the existing extended R518 record store, with nil preserving the prior output key and defaults."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "originLine": 41,
+          "originDeclaration": "private static func key(_ output: Int, instrument: String?) -> String {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "declaration": "private static func key(_ output: Int, instrument: String?) -> String {",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed"
+            }
+          ],
+          "reason": "Pinned per-instrument key/default logic adapted in existing Core store; nil preserves old key and extended formats."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "originLine": 45,
+          "originDeclaration": "private static func defaultArea(output: Int) -> DisplayViewArea {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift",
+              "declaration": "private static func defaultArea(output: Int) -> DisplayViewArea {",
+              "sha256": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed"
+            }
+          ],
+          "reason": "Pinned per-instrument key/default logic adapted in existing Core store; nil preserves old key and extended formats."
         }
       ]
     },
@@ -1198,15 +1328,15 @@
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
               "declaration": "static func configureLegacyCapture(_ configured: ProjectionCanvas?, options: inout LinkOptions) -> VideoCanvas? {",
-              "sha256": "e6ab29cd8c40bee23af609f2853f714fe55a4fa4b89808f811087b868a4c2de1"
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8"
             },
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
               "declaration": "func start() throws {",
-              "sha256": "e6ab29cd8c40bee23af609f2853f714fe55a4fa4b89808f811087b868a4c2de1"
+              "sha256": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8"
             }
           ],
-          "reason": "Pinned optional capture-size and learned-canvas portion of upstream start mapped to existing unified vendor bridge; profile selection and other behavior not claimed equivalent."
+          "reason": "Pinned optional capture-size and learned-canvas portion of upstream start mapped to existing unified vendor bridge; profile selection and other behavior not claimed equivalent. Reviewed actual profileOverride selection (legacy/nkAdvanced/automatic) and same prior capture option; current independent bridge test exercises real vendor types."
         }
       ]
     },

@@ -11,6 +11,10 @@ DRIVER='''import Foundation
 import OpenCfMotoCore
 @main struct Main {
     static func main() {
+        precondition(OpenCfMotoPxcBridge.profileOverride(automatic:false, advanced:false) == .legacy)
+        precondition(OpenCfMotoPxcBridge.profileOverride(automatic:false, advanced:true) == .nkAdvanced)
+        precondition(OpenCfMotoPxcBridge.profileOverride(automatic:true, advanced:true) == nil)
+        precondition(OpenCfMotoPxcBridge.profileOverride(automatic:true, advanced:false) == nil)
         var options = LinkOptions()
         let peer = VideoCanvas.rounded(requestedWidth: 1024, requestedHeight: 515, requestedFps: 25)
         precondition(OpenCfMotoPxcBridge.configureLegacyCapture(nil, options: &options) == nil)

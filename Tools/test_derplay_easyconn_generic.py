@@ -95,6 +95,30 @@ def run(root, validate):
         EasyConnGenericCanvasMemory.save(width: 5000, height: 2336, ssid: "bike-wifi", defaults: defaults)
         let stillLearned = EasyConnGenericCanvasMemory.learned(ssid: "bike-wifi", defaults: defaults)!
         precondition(stillLearned.width == 1072 && stillLearned.height == 2336)
+        let moto: [(MotorcycleProfile, Int, Int)] = [(.cfmoto450MT,800,384),(.cfmoto450NK,800,400),(.cfmoto675NK,800,400),(.cfmoto800NKAdvanced,720,712)]
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.usesAdvancedEasyConnProfile } == [.cfmoto800NKAdvanced])
+        precondition(MotorcycleProfile.allCases.filter { $0.motoplayInitialCanvas != nil } == moto.map { $0.0 })
+        for (p,w,h) in moto {
+            precondition(p.isExperimental && p.transport == .easyConn && p.autoStartPxcProfile == nil)
+            precondition(p.width == w && p.height == h && p.pxcProfile.pxcVariant == .easyConnLegacy)
+            precondition(p.pxcProfile.fps == 30 && p.pxcProfile.bitrate == 6_000_000 && p.pxcProfile.legacyCaptureCanvas == nil)
+            precondition(p.motoplaySourceCanvas(ssid: "")!.width == w)
+            p.rememberMotoplayCanvas(width:w,height:h+8,ssid:"near",defaults:defaults)
+            precondition(p.motoplaySourceCanvas(ssid:"near",defaults:defaults)!.height == h)
+            p.rememberMotoplayCanvas(width:960,height:640,ssid:"bike-A",defaults:defaults)
+            precondition(p.motoplaySourceCanvas(ssid:"bike-A",defaults:defaults)!.width == 960)
+            precondition(p.motoplaySourceCanvas(ssid:"bike-B",defaults:defaults)!.width == w)
+            for (badW,badH) in [(319,640),(961,640),(2000,640),(960,641)] {
+                p.rememberMotoplayCanvas(width:badW,height:badH,ssid:"bike-A",defaults:defaults)
+                precondition(p.motoplaySourceCanvas(ssid:"bike-A",defaults:defaults)!.width == 960 && p.motoplaySourceCanvas(ssid:"bike-A",defaults:defaults)!.height == 640)
+            }
+            p.rememberMotoplayCanvas(width:960,height:640,ssid:"",defaults:defaults)
+            precondition(defaults.object(forKey:"motoplayCanvas." + p.rawValue + ".") == nil)
+            p.rememberMotoplayCanvas(width:w,height:h,ssid:"shared",defaults:defaults)
+        }
+        for (p,w,h) in moto { precondition(p.motoplaySourceCanvas(ssid:"shared",defaults:defaults)!.width == w && p.motoplaySourceCanvas(ssid:"shared",defaults:defaults)!.height == h) }
+        precondition(MotorcycleProfile.benelli552X2025.motoplaySourceCanvas(ssid:"bike-A",defaults:defaults) == nil)
+        FileHandle.standardError.write(Data("PASS: four experimental MotoPlay profiles, learned canvas validation and per-profile/SSID isolation\\n".utf8))
         func body(_ width: UInt16, _ height: UInt16, _ fps: UInt32) -> Data {
             var data = Data(); data.appendLE(width); data.appendLE(height); data.appendLE(fps); data.appendLE(UInt32(2)); return data
         }
@@ -316,7 +340,7 @@ def main():
     expected = [original_by_mode[mode] for mode in ['browser','airPlay','carLinkDirect','carLife']]
     expected += [['206','automotiveEasyConn','亿连','automotiveEasyConn','true']]
     expected += [row for row in original if row[1] not in {'browser','airPlay','carLinkDirect','carLife'}]
-    new_rows = [["68","wuyangNWF150","五羊本田 NWF150 智能扶手版（实验）","wuyangNWF150","true"], ["69","storr500","高金 STORR500 铁甲蛹（实验）","storr500","true"], ["70","vogeDS625X","无极 DS625X（2026 款）（实验）","vogeDS625X","true"]]
+    new_rows = [["68","wuyangNWF150","五羊本田 NWF150 智能扶手版（实验）","wuyangNWF150","true"], ["69","storr500","高金 STORR500 铁甲蛹（实验）","storr500","true"], ["70","vogeDS625X","无极 DS625X（2026 款）（实验）","vogeDS625X","true"], ["64","cfmoto450MT","春风 450MT（实验）","cfmoto450MT","true"], ["65","cfmoto450NK","春风 450NK（实验）","cfmoto450NK","true"], ["66","cfmoto675NK","春风 675NK（实验）","cfmoto675NK","true"], ["67","cfmoto800NKAdvanced","春风 800NK Advanced（实验）","cfmoto800NKAdvanced","true"]]
     assert current['menu'] == expected + new_rows, 'unapproved change in stable IDs, titles, order or routing'
     build50=json.loads(BUILD50.read_text())
     for row in build50:
@@ -328,9 +352,9 @@ def main():
             assert row[5] == row[13] == '480'
             row[5] = row[13] = '368'
     new_profiles = {row[0]: row for row in current['profiles'] if row[0] in {r[1] for r in new_rows}}
-    assert {key: row[4:6] for key, row in new_profiles.items()} == {'wuyangNWF150':['600','726'],'storr500':['480','624'],'vogeDS625X':['800','480']},new_profiles
+    assert {key: row[4:6] for key, row in new_profiles.items()} == {'wuyangNWF150':['600','726'],'storr500':['480','624'],'vogeDS625X':['800','480'],'cfmoto450MT':['800','384'],'cfmoto450NK':['800','400'],'cfmoto675NK':['800','400'],'cfmoto800NKAdvanced':['720','712']},new_profiles
     assert [row for row in current['profiles'][:-1] if row[0] not in new_profiles] == build50, 'unapproved Build50 vehicle profile change'
     assert current['profiles'][-1][0] == 'automotiveEasyConn'
-    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; three new experimental IDs; old profiles unchanged except two explicit heartbeat ports and pinned 2025 raster.')
+    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; seven new experimental IDs; old profiles unchanged except two explicit heartbeat ports and pinned 2025 raster.')
 
 if __name__=='__main__': main()

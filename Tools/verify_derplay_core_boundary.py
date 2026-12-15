@@ -65,7 +65,8 @@ assert 'typealias MediaSize = ProjectionVideoFormat' in pxc
 assert 'configured && !closed ? negotiated : nil' in pxc
 assert 'var negotiatedCanvas: ProjectionCanvas?' in pxc and 'var negotiatedCanvas: ProjectionCanvas?' in bridge
 assert 'PxcConnection.MediaSize' not in bridge
-assert 'conn.negotiatedVideoFormat ?? conn.mediaSize' in output
+assert 'let negotiated = conn.negotiatedVideoFormat' in output and 'let size = negotiated ?? conn.mediaSize' in output
+assert 'if let negotiated { onNegotiatedCanvas?(negotiated) }' in output
 print('PASS: native/vendor negotiated video format boundary and actual encoder wiring')
 
 # Runtime paths transferred in the control/input/recovery slice.

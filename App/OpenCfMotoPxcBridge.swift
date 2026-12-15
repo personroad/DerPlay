@@ -33,6 +33,8 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
     private let ssid: String?
     private let phone: TailingPhoneInfo
     private let automaticProfile: Bool
+    private let usesAdvancedEasyConnProfile: Bool
+    private let remembersGenericCanvas: Bool
     private let legacyCaptureCanvas: ProjectionCanvas?
     private let linkOptions: LinkOptions
     private let allowLoopbackForTesting: Bool
@@ -52,12 +54,15 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
 
     init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,
          legacyCaptureCanvas: ProjectionCanvas? = nil,
+         usesAdvancedEasyConnProfile: Bool = false, remembersGenericCanvas: Bool = true,
          linkOptions: LinkOptions = LinkOptions(), allowLoopbackForTesting: Bool = false,
          onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
          log: @escaping (String) -> Void) {
         self.localIP = localIP; self.targetIP = targetIP; self.ssid = ssid
         self.phone = phone; self.automaticProfile = automaticProfile
         self.legacyCaptureCanvas = automaticProfile ? nil : legacyCaptureCanvas
+        self.usesAdvancedEasyConnProfile = usesAdvancedEasyConnProfile
+        self.remembersGenericCanvas = remembersGenericCanvas
         self.linkOptions = linkOptions; self.allowLoopbackForTesting = allowLoopbackForTesting
         self.onTouches = onTouches; self.log = log
     }
@@ -74,6 +79,15 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
         return .init(width: canvas.width, height: canvas.height, fps: max(1, min(60, canvas.requestedFps ?? 30)))
     }
     var negotiatedCanvas: ProjectionCanvas? { negotiatedVideoFormat?.canvas }
+
+    var hasWrittenVideo: Bool {
+        condition.lock(); defer { condition.unlock() }
+        return !closed && sent > 0
+    }
+
+    static func profileOverride(automatic: Bool, advanced: Bool) -> BikeProfileID? {
+        automatic ? nil : (advanced ? .nkAdvanced : .legacy)
+    }
 
     var diagnosticState: String {
         condition.lock(); defer { condition.unlock() }
@@ -119,7 +133,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
         // timings. CarWithin remains the actual encoder owner and applies its selected CfmotoProfile.
         // In particular, do not forceNonTouch: the engine's native touch path is bridged below.
         let initialCanvas = Self.configureLegacyCapture(legacyCaptureCanvas, options: &options)
-        let config = LinkConfiguration(profileOverride: automaticProfile ? nil : .legacy, learnedCanvas: initialCanvas,
+        let config = LinkConfiguration(profileOverride: Self.profileOverride(automatic: automaticProfile, advanced: usesAdvancedEasyConnProfile), learnedCanvas: initialCanvas,
             phone: PhoneIdentity(phoneUUID: Self.processPhoneUUID, phoneBrand: "Apple", phoneModel: phone.model),
             localHost: localIP, dashHost: targetIP.isEmpty ? nil : targetIP,
             maxReconnectAttempts: 20, framePullTimeout: 3)
@@ -146,7 +160,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
                 self?.handle(event)
             }
         }
-        log("[OpenCfMoto] 启动：本机=\(localIP)，网关=\(gateway ?? "子网推导")，仪表=\(targetIP.isEmpty ? "自动发现" : targetIP)，Bonjour + 网关探测 + 同网段备用端口扫描，profile=\(automaticProfile ? "auto" : "legacy")")
+        log("[OpenCfMoto] 启动：本机=\(localIP)，网关=\(gateway ?? "子网推导")，仪表=\(targetIP.isEmpty ? "自动发现" : targetIP)，Bonjour + 网关探测 + 同网段备用端口扫描，profile=\(Self.profileOverride(automatic: automaticProfile, advanced: usesAdvancedEasyConnProfile)?.rawValue ?? "auto")")
         engine.start()
         let deadline = Date().addingTimeInterval(45)
         while !closed && failure == nil && (canvas == nil || !started) {
@@ -203,7 +217,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
             message = "[OpenCfMoto PXC 仪表] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
         }
         condition.broadcast(); condition.unlock()
-        if let learnedCanvas {
+        if let learnedCanvas, remembersGenericCanvas {
             EasyConnGenericCanvasMemory.save(width: learnedCanvas.width, height: learnedCanvas.height, ssid: ssid)
             log("[OpenCfMoto PXC 画布记忆] 已记住 \(learnedCanvas.width)×\(learnedCanvas.height)（Wi-Fi=\((ssid ?? "").isEmpty ? "默认" : "当前 SSID")）；下次启动将自动匹配 CarPlay 画布")
         }

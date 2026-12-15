@@ -427,14 +427,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         case cfmoto800MTX = 61
         case voge250RR = 62
         case nwt150Pro2025 = 63
-        // Match the pinned upstream IDs; 64...67 are reserved for the not-yet-ported MotoPlay profiles.
+        // Pinned upstream MotoPlay IDs; existing DerPlay IDs stay unchanged.
+        case cfmoto450MT = 64, cfmoto450NK = 65, cfmoto675NK = 66, cfmoto800NKAdvanced = 67
         case wuyangNWF150 = 68, storr500 = 69, vogeDS625X = 70
         case carLinkDirect = 201
         case declaredProtocol = 202
         case easyConnGeneric = 203, easyConnGenericLegacy = 204, easyConnGenericAuto = 205
         case automotiveEasyConn = 206
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .airPlay, .carLinkDirect, .carLife, .automotiveEasyConn, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard, .wuyangNWF150, .storr500, .vogeDS625X]
+        static let menuOrder: [Self] = [.browser, .airPlay, .carLinkDirect, .carLife, .automotiveEasyConn, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard, .wuyangNWF150, .storr500, .vogeDS625X, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced]
         // Retired DerPlay-only experiment IDs are reserved for preference migration, not selectable.
         var selectableOutput: Self {
             switch self {
@@ -509,6 +510,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             case .cfmoto700MT: return .cfmoto700MT
             case .cfmoto800MT: return .cfmoto800MT
             case .cfmoto800MTX: return .cfmoto800MTX
+            case .cfmoto450MT: return .cfmoto450MT
+            case .cfmoto450NK: return .cfmoto450NK
+            case .cfmoto675NK: return .cfmoto675NK
+            case .cfmoto800NKAdvanced: return .cfmoto800NKAdvanced
             case .cfmoto675SRR: return .cfmoto675SRR
             case .benelli552X2024: return .benelli552X2024
             case .benelli552X2024Test2: return .benelli552X2024Test2
@@ -1343,7 +1348,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         antBMS.hasLocalComposition = { [weak self] in
             guard let self, self.usesLocalPhysicalSafeArea else { return false }
-            return self.running ? self.sessionLocalSplit != nil : DisplayViewArea.loadSettings(output: self.outputMode.rawValue).localSplit != nil
+            return self.running ? self.sessionLocalSplit != nil : DisplayViewArea.loadSettings(output: self.outputMode.rawValue, instrument: self.motoplaySettingsKey).localSplit != nil
         }
         antBMS.reservedPreviewOperation = { [weak self] in
             guard let self else { return nil }
@@ -1789,7 +1794,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 let size = genericEasyConnCanvas.resolvedDimensions(ssid: ssidField.text)
                 return DisplayPlan(width: size.width, height: size.height, fps: profile == .easyConnGeneric ? genericEasyConnFPSLimit : 30, codec: .h264, iconWidthMM: icon)
             }
-            return DisplayPlan(width: profile.width, height: profile.height, fps: 30, codec: .h264, iconWidthMM: icon)
+            let learned = profile.motoplaySourceCanvas(ssid: ssidField.text ?? "")
+            return DisplayPlan(width: learned?.width ?? profile.width, height: learned?.height ?? profile.height, fps: 30, codec: .h264, iconWidthMM: icon)
         }
         if let cfmoto = cfmotoProfile {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
@@ -1939,7 +1945,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     // Waiting-card estimate only. Never used to select the actual crop or HID.
     private func plannedHomePreviewOperation(for plan: DisplayPlan) -> DerPlayGeometryAdapter.StartupOperation? {
-        let settings = DisplayViewArea.loadSettings(output: outputMode.rawValue)
+        let settings = DisplayViewArea.loadSettings(output: outputMode.rawValue, instrument: motoplaySettingsKey)
         return DerPlayGeometryAdapter.startupOperation(area: settings.area, override: settings.protocolOverride,
             width: plan.width, height: plan.height, localOnly: usesLocalPhysicalSafeArea)
     }
@@ -2209,7 +2215,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : modeControl.selectedSegmentIndex == 0 ? CWL("CarPlay 接收屏")
             : outputMode == .browser && !videoOutputSwitch.isOn ? CWL("本机 CarPlay") : headUnitOutput.selectedTitle
         derPlayShell.updateOutputTitle(modeTitle)
-        sizeModeControl.setTitle(usesLocalPhysicalSafeArea && DisplayViewArea.load(output: outputMode.rawValue).isFull ? CWL("自动适配") : CWL("跟随车机"), forSegmentAt: 0)
+        sizeModeControl.setTitle(usesLocalPhysicalSafeArea && DisplayViewArea.load(output: outputMode.rawValue, instrument: motoplaySettingsKey).isFull ? CWL("自动适配") : CWL("跟随车机"), forSegmentAt: 0)
         scheduleDashboardRefresh()
         videoOutputSwitch.isEnabled = !running && outputMode == .browser
         videoOutputPortField.isEnabled = !running && outputMode == .browser && videoOutputSwitch.isOn
@@ -2305,7 +2311,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         config.width = plan.width; config.height = plan.height
         config.maxFPS = plan.fps; config.videoCodec = plan.codec
         config.widthPhysicalMM = plan.iconWidthMM
-        let regionSettings = DisplayViewArea.loadSettings(output: outputMode.rawValue)
+        let regionSettings = DisplayViewArea.loadSettings(output: outputMode.rawValue, instrument: motoplaySettingsKey)
         config.viewArea = regionSettings.area
         config.protocolAreaOverride = regionSettings.protocolOverride
         if let override = config.protocolAreaOverride {
@@ -2472,7 +2478,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private var usesLocalPhoneAutoGeometry: Bool {
-        usesLocalPhysicalSafeArea && followsCarScreen && DisplayViewArea.load(output: outputMode.rawValue).isFull
+        usesLocalPhysicalSafeArea && followsCarScreen && DisplayViewArea.load(output: outputMode.rawValue, instrument: motoplaySettingsKey).isFull
     }
 
     // R518 beginLocalCalibrationIfNeeded at the explicit local start boundary,
@@ -3517,7 +3523,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             updateVideoAspect()
             guard saveSettings(config) else { stopVehicleProjection(); return }
             sessionLocalSplit = usesLocalPhysicalSafeArea && config.videoOutputPort == nil && config.secureVideoOutputPort == nil && config.viewArea.isFull && config.protocolAreaOverride == nil
-                ? DisplayViewArea.loadSettings(output: outputMode.rawValue).localSplit : nil
+                ? DisplayViewArea.loadSettings(output: outputMode.rawValue, instrument: motoplaySettingsKey).localSplit : nil
             startupOperation = DerPlayGeometryAdapter.startupOperation(area: config.viewArea, override: config.protocolAreaOverride,
                 width: config.width, height: config.height, localOnly: usesLocalPhysicalSafeArea && config.videoOutputPort == nil && config.secureVideoOutputPort == nil)
             videoSurface.setStartupOperation(startupOperation)
@@ -4372,7 +4378,7 @@ extension ReceiverViewController {
             (CWL("九号"), [.ninebot43, .ninebot, .ninebotSeven]),
             (CWL("台铃"), [.tailing, .tailingSeven]),
             (CWL("极核"), [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]),
-            (CWL("春风"), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR]),
+            (CWL("春风"), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced]),
             (CWL("首驱"), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
             (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .wuyangNWF150]),
             (CWL("高金"), [.storr500]),
@@ -5559,11 +5565,15 @@ extension ReceiverViewController {
     }
 
     /// Row on the display page that opens the CarPlay area editor for the current output.
+    private var motoplaySettingsKey: String? {
+        outputMode.motorcycleProfile?.motoplaySettingsKey(ssid: ssidField.text ?? "")
+    }
+
     private func viewAreaSection() -> SettingsSection {
         SettingsSection(footer: CWL("只让 CarPlay 画在输出画面的一部分，其余留黑。用于只显示画面一部分的仪表或自定义仪表布局。"), [
             .page(CWL("CarPlay 显示区域"), icon: ("rectangle.inset.filled", .systemGreen), detail: { [unowned self] in
                 let plan = self.planDisplay(for: self.targetScreen)
-                let area = DisplayViewArea.load(output: self.outputMode.rawValue)
+                let area = DisplayViewArea.load(output: self.outputMode.rawValue, instrument: self.motoplaySettingsKey)
                 guard !area.isFull else { return CWL("全屏") }
                 let rect = area.rect(width: plan.width, height: plan.height)
                 return "\(rect.width)×\(rect.height)"
@@ -5576,8 +5586,8 @@ extension ReceiverViewController {
     private func currentAreaEditSnapshot() -> DerPlayGeometryAdapter.EditSnapshot {
         let scope = outputMode.rawValue
         let plan = planDisplay(for: targetScreen)
-        let settings = DisplayViewArea.loadSettings(output: scope)
-        return .init(output: scope, width: plan.width, height: plan.height, saved: settings.area, protocolOverride: settings.protocolOverride, localSplit: settings.localSplit)
+        let settings = DisplayViewArea.loadSettings(output: scope, instrument: motoplaySettingsKey)
+        return .init(output: scope, width: plan.width, height: plan.height, saved: settings.area, protocolOverride: settings.protocolOverride, localSplit: settings.localSplit, instrument: motoplaySettingsKey)
     }
 
     fileprivate func viewAreaPage() -> SettingsPageController {
@@ -7193,6 +7203,15 @@ extension ReceiverViewController {
     }
 
     private func exportOrShareSessionLogs() {
+        if outputMode.motorcycleProfile?.motoplayInitialCanvas != nil {
+            let plan = (running ? liveDisplay : nil) ?? planDisplay(for: targetScreen)
+            log("\(outputMode.title) · 诊断摘要 · 源画布 \(plan.width)×\(plan.height) · \(motorcycleStatus.text ?? "")") { [weak self] in
+                self?.shareExportedSessionLogs()
+            }
+        } else { shareExportedSessionLogs() }
+    }
+
+    private func shareExportedSessionLogs() {
         LocalDiagnosticLog.export { [weak self] url in
             guard let self else { return }
             if let url {

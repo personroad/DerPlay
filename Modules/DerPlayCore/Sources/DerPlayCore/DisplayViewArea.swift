@@ -43,7 +43,17 @@ public struct DisplayViewArea: Equatable {
 
     // Persisted output ID for the 800X Hard instrument, whose own bar covers the bottom 30 pixels.
     private static let kove800XHardOutputID = 46
-    private static func key(_ output: Int) -> String { "carPlayViewArea.\(output)" }
+    private static let cfmoto800NKAdvancedOutputID = 67
+    private static func key(_ output: Int, instrument: String?) -> String {
+        "carPlayViewArea.\(output)" + (instrument.map { "." + $0 } ?? "")
+    }
+    private static func defaultArea(output: Int) -> DisplayViewArea {
+        switch output {
+        case kove800XHardOutputID: return DisplayViewArea(bottom: 30)
+        case cfmoto800NKAdvancedOutputID: return DisplayViewArea(top: 22)
+        default: return .full
+        }
+    }
 
     // Extend the existing output-scoped record, not a parallel geometry store.
     // Legacy four margins remain readable. Extended records bind pixel overrides
@@ -116,7 +126,7 @@ public struct DisplayViewArea: Equatable {
             self.area = area; self.protocolOverride = protocolOverride; self.localSplit = localSplit
         }
 
-        public func save(output: Int, defaults: UserDefaults = .standard) {
+        public func save(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) {
             if let split = localSplit {
                 guard area.isFull, protocolOverride == nil, split.valid else { return }
                 var record = [0, 0, 0, 0, split.regions == nil ? -1 : -2, split.side, split.percent, split.details ? 1 : 0]
@@ -124,23 +134,23 @@ public struct DisplayViewArea: Equatable {
                     func encode(_ rect: Rect?) -> [Int] { rect.map { [$0.x, $0.y, $0.width, $0.height] } ?? [0, 0, 0, 0] }
                     record += [regions.width, regions.height] + encode(regions.main) + encode(regions.battery) + encode(regions.status)
                 }
-                defaults.set(record, forKey: DisplayViewArea.key(output))
+                defaults.set(record, forKey: DisplayViewArea.key(output, instrument: instrument))
                 return
             }
-            guard let override = protocolOverride else { area.save(output: output, defaults: defaults); return }
+            guard let override = protocolOverride else { area.save(output: output, instrument: instrument, defaults: defaults); return }
             guard override.isApplicable(to: area, width: override.width, height: override.height) else { return }
             let rect = override.safeArea
             var record = [area.left, area.right, area.top, area.bottom, override.width, override.height,
                           rect?.x ?? 0, rect?.y ?? 0, rect?.width ?? 0, rect?.height ?? 0,
                           override.drawOutside.map { $0 ? 1 : 0 } ?? -1]
             if override.sharedWallpaper { record.append(1) }
-            defaults.set(record, forKey: DisplayViewArea.key(output))
+            defaults.set(record, forKey: DisplayViewArea.key(output, instrument: instrument))
         }
     }
 
-    public static func loadSettings(output: Int, defaults: UserDefaults = .standard) -> Settings {
-        let fallback = output == kove800XHardOutputID ? DisplayViewArea(bottom: 30) : .full
-        guard let record = defaults.array(forKey: key(output)),
+    public static func loadSettings(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) -> Settings {
+        let fallback = defaultArea(output: output)
+        guard let record = defaults.array(forKey: key(output, instrument: instrument)),
               [4, 8, 11, 12, 22].contains(record.count),
               let margins = Array(record.prefix(4)) as? [Int],
               margins.allSatisfy({ (0...16384).contains($0) }) else { return .init(area: fallback) }
@@ -164,15 +174,15 @@ public struct DisplayViewArea: Equatable {
         return .init(area: area, protocolOverride: override.isApplicable(to: area, width: override.width, height: override.height) ? override : nil)
     }
 
-    public static func load(output: Int, defaults: UserDefaults = .standard) -> DisplayViewArea {
-        loadSettings(output: output, defaults: defaults).area
+    public static func load(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) -> DisplayViewArea {
+        loadSettings(output: output, instrument: instrument, defaults: defaults).area
     }
 
-    public func save(output: Int, defaults: UserDefaults = .standard) {
-        if isFull && output != Self.kove800XHardOutputID {
-            defaults.removeObject(forKey: Self.key(output))
+    public func save(output: Int, instrument: String? = nil, defaults: UserDefaults = .standard) {
+        if self == Self.defaultArea(output: output) {
+            defaults.removeObject(forKey: Self.key(output, instrument: instrument))
         } else {
-            defaults.set([left, right, top, bottom], forKey: Self.key(output))
+            defaults.set([left, right, top, bottom], forKey: Self.key(output, instrument: instrument))
         }
     }
 

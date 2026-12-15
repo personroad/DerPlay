@@ -87,7 +87,7 @@ import UIKit
                 others: isView ? policy.safeArea.map { [("Safe Area", $0)] } ?? [] : [],
                 commit: { region in
                     guard isCurrent(snapshot), let settings = snapshot.editedProtocolRegion(field, region: region) else { return false }
-                    settings.save(output: scope)
+                    settings.save(output: scope, instrument: snapshot.instrument)
                     didSave()
                     return true
                 })
@@ -105,7 +105,7 @@ import UIKit
                 guard isCurrent(snapshot), let settings = snapshot.visualSettings(draft) else {
                     showError("区域定义无效", "画布或配置已变化，或区域不符合尺寸/安全区约束。原配置未修改。请重新打开页面。"); return
                 }
-                settings.save(output: scope)
+                settings.save(output: scope, instrument: snapshot.instrument)
                 didSave()
             }.enabledWhen { isEditable() && raster.valid }
         ]
@@ -126,7 +126,7 @@ import UIKit
                     guard let settings = DerPlayGeometryAdapter.startupSettings(definition: definition, width: raster.width, height: raster.height, layout: layout, pixels: pixels, sharedWallpaper: shared) else { continue }
                     chooser.addAction(UIAlertAction(title: title, style: .default) { _ in
                         guard isCurrent(snapshot) else { return }
-                        settings.save(output: scope)
+                        settings.save(output: scope, instrument: snapshot.instrument)
                         didSave()
                     })
                 }
@@ -145,7 +145,7 @@ import UIKit
                     do {
                         let next = try CarPlayGeometryEditor.replaceProtocol(definition, display: fields[0].text ?? "", viewArea: fields[1].text ?? "", safeArea: fields[2].text ?? "", drawOutside: fields[3].text ?? "")
                         guard let settings = snapshot.settings(for: next) else { throw CarPlayGeometryEditor.EditError.invalidDefinition }
-                        settings.save(output: scope)
+                        settings.save(output: scope, instrument: snapshot.instrument)
                         didSave()
                     } catch {
                         DispatchQueue.main.async { showError("区域定义无效", "请检查坐标、尺寸及区域包含关系。Display 必须匹配画布，Safe Area 至少320×320并包含于 View Area。原配置未修改。") }
@@ -156,7 +156,7 @@ import UIKit
         ]
         let resetArea = {
             guard isEditable(), isCurrent(snapshot) else { return }
-            DisplayViewArea.full.save(output: scope)
+            DisplayViewArea.full.save(output: scope, instrument: snapshot.instrument)
             didSave()
         }
         var sections = [SettingsSection("协议参数", protocolRows),
@@ -182,7 +182,7 @@ import UIKit
                             let title = CarPlayGeometryEditor.layoutTitle(DerPlayGeometryAdapter.localSplitLayouts[side]) + " · \(percent)%"
                             choose.addAction(UIAlertAction(title: title, style: .default) { _ in
                                 guard isCurrent(snapshot), canEdit() else { return }
-                                DisplayViewArea.Settings(area: .full, localSplit: .init(side: side, percent: percent, details: current?.details ?? true)).save(output: scope)
+                                DisplayViewArea.Settings(area: .full, localSplit: .init(side: side, percent: percent, details: current?.details ?? true)).save(output: scope, instrument: snapshot.instrument)
                                 didSave()
                             })
                         }
@@ -191,12 +191,12 @@ import UIKit
                 }.enabledWhen { canEdit() },
                 .action(current?.details == true ? "启用 · 只读" : "启用 · 可切换详情") {
                     guard isCurrent(snapshot), canEdit(), let current else { return }
-                    DisplayViewArea.Settings(area: .full, localSplit: .init(side: current.side, percent: current.percent, details: !current.details, regions: current.regions)).save(output: scope)
+                    DisplayViewArea.Settings(area: .full, localSplit: .init(side: current.side, percent: current.percent, details: !current.details, regions: current.regions)).save(output: scope, instrument: snapshot.instrument)
                     didSave()
                 }.enabledWhen { canEdit() && current != nil },
                 .action("关闭本地 BMS 分屏") {
                     guard isCurrent(snapshot), canEdit(), current != nil else { return }
-                    DisplayViewArea.full.save(output: scope); didSave()
+                    DisplayViewArea.full.save(output: scope, instrument: snapshot.instrument); didSave()
                 }.enabledWhen { canEdit() && current != nil }
             ]
             if let display = physicalDisplay {
@@ -258,7 +258,7 @@ import UIKit
             }
             rows.append(.action("保存全部物理区域") {
                 guard isCurrent(), let value = regions() else { showError("无法保存", "CarPlay 与电池区域必须存在且互不重叠；开启独立状态时必须设置状态区域。原配置未修改。"); return }
-                DisplayViewArea.Settings(area: .full, localSplit: .init(side: side, percent: percent, details: details, regions: value)).save(output: snapshot.output)
+                DisplayViewArea.Settings(area: .full, localSplit: .init(side: side, percent: percent, details: details, regions: value)).save(output: snapshot.output, instrument: snapshot.instrument)
                 didSave(); page?.navigationController?.popViewController(animated: true)
             }.enabledWhen { isCurrent() && regions() != nil })
             return [SettingsSection("物理 Display · \(display.width)×\(display.height)", footer: "此页仅编辑草稿。保存时校验互不重叠；实际安装还要求同一手机物理尺寸、稳定本机横屏、实测安全区和有效 BMS。尺寸不匹配或状态区未绑定时恢复普通布局。不会修改协议编码画布。", rows)]

@@ -17,6 +17,7 @@ enum MotorcycleProfile: String, CaseIterable {
     case kove800XHard, voge250RR
     case benelli552X2024, benelli552X2024Test2, benelli552X2025, benelli552X2026
     case zontes150D
+    case cfmoto450MT, cfmoto450NK, cfmoto675NK, cfmoto800NKAdvanced
     case wuyangNWF150, storr500, vogeDS625X
     // DerPlay experimental generic entries; existing IDs and profiles remain unchanged.
     case easyConnGeneric, easyConnGenericLegacy, easyConnGenericAuto
@@ -58,6 +59,8 @@ enum MotorcycleProfile: String, CaseIterable {
             .nwt150Pro2025: "五羊本田 NWT150 Pro（2025 款）",
             .zongshenRT150E: "赛科龙 RT150E 5 寸",
             .kove650: "凯越 650", .qjSaisai600RS: "钱江 26 款赛 600RS 竞技版",
+            .cfmoto450MT: "春风 450MT", .cfmoto450NK: "春风 450NK",
+            .cfmoto675NK: "春风 675NK", .cfmoto800NKAdvanced: "春风 800NK Advanced",
             .cfmoto500SR: "春风 500SR", .vogeSR150C: "无极 SR150C",
             .kove800XHard: "凯越 800X 硬汉", .kove800XEasyConn: "凯越 800X（23 款旅行版）", .kove800XTravel24: "凯越 800X（24 款旅行版）",
             .kove450R: "凯越 450R（曼岛一代）", .kove450RR: "凯越 450RR（曼岛二代）",
@@ -83,7 +86,44 @@ enum MotorcycleProfile: String, CaseIterable {
     var isAutomotiveEasyConn: Bool { derPlayDefinition?.id == .automotiveEasyConn }
     var isExperimentalEasyConn: Bool { isGenericEasyConn || isAutomotiveEasyConn }
     var menuTitle: String { isExperimental ? title + CWL("（实验）") : title }
+    /// Initial CarPlay canvas. The dashboard negotiates the wire dimensions separately.
+    var motoplayInitialCanvas: (width: Int, height: Int)? {
+        switch self {
+        case .cfmoto450MT: return (800, 384)
+        case .cfmoto450NK, .cfmoto675NK: return (800, 400)
+        case .cfmoto800NKAdvanced: return (720, 712)
+        default: return nil
+        }
+    }
+
+    func motoplaySettingsKey(ssid: String) -> String? {
+        guard motoplayInitialCanvas != nil else { return nil }
+        return rawValue + "." + ssid
+    }
+
+    func motoplaySourceCanvas(ssid: String, defaults: UserDefaults = .standard) -> (width: Int, height: Int)? {
+        guard let initial = motoplayInitialCanvas, let key = motoplaySettingsKey(ssid: ssid),
+              !ssid.isEmpty, let size = defaults.array(forKey: "motoplayCanvas." + key) as? [Int],
+              size.count == 2, Self.isValidMotoplayCanvas(width: size[0], height: size[1]) else {
+            return motoplayInitialCanvas
+        }
+        // Avoid replacing a safe fallback with a nearly identical macroblock-aligned size.
+        if size[0] == initial.width && abs(size[1] - initial.height) < 16 { return initial }
+        return (size[0], size[1])
+    }
+
+    func rememberMotoplayCanvas(width: Int, height: Int, ssid: String, defaults: UserDefaults = .standard) {
+        guard !ssid.isEmpty, let key = motoplaySettingsKey(ssid: ssid),
+              Self.isValidMotoplayCanvas(width: width, height: height) else { return }
+        defaults.set([width, height], forKey: "motoplayCanvas." + key)
+    }
+
+    private static func isValidMotoplayCanvas(width: Int, height: Int) -> Bool {
+        (320...1920).contains(width) && (320...1920).contains(height) && width.isMultiple(of: 2) && height.isMultiple(of: 2)
+    }
+
     var width: Int {
+        if let canvas = motoplayInitialCanvas { return canvas.width }
         if let definition = derPlayDefinition { return definition.width }
         if self == .wuyangNWF150 { return 600 }
         if self == .storr500 { return 480 }
@@ -100,6 +140,7 @@ enum MotorcycleProfile: String, CaseIterable {
         case .kove450Rally: return 1280; case .kove800X: return 600; case .ns150la: return 896; case .ns150gx25: return 1600; default: return 1280 }
     }
     var height: Int {
+        if let canvas = motoplayInitialCanvas { return canvas.height }
         if let definition = derPlayDefinition { return definition.height }
         if self == .wuyangNWF150 { return 726 }
         if self == .storr500 { return 624 }
@@ -157,6 +198,9 @@ enum MotorcycleProfile: String, CaseIterable {
         }
     }
     var instructions: String {
+        if motoplayInitialCanvas != nil {
+            return CWL("停车后打开仪表的 MotoPlay 手机互联页面，让 iPhone 加入仪表提供的 Wi-Fi，结束官方 App 的投屏，再启动 CarPlay。使用 iPhone 操作，声音走 iPhone 或蓝牙。仅测试仪表热点版本，仪表触控和车把键仍待验证。")
+        }
         if let definition = derPlayDefinition { return definition.instructions }
         if self == .wuyangNWF150 { return CWL("打开智能扶手版仪表互联页面，加入仪表 Wi-Fi，结束原厂 App 投屏，再启动 CarPlay。此档使用 600×726 竖屏画布。") }
         if self == .storr500 { return CWL("加入仪表 Wi-Fi，打开仪表投屏页面后启动 CarPlay。480×638 面板按 480×624 竖屏输出。") }
@@ -220,6 +264,11 @@ enum MotorcycleProfile: String, CaseIterable {
         return profile.pxcVariant == .easyConnLegacy ? nil : profile
     }
     var pxcProfile: CfmotoProfile {
+        if motoplayInitialCanvas != nil {
+            return .init(width: width, height: height, fps: 30, bitrate: 6_000_000,
+                         label: title, discoversEasyConn: true, pxcVariant: .easyConnLegacy,
+                         usesAdvancedEasyConnProfile: self == .cfmoto800NKAdvanced)
+        }
         if let definition = derPlayDefinition {
             let policy = definition.pxcPolicy
             let variant: PxcConnection.Variant = policy.variant == .easyConnLegacy ? .easyConnLegacy : .standard

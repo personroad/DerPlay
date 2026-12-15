@@ -41,7 +41,8 @@ assert "automotiveHandshakeMenu" not in controller
 assert "automotiveFord" not in controller
 assert "FordInvitation" not in (APP / "EasyConnDiscovery.swift").read_text()
 
-assert "LinkConfiguration(profileOverride: automaticProfile ? nil : .legacy" in bridge
+assert "LinkConfiguration(profileOverride: Self.profileOverride(automatic: automaticProfile, advanced: usesAdvancedEasyConnProfile)" in bridge
+assert "automatic ? nil : (advanced ? .nkAdvanced : .legacy)" in bridge
 assert "OpenCfMotoDashDiscovery(localIP: localIP, expectedHost: targetIP)" in bridge
 assert "Bonjour + 网关探测 + 同网段备用端口扫描" in bridge
 assert "AutomotiveEasyConnAdapter.allowsOutput(width: next.width, height: next.height)" in bridge
@@ -67,3 +68,22 @@ assert "_EasyConn._tcp" in plist
 for model in ["benelli552X2024Test2", "benelli552X2025", "benelli552X2026"]:
     assert f".{model}" in profile
 print("PASS: single EasyConn entry routes through OpenCfMoto auto-profile PXC; named vehicle profiles remain untouched")
+
+# The four named MotoPlay modes reuse the original bridge without introducing
+# another engine or enabling unverified dashboard touch. Only real negotiated
+# geometry (not the initial fallback) can update model/SSID-specific settings.
+assert "profile.motoplayInitialCanvas != nil ?" in receiver
+assert "guard let self, self.generation == generation else { return }" in receiver[receiver.index("let onNegotiatedCanvas:"):receiver.index("self.motorcyclePXC.start", receiver.index("let onNegotiatedCanvas:"))]
+assert "profile.rememberMotoplayCanvas(width: size.width, height: size.height, ssid: configuration.ssid)" in receiver
+assert "onEasyConnTouches: profile.motoplayInitialCanvas == nil ? easyConnTouchBridge : nil" in receiver
+assert "if let negotiated { onNegotiatedCanvas?(negotiated) }" in output
+assert "remembersGenericCanvas: onNegotiatedCanvas == nil" in output
+assert "usesAdvancedEasyConnProfile: profile.usesAdvancedEasyConnProfile" in output
+assert "if let learnedCanvas, remembersGenericCanvas" in bridge
+assert "let learned = profile.motoplaySourceCanvas(ssid: ssidField.text ?? \"\")" in controller
+assert "instrument: motoplaySettingsKey" in controller
+coordinator = (APP / "DerPlay/Coordinators/DerPlaySettingsCoordinator.swift").read_text()
+assert ".save(output: scope)" not in coordinator
+assert "save(output: snapshot.output, instrument: snapshot.instrument)" in coordinator
+assert "conn.hasWrittenLegacyVideo" in output and "reportVideoSubmitted()" in output
+print("PASS: MotoPlay named bridge, scoped settings, current-generation canvas memory, and actual TCP write status wiring (source only)")

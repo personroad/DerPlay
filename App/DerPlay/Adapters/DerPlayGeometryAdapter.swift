@@ -76,6 +76,7 @@ extension DerPlayGeometryAdapter {
         let saved: DisplayViewArea
         var protocolOverride: DisplayViewArea.ProtocolOverride? = nil
         var localSplit: DisplayViewArea.LocalSplit? = nil
+        var instrument: String? = nil
 
         var raster: G.Rect { .init(x: 0, y: 0, width: width, height: height) }
         var applicableOverride: DisplayViewArea.ProtocolOverride? {

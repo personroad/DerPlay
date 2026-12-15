@@ -41,6 +41,7 @@ struct CfmotoProfile: Equatable {
     /// Use the vendored OpenCfMoto PXC session engine instead of the duplicate native PXC path.
     var usesOpenCfMotoCore = false
     var automotiveAdapter: AutomotiveEasyConnAdapter? = nil
+    var usesAdvancedEasyConnProfile = false
     /// Pinned upstream exception for the 2025 552X legacy capture path only.
     var overridesLegacyCaptureSize = false
     var legacyCaptureCanvas: ProjectionCanvas? {
@@ -211,14 +212,15 @@ final class CfmotoOutput {
                onAutomotiveTouches: (([TouchPoint]) -> Void)? = nil,
                onEasyConnTouches: (([TouchPoint]) -> Void)? = nil,
                onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)? = nil,
-               onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)? = nil) {
+               onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)? = nil,
+               onNegotiatedCanvas: ((ProjectionVideoFormat) -> Void)? = nil) {
         stop()
         let next = Session(queue: queue, inputFlow: makeInputFlow(), localAddress: localAddress, targetAddress: targetAddress, ssid: ssid,
                            phone: phone, profile: profile, testPattern: testPattern,
                            onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
                            onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches,
                            onEasyConnTouches: onEasyConnTouches, onAutomotiveButton: onAutomotiveButton,
-                           onAutomotiveState: onAutomotiveState)
+                           onAutomotiveState: onAutomotiveState, onNegotiatedCanvas: onNegotiatedCanvas)
         session = next
         next.start()
     }
@@ -243,6 +245,7 @@ final class CfmotoOutput {
         let requestKeyframe: () -> Void
         let onGiveUp: (() -> Void)?
         let onReconnected: ((String) -> Void)?
+        let onNegotiatedCanvas: ((ProjectionVideoFormat) -> Void)?
         let onAutomotiveTouches: (([TouchPoint]) -> Void)?
         let onEasyConnTouches: (([TouchPoint]) -> Void)?
         let onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?
@@ -312,7 +315,8 @@ final class CfmotoOutput {
              requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)?,
              onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint]) -> Void)?,
              onEasyConnTouches: (([TouchPoint]) -> Void)?, onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?,
-             onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?) {
+             onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?,
+             onNegotiatedCanvas: ((ProjectionVideoFormat) -> Void)?) {
             self.queue = queue
             self.inputFlow = inputFlow
             self.localAddress = localAddress
@@ -330,6 +334,7 @@ final class CfmotoOutput {
             self.requestKeyframe = requestKeyframe
             self.onGiveUp = onGiveUp
             self.onReconnected = onReconnected
+            self.onNegotiatedCanvas = onNegotiatedCanvas
             self.onAutomotiveTouches = onAutomotiveTouches
             self.onEasyConnTouches = onEasyConnTouches
             self.onAutomotiveButton = onAutomotiveButton
@@ -340,6 +345,7 @@ final class CfmotoOutput {
             let isVoge250RR = profile.pxcVariant == .voge250RR
             let isNWT150 = profile.pxcVariant == .nwt150Pro2025
             report("正在连接\(profile.label)仪表…")
+            if onNegotiatedCanvas != nil { onLog("\(profile.label) · 已取得本机 Wi-Fi IPv4，开始连接仪表") }
             if profile.usesOpenCfMotoCore {
                 onLog("亿连 PXC：OpenCfMoto 自动设备配置；Bonjour、网关和同网段发现")
             }
@@ -442,6 +448,8 @@ final class CfmotoOutput {
                                              automaticBikeProfile: profile.automaticBikeProfile,
                                              usesOpenCfMotoCore: profile.usesOpenCfMotoCore,
                                              legacyCaptureCanvas: profile.legacyCaptureCanvas,
+                                             usesAdvancedEasyConnProfile: profile.usesAdvancedEasyConnProfile,
+                                             remembersGenericCanvas: onNegotiatedCanvas == nil,
                                              automotiveAdapter: profile.automotiveAdapter,
                                              fordEndpoint: fordEndpoint,
                                              onEasyConnTouches: { [weak self] contacts, canvas in
@@ -469,7 +477,9 @@ final class CfmotoOutput {
                         try conn.start()
                         guard active else { break }
                         if profile.usesOpenCfMotoCore { publishAutomotiveState(.negotiated) }
-                        let size = conn.negotiatedVideoFormat ?? conn.mediaSize
+                        let negotiated = conn.negotiatedVideoFormat
+                        if let negotiated { onNegotiatedCanvas?(negotiated) }
+                        let size = negotiated ?? conn.mediaSize
                         let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery)
                         if profile.automotiveAdapter != nil {
                             publishAutomotiveState(.negotiated)
@@ -528,7 +538,8 @@ final class CfmotoOutput {
                         } else {
                             onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，编码 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
                         }
-                        report(testPattern ? CWL("仪表已连接，正在准备测试图案…") : "仪表已连接，等待 CarPlay 画面…")
+                        if onNegotiatedCanvas != nil { report(CWL("控制已连接，等待仪表拉帧…")) }
+                        else { report(testPattern ? CWL("仪表已连接，正在准备测试图案…") : "仪表已连接，等待 CarPlay 画面…") }
                         if recovered {
                             onLog("\(profile.label)已重新握手（本机 Wi-Fi \(attemptAddress)），等待新画面")
                             onReconnected?(attemptAddress)
@@ -539,12 +550,17 @@ final class CfmotoOutput {
                             break
                         }
                         var first = true
+                        var reportedFirstWrite = false
                         var nextFrame = ProcessInfo.processInfo.systemUptime
                         let respondsToEveryPull = profile.pxcVariant.respondsToEveryPull
                         let usesPacedFrameReplies = usesFreshVideoRecovery
                         let interval = 1.0 / Double(effectiveFps)
                         while active {
                             try conn.checkHealth()
+                            if onNegotiatedCanvas != nil, !reportedFirstWrite, conn.hasWrittenLegacyVideo {
+                                reportedFirstWrite = true
+                                report(CWL("正在向仪表发帧 · {1}", ["\(encodeWidth)×\(encodeHeight) · H.264"]))
+                            }
                             if respondsToEveryPull { try conn.waitForH264Request() }
                             let ready = queue.sync {
                                 if let genericPxcRelay { return genericPxcRelay.hasFrame }
@@ -595,14 +611,14 @@ final class CfmotoOutput {
                                 retryAttempt = 0; disconnectedSince = nil
                                 if first { publishAutomotiveState(.transmitting) }
                                 first = false
-                                report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")
+                                if !reportedFirstWrite { reportVideoSubmitted() }
                                 continue
                             }
                             try conn.sendH264(result.data, keyframe: result.isKeyframe)
                             retryAttempt = 0; disconnectedSince = nil
                             if first { publishAutomotiveState(.transmitting) }
                             first = false
-                            report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")
+                            if !reportedFirstWrite { reportVideoSubmitted() }
                         }
                     } catch {
                         if active {
@@ -631,6 +647,7 @@ final class CfmotoOutput {
                             if !isVoge250RR, let since = disconnectedSince, reconnectExpired(since: since, now: now) { break }
                             let delay = usesFordCandidates && !fordCandidates.isEmpty ? 0.25 : retryDelays[min(retryAttempt, retryDelays.count - 1)]
                             retryAttempt += 1
+                            if onNegotiatedCanvas != nil { onLog("\(profile.label) · 失败前阶段：\(status)") }
                             onLog("\(profile.label)输出中断（\(error.localizedDescription)），\(String(format: "%.1f", delay)) 秒后自动重连（第 \(retryAttempt) 次）")
                             report("\(profile.label)断开，正在重连…")
                             sleepWhileActive(delay)
@@ -1364,6 +1381,12 @@ final class CfmotoOutput {
                 guard let self, self.active else { return }
                 callback(state)
             }
+        }
+
+        private func reportVideoSubmitted() {
+            let size = "\(encodeWidth)×\(encodeHeight) · H.264"
+            if onNegotiatedCanvas != nil { report(CWL("画面已提交到发送队列 · {1}", [size])) }
+            else { report("正在投屏 · \(size)") }
         }
 
         private func report(_ message: String) {

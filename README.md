@@ -2,6 +2,25 @@
 
 Independent DerPlay distribution based on [CarWithin](https://github.com/xmz28/CarWithin), with original DerPlay presentation components. This clean integration is a development candidate, not a verified release. Original upstream documentation and credits follow.
 
+## DerPlay 0.0.1 Build65（内部开发检查点）
+
+当前采用轻量 DerPlayCore、完整 CarWithin 引擎和粗粒度能力扩展；原 R518、Dock 与布局保留。下列七个固定上游车型档已接入源码，仍为实验档，未完成 iOS 编译或实车验收：
+
+| 档位 | 初始画布 | 注意事项 |
+| --- | --- | --- |
+| 春风 450MT | 800×384 | MotoPlay 仪表热点 |
+| 春风 450NK、675NK | 800×400 | MotoPlay 仪表热点 |
+| 春风 800NK Advanced | 720×712 | Advanced profile；默认顶部 22 px，可显式改为全屏 |
+| 五羊本田 NWF150 智能扶手版 | 600×726 | 独立竖屏档 |
+| 高金 STORR500 | 480×624 | 16 像素对齐 |
+| 无极 DS625X（2026 款） | 800×480 | 实际输出由仪表协商，保留对时应答 |
+
+停车后打开对应仪表互联页，加入仪表 Wi-Fi，退出原厂 App 投屏，再启动 CarPlay。MotoPlay 画布与区域设置按车型/SSID 保存；仪表触控和车把按键未验证，仅使用手机操作，声音走手机或蓝牙。连接或 TCP 写入不等于仪表已出画。贝纳利 552X 2025 款固定源及编码画布为 800×368，其他年款沿用原档位。局域网接收页仅在可信网络使用，用完停止。
+
+固定上游候选 75d6b348 的 iOS 1.1.3、Android 1.1.5 发布资料、原始 README 和图像保存在 `Upstream/manifest.json` 指向的原始快照中；它们不是 DerPlay 安装包或实测证据。以下 CarWithin 原始说明属于历史参考，不代表 DerPlay 版本、下载入口或验收状态。详见 [本次适配证据](docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md) 与 [正式任务台账](docs/architecture/AUTONOMOUS-TASK-BOARD.md)。
+
+原始上游参考图（非 DerPlay 截图或验收证据）：[CarWithin 导航画面](docs/images/carplay-navigation.jpg) · [CarWithin 横幅](docs/images/carwithin-banner.webp)。
+
 ---
 
 # CarWithin

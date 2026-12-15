@@ -1412,6 +1412,344 @@
               "sha256": "1e04ba7cc24f6701295302d7b92c6b5bc9d5b05205ddeec02f37b2b722df4f6a"
             }
           ]
+        },
+        "App/CfmotoOutput.swift": {
+          "beforeSHA256": "f182544be0505a4385cd4d22d386230ea7e02164a6435b5140959b327d4f4473",
+          "afterSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
+          "destinationHashes": {
+            "App/CfmotoOutput.swift": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+            "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift": "4cb187c68f6285994bf7483eb51f6ad5a87912573c4bfdb50edd438b28ae6de4",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
+            "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "f6fd34286ef86e88d4a9aee5b61875666f71e5d46bc9eb3ce80a837a3bb25f42",
+            "App/DerPlay/AutomotiveEasyConn/AutomotiveH264Relay.swift": "9269eb801c081409bb422cdd0ccdb3db521a28b534d8bfc97c9f95739e548b4d",
+            "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8"
+          },
+          "decision": "adapted",
+          "reason": "Pinned negotiated format, profile and staged status integrated in actual output worker; fallback is not learned; current flow and encoder retained. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "App/DisplayViewArea.swift": {
+          "beforeSHA256": "5b3c4185aece7288d529874125cf5ea03d4aec8acb6916c2858c1bc151555035",
+          "afterSHA256": "86c3e07fcaf5f1b1b45dce29eb85a911dd1a33278265fd235462e1d830561523",
+          "destinationHashes": {
+            "App/DisplayViewArea.swift": "f331b3ecc4415343232fdaa82fa809422f22eb5f2cdba8bd483b899c45473267",
+            "App/DerPlay/Adapters/DerPlayGeometryAdapter.swift": "830423dabe22be3fad6d11f8e111249be8a77e64f2bd17e19290d3e111dca66e",
+            "App/DerPlay/Models/CarPlayDisplayGeometry.swift": "1ecd65bece001023a9f99f72e6d6cdeca3ce078a306673aec939941e0188dfae",
+            "App/DerPlay/Models/CarPlayGeometryEditor.swift": "e1e388d49b087c9ee8d2616cb058022f4834eb4680429b6d1e1d507345512bb4",
+            "App/DerPlay/Models/CarPlayGeometrySession.swift": "5f86a2ebae381d93ce23607401e629f1eee6242980090c8d620b34be09a16b48",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DisplayGeometry.swift": "d19cc34410139a3dad11f0923293df913fd710e03975d70fc4b7cadf3e235898",
+            "App/DerPlay/Models/FullscreenSafeAreaGeometry.swift": "71438b0cdaaf5865fa618831a2965df007d3a182a18af5fe969c38aebaa69f6e",
+            "App/DerPlay/Models/ModeRegionGeometry.swift": "ef784c65aa661e6b39f8124b60bf0d747bc48502a902bbc82464ada9703b0082",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DisplayViewArea.swift": "9e5f906fd2653366daab3dc695e603b1cc3ec9dba32587670ae26c47d8d50fed"
+          },
+          "decision": "adapted",
+          "reason": "Existing Core extended records now preserve pinned per-instrument key/default behavior and R518 editor scope. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "App/EasyConnLegacyBridge.swift": {
+          "beforeSHA256": "6580d6c9d012fa8541c4cea4cb99af07ddcf104321a8c4c6c854854348d2429a",
+          "afterSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
+          "destinationHashes": {
+            "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+            "App/CfmotoOutput.swift": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c"
+          },
+          "decision": "adapted",
+          "reason": "Current unified OpenCfMoto adapter implements pinned capture/profile/write-stat functionality; old duplicate bridge stays retired; current identity/discovery/reconnect policies retained. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "App/Localization/Localizable.xcstrings": {
+          "beforeSHA256": "be054aadd4c21c505ed6b0b61b5bcf20a6ec1e6be30db0e5ab58c018996d658f",
+          "afterSHA256": "4075bf01c233823880367b79a3f8b8c20dfc28d8f0b43dd27ffbca9e4ff5a7f1",
+          "destinationHashes": {
+            "App/Localization/Localizable.xcstrings": "ece2f4aaaba1f76fbb19af64ef331c76c281be4470b17c72f2fbe946e68ba5d5"
+          },
+          "decision": "adapted",
+          "reason": "All seven changed candidate entries equal current records; additional named-mode translations integrated without replacing existing DerPlay entries. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "App/MotorcycleProfile.swift": {
+          "beforeSHA256": "ac7fdc6fe868ae1da925bfb7a29c5656f7ad043338f24bd352a68459272bd735",
+          "afterSHA256": "c4ca699a67a6ddfd434719302d618f2ef0222b16e2fddebf2893bc2021107370",
+          "destinationHashes": {
+            "App/MotorcycleProfile.swift": "afec4acf6e8ba8f23a0b93b10c2833ab003a243feccd496b5d17a9b2237f9970",
+            "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift": "a2ada929663befe74ccd077567dc7b4c7a4f2f5be3a11d46448fce039ac67f9e",
+            "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift": "332ceb3bfd5bb616e3de359a4f94a37fda49a2a6b4604de40d6442c5ef46b389",
+            "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift": "21f5c7296be07520df50fa59f3108967604d54609d1993ee87411d981a72319a"
+          },
+          "decision": "adapted",
+          "reason": "Pinned named modes, learned canvas and prior PXC profile changes integrated; preserve old menu identities and original protocol route. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "App/NativeReceiver.swift": {
+          "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
+          "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
+          "destinationHashes": {
+            "App/NativeReceiver.swift": "1d21cc805f50ebc82757697ad9069517076a68e6060b43d0e86975cdde35206e",
+            "App/DerPlay/Adapters/CarWithinControlSession.swift": "bd5da5ca5e7127ed0b9ec45430ba123941118a47a075ae31e2c1c65510b310c2",
+            "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "08486280a586e71ff8dcd36cb7c0b1153862b214daa669bcab7e9df8b3b64ab8",
+            "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "65e94e53ff711e6773d273667ae20a33528ae8ef8ac2f2f4ead290e996570ac7",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift": "4f84016b12de9f904184c22ce6c94a405a7787cb09a0ef24a44044c1f70f09d0",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift": "3468226e0c320ead6e3451cb61dc514b9e6ccf7fb9e89ca4ea779a97acdc312a",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "43f988104b1f85a91acf23674ac2d25635b5e18c183548ce099ea49dd7e0fbc4",
+            "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift": "f87994f7ec9f02c73e4a261057857272f745fe2f3b1962270341f0567a536ceb",
+            "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "1674ae694933ff72cedb6e74ddc32204711cddf295ba254f34b9a71c2c870b98",
+            "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift": "235850d1367244ca90775d4291f3b748ab5582c738ecf17c8be055bf7d3307a9",
+            "Modules/DerPlayCore/Sources/DerPlayCore/OutputLifecycle.swift": "b45d0343eb37d8b2d5d7c538e6fc045ba73c7f70d87c2066303dedf4e04434a7",
+            "Modules/DerPlayCore/Sources/DerPlayCore/InstrumentRecoveryPolicy.swift": "de6222806bd202f33e345ca24e56ad8e59c6ae4d5f0220855456a70f49b98e71",
+            "Modules/DerPlayCore/Sources/DerPlayCore/AudioRouter.swift": "89222a6ca1a78a921eae5f4a34b9de259428164e3dba20375bfc2e1eebd72a7a",
+            "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift": "2874188e674e58ccdbf24678c9b87be487add07de3e96e6a4d4f885106fe6e6e",
+            "Modules/DerPlayCore/Sources/DerPlayCore/ProviderRegistry.swift": "58df85fd6d14666db16caa9262607df5f304d9fbcf8a243f8211c652c0b6c912",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift": "8596317a08778bacaec913be5010c736b5d609093e1eba7d5d3f2c60e416e106",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProviderContracts.swift": "850bffaebd3086fe3f9fd04188b1bf8345eee6468367c12468278ae3bf32f6bb",
+            "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift": "ca72f2d00431de28f7cae9e2cb626633ac89b0aa567b725a25e36bf2f9bb7449",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
+            "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+            "App/DerPlay/Adapters/ReceiverOutputResources.swift": "607331cef40a7136bdf8279c1d2405c3270008323bf65e6209023321fa559d2d",
+            "App/DerPlay/Adapters/CarWithinEngine.swift": "131e69179d3bfbd758823609a6deb786e0c05b76a36e053e32bfc3c6ae1b4d4a"
+          },
+          "decision": "adapted",
+          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "App/PxcConnection.swift": {
+          "beforeSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
+          "afterSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
+          "destinationHashes": {
+            "App/PxcConnection.swift": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+            "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift": "0122f9bf9f046373be22daae04ae545d0f2072d8e48c17b7c8ee1762acd90964",
+            "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "f6fd34286ef86e88d4a9aee5b61875666f71e5d46bc9eb3ce80a837a3bb25f42",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
+            "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8"
+          },
+          "decision": "adapted",
+          "reason": "Reviewed prior heartbeat/EOF/pull/align/close changes already present; named advanced profile and written-video state now wired to existing bridge, preserving Ford/auth isolation. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "App/ReceiverViewController.swift": {
+          "beforeSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
+          "afterSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "destinationHashes": {
+            "App/ReceiverViewController.swift": "5364197d5ae9e68f6cfd6a8fea96b45cf128fbb0fa13f305f65d14c5e4f08d1b",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DeviceAutoStart.swift": "02da9cf9de108976a77434de149461b04ec1418215cb94c103807f2643dd362e",
+            "Modules/DerPlayCore/Sources/DerPlayCore/NetworkStartupRecovery.swift": "d4bcc4eff0db17e91fadf8075b2d9df843f9f0f788e88ebe90817989c1e72ca9",
+            "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "1674ae694933ff72cedb6e74ddc32204711cddf295ba254f34b9a71c2c870b98",
+            "Modules/DerPlayCore/Sources/DerPlayCore/InstrumentRecoveryPolicy.swift": "de6222806bd202f33e345ca24e56ad8e59c6ae4d5f0220855456a70f49b98e71",
+            "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift": "57e4dad1fbbf21949ccf529f28a4cbe2758e4c7417935760ec4dff88ed7e65c6",
+            "App/DerPlay/Adapters/DerPlayGeometryAdapter.swift": "830423dabe22be3fad6d11f8e111249be8a77e64f2bd17e19290d3e111dca66e",
+            "App/DerPlay/Adapters/DerPlayHomeActions.swift": "572d33b535e439c97528576715e701d86cc6ff9741c4f8080fa291443adb3bf3",
+            "App/DerPlay/Adapters/DerPlaySettingsComposer.swift": "9c01f5adf2b994ab522b29e462189a901bf8225c8a9ed41c21cf7ce325bf9409",
+            "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift": "21f5c7296be07520df50fa59f3108967604d54609d1993ee87411d981a72319a",
+            "App/DerPlay/Coordinators/DerPlayFullscreenCoordinator.swift": "42aee156db4834fd70711c297b9db5d85f86c4502568f54863ef7863f85705c4",
+            "App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift": "53a5c6136cf5e8f4a08fde06e8e77b312d07ed09fd00fcf512774dc768461bf4",
+            "App/DerPlay/Coordinators/DerPlayShellCoordinator.swift": "349c8bf2259d62cae5a0d01b9203db3a28defa151d46e6924432be314b793008",
+            "App/DerPlay/Models/CarPlayDisplayGeometry.swift": "1ecd65bece001023a9f99f72e6d6cdeca3ce078a306673aec939941e0188dfae",
+            "App/DerPlay/Models/CarPlayGeometryEditor.swift": "e1e388d49b087c9ee8d2616cb058022f4834eb4680429b6d1e1d507345512bb4",
+            "App/DerPlay/Models/CarPlayGeometrySession.swift": "5f86a2ebae381d93ce23607401e629f1eee6242980090c8d620b34be09a16b48",
+            "App/DerPlay/Models/CarPlayMediaEvidence.swift": "58d5e445a562cc3eb9f4cdcf3c61361a168d044d4c8d4945afc041446c664cea",
+            "App/DerPlay/Models/CarPlayPanePlacement.swift": "1ff4325460605afb90079930956c51141cb501a2312cd97f202a80fd84fd1acb",
+            "App/DerPlay/Models/DerPlayPhysicalSafeAreaPolicy.swift": "a4cfa6015e3be586b7d7ad27f61a1f393559b1121676ba90fb7efe370548e425",
+            "App/DerPlay/Models/DerPlayVideoInteractionPolicy.swift": "c0424d81406ecfe2997f67bb7da2b844fa69070959d22c6f451c66515b4a6498",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DisplayGeometry.swift": "d19cc34410139a3dad11f0923293df913fd710e03975d70fc4b7cadf3e235898",
+            "App/DerPlay/Models/FullscreenSafeAreaGeometry.swift": "71438b0cdaaf5865fa618831a2965df007d3a182a18af5fe969c38aebaa69f6e",
+            "App/DerPlay/Models/ModeRegionGeometry.swift": "ef784c65aa661e6b39f8124b60bf0d747bc48502a902bbc82464ada9703b0082",
+            "App/DerPlay/Services/DerPlayAppearanceService.swift": "2e39ff7d0d6cfdfd462301f41c3ddca2583d993538d127075012569cfc38548a",
+            "App/DerPlay/Services/DerPlayPhysicalSafeAreaService.swift": "7e2f1dfe33638dc35a984f01c3f8d2ee4d64cb0312ed50583a837387c357aba6",
+            "App/DerPlay/ViewModels/DerPlayHomeViewModel.swift": "07d3e9ee2f0cb6228c0f1bed7f73d28aa94c7ed9a7b64374707d3e3119720d80",
+            "App/DerPlay/ViewModels/DerPlayVehiclePresentation.swift": "b3f86e3a8815cf3596972a966cb486d7ce599d622c926b18f9f81f9951fd7a96",
+            "App/DerPlay/Views/CarPlayPaneLayoutEditor.swift": "dc8d3167d903c81446dc9cd18f382c6ead397c691d818fc30d9bdc3f6d727ab4",
+            "App/DerPlay/Views/DerPlayDockSettingsPage.swift": "f50efe5c5ab45d8714eede148ee49aa29cbe6ba441e35b9b23acfb915d16df09",
+            "App/DerPlay/Views/DerPlayGlassUI.swift": "eef85bbbb35a6c8db5341240786e6f8944786cbb31ec7d182d84154fd4379819",
+            "App/DerPlay/Views/DerPlayVehicleInformationCard.swift": "d8a44144d2e228fc8a4382c029ed42eac86cd036e0b7db303e5ba6c3df27c699",
+            "App/DerPlay/Views/NativeVideoFullscreenController.swift": "fd39fedfc8702e2540b6ca0746f42abe3f8499192aac9fff40122c0c80415158",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f",
+            "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift": "b31785aa9b1bc38d326fc2a659bfe8eeac382c18ba6bc9949eca801be1e65dc3",
+            "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift": "39916076c7dd73b09834fc68a64d84c61994e9d65380987cf5f7d114385db8ea",
+            "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d"
+          },
+          "decision": "adapted",
+          "reason": "Pinned menu/profile, source canvas, area scopes, diagnostic export plus prior startup/memory/discovery changes; preserve R518 UI and original menu ordering. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "Tools/MotorcycleProtocolSmoke.swift": {
+          "beforeSHA256": "812bfdbbc9d2504f7222d8c1f702f2dda88e1338e140e477d1ca50c1bc8c70d2",
+          "afterSHA256": "534e087f7407759dc4503848f37775f5fc1539a2ee2209bc37b5d96a4010004c",
+          "destinationHashes": {
+            "Tools/MotorcycleProtocolSmoke.swift": "27c5cdd678335517d88980f33632d02d235d77fe8cf8bbda71f45dac29b71451"
+          },
+          "decision": "adapted",
+          "reason": "Pinned source test assertions adapted to existing additional modes and actual profile fields; platform smoke remains unaccepted because Darwin is absent. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "Tools/test_motorcycle.sh": {
+          "beforeSHA256": "83a911c8ebd8a64df63ec62cc54fb46bfe2bfe854eb60c85776cae6cccbe8292",
+          "afterSHA256": "98bf9e3bba9171159b48bc3cfa64a628a39334bbb56cf7282de03e3ebd053b6e",
+          "destinationHashes": {
+            "Tools/test_motorcycle.sh": "24186ed2e0e1304ceb818b65388eb8eae0fe582e6153f2bfa77a69a486563e17"
+          },
+          "decision": "adapted",
+          "reason": "Pinned source test inputs adapted to existing Core and VehicleProfiles locations; actual Apple smoke not accepted; portable temp path. This is a source disposition only, not Apple or device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "CHANGELOG.en.md": {
+          "beforeSHA256": "12b72b040689d111f9a961edf1686df40079205361024a640077ab2c09ac8089",
+          "afterSHA256": "3210bcd829621f4e75965e45b9c5d3fc073781ac2001db47a79a4b1770c5d857",
+          "destinationHashes": {
+            "CHANGELOG.en.md": "39cb0ba6690c777ddc56e8897b3da997b4672ffc3ab90a22f6f99331277f2e2b"
+          },
+          "decision": "adapted",
+          "reason": "English counterpart of internal Build65 notes; preserve original history and distinguish platform acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "CHANGELOG.md": {
+          "beforeSHA256": "41a3db9fd304e7c3bb94e1d3e56745ce45dae1b833e113a176ceb6a7e3ab6636",
+          "afterSHA256": "0356d5b2745bac4da25b70e8673ee9e63ad10657c49defba853f512a14c6b9c8",
+          "destinationHashes": {
+            "CHANGELOG.md": "dbc02738f7651bd961749c295a12d6b46565beed632656f0abe2ee1203213eb2"
+          },
+          "decision": "adapted",
+          "reason": "Downstream internal Build65 notes capture reviewed candidate iOS functional changes and verification limits, not upstream release identity.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "README.en.md": {
+          "beforeSHA256": "92173b4a6133744db2f0c92417d812ee1c528eca940c6bf4e721827bc4165431",
+          "afterSHA256": "d74405311c5cab2c0382fe49b57e661b154b32889a371038404a8867cf3e8b09",
+          "destinationHashes": {
+            "README.en.md": "960a52b0d099aef73480f8467c28375c80ab69e56c3e26537b3a5b42f007b206"
+          },
+          "decision": "adapted",
+          "reason": "English counterpart of downstream compatibility/setup notes; preserve historical upstream documentation and product identity.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "README.md": {
+          "beforeSHA256": "b6e90425e403f02d98809fcf5d167479487b4b640eb615b2cb3f394d53278631",
+          "afterSHA256": "29b9232613f4c35dc461935bb6803f800ef04545e327317025ded5aea13ecd33",
+          "destinationHashes": {
+            "README.md": "e44a149bb731410b93446400d981ef3ed1bd7a43b9d392952fd5de34d3732e3b"
+          },
+          "decision": "adapted",
+          "reason": "Downstream compatibility and setup notes adapted; upstream product download/release/Android documentation retained as explicitly historical/reference source in immutable snapshots.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "TDSCarKit.xcodeproj/project.pbxproj": {
+          "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
+          "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
+          "destinationHashes": {
+            "TDSCarKit.xcodeproj/project.pbxproj": "0b3f42d2259b4858c4c9d38cf159600f1b9adb4001e6825cefa4cbc4c12448a8"
+          },
+          "decision": "adapted",
+          "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "docs/images/carplay-navigation.jpg": {
+          "beforeSHA256": null,
+          "afterSHA256": "4e7b70eac9719b6b9f9d9888134c8453242fff0d3597b1719792e79e3dfe0551",
+          "destinationHashes": {
+            "docs/images/carplay-navigation.jpg": "4e7b70eac9719b6b9f9d9888134c8453242fff0d3597b1719792e79e3dfe0551"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact pinned upstream documentation image; linked as upstream-only reference, not DerPlay UI or device evidence.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        },
+        "docs/images/carwithin-banner.webp": {
+          "beforeSHA256": null,
+          "afterSHA256": "63ddb57ed352992ae31bf4cb2d0a1d23ba0143a7ec5c05797c82f6f837ee68a2",
+          "destinationHashes": {
+            "docs/images/carwithin-banner.webp": "63ddb57ed352992ae31bf4cb2d0a1d23ba0143a7ec5c05797c82f6f837ee68a2"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact pinned upstream documentation image; linked as upstream-only reference, no product branding replacement.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
+              "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
         }
       }
     }

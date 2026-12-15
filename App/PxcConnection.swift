@@ -172,6 +172,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
          automaticBikeProfile: Bool = false,
          usesOpenCfMotoCore: Bool = false,
          legacyCaptureCanvas: ProjectionCanvas? = nil,
+         usesAdvancedEasyConnProfile: Bool = false, remembersGenericCanvas: Bool = true,
          automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
          fordEndpoint: EasyConnDiscovery.Endpoint? = nil,
          onEasyConnTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
@@ -209,6 +210,8 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             openCfMoto = OpenCfMotoPxcBridge(localIP: localIP, targetIP: targetIP, ssid: ssid,
                 phone: phone, automaticProfile: automaticBikeProfile,
                 legacyCaptureCanvas: variant == .easyConnLegacy && automotiveAdapter == nil && !automaticBikeProfile ? legacyCaptureCanvas : nil,
+                usesAdvancedEasyConnProfile: variant == .easyConnLegacy && automotiveAdapter == nil && usesAdvancedEasyConnProfile,
+                remembersGenericCanvas: remembersGenericCanvas,
                 onTouches: { [weak self] contacts, canvas in
                     self?.onEasyConnTouches?(contacts, canvas)
                 }, log: log)
@@ -234,6 +237,13 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         return condition.withLock { configured && !closed ? negotiated : nil }
     }
     var negotiatedCanvas: ProjectionCanvas? { negotiatedVideoFormat?.canvas }
+    var hasWrittenLegacyVideo: Bool {
+        #if canImport(OpenCfMotoCore)
+        return variant == .easyConnLegacy && openCfMoto?.hasWrittenVideo == true
+        #else
+        return false
+        #endif
+    }
 
     /// 由本机 IP 推出来的仪表网关地址：春风仪表热点固定把仪表放在网关（.1）。
     static func gateway(for localIP: String) -> String? {

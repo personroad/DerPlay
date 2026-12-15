@@ -25,6 +25,26 @@ final class DisplayViewAreaTests: XCTestCase {
         }
     }
 
+    func testInstrumentScopeAndAdvancedDefault() {
+        withDefaults { defaults in
+            let a = "cfmoto800NKAdvanced.bike-A", b = "cfmoto800NKAdvanced.bike-B"
+            XCTAssertEqual(DisplayViewArea.load(output: 67, instrument: a, defaults: defaults), .init(top: 22))
+            DisplayViewArea.full.save(output: 67, instrument: a, defaults: defaults)
+            XCTAssertEqual(defaults.array(forKey: "carPlayViewArea.67." + a) as? [Int], [0,0,0,0])
+            XCTAssertEqual(DisplayViewArea.load(output: 67, instrument: a, defaults: defaults), .full)
+            XCTAssertEqual(DisplayViewArea.load(output: 67, instrument: b, defaults: defaults), .init(top: 22))
+            let saved = DisplayViewArea.Settings(area: .full, protocolOverride: .init(width: 720, height: 712, safeArea: .init(x:0,y:22,width:720,height:690),drawOutside: true))
+            saved.save(output: 67, instrument: b, defaults: defaults)
+            XCTAssertEqual(DisplayViewArea.loadSettings(output: 67, instrument: b, defaults: defaults), saved)
+            XCTAssertEqual(DisplayViewArea.loadSettings(output: 67, instrument: a, defaults: defaults), .init(area: .full))
+            XCTAssertNil(defaults.object(forKey: "carPlayViewArea.67"))
+            DisplayViewArea(top: 22).save(output: 67, instrument: b, defaults: defaults)
+            XCTAssertNil(defaults.object(forKey: "carPlayViewArea.67." + b))
+            XCTAssertEqual(DisplayViewArea.load(output: 67, instrument: b, defaults: defaults), .init(top: 22))
+            XCTAssertEqual(DisplayViewArea.load(output: 46, defaults: defaults), .init(bottom:30))
+        }
+    }
+
     func testProtocolOverrideAndExplicitWallpaperRecords() {
         withDefaults { defaults in
             let safe = DisplayViewArea.Rect(x: 0, y: 0, width: 640, height: 480)

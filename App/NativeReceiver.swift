@@ -394,11 +394,17 @@ final class NativeReceiver {
                     }
                     let automotiveTouchBridge = self.makeProjectionTouchBridge(source: "automotive-easyconn", generation: generation)
                     let easyConnTouchBridge = self.makeProjectionTouchBridge(source: "easyconn-pxc", generation: generation)
+                    let onNegotiatedCanvas: ((ProjectionVideoFormat) -> Void)? = profile.motoplayInitialCanvas != nil ? { [weak self] size in
+                        self?.queue.async { [weak self] in
+                            guard let self, self.generation == generation else { return }
+                            profile.rememberMotoplayCanvas(width: size.width, height: size.height, ssid: configuration.ssid)
+                        }
+                    } : nil
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, ssid: configuration.ssid, phone: phone,
                         profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
                         onGiveUp: onGiveUp, onReconnected: onReconnected,
                         onAutomotiveTouches: automotiveTouchBridge,
-                        onEasyConnTouches: easyConnTouchBridge,
+                        onEasyConnTouches: profile.motoplayInitialCanvas == nil ? easyConnTouchBridge : nil,
                         onAutomotiveButton: { [weak self] action, isCurrent in
                             self?.queue.async { [weak self] in
                                 guard let self, self.generation == generation, isCurrent() else { return }
@@ -407,7 +413,7 @@ final class NativeReceiver {
                                     self.activeInput?.sendPlayback(action)
                                 }
                             }
-                        }, onAutomotiveState: self.onAutomotiveState)
+                        }, onAutomotiveState: self.onAutomotiveState, onNegotiatedCanvas: onNegotiatedCanvas)
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
                     let token = self.koveVideoSource.currentRevision

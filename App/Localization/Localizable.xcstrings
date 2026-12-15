@@ -1,6 +1,127 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "CarPlay 控制连接尚未通过验证，请检查 Wi-Fi 后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay control verification did not finish. Check Wi-Fi and try again."
+          }
+        }
+      }
+    },
+    "CarPlay 控制连接已验证，等待视频": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay control verified. Waiting for video."
+          }
+        }
+      }
+    },
+    "CarPlay 控制连接已通过验证，但 45 秒内未收到首帧。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay control verified, but no video frame arrived within 45 seconds."
+          }
+        }
+      }
+    },
+    "春风 450MT": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CFMOTO 450MT"
+          }
+        }
+      }
+    },
+    "春风 450NK": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CFMOTO 450NK"
+          }
+        }
+      }
+    },
+    "春风 675NK": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CFMOTO 675NK"
+          }
+        }
+      }
+    },
+    "春风 800NK Advanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CFMOTO 800NK Advanced"
+          }
+        }
+      }
+    },
+    "控制已连接，等待仪表拉帧…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control connected. Waiting for dashboard frame requests…"
+          }
+        }
+      }
+    },
+    "正在向仪表发帧 · {1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending frames to the dashboard · {1}"
+          }
+        }
+      }
+    },
+    "画面已提交到发送队列 · {1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frames submitted to the send queue · {1}"
+          }
+        }
+      }
+    },
+    "停车后打开仪表的 MotoPlay 手机互联页面，让 iPhone 加入仪表提供的 Wi-Fi，结束官方 App 的投屏，再启动 CarPlay。使用 iPhone 操作，声音走 iPhone 或蓝牙。仅测试仪表热点版本，仪表触控和车把键仍待验证。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While parked, open MotoPlay on the dashboard, join its Wi-Fi on your iPhone, stop projection in the official app, then start CarPlay. Use the iPhone for controls and iPhone or Bluetooth for audio. Dashboard hotspot mode is experimental; dashboard touch and handlebar buttons remain unverified."
+          }
+        }
+      }
+    },
     "五羊本田 NWF150 智能扶手版": {
       "extractionState": "manual",
       "localizations": {

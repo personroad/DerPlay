@@ -2,6 +2,25 @@
 
 Independent DerPlay distribution based on [CarWithin](https://github.com/xmz28/CarWithin), with original DerPlay presentation components. This clean integration is a development candidate, not a verified release. Original upstream documentation and credits follow.
 
+## DerPlay 0.0.1 Build65 (internal development checkpoint)
+
+The lightweight DerPlayCore, intact CarWithin engine and coarse capability approach retains the existing R518, Dock and layout experience. These seven pinned-upstream presets are wired in source and remain experimental; full iOS build and vehicle acceptance are outstanding.
+
+| Preset | Initial canvas | Notes |
+| --- | --- | --- |
+| CFMOTO 450MT | 800×384 | MotoPlay dashboard hotspot |
+| CFMOTO 450NK, 675NK | 800×400 | MotoPlay dashboard hotspot |
+| CFMOTO 800NK Advanced | 720×712 | Advanced profile; 22 px default top margin, explicit full-screen override |
+| Wuyang Honda NWF150 smart armrest | 600×726 | Dedicated portrait preset |
+| GK STORR500 | 480×624 | 16-pixel alignment |
+| Voge DS625X (2026) | 800×480 | Negotiated output and existing clock response |
+
+While parked, open the dashboard connection page, join its Wi-Fi, stop casting in the official app, then start CarPlay. MotoPlay canvas and region settings are scoped by model/SSID; instrument touch and handlebar controls are not verified, so operate from the phone and use phone/Bluetooth audio. A connection or TCP write is not proof of displayed video. The 2025 Benelli 552X uses the pinned 800×368 source/encoder canvas; other years keep their existing presets. Use the LAN receiver only on a trusted network and stop it after use.
+
+The pinned 75d6b348 upstream iOS 1.1.3 / Android 1.1.5 release documentation, original README and artwork remain in the immutable archives listed by `Upstream/manifest.json`; they are not DerPlay releases or device evidence. The original CarWithin documentation below is historical reference, not the DerPlay version, download or acceptance status. See [adaptation evidence](docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md) and [active task ledger](docs/architecture/AUTONOMOUS-TASK-BOARD.md).
+
+Original upstream reference artwork (not DerPlay screenshots or acceptance evidence): [CarWithin navigation](docs/images/carplay-navigation.jpg) · [CarWithin banner](docs/images/carwithin-banner.webp).
+
 ---
 
 # CarWithin

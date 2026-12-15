@@ -1,3 +1,10 @@
+# 0.0.1 Build65 — internal source checkpoint (not released)
+
+- Integrated the four experimental named CFMOTO MotoPlay presets using the existing OpenCfMoto bridge, model/SSID-scoped negotiated-canvas and display-region settings, 22 px default top margin on the 800NK Advanced, and distinct control/queued/TCP-written status. Instrument touch and handlebar controls remain unverified.
+- Retained the earlier pinned 75d6b348 NWF150, STORR500 and DS625X experimental presets, 800×368 correction for the 2025 552X, QJ 600RS/368G/500SR heartbeat and UFR150 VVL pull changes, Ninebot recovery, Zeeho Bonjour/cache handling, browser copy reduction and iOS 16 staged first-picture diagnostics. These are source dispositions, not new physical vehicle acceptance results.
+- All 11 existing packages retained under coarse-grained convergence. Full Apple build, actual devices, no-engine host and complete engine upgrade/rollback remain unaccepted. Original upstream release documents remain in the immutable archives; do not adopt upstream product version or release status.
+- [Actual source and validation evidence](docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md).
+
 # 0.0.1 Build64
 
 - Extracted ordered receiver output composition to `DerPlayReceiverSupport`: 13 startup groups and 19 unconditional stop actions. The App still owns concrete outputs, queue, generation and listeners.
