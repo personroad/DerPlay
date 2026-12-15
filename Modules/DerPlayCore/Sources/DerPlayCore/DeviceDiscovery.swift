@@ -33,6 +33,18 @@ public enum DeviceDiscovery {
         return addresses.map(text)
     }
 
+    /// Saved valid addresses win; an eligible discovery hint is tried first,
+    /// preserving the normal bounded scan (including when the hint is outside its /24).
+    /// The concrete discovery provider supplies a hint lazily and may cancel by throwing.
+    public static func prioritizedCandidates(localIP: String, netmask: String, savedIP: String?,
+                                             preferDiscovery: Bool, discoveryHint: () throws -> String?) rethrows -> [String] {
+        let normal = candidates(localIP: localIP, netmask: netmask, previousIP: savedIP)
+        guard !normal.isEmpty, preferDiscovery, normal.first != savedIP,
+              let hint = try discoveryHint(),
+              candidates(localIP: localIP, netmask: netmask, previousIP: hint).first == hint else { return normal }
+        return candidates(localIP: localIP, netmask: netmask, previousIP: hint)
+    }
+
     private static func number(_ address: String) -> UInt32? {
         let parts = address.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 4 else { return nil }

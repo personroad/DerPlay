@@ -924,6 +924,251 @@
               "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
             }
           ]
+        },
+        "App/TailingConnection.swift": {
+          "beforeSHA256": "4fc26dc9bd67b88e76cc147000c2c870cb85f2559505d4f0f3c96317530d04d9",
+          "afterSHA256": "4bfa50219ce604d08d47e3143865f03439f05ca452b74d345b0438a51e1aee77",
+          "destinationHashes": {
+            "App/TailingConnection.swift": "4bfa50219ce604d08d47e3143865f03439f05ca452b74d345b0438a51e1aee77"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate source import; source-only reversal/reapplication passed; Apple acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
+        },
+        "App/TailingProtocol.swift": {
+          "beforeSHA256": "fcb055a8cef1fe32cc5d55228e18b6b737564977ad03290794ca25b23babfdaf",
+          "afterSHA256": "4c05b7d9376cc20549169bcdbdb065049efd8507213dfa1c29a0cecef7421603",
+          "destinationHashes": {
+            "App/TailingProtocol.swift": "4c05b7d9376cc20549169bcdbdb065049efd8507213dfa1c29a0cecef7421603"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate source import; source-only reversal/reapplication passed; Apple acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
+        },
+        "App/ZeehoDiscovery.swift": {
+          "beforeSHA256": null,
+          "afterSHA256": "9482cf9386ac1d9b55ebb68510be990a108976bbb3045910f088fe2631993ab7",
+          "destinationHashes": {
+            "App/ZeehoDiscovery.swift": "9482cf9386ac1d9b55ebb68510be990a108976bbb3045910f088fe2631993ab7"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate source import; source-only reversal/reapplication passed; Apple acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/ZeehoCapabilities.swift": {
+          "beforeSHA256": null,
+          "afterSHA256": "81c63ecd7d7d1fb235779fefd7fdfc08109acde4b78489d135b1f5fc3be18706",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/ZeehoCapabilities.swift": "81c63ecd7d7d1fb235779fefd7fdfc08109acde4b78489d135b1f5fc3be18706"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate source import; source-only reversal/reapplication passed; Apple acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
+        },
+        "Tools/TailingDiscoverySmoke.swift": {
+          "beforeSHA256": "db6542cee84b69d6f114af7227c614db1507cd63011c19805a462a5fa10c4b3b",
+          "afterSHA256": "d8338ead098f6706ca6562d3de0a945812175380319110debf97bcf8a389c41a",
+          "destinationHashes": {
+            "Tools/TailingDiscoverySmoke.swift": "d8338ead098f6706ca6562d3de0a945812175380319110debf97bcf8a389c41a"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact candidate source import; source-only reversal/reapplication passed; Apple acceptance pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
+        },
+        "App/TailingDiscovery.swift": {
+          "beforeSHA256": "ae56f1e291870acbde06cefacc51646b39f3178ea29572cd3b67a68f3ce81257",
+          "afterSHA256": "fecbb5986f06f27434ae0172377272ed1be9268cc9c0ccfbc2d2b553d0947649",
+          "destinationHashes": {
+            "App/TailingDiscovery.swift": "b9a888e020d2c20c3a3520862b25095049f317c6451d73be70a6b7257754d69b",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift": "13953dfefa47310d08966e092802fe1efbd365be541e20d89a44d0bfe159460b"
+          },
+          "decision": "adapted",
+          "reason": "Bonjour candidate hint integrated into existing Core ordered probe, saved IP priority and fallback scan retained.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
+        },
+        "App/SameDeviceProbe.swift": {
+          "beforeSHA256": "220eee33181687def2856e399726c9329a3e9e2ad5a881166a70c888b5bf80b7",
+          "afterSHA256": "e408a07ddcf433699e665d9427e8324050b139a868052cb44dd0caa22c9deb83",
+          "destinationHashes": {
+            "App/SameDeviceProbe.swift": "48e56554962e0a183646996ba9df37d102d5315b88a138f85987a949d87d13c4",
+            "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2"
+          },
+          "decision": "adapted",
+          "reason": "Startup stage diagnostics and picture deadline integrated into existing probe via Core progress state.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_startup_progress_wiring.py",
+              "sha256": "777767afda47edf94c6524af022ae4935a87221ebd5b833f9bd1d019cb2226fd"
+            }
+          ]
+        },
+        "App/ReceiverConfiguration.swift": {
+          "beforeSHA256": "5704a047187991ad7ef3a9ed9165816da70d75f6c8e4adba773d2ba654ead79a",
+          "afterSHA256": "9f21b8d1b3cee6fd33c125c25fe16d27a918ad9e87112fc5375fc05459abbeaf",
+          "destinationHashes": {
+            "App/ReceiverConfiguration.swift": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
+            "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift": "a2ada929663befe74ccd077567dc7b4c7a4f2f5be3a11d46448fce039ac67f9e",
+            "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift": "332ceb3bfd5bb616e3de359a4f94a37fda49a2a6b4604de40d6442c5ef46b389",
+            "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift": "21f5c7296be07520df50fa59f3108967604d54609d1993ee87411d981a72319a",
+            "App/DerPlay/Adapters/DerPlaySettingsComposer.swift": "9c01f5adf2b994ab522b29e462189a901bf8225c8a9ed41c21cf7ce325bf9409",
+            "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift": "b31785aa9b1bc38d326fc2a659bfe8eeac382c18ba6bc9949eca801be1e65dc3",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f"
+          },
+          "decision": "adapted",
+          "reason": "Opening-picture tracking flag added; host selects same applicable local legacy path.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_startup_progress_wiring.py",
+              "sha256": "777767afda47edf94c6524af022ae4935a87221ebd5b833f9bd1d019cb2226fd"
+            }
+          ]
+        },
+        "App/CarPlayMediaSession.swift": {
+          "beforeSHA256": "b32681fdb62b736dc6adb2b830d0a61bd7e803d25332d45bb4fb38ff59da6b82",
+          "afterSHA256": "28e2c0ed3b07b50bfc8b03272957dfc7f54ce6d67925e8bb9c018e3d481d11f1",
+          "destinationHashes": {
+            "App/CarPlayMediaSession.swift": "17da52f9d2f166593beae1c0e4ae8523eb145286ed0fe52bbc20f550bd176110",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift": "9cc646d38c1cc284a48f602ca8a96979edd0b192aa31dfce17e1741920945738",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift": "d30364a8c8aa86752f500b97dbce78caf3a7099cd0d72145071de5c4a2f19ed0",
+            "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift": "de52074eca09894e21225cb6bc42f6c1215cd5834934f38ce1e6ab8fd3308b46",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift": "8f8177ee76aff2a2c031295b4857bb48bf167c1d01cdbe92723f7fd02ea07490",
+            "App/DerPlay/Adapters/CarWithinControlSession.swift": "bd5da5ca5e7127ed0b9ec45430ba123941118a47a075ae31e2c1c65510b310c2",
+            "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "08486280a586e71ff8dcd36cb7c0b1153862b214daa669bcab7e9df8b3b64ab8",
+            "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2"
+          },
+          "decision": "adapted",
+          "reason": "Actual screen setup/video TCP milestones and initial picture recovery integrated with existing media and Core SDK.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_startup_progress_wiring.py",
+              "sha256": "777767afda47edf94c6524af022ae4935a87221ebd5b833f9bd1d019cb2226fd"
+            }
+          ]
+        },
+        "Tools/test_tailing_discovery.sh": {
+          "beforeSHA256": "f2f28e26ddeea8e0b3eafe5dd635a503d799fb8b75039902e761bba7bb444e76",
+          "afterSHA256": "3b2287c1336afac81ccc1e79cbf66a0ec655eac62f9a3d9914f8212475815fa5",
+          "destinationHashes": {
+            "Tools/test_tailing_discovery.sh": "1017417ccceae0fcd9da983e23f4792e35235330fe43fa4f977f08a824b6efe9"
+          },
+          "decision": "adapted",
+          "reason": "Original upstream discovery sources added to existing test compilation command; Apple execution pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
+        },
+        "Tools/test_tailing.sh": {
+          "beforeSHA256": "a1ccc7974b2b4f746022d42e169fcad7bf3d416ee849b5c4abf398bd165a4a41",
+          "afterSHA256": "05f91badb06ed6e615aba9c117c0dc9b91861645431dafdae1b8984107e5e276",
+          "destinationHashes": {
+            "Tools/test_tailing.sh": "2b20c73f258e05e07e896301309b74a99d20e892f2d8ff771e25d1abbcd8af92"
+          },
+          "decision": "adapted",
+          "reason": "Upstream capability decoder source added to existing test compilation command; Apple execution pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
+        },
+        "Tools/test_zeeho62_handshake.sh": {
+          "beforeSHA256": "e083a72c4ba55adedf5e0a52144f6056161e8b90a8ac772dd38f6be74f562605",
+          "afterSHA256": "40ea2b89b8c518142c3e9fb2ff4da34099440d852dfbd367bdf65889ff453ddd",
+          "destinationHashes": {
+            "Tools/test_zeeho62_handshake.sh": "69bc4a011290f588b17447240365760e81f0bce76df040db8bea42c7227c5b8d"
+          },
+          "decision": "adapted",
+          "reason": "Upstream capability decoder source added to existing test compilation command; legacy wire implementation unchanged; Apple execution pending.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
+              "sha256": "7aab7baf1e72db91ab968896cb8e0c4dcd822bb64a1edcfa71d07d95a7db96af"
+            },
+            {
+              "path": "Tools/test_zeeho_discovery_port.py",
+              "sha256": "3e6d8941e622d06a3f68b09e3c9bffc693e3cf9b5b134a812d4d28c28ba22356"
+            }
+          ]
         }
       }
     }

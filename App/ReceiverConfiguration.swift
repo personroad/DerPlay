@@ -17,6 +17,7 @@ struct ReceiverConfiguration {
     var wifiChannel: UInt8 = 36
     var audioEnabled = true
     var browserAudio = false
+    var tracksLocalOpeningPicture = false
     var airPlayStreamID: UUID?
     var rightHandDrive = false
     // Optional R518 Dock preference; automatic preserves upstream declaration.

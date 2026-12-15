@@ -20,10 +20,13 @@ final class CarWithinControlSession {
     private let hevc: Bool
     private let audioPolicy: any ProjectionAudioPolicy
     private let useVerifiedStreams: Bool
+    private let tracksOpeningPicture: Bool
+    var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) {
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool) {
         self.queue = queue; self.audioEnabled = audioEnabled; self.hevc = hevc
         self.audioPolicy = audioPolicy; self.useVerifiedStreams = useVerifiedStreams
+        self.tracksOpeningPicture = tracksOpeningPicture
         if let credentials {
             setup = PairSetup(identifier: credentials.identifier, signingKey: credentials.signingKey) {
                 try credentials.saveController($0, key: $1)
@@ -81,7 +84,7 @@ final class CarWithinControlSession {
             if self.media == nil {
                 let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: peerAddress,
                                                 audioEnabled: audioEnabled, hevc: hevc, audioPolicy: audioPolicy,
-                                                verifiedStreams: useVerifiedStreams ? verifiedStreams : nil)
+                                                verifiedStreams: useVerifiedStreams ? verifiedStreams : nil, tracksOpeningPicture: tracksOpeningPicture)
                 configureMedia(media)
                 self.media = media
             }
@@ -94,6 +97,7 @@ final class CarWithinControlSession {
             }
         case ("RECORD", _):
             guard self.media != nil else { throw ProtocolError.malformed(CWL("在 SETUP 前收到 RECORD")) }
+            onStartupMilestone?(.record)
             log(CWL("已接受 CarPlay RECORD，正在等待视频"))
             return RTSPResponse()
         case ("POST", "/pair-setup"):

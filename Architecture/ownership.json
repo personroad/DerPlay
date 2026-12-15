@@ -7,14 +7,29 @@
   },
   "rules": [
     {
+      "pattern": "App/ZeehoDiscovery.swift",
+      "owner": "carwithin-core",
+      "policy": "Exact pinned upstream Apple Bonjour browser and advertisement model; keep original source and use through TailingDiscovery."
+    },
+    {
+      "pattern": "App/TailingConnection.swift",
+      "owner": "carwithin-core",
+      "policy": "Exact pinned upstream negotiation and capability logging; separate legacy62 path remains unchanged."
+    },
+    {
+      "pattern": "App/TailingProtocol.swift",
+      "owner": "carwithin-core",
+      "policy": "Exact pinned upstream parser; strict XOR and length defaults remain in every live caller."
+    },
+    {
       "pattern": "App/TailingDiscovery.swift",
       "owner": "shared-boundary",
-      "policy": "Concrete Darwin interface/socket adapter; Core owns address ranking and ordered probe scheduling."
+      "policy": "Concrete Darwin interface/socket adapter; Core owns address ranking and ordered probe scheduling. Bonjour identity filtering remains with the provider; saved-address versus hint priority is Core-owned."
     },
     {
       "pattern": "App/CarPlayMediaSession.swift",
       "owner": "shared-boundary",
-      "policy": "Concrete protocol media session. Audio privacy, microphone request and capture eligibility, per-stream playback flow supplied through SDK. Video/event TCP and UDP media timing use standalone transport. Live audio-session lease passed through SDK."
+      "policy": "Concrete protocol media session. Audio privacy, microphone request and capture eligibility, per-stream playback flow supplied through SDK. Video/event TCP and UDP media timing use standalone transport. Live audio-session lease passed through SDK. SDK diagnostic startup milestone callback; original opening-picture recovery enabled for upstream specified modes."
     },
     {
       "pattern": "App/CarPlayAudio.swift",
@@ -29,7 +44,7 @@
     {
       "pattern": "Modules/DerPlayCore/**",
       "owner": "derplay-integration",
-      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies. Owns ordered discovery, foreground auto-start arbitration and injected audio routing/playback policy. Owns control admission and mode-bound retirement, projection source lease, shared vehicle output flow, microphone capture eligibility and vehicle discovery policy. Owns persistent output lifecycle plan; concrete composition stays outside Core. Owns display catalog, sizing and validation, original ratio-fit geometry and live historical display preferences."
+      "policy": "DerPlay-owned runtime core; owns instrument and vehicle recovery, session resources, input dispatch and appearance policy; only stable SDK and platform-neutral system dependencies. Owns ordered discovery, foreground auto-start arbitration and injected audio routing/playback policy. Owns control admission and mode-bound retirement, projection source lease, shared vehicle output flow, microphone capture eligibility and vehicle discovery policy. Owns persistent output lifecycle plan; concrete composition stays outside Core. Owns display catalog, sizing and validation, original ratio-fit geometry and live historical display preferences. Owns startup progress/deadline classification and saved-address versus discovery hint priority."
     },
     {
       "pattern": "Modules/DerPlayCarWithinTransport/**",
@@ -134,7 +149,7 @@
     {
       "pattern": "App/SameDeviceProbe.swift",
       "owner": "shared-boundary",
-      "policy": "Shared lifecycle/probe boundary; add hooks only when optional and backward-compatible."
+      "policy": "Shared lifecycle/probe boundary; add hooks only when optional and backward-compatible. Actual verification, picture and diagnostic progress state and deadline classification in Core; protocol transport and localized messages remain here."
     },
     {
       "pattern": "App/VideoOutputServer.swift",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "7c08da4507e402f14897dbc8e704b69df5e60606",
+  "reviewedAgainstDerPlay": "Build65 internal startup/discovery source slice after 2a5ca41",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -39,9 +39,27 @@
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProviderContracts.swift",
-        "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift"
+        "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift",
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift"
       ],
-      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains."
+      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
+          "originLine": 438,
+          "originDeclaration": "private func reportStartupMilestone(_ milestone: CarPlayMediaSession.StartupMilestone) {",
+          "targets": [
+            {
+              "path": "App/NativeReceiver.swift",
+              "sha256": "be44a2f6f9ca60c559d4279dde6a76b98774a3eb214ec25d2ce09172036feb28",
+              "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
+            }
+          ],
+          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport."
+        }
+      ]
     },
     "App/CarPlayControls.swift": {
       "destinations": [
@@ -70,9 +88,10 @@
         "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift",
         "App/DerPlay/Adapters/CarWithinControlSession.swift",
-        "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift"
+        "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift"
       ],
-      "reason": "Media transport and SDK policy extraction; original media session remains."
+      "reason": "Media transport and SDK policy extraction; original media session remains. SDK owns startup milestone identifiers; media reports real screen SETUP and video TCP and keeps first-picture recovery."
     },
     "App/ANTBMSClient.swift": {
       "destinations": [
@@ -140,7 +159,57 @@
       "destinations": [
         "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift"
       ],
-      "reason": "Candidate ranking and ordered probing moved; Darwin adapter remains."
+      "reason": "Candidate ranking and ordered probing moved; Darwin adapter remains.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "ae56f1e291870acbde06cefacc51646b39f3178ea29572cd3b67a68f3ce81257",
+          "originLine": 91,
+          "originDeclaration": "static func connect(localIP: String, port: UInt16,",
+          "targets": [
+            {
+              "path": "App/TailingDiscovery.swift",
+              "sha256": "b9a888e020d2c20c3a3520862b25095049f317c6451d73be70a6b7257754d69b",
+              "declaration": "static func connect(localIP: String, port: UInt16, preferBonjour: Bool = false,"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift",
+              "sha256": "13953dfefa47310d08966e092802fe1efbd365be541e20d89a44d0bfe159460b",
+              "declaration": "public static func prioritizedCandidates(localIP: String, netmask: String, savedIP: String?,"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift",
+              "sha256": "13953dfefa47310d08966e092802fe1efbd365be541e20d89a44d0bfe159460b",
+              "declaration": "public static func first<Connection>(addresses: [String],"
+            }
+          ],
+          "reason": "Socket adapter still owns concrete transport; original candidate priority and ordered batch lifecycle are Core-owned; new Bonjour hint uses same eligibility and fallback."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "fecbb5986f06f27434ae0172377272ed1be9268cc9c0ccfbc2d2b553d0947649",
+          "originLine": 126,
+          "originDeclaration": "static func connect(localIP: String, port: UInt16, preferBonjour: Bool = false,",
+          "targets": [
+            {
+              "path": "App/TailingDiscovery.swift",
+              "sha256": "b9a888e020d2c20c3a3520862b25095049f317c6451d73be70a6b7257754d69b",
+              "declaration": "static func connect(localIP: String, port: UInt16, preferBonjour: Bool = false,"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift",
+              "sha256": "13953dfefa47310d08966e092802fe1efbd365be541e20d89a44d0bfe159460b",
+              "declaration": "public static func prioritizedCandidates(localIP: String, netmask: String, savedIP: String?,"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift",
+              "sha256": "13953dfefa47310d08966e092802fe1efbd365be541e20d89a44d0bfe159460b",
+              "declaration": "public static func first<Connection>(addresses: [String],"
+            }
+          ],
+          "reason": "Socket adapter still owns concrete transport; original candidate priority and ordered batch lifecycle are Core-owned; new Bonjour hint uses same eligibility and fallback."
+        }
+      ]
     },
     "App/ReceiverViewController.swift": {
       "destinations": [
@@ -190,7 +259,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -209,7 +278,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -233,7 +302,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func saveDisplaySettings() {"
             },
             {
@@ -252,7 +321,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "fileprivate func configureSettingsControls() {"
             },
             {
@@ -276,7 +345,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func logInstrumentFootprint() {"
             }
           ],
@@ -290,7 +359,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "override func didReceiveMemoryWarning() {"
             }
           ],
@@ -318,7 +387,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             },
             {
@@ -337,7 +406,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {"
             },
             {
@@ -361,7 +430,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func browserStruggling(peer: String, reason: String) {"
             },
             {
@@ -380,7 +449,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func requestRestart(reason: String) {"
             },
             {
@@ -399,7 +468,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
             },
             {
@@ -437,7 +506,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
             },
             {
@@ -456,7 +525,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {"
             },
             {
@@ -480,7 +549,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func browserStruggling(peer: String, reason: String) {"
             },
             {
@@ -499,7 +568,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func requestRestart(reason: String) {"
             },
             {
@@ -518,7 +587,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "95e0c3c5baac6c7b0b702de69b042ad06c27c15ee0a4c9900d694770576c1d58",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
             },
             {
@@ -533,6 +602,20 @@
             }
           ],
           "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
+          "originLine": 3596,
+          "originDeclaration": "private func scanZeehoDashes() {",
+          "targets": [
+            {
+              "path": "App/ReceiverViewController.swift",
+              "sha256": "a57326c0b10de8dc36f0ee5b79884b807cd8e43f2ef723d51f234217506f42a2",
+              "declaration": "private func scanZeehoDashes() {"
+            }
+          ],
+          "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address."
         }
       ]
     },
@@ -617,7 +700,7 @@
             },
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "99e1179af746a02ef56016d4344684d5267779b15a50f711dcf0a6d1cbbbbf21",
+              "sha256": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
               "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {"
             }
           ],
@@ -631,7 +714,7 @@
           "targets": [
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "99e1179af746a02ef56016d4344684d5267779b15a50f711dcf0a6d1cbbbbf21",
+              "sha256": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
               "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {"
             },
             {
@@ -660,7 +743,7 @@
             },
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "99e1179af746a02ef56016d4344684d5267779b15a50f711dcf0a6d1cbbbbf21",
+              "sha256": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
               "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {"
             }
           ],
@@ -674,7 +757,7 @@
           "targets": [
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "99e1179af746a02ef56016d4344684d5267779b15a50f711dcf0a6d1cbbbbf21",
+              "sha256": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
               "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {"
             },
             {
@@ -703,11 +786,8 @@
       }
     },
     "App/ZeehoDiscovery.swift": {
-      "destinations": [
-        "App/EasyConnDiscovery.swift",
-        "App/Zeeho62Legacy.swift"
-      ],
-      "reason": "Related discovery implementations; not established as equivalent."
+      "destinations": [],
+      "reason": "Exact original new browser now exists. Former related EasyConnDiscovery and Zeeho62Legacy are independent, not equivalent; TailingDiscovery and product settings are callers."
     },
     "App/ProjectionMemory.swift": {
       "destinations": [
@@ -716,11 +796,8 @@
       "reason": "Exact pinned candidate memory diagnostic imported; original upstream source retained."
     },
     "Sources/TDSCarKitCore/ZeehoCapabilities.swift": {
-      "destinations": [
-        "App/PxcConnection.swift",
-        "App/TailingConnection.swift"
-      ],
-      "reason": "Related negotiation handling only; capability diagnostic not established as ported."
+      "destinations": [],
+      "reason": "Exact original bitmap decoder now exists; TailingConnection records the negotiated bits and the host displays the historical value. No guessed meaning or native PXC equivalence."
     },
     "App/SettingsUI.swift": {
       "destinations": [
@@ -888,6 +965,148 @@
             }
           ],
           "reason": "Candidate range-based NAL path and HLS early return reviewed; full Apple runtime pending."
+        }
+      ]
+    },
+    "App/SameDeviceProbe.swift": {
+      "destinations": [
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift"
+      ],
+      "reason": "Original iAP2 stays here; main-queue startup facts and deadline decision moved into Core. SDK milestone separate from authentication.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "220eee33181687def2856e399726c9329a3e9e2ad5a881166a70c888b5bf80b7",
+          "originLine": 27,
+          "originDeclaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, expectsLocalControl: Bool = true) {",
+          "targets": [
+            {
+              "path": "App/SameDeviceProbe.swift",
+              "sha256": "48e56554962e0a183646996ba9df37d102d5315b88a138f85987a949d87d13c4",
+              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, expectsLocalControl: Bool = true) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+              "sha256": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+              "declaration": "public func deadlineFailure(requested: Bool, expectsLocalControl: Bool, tracksOpeningPicture: Bool,"
+            }
+          ],
+          "reason": "Original 20/45-second timers and iAP2 work remain; Core makes the 45-second decision with true verification/picture facts and optional upstream milestone."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "220eee33181687def2856e399726c9329a3e9e2ad5a881166a70c888b5bf80b7",
+          "originLine": 71,
+          "originDeclaration": "func didVerifyControl() {",
+          "targets": [
+            {
+              "path": "App/SameDeviceProbe.swift",
+              "sha256": "48e56554962e0a183646996ba9df37d102d5315b88a138f85987a949d87d13c4",
+              "declaration": "func didVerifyControl() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+              "sha256": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+              "declaration": "public mutating func markVerified() -> Bool {"
+            }
+          ],
+          "reason": "Only actual verification callback sets fact; duplicate verification and evidence side effects preserve original host behavior."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "220eee33181687def2856e399726c9329a3e9e2ad5a881166a70c888b5bf80b7",
+          "originLine": 76,
+          "originDeclaration": "func didReceiveVideo() {",
+          "targets": [
+            {
+              "path": "App/SameDeviceProbe.swift",
+              "sha256": "48e56554962e0a183646996ba9df37d102d5315b88a138f85987a949d87d13c4",
+              "declaration": "func didReceiveVideo() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+              "sha256": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+              "declaration": "public mutating func markVideo() { receivedVideo = true }"
+            }
+          ],
+          "reason": "Actual video observation forwarded into the single Core startup state."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "e408a07ddcf433699e665d9427e8324050b139a868052cb44dd0caa22c9deb83",
+          "originLine": 28,
+          "originDeclaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, expectsLocalControl: Bool = true) {",
+          "targets": [
+            {
+              "path": "App/SameDeviceProbe.swift",
+              "sha256": "48e56554962e0a183646996ba9df37d102d5315b88a138f85987a949d87d13c4",
+              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, expectsLocalControl: Bool = true) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+              "sha256": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+              "declaration": "public func deadlineFailure(requested: Bool, expectsLocalControl: Bool, tracksOpeningPicture: Bool,"
+            }
+          ],
+          "reason": "Original 20/45-second timers and iAP2 work remain; Core makes the 45-second decision with true verification/picture facts and optional upstream milestone."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "e408a07ddcf433699e665d9427e8324050b139a868052cb44dd0caa22c9deb83",
+          "originLine": 91,
+          "originDeclaration": "func didVerifyControl() {",
+          "targets": [
+            {
+              "path": "App/SameDeviceProbe.swift",
+              "sha256": "48e56554962e0a183646996ba9df37d102d5315b88a138f85987a949d87d13c4",
+              "declaration": "func didVerifyControl() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+              "sha256": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+              "declaration": "public mutating func markVerified() -> Bool {"
+            }
+          ],
+          "reason": "Only actual verification callback sets fact; duplicate verification and evidence side effects preserve original host behavior."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "e408a07ddcf433699e665d9427e8324050b139a868052cb44dd0caa22c9deb83",
+          "originLine": 96,
+          "originDeclaration": "func didReceiveVideo() {",
+          "targets": [
+            {
+              "path": "App/SameDeviceProbe.swift",
+              "sha256": "48e56554962e0a183646996ba9df37d102d5315b88a138f85987a949d87d13c4",
+              "declaration": "func didReceiveVideo() {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+              "sha256": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+              "declaration": "public mutating func markVideo() { receivedVideo = true }"
+            }
+          ],
+          "reason": "Actual video observation forwarded into the single Core startup state."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "e408a07ddcf433699e665d9427e8324050b139a868052cb44dd0caa22c9deb83",
+          "originLine": 86,
+          "originDeclaration": "func noteStartupMilestone(_ next: CarPlayMediaSession.StartupMilestone) {",
+          "targets": [
+            {
+              "path": "App/SameDeviceProbe.swift",
+              "sha256": "48e56554962e0a183646996ba9df37d102d5315b88a138f85987a949d87d13c4",
+              "declaration": "func noteStartupMilestone(_ next: ProjectionStartupMilestone) {"
+            },
+            {
+              "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+              "sha256": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
+              "declaration": "public mutating func note(_ next: ProjectionStartupMilestone, expectsLocalControl: Bool) {"
+            }
+          ],
+          "reason": "Monotonic milestones, local control only, ignore after picture; actual verification remains separate."
         }
       ]
     }

@@ -94,6 +94,7 @@ final class NativeReceiver {
     var onCarUIRequested: (() -> Void)?
     var onLog: ((String) -> Void)?
     var onListening: ((UInt16) -> Void)?
+    var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     var onControlVerified: (() -> Void)?
     var onControlRetired: (() -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
@@ -230,14 +231,23 @@ final class NativeReceiver {
                 guard let (ticket, state) = self.sessionManager.admitControl(connection: connection, retirement: retirement, makeSession: {
                     SessionState(credentials: self.airPlayIdentity, queue: self.queue,
                         audioEnabled: configuration.audioEnabled, hevc: configuration.videoCodec == .h265,
-                        audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
+                        audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle,
+                        tracksOpeningPicture: configuration.ninebotAddress != nil || configuration.tracksLocalOpeningPicture)
                 }) else { connection.cancel(); return }
+                if configuration.tracksLocalOpeningPicture {
+                    state.onStartupMilestone = { [weak self, weak state, weak connection] milestone in
+                        guard let self, let state, let connection, self.generation == generation,
+                              self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
+                        self.reportStartupMilestone(milestone)
+                    }
+                }
                 if case .hostPort(let host, _) = connection.endpoint { state.peerAddress = "\(host)" }
                 CarWithinControlConnection.start(connection, queue: self.queue, isCurrent: { [weak self] connection in
                     self?.sessionManager.isControlTransportCurrent(ticket, connection: connection, session: state) == true
                 }, onReady: { [weak self] connection in
                     guard let self, self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
                     self.log(CWL("收到控制连接"))
+                    if configuration.tracksLocalOpeningPicture { self.reportStartupMilestone(.controlTCP) }
                     self.receive(connection, ticket: ticket, state: state, configuration: configuration, identity: identity)
                 }, onTerminal: { [weak self] connection in
                     guard let self else { return }
@@ -247,6 +257,13 @@ final class NativeReceiver {
             })
         listenerResource.install(provider)
         provider.start(port: port)
+    }
+    private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {
+        let run = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == run else { return }
+            self.onStartupMilestone?(milestone)
+        }
     }
     private func expireInstrumentRecovery(_ instrument: ReconnectingInstrument, run: UUID) {
         queue.async { [weak self] in
@@ -848,6 +865,13 @@ final class NativeReceiver {
 
     private func configureMedia(_ media: CarPlayMediaSession, state: SessionState, configuration: ReceiverConfiguration) {
         media.onLog = { [weak self] in self?.log($0) }
+        if configuration.tracksLocalOpeningPicture {
+            let run = generation
+            media.onStartupMilestone = { [weak self, weak media, weak state] milestone in
+                guard let self, let media, let state, self.generation == run, state.media === media else { return }
+                state.onStartupMilestone?(milestone)
+            }
+        }
         if configuration.motorcycleProfile?.transport == .kove450RRH264 {
             let run = generation
             media.onVideoSourceState = { [weak self, weak media, weak state] source, active in

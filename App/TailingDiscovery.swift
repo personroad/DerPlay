@@ -13,7 +13,42 @@ enum TailingDiscovery {
         DeviceDiscovery.candidates(localIP: localIP, netmask: netmask, previousIP: previousIP)
     }
 
+    // Bonjour only reorders candidates. Failed connections continue through the normal scan.
+    static func matchingDashes(_ dashes: [ZeehoDiscoveredDash], localIP: String, mask: String,
+                               port: UInt16) -> [ZeehoDiscoveredDash] {
+        dashes.filter { dash in
+            guard dash.port == Int(port), dash.host != localIP,
+                  (dash.md5HUID?.isEmpty == false && dash.pxcVersion?.isEmpty == false) ||
+                  dash.model?.uppercased().contains("ZEEHO") == true ||
+                  dash.serviceName.uppercased().contains("ZEEHO") else { return false }
+            return candidates(localIP: localIP, netmask: mask, previousIP: dash.host).first == dash.host
+        }
+    }
+
     #if canImport(Darwin)
+    static func localDashes(_ dashes: [ZeehoDiscoveredDash], localIP: String, port: UInt16) -> [ZeehoDiscoveredDash] {
+        guard let mask = netmask(localIP: localIP) else { return [] }
+        return matchingDashes(dashes, localIP: localIP, mask: mask, port: port)
+    }
+
+    private static func bonjourAddress(localIP: String, port: UInt16, mask: String,
+                                       check: () throws -> Void) throws -> String? {
+        guard !Thread.isMainThread else { return nil }
+        let discovery = ZeehoDiscovery()
+        defer { discovery.stop() }
+        var address: String?
+        var finished = false
+        discovery.start(timeout: 1, onUpdate: { dashes in
+            address = matchingDashes(dashes, localIP: localIP, mask: mask, port: port).first?.host
+        }, completion: { _ in finished = true })
+        let deadline = ProcessInfo.processInfo.systemUptime + 1
+        while !finished && address == nil && ProcessInfo.processInfo.systemUptime < deadline {
+            try check()
+            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
+        }
+        return address
+    }
+
     private static func netmask(localIP: String) -> String? {
         var first: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&first) == 0 else { return nil }
@@ -48,14 +83,16 @@ enum TailingDiscovery {
                                 previousIP: UserDefaults.standard.string(forKey: savedAddressKey)).prefix(2))
     }
 
-    static func connect(localIP: String, port: UInt16,
+    static func connect(localIP: String, port: UInt16, preferBonjour: Bool = false,
                         track: @escaping (TailingSocket) throws -> TailingSocket,
                         check: @escaping () throws -> Void) throws -> (address: String, socket: TailingSocket) {
         guard let mask = netmask(localIP: localIP) else {
             throw TailingError.protocolFailure("无法读取当前 Wi-Fi 子网，请连接仪表 Wi-Fi，或关闭自动查找并填写仪表 IP")
         }
-        let addresses = candidates(localIP: localIP, netmask: mask,
-                                   previousIP: UserDefaults.standard.string(forKey: savedAddressKey))
+        let addresses = try DeviceDiscovery.prioritizedCandidates(localIP: localIP, netmask: mask,
+            savedIP: UserDefaults.standard.string(forKey: savedAddressKey), preferDiscovery: preferBonjour) {
+                try bonjourAddress(localIP: localIP, port: port, mask: mask, check: check)
+            }
         // Unicast TCP avoids relying on a multicast entitlement for discovery.
         if let result = try OrderedDeviceProbe.first(addresses: addresses, check: check,
             open: { try track(TailingSocket.create()) },
