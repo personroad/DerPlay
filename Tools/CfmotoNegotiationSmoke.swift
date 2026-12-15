@@ -4,6 +4,15 @@ func cfmotoNegotiationSmoke() throws {
     func body(_ width: UInt16, _ height: UInt16, _ fps: UInt32 = 30, _ codec: UInt32 = 2) -> Data {
         var data = Data(); data.appendLE(width); data.appendLE(height); data.appendLE(fps); data.appendLE(codec); return data
     }
+    let storr = try PxcConnection.captureConfiguration(body(480, 638), variant: .storr500)
+    precondition(storr.size == .init(width: 480, height: 624, fps: 30))
+    precondition(storr.replyPayload == Data([2, 0, 0, 0, 0xe0, 1, 0x70, 2, 0]))
+    let ordinary = try PxcConnection.captureConfiguration(body(480, 638))
+    precondition(ordinary.size.height == 638)
+    let nwf = try PxcConnection.captureConfiguration(body(600, 725), variant: .ns150gx25)
+    precondition(nwf.size == .init(width: 600, height: 726, fps: 30))
+    precondition(PxcConnection.Variant.ufr150vvl.respondsToEveryPull && !PxcConnection.Variant.standard.respondsToEveryPull)
+    precondition(PxcConnection.Variant.standardHeartbeat.sendsControlHeartbeat)
     let yilian = try PxcConnection.captureConfiguration(body(450, 834), variant: .yilianTravel)
     precondition(yilian.size == .init(width: 448, height: 832, fps: 30))
     precondition(yilian.replyPayload == Data([0, 0, 0, 0, 0xc0, 1, 0x40, 3]))
@@ -188,7 +197,7 @@ private func acceptNS150GXProbe(_ listener: TailingSocket, address: String) thro
     }
     guard accepted.wait(timeout: .now() + 5) == .success, let outcome = result.get() else {
         listener.close()
-        throw NS150GXTestError.failed("NS150GX did not connect to mock wake listener")
+        throw NS150GXTestError.failed("PXC session did not connect to mock probe listener")
     }
     return try outcome.get()
 }
@@ -210,7 +219,7 @@ func ns150gx25Session(identity: TailingIdentity) throws {
     DispatchQueue.global().async {
         defer { started.signal() }
         do { try connection.start() }
-        catch { startError.set(error) }
+        catch { print("NS150GX start failed", error); startError.set(error) }
     }
     func connect(_ port: UInt16) throws -> TailingSocket {
         let socket = try TailingSocket.create()
@@ -298,6 +307,113 @@ func ns150gx25Session(identity: TailingIdentity) throws {
     try ns150gxExpect(Int(header.uint32LE(0)) == sample.count, "NS150GX H.264 frame length")
     try ns150gxExpect(try video.readExactly(sample.count, timeout: 2) == sample, "NS150GX H.264 frame bytes")
     print("PASS: NS150GX (2025) PXC handshake, 0x103b0 redaction, 9B 800x350 reply and pull-paced H.264")
+}
+
+func pxcPullSession(identity: TailingIdentity, variant: PxcConnection.Variant) throws {
+    let address = "127.0.0.1"
+    let probe = try TailingSocket.listening(localIP: address, port: 10930)
+    defer { probe.close() }
+    let phone = TailingPhoneInfo(package: "net.easyconn.carman.neutral", versionCode: 18, model: "iPhone",
+                                 systemVersion: "18.0", width: 800, height: 360, rotation: 0)
+    let connection = PxcConnection(localIP: address, targetIP: address, phone: phone, dashboard: String(describing: variant),
+                                   identityProvider: { identity }, variant: variant,
+                                   heartbeatInterval: 0.25, log: { _ in })
+    defer { connection.close() }
+    let started = DispatchSemaphore(value: 0)
+    let startResult = NS150GXBox<Result<Void, Error>?>(nil)
+    DispatchQueue.global().async {
+        let result = Result { try connection.start() }
+        if case let .failure(error) = result { print("PXC start failed", variant, error) }
+        startResult.set(result)
+        started.signal()
+    }
+    let probeSocket = try acceptNS150GXProbe(probe, address: address)
+    defer { probeSocket.close() }
+    let request = try TailingProtocol.readControl { try probeSocket.readExactly($0, timeout: 2) }
+    try ns150gxExpect(request.command == 0x70000010, "600RS probe command")
+    try probeSocket.write(TailingProtocol.control(0x70000011, payload: TailingProtocol.json(["status": true])))
+
+    func connect(_ port: UInt16) throws -> TailingSocket {
+        let socket = try TailingSocket.create()
+        try socket.connect(localIP: address, remoteIP: address, port: port)
+        return socket
+    }
+    let control = try connect(10922)
+    defer { control.close() }
+    let data = try connect(10922)
+    defer { data.close() }
+    for (socket, command) in [(control, UInt32(0x10000)), (data, UInt32(0x20000))] {
+        try socket.write(TailingProtocol.control(command, identifier: 42))
+        let reply = try TailingProtocol.readControl { try socket.readExactly($0, timeout: 2) }
+        try ns150gxExpect(reply.command == command + 1 && reply.identifier == 0, "600RS channel acknowledgement")
+    }
+    try control.write(TailingProtocol.control(0x10010, identifier: 43, payload: TailingProtocol.json([
+        "HUName": "QJ-600RS", "HUID": "QJ-SIMULATED-HUID", "channel": "39603", "flavor": 65539
+    ])))
+    while true {
+        let reply = try TailingProtocol.readControl { try control.readExactly($0, timeout: 2) }
+        if reply.command == 0x70000000 {
+            try control.write(TailingProtocol.control(0x70000001, identifier: reply.identifier))
+            continue
+        }
+        try ns150gxExpect(reply.command == 0x10011 && reply.identifier == 0, "600RS identity acknowledgement")
+        break
+    }
+
+    if variant == .qj600RS {
+        try control.write(TailingProtocol.control(0x10450))
+        while true {
+            let reply = try TailingProtocol.readControl { try control.readExactly($0, timeout: 2) }
+            if reply.command == 0x70000000 {
+                try control.write(TailingProtocol.control(0x70000001, identifier: reply.identifier))
+                continue
+            }
+            try ns150gxExpect(reply.command == 0x10451 && reply.payload.count == 45, "DS625X clock before media")
+            break
+        }
+    }
+    let media = try connect(10921)
+    defer { media.close() }
+    var configuration = Data()
+    configuration.appendLE(UInt16(800))
+    configuration.appendLE(UInt16(360))
+    configuration.appendLE(UInt32(0))
+    configuration.appendLE(UInt32(2))
+    try media.write(TailingProtocol.auxiliary(16, token: 1, payload: configuration))
+    let configured = try TailingProtocol.readAuxiliary { try media.readExactly($0, timeout: 2) }
+    try ns150gxExpect(configured.command == 17, "600RS capture configuration")
+    try media.write(TailingProtocol.auxiliary(112, token: 2))
+    let opened = try TailingProtocol.readAuxiliary { try media.readExactly($0, timeout: 2) }
+    try ns150gxExpect(opened.command == 113, "600RS media opened")
+    let video = try connect(10920)
+    defer { video.close() }
+    try ns150gxExpect(started.wait(timeout: .now() + 4) == .success, "600RS handshake completed")
+    try startResult.get()?.get()
+    try ns150gxExpect(connection.mediaSize == .init(width: 800, height: 360, fps: 30), "600RS negotiated size")
+
+    let sample = Data([0, 0, 0, 1, 0x65, 0x88])
+    for _ in 0..<3 {
+        if variant == .ufr150vvl {
+            for _ in 0..<3 { try video.write(TailingProtocol.auxiliary(114, token: 3)) }
+            for _ in 0..<3 {
+                try connection.waitForH264Request()
+                try connection.sendEmptyFrame()
+                let empty = try video.readExactly(4, timeout: 2)
+                try ns150gxExpect(empty == Data(repeating: 0, count: 4), "UFR empty pull reply")
+            }
+        }
+        for socket in [control, data] where variant.sendsControlHeartbeat {
+            let heartbeat = try TailingProtocol.readControl { try socket.readExactly($0, timeout: 2) }
+            try ns150gxExpect(heartbeat.command == 0x70000000 && heartbeat.payload.isEmpty, "600RS heartbeat on both channels")
+            try socket.write(TailingProtocol.control(0x70000001, identifier: heartbeat.identifier))
+        }
+        try video.write(TailingProtocol.auxiliary(114, token: 3))
+        try connection.waitForH264Request()
+        try connection.sendH264(sample, keyframe: true)
+        let header = try video.readExactly(4, timeout: 2)
+        try ns150gxExpect(header.uint32LE(0) == UInt32(sample.count), "600RS frame length")
+        try ns150gxExpect(try video.readExactly(sample.count, timeout: 2) == sample, "600RS frame bytes")
+    }
 }
 
 func cfmoto800MTXSession(identity: TailingIdentity) throws {
@@ -460,5 +576,10 @@ func cfmoto800MTXSession(identity: TailingIdentity) throws {
         Thread.sleep(forTimeInterval: 0.05)
     }
     try ns150gxExpect(detectedClose, "800MT-X clean FIN on active video triggers disconnect")
+    connection.close()
+    for port: UInt16 in [10920, 10921, 10922] {
+        let rebound = try TailingSocket.listening(localIP: address, port: port)
+        rebound.close()
+    }
     print("PASS: 春风 800MT-X 握手、双通道主动心跳、0x104a0/ACK 静默处理、460×750→448×736 协商、H.264 拉帧与断连感知")
 }

@@ -4,7 +4,8 @@ from pathlib import Path
 import argparse, re
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
-    'NativeReceiver.swift': 'Control listener, Bonjour and accepted connection I/O are in the separate Apple transport package; Core owns admission and retirement; persistent output lifecycle plan now belongs to Core; concrete output composition remains here. Core owns resources, preview, keyframe and instrument recovery, input dispatch and routes. Concrete RTSP dispatch and HID encoding moved to the CarWithin adapter.',
+    'NativeReceiver.swift': 'Control listener, Bonjour and accepted connection I/O are in the separate Apple transport package; Core owns admission and retirement; Core retains concrete output resources and the persistent lifecycle plan; host keeps configuration-dependent startup wiring. Core owns resources, preview, keyframe and instrument recovery, input dispatch and routes. Concrete RTSP dispatch and HID encoding moved to the CarWithin adapter.',
+    'DerPlay/Adapters/ReceiverOutputResources.swift': 'AppHost concrete output construction and typed ordered teardown; Core retains the resources and invokes shutdown on the existing owner queue. No independent provider package yet.',
     'ANTBMSClient.swift': 'BLE central and peripheral transport, advertisement extraction, GATT delegate, candidate completion/ordering, active endpoint ownership and write flow in independent package; family protocol remains here. Core owns scan scope, discovery admission, samples, selection and recovery.',
     'CarPlayControls.swift': 'Localized app-facing control aliases and raster boundary; identifiers in SDK and slot allocator in Core.',
     'DerPlay/Adapters/CarWithinControlSession.swift': 'Concrete pairing, authentication, RTSP dispatch, media-session ownership and HID input endpoint. Still compiled in App; Core owns admission/retirement and host supplies media callbacks.',

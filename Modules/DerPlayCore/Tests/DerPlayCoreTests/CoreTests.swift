@@ -15,8 +15,8 @@ final class CoreTests: XCTestCase {
     }
     func testGenerationInvalidatesOldCallbacksEvenOnRepeatedStop() {
         final class Resource {}
-        let outputs = OutputLifecycle<String>(startupOrder: [], shutdownOrder: [], shutdownActions: [:])
-        let runtime = DerPlayRuntime<Resource, Resource, Resource, String>(maximumConnections: 1, outputs: outputs)
+        let outputs = OutputLifecycle<String, Resource>(resources: Resource(), startupOrder: [], shutdownOrder: [], shutdownActions: [:])
+        let runtime = DerPlayRuntime<Resource, Resource, Resource, String, Resource>(maximumConnections: 1, outputs: outputs)
         let first = runtime.generation
         func stop() { runtime.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in }) }
         XCTAssertTrue(runtime.isCurrent(first)); stop()
@@ -26,8 +26,8 @@ final class CoreTests: XCTestCase {
     func testRuntimeOwnsListenerSessionsAndOrderedOutputLifecycle() {
         final class Resource {}
         var events: [String] = []
-        let outputs = OutputLifecycle(startupOrder: ["output"], shutdownOrder: ["output", "lease"], shutdownActions: ["output": { events.append("output-") }, "lease": { events.append("lease-") }])
-        let runtime = DerPlayRuntime<Resource, Resource, Resource, String>(maximumConnections: 1, outputs: outputs)
+        let outputs = OutputLifecycle(resources: Resource(), startupOrder: ["output"], shutdownOrder: ["output", "lease"], shutdownActions: ["output": { _ in events.append("output-") }, "lease": { _ in events.append("lease-") }])
+        let runtime = DerPlayRuntime<Resource, Resource, Resource, String, Resource>(maximumConnections: 1, outputs: outputs)
         let listener = Resource(), connection = Resource(), session = Resource(), id = UUID()
         runtime.listener.install(listener)
         XCTAssertTrue(runtime.sessions.admit(id: id, connection: connection, session: session))
@@ -43,15 +43,36 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(runtime.sessions.session(id: id))
     }
     func testAsymmetricOutputOrderAndInactiveCleanup() {
+        final class Resource {}
         var events: [String] = []
-        let stops: [String: () -> Void] = ["A": {events.append("A-")}, "B": {events.append("B-")}, "lease": {events.append("lease-")}]
-        let lifecycle = OutputLifecycle(startupOrder: ["B", "A"], shutdownOrder: ["A", "lease", "B"], shutdownActions: stops)
+        let stops: [String: (Resource) -> Void] = ["A": {_ in events.append("A-")}, "B": {_ in events.append("B-")}, "lease": {_ in events.append("lease-")}]
+        let lifecycle = OutputLifecycle(resources: Resource(), startupOrder: ["B", "A"], shutdownOrder: ["A", "lease", "B"], shutdownActions: stops)
         lifecycle.stop() // first startup historically stops all bundled outputs
         lifecycle.start(actions: ["A": {events.append("A+")}, "B": {events.append("B+")}])
         lifecycle.stop(); lifecycle.stop()
         XCTAssertEqual(events, ["A-", "lease-", "B-", "B+", "A+", "A-", "lease-", "B-", "A-", "lease-", "B-"])
-        XCTAssertFalse(OutputLifecycle<String>.isCompletePlan(order: ["A", "A"], actions: ["A": {}]))
-        XCTAssertFalse(OutputLifecycle<String>.isCompletePlan(order: ["A"], actions: stops))
+        XCTAssertFalse(OutputLifecycle<String, Resource>.isCompletePlan(order: ["A", "A"], actions: ["A": {}]))
+        XCTAssertFalse(OutputLifecycle<String, Resource>.isCompletePlan(order: ["A"], actions: stops))
+    }
+    func testRuntimeRetainsActualOutputResourcesWithoutOwnerCapture() {
+        final class Resource { var stops = 0 }
+        weak var observed: Resource?
+        var runtime: DerPlayRuntime<Resource, Resource, Resource, String, Resource>?
+        do {
+            let resource = Resource()
+            observed = resource
+            let lifecycle = OutputLifecycle(resources: resource, startupOrder: ["x"], shutdownOrder: ["x"], shutdownActions: ["x": { $0.stops += 1 }])
+            runtime = DerPlayRuntime(maximumConnections: 1, outputs: lifecycle)
+            XCTAssertTrue(runtime?.outputResources === resource)
+        }
+        XCTAssertNotNil(observed)
+        runtime?.startOutputs(actions: ["x": { XCTAssertTrue(runtime?.outputResources === observed) }])
+        for _ in 0..<2 {
+            runtime?.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        }
+        XCTAssertEqual(observed?.stops, 2)
+        runtime = nil
+        XCTAssertNil(observed)
     }
     func testMediaPreservesBytesCodecKeyframeAndUnknownPTS() {
         let router = MediaRouter(); var received: [ProjectionVideoFrame] = []

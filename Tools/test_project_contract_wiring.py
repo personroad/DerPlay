@@ -41,3 +41,6 @@ assert "relativePath = Modules/DerPlayBLETransport;" in project
 assert "productName = DerPlayBLETransport;" in project
 assert (root / "Modules/DerPlayBLETransport/Package.swift").is_file()
 print("PASS: independent BLE central transport package is linked into the iOS app target")
+
+assert 'path = "App/DerPlay/Adapters/ReceiverOutputResources.swift"' in project
+print('PASS: concrete output assembly in generated App sources')

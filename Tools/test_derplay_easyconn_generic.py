@@ -61,6 +61,8 @@ def run(root, validate):
         for namedLegacy in [MotorcycleProfile.benelli552X2024Test2, .benelli552X2025, .benelli552X2026] {
             precondition(!namedLegacy.pxcProfile.usesOpenCfMotoCore && namedLegacy.pxcProfile.pxcVariant == .easyConnLegacy)
         }
+        precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.legacyCaptureCanvas != nil } == [.benelli552X2025])
+        precondition(MotorcycleProfile.benelli552X2025.pxcProfile.legacyCaptureCanvas == ProjectionCanvas(width: 800, height: 480))
         precondition(standard.autoStartPxcProfile == nil && legacy.autoStartPxcProfile == nil)
         precondition(legacy.pxcProfile.fps == 30 && legacy.pxcProfile.bitrate == 6_000_000 && legacy.pxcProfile.genericMediaPolicy(peerFPS: 60) == nil)
         precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard, MotorcycleProfile.automotiveEasyConn])

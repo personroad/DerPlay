@@ -2,14 +2,16 @@
 /// the actual resource callbacks and compatibility order once. The shutdown
 /// plan is intentionally unconditional: inactive and partially started outputs
 /// may still own resources. Startup groups and stop endpoints need not match.
-public final class OutputLifecycle<ID: Hashable> {
+public final class OutputLifecycle<ID: Hashable, Resources: AnyObject> {
     private let startupOrder: [ID]
     private let shutdownOrder: [ID]
-    private let shutdownActions: [ID: () -> Void]
+    public let resources: Resources
+    private let shutdownActions: [ID: (Resources) -> Void]
 
-    public init(startupOrder: [ID], shutdownOrder: [ID], shutdownActions: [ID: () -> Void]) {
+    public init(resources: Resources, startupOrder: [ID], shutdownOrder: [ID], shutdownActions: [ID: (Resources) -> Void]) {
         precondition(Set(startupOrder).count == startupOrder.count, "Duplicate output startup group")
         precondition(Self.isCompletePlan(order: shutdownOrder, actions: shutdownActions), "Incomplete or duplicate output shutdown plan")
+        self.resources = resources
         self.startupOrder = startupOrder
         self.shutdownOrder = shutdownOrder
         self.shutdownActions = shutdownActions
@@ -21,10 +23,10 @@ public final class OutputLifecycle<ID: Hashable> {
     }
 
     public func stop() {
-        for id in shutdownOrder { shutdownActions[id]?() }
+        for id in shutdownOrder { shutdownActions[id]?(resources) }
     }
 
-    public static func isCompletePlan(order: [ID], actions: [ID: () -> Void]) -> Bool {
+    public static func isCompletePlan<Action>(order: [ID], actions: [ID: Action]) -> Bool {
         Set(order).count == order.count && Set(order) == Set(actions.keys)
     }
 }

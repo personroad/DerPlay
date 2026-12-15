@@ -1,21 +1,21 @@
 # Active autonomous architecture task ledger — Build65 internal worktree
 
-Current source iteration parent `db1dc5cba3bbd64e956d7859ef9f2cefb53ff146`. Product version 0.0.1 Build65 unchanged; not a release. This ledger supersedes previous status; historical records are evidence, not open tasks. DerPlayCore owns global policy and SDK; CarWithin and all concrete engines are capability extensions. No new scope, no reopening canceled A05/F02/F04. Preserve R518, existing protocols and settings, profile IDs, original references and authentication. No remote operations. The eight mandatory [CarWithin synchronization rules](CARWITHIN-SYNC-DISCIPLINE.md) apply to all migration lines; actual upstream version replacement and rollback are mandatory final acceptance gates.
+Current source iteration parent `4ce1c42087ffa4cc3a779e698a4fc15d623d5699`. Product version 0.0.1 Build65 unchanged; not a release. This ledger supersedes previous status; historical records are evidence, not open tasks. DerPlayCore owns global policy and SDK; CarWithin and all concrete engines are capability extensions. No new scope, no reopening canceled A05/F02/F04. Preserve R518, existing protocols and settings, profile IDs, original references and authentication. No remote operations. The eight mandatory [CarWithin synchronization rules](CARWITHIN-SYNC-DISCIPLINE.md) apply to all migration lines; actual upstream version replacement and rollback are mandatory final acceptance gates.
 
 | Line | Current actual source result and evidence | Outstanding work / acceptance |
 |---|---|---|
-| A Core | Core owns live session/listener/output lifecycle composition and native fullscreen transition state; 52 tests pass | concrete engine/provider composition and final sole runtime |
+| A Core | Core owns live session/listener and typed concrete output resources, output lifecycle and native fullscreen transition state; 53 tests pass | independent concrete engine/provider composition and final sole runtime |
 | B SDK | Prior live SDK startup/media/input/output contracts retained | complete provider lifecycle and capability negotiation |
 | C CarWithin | Existing adapters and transport packages retained; avoid rewriting mature upstream | complete independent RTSP/auth/HID/media provider; Apple build and no-CarWithin App |
-| D Runtime | Live NativeReceiver delegates ordered stop and output start to typed Core runtime; duplicate stored resource owners removed | concrete output ownership and final AppHost lifecycle composition |
+| D Runtime | Live NativeReceiver delegates ordered stop/output start to Core; 18 concrete output instances and KOVE lease retained through typed OutputLifecycle; former stored fields replaced with computed compatibility accessors | final AppHost lifecycle composition and startup/provider configuration boundary |
 | E Media | Actual R518 geometry record ownership and previous media wiring retained | source geometry/PTS, AVFoundation and performance |
-| F Outputs | Prior actual discovery and route wiring preserved | independent output providers and resources |
-| G Vehicle protocols | Three experimental upstream PXC profile IDs and two existing heartbeat adaptations wired; 4 native TCP and 16 Ford TCP cases pass | MotoPlay, legacy capture, remaining upstream PXC changes, independent engines and actual device acceptance |
+| F Outputs | Concrete output resources owned by Core lifecycle; previous actual discovery and routing preserved | independent output provider packages and startup configuration |
+| G Vehicle protocols | Prior PXC profiles/heartbeat ports retained; named 552X 2025 optional 800x480 capture override wired through existing vendor engine, 4 native TCP scenarios pass this slice | MotoPlay, remaining upstream PXC/legacy changes, independent engines and actual device acceptance |
 | H BMS | Prior live BLE/GATT and vehicle data slices retained; exact upstream Zeeho BMS cache smoke imported | independent family parser, credentials and BMS UI; Apple hardware |
 | I Application/Host | Native fullscreen transition tokens moved to Core, prior R518 geometry/settings preserved; three profile menu/locale routes added | independent Application/AppHost build and no-CarWithin launch, UIKit visual acceptance |
-| J Upgrade | 24 routes, 61 reviewed links, 0 stale; 26 direct, 8 adapted, 46 deferred, 23 pending of 103 paths | unresolved semantic mappings, actual whole provider upgrade and rollback mandatory |
-| K Verification | Core 52, SDK 7; settings fusion, 358 parser/policy checks, 4 native PXC TCP and full 16 Ford TCP cases, actual media/BMS route fixtures and architecture checks pass | full Apple build, real auth and device/performance acceptance pending |
-| L Delivery | Internal runtime/profile checkpoint; Build65 unchanged | formal delivery only after gates; Apple/IPA/Windows/device pending |
+| J Upgrade | 24 routes, 62 reviewed links, 0 stale; 28 direct, 8 adapted, 46 deferred, 21 pending of 103 paths; two direct imports are test sources, not completed functions | unresolved semantic mappings, actual whole provider upgrade and rollback mandatory |
+| K Verification | Core 53, SDK 7, OpenCfMoto 146; 358 parser/policy checks, 4 native PXC TCP, actual legacy capture option and media/BMS route fixtures and architecture checks pass. Imported Apple smoke not executed (macOS temp path unavailable) | full Apple build, real auth and device/performance acceptance pending |
+| L Delivery | Internal typed output/legacy capture checkpoint; Build65 unchanged | formal delivery only after gates; Apple/IPA/Windows/device pending |
 
 ## Completed source slices — do not repeat absent a demonstrated defect
 
@@ -99,3 +99,8 @@ See [actual source and verification evidence](UPSTREAM-PXC-DISPLAY-SUPPORT-75D6B
 ## Current slice — live runtime composition and PXC profile port
 
 See [source, scope review and verification](UPSTREAM-RUNTIME-PXC-PROFILES-75D6B348-PORT.md). Actual runtime resource ownership and fullscreen token state migrated; two PXC heartbeat updates and three experimental named profiles wired. Previous Ford regression completed in full this round. Four paths explicitly deferred for product identity/Android-only reference reasons, not counted as new functionality. Historical pending paths remain 23, including all partially ported paths. No full A–L closure, no pin promotion, no formal release.
+
+
+## Current slice — typed output resources and pinned named legacy capture
+
+See [actual implementation and acceptance evidence](UPSTREAM-OUTPUT-LEGACY-CAPTURE-75D6B348-PORT.md). Existing output object construction moved into AppHost assembly, retained by Core typed lifecycle; no second owner or weak receiver-dependent stop plan. 552X 2025 named capture override uses existing SDK and vendor path. Two exact upstream test source files imported; their Apple smoke still pending. 15 previous mapping targets verified byte-equivalent method bodies before refreshing file hashes, one new partial mapped origin, 62 reviewed links total and zero stale. 21 historical paths pending; no pin promotion or full runtime upgrade. No A–L line fully closed. Source work remains incomplete, not wholly blocked by environment.

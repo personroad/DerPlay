@@ -3,13 +3,14 @@ import DerPlayIntegrationContracts
 
 /// Queue-confined foundation. The AppHost owns queue marshalling and concrete transports.
 /// No socket, UI, CarWithin, or vendor imports. No hidden async lifecycle changes.
-public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Listener: AnyObject, OutputID: Hashable> {
+public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Listener: AnyObject, OutputID: Hashable, OutputResources: AnyObject> {
     public private(set) var generation = UUID()
     public let sessions: SessionManager<Connection, Session>
     public let listener = ListenerResource<Listener>()
-    private let outputs: OutputLifecycle<OutputID>
+    public var outputResources: OutputResources { outputs.resources }
+    private let outputs: OutputLifecycle<OutputID, OutputResources>
 
-    public init(maximumConnections: Int, outputs: OutputLifecycle<OutputID>) {
+    public init(maximumConnections: Int, outputs: OutputLifecycle<OutputID, OutputResources>) {
         sessions = SessionManager(maximumConnections: maximumConnections)
         self.outputs = outputs
     }

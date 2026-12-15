@@ -60,6 +60,8 @@ jobs:
         run: python3 Tools/test_sound_restart_upstream_port.py
       - name: Test independent OpenCfMoto engine
         run: swift test --package-path Vendor/OpenCfMotoKit
+      - name: Exercise named legacy capture adapter
+        run: python3 Tools/test_legacy_capture_port.py
       - name: Exercise actual Core display configuration and ratio geometry
         run: python3 Tools/test_projection_configuration_wiring.py
       - name: Test actual BLE advertisement decoding

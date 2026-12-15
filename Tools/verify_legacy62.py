@@ -71,8 +71,10 @@ for name in manifest['shared_original_files']:
 helpers = protocol[protocol.index('extension Data'):protocol.index('enum TailingError')].strip()
 assert helpers in (root / 'App/TailingProtocol.swift').read_text(encoding='utf-8')
 native = (root / 'App/NativeReceiver.swift').read_text(encoding='utf-8')
-assert 'private lazy var zeeho62 = Zeeho62Legacy.ReconnectingOutput(queue: queue)' in native
-assert 'self.zeeho62.start(' in native and 'add("zeeho62") { $0.zeeho62.append(' in native and 'zeeho62.stop()' in native
+assembly = (root / 'App/DerPlay/Adapters/ReceiverOutputResources.swift').read_text()
+assert 'lazy var zeeho62 = Zeeho62Legacy.ReconnectingOutput(queue: queue)' in assembly
+assert 'runtime.outputResources.zeeho62' in native
+assert 'self.zeeho62.start(' in native and 'add("zeeho62") { $0.zeeho62.append(' in native and '.zeeho62: { $0.zeeho62.stop() }' in assembly
 settings = (root / 'App/ReceiverViewController.swift').read_text(encoding='utf-8')
 cases = re.search(r'private enum HeadUnitOutput: Int \{.*?\bcase ([^\n]+)', settings, re.S).group(1)
 assert [name.strip() for name in cases.split(',')][:12] == [

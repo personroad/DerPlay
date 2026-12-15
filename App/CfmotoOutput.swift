@@ -41,6 +41,12 @@ struct CfmotoProfile: Equatable {
     /// Use the vendored OpenCfMoto PXC session engine instead of the duplicate native PXC path.
     var usesOpenCfMotoCore = false
     var automotiveAdapter: AutomotiveEasyConnAdapter? = nil
+    /// Pinned upstream exception for the 2025 552X legacy capture path only.
+    var overridesLegacyCaptureSize = false
+    var legacyCaptureCanvas: ProjectionCanvas? {
+        guard overridesLegacyCaptureSize, pxcVariant == .easyConnLegacy else { return nil }
+        return ProjectionCanvas(width: pxcWidth, height: pxcHeight)
+    }
     var usesExperimentalDiscovery: Bool { usesOpenCfMotoCore || negotiatedFPSLimit != nil || automotiveAdapter != nil }
 
     func genericMediaPolicy(peerFPS: Int) -> (fps: Int, bitrate: Int)? {
@@ -435,6 +441,7 @@ final class CfmotoOutput {
                                              restrictDiscoveryToLocalSubnet: profile.usesExperimentalDiscovery,
                                              automaticBikeProfile: profile.automaticBikeProfile,
                                              usesOpenCfMotoCore: profile.usesOpenCfMotoCore,
+                                             legacyCaptureCanvas: profile.legacyCaptureCanvas,
                                              automotiveAdapter: profile.automotiveAdapter,
                                              fordEndpoint: fordEndpoint,
                                              onEasyConnTouches: { [weak self] contacts, canvas in

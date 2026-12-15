@@ -33,6 +33,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
     private let ssid: String?
     private let phone: TailingPhoneInfo
     private let automaticProfile: Bool
+    private let legacyCaptureCanvas: ProjectionCanvas?
     private let linkOptions: LinkOptions
     private let allowLoopbackForTesting: Bool
     private let onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)?
@@ -50,11 +51,13 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
     private var stateText = "未启动"
 
     init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,
+         legacyCaptureCanvas: ProjectionCanvas? = nil,
          linkOptions: LinkOptions = LinkOptions(), allowLoopbackForTesting: Bool = false,
          onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
          log: @escaping (String) -> Void) {
         self.localIP = localIP; self.targetIP = targetIP; self.ssid = ssid
         self.phone = phone; self.automaticProfile = automaticProfile
+        self.legacyCaptureCanvas = automaticProfile ? nil : legacyCaptureCanvas
         self.linkOptions = linkOptions; self.allowLoopbackForTesting = allowLoopbackForTesting
         self.onTouches = onTouches; self.log = log
     }
@@ -75,6 +78,20 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
     var diagnosticState: String {
         condition.lock(); defer { condition.unlock() }
         return "OpenCfMoto PXC：状态=\(stateText)，画布=\(canvas.map { "\($0.width)×\($0.height)" } ?? "未收到")，开流=\(started)，待处理拉帧=\(requests)，提交队列=\(frames.pendingCount)，已写入TCP=\(sent)，关键帧门=\(frames.isGateClosed)，关闭=\(closed)"
+    }
+
+    /// Upstream legacy size override: keep peer-request metadata and FPS while
+    /// using the same encoded dimensions in REQ16/RLY17 and the frame source.
+    /// Nil leaves all vendor defaults and caller-supplied options untouched.
+    static func configureLegacyCapture(_ configured: ProjectionCanvas?, options: inout LinkOptions) -> VideoCanvas? {
+        guard let configured else { return nil }
+        options.captureCanvas = { requested in
+            var canvas = requested
+            canvas.width = configured.width
+            canvas.height = configured.height
+            return canvas
+        }
+        return VideoCanvas(width: configured.width, height: configured.height)
     }
 
     func start() throws {
@@ -101,7 +118,8 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
         // Keep OpenCfMoto's upstream discovery, retry, reconnect, encoder-default and nearby-port
         // timings. CarWithin remains the actual encoder owner and applies its selected CfmotoProfile.
         // In particular, do not forceNonTouch: the engine's native touch path is bridged below.
-        let config = LinkConfiguration(profileOverride: automaticProfile ? nil : .legacy,
+        let initialCanvas = Self.configureLegacyCapture(legacyCaptureCanvas, options: &options)
+        let config = LinkConfiguration(profileOverride: automaticProfile ? nil : .legacy, learnedCanvas: initialCanvas,
             phone: PhoneIdentity(phoneUUID: Self.processPhoneUUID, phoneBrand: "Apple", phoneModel: phone.model),
             localHost: localIP, dashHost: targetIP.isEmpty ? nil : targetIP,
             maxReconnectAttempts: 20, framePullTimeout: 3)

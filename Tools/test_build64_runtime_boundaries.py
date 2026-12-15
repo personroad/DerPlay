@@ -7,7 +7,10 @@ receiver = (ROOT/'App/NativeReceiver.swift').read_text()
 pxc = (ROOT/'App/PxcConnection.swift').read_text()
 registry = (ROOT/'Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift').read_text()
 start = re.findall(r'providers\[\.(\w+)\] = \{', receiver)
-stop = re.findall(r'^\s*\.(\w+): \{ \[weak self\] in self\?\.', receiver[receiver.index('shutdownOrder: ReceiverOutputRegistry.shutdownOrder, shutdownActions: ['):receiver.index('private func startOutputs(')], re.M)
+assembly = (ROOT/'App/DerPlay/Adapters/ReceiverOutputResources.swift').read_text()
+stop = re.findall(r'^\s*\.(\w+): \{ \$0\.', assembly, re.M)
+assert 'OutputLifecycle(resources: self' in assembly
+assert 'outputs: ReceiverOutputResources(queue: ownerQueue).makeLifecycle()' in receiver
 for actual, name in [(start,'startupOrder'),(stop,'shutdownOrder')]:
     expected = re.findall(r'\.(\w+)', re.search(rf'{name}: \[Provider\] = \[(.*?)\]', registry).group(1))
     assert actual == expected, (name, actual, expected)

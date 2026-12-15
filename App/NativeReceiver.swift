@@ -14,7 +14,7 @@ import DerPlayReceiverSupport
 
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {
-    private let queue = DispatchQueue(label: "TDSCarKit.receiver")
+    private let queue: DispatchQueue
     private var listenerResource: ListenerResource<CarWithinControlListener> { runtime.listener }
     private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }
     private var previewFlow = LocalPreviewFlow()
@@ -51,35 +51,35 @@ final class NativeReceiver {
     private var usesKoveVideoLifecycle = false
     private var airPlayIdentity: AirPlayCredentials?
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
-    private let videoOutput = VideoOutputServer(makeViewerFlow: { ViewerOutputFlow() })
-    private let carLife = CarLifeOutput()
-    private let zeeho = ZeehoOutput()
-    private lazy var zeeho62 = Zeeho62Legacy.ReconnectingOutput(queue: queue)
+    private var videoOutput: VideoOutputServer { runtime.outputResources.videoOutput }
+    private var carLife: CarLifeOutput { runtime.outputResources.carLife }
+    private var zeeho: ZeehoOutput { runtime.outputResources.zeeho }
+    private var zeeho62: Zeeho62Legacy.ReconnectingOutput { runtime.outputResources.zeeho62 }
     var onZeehoState: ((String) -> Void)?
-    private let ninebot = NinebotOutput()
+    private var ninebot: NinebotOutput { runtime.outputResources.ninebot }
     typealias ReconnectingInstrument = DerPlayCore.ReconnectingInstrument
     var onStaleInstrumentSource: ((ReconnectingInstrument) -> Void)?
     var onFirstInstrumentVideo: (() -> Void)?
     private var instrumentRecovery = InstrumentRecoveryState()
     var onNinebotState: ((String) -> Void)?
     var onMotorcycleState: ((String) -> Void)?
-    private let motorcycle = MotorcycleOutput(name: "motorcycle", makeInputFlow: { VideoOutputFlow() })
-    private let kove24 = KoveOutput()
-    private let kove800XEY = Kove800XEYOutput()
-    private let koveVideoSource = ProjectionSourceLease()
-    private let motorcyclePXC = CfmotoOutput(name: "motorcycle-pxc", makeInputFlow: { VideoOutputFlow() })
-    private let cfmoto5 = CfmotoOutput(name: "cfmoto5", makeInputFlow: { VideoOutputFlow() })
-    private let cfmoto62 = CfmotoOutput(name: "cfmoto62", makeInputFlow: { VideoOutputFlow() })
+    private var motorcycle: MotorcycleOutput { runtime.outputResources.motorcycle }
+    private var kove24: KoveOutput { runtime.outputResources.kove24 }
+    private var kove800XEY: Kove800XEYOutput { runtime.outputResources.kove800XEY }
+    private var koveVideoSource: ProjectionSourceLease { runtime.outputResources.koveVideoSource }
+    private var motorcyclePXC: CfmotoOutput { runtime.outputResources.motorcyclePXC }
+    private var cfmoto5: CfmotoOutput { runtime.outputResources.cfmoto5 }
+    private var cfmoto62: CfmotoOutput { runtime.outputResources.cfmoto62 }
     var onCfmotoState: ((String) -> Void)?
-    private let eylink = EylinkOutput()
+    private var eylink: EylinkOutput { runtime.outputResources.eylink }
     var onEylinkState: ((String) -> Void)?
-    private let tailing = TailingOutput()
-    private let tailingSeven = TailingSevenOutput()
+    private var tailing: TailingOutput { runtime.outputResources.tailing }
+    private var tailingSeven: TailingSevenOutput { runtime.outputResources.tailingSeven }
     var onTailingState: ((String) -> Void)?
-    private let zxmoto = ZxMotoOutput()
+    private var zxmoto: ZxMotoOutput { runtime.outputResources.zxmoto }
     var onZxMotoState: ((String) -> Void)?
-    private lazy var carLinkDirect = CarLinkDirect(queue: queue)
-    private lazy var carLink = CarLinkRelay(queue: queue)
+    private var carLinkDirect: CarLinkDirect { runtime.outputResources.carLinkDirect }
+    private var carLink: CarLinkRelay { runtime.outputResources.carLink }
     var onCarLifeState: ((String) -> Void)?
     var onCarLinkState: ((String) -> Void)?
     var onCarLinkPairing: ((CarLinkDirect.PairingRequest, UUID) -> Void)?
@@ -113,7 +113,7 @@ final class NativeReceiver {
 
     /// BMS updates are serialized with output startup; CoreGraphics images are
     /// immutable and reused by the instrument encoder until the next update.
-    private let declaredJPEG = DeclaredJPEGOutput()
+    private var declaredJPEG: DeclaredJPEGOutput { runtime.outputResources.declaredJPEG }
 
     func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
         queue.async { [weak self] in
@@ -281,31 +281,15 @@ final class NativeReceiver {
         queue.async { [weak self] in self?.carLinkDirect.reply(value, to: request) }
     }
 
-    /// Concrete output providers, invoked synchronously on the receiver queue.
-    private lazy var runtime = DerPlayRuntime<NWConnection, SessionState, CarWithinControlListener, ReceiverOutputRegistry.Provider>(
-        maximumConnections: 8, outputs: OutputLifecycle(
-        startupOrder: ReceiverOutputRegistry.startupOrder,
-        shutdownOrder: ReceiverOutputRegistry.shutdownOrder, shutdownActions: [
-            .browser: { [weak self] in self?.videoOutput.stop() },
-            .carLife: { [weak self] in self?.carLife.stop() },
-            .zeeho: { [weak self] in self?.zeeho.stop() },
-            .zeeho62: { [weak self] in self?.zeeho62.stop() },
-            .ninebot: { [weak self] in self?.ninebot.stop() },
-            .kove24: { [weak self] in self?.kove24.stop() },
-            .kove800XEY: { [weak self] in self?.kove800XEY.stop() },
-            .koveVideoLease: { [weak self] in self?.koveVideoSource.invalidate() },
-            .motorcycle: { [weak self] in self?.motorcycle.stop() },
-            .motorcyclePXC: { [weak self] in self?.motorcyclePXC.stop() },
-            .cfmoto5: { [weak self] in self?.cfmoto5.stop() },
-            .cfmoto62: { [weak self] in self?.cfmoto62.stop() },
-            .eylink: { [weak self] in self?.eylink.stop() },
-            .tailing: { [weak self] in self?.tailing.stop() },
-            .tailingSeven: { [weak self] in self?.tailingSeven.stop() },
-            .declaredJPEG: { [weak self] in self?.declaredJPEG.stop() },
-            .zxmoto: { [weak self] in self?.zxmoto.stop() },
-            .carLinkDirect: { [weak self] in self?.carLinkDirect.stop() },
-            .carLinkRelay: { [weak self] in self?.carLink.stop() }
-        ]))
+    /// Core retains the actual output objects and their unconditional ordered shutdown plan.
+    private let runtime: DerPlayRuntime<NWConnection, SessionState, CarWithinControlListener, ReceiverOutputRegistry.Provider, ReceiverOutputResources>
+
+    init() {
+        let ownerQueue = DispatchQueue(label: "TDSCarKit.receiver")
+        queue = ownerQueue
+        runtime = DerPlayRuntime(maximumConnections: 8,
+            outputs: ReceiverOutputResources(queue: ownerQueue).makeLifecycle())
+    }
 
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
                               requestNinebotNavigation: (() -> Void)?) {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 display/PXC/support source slice after 47a4f09",
+  "reviewedAgainstDerPlay": "Build65 output ownership and named legacy capture source slice after 4ce1c42",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -41,9 +41,10 @@
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProviderContracts.swift",
         "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift",
-        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift"
+        "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
+        "App/DerPlay/Adapters/ReceiverOutputResources.swift"
       ],
-      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport.",
+      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core.",
       "reviewedSymbols": [
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -53,7 +54,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "dc29484f83ad730a5911ee6ced9f3dd419a22e1c4141bf25815e3087d9bed9a8",
+              "sha256": "69d966cc89014aff319f8bc496fc4e4b787d0112147bf3f5cd8f131038879671",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
@@ -67,12 +68,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "dc29484f83ad730a5911ee6ced9f3dd419a22e1c4141bf25815e3087d9bed9a8",
+              "sha256": "69d966cc89014aff319f8bc496fc4e4b787d0112147bf3f5cd8f131038879671",
               "declaration": "private func stopOnQueue() {"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
-              "sha256": "ded1244401c6cda396b2b1a61f22f84c1c76137447e0157affc6f965bc7d31b2",
+              "sha256": "2cc12220596fe55cc37e3ce36175f4b4b59037b2f0b4482a544720afaa3fd508",
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
@@ -86,12 +87,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "dc29484f83ad730a5911ee6ced9f3dd419a22e1c4141bf25815e3087d9bed9a8",
+              "sha256": "69d966cc89014aff319f8bc496fc4e4b787d0112147bf3f5cd8f131038879671",
               "declaration": "private func stopOnQueue() {"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
-              "sha256": "ded1244401c6cda396b2b1a61f22f84c1c76137447e0157affc6f965bc7d31b2",
+              "sha256": "2cc12220596fe55cc37e3ce36175f4b4b59037b2f0b4482a544720afaa3fd508",
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
@@ -702,7 +703,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
             }
           ],
@@ -716,7 +717,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "func waitForH264Request() throws -> Int {"
             }
           ],
@@ -730,7 +731,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
             }
           ],
@@ -744,7 +745,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "func close() {"
             }
           ],
@@ -758,7 +759,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
             }
           ],
@@ -772,7 +773,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "func waitForH264Request() throws -> Int {"
             }
           ],
@@ -786,7 +787,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
             }
           ],
@@ -800,7 +801,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "func close() {"
             }
           ],
@@ -814,7 +815,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {"
             }
           ],
@@ -828,7 +829,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "6c417a150e2445a630e466ad61c531af0e696ad76f4d23f65586b71c5448c21f",
+              "sha256": "ce3f46d36ee16ab6ef3fc2a7217f389d78f268620697125fd83cb7debcfabad4",
               "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {"
             }
           ],
@@ -1047,10 +1048,31 @@
         "App/OpenCfMotoPxcBridge.swift",
         "App/CfmotoOutput.swift"
       ],
-      "reason": "Related replacement engine paths; upstream implementation was not imported wholesale; manual review required.",
+      "reason": "Related replacement engine paths; upstream implementation was not imported wholesale; manual review required. Optional pinned 552X 2025 capture size ported through existing unified bridge; advanced profile and remaining upstream behavior still pending.",
       "symbolAliases": {
         "EasyConnLegacyBridge": "OpenCfMotoPxcBridge"
-      }
+      },
+      "reviewedSymbols": [
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
+          "originLine": 53,
+          "originDeclaration": "func start() throws {",
+          "targets": [
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "declaration": "static func configureLegacyCapture(_ configured: ProjectionCanvas?, options: inout LinkOptions) -> VideoCanvas? {",
+              "sha256": "e6ab29cd8c40bee23af609f2853f714fe55a4fa4b89808f811087b868a4c2de1"
+            },
+            {
+              "path": "App/OpenCfMotoPxcBridge.swift",
+              "declaration": "func start() throws {",
+              "sha256": "e6ab29cd8c40bee23af609f2853f714fe55a4fa4b89808f811087b868a4c2de1"
+            }
+          ],
+          "reason": "Pinned optional capture-size and learned-canvas portion of upstream start mapped to existing unified vendor bridge; profile selection and other behavior not claimed equivalent."
+        }
+      ]
     },
     "App/ZeehoDiscovery.swift": {
       "destinations": [],

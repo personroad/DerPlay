@@ -171,6 +171,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
          restrictDiscoveryToLocalSubnet: Bool = false,
          automaticBikeProfile: Bool = false,
          usesOpenCfMotoCore: Bool = false,
+         legacyCaptureCanvas: ProjectionCanvas? = nil,
          automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
          fordEndpoint: EasyConnDiscovery.Endpoint? = nil,
          onEasyConnTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
@@ -207,6 +208,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         if sessionRoute == .openCfMoto {
             openCfMoto = OpenCfMotoPxcBridge(localIP: localIP, targetIP: targetIP, ssid: ssid,
                 phone: phone, automaticProfile: automaticBikeProfile,
+                legacyCaptureCanvas: variant == .easyConnLegacy && automotiveAdapter == nil && !automaticBikeProfile ? legacyCaptureCanvas : nil,
                 onTouches: { [weak self] contacts, canvas in
                     self?.onEasyConnTouches?(contacts, canvas)
                 }, log: log)

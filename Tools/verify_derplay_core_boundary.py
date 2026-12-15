@@ -24,7 +24,7 @@ for source in (transport_package / 'Sources').rglob('*.swift'):
     assert imports <= {'Foundation', 'Network', 'Darwin'}, (source, imports)
 receiver = (ROOT / 'App/NativeReceiver.swift').read_text()
 runtime_source = (ROOT/'Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift').read_text()
-assert 'import DerPlayCore' in receiver and 'private lazy var runtime = DerPlayRuntime<NWConnection' in receiver
+assert 'import DerPlayCore' in receiver and 'private let runtime: DerPlayRuntime<NWConnection' in receiver
 assert 'private var generation: UUID { runtime.generation }' in receiver
 assert 'runtime.startOutputs(actions: providers)' in receiver and 'runtime.stop(cancelListener:' in receiver and 'outputs.stop()' in runtime_source
 assert 'private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }' in receiver and 'public let sessions: SessionManager<Connection, Session>' in runtime_source
@@ -108,7 +108,9 @@ assert 'sessionManager.finishControlRead(' in receiver and 'sessionManager.finis
 assert 'sessionManager.isControlReceiving(' in receiver and 'sessionManager.isControlTransportCurrent(' in receiver
 for old in ('private func finishReceive(', 'private func closeMediaSession(', 'sessionManager.detachTransport(', 'sessionManager.retire('):
     assert old not in receiver, old
-assert 'private let koveVideoSource = ProjectionSourceLease()' in receiver
+assembly = (ROOT/'App/DerPlay/Adapters/ReceiverOutputResources.swift').read_text()
+assert 'let koveVideoSource = ProjectionSourceLease()' in assembly
+assert 'private var koveVideoSource: ProjectionSourceLease { runtime.outputResources.koveVideoSource }' in receiver
 assert not (ROOT/'App/KoveVideoSourceLease.swift').exists()
 assert 'audioPolicy.microphone(streamType:' in media and 'microphonePort: microphone.capturePort' in media
 assert 'microphoneRequested: microphone.requested' in media and 'privatePlayback: microphone.privatePlayback' in media
@@ -123,7 +125,7 @@ for filename in ('CfmotoOutput.swift', 'MotorcycleOutput.swift'):
 assert 'automotiveInputGate.admit(queued: inputFlow.queued' in output
 assert 'inputFlow.recordExternalAdmission()' in output
 assert 'inputFlow.resetReferenceLoss()' in (ROOT/'App/MotorcycleOutput.swift').read_text()
-assert receiver.count('makeInputFlow: { VideoOutputFlow() }') == 4
+assert assembly.count('makeInputFlow: { VideoOutputFlow() }') == 4
 assert 'CfmotoOutput(name: "voge250rr-test-pattern", makeInputFlow: { VideoOutputFlow() })' in vc
 print('PASS: shared real vehicle output backlog injection; automotive-specific gate preserved')
 
@@ -162,7 +164,7 @@ assert 'BackgroundKeepAlive.holdsAudioSession' in (ROOT/'App/BackgroundKeepAlive
 print('PASS: actual audio UDP transport and live background-audio lease injected through SDK')
 
 server = (ROOT/'App/VideoOutputServer.swift').read_text()
-assert 'VideoOutputServer(makeViewerFlow: { ViewerOutputFlow() })' in receiver
+assert 'VideoOutputServer(makeViewerFlow: { ViewerOutputFlow() })' in assembly
 assert 'flow: makeViewerFlow()' in server and 'client.flow.admitVideo(isKeyFrame:' in server
 assert 'client.flow.reserve(bytes: data.count)' in server and 'client.flow.complete(bytes: data.count)' in server
 assert 'client.flow.acceptsAudio' in server and 'client.flow.resetReferenceLoss()' in server

@@ -1318,6 +1318,36 @@
               "sha256": "fbbf522be8ebca37e70b34c4587595b81616a91f40521787c65b66fd30ad24ea"
             }
           ]
+        },
+        "Tools/CfmotoNegotiationSmoke.swift": {
+          "beforeSHA256": "b07cf332d44cea51cc0f982317c5e4fa8c83cf0be9bf764046fc909b6e7b2e4a",
+          "afterSHA256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+          "destinationHashes": {
+            "Tools/CfmotoNegotiationSmoke.swift": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact upstream test source imported after verifying unchanged baseline; this is source sync only. Original Apple smoke cannot start on Linux; Apple test acceptance pending. Existing portable PXC and profile checks passed.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-OUTPUT-LEGACY-CAPTURE-75D6B348-PORT.md",
+              "sha256": "96f6c319be75f0719ac54c88b783d55730852e1db0b476be57ee41b351d519a6"
+            }
+          ]
+        },
+        "Tools/TailingProtocolSmoke.swift": {
+          "beforeSHA256": "0f670f6c6f68b360e33c932c391378fbe942da340367f7be1b9515b13659455b",
+          "afterSHA256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+          "destinationHashes": {
+            "Tools/TailingProtocolSmoke.swift": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6"
+          },
+          "decision": "direct-sync",
+          "reason": "Exact upstream test source imported after verifying unchanged baseline; this is source sync only. Original Apple smoke cannot start on Linux; Apple test acceptance pending. Existing portable PXC and profile checks passed.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-OUTPUT-LEGACY-CAPTURE-75D6B348-PORT.md",
+              "sha256": "96f6c319be75f0719ac54c88b783d55730852e1db0b476be57ee41b351d519a6"
+            }
+          ]
         }
       }
     }
