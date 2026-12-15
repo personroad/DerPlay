@@ -1,6 +1,8 @@
 import CoreImage
 import Foundation
 import VideoToolbox
+import DerPlayKoveProtocol
+import DerPlayKoveTransport
 
 /// CarPlay H.264 -> bounded decoder -> safe-area compositor -> 600x1024 H.264 -> ThinkerRide.
 final class KoveOutput {
@@ -64,7 +66,14 @@ final class KoveOutput {
             self.onLog = onLog
             self.requestKeyframe = requestKeyframe
             self.connection = KoveConnection(localAddress: localAddress, profile: profile,
-                onLog: onLog, onControl: onControl)
+                onLog: onLog, onControl: onControl, makeError: { failure in
+                    switch failure {
+                    case .closed: return TailingError.closed
+                    case .timeout(let message): return TailingError.timeout(message)
+                    case .protocolFailure(let message): return TailingError.protocolFailure(message)
+                    case .channel(let name, let error): return TailingError.channel(name, error)
+                    }
+                }, controlTitle: { $0.title })
         }
 
         func start() {

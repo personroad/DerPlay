@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 output ownership and named legacy capture source slice after 4ce1c42",
+  "reviewedAgainstDerPlay": "Build65 KOVE transport and corrected named raster after 501d529",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -54,7 +54,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "69d966cc89014aff319f8bc496fc4e4b787d0112147bf3f5cd8f131038879671",
+              "sha256": "32c855af6ded1196d4b0be403b6c926677191ad2ed74c666a1e7f068fb5ed498",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
             }
           ],
@@ -68,7 +68,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "69d966cc89014aff319f8bc496fc4e4b787d0112147bf3f5cd8f131038879671",
+              "sha256": "32c855af6ded1196d4b0be403b6c926677191ad2ed74c666a1e7f068fb5ed498",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -87,7 +87,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "69d966cc89014aff319f8bc496fc4e4b787d0112147bf3f5cd8f131038879671",
+              "sha256": "32c855af6ded1196d4b0be403b6c926677191ad2ed74c666a1e7f068fb5ed498",
               "declaration": "private func stopOnQueue() {"
             },
             {
@@ -1396,6 +1396,1674 @@
             }
           ],
           "reason": "Monotonic milestones, local control only, ignore after picture; actual verification remains separate."
+        }
+      ]
+    },
+    "App/Kove24Protocol.swift": {
+      "destinations": [
+        "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift"
+      ],
+      "reason": "Original upstream implementation physically moved into standalone package; compatibility injection lives in App/Kove24Output.swift.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 5,
+          "originDeclaration": "struct KoveFrameLayout: Equatable, Sendable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public struct KoveFrameLayout: Equatable, Sendable {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 13,
+          "originDeclaration": "struct Kove800XProfile: Equatable, Sendable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public struct Kove800XProfile: Equatable, Sendable {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 21,
+          "originDeclaration": "init(topPadding: Int = 0, bottomPadding: Int = 0) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public init(topPadding: Int = 0, bottomPadding: Int = 0) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 30,
+          "originDeclaration": "func contentLayout(sourceWidth: Int, sourceHeight: Int) -> KoveFrameLayout {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public func contentLayout(sourceWidth: Int, sourceHeight: Int) -> KoveFrameLayout {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 43,
+          "originDeclaration": "enum KoveProtocol {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public enum KoveProtocol {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 58,
+          "originDeclaration": "static func videoSizeHeader(width: Int = 600, height: Int = 1024) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func videoSizeHeader(width: Int = 600, height: Int = 1024) -> Data {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 70,
+          "originDeclaration": "static func framedControlJSON(_ json: String) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func framedControlJSON(_ json: String) -> Data {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 81,
+          "originDeclaration": "static func initialControlSequence() -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func initialControlSequence() -> [Data] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 93,
+          "originDeclaration": "static func controlHandshakeSequence() -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func controlHandshakeSequence() -> [Data] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 111,
+          "originDeclaration": "static func bleFrames(for json: String, sequence: inout UInt16) -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func bleFrames(for json: String, sequence: inout UInt16) -> [Data] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 134,
+          "originDeclaration": "static func initialBLEMessages(time: String) -> [String] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func initialBLEMessages(time: String) -> [String] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 148,
+          "originDeclaration": "static func mirrorMessages(active: Bool) -> [String] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func mirrorMessages(active: Bool) -> [String] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 156,
+          "originDeclaration": "static func timeMessage(_ time: String, tag: Int) -> String {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func timeMessage(_ time: String, tag: Int) -> String {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 161,
+          "originDeclaration": "static func jsonStrings(in text: String) -> [String] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func jsonStrings(in text: String) -> [String] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 170,
+          "originDeclaration": "enum KoveControlEvent: Equatable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public enum KoveControlEvent: Equatable {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 176,
+          "originDeclaration": "struct KoveControlParser {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public struct KoveControlParser {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 179,
+          "originDeclaration": "mutating func append(_ data: Data) -> [KoveControlEvent] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public mutating func append(_ data: Data) -> [KoveControlEvent] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 5,
+          "originDeclaration": "struct KoveFrameLayout: Equatable, Sendable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public struct KoveFrameLayout: Equatable, Sendable {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 13,
+          "originDeclaration": "struct Kove800XProfile: Equatable, Sendable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public struct Kove800XProfile: Equatable, Sendable {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 21,
+          "originDeclaration": "init(topPadding: Int = 0, bottomPadding: Int = 0) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public init(topPadding: Int = 0, bottomPadding: Int = 0) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 30,
+          "originDeclaration": "func contentLayout(sourceWidth: Int, sourceHeight: Int) -> KoveFrameLayout {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public func contentLayout(sourceWidth: Int, sourceHeight: Int) -> KoveFrameLayout {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 43,
+          "originDeclaration": "enum KoveProtocol {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public enum KoveProtocol {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 58,
+          "originDeclaration": "static func videoSizeHeader(width: Int = 600, height: Int = 1024) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func videoSizeHeader(width: Int = 600, height: Int = 1024) -> Data {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 70,
+          "originDeclaration": "static func framedControlJSON(_ json: String) -> Data {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func framedControlJSON(_ json: String) -> Data {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 81,
+          "originDeclaration": "static func initialControlSequence() -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func initialControlSequence() -> [Data] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 93,
+          "originDeclaration": "static func controlHandshakeSequence() -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func controlHandshakeSequence() -> [Data] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 111,
+          "originDeclaration": "static func bleFrames(for json: String, sequence: inout UInt16) -> [Data] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func bleFrames(for json: String, sequence: inout UInt16) -> [Data] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 134,
+          "originDeclaration": "static func initialBLEMessages(time: String) -> [String] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func initialBLEMessages(time: String) -> [String] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 148,
+          "originDeclaration": "static func mirrorMessages(active: Bool) -> [String] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func mirrorMessages(active: Bool) -> [String] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 156,
+          "originDeclaration": "static func timeMessage(_ time: String, tag: Int) -> String {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func timeMessage(_ time: String, tag: Int) -> String {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 161,
+          "originDeclaration": "static func jsonStrings(in text: String) -> [String] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public static func jsonStrings(in text: String) -> [String] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 170,
+          "originDeclaration": "enum KoveControlEvent: Equatable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public enum KoveControlEvent: Equatable {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 176,
+          "originDeclaration": "struct KoveControlParser {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public struct KoveControlParser {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "9989c4469749f664f5c1a22d1d420c4e3b18811ea77d093f8656e2068aba3cca",
+          "originLine": 179,
+          "originDeclaration": "mutating func append(_ data: Data) -> [KoveControlEvent] {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveProtocol/Sources/DerPlayKoveProtocol/Kove24Protocol.swift",
+              "sha256": "03010215c8b52aca401b0c7e5db8aa5872ec36bb3bb3ee37c18054db06bea52d",
+              "declaration": "public mutating func append(_ data: Data) -> [KoveControlEvent] {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        }
+      ]
+    },
+    "App/Kove24Connection.swift": {
+      "destinations": [
+        "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift"
+      ],
+      "reason": "Original upstream implementation physically moved into standalone package; compatibility injection lives in App/Kove24Output.swift.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 7,
+          "originDeclaration": "final class KoveConnection: NSObject, @unchecked Sendable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public final class KoveConnection: NSObject, @unchecked Sendable {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 56,
+          "originDeclaration": "init(localAddress: String, profile: Kove800XProfile,",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public init(localAddress: String, profile: Kove800XProfile,"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 64,
+          "originDeclaration": "func start() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func start() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 86,
+          "originDeclaration": "func stop() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func stop() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 106,
+          "originDeclaration": "private func closeAfterWrites(attempt: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func closeAfterWrites(attempt: Int) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 115,
+          "originDeclaration": "private func close() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func close() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 142,
+          "originDeclaration": "func checkHealth() throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func checkHealth() throws {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 147,
+          "originDeclaration": "private func checkLocked() throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func checkLocked() throws {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 153,
+          "originDeclaration": "func waitForVideo(timeout: TimeInterval = 60) throws -> UInt64 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func waitForVideo(timeout: TimeInterval = 60) throws -> UInt64 {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 168,
+          "originDeclaration": "func sendH264(_ accessUnit: Data) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func sendH264(_ accessUnit: Data) throws {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 222,
+          "originDeclaration": "private func fail(_ error: Error) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func fail(_ error: Error) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 233,
+          "originDeclaration": "private func setupListeners() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func setupListeners() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 240,
+          "originDeclaration": "private func setupListener(port: UInt16, name: String,",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func setupListener(port: UInt16, name: String,"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 263,
+          "originDeclaration": "private func acceptControl(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func acceptControl(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 289,
+          "originDeclaration": "private func receiveControl(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func receiveControl(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 321,
+          "originDeclaration": "private func acceptHeartbeat(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func acceptHeartbeat(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 343,
+          "originDeclaration": "private func startHeartbeat(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func startHeartbeat(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 355,
+          "originDeclaration": "private func acceptVideo(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func acceptVideo(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 398,
+          "originDeclaration": "private func markVideoDisconnected(_ connection: NWConnection?, reason: String) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func markVideoDisconnected(_ connection: NWConnection?, reason: String) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 409,
+          "originDeclaration": "private func startVideoHeartbeat(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func startVideoHeartbeat(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 421,
+          "originDeclaration": "private func send(_ connection: NWConnection, _ data: Data) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func send(_ connection: NWConnection, _ data: Data) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 431,
+          "originDeclaration": "private func startScanning(servicesOnly: Bool = false) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func startScanning(servicesOnly: Bool = false) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 439,
+          "originDeclaration": "private func reconnectSavedPeripheral() -> Bool {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func reconnectSavedPeripheral() -> Bool {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 456,
+          "originDeclaration": "private func sendMirror(active: Bool) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func sendMirror(active: Bool) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 473,
+          "originDeclaration": "private func sendJSON(_ json: String, allowDuringStop: Bool = false) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func sendJSON(_ json: String, allowDuringStop: Bool = false) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 479,
+          "originDeclaration": "private func drainWriteQueue() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func drainWriteQueue() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 502,
+          "originDeclaration": "private func startBLEHeartbeat() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func startBLEHeartbeat() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 512,
+          "originDeclaration": "private func beginBLEHandshakeIfReady() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func beginBLEHandshakeIfReady() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 523,
+          "originDeclaration": "private func processIncomingJSON(_ text: String) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func processIncomingJSON(_ text: String) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 557,
+          "originDeclaration": "extension KoveConnection: CBCentralManagerDelegate {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "extension KoveConnection: CBCentralManagerDelegate {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 558,
+          "originDeclaration": "func centralManagerDidUpdateState(_ central: CBCentralManager) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManagerDidUpdateState(_ central: CBCentralManager) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 575,
+          "originDeclaration": "func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 599,
+          "originDeclaration": "func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 611,
+          "originDeclaration": "func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 618,
+          "originDeclaration": "func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 646,
+          "originDeclaration": "extension KoveConnection: CBPeripheralDelegate {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "extension KoveConnection: CBPeripheralDelegate {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 647,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 661,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 685,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 695,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 704,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 709,
+          "originDeclaration": "func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 7,
+          "originDeclaration": "final class KoveConnection: NSObject, @unchecked Sendable {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public final class KoveConnection: NSObject, @unchecked Sendable {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 56,
+          "originDeclaration": "init(localAddress: String, profile: Kove800XProfile,",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public init(localAddress: String, profile: Kove800XProfile,"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 64,
+          "originDeclaration": "func start() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func start() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 86,
+          "originDeclaration": "func stop() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func stop() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 106,
+          "originDeclaration": "private func closeAfterWrites(attempt: Int) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func closeAfterWrites(attempt: Int) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 115,
+          "originDeclaration": "private func close() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func close() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 142,
+          "originDeclaration": "func checkHealth() throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func checkHealth() throws {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 147,
+          "originDeclaration": "private func checkLocked() throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func checkLocked() throws {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 153,
+          "originDeclaration": "func waitForVideo(timeout: TimeInterval = 60) throws -> UInt64 {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func waitForVideo(timeout: TimeInterval = 60) throws -> UInt64 {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 168,
+          "originDeclaration": "func sendH264(_ accessUnit: Data) throws {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func sendH264(_ accessUnit: Data) throws {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 222,
+          "originDeclaration": "private func fail(_ error: Error) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func fail(_ error: Error) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 233,
+          "originDeclaration": "private func setupListeners() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func setupListeners() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 240,
+          "originDeclaration": "private func setupListener(port: UInt16, name: String,",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func setupListener(port: UInt16, name: String,"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 263,
+          "originDeclaration": "private func acceptControl(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func acceptControl(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 289,
+          "originDeclaration": "private func receiveControl(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func receiveControl(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 321,
+          "originDeclaration": "private func acceptHeartbeat(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func acceptHeartbeat(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 343,
+          "originDeclaration": "private func startHeartbeat(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func startHeartbeat(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 355,
+          "originDeclaration": "private func acceptVideo(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func acceptVideo(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 398,
+          "originDeclaration": "private func markVideoDisconnected(_ connection: NWConnection?, reason: String) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func markVideoDisconnected(_ connection: NWConnection?, reason: String) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 409,
+          "originDeclaration": "private func startVideoHeartbeat(_ connection: NWConnection) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func startVideoHeartbeat(_ connection: NWConnection) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 421,
+          "originDeclaration": "private func send(_ connection: NWConnection, _ data: Data) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func send(_ connection: NWConnection, _ data: Data) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 431,
+          "originDeclaration": "private func startScanning(servicesOnly: Bool = false) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func startScanning(servicesOnly: Bool = false) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 439,
+          "originDeclaration": "private func reconnectSavedPeripheral() -> Bool {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func reconnectSavedPeripheral() -> Bool {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 456,
+          "originDeclaration": "private func sendMirror(active: Bool) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func sendMirror(active: Bool) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 473,
+          "originDeclaration": "private func sendJSON(_ json: String, allowDuringStop: Bool = false) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func sendJSON(_ json: String, allowDuringStop: Bool = false) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 479,
+          "originDeclaration": "private func drainWriteQueue() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func drainWriteQueue() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 502,
+          "originDeclaration": "private func startBLEHeartbeat() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func startBLEHeartbeat() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 512,
+          "originDeclaration": "private func beginBLEHandshakeIfReady() {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func beginBLEHandshakeIfReady() {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 523,
+          "originDeclaration": "private func processIncomingJSON(_ text: String) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "private func processIncomingJSON(_ text: String) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 557,
+          "originDeclaration": "extension KoveConnection: CBCentralManagerDelegate {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "extension KoveConnection: CBCentralManagerDelegate {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 558,
+          "originDeclaration": "func centralManagerDidUpdateState(_ central: CBCentralManager) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManagerDidUpdateState(_ central: CBCentralManager) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 575,
+          "originDeclaration": "func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 599,
+          "originDeclaration": "func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 611,
+          "originDeclaration": "func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 618,
+          "originDeclaration": "func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 646,
+          "originDeclaration": "extension KoveConnection: CBPeripheralDelegate {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "extension KoveConnection: CBPeripheralDelegate {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 647,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 661,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 685,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 695,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 704,
+          "originDeclaration": "func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "855bd1832bebaf839f9a06a441470cd94e4843ddcde54ce1c0743da62fd5dad5",
+          "originLine": 709,
+          "originDeclaration": "func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {",
+          "targets": [
+            {
+              "path": "Modules/DerPlayKoveTransport/Sources/DerPlayKoveTransport/Kove24Connection.swift",
+              "sha256": "19c3f8f45445bd475732cf33356abc45945c1b2bcd321851d3bdcc746a971ffd",
+              "declaration": "public func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {"
+            }
+          ],
+          "reason": "Exact original implementation verified by reversible access-level and SDK/error injection seam normalization in Tools/test_kove_transport_boundary.py. No Apple device acceptance implied."
         }
       ]
     }

@@ -48,6 +48,12 @@ jobs:
         run: swift build --package-path Modules/DerPlayCarWithinTransport
       - name: Build independent Apple BLE central and peripheral transport
         run: swift build --package-path Modules/DerPlayBLETransport
+      - name: Test standalone KOVE wire protocol
+        run: swift test --package-path Modules/DerPlayKoveProtocol
+      - name: Verify extracted KOVE upstream transport boundary
+        run: python3 Tools/test_kove_transport_boundary.py
+      - name: Build independent Apple KOVE transport
+        run: swift build --package-path Modules/DerPlayKoveTransport
       - name: Test actual GATT write flow
         run: python3 Tools/test_gatt_write_queue.py
       - name: Test actual GATT candidate plan

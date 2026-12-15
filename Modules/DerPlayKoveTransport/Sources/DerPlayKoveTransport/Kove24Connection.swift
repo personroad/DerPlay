@@ -1,14 +1,27 @@
 import CoreBluetooth
 import Foundation
 import Network
+import DerPlayIntegrationContracts
+import DerPlayKoveProtocol
 
 /// ThinkerRide BLE control plus the three TCP channels used by the Kove 800X TFT.
 /// Adapted from MapaX/KoveMirror (MIT), with bounded video writes and reconnect handling.
-final class KoveConnection: NSObject, @unchecked Sendable {
+/// AppHost converts these native transport failure categories to its original
+/// localized error type. In particular, closed/timeout remain recoverable in KoveOutput.
+public enum KoveTransportFailure {
+    case protocolFailure(String)
+    case timeout(String)
+    case closed
+    case channel(String, Error)
+}
+
+public final class KoveConnection: NSObject, @unchecked Sendable {
     private let profile: Kove800XProfile
     private let localAddress: String
     private let onLog: (String) -> Void
-    private let onControl: (CarPlayControl) -> Void
+    private let onControl: (ProjectionControlCommand) -> Void
+    private let makeError: (KoveTransportFailure) -> Error
+    private let controlTitle: (ProjectionControlCommand) -> String
     private let queue = DispatchQueue(label: "CarWithin.kove.connection", qos: .userInitiated)
     private let condition = NSCondition()
 
@@ -53,15 +66,19 @@ final class KoveConnection: NSObject, @unchecked Sendable {
         return formatter
     }()
 
-    init(localAddress: String, profile: Kove800XProfile,
-         onLog: @escaping (String) -> Void, onControl: @escaping (CarPlayControl) -> Void) {
+    public init(localAddress: String, profile: Kove800XProfile,
+         onLog: @escaping (String) -> Void, onControl: @escaping (ProjectionControlCommand) -> Void,
+         makeError: @escaping (KoveTransportFailure) -> Error,
+         controlTitle: @escaping (ProjectionControlCommand) -> String) {
         self.localAddress = localAddress
         self.profile = profile
         self.onLog = onLog
         self.onControl = onControl
+        self.makeError = makeError
+        self.controlTitle = controlTitle
     }
 
-    func start() {
+    public func start() {
         condition.lock()
         closed = false
         failure = nil
@@ -83,7 +100,7 @@ final class KoveConnection: NSObject, @unchecked Sendable {
         }
     }
 
-    func stop() {
+    public func stop() {
         queue.async { [self] in
             guard !closed, !stopping else { return }
             stopping = true
@@ -139,24 +156,24 @@ final class KoveConnection: NSObject, @unchecked Sendable {
         bleControlParser = KoveControlParser()
     }
 
-    func checkHealth() throws {
+    public func checkHealth() throws {
         condition.lock(); defer { condition.unlock() }
         try checkLocked()
     }
 
     private func checkLocked() throws {
         if let failure { throw failure }
-        if closed { throw TailingError.closed }
+        if closed { throw self.makeError(.closed) }
     }
 
     @discardableResult
-    func waitForVideo(timeout: TimeInterval = 60) throws -> UInt64 {
+    public func waitForVideo(timeout: TimeInterval = 60) throws -> UInt64 {
         condition.lock()
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(timeout)
         while !closed && failure == nil && !videoReady {
             if !condition.wait(until: deadline) {
-                throw TailingError.timeout("等待凯越 800X 视频通道，请在仪表上打开屏幕导航")
+                throw self.makeError(.timeout("等待凯越 800X 视频通道，请在仪表上打开屏幕导航"))
             }
         }
         try checkLocked()
@@ -165,14 +182,14 @@ final class KoveConnection: NSObject, @unchecked Sendable {
 
     /// Sends one complete Annex-B access unit and waits for Network.framework to consume it.
     /// This bounds latency instead of queuing seconds of H.264 behind a slow Wi-Fi link.
-    func sendH264(_ accessUnit: Data) throws {
+    public func sendH264(_ accessUnit: Data) throws {
         guard accessUnit.count > 4, accessUnit.count <= 8 * 1024 * 1024,
               accessUnit.prefix(4) == Data([0, 0, 0, 1]) else {
-            throw TailingError.protocolFailure("凯越 800X H.264 Annex B 帧无效或过长")
+            throw self.makeError(.protocolFailure("凯越 800X H.264 Annex B 帧无效或过长"))
         }
         condition.lock()
         guard !closed, failure == nil, videoReady, let video = videoConnection else {
-            let error: Error = failure ?? TailingError.closed
+            let error: Error = failure ?? self.makeError(.closed)
             condition.unlock()
             throw error
         }
@@ -187,7 +204,7 @@ final class KoveConnection: NSObject, @unchecked Sendable {
                 if videoWriteSerial == writeSerial {
                     videoWriteInFlight = false
                     if let error, videoConnection === video, failure == nil {
-                        failure = TailingError.channel("发送凯越 800X H.264", error)
+                        failure = self.makeError(.channel("发送凯越 800X H.264", error))
                     }
                 }
                 condition.broadcast()
@@ -203,7 +220,7 @@ final class KoveConnection: NSObject, @unchecked Sendable {
             if !condition.wait(until: deadline) {
                 // A stalled write drops this video generation only; the session survives and
                 // the next frame waits for a fresh VideoSize handshake and IDR.
-                error = TailingError.timeout("凯越 800X 视频通道写入")
+                error = self.makeError(.timeout("凯越 800X 视频通道写入"))
                 videoReady = false
                 videoWriteSerial &+= 1
                 videoWriteInFlight = false
@@ -250,7 +267,7 @@ final class KoveConnection: NSObject, @unchecked Sendable {
                 case .ready:
                     self.onLog("凯越 800X \(name)通道 TCP\(port) 已就绪")
                 case .failed(let error):
-                    self.fail(TailingError.channel("凯越 800X \(name)监听 TCP\(port)", error))
+                    self.fail(self.makeError(.channel("凯越 800X \(name)监听 TCP\(port)", error)))
                 default:
                     break
                 }
@@ -374,7 +391,7 @@ final class KoveConnection: NSObject, @unchecked Sendable {
                 connection.send(content: header, completion: .contentProcessed { [weak self, weak connection] error in
                     guard let self, let connection, self.videoConnection === connection else { return }
                     if let error {
-                        self.fail(TailingError.channel("发送凯越 800X 视频尺寸头", error))
+                        self.fail(self.makeError(.channel("发送凯越 800X 视频尺寸头", error)))
                         return
                     }
                     self.startVideoHeartbeat(connection)
@@ -542,20 +559,20 @@ final class KoveConnection: NSObject, @unchecked Sendable {
         let now = Date()
         guard lastHandlebarValue != value || now.timeIntervalSince(lastHandlebarAt) > 0.25 else { return }
         lastHandlebarValue = value; lastHandlebarAt = now
-        let control: CarPlayControl
+        let control: ProjectionControlCommand
         switch value {
         case 0: control = .back
         case 1: control = .select
         case 2: control = .knobPrevious
         default: control = .knobNext
         }
-        onLog("凯越车把按键 \(value) → \(control.title)")
+        onLog("凯越车把按键 \(value) → \(controlTitle(control))")
         onControl(control)
     }
 }
 
 extension KoveConnection: CBCentralManagerDelegate {
-    func centralManagerDidUpdateState(_ central: CBCentralManager) {
+    public func centralManagerDidUpdateState(_ central: CBCentralManager) {
         // 排障：把 CoreBluetooth 的原始状态打出来（同一份代码在 1.1.0 能扫到、在我们的包扫不到时，
         // 差别就在这个状态或系统蓝牙授权上，而不是协议）。
         onLog("凯越 800X 蓝牙状态=\(central.state.rawValue)（5=poweredOn 3=unauthorized）")
@@ -572,7 +589,7 @@ extension KoveConnection: CBCentralManagerDelegate {
         }
     }
 
-    func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+    public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let name = peripheral.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? ""
         let advertised = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
@@ -596,7 +613,7 @@ extension KoveConnection: CBCentralManagerDelegate {
         ])
     }
 
-    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+    public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         guard self.peripheral === peripheral, !closed, !stopping else { return }
         onLog("凯越 800X BLE 已连接，正在发现服务")
         writeCharacteristic = nil; notifyCharacteristic = nil
@@ -608,14 +625,14 @@ extension KoveConnection: CBCentralManagerDelegate {
         peripheral.discoverServices(nil)
     }
 
-    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+    public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         guard self.peripheral === peripheral, !closed, !stopping else { return }
         onLog("凯越 800X BLE 连接失败：\(error?.localizedDescription ?? "已取消")，重新搜索")
         self.peripheral = nil
         startScanning()
     }
 
-    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+    public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         guard self.peripheral === peripheral else { return }
         onLog("凯越 800X BLE 已断开：\(error?.localizedDescription ?? "连接结束")，等待重连")
         bleReady = false
@@ -644,7 +661,7 @@ extension KoveConnection: CBCentralManagerDelegate {
 }
 
 extension KoveConnection: CBPeripheralDelegate {
-    func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+    public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard self.peripheral === peripheral, !closed, !stopping else { return }
         if let error { onLog("凯越 800X 服务发现失败：\(error.localizedDescription)"); return }
         guard let services = peripheral.services else { return }
@@ -658,7 +675,7 @@ extension KoveConnection: CBPeripheralDelegate {
         }
     }
 
-    func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+    public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard self.peripheral === peripheral, !closed, !stopping else { return }
         if let error { onLog("凯越 800X 特征发现失败：\(error.localizedDescription)"); return }
         guard let characteristics = service.characteristics else { return }
@@ -682,7 +699,7 @@ extension KoveConnection: CBPeripheralDelegate {
         beginBLEHandshakeIfReady()
     }
 
-    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+    public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         guard self.peripheral === peripheral, !closed, !stopping else { return }
         if let error { onLog("凯越 800X 订阅失败：\(error.localizedDescription)"); return }
         if characteristic.isNotifying {
@@ -692,7 +709,7 @@ extension KoveConnection: CBPeripheralDelegate {
         }
     }
 
-    func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+    public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard self.peripheral === peripheral, !closed, error == nil,
               characteristic.uuid == notifyCharacteristic?.uuid,
               let data = characteristic.value, !data.isEmpty else { return }
@@ -701,12 +718,12 @@ extension KoveConnection: CBPeripheralDelegate {
         }
     }
 
-    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+    public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         if let error { onLog("凯越 800X BLE 写入异常：\(error.localizedDescription)") }
         queue.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.drainWriteQueue() }
     }
 
-    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+    public func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
         if !writing { writing = true; drainWriteQueue() }
     }
 }

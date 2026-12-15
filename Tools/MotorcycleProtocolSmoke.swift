@@ -58,7 +58,7 @@ final class ThinkerRideBLE {
                    "generic 2024 preset retains native TRK transport")
         for profile in benelli.dropFirst() {
             let legacy = profile.pxcProfile
-            try expect(legacy.width == 800 && legacy.height == 480 && legacy.fps == 30 && legacy.bitrate == 6_000_000,
+            try expect(legacy.width == 800 && legacy.height == (profile == .benelli552X2025 ? 368 : 480) && legacy.fps == 30 && legacy.bitrate == 6_000_000,
                        "552X legacy defaults match the contributor's working encoder")
             try expect(legacy.pxcVariant == .easyConnLegacy && legacy.discoversEasyConn && legacy.label == profile.title,
                        "552X legacy transport and per-year label")

@@ -1348,6 +1348,36 @@
               "sha256": "96f6c319be75f0719ac54c88b783d55730852e1db0b476be57ee41b351d519a6"
             }
           ]
+        },
+        "docs/dashboards/README.md": {
+          "beforeSHA256": "c40d5ad93a3af0fa6035dde8e8175c166b07daad8cab3a3c64085cb3edeaade7",
+          "afterSHA256": "17e312fe71a155c8ced22a0ea66318594cdc16cb1b8a3acf2759dcf165b9916a",
+          "destinationHashes": {
+            "docs/dashboards/README.md": "17e312fe71a155c8ced22a0ea66318594cdc16cb1b8a3acf2759dcf165b9916a"
+          },
+          "decision": "direct-sync",
+          "reason": "Reviewed pinned documentation for already-wired experimental profiles and corrected named raster; preserve DerPlay IDs, distinguish upstream report from local device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-KOVE-RASTER-PORT.md",
+              "sha256": "172c67783948adf36cc6d17dd6a1fb7b4b4818a4a35d4da94aa479dc8ccdbaac"
+            }
+          ]
+        },
+        "docs/benelli-552x.md": {
+          "beforeSHA256": "9c74b1e75719c8ecf4792e8619057fda7b9d066a3ba9d49cb2f28c19b3b059fd",
+          "afterSHA256": "961f8979e9b9aa9ff993d2eb0fcf4b2883bf3a93a9f1ed8d5b89413043b05ed7",
+          "destinationHashes": {
+            "docs/benelli-552x.md": "5bb4794a29e18da98a04df6fcaff2315b70e7abafeba9834ec230feed638da72"
+          },
+          "decision": "adapted",
+          "reason": "Reviewed pinned documentation for already-wired experimental profiles and corrected named raster; preserve DerPlay IDs, distinguish upstream report from local device acceptance.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-KOVE-RASTER-PORT.md",
+              "sha256": "172c67783948adf36cc6d17dd6a1fb7b4b4818a4a35d4da94aa479dc8ccdbaac"
+            }
+          ]
         }
       }
     }

@@ -2,32 +2,32 @@ import Foundation
 
 /// Kove 800X / ThinkerRide wire constants and packet framing.
 /// Adapted from MapaX/KoveMirror (MIT): https://github.com/MapaX/KoveMirror
-struct KoveFrameLayout: Equatable, Sendable {
-    let scale: Double
-    let x: Double
-    let y: Double
-    let width: Double
-    let height: Double
+public struct KoveFrameLayout: Equatable, Sendable {
+    public let scale: Double
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
 }
 
-struct Kove800XProfile: Equatable, Sendable {
-    let width = 600
-    let height = 1024
-    let fps = 30
-    let bitrate = 600 * 1024 * 3
-    let topPadding: Int
-    let bottomPadding: Int
+public struct Kove800XProfile: Equatable, Sendable {
+    public let width = 600
+    public let height = 1024
+    public let fps = 30
+    public let bitrate = 600 * 1024 * 3
+    public let topPadding: Int
+    public let bottomPadding: Int
 
-    init(topPadding: Int = 0, bottomPadding: Int = 0) {
+    public init(topPadding: Int = 0, bottomPadding: Int = 0) {
         self.topPadding = min(300, max(0, topPadding))
         self.bottomPadding = min(300, max(0, bottomPadding))
     }
 
-    var sourceHeight: Int { max(320, (height - topPadding - bottomPadding) & ~1) }
-    var title: String { "\(width)×\(height)" }
+    public var sourceHeight: Int { max(320, (height - topPadding - bottomPadding) & ~1) }
+    public var title: String { "\(width)×\(height)" }
 
     /// Coordinates use Core Image's bottom-left origin.
-    func contentLayout(sourceWidth: Int, sourceHeight: Int) -> KoveFrameLayout {
+    public func contentLayout(sourceWidth: Int, sourceHeight: Int) -> KoveFrameLayout {
         precondition(sourceWidth > 0 && sourceHeight > 0)
         let availableHeight = height - topPadding - bottomPadding
         let scale = min(Double(width) / Double(sourceWidth), Double(availableHeight) / Double(sourceHeight))
@@ -40,22 +40,22 @@ struct Kove800XProfile: Equatable, Sendable {
     }
 }
 
-enum KoveProtocol {
-    static let videoPort: UInt16 = 15456
-    static let heartbeatPort: UInt16 = 15457
-    static let controlPort: UInt16 = 17818
-    static let tcpHeartbeat = Data([0x02, 0x01, 0x00, 0x00, 0x00, 0x00])
+public enum KoveProtocol {
+    public static let videoPort: UInt16 = 15456
+    public static let heartbeatPort: UInt16 = 15457
+    public static let controlPort: UInt16 = 17818
+    public static let tcpHeartbeat = Data([0x02, 0x01, 0x00, 0x00, 0x00, 0x00])
 
-    static let serviceUUIDs = [
+    public static let serviceUUIDs = [
         "0000e0ff-3c17-d293-8e48-14fe2e4da212",
         "0000e0ff-3c17-d293-8e48-14fe2e4da213",
         "0000e0ff-3e17-d293-8e48-14fe2e4da212",
         "0000e0ff-4017-d293-8e48-14fe2e4da212"
     ]
-    static let writeCharacteristicUUID = "0000ffe1-0000-1000-8000-00805f9b34fb"
-    static let notifyCharacteristicUUID = "0000ffe2-0000-1000-8000-00805f9b34fb"
+    public static let writeCharacteristicUUID = "0000ffe1-0000-1000-8000-00805f9b34fb"
+    public static let notifyCharacteristicUUID = "0000ffe2-0000-1000-8000-00805f9b34fb"
 
-    static func videoSizeHeader(width: Int = 600, height: Int = 1024) -> Data {
+    public static func videoSizeHeader(width: Int = 600, height: Int = 1024) -> Data {
         precondition((0...65535).contains(width) && (0...65535).contains(height))
         var header = Data(repeating: 0, count: 69)
         let name = Data("android".utf8)
@@ -67,7 +67,7 @@ enum KoveProtocol {
         return header
     }
 
-    static func framedControlJSON(_ json: String) -> Data {
+    public static func framedControlJSON(_ json: String) -> Data {
         let payload = Data(json.utf8)
         var length = UInt32(payload.count).bigEndian
         var frame = Data([0xee, 0xfd])
@@ -78,7 +78,7 @@ enum KoveProtocol {
     }
 
     /// Sent immediately after the TFT connects to TCP 17818.
-    static func initialControlSequence() -> [Data] {
+    public static func initialControlSequence() -> [Data] {
         [
             Data([0x01, 0x01, 0x00, 0x00, 0x00, 0x00]),
             Data([0x01, 0x11, 0x00, 0x00, 0x00, 0x00]),
@@ -90,7 +90,7 @@ enum KoveProtocol {
     }
 
     /// Sent after the first packet arrives on TCP 17818.
-    static func controlHandshakeSequence() -> [Data] {
+    public static func controlHandshakeSequence() -> [Data] {
         var email = Data("yahoo@yahoo.com".utf8)
         email.append(Data(repeating: 0, count: 256 - email.count))
         var binary = Data()
@@ -108,7 +108,7 @@ enum KoveProtocol {
     }
 
     /// BLE payload: JSON + two nibble checksum bytes + NUL, split into fixed 104-byte frames.
-    static func bleFrames(for json: String, sequence: inout UInt16) -> [Data] {
+    public static func bleFrames(for json: String, sequence: inout UInt16) -> [Data] {
         let bytes = Array(json.utf8)
         guard !bytes.isEmpty else { return [] }
         let sum = bytes.reduce(0) { ($0 + Int($1)) & 0xff }
@@ -131,7 +131,7 @@ enum KoveProtocol {
         return frames
     }
 
-    static func initialBLEMessages(time: String) -> [String] {
+    public static func initialBLEMessages(time: String) -> [String] {
         [
             "{\"msg_id\":27,\"func\":\"PAIR\",\"act\":\"get_pairinfo\"}",
             "{\"msg_id\":13}",
@@ -143,9 +143,9 @@ enum KoveProtocol {
         ]
     }
 
-    static let bleHeartbeat = "{\"msg_id\":25,\"msg_type\":24,\"msg_source\":2,\"status\":1}"
+    public static let bleHeartbeat = "{\"msg_id\":25,\"msg_type\":24,\"msg_source\":2,\"status\":1}"
 
-    static func mirrorMessages(active: Bool) -> [String] {
+    public static func mirrorMessages(active: Bool) -> [String] {
         let status = active ? 1 : 0
         return [
             "{\"msg_id\":25,\"msg_type\":23,\"msg_source\":2,\"status\":\(status)}",
@@ -153,12 +153,12 @@ enum KoveProtocol {
         ]
     }
 
-    static func timeMessage(_ time: String, tag: Int) -> String {
+    public static func timeMessage(_ time: String, tag: Int) -> String {
         "{\"msg_id\":11,\"time\":\"\(time)\",\"tag\":\(tag)}"
     }
 
     /// Extracts the flat JSON objects used by ThinkerRide from a mixed TCP/BLE chunk.
-    static func jsonStrings(in text: String) -> [String] {
+    public static func jsonStrings(in text: String) -> [String] {
         guard let regex = try? NSRegularExpression(pattern: "\\{[^{}]*\\}") else { return [] }
         let source = text as NSString
         return regex.matches(in: text, range: NSRange(location: 0, length: source.length)).map {
@@ -167,16 +167,18 @@ enum KoveProtocol {
     }
 }
 
-enum KoveControlEvent: Equatable {
+public enum KoveControlEvent: Equatable {
     case heartbeat
     case json(String)
 }
 
 /// Incremental TCP 17818 parser: handles split/coalesced heartbeat, framed JSON and raw JSON.
-struct KoveControlParser {
+public struct KoveControlParser {
     private var buffer = Data()
 
-    mutating func append(_ data: Data) -> [KoveControlEvent] {
+    public init() {}
+
+    public mutating func append(_ data: Data) -> [KoveControlEvent] {
         buffer.append(data)
         if buffer.count > 256 * 1024 { buffer.removeAll(); return [] }
         var events: [KoveControlEvent] = []

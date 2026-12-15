@@ -62,7 +62,7 @@ def run(root, validate):
             precondition(!namedLegacy.pxcProfile.usesOpenCfMotoCore && namedLegacy.pxcProfile.pxcVariant == .easyConnLegacy)
         }
         precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.legacyCaptureCanvas != nil } == [.benelli552X2025])
-        precondition(MotorcycleProfile.benelli552X2025.pxcProfile.legacyCaptureCanvas == ProjectionCanvas(width: 800, height: 480))
+        precondition(MotorcycleProfile.benelli552X2025.pxcProfile.legacyCaptureCanvas == ProjectionCanvas(width: 800, height: 368))
         precondition(standard.autoStartPxcProfile == nil && legacy.autoStartPxcProfile == nil)
         precondition(legacy.pxcProfile.fps == 30 && legacy.pxcProfile.bitrate == 6_000_000 && legacy.pxcProfile.genericMediaPolicy(peerFPS: 60) == nil)
         precondition(MotorcycleProfile.allCases.filter { $0.pxcProfile.negotiatedFPSLimit != nil } == [standard, MotorcycleProfile.automotiveEasyConn])
@@ -323,10 +323,14 @@ def main():
         if row[0] in ('cfmoto500SR', 'zontes368G'):
             assert row[18] == 'standard'
             row[18] = 'standardHeartbeat'
+        if row[0] == 'benelli552X2025':
+            # Explicit pinned upstream raster correction only: do not rewrite historical references.
+            assert row[5] == row[13] == '480'
+            row[5] = row[13] = '368'
     new_profiles = {row[0]: row for row in current['profiles'] if row[0] in {r[1] for r in new_rows}}
     assert {key: row[4:6] for key, row in new_profiles.items()} == {'wuyangNWF150':['600','726'],'storr500':['480','624'],'vogeDS625X':['800','480']},new_profiles
     assert [row for row in current['profiles'][:-1] if row[0] not in new_profiles] == build50, 'unapproved Build50 vehicle profile change'
     assert current['profiles'][-1][0] == 'automotiveEasyConn'
-    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; three new experimental IDs; old profiles unchanged except two explicit heartbeat ports.')
+    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; three new experimental IDs; old profiles unchanged except two explicit heartbeat ports and pinned 2025 raster.')
 
 if __name__=='__main__': main()

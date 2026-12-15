@@ -105,7 +105,9 @@ enum MotorcycleProfile: String, CaseIterable {
         if self == .storr500 { return 624 }
         if self == .vogeDS625X { return Self.qjSaisai600RS.height }
         if self == .zontes150D { return 384 }
-        if [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026].contains(self) { return 480 }
+        // Pinned 75d6b348: 2025 alone uses a fixed 800×368 capture raster.
+        if self == .benelli552X2025 { return 368 }
+        if [.benelli552X2024, .benelli552X2024Test2, .benelli552X2026].contains(self) { return 480 }
         if self == .cfmoto800MTX { return 1104 }
         if self == .wuyangNWG150 { return 600 }
         if self == .nwt150Pro2025 { return 608 }

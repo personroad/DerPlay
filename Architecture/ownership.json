@@ -7,6 +7,16 @@
   },
   "rules": [
     {
+      "pattern": "Modules/DerPlayKoveProtocol/**",
+      "owner": "derplay-integration",
+      "policy": "Standalone original upstream KOVE framing and parser; only public access seam. Preserve source map and wire semantics."
+    },
+    {
+      "pattern": "Modules/DerPlayKoveTransport/**",
+      "owner": "derplay-integration",
+      "policy": "Standalone original KOVE Apple TCP/BLE engine. SDK control command and injected host error/label adapter; no app, UIKit or Core dependencies."
+    },
+    {
       "pattern": "App/ZeehoDiscovery.swift",
       "owner": "carwithin-core",
       "policy": "Exact pinned upstream Apple Bonjour browser and advertisement model; keep original source and use through TailingDiscovery."
@@ -237,6 +247,8 @@
     "App/KoveVideoSourceLease.swift",
     "App/MediaSockets.swift",
     "App/DerPlay/Models/DisplayGeometry.swift",
-    "App/DerPlay/Adapters/DerPlayAudioCapability.swift"
+    "App/DerPlay/Adapters/DerPlayAudioCapability.swift",
+    "App/Kove24Protocol.swift",
+    "App/Kove24Connection.swift"
   ]
 }

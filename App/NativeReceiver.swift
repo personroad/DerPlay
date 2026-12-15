@@ -5,6 +5,7 @@ import AVFoundation
 import DerPlayIntegrationContracts
 import DerPlayCore
 import DerPlayCarWithinTransport
+import DerPlayKoveProtocol
 #if canImport(DerPlayAutomotiveEasyConn)
 import DerPlayAutomotiveEasyConn
 #endif

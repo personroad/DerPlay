@@ -15,17 +15,17 @@ import OpenCfMotoCore
         let peer = VideoCanvas.rounded(requestedWidth: 1024, requestedHeight: 515, requestedFps: 25)
         precondition(OpenCfMotoPxcBridge.configureLegacyCapture(nil, options: &options) == nil)
         precondition(options.captureCanvas == nil)
-        let size = ProjectionCanvas(width: 800, height: 480)!
+        let size = ProjectionCanvas(width: 800, height: 368)!
         let initial = OpenCfMotoPxcBridge.configureLegacyCapture(size, options: &options)
-        precondition(initial == VideoCanvas(width: 800, height: 480))
+        precondition(initial == VideoCanvas(width: 800, height: 368))
         let result = options.captureCanvas!(peer)
-        precondition(result.width == 800 && result.height == 480)
+        precondition(result.width == 800 && result.height == 368)
         precondition(result.requestedWidth == 1024 && result.requestedHeight == 515 && result.requestedFps == 25)
         var untouched = LinkOptions()
         untouched.captureCanvas = { _ in VideoCanvas(width: 640, height: 480) }
         precondition(OpenCfMotoPxcBridge.configureLegacyCapture(nil, options: &untouched) == nil)
         precondition(untouched.captureCanvas!(peer) == VideoCanvas(width: 640, height: 480))
-        print("PASS: live legacy capture adapter keeps peer request metadata; nil preserves existing options; explicit 800x480 override")
+        print("PASS: live legacy capture adapter keeps peer request metadata; nil preserves existing options; explicit 800x368 override")
     }
 }
 '''

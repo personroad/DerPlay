@@ -14,6 +14,7 @@ SOURCES = {
     'DisplayViewArea.swift': 'Compatibility alias of the Core model; original UIKit controls remain here. Historical and R518 extended display records use Core storage.',
     'PxcConnection.swift': 'Native PXC sockets, condition/timer ownership, identity provider and engine selection remain here; actual negotiated video format now uses the SDK.',
     'CfmotoOutput.swift': 'PXC output worker consumes SDK negotiated format and injected Core output queue flow. Automotive-specific gate and concrete encoder remain here.',
+    'Kove24Output.swift': 'App-owned encoder and original TailingError mapping; concrete KOVE TCP/BLE connection and wire parser moved intact into standalone packages.',
     'MotorcycleOutput.swift': 'Concrete motorcycle transport and encoder; shared output queue policy supplied through SDK; KOVE instrument epoch and codec handling stay in engine.',
     'ReceiverViewController.swift': 'UIKit/SwiftUI, system eligibility, permissions, BLE, BMS, settings and host composition; Core owns foreground auto-start tickets, suppression and startup address stability/restart allowance, historical display and sound settings, performance restart budget and background recovery state. Host receives memory warnings and invokes the original output cache API.',
     'CarPlayMediaSession.swift': 'Concrete media transport moved to independent CarWithin transport package; session owns screen/audio parsing; audio privacy, microphone eligibility and flow policy injected through SDK; SDK reports screen setup and video TCP milestones.',

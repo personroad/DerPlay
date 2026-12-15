@@ -1,0 +1,7 @@
+# KOVE extraction and 552X raster correction — Build65 internal slice
+
+Parent 501d529. Both original KOVE files are byte-identical across the pinned baseline and candidate. The standalone protocol and transport packages preserve the original wire, timers, queues and BLE/TCP implementation. Only visibility, SDK command type and injected AppHost error/label seams differ. Existing output maps the four failure categories back to original TailingError. The normalization test checks both complete files against both snapshots. Five wire XCTest cases pass. Apple transport build is blocked by missing CoreBluetooth; no device acceptance.
+
+The previous checkpoint erroneously used 800×480 as the 2025-only override. Pinned 75d6b348 App/MotorcycleProfile.swift and docs/benelli-552x.md specify 800×368. The live profile height now drives both initial source raster and existing SDK/OpenCfMoto capture override; the other three year presets remain 800×480. Actual vendor option fixture and profile table test pass. No device output or complete Apple app acceptance. Original upstream archives and version pin unchanged. The related partly ported profile file remains pending for other upstream changes.
+
+The dashboard guide is copied exactly from the pinned candidate; its three experimental profiles were wired in the preceding slice. The Benelli guide is adapted only for DerPlay IDs and explicit local acceptance limits. These are documentation dispositions, not new vehicle feature completions.
