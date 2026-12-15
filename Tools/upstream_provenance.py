@@ -213,6 +213,11 @@ def main():
             ap.error('new candidate requires --candidate-commit (40 hex characters)')
         base_key='latestReviewed'; candidate=archive_files(args.candidate_zip)
         candidate_commit=args.candidate_commit.lower(); candidate_hash=digest(args.candidate_zip.read_bytes())
+        # Commit IDs identify immutable file trees. A re-packed archive may
+        # have different ZIP metadata, but it cannot contradict a known pin.
+        for key, files in origins.items():
+            if candidate_commit == manifest[key]['commit'] and candidate != files:
+                raise ValueError(f'candidate content contradicts pinned commit: {candidate_commit}')
     else:
         if args.candidate_commit:
             ap.error('--candidate-commit requires --candidate-zip')
@@ -236,6 +241,10 @@ def main():
             # All original files are represented. Identical file hashes do not
             # assert integration correctness; changed Swift files get anchors.
             provenance.append(source_record(root,rel,data,routes,commit))
+    # Keep historical counts stable and expose the complete explicit candidate
+    # separately. A delta alone omits unchanged files and their new origin IDs.
+    candidate_provenance = ([source_record(root, rel, data, routes, candidate_commit)
+                             for rel, data in sorted(candidate.items())] if args.candidate_zip else [])
     base_pin=manifest[base_key]
     # A decision must belong to the exact snapshot pair, never another update.
     ledger_key=f"{base_pin['sha256']}:{candidate_hash}"
@@ -258,9 +267,15 @@ def main():
     deferred_without_destination=sum(r['mapping']['status']=='unmapped' and r['disposition']=='deferred' for r in rows)
     payload={'baselineCommit':base_pin['commit'],'baselineSHA256':base_pin['sha256'],
              'candidateCommit':candidate_commit,'candidateSHA256':candidate_hash,'ledgerKey':ledger_key,
-             'historicalRehearsal':not bool(args.candidate_zip),'provenance':provenance,'changes':rows,
+             'historicalRehearsal':not bool(args.candidate_zip),'provenance':provenance,
+             'candidateProvenance':candidate_provenance,'changes':rows,
              'historicalBacklog':historical_rows,
              'summary':{'originFileRecords':len(provenance),'explicitRoutes':len(routes),
+                        'candidateOriginFileRecords':len(candidate_provenance),
+                        'candidateUnmappedOriginRecords':sum(r['status']=='unmapped' for r in candidate_provenance),
+                        'candidateAmbiguousSwiftDeclarations':sum(d['status']=='ambiguous' for r in candidate_provenance for d in r['symbols']),
+                        'candidateUnmappedSwiftDeclarations':sum(d['status']=='unmapped' for r in candidate_provenance for d in r['symbols']),
+                        'candidateStaleSwiftLinks':sum(d['status']=='review-stale' for r in candidate_provenance for d in r['symbols']),
                         'unmappedOriginRecords':missing,'deferredWithoutDestination':deferred_without_destination,
                         'candidateChanges':len(rows),'pendingDecisions':pending,
                         'priorPendingDecisions':historical_pending,

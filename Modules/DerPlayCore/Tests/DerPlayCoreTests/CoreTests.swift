@@ -68,6 +68,31 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(runtime.isSourceCurrent(old)); XCTAssertTrue(runtime.isSourceCurrent(replacement))
         XCTAssertEqual(runtime.sourceDescriptor, replacement.descriptor)
     }
+    func testRuntimeRejectsReentrantStopAndSourceInstallationDuringTeardown() throws {
+        final class Resource {}
+        var events: [String] = []
+        let outputs = OutputLifecycle(resources: Resource(), startupOrder: ["output"], shutdownOrder: ["output"], shutdownActions: ["output": { _ in events.append("output-") }])
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1, outputs: outputs)
+        let old = TestSource(), replacement = TestSource(id: "replacement")
+        try runtime.installSource(old)
+        runtime.stop(cancelListener: { _ in
+            events.append("source-")
+            let stoppingRun = runtime.generation
+            runtime.stop(cancelListener: { _ in events.append("duplicate source-") }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+            XCTAssertEqual(runtime.generation, stoppingRun)
+            runtime.startOutputs(actions: ["output": { events.append("unexpected output+") }])
+        }, resetBeforeOutputs: {
+            do { try runtime.installSource(replacement); XCTFail("accepted replacement during teardown") }
+            catch { }
+        }, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        XCTAssertEqual(events, ["source-", "output-"])
+        XCTAssertNil(runtime.sourceDescriptor)
+        if runtime.sourceDescriptor == nil {
+            try runtime.installSource(replacement)
+            XCTAssertTrue(runtime.isSourceCurrent(replacement))
+        }
+    }
+
     func testAsymmetricOutputOrderAndInactiveCleanup() {
         final class Resource {}
         var events: [String] = []

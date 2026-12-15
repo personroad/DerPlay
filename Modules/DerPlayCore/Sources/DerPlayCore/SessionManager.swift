@@ -7,6 +7,7 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
     private var connections: [UUID: Connection] = [:]
     private var sessions: [UUID: Session] = [:]
     private let maximumConnections: Int
+    private var isShuttingDown = false
 
     public init(maximumConnections: Int) {
         precondition(maximumConnections > 0)
@@ -14,7 +15,7 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
     }
 
     public var connectionCount: Int { connections.count }
-    public var canAdmitConnection: Bool { connectionCount < maximumConnections }
+    public var canAdmitConnection: Bool { !isShuttingDown && connectionCount < maximumConnections }
     public var sessionValues: Dictionary<UUID, Session>.Values { sessions.values }
     public func connection(id: UUID) -> Connection? { connections[id] }
     public func session(id: UUID) -> Session? { sessions[id] }
@@ -94,9 +95,16 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
 
     /// Cancel transports first, then stop remaining protocol sessions, as before.
     public func shutdown(cancel: (Connection) -> Void, stop: (Session) -> Void) {
-        for connection in connections.values { cancel(connection) }
+        guard !isShuttingDown else { return }
+        isShuttingDown = true
+        defer { isShuttingDown = false }
+        // Transfer ownership out of the registry before invoking any provider.
+        // Cancellation may synchronously deliver EOF/terminal callbacks, and
+        // detached legacy sessions must still be stopped exactly once.
+        let retiredConnections = connections, retiredSessions = sessions
         connections.removeAll()
-        for session in sessions.values { stop(session) }
         sessions.removeAll()
+        for connection in retiredConnections.values { cancel(connection) }
+        for session in retiredSessions.values { stop(session) }
     }
 }

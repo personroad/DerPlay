@@ -13,12 +13,14 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
     public let sessions: SessionManager<Connection, Session>
     private let listener = ListenerResource<Listener>()
     private var sourceRegistry = ProviderRegistry()
-    public enum SourceError: Error { case alreadyInstalled }
+    private var isStopping = false
+    public enum SourceError: Error { case alreadyInstalled, stopping }
 
     /// Registration is the lifetime of the selected source, not proof of a
     /// network connection, authentication or streaming. No implicit fallback.
     public var sourceDescriptor: ProviderDescriptor? { sourceRegistry.providers(for: .projectionSource).first }
     public func installSource(_ source: Listener) throws {
+        guard !isStopping else { throw SourceError.stopping }
         guard sourceDescriptor == nil else { throw SourceError.alreadyInstalled }
         let descriptor = source.descriptor
         guard descriptor.capabilities.contains(.projectionSource) else { throw ProviderRegistry.RegistrationError.invalidDescriptor }
@@ -37,13 +39,21 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
     }
 
     public func isCurrent(_ token: UUID) -> Bool { generation == token }
-    public func startOutputs(actions: [OutputID: () -> Void]) { outputs.start(actions: actions) }
+    public func startOutputs(actions: [OutputID: () -> Void]) {
+        guard !isStopping else { return }
+        outputs.start(actions: actions)
+    }
 
     /// Preserve the receiver's actual teardown order, including initial cleanup and repeated stops.
     /// Called on the same serial owner queue as admission and output startup.
     public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,
                      resetAfterOutputs: () -> Void, cancelConnection: (Connection) -> Void,
                      stopSession: (Session) -> Void) {
+        // The selected engine or output may synchronously call back into stop.
+        // Do not start another teardown or accept a replacement mid-cleanup.
+        guard !isStopping else { return }
+        isStopping = true
+        defer { isStopping = false }
         generationLock.withLock { generationValue = UUID() }
         sourceRegistry = ProviderRegistry()
         listener.cancel(cancelListener)

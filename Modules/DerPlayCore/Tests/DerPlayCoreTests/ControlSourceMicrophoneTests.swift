@@ -93,6 +93,33 @@ final class ControlSourceMicrophoneTests: XCTestCase {
             manager.finishControlTransport(ticket, connection: connection, session: session, retireVerification: { _ in XCTFail() }, stop: { _, _ in XCTFail() })
         }
     }
+    func testWholeShutdownRetiresTicketsBeforeSynchronousCallbacks() throws {
+        for mode in [SessionManager<Resource, Resource>.ControlRetirement.onReadEnd, .onTransportEnd] {
+            let manager = SessionManager<Resource, Resource>(maximumConnections: 2)
+            let connection = Resource(), session = Resource(), other = Resource()
+            let (ticket, _) = try XCTUnwrap(manager.admitControl(connection: connection, retirement: mode, makeSession: { session }))
+            let (legacy, _) = try XCTUnwrap(manager.admitControl(connection: other, retirement: .onTransportEnd, makeSession: { Resource() }))
+            manager.detachTransport(id: legacy.id)
+            var events: [String] = []
+            manager.shutdown(cancel: { _ in
+                events.append("cancel")
+                XCTAssertFalse(manager.isControlReceiving(ticket, connection: connection, session: session))
+                XCTAssertFalse(manager.isControlTransportCurrent(ticket, connection: connection, session: session))
+                XCTAssertNil(manager.admitControl(connection: Resource(), retirement: mode, makeSession: { Resource() }))
+                manager.finishControlTransport(ticket, connection: connection, session: session,
+                    retireVerification: { _ in events.append("unexpected verification") }, stop: { _, _ in events.append("unexpected terminal stop") })
+            }, stop: { _ in
+                events.append("stop")
+                XCTAssertTrue(manager.sessionValues.isEmpty)
+                XCTAssertFalse(manager.admit(id: UUID(), connection: Resource(), session: Resource()))
+            })
+            XCTAssertEqual(events, ["cancel", "stop", "stop"])
+            XCTAssertTrue(manager.sessionValues.isEmpty)
+            XCTAssertEqual(manager.connectionCount, 0)
+            XCTAssertNotNil(manager.admitControl(connection: Resource(), retirement: mode, makeSession: { Resource() }))
+        }
+    }
+
     func testSourceLeaseRejectsSupersededSourceAndDelayedUIRevision() throws {
         let lease = ProjectionSourceLease(), a = UUID(), b = UUID()
         let first = lease.begin(a); XCTAssertTrue(lease.accepts(a)); XCTAssertFalse(lease.accepts(nil))

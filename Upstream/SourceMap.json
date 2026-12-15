@@ -348,11 +348,11 @@
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
-              "sha256": "1648efc523922f14bb45cb28d3ba65a2df09a840be3ff36749f109f317dd618e",
+              "sha256": "6d9bf5012c5635bdfeab7b62ec0963f8ff831b10b396f66fd2a9041f2501e89d",
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -367,11 +367,11 @@
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
-              "sha256": "1648efc523922f14bb45cb28d3ba65a2df09a840be3ff36749f109f317dd618e",
+              "sha256": "6d9bf5012c5635bdfeab7b62ec0963f8ff831b10b396f66fd2a9041f2501e89d",
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -644,11 +644,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
+              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -658,12 +658,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
+              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
+              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -672,7 +672,7 @@
               "declaration": "func stopMedia(retire: Bool = false) {"
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -715,11 +715,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
+              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -729,12 +729,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
+              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "687e18b52d00981b671d064690cfd761d077a3ef63acd6050f919cff146ad221",
+              "sha256": "64a9c56a63411708cd7241c0f93b3ec444f39f82611c1f8cf2d0028817c3ade6",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -743,7 +743,7 @@
               "declaration": "func stopMedia(retire: Bool = false) {"
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",

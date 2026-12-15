@@ -172,10 +172,26 @@ class ProvenanceTests(unittest.TestCase):
             data=json.loads(out.read_text());self.assertEqual(len(data['changes']),1)
             changed=data['changes'][0];self.assertEqual(changed['path'],'App/MediaSockets.swift')
             self.assertEqual(changed['disposition'],'pending');self.assertTrue(changed['mapping']['destinations'])
-            # Historical backlog survives a no-op candidate.
-            if data['summary']['priorPendingDecisions']:
-                result=subprocess.run(cmd+['--candidate-zip',str(cand),'--candidate-commit',manifest['latestReviewed']['commit'],'--require-reviewed'],capture_output=True)
-                self.assertEqual(result.returncode,2,result.stderr.decode())
-                self.assertEqual(json.loads(out.read_text())['summary']['candidateChanges'],0)
+            # The full candidate, including paths that did not change from the
+            # last reviewed snapshot, must have origin records under its own commit.
+            self.assertEqual({r['originPath'] for r in data['candidateProvenance']}, set(after))
+            self.assertTrue(all(r['originCommit']=='0'*40 for r in data['candidateProvenance']))
+            # A different file tree cannot reuse either known pinned commit.
+            for pin in ('baseline','latestReviewed'):
+                bad=subprocess.run(cmd+['--candidate-zip',str(candidate),'--candidate-commit',manifest[pin]['commit']],capture_output=True)
+                self.assertNotEqual(bad.returncode,0)
+                self.assertIn(b'candidate content contradicts pinned commit',bad.stderr)
+            # Repacked identical content is permitted (archive hash remains distinct).
+            repacked=dest/'repacked.zip'
+            with zipfile.ZipFile(repacked,'w',compression=zipfile.ZIP_STORED) as z:
+                for rel,content in after.items():
+                    z.writestr(rel,content)
+            same=subprocess.run(cmd+['--candidate-zip',str(repacked),'--candidate-commit',manifest['latestReviewed']['commit'],'--require-reviewed'],capture_output=True)
+            self.assertEqual(same.returncode,0,same.stderr.decode())
+            same_data=json.loads(out.read_text())
+            self.assertEqual(same_data['summary']['candidateChanges'],0)
+            self.assertNotEqual(same_data['candidateSHA256'],manifest['latestReviewed']['sha256'])
+            self.assertEqual(same_data['summary']['candidateOriginFileRecords'],len(after))
+            self.assertEqual(same_data['summary']['priorPendingDecisions'],data['summary']['priorPendingDecisions'])
 
 if __name__=='__main__':unittest.main(verbosity=2)
