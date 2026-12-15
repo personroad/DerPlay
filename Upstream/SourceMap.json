@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 coarse BMS provider and historical retired provenance after 36ef165",
+  "reviewedAgainstDerPlay": "Build65 AppHost projection-source replacement seam",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -125,7 +125,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
@@ -154,7 +154,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
@@ -202,7 +202,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
@@ -231,7 +231,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
@@ -288,7 +288,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
           "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation."
@@ -326,7 +326,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             }
           ],
           "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation."
@@ -4710,7 +4710,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
-              "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -4734,7 +4734,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
-              "sha256": "237392fb482dc3b92c61b7e918b8b88c3710cd300e8e669d5743a6f863820682"
+              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",

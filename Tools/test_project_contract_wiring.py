@@ -64,6 +64,8 @@ composition=(root/'App/DerPlay/Adapters/ReceiverAppHost.swift').read_text()
 assert all(t not in receiver for t in ('CarWithinEngine','CarWithinControlSession','CarPlayMediaSession'))
 assert 'ReceiverProjectionEngine: DerPlayProvider' in ports and 'ReceiverMediaSession: ProjectionInputEndpoint' in ports
 assert 'ReceiverProjectionSource(CarWithinEngine(' in composition and '#if !DERPLAY_EXCLUDE_LOCAL_ENGINE' in composition
+assert 'static func makeReceiver(sourceFactory: NativeReceiver.SourceFactory?) -> NativeReceiver' in composition
+assert 'NativeReceiver(sourceFactory: sourceFactory)' in composition
 assert '#if DERPLAY_EXCLUDE_LOCAL_ENGINE\n        return NativeReceiver(sourceFactory: nil)' in composition
 assert 'path = "App/DerPlay/Adapters/ReceiverProjectionSource.swift"' in project
 build=(root/'Tools/build_engine_absent_host.sh').read_text()

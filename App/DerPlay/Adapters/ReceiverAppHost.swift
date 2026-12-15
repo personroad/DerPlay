@@ -5,9 +5,20 @@ import Foundation
 enum ReceiverAppHost {
     static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {
         #if DERPLAY_EXCLUDE_LOCAL_ENGINE
+        return makeReceiver(sourceFactory: nil)
+        #else
+        return makeReceiver(sourceFactory: includeCarWithin ? makeCarWithinEngine : nil)
+        #endif
+    }
+
+    /// The composition root may replace the bundled engine without changing
+    /// NativeReceiver or DerPlayCore. The engine-exclusion acceptance build is
+    /// intentionally authoritative and cannot be bypassed by injection.
+    static func makeReceiver(sourceFactory: NativeReceiver.SourceFactory?) -> NativeReceiver {
+        #if DERPLAY_EXCLUDE_LOCAL_ENGINE
         return NativeReceiver(sourceFactory: nil)
         #else
-        return NativeReceiver(sourceFactory: includeCarWithin ? makeCarWithinEngine : nil)
+        return NativeReceiver(sourceFactory: sourceFactory)
         #endif
     }
 

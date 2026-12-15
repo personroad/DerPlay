@@ -99,6 +99,38 @@ struct Policy:ProjectionAudioPolicy {
     func route(browserAvailable:Bool,privatePlayback:Bool,microphoneRequested:Bool)->ProjectionAudioRoute { .local }
     func makePlaybackFlow()->any ProjectionAudioPlaybackFlow { fatalError("not invoked") }
 }
+final class ReplacementSession: ReceiverControlSessionPort {
+    var receiverMedia: (any ReceiverMediaSession)?
+    var peerAddress = ""
+    var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
+    func retireVerification() -> Bool { true }
+    func stopMedia(retire: Bool) { if retire { receiverMedia = nil } }
+    func receive(_ data: Data, identity: AccessoryIdentity, makeInfo: () throws -> Data,
+                 configureMedia: (any ReceiverMediaSession) -> Void,
+                 onCommand: (String, String?) -> Void, send: (Data) -> Void,
+                 onVerified: () -> Void, log: (String) -> Void) throws {}
+}
+final class ReplacementEngine: ReceiverProjectionEngine {
+    let descriptor = ProviderDescriptor(id: "replacement", version: "1", sdkMajor: 1, capabilities: [.projectionSource])
+    var starts = 0
+    var stops = 0
+    func start(advertise: Bool, isCurrent: @escaping () -> Bool, log: @escaping (String) -> Void,
+               mainLog: @escaping (String) -> Void, onReady: @escaping (UInt16) -> Void,
+               onFailure: @escaping (String) -> Void, onConnection: @escaping (NWConnection) -> Void) {
+        starts += 1
+        if isCurrent() { onReady(34567) }
+    }
+    func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {
+        ReceiverControlSession(ReplacementSession())
+    }
+    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,
+                isTransportCurrent: @escaping (NWConnection) -> Bool, isReceiving: @escaping (NWConnection) -> Bool,
+                onReady: @escaping () -> Void, configureMedia: @escaping (any ReceiverMediaSession) -> Void,
+                onCommand: @escaping (String, String?) -> Void, onVerified: @escaping () -> Void,
+                onReadEnd: @escaping (NWConnection) -> Void, onTerminal: @escaping (NWConnection) -> Void,
+                log: @escaping (String) -> Void) {}
+    func stop() { stops += 1 }
+}
 @main struct Test {
  static func main() throws {
     var cfg=ReceiverConfiguration(); cfg.tracksLocalOpeningPicture=true
@@ -121,6 +153,23 @@ struct Policy:ProjectionAudioPolicy {
     c.read?(Data());precondition(log.contains("控制连接被拒绝：{1}"));c.eof?();receiving=false;c.read?(Data([1]));c.terminal?();precondition(eof==1 && terminal==1 && c.sent.count==1)
     s.stopMedia(retire:true);precondition(s.media==nil);current=false;source.stop();c.ready?();c.terminal?();precondition(listener.stopped && ready==1 && terminal==1)
     current=true;start(false);precondition(CarWithinControlListener.last?.advertisement==nil && (engine.makeSession(audioPolicy:Policy(),useVerifiedStreams:false).implementation as! CarWithinControlSession).credentials==nil);engine.stop()
+    // The same production host can select a different engine without changing
+    // NativeReceiver/Core or compiling the CarWithin adapter into the test path.
+    var replacementEngine: ReplacementEngine?
+    let replacementHost = ReceiverAppHost.makeReceiver(sourceFactory: { queue, _ in
+        let engine = ReplacementEngine()
+        replacementEngine = engine
+        return ReceiverProjectionSource(engine)
+    })
+    replacementHost.queue.sync {
+        replacementHost.start(configuration: cfg)
+        precondition(replacementEngine?.starts == 1)
+        precondition(replacementHost.runtime.sourceDescriptor?.id == "replacement")
+        precondition(replacementHost.outputsStarted == 1 && replacementHost.listening == 1)
+        replacementHost.stopOnQueue()
+        precondition(replacementEngine?.stops == 1)
+        precondition(replacementHost.runtime.sourceDescriptor == nil)
+    }
     // Actual host admission and retirement over the new erased handles, not a
     // second implementation of the session manager or the start branch.
     host.queue.sync {
@@ -141,6 +190,7 @@ struct Policy:ProjectionAudioPolicy {
         host.stopOnQueue();precondition(host.runtime.sourceDescriptor==nil)
     }
     print("PASS: actual NativeReceiver start/attach with real Core admission, reference handles, both retirement modes, stale listener rejection and replacement")
+    print("PASS: actual AppHost factory selects and retires a replacement projection engine without CarWithin-specific changes")
     print("PASS: actual coarse adapter preflight, advertisement/port, session flags, control callback/response/EOF/terminal, stale suppression and non-advertised restart (recording platform endpoints only)")
  }
 }
@@ -168,8 +218,13 @@ func CWL(_ s:String,_ a:[String]=[])->String { s }
     precondition(ReceiverAppHost.makeReceiver().sourceFactory == nil)
     let host=ReceiverAppHost.makeReceiver(includeCarWithin:true)
     precondition(host.sourceFactory == nil)
+    let injected=ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in
+        fatalError("compile-time engine exclusion must reject replacement injection")
+    })
+    precondition(injected.sourceFactory == nil)
     host.queue.sync {host.start(configuration:.init());precondition(host.failures==1 && host.outputsStarted==0 && host.runtime.sourceDescriptor==nil)}
-    print("PASS: actual host composition compiles and selects no local source with concrete engine excluded (platform recording fixture)")
+    injected.queue.sync {injected.start(configuration:.init());precondition(injected.failures==1 && injected.outputsStarted==0 && injected.runtime.sourceDescriptor==nil)}
+    print("PASS: actual host composition compiles and selects no local source with concrete engine excluded; compile-time exclusion also rejects injected replacement engines (platform recording fixture)")
  }
 }
 '''
