@@ -9,9 +9,10 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
     private let maximumConnections: Int
     private var isShuttingDown = false
     private var admissionSuspended = false
+    private var admissionGeneration = UUID()
 
     // Runtime teardown starts before the session cleanup phase.
-    func suspendAdmission() { admissionSuspended = true }
+    func suspendAdmission() { admissionSuspended = true; admissionGeneration = UUID() }
     func resumeAdmission() { admissionSuspended = false }
 
     public init(maximumConnections: Int) {
@@ -55,10 +56,17 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
     }
 
     public func admitControl(connection: Connection, retirement: ControlRetirement,
-                             makeSession: () -> Session) -> (ControlTicket, Session)? {
+                             makeSession: () -> Session, discardSession: (Session) -> Void = { _ in }) -> (ControlTicket, Session)? {
         guard canAdmitConnection else { return nil }
+        let generation = admissionGeneration
         let id = UUID(), state = makeSession()
-        guard admit(id: id, connection: connection, session: state) else { return nil }
+        // A provider factory may synchronously retire the whole run. Admission
+        // being open again does not make a session from that run current.
+        guard admissionGeneration == generation,
+              admit(id: id, connection: connection, session: state) else {
+            discardSession(state)
+            return nil
+        }
         return (ControlTicket(id: id, retirement: retirement, transportID: ObjectIdentifier(connection)), state)
     }
 
@@ -102,6 +110,7 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
     public func shutdown(cancel: (Connection) -> Void, stop: (Session) -> Void) {
         guard !isShuttingDown else { return }
         isShuttingDown = true
+        admissionGeneration = UUID()
         defer { isShuttingDown = false }
         // Transfer ownership out of the registry before invoking any provider.
         // Cancellation may synchronously deliver EOF/terminal callbacks, and

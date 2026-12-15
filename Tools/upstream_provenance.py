@@ -11,6 +11,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,30 +25,41 @@ def digest(data):
 
 def safe_rel(path):
     p = PurePosixPath(path)
-    if not path or '\\' in path or p.is_absolute() or '..' in p.parts or p.as_posix() != path:
+    if not path or path == '.' or '\\' in path or p.is_absolute() or '..' in p.parts or p.as_posix() != path:
         raise ValueError(f'unsafe path: {path!r}')
     return path
 
 
 def archive_files(path):
     result = {}
+    directories = set()
     with zipfile.ZipFile(path) as z:
         for item in z.infolist():
-            if item.is_dir():
+            directory = item.is_dir()
+            name = safe_rel(item.filename[:-1] if directory else item.filename)
+            # The audit models ordinary file bytes, not links or special files.
+            # Reject rather than silently interpreting a link target as source.
+            mode = stat.S_IFMT(item.external_attr >> 16) if item.create_system == 3 else 0
+            if mode not in (0, stat.S_IFDIR if directory else stat.S_IFREG):
+                raise ValueError(f'unsupported archive entry type: {name}')
+            if directory:
+                directories.add(name)
                 continue
-            name = safe_rel(item.filename)
             if name in result:
                 raise ValueError(f'duplicate archive path: {name}')
             result[name] = z.read(item)
     if not result:
         raise ValueError('empty source archive')
+    # Check the full tree before removing a GitHub wrapper: explicit empty
+    # directories may conflict with a file even if no child file is present.
+    for name in result.keys() | directories:
+        if (name in result and name in directories) or any(
+                parent.as_posix() in result for parent in PurePosixPath(name).parents if parent.as_posix() != '.'):
+            raise ValueError(f'file/directory collision: {name}')
     # The supplied snapshots are root-relative; also support GitHub wrapper dirs.
     roots = {n.split('/')[0] for n in result}
     if len(roots) == 1 and next(iter(roots)).lower().startswith('carwithin-') and all('/' in n for n in result):
         result = {n.split('/', 1)[1]: data for n, data in result.items()}
-    for name in result:
-        if any(parent.as_posix() in result for parent in PurePosixPath(name).parents if parent.as_posix() != '.'):
-            raise ValueError(f'file/directory collision: {name}')
     return result
 
 

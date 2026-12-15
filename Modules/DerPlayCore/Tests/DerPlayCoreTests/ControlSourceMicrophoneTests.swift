@@ -120,6 +120,21 @@ final class ControlSourceMicrophoneTests: XCTestCase {
         }
     }
 
+    func testSessionFactoryCannotAdmitAcrossShutdown() {
+        let manager = SessionManager<Resource, Resource>(maximumConnections: 1)
+        let connection = Resource(), state = Resource()
+        var discarded = 0
+        let result = manager.admitControl(connection: connection, retirement: .onReadEnd, makeSession: {
+            manager.shutdown(cancel: { _ in XCTFail("unadmitted transport") }, stop: { _ in XCTFail("unadmitted session") })
+            return state
+        }, discardSession: { XCTAssertTrue($0 === state); discarded += 1 })
+        XCTAssertNil(result)
+        XCTAssertEqual(discarded, 1)
+        XCTAssertEqual(manager.connectionCount, 0)
+        XCTAssertTrue(manager.sessionValues.isEmpty)
+        XCTAssertNotNil(manager.admitControl(connection: Resource(), retirement: .onReadEnd, makeSession: { Resource() }))
+    }
+
     func testSourceLeaseRejectsSupersededSourceAndDelayedUIRevision() throws {
         let lease = ProjectionSourceLease(), a = UUID(), b = UUID()
         let first = lease.begin(a); XCTAssertTrue(lease.accepts(a)); XCTAssertFalse(lease.accepts(nil))

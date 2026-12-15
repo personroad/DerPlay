@@ -152,6 +152,23 @@ class ProvenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'file/directory collision'):
                 archive_files(candidate)
 
+    def test_candidate_archive_rejects_non_regular_and_unsafe_directory_entries(self):
+        import stat
+        with tempfile.TemporaryDirectory() as tmp:
+            candidate=Path(tmp)/'candidate.zip'
+            for invalid in ('../escape/', 'App/Source.swift/', 'App/Link.swift'):
+                with zipfile.ZipFile(candidate,'w') as z:
+                    z.writestr('App/Source.swift',b'content')
+                    if invalid.endswith('/'):
+                        z.writestr(invalid,b'')
+                    else:
+                        link=zipfile.ZipInfo(invalid)
+                        link.create_system=3
+                        link.external_attr=(stat.S_IFLNK | 0o777)<<16
+                        z.writestr(link,b'Source.swift')
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    archive_files(candidate)
+
     def test_actual_snapshots_and_candidate_gate(self):
         manifest=json.loads((ROOT/'Upstream/manifest.json').read_text()); base=ROOT/manifest['baseline']['archive']; cand=ROOT/manifest['latestReviewed']['archive']
         with tempfile.TemporaryDirectory() as tmp:

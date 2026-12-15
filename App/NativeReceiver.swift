@@ -214,7 +214,7 @@ final class NativeReceiver {
                 let retirement: SessionManager<NWConnection, SessionState>.ControlRetirement = self.usesKoveVideoLifecycle ? .onReadEnd : .onTransportEnd
                 guard let (ticket, state) = self.sessionManager.admitControl(connection: connection, retirement: retirement, makeSession: {
                     engine.implementation.makeSession(audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
-                }) else { connection.cancel(); return }
+                }, discardSession: { $0.stopMedia(retire: true) }) else { connection.cancel(); return }
                 if configuration.tracksLocalOpeningPicture {
                     state.onStartupMilestone = { [weak self, weak state, weak connection] milestone in
                         guard let self, let state, let connection, self.generation == generation,

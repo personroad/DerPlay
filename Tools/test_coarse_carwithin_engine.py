@@ -125,6 +125,7 @@ final class ReplacementEngine: ReceiverProjectionEngine {
     var eof: (() -> Void)?
     var onStop: (() -> Void)?
     var session: ReplacementSession?
+    var duringMakeSession: (() -> Void)?
     var terminal: (() -> Void)?
     var starts = 0
     var stops = 0
@@ -138,6 +139,7 @@ final class ReplacementEngine: ReceiverProjectionEngine {
     func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {
         let state = ReplacementSession()
         session = state
+        duringMakeSession?()
         return ReceiverControlSession(state)
     }
     func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,
@@ -208,6 +210,23 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         interrupted.start(configuration: cfg)
         precondition(stoppedDuringStart.starts == 0 && stoppedDuringStart.stops == 1)
         precondition(interrupted.runtime.sourceDescriptor == nil && interrupted.listening == 0)
+    }
+    // A replacement factory can synchronously stop the run before admission.
+    let factoryEngine = ReplacementEngine()
+    let factoryHost = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(factoryEngine) })
+    factoryHost.queue.sync {
+        factoryHost.start(configuration: cfg)
+        factoryEngine.duringMakeSession = { [weak factoryHost] in factoryHost?.stopOnQueue() }
+        let connection = NWConnection()
+        factoryEngine.connection?(connection)
+        precondition(connection.cancelled == 1 && factoryEngine.session?.stops == 1)
+        precondition(factoryEngine.emit == nil && factoryHost.sessionManager.sessionValues.isEmpty)
+        precondition(factoryHost.runtime.sourceDescriptor == nil)
+        factoryEngine.duringMakeSession = nil
+        factoryHost.start(configuration: cfg)
+        factoryEngine.connection?(NWConnection())
+        precondition(factoryEngine.emit != nil && factoryHost.sessionManager.connectionCount == 1)
+        factoryHost.stopOnQueue()
     }
     // Rejected source must never start outputs, and must release its own
     // resources even though Core did not take ownership.
