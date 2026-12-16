@@ -12,7 +12,9 @@
   ],
   "hostAdapters": [
     "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
-    "Engines/CarWithin/Adapter/CarWithinHostFactory.swift"
+    "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
+    "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift",
+    "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift"
   ],
   "sharedHostSources": [
     "App/ProjectionAudioSession.swift",

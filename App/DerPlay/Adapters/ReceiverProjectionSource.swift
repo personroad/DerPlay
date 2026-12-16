@@ -7,7 +7,7 @@ import DerPlayIntegrationContracts
 /// supplies capability and input contracts; native buffer/transport values stay
 /// on the existing owner queue. These references let Core retain a selected
 /// engine and admitted sessions without naming their concrete implementations.
-protocol ReceiverMediaSession: ProjectionInputEndpoint {
+public protocol ReceiverMediaSession: ProjectionInputEndpoint {
     var videoSourceID: UUID? { get }
     var videoSourceActive: Bool { get }
     var hasEventChannel: Bool { get }
@@ -19,7 +19,7 @@ protocol ReceiverMediaSession: ProjectionInputEndpoint {
     func requestKeyFrame() -> Bool
 }
 
-protocol ReceiverControlSessionPort: AnyObject {
+public protocol ReceiverControlSessionPort: AnyObject {
     var receiverMedia: (any ReceiverMediaSession)? { get }
     var peerAddress: String { get set }
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)? { get set }
@@ -33,23 +33,23 @@ protocol ReceiverControlSessionPort: AnyObject {
 
 /// One reference per admitted control session, not per packet/frame. Core's
 /// existing reference identity checks and retirement tickets remain unchanged.
-final class ReceiverControlSession {
-    let implementation: any ReceiverControlSessionPort
-    init(_ implementation: any ReceiverControlSessionPort) { self.implementation = implementation }
-    var media: (any ReceiverMediaSession)? { implementation.receiverMedia }
-    var peerAddress: String {
+public final class ReceiverControlSession {
+    public let implementation: any ReceiverControlSessionPort
+    public init(_ implementation: any ReceiverControlSessionPort) { self.implementation = implementation }
+    public var media: (any ReceiverMediaSession)? { implementation.receiverMedia }
+    public var peerAddress: String {
         get { implementation.peerAddress }
         set { implementation.peerAddress = newValue }
     }
-    var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)? {
+    public var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)? {
         get { implementation.onStartupMilestone }
         set { implementation.onStartupMilestone = newValue }
     }
-    func retireVerification() -> Bool { implementation.retireVerification() }
-    func stopMedia(retire: Bool = false) { implementation.stopMedia(retire: retire) }
+    public func retireVerification() -> Bool { implementation.retireVerification() }
+    public func stopMedia(retire: Bool = false) { implementation.stopMedia(retire: retire) }
 }
 
-protocol ReceiverProjectionEngine: DerPlayProvider {
+public protocol ReceiverProjectionEngine: DerPlayProvider {
     func start(advertise: Bool, isCurrent: @escaping () -> Bool,
                log: @escaping (String) -> Void, mainLog: @escaping (String) -> Void,
                onReady: @escaping (UInt16) -> Void, onFailure: @escaping (String) -> Void,
@@ -70,9 +70,9 @@ protocol ReceiverProjectionEngine: DerPlayProvider {
 
 /// Core's generic registry needs a reference-conforming type, rather than a
 /// protocol existential. Exactly one handle per selected source/run.
-final class ReceiverProjectionSource: DerPlayProvider {
-    let implementation: any ReceiverProjectionEngine
-    init(_ implementation: any ReceiverProjectionEngine) { self.implementation = implementation }
-    var descriptor: ProviderDescriptor { implementation.descriptor }
-    func stop() { implementation.stop() }
+public final class ReceiverProjectionSource: DerPlayProvider {
+    public let implementation: any ReceiverProjectionEngine
+    public init(_ implementation: any ReceiverProjectionEngine) { self.implementation = implementation }
+    public var descriptor: ProviderDescriptor { implementation.descriptor }
+    public func stop() { implementation.stop() }
 }

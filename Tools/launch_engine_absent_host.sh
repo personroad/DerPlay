@@ -1,6 +1,7 @@
 #!/bin/bash
 # Real App/scene smoke, on a freshly created disposable simulator only.
-# This is three-file engine exclusion, not proof of full binary independence.
+# The engine source manifest supplies the entire provider/adapter exclusion;
+# this is not proof of full binary independence.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"

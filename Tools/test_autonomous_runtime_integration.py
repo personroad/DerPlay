@@ -36,9 +36,9 @@ import DerPlayCore
 import DerPlayIntegrationContracts
 
 // Platform-only stand-ins; compile the actual host port below.
-final class AVAudioPCMBuffer {}
-final class NWConnection {}
-struct AccessoryIdentity {}
+public final class AVAudioPCMBuffer {}
+public final class NWConnection {}
+public struct AccessoryIdentity {}
 final class CarPlayMediaSession: ReceiverMediaSession {
     var onVideo: ((Data, VideoCodec) -> Void)?
     let videoSourceID: UUID? = UUID()

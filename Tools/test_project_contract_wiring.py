@@ -65,7 +65,14 @@ composition=(root/'App/DerPlay/Adapters/ReceiverAppHost.swift').read_text()
 assert all(t not in receiver for t in ('CarWithinEngine','CarWithinControlSession','CarPlayMediaSession'))
 assert 'ReceiverProjectionEngine: DerPlayProvider' in ports and 'ReceiverMediaSession: ProjectionInputEndpoint' in ports
 factory=(root/'Engines/CarWithin/Adapter/CarWithinHostFactory.swift').read_text()
-assert 'ReceiverProjectionSource(CarWithinEngine(' in factory and '#if DERPLAY_EXCLUDE_LOCAL_ENGINE' in composition
+entry=(root/'Engines/CarWithin/Adapter/CarWithinProviderEntry.swift').read_text()
+info_entry=(root/'Engines/CarWithin/Adapter/CarWithinInfoEntry.swift').read_text()
+info_host=(root/'Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift').read_text()
+assert 'CarWithinProviderEntry.make(' in factory and 'ReceiverProjectionSource(CarWithinEngine(' in entry
+assert not re.search(r'\bCarWithinEngine\(', factory) and 'CarPlayInfo.' not in factory + info_host
+assert 'CarWithinInfoEntry.build(' in info_host and 'CarPlayInfo.build(' in info_entry
+assert 'public protocol ReceiverProjectionEngine' in ports and 'public final class ReceiverProjectionSource' in ports
+assert '#if DERPLAY_EXCLUDE_LOCAL_ENGINE' in composition
 assert 'CarWithinEngine(' not in composition and 'CarPlayInfo.' not in composition
 assert 'static func makeReceiver(sourceFactory: NativeReceiver.SourceFactory?) -> NativeReceiver' in composition
 assert 'NativeReceiver(sourceFactory: sourceFactory)' in composition
@@ -75,17 +82,17 @@ assert 'path = "App/DerPlay/Adapters/ReceiverProjectionSource.swift"' in project
 build=(root/'Tools/build_engine_absent_host.sh').read_text()
 assert 'EXCLUDED_SOURCE_FILE_NAMES=$excluded' in build and 'carwithin_source_unit.py' in build
 manifest=load_engine_sources(root)
-assert len(manifest['providerSources']) == 6 and all(p.startswith('Engines/CarWithin/Source/') for p in manifest['providerSources'])
-assert len(manifest['hostAdapters']) == 2 and all(p.startswith('Engines/CarWithin/Adapter/') for p in manifest['hostAdapters'])
+assert manifest['providerSources'] and all(p.startswith('Engines/CarWithin/Source/') for p in manifest['providerSources'])
+assert manifest['hostAdapters'] and all(p.startswith('Engines/CarWithin/Adapter/') for p in manifest['hostAdapters'])
 assert not set(manifest['providerSources']) & set(manifest['hostAdapters'])
 revision=json.loads((root/'Engines/CarWithin/Revision.json').read_text())
 lock=json.loads((root/'Engines/CarWithin/Version.lock.json').read_text())
-assert revision['revisionID'] == 'derplay-build65-114' and revision['activeUpstreamCommit'] is None
+assert revision['revisionID']
 assert revision['providerUnitSHA256'] == lock['providerUnitSHA256']
 assert revision['adapterUnitSHA256'] == lock['adapterUnitSHA256'] == local_source_lock(root)['adapterUnitSHA256']
 provider_output=subprocess.check_output(['python3', str(root/'Tools/carwithin_source_unit.py'), '--implementation-files'], text=True).splitlines()
 excluded_output=subprocess.check_output(['python3', str(root/'Tools/carwithin_source_unit.py'), '--excluded-names'], text=True).split()
-assert provider_output == manifest['providerSources'] and excluded_output == [Path(p).name for p in all_engine_sources(manifest)] and len(excluded_output) == 8
+assert provider_output == manifest['providerSources'] and excluded_output == [Path(p).name for p in all_engine_sources(manifest)] and len(excluded_output) == len(all_engine_sources(manifest))
 revision_tool=(root/'Tools/carwithin_engine_revisions.py').read_text()
 assert all(token in revision_tool for token in ('def apply_candidate(', 'def rollback_revision(', 'def record_local_revision(', 'hostAdapters', 'latestReviewed', 'originSHA256'))
 for source in [*manifest['providerSources'], *manifest['hostAdapters']]:

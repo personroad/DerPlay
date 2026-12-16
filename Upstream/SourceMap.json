@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 checkpoint 114 coarse CarWithin provider source unit; prior pinned origins preserved",
+  "reviewedAgainstDerPlay": "Build65 checkpoint 116 public native provider/declaration entry; prior pinned origins preserved",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -319,9 +319,11 @@
         "App/DerPlay/Adapters/ReceiverAppHost.swift",
         "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
         "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
-        "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift"
+        "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
+        "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
+        "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift"
       ],
-      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core. Coarse CarWithinEngine retains identity, listener, session factory and control I/O dispatch; host retains admission and global callbacks. AppHost selects the source and maps product /info; concrete listener publication and preview delivery are run-bound. Coarse source/session/media host port preserves existing implementation behind Core identity handles. Provider source and product factory relocated to explicit source/adapter unit; shared host media adapter is provider-neutral.",
+      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core. Coarse CarWithinEngine retains identity, listener, session factory and control I/O dispatch; host retains admission and global callbacks. AppHost selects the source and maps product /info; concrete listener publication and preview delivery are run-bound. Coarse source/session/media host port preserves existing implementation behind Core identity handles. Provider source and product factory relocated to explicit source/adapter unit; shared host media adapter is provider-neutral. Checkpoint 116: actual product calls the public native provider/declaration entries; concrete provider bytes unchanged.",
       "reviewedSymbols": [
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -405,11 +407,17 @@
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
               "line": 5
+            },
+            {
+              "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
+              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
+              "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -438,11 +446,17 @@
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
               "line": 5
+            },
+            {
+              "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
+              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
+              "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -492,11 +506,17 @@
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
               "line": 5
+            },
+            {
+              "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
+              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
+              "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -525,11 +545,17 @@
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
               "line": 5
+            },
+            {
+              "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
+              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
+              "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -588,11 +614,17 @@
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
               "line": 5
+            },
+            {
+              "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
+              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
+              "line": 7
             }
           ],
-          "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation."
+          "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -630,11 +662,17 @@
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
               "line": 5
+            },
+            {
+              "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
+              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
+              "line": 7
             }
           ],
-          "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation."
+          "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -665,11 +703,12 @@
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
-              "sha256": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c",
-              "declaration": "final class ReceiverControlSession {"
+              "sha256": "bfeb44949f928cc51c872d837c7ad471160db2f7db02155692bfd8c9a70412a0",
+              "declaration": "public final class ReceiverControlSession {",
+              "line": 36
             }
           ],
-          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state."
+          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -739,11 +778,12 @@
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
-              "sha256": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c",
-              "declaration": "final class ReceiverControlSession {"
+              "sha256": "bfeb44949f928cc51c872d837c7ad471160db2f7db02155692bfd8c9a70412a0",
+              "declaration": "public final class ReceiverControlSession {",
+              "line": 36
             }
           ],
-          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state."
+          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8804,9 +8844,10 @@
       "destinations": [
         "Engines/CarWithin/Source/CarPlayInfo.swift",
         "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
-        "App/ProjectionDisplayCompatibility.swift"
+        "App/ProjectionDisplayCompatibility.swift",
+        "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift"
       ],
-      "reason": "Original wire declaration, HID descriptors/reports in provider; existing DerPlay geometry and driver side resolved by adapter; historical touch count/default physical width and PNG eligibility retained in host compatibility file.",
+      "reason": "Original wire declaration, HID descriptors/reports in provider; existing DerPlay geometry and driver side resolved by adapter; historical touch count/default physical width and PNG eligibility retained in host compatibility file. Checkpoint 116: actual product calls the public native provider/declaration entries; concrete provider bytes unchanged.",
       "reviewedSymbols": [
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8876,18 +8917,24 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
-              "sha256": "dccb33fc50f07dba56cb4add638eb6ca7ab8524dec04a16131a62b078946a57f",
+              "sha256": "3c3cb3916d1257a616e691c00409abe4177104172dcce429c109fd722056900e",
               "declaration": "static func build(_ config: ReceiverConfiguration) -> [String: Any] {",
-              "line": 7
+              "line": 10
             },
             {
               "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
               "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
               "declaration": "static func build(_ config: Configuration) -> [String: Any] {",
               "line": 45
+            },
+            {
+              "path": "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift",
+              "sha256": "ef89e3eb6001402f8e9003611e4051806943f6c11a1dc0750d53a5e120d5724b",
+              "declaration": "public static func build(width: Int, height: Int, widthPhysicalMM: Int, maxFPS: Int,",
+              "line": 8
             }
           ],
-          "reason": "Original declaration split into product geometry adapter and provider wire builder; existing 113 protocol values retained. See CARWITHIN-SOURCE-UNIT-114.md."
+          "reason": "Original declaration split into product geometry adapter and provider wire builder; existing 113 protocol values retained. See CARWITHIN-SOURCE-UNIT-114.md. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -9077,18 +9124,24 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
-              "sha256": "dccb33fc50f07dba56cb4add638eb6ca7ab8524dec04a16131a62b078946a57f",
+              "sha256": "3c3cb3916d1257a616e691c00409abe4177104172dcce429c109fd722056900e",
               "declaration": "static func build(_ config: ReceiverConfiguration) -> [String: Any] {",
-              "line": 7
+              "line": 10
             },
             {
               "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
               "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
               "declaration": "static func build(_ config: Configuration) -> [String: Any] {",
               "line": 45
+            },
+            {
+              "path": "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift",
+              "sha256": "ef89e3eb6001402f8e9003611e4051806943f6c11a1dc0750d53a5e120d5724b",
+              "declaration": "public static func build(width: Int, height: Int, widthPhysicalMM: Int, maxFPS: Int,",
+              "line": 8
             }
           ],
-          "reason": "Original declaration split into product geometry adapter and provider wire builder; existing 113 protocol values retained. See CARWITHIN-SOURCE-UNIT-114.md."
+          "reason": "Original declaration split into product geometry adapter and provider wire builder; existing 113 protocol values retained. See CARWITHIN-SOURCE-UNIT-114.md. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",

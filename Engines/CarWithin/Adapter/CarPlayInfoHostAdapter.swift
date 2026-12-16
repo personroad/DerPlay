@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+#if DERPLAY_LINKED_DECLARATIONS
+import CarWithinNativeUnit
+#endif
 
 /// Product geometry is resolved at /info request time, as before. The engine
 /// receives only declaration values and no ReceiverConfiguration dependency.
-extension CarPlayInfo {
+enum CarPlayInfoHostAdapter {
     static func build(_ config: ReceiverConfiguration) -> [String: Any] {
         let drawn = config.viewArea.rect(width: config.width, height: config.height)
         let area: [String: Any] = ["widthPixels": drawn.width, "heightPixels": drawn.height,
@@ -25,11 +28,11 @@ extension CarPlayInfo {
         }
         view["safeArea"] = safe
         if let edge = config.dockPosition.edge { view["viewAreaStatusBarEdge"] = edge }
-        return build(Configuration(width: config.width, height: config.height,
+        return CarWithinInfoEntry.build(width: config.width, height: config.height,
             widthPhysicalMM: config.widthPhysicalMM, maxFPS: config.maxFPS,
             audioEnabled: config.audioEnabled, deviceID: config.deviceID, name: config.name,
             rightHandDrive: config.dockPosition.driverSide(legacy: config.rightHandDrive),
             hevc: config.videoCodec == .h265, oemIconPNG: config.oemIconPNG,
-            oemIconLabel: config.oemIconLabel, view: view))
+            oemIconLabel: config.oemIconLabel, view: view)
     }
 }

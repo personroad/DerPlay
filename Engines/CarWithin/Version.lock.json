@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "scope": "Local CarWithin provider and DerPlay host-adapter bytes only; not an upstream release or complete binary dependency lock.",
-  "manifestSHA256": "31586181fb79f5b175a31b197381c415e7d2e119815b46194625b73f75f9ca17",
+  "manifestSHA256": "3eac3686a6377b0fc77d6496c2a225974ff30ac82b886740d5904255c86e2119",
   "providerSHA256": {
     "Engines/CarWithin/Source/AirPlayCredentials.swift": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
     "Engines/CarWithin/Source/CarPlayAudio.swift": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
@@ -12,9 +12,11 @@
   },
   "providerUnitSHA256": "a5976fdbebf32e7f4756846bc7656d57005159280030dab9e440841edcd293ab",
   "adapterSHA256": {
-    "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift": "dccb33fc50f07dba56cb4add638eb6ca7ab8524dec04a16131a62b078946a57f",
-    "Engines/CarWithin/Adapter/CarWithinHostFactory.swift": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae"
+    "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift": "3c3cb3916d1257a616e691c00409abe4177104172dcce429c109fd722056900e",
+    "Engines/CarWithin/Adapter/CarWithinHostFactory.swift": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
+    "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift": "ef89e3eb6001402f8e9003611e4051806943f6c11a1dc0750d53a5e120d5724b",
+    "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39"
   },
-  "adapterUnitSHA256": "ff810a2397f87a3fbe89f12be2ab0351dfd7ab0f422986fb0f454d20eb6e2811",
-  "sourceUnitSHA256": "4779736ed85e941171e89aa3ff9930ebe2d26e74da137b6a9ba0ea7dfcd1ea07"
+  "adapterUnitSHA256": "949c6ba0fcfe73a98516e5ade6f6b1e2de1ca7c6740cf0d0b50274c759afcfe4",
+  "sourceUnitSHA256": "ef07d173b88c85bdff9a09812d2829b2b32144d2b0c23e9e5174aff4469c917a"
 }

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+#if DERPLAY_LINKED_DECLARATIONS
+import CarWithinNativeUnit
+#endif
 
 // Only the Darwin-dependent configuration is substituted; the actual plist
 // builder, upstream DisplayViewArea and R518 Dock enum are compiled unchanged.
@@ -37,14 +40,14 @@ struct ReceiverConfiguration {
                     for audio in [false,true] {
                         config.audioEnabled = audio; config.videoCodec = audio ? .h265 : .h264
                         config.dockPosition = .automatic
-                        let baseline = try decode(CarPlayInfo.build(config))
+                        let baseline = try decode(CarPlayInfoHostAdapter.build(config))
                         #if VERIFY_UPSTREAM
                         let upstream = try decode(UpstreamCarPlayInfo.build(config))
                         check(NSDictionary(dictionary: baseline).isEqual(to: upstream), "automatic identical to upstream")
                         #endif
                         for choice in DerPlayDockPosition.allCases {
                             config.dockPosition = choice
-                            var actual = try decode(CarPlayInfo.build(config))
+                            var actual = try decode(CarPlayInfoHostAdapter.build(config))
                             var displays = actual["displays"] as! [[String: Any]]
                             var areas = displays[0]["viewAreas"] as! [[String: Any]]
                             check(areas.count == 1, "upstream single region")
@@ -112,9 +115,9 @@ struct ReceiverConfiguration {
             evidence: bad, signature: signature, width: 1748, height: 804) == nil, "impossible symmetric inset rejected")
         config.width = 1748; config.height = 804; config.dockPosition = .automatic
         config.viewArea = .full; config.localProtocolSafeArea = nil
-        let baseline = try decode(CarPlayInfo.build(config))
+        let baseline = try decode(CarPlayInfoHostAdapter.build(config))
         config.localProtocolSafeArea = expected
-        var actual = try decode(CarPlayInfo.build(config))
+        var actual = try decode(CarPlayInfoHostAdapter.build(config))
         var displays = actual["displays"] as! [[String: Any]]
         var areas = displays[0]["viewAreas"] as! [[String: Any]]
         let safe = areas[0]["safeArea"] as! [String: Any]
@@ -126,19 +129,19 @@ struct ReceiverConfiguration {
         displays[0]["viewAreas"] = areas; actual["displays"] = displays
         check(NSDictionary(dictionary: actual).isEqual(to: baseline), "only nested safe area changed, HID and other fields unchanged")
         config.viewArea = .init(left: 32, right: 40, top: 12, bottom: 16)
-        let withCustom = try decode(CarPlayInfo.build(config)); config.localProtocolSafeArea = nil
-        check(NSDictionary(dictionary: withCustom).isEqual(to: try decode(CarPlayInfo.build(config))), "custom View Area takes precedence")
+        let withCustom = try decode(CarPlayInfoHostAdapter.build(config)); config.localProtocolSafeArea = nil
+        check(NSDictionary(dictionary: withCustom).isEqual(to: try decode(CarPlayInfoHostAdapter.build(config))), "custom View Area takes precedence")
         config.viewArea = .full; config.localProtocolSafeArea = .init(x: -1, y: 0, width: 400, height: 400)
-        check(NSDictionary(dictionary: try decode(CarPlayInfo.build(config))).isEqual(to: baseline), "invalid declaration ignored")
+        check(NSDictionary(dictionary: try decode(CarPlayInfoHostAdapter.build(config))).isEqual(to: baseline), "invalid declaration ignored")
         let beforeExplicit = count
         config.width = 1920; config.height = 1080; config.localProtocolSafeArea = nil
         for view in [DisplayViewArea.full, .init(left: 100, right: 200, top: 40, bottom: 60)] {
             config.viewArea = view; config.protocolAreaOverride = nil
-            let baseline = try decode(CarPlayInfo.build(config))
+            let baseline = try decode(CarPlayInfoHostAdapter.build(config))
             for draw in [nil, false, true] as [Bool?] {
                 for rect in [nil, .init(x: 200, y: 100, width: 1400, height: 800)] as [DisplayViewArea.Rect?] {
                     config.protocolAreaOverride = .init(width: 1920, height: 1080, safeArea: rect, drawOutside: draw)
-                    var actual = try decode(CarPlayInfo.build(config))
+                    var actual = try decode(CarPlayInfoHostAdapter.build(config))
                     var displays = actual["displays"] as! [[String: Any]]
                     var areas = displays[0]["viewAreas"] as! [[String: Any]]
                     let safe = areas[0]["safeArea"] as! [String: Any]
@@ -152,7 +155,7 @@ struct ReceiverConfiguration {
             }
             for bad in [DisplayViewArea.ProtocolOverride(width: 1280, height: 720, safeArea: nil, drawOutside: false), .init(width: 1920, height: 1080, safeArea: .init(x: 1900, y: 0, width: 400, height: 400), drawOutside: false)] {
                 config.protocolAreaOverride = bad
-                check(NSDictionary(dictionary: try decode(CarPlayInfo.build(config))).isEqual(to: baseline), "invalid or stale override falls back")
+                check(NSDictionary(dictionary: try decode(CarPlayInfoHostAdapter.build(config))).isEqual(to: baseline), "invalid or stale override falls back")
             }
         }
         config.protocolAreaOverride = nil
@@ -162,20 +165,20 @@ struct ReceiverConfiguration {
         config.localProtocolSafeArea = nil
         config.protocolAreaOverride = .init(width: 1920, height: 1080, safeArea: .init(x: 480, y: 0, width: 1440, height: 1080), drawOutside: true)
         config.name = "PRIVATE_NAME_SENTINEL"; config.deviceID = "PRIVATE_ID_SENTINEL"
-        let body = try PropertyListSerialization.data(fromPropertyList: CarPlayInfo.build(config), format: .binary, options: 0)
+        let body = try PropertyListSerialization.data(fromPropertyList: CarPlayInfoHostAdapter.build(config), format: .binary, options: 0)
         config.protocolAreaOverride?.sharedWallpaper = true
-        let sharedWire = try decode(CarPlayInfo.build(config))
+        let sharedWire = try decode(CarPlayInfoHostAdapter.build(config))
         check(NSDictionary(dictionary: sharedWire).isEqual(to: try decode(PropertyListSerialization.propertyList(from: body, options: [], format: nil) as! [String: Any])), "local shared intent does not alter wire fields")
         config.protocolAreaOverride?.sharedWallpaper = false
-        let evidenceLine = CarPlayInfo.declarationEvidence(body)
+        let evidenceLine = CarWithinInfoEntry.declarationEvidence(body)
         check(evidenceLine == "displayXYWH=0,0,1920,1080 areas=1 initial=0 viewXYWH=0,0,1920,1080 safeXYWH=480,0,1440,1080 drawOutside=true", "actual serialized shared wallpaper preset evidence")
         check(!evidenceLine.contains("PRIVATE"), "no identifiers in evidence")
-        check(CarPlayInfo.declarationEvidence(Data()) == "unavailable", "invalid plist evidence")
+        check(CarWithinInfoEntry.declarationEvidence(Data()) == "unavailable", "invalid plist evidence")
         let malformed = try PropertyListSerialization.data(fromPropertyList: ["displays": [["widthPixels": 1920, "heightPixels": 1080, "viewAreas": [], "initialViewArea": 5]]], format: .binary, options: 0)
-        check(CarPlayInfo.declarationEvidence(malformed) == "displayXYWH=0,0,1920,1080 areas=0 initial=unknown", "invalid initial area evidence")
+        check(CarWithinInfoEntry.declarationEvidence(malformed) == "displayXYWH=0,0,1920,1080 areas=0 initial=unknown", "invalid initial area evidence")
         config.protocolAreaOverride = .init(width: 1920, height: 1080, safeArea: nil, drawOutside: false)
-        let noDraw = try PropertyListSerialization.data(fromPropertyList: CarPlayInfo.build(config), format: .binary, options: 0)
-        check(CarPlayInfo.declarationEvidence(noDraw).hasSuffix("drawOutside=false"), "disabled outside drawing evidence")
+        let noDraw = try PropertyListSerialization.data(fromPropertyList: CarPlayInfoHostAdapter.build(config), format: .binary, options: 0)
+        check(CarWithinInfoEntry.declarationEvidence(noDraw).hasSuffix("drawOutside=false"), "disabled outside drawing evidence")
         config.protocolAreaOverride = nil
         print("PASS \(count - beforeEvidence) serialized geometry evidence assertions")
         let bounds = CGRect(x: 0, y: 0, width: 800, height: 600)

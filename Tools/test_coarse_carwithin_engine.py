@@ -18,7 +18,7 @@ fixture=r'''
 import Foundation
 import DerPlayIntegrationContracts
 import DerPlayCore
-final class NWConnection {
+public final class NWConnection {
     enum Endpoint { case hostPort(String,Int) };let endpoint=Endpoint.hostPort("peer",1234)
     var cancelled=0;func cancel(){cancelled+=1}
     var sent:[Data]=[]; var ready:(()->Void)?; var terminal:(()->Void)?; var read:((Data)->Void)?; var eof:(()->Void)? }
@@ -65,16 +65,17 @@ struct AirPlayCredentials { static var fail=false; let identifier="fixture"; let
 struct ReceiverAudioFormat { let sampleRate:Int; init(bits:UInt64) throws { sampleRate=Int(bits>>24) } }
 struct NativeAudioDecoder { static var count=0; init(format:ReceiverAudioFormat) throws { Self.count+=1 } }
 struct NativeOpusEncoder { static var fail=false; static var count=0; init(rate:Int) throws { if Self.fail { throw Failure.fixture }; Self.count+=1 } }
-struct AccessoryIdentity {}
-final class AVAudioPCMBuffer {}
-enum VideoCodec { case h264, h265 }
+public struct AccessoryIdentity {}
+public final class AVAudioPCMBuffer {}
+public enum VideoCodec { case h264, h265 }
 final class CarPlayMediaSession: ReceiverMediaSession {
     var videoSourceID:UUID?;var videoSourceActive=false;var hasEventChannel=false
     var onLog:((String)->Void)?;var onBrowserAudio:((Int,AVAudioPCMBuffer,UInt64)->Void)?;var onVideo:((Data,VideoCodec)->Void)?
     var onVideoSourceState:((UUID,Bool)->Void)?;var onStartupMilestone:((ProjectionStartupMilestone)->Void)?
     func requestKeyFrame()->Bool { false };func sendPixelContacts(_ c:[ProjectionPixelContact]){};func sendControl(_ c:ProjectionControlCommand){};func sendPlayback(_ a:ProjectionPlaybackAction){};func setNightMode(_ n:Bool){}
 }
-enum CarPlayInfo { static func features(audio:Bool)->UInt64 { audio ? 0x100000002 : 0 }; static func build(_ c:ReceiverConfiguration)->[String:Int] { ["width":c.width] }; static func declarationEvidence(_ data:Data)->String { "fixture" } }
+enum CarWithinInfoEntry { static func features(audio:Bool)->UInt64 { audio ? 0x100000002 : 0 }; static func declarationEvidence(_ data:Data)->String { "fixture" } }
+enum CarPlayInfoHostAdapter { static func build(_ c:ReceiverConfiguration)->[String:Int] { ["width":c.width] } }
 func CWL(_ s:String,_ a:[String]=[])->String { s }
 final class CarWithinControlSession: ReceiverControlSessionPort {
     var receiverMedia:(any ReceiverMediaSession)?;var peerAddress="";var onStartupMilestone:((ProjectionStartupMilestone)->Void)?
@@ -356,14 +357,14 @@ with tempfile.TemporaryDirectory() as tmp:
  source=(root/'Engines/CarWithin/Source/CarWithinEngine.swift').read_text().replace('import Network\n','').replace('import DerPlayCarWithinTransport\n','')
  (p/'Ports.swift').write_text((root/'App/DerPlay/Adapters/ReceiverProjectionSource.swift').read_text().replace('import Network\n','').replace('import AVFoundation\n',''))
  (p/'Engine.swift').write_text(source);(p/'Test.swift').write_text(fixture.replace('// ACTUAL_SELECTION',actual_selection).replace('// ACTUAL_START',actual_start))
- subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+name,'-l'+core,str(p/'Ports.swift'),str(p/'Engine.swift'),str(root/'App/DerPlay/Adapters/ReceiverAppHost.swift'),str(root/'Engines/CarWithin/Adapter/CarWithinHostFactory.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)
+ subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+name,'-l'+core,str(p/'Ports.swift'),str(p/'Engine.swift'),str(root/'App/DerPlay/Adapters/ReceiverAppHost.swift'),str(root/'Engines/CarWithin/Adapter/CarWithinHostFactory.swift'),str(root/'Engines/CarWithin/Adapter/CarWithinProviderEntry.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],env=dict(os.environ,LD_LIBRARY_PATH=tmp,DYLD_LIBRARY_PATH=tmp),check=True)
 
  # The local concrete provider and both host adapters are absent. Only an independent replacement fixture is present.
  absent=fixture[:fixture.index('enum Failure:Error')] + fixture[fixture.index('struct Policy:ProjectionAudioPolicy'):fixture.index('@main struct Test')] + r'''
-struct AccessoryIdentity {}
-final class AVAudioPCMBuffer {}
-enum VideoCodec { case h264, h265 }
+public struct AccessoryIdentity {}
+public final class AVAudioPCMBuffer {}
+public enum VideoCodec { case h264, h265 }
 func CWL(_ s:String,_ a:[String]=[])->String { s }
 @main struct Absent {
  static func main() {

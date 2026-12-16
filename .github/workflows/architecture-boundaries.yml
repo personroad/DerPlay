@@ -131,7 +131,9 @@ jobs:
         run: python3 Tools/carwithin_engine_revisions.py verify
       - name: Exercise reviewed CarWithin provider upgrade and rollback transaction
         run: python3 Tools/test_carwithin_engine_revisions.py
-      - name: Typecheck actual CarWithin source unit independently of the product host
+      - name: Build, link and start actual CarWithin native provider from an external consumer
+        env:
+          DERPLAY_NATIVE_UNIT_EVIDENCE_DIR: ${{ github.workspace }}/build/architecture/native-provider
         run: bash Tools/build_carwithin_source_unit.sh
       - name: Build actual iOS app for simulator (unsigned)
         run: xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
