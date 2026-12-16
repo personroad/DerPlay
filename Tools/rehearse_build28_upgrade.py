@@ -107,6 +107,11 @@ def rehearse(output: Path, apple: bool = False) -> None:
             confirm(work, "rollback-to-installed-baseline", BASE_COMMIT, base_archive, switch=True)
             for script in ("verify_upstream_snapshots.py", "verify_architecture_ownership.py", "test_project_contract_wiring.py"):
                 run_check(work, "rollback-" + script.removesuffix(".py"), [sys.executable, "Tools/" + script])
+            # These real source-based recording fixtures belong to the historical
+            # product, not the new test scripts. The current equivalents already
+            # run in the architecture job; exercise the actual rollback runtime.
+            for script in ("test_coarse_carwithin_engine.py", "test_autonomous_runtime_integration.py"):
+                run_check(work, "rollback-" + script.removesuffix(".py"), [sys.executable, "Tools/" + script])
             # Compile the actual historical app on Apple as part of the final
             # single CI run, not a user-requested intermediate device test.
             if apple:

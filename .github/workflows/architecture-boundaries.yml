@@ -23,109 +23,161 @@ jobs:
   boundaries:
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
+    # Independent checks continue after a failed gate; the job still fails.
+    # Do not skip diagnostics for the other engineering lines in the final run.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           persist-credentials: false
       - name: Verify pinned upstream snapshots
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/verify_upstream_snapshots.py
       - name: Test upstream migration provenance and review gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_upstream_provenance.py
       - name: Record upstream source provenance and historical backlog
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           mkdir -p build/architecture
           python3 Tools/upstream_provenance.py --require-reviewed --json build/architecture/provenance.json --report build/architecture/provenance.md
       - name: Enforce Build28 path dispositions and declaration coverage
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/upstream_provenance.py --candidate-zip Upstream/snapshots/CarWithin-2b17cab.zip --candidate-commit 2b17cab402d4fd8b9a16480211a870d42e471d7f --require-reviewed --require-resolved-declarations --json build/architecture/candidate-2b17cab.json --report build/architecture/candidate-2b17cab.md
       - name: Test current BMS decoders and card configuration on Apple
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash Tools/test_bms.sh
       - name: Validate source ownership
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/verify_architecture_ownership.py
       - name: Verify shared listener contract
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_shared_listener_contract.py
       - name: Test DerPlay integration contracts
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift test --package-path Modules/DerPlayIntegrationContracts
       - name: Test DerPlay automotive EasyConn adapter module
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift test --package-path Modules/DerPlayAutomotiveEasyConn
       - name: Test DerPlay vehicle profile registry module
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift test --package-path Modules/DerPlayVehicleProfiles
       - name: Test DerPlay receiver support module
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift test --package-path Modules/DerPlayReceiverSupport
       - name: Test autonomous DerPlay core without CarWithin
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift test --package-path Modules/DerPlayCore
       - name: Build independent Apple control and media transport
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift build --package-path Modules/DerPlayCarWithinTransport
       - name: Verify local iOS16 media clock policy (loopback)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash Tools/test_media_timing.sh
       - name: Build independent Apple BLE central and peripheral transport
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift build --package-path Modules/DerPlayBLETransport
       - name: Test standalone KOVE wire protocol
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift test --package-path Modules/DerPlayKoveProtocol
       - name: Verify extracted KOVE upstream transport boundary
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_kove_transport_boundary.py
       - name: Build independent Apple KOVE transport
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift build --package-path Modules/DerPlayKoveTransport
       - name: Test standalone Ninebot wire protocol
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift test --package-path Modules/DerPlayNinebotProtocol
       - name: Verify Ninebot wire and BMS credential boundaries
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_ninebot_bms_boundary.py
       - name: Build independent Apple BMS credential store
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift build --package-path Modules/DerPlayBMSCredentials
       - name: Test actual GATT write flow
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_gatt_write_queue.py
       - name: Test actual GATT candidate plan
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_gatt_channel_plan.py
       - name: Verify exact selected Ninebot upstream port
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_ninebot_upstream_port.py
       - name: Verify selected memory/cache upstream port
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_memory_upstream_port.py
       - name: Verify selected OpenCfMoto/media upstream port and Core settings wiring
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_sound_restart_upstream_port.py
       - name: Test independent OpenCfMoto engine
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: swift test --package-path Vendor/OpenCfMotoKit
       - name: Exercise named legacy capture adapter
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_legacy_capture_port.py
       - name: Exercise actual Core display configuration and ratio geometry
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_projection_configuration_wiring.py
       - name: Test actual BLE advertisement decoding
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_ble_advertisement.py
       - name: Exercise CarWithin incremental RTSP and record-layer handoff
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_carwithin_control_pump.py
       - name: Verify pinned Zeeho discovery port and strict control frames
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_zeeho_discovery_port.py
       - name: Verify native PXC pull and heartbeat compatibility
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_pxc_pull_compatibility.py
       - name: Verify pinned supporter directory and source imports
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_supporter_upstream_port.py
       - name: Verify startup progress wiring
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_startup_progress_wiring.py
       - name: Coarse CarWithin adapter and host selection fixture (recording endpoints)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_coarse_carwithin_engine.py
       - name: Coarse BMS provider and actual client fixture (recording BLE)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_coarse_bms_provider.py
       - name: Listener retirement and deferred publication fixture (recording endpoints)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_control_listener_publication.py
       - name: Preview retirement and backlog balance fixture (recording display)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_preview_run_retirement.py
       - name: Legacy media channel ownership fixture (recording sockets)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_media_channel_retirement.py
       - name: Browser owner-queue and audio retirement fixture (recording endpoints)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_browser_run_retirement.py
       - name: Verify autonomous core dependencies
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/verify_derplay_core_boundary.py
       - name: Verify receiver recovery module boundary
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_receiver_recovery_boundary.py
       - name: Verify Build64 runtime wiring and PXC state
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_build64_runtime_boundaries.py
       - name: Test autonomous media route integration
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_autonomous_runtime_integration.py
       - name: Exercise actual encrypted secondary and primary video streams on Apple
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash Tools/test_kove450rr_source.sh
       - name: Exercise HLS recovery across screen switches
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash Tools/test_airplay_hls.sh
       - name: Verify runtime dependency inventory
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/inventory_runtime_dependencies.py --check docs/architecture/AUTONOMOUS-RUNTIME-DEPENDENCIES.md
       - name: Audit upstream changes without merging
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           mkdir -p build/architecture
           python3 Tools/audit_upstream_sync.py \
@@ -135,22 +187,31 @@ jobs:
             --report build/architecture/upstream-diff.md \
             --json build/architecture/upstream-diff.json
       - name: Verify App-owned shortcut state mapping
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_app_intent_state_boundary.py
       - name: Verify contract package wiring
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_project_contract_wiring.py
       - name: Regenerate Xcode project and resolve local packages
+        id: project
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 Tools/generate_project.py
           xcodebuild -resolvePackageDependencies -project TDSCarKit.xcodeproj -scheme TDSCarKit
       - name: Verify exact local CarWithin provider and host-adapter locks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/carwithin_source_unit.py --verify-lock
       - name: Verify active CarWithin provider revision
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/carwithin_engine_revisions.py verify
       - name: Exercise reviewed CarWithin provider upgrade and rollback transaction
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_carwithin_engine_revisions.py
       - name: Build actual iOS app for simulator (unsigned)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.project.outcome == 'success' }}
         run: xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Check patch formatting
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: git diff --check
       - name: Upload architecture audit
         if: always()

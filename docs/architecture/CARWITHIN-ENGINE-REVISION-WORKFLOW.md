@@ -64,14 +64,14 @@ python3 Tools/carwithin_engine_revisions.py inspect /path/to/CarWithin-candidate
 # provenance report and per-path review evidence are committed and hash-bound.
 python3 Tools/carwithin_engine_revisions.py apply /path/to/CarWithin-candidate.zip
 
-# Restore any previously stored provider revision.
+# Restore a stored provider/adapter pair ONLY if its committed shared context matches.
 python3 Tools/carwithin_engine_revisions.py rollback <revisionID>
 
 # List locally stored revisions.
 python3 Tools/carwithin_engine_revisions.py list
 ```
 
-`apply` and `rollback` require a clean `develop` branch. The upstream candidate archive contains provider files only, so `apply` never lets upstream bytes overwrite DerPlay adapters. Before installation it archives the current provider/adapter pair. After installation it stores a reviewed active snapshot containing both provider and adapter bytes. A rollback snapshot restores that exact pair, including any local adapter version that was tested with the provider. If DerPlay adapters need a separate change, commit the adapter files and regenerated `Version.lock.json`, then run `record-local`; commit the resulting `Revision.json` and paired snapshot before applying an upstream candidate.
+`apply` and `rollback` require a clean `develop` branch. The upstream candidate archive contains provider files only, so `apply` never lets upstream bytes overwrite DerPlay adapters. Before installation it archives the current provider/adapter pair. After installation it stores a reviewed active snapshot containing both provider and adapter bytes. A rollback snapshot restores that exact pair only when its original committed runtime/shared-source and upstream integration context still matches (checkpoint 130 gate). If not, use full project restoration below; do not mix a historical provider with an incompatible host. If DerPlay adapters need a separate change, commit the adapter files and regenerated `Version.lock.json`, then run `record-local`; commit the resulting `Revision.json` and paired snapshot before applying an upstream candidate.
 
 The installer stages and swaps source directories and lock/manifest metadata transactionally, regenerating Xcode source membership only when provider or adapter membership changes. On failure it restores both original source directories, manifest, lock, revision metadata and project file. It never changes Core, SDK, product settings, upstream pins, remote branches or release versions.
 
@@ -98,3 +98,15 @@ python3 Tools/carwithin_engine_revisions.py restore-checkpoint derplay-build65-1
 ```
 
 Both commands were actually exercised at checkpoint 123 with the retained real Git commits. Historical source ownership, immutable upstream snapshot/patch checks, project wiring and paired revision locks passed in each checkout. Current production tree stayed untouched. Use the historical checkout's own verification/build tools; do not substitute newer tools or stale source-map files. A detached checkout is not a deployment, a release or a destructive branch reset. To remove it after testing, use `git worktree remove <path>` when clean. A full provider/adapter rollback or checkpoint recovery does not prove compatibility of a new upstream provider; those Apple/device and actual upstream upgrade gates remain mandatory. The provider installation recovery also now preserves the live source/adapter if staging or the first directory rename fails before a backup exists.
+
+## Checkpoint 130 — actual integrated Build28 source transition
+
+The real Build28 integration changes shared sources and application wiring, so an in-place pair-only rollback to the old engine is rejected. Use the exact installed 122 checkpoint (`7afdb8fea5456349f7ec3b9f65e65a27e098621a`, revision `derplay-build65-116`) for a coherent whole-project rollback. The actual transition rehearsal uses a disposable checkout and the active complete Build28 Git checkpoint:
+
+```bash
+python3 Tools/rehearse_build28_upgrade.py build/build28-transition
+# On Apple, also compile the restored historical unsigned iOS app:
+python3 Tools/rehearse_build28_upgrade.py build/build28-transition-apple --apple
+```
+
+These commands do not push, change the active branch, promote the upstream pin or install anything on a device. The final CI already performs the current product/native/host gates and now runs the actual historical rollback build in the same workflow. See [130 evidence](BUILD28-UPGRADE-130.md).
