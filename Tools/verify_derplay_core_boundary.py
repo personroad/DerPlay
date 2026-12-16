@@ -120,7 +120,12 @@ assert 'ReceiverAppHost.makeReceiver()' in host and 'ReceiverViewController(rece
 assert 'CarWithinEngine(queue:' not in receiver and 'ReceiverConfiguration' not in engine and 'CarPlayInfo.' not in engine
 start = receiver[receiver.index('func start(configuration:'):receiver.index('private func makeAudioPolicy()')]
 assert start.index('guard let sourceFactory = self.sourceFactory else') < start.index('try self.runtime.installSource(engine)') < start.index('self.startOutputs(')
-assert 'modeControl.selectedSegmentIndex == 2 || receiver.hasProjectionSource' in vc
+# The mode availability policy moved to the real AppHost at checkpoint 117.
+# Verify the UI delegates to it and the independent remote mode remains available.
+app_host = (ROOT/'App/DerPlay/Adapters/ReceiverAppHost.swift').read_text()
+assert 'ReceiverAppHost.supportsProjection(mode: modeControl.selectedSegmentIndex, hasLocalSource: receiver.hasProjectionSource)' in vc
+assert 'case 0, 1: return hasLocalSource' in app_host and 'case 2: return true' in app_host
+assert 'default: return false' in app_host
 assert 'guard ticket.isValid else { return }' in transport and 'publication?.invalidate(); publication = nil' in transport
 print('PASS: actual control I/O, injected audio, device discovery, auto-start and BMS lifecycle boundary wiring')
 

@@ -6,7 +6,7 @@ transports are recorders, not actual dashboards, and Apple frameworks are not
 part of this test. Run Xcode/vehicle regression separately.
 """
 from pathlib import Path
-import os, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'App'
@@ -73,12 +73,16 @@ struct ReceiverConfiguration {
 }
 struct Delivery: Equatable { let id: String; let data: Data; let codec: VideoCodec; let keyframe: Bool? }
 final class Recorder { var events: [Delivery] = [] }
-final class Output {
+class RecordedOutput {
     let id: String; let recorder: Recorder
     init(_ id: String, _ recorder: Recorder) { self.id = id; self.recorder = recorder }
+}
+final class KeyframeOutput: RecordedOutput {
     func append(_ data: Data, codec: VideoCodec, keyframe: Bool) {
         recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: keyframe))
     }
+}
+final class PlainOutput: RecordedOutput {
     func append(_ data: Data, codec: VideoCodec) {
         recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: nil))
     }
@@ -93,24 +97,7 @@ final class NativeReceiver {
     var onFirstInstrumentVideo: (() -> Void)?
     let koveVideoSource = Lease()
     // Each output instance has its own identity and one shared ordered event recorder.
-    lazy var videoOutput = Output("browser", recorder)
-    lazy var zeeho62 = Output("zeeho62", recorder)
-    lazy var zeeho = Output("zeeho", recorder)
-    lazy var ninebot = Output("ninebot", recorder)
-    lazy var motorcycle = Output("motorcycle", recorder)
-    lazy var kove800XEY = Output("kove800XEY", recorder)
-    lazy var kove24 = Output("kove24", recorder)
-    lazy var motorcyclePXC = Output("motorcyclePXC", recorder)
-    lazy var cfmoto62 = Output("cfmoto62", recorder)
-    lazy var cfmoto5 = Output("cfmoto5", recorder)
-    lazy var eylink = Output("eylink", recorder)
-    lazy var tailing = Output("tailing", recorder)
-    lazy var declaredJPEG = Output("declaredJPEG", recorder)
-    lazy var tailingSeven = Output("tailingSeven", recorder)
-    lazy var zxmoto = Output("zxmoto", recorder)
-    lazy var carLife = Output("carLife", recorder)
-    lazy var carLinkDirect = Output("carLinkDirect", recorder)
-    lazy var carLink = Output("carLinkRelay", recorder)
+// ACTUAL_OUTPUT_RECORDERS
 // ACTUAL_ROUTE
 }
 // Compile the actual media acceptance closure against the real Core registry.
@@ -216,10 +203,12 @@ final class BMSSelectionFixture: NSObject {
         let receiver = NativeReceiver(), router = receiver.makeProjectionRouter(configuration: config, media: sourceMedia)
         router.publish(frames[2]); precondition(!receiver.receivedBrowserVideo && receiver.instrumentRecovery.lastVideoAt == nil)
         precondition(receiver.recorder.events.map(\.id) == expected)
+        precondition(receiver.recorder.events.first(where: { $0.id == "zxmoto" })?.keyframe == false)
         receiver.recorder.events.removeAll()
         router.publish(frames[0]); precondition(receiver.receivedBrowserVideo && receiver.instrumentRecovery.lastVideoAt != nil)
         precondition(receiver.recorder.events.map(\.id) == expected)
         precondition(receiver.recorder.events.allSatisfy { $0.data == data && $0.codec == .h264 && ($0.keyframe == nil || $0.keyframe == true) })
+        precondition(receiver.recorder.events.first(where: { $0.id == "zxmoto" })?.keyframe == true)
         precondition(router.outputProviders.count == expected.count && router.outputProviders.allSatisfy { $0.capabilities == [.projectionOutput] })
         receiver.recorder.events.removeAll(); router.publish(frames[1])
         precondition(receiver.recorder.events.allSatisfy { $0.data == hevc && $0.codec == .h265 })
@@ -300,6 +289,29 @@ final class BMSSelectionFixture: NSObject {
     }
 }
 '''
+
+# Mirror real production append signatures instead of giving every recorder
+# both overloads (which previously hid an actual Apple compilation failure).
+output_sources = {
+    'videoOutput': ('VideoOutputServer', 'browser'),
+    'zeeho62': ('Zeeho62Legacy', 'zeeho62'), 'zeeho': ('ZeehoOutput', 'zeeho'),
+    'ninebot': ('NinebotOutput', 'ninebot'), 'motorcycle': ('MotorcycleOutput', 'motorcycle'),
+    'kove800XEY': ('Kove800XEYOutput', 'kove800XEY'), 'kove24': ('Kove24Output', 'kove24'),
+    'motorcyclePXC': ('CfmotoOutput', 'motorcyclePXC'), 'cfmoto62': ('CfmotoOutput', 'cfmoto62'),
+    'cfmoto5': ('CfmotoOutput', 'cfmoto5'), 'eylink': ('EylinkOutput', 'eylink'),
+    'tailing': ('TailingOutput', 'tailing'), 'declaredJPEG': ('DeclaredJPEGOutput', 'declaredJPEG'),
+    'tailingSeven': ('TailingSevenOutput', 'tailingSeven'), 'zxmoto': ('ZxMotoOutput', 'zxmoto'),
+    'carLife': ('CarLifeOutput', 'carLife'), 'carLinkDirect': ('CarLinkDirect', 'carLinkDirect'),
+    'carLink': ('CarLinkRelay', 'carLinkRelay'),
+}
+recorders = []
+for property_name, (file_name, output_id) in output_sources.items():
+    signatures = set(re.findall(r'func append\(_ \w+: Data, codec: VideoCodec(, keyframe: Bool)?\)\s*\{',
+                                (APP / (file_name + '.swift')).read_text()))
+    assert len(signatures) == 1, (file_name, signatures)
+    recorder_type = 'KeyframeOutput' if signatures == {', keyframe: Bool'} else 'PlainOutput'
+    recorders.append(f'    lazy var {property_name} = {recorder_type}("{output_id}", recorder)')
+fixture = fixture.replace('// ACTUAL_OUTPUT_RECORDERS', '\n'.join(recorders))
 
 with tempfile.TemporaryDirectory() as temp:
     path = Path(temp)

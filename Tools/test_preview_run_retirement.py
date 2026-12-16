@@ -28,6 +28,7 @@ final class SelectionHost {
     let queue=DispatchQueue(label:"selection.owner")
     let runtime=DerPlayRuntime<Resource,Resource,Source,String,Resource>(maximumConnections:1,
         outputs:OutputLifecycle(resources:Resource(),startupOrder:["output"],shutdownOrder:[],shutdownActions:[:]))
+    var generation:UUID { runtime.generation }
     var sourceFactory:((DispatchQueue,Int)->Source)?
     var failures=0, starts=0
     func stopOnQueue(){runtime.stop(cancelListener:{$0.stop()},resetBeforeOutputs:{},resetAfterOutputs:{},cancelConnection:{_ in},stopSession:{_ in})}

@@ -888,7 +888,7 @@ final class NativeReceiver {
             add("tailingSeven") { owner, data, codec, _ in owner.tailingSeven.append(data, codec: codec) }
         }
         if configuration.zxmotoAddress != nil {
-            add("zxmoto") { owner, data, codec, _ in owner.zxmoto.append(data, codec: codec) }
+            add("zxmoto") { owner, data, codec, keyframe in owner.zxmoto.append(data, codec: codec, keyframe: keyframe) }
         }
         if configuration.carLifeEnabled {
             add("carLife") { owner, data, codec, _ in owner.carLife.append(data, codec: codec) }
