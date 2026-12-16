@@ -6,11 +6,23 @@ cd "$root"
 out="${1:-$root/build/apple-acceptance-$(date +%Y%m%d-%H%M%S)}"
 mode="${2:-full}"
 [[ "$mode" == full || "$mode" == --architecture-only ]] || { echo "Unknown mode: $mode" >&2; exit 2; }
-[[ ! -e "$out/results.tsv" ]] || { echo "Evidence directory already contains results; choose a new one" >&2; exit 2; }
+# Do not silently fall back to the stable source-linked project. Local branch
+# wins; CI checkout is detached and must identify the exact checked-out commit.
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+if [[ -z "$branch" ]]; then
+    [[ -n "${GITHUB_REF_NAME:-}" && "${GITHUB_SHA:-}" == "$(git rev-parse HEAD)" ]] || { echo 'Detached HEAD: check out the intended branch before acceptance' >&2; exit 2; }
+    branch="$GITHUB_REF_NAME"
+fi
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
+shopt -s nullglob dotglob
+for existing in "$out"/*; do
+    echo 'Choose a fresh evidence directory' >&2; exit 2
+done
+shopt -u nullglob dotglob
 # Always bind logs to the source tree. Source-only archive has no .git; use a bundle checkout instead.
 git rev-parse HEAD > "$out/commit.txt"
+printf '%s\n' "$branch" > "$out/branch.txt"
 git status --porcelain > "$out/worktree-before.txt"
 printf 'gate\texit_code\n' > "$out/results.tsv"
 run_gate() {
@@ -23,6 +35,25 @@ run_gate() {
 }
 run_gate environment bash -c 'uname -a; command -v xcodebuild && xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version && swift --version'
 run_gate source_checks bash -c 'python3 Tools/verify_upstream_snapshots.py && python3 Tools/carwithin_engine_revisions.py verify && python3 Tools/carwithin_source_unit.py --verify-lock && python3 Tools/verify_architecture_ownership.py'
+case "$branch" in
+    candidate/*|takeover/*)
+        # Match the candidate CI matrix, including prebuilt and actual absent
+        # launch. Run all independent gates even when the Apple SDK is absent.
+        # No legacy project or unsigned IPA fallback in either collector mode.
+        for native_mode in bundled absent prebuilt; do
+            run_gate "candidate_$native_mode" bash Tools/build_native_link_candidate.sh "$native_mode" "$out/candidate-$native_mode"
+        done
+        run_gate candidate_standalone env DERPLAY_NATIVE_UNIT_EVIDENCE_DIR="$out/candidate-standalone" bash Tools/build_carwithin_source_unit.sh
+        git status --porcelain > "$out/worktree-after.txt"
+        printf 'Evidence: %s\n' "$out"
+        if ! command -v xcodebuild >/dev/null || ! command -v xcrun >/dev/null; then
+            echo 'Apple SDK/Xcode unavailable; candidate Apple gates blocked.' | tee "$out/BLOCKED.txt"
+            exit 127
+        fi
+        awk -F '\t' 'NR>1 && $2!=0 {failed=1} END {exit failed?1:0}' "$out/results.tsv"
+        exit $?
+        ;;
+esac
 if ! command -v xcodebuild >/dev/null || ! command -v xcrun >/dev/null; then
     printf 'Apple SDK/Xcode unavailable; Apple gates were not run.\n' | tee "$out/BLOCKED.txt"
     exit 127

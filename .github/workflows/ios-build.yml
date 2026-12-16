@@ -252,6 +252,24 @@ jobs:
           set -o pipefail
           mkdir -p build/candidate-standalone
           swift test --package-path Modules/DerPlayCore -c release 2>&1 | tee build/candidate-standalone/core-tests.log
+      - name: Ninebot independent wire regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          swift test --package-path Modules/DerPlayNinebotProtocol -c release 2>&1 | tee build/candidate-standalone/ninebot-wire.log
+      - name: Ninebot H264 and actual loopback media regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          bash Tools/test_ninebot43.sh 2>&1 | tee build/candidate-standalone/ninebot-h264.log
+      - name: Ninebot native JPEG canvas regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          bash Tools/test_ninebot_canvas.sh 2>&1 | tee build/candidate-standalone/ninebot-jpeg.log
       - name: Preserve native link and launch evidence (no compiled products)
         if: always()
         uses: actions/upload-artifact@v7

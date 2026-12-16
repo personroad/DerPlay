@@ -61,3 +61,53 @@ with tempfile.TemporaryDirectory(prefix='DerPlay evidence ') as tmp:
         result = subprocess.run(['bash', str(script), 'prebuilt', str(out)], capture_output=True, text=True)
         assert result.returncode == 2 and before == {p.name: p.read_bytes() for p in out.iterdir()}
 print('PASS: incomplete/blocked/hidden evidence rejects reuse before Apple tools; original files unchanged')
+
+# Native Ninebot gates must still run and preserve logs when the independent
+# CarWithin engine or another media gate fails. No continue-on-error bypass.
+for name, command, log in (
+    ('Ninebot independent wire regression', 'swift test --package-path Modules/DerPlayNinebotProtocol -c release', 'ninebot-wire.log'),
+    ('Ninebot H264 and actual loopback media regression', 'bash Tools/test_ninebot43.sh', 'ninebot-h264.log'),
+    ('Ninebot native JPEG canvas regression', 'bash Tools/test_ninebot_canvas.sh', 'ninebot-jpeg.log'),
+):
+    step = workflow.split(f'      - name: {name}\n', 1)[1].split('      - name:', 1)[0]
+    assert "!cancelled() && matrix.mode == 'standalone'" in step
+    assert command in step and 'set -o pipefail' in step and log in step
+    assert 'continue-on-error' not in step
+
+# Exercise actual collector/standalone fresh-directory guards without Xcode.
+collector = root / 'Tools/collect_apple_acceptance.sh'
+standalone = root / 'Tools/build_carwithin_source_unit.sh'
+import os
+with tempfile.TemporaryDirectory(prefix='DerPlay collector ') as tmp:
+    out = Path(tmp)
+    for name in ('partial.log', '.interrupted'):
+        marker = out / name
+        marker.write_text('previous evidence')
+        # The collector's branch must be explicit in detached CI checkouts.
+        env = dict(os.environ, GITHUB_REF_NAME='candidate/test', GITHUB_SHA=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip())
+        result = subprocess.run(['bash', str(collector), str(out)], cwd=root, env=env, capture_output=True, text=True)
+        assert result.returncode == 2 and 'fresh evidence directory' in result.stderr, result.stderr
+        result = subprocess.run(['bash', str(standalone)], cwd=root, env=dict(env, DERPLAY_NATIVE_UNIT_EVIDENCE_DIR=str(out)), capture_output=True, text=True)
+        assert result.returncode == 2 and 'fresh evidence directory' in result.stderr, result.stderr
+        assert list(out.iterdir()) == [marker] and marker.read_text() == 'previous evidence'
+        marker.unlink()
+    if not shutil.which('xcodebuild') and not shutil.which('xcrun'):
+        branch = subprocess.run(['git', 'symbolic-ref', '--quiet', '--short', 'HEAD'], cwd=root, capture_output=True, text=True).stdout.strip()
+        if not branch or branch.startswith(('candidate/', 'takeover/')):
+            result = subprocess.run(['bash', str(collector), str(out), '--architecture-only'], cwd=root, env=env, capture_output=True, text=True)
+            assert result.returncode == 127, (result.returncode, result.stderr)
+            rows = dict(line.split('\t') for line in (out / 'results.tsv').read_text().splitlines()[1:])
+            assert set(rows) == {'environment', 'source_checks', 'candidate_bundled', 'candidate_absent', 'candidate_standalone', 'candidate_prebuilt'}, rows
+            for mode in ('bundled', 'absent', 'standalone', 'prebuilt'):
+                evidence = out / f'candidate-{mode}'
+                assert rows['candidate_' + mode] == '127'
+                assert (evidence / 'BLOCKED.txt').is_file()
+                assert (evidence / 'commit.txt').read_text() == (out / 'commit.txt').read_text()
+            assert (out / 'worktree-after.txt').is_file()
+            before = {p.relative_to(out):p.read_bytes() for p in out.rglob('*') if p.is_file()}
+            result = subprocess.run(['bash', str(collector), str(out)], cwd=root, env=env, capture_output=True, text=True)
+            assert result.returncode == 2 and before == {p.relative_to(out):p.read_bytes() for p in out.rglob('*') if p.is_file()}
+        for name in ('test_ninebot43.sh', 'test_ninebot_canvas.sh'):
+            result = subprocess.run(['bash', str(root / 'Tools' / name)], capture_output=True, text=True)
+            assert result.returncode == 127 and 'macOS SDK required' in result.stderr
+print('PASS: collector/standalone evidence isolation, candidate gate routing, independent Ninebot media gates')

@@ -4,12 +4,20 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
-command -v xcrun >/dev/null || { echo 'Apple SDK/xcrun required for real provider compilation and linkage' >&2; exit 127; }
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-python3 Tools/prepare_carwithin_native_unit.py "$work"
-consumer="$work/CarWithinNativeConsumer"
 evidence_dir="${DERPLAY_NATIVE_UNIT_EVIDENCE_DIR:-$work/evidence}"
 mkdir -p "$evidence_dir"
+evidence_dir="$(cd "$evidence_dir" && pwd)"
+shopt -s nullglob dotglob
+for existing in "$evidence_dir"/*; do
+    echo 'Choose a fresh evidence directory' >&2; exit 2
+done
+shopt -u nullglob dotglob
+git rev-parse HEAD > "$evidence_dir/commit.txt"
+git status --porcelain > "$evidence_dir/worktree.txt"
+command -v xcrun >/dev/null || { echo 'Apple SDK/xcrun required for real provider compilation and linkage' | tee "$evidence_dir/BLOCKED.txt" >&2; exit 127; }
+python3 Tools/prepare_carwithin_native_unit.py "$work"
+consumer="$work/CarWithinNativeConsumer"
 cp "$work/SourceEvidence.json" "$evidence_dir/SourceEvidence.json"
 swift build --package-path "$consumer" --scratch-path "$work/build" --product CarWithinNativeConsumer 2>&1 | tee "$evidence_dir/build.log"
 bin="$(swift build --package-path "$consumer" --scratch-path "$work/build" --show-bin-path)"

@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Real Core Image / JPEG composition on native macOS; no simulator.
 set -euo pipefail
+# This is a real native media gate, not a portable wire test.
+if [[ "$(uname -s)" != Darwin ]] || ! command -v xcrun >/dev/null || ! xcrun --sdk macosx --show-sdk-path >/dev/null 2>&1; then
+    echo 'Apple macOS SDK required for real Ninebot media acceptance' >&2
+    exit 127
+fi
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 canvas_test_dir="$(mktemp -d "${TMPDIR:-/tmp}/carwithin-ninebot-canvas.XXXXXX")"
 trap 'rm -rf "$canvas_test_dir"' EXIT

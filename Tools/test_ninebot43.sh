@@ -1,7 +1,12 @@
 #!/bin/bash
 set -euo pipefail
+# This is a real native media gate, not a portable wire test.
+if [[ "$(uname -s)" != Darwin ]] || ! command -v xcrun >/dev/null || ! xcrun --sdk macosx --show-sdk-path >/dev/null 2>&1; then
+    echo 'Apple macOS SDK required for real Ninebot media acceptance' >&2
+    exit 127
+fi
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
-work_dir="$(mktemp -d /private/tmp/carwithin-ninebot43.XXXXXX)"
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/carwithin-ninebot43.XXXXXX")"
 trap 'rm -rf "$work_dir"' EXIT
 cd "$project_root"
 xcrun clang -c App/ikcp.c -o "$work_dir/ikcp.o"
