@@ -1,6 +1,6 @@
 # CarWithin provider revision, upgrade and rollback workflow
 
-This workflow separates upstream-owned provider implementation from DerPlay-owned host adapters. It is a source-revision transaction, not a claim that the provider is an independently linked binary. The Apple source-unit typecheck and product builds remain separate acceptance gates.
+This workflow separates upstream-owned provider implementation from DerPlay-owned host adapters. It is a source-revision transaction, not a claim that the provider is an independently linked binary. The Apple standalone native dynamic-library build/external consumer linkage and product builds remain separate acceptance gates.
 
 ## Ownership boundary
 
@@ -82,3 +82,7 @@ The installer stages and swaps source directories and lock/manifest metadata tra
 - Provider and host-adapter source membership, hashes and ownership are independently recorded.
 - The install/rollback transaction is exercised in an isolated Git worktree using a reviewed candidate fixture. The test verifies provider replacement, adapter byte preservation during apply, recording a later adapter-only revision, restoration of the exact provider/adapter pair, project membership regeneration and rejection of an unreviewed changed path.
 - No new real upstream snapshot has been installed by this work package. A real upgrade/rollback rehearsal, Apple compilation, app launch, vehicle/auth/audio/BMS compatibility and device acceptance remain open.
+
+## Checkpoint 116 native entry revision
+
+The active local pair is `derplay-build65-116`; the archived 114 pair remains available for exact source/adapter restoration. Provider bytes are identical between these two local revisions. The new public native entry and declaration adapters belong to the local pair, not the upstream candidate. `Tools/build_carwithin_source_unit.sh` now attempts a real standalone macOS library build, external executable linkage inspection and listener start/stop. Apple execution remains pending. A rollback to 114 restores the historical adapter membership (two files) and its production source-integration path; the newer standalone entry gate requires the 116 adapters. For whole project rollback including provenance/test tools and historical gates, use the matching Git checkpoint rather than only switching the source pair. See [116 evidence](CARWITHIN-NATIVE-ENTRY-116.md).
