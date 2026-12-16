@@ -35,8 +35,8 @@ jobs:
         run: |
           mkdir -p build/architecture
           python3 Tools/upstream_provenance.py --require-reviewed --json build/architecture/provenance.json --report build/architecture/provenance.md
-      - name: Enforce reviewed Build28 candidate path dispositions
-        run: python3 Tools/upstream_provenance.py --candidate-zip Upstream/snapshots/CarWithin-2b17cab.zip --candidate-commit 2b17cab402d4fd8b9a16480211a870d42e471d7f --require-reviewed --json build/architecture/candidate-2b17cab.json --report build/architecture/candidate-2b17cab.md
+      - name: Enforce Build28 path dispositions and declaration coverage
+        run: python3 Tools/upstream_provenance.py --candidate-zip Upstream/snapshots/CarWithin-2b17cab.zip --candidate-commit 2b17cab402d4fd8b9a16480211a870d42e471d7f --require-reviewed --require-resolved-declarations --json build/architecture/candidate-2b17cab.json --report build/architecture/candidate-2b17cab.md
       - name: Test current BMS decoders and card configuration on Apple
         run: bash Tools/test_bms.sh
       - name: Validate source ownership

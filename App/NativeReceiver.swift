@@ -138,7 +138,7 @@ final class NativeReceiver {
             let probe = self.instrumentRecovery.begin(instrument: instrument, address: address,
                 generation: run, now: ProcessInfo.processInfo.systemUptime)
             if instrument != .ninebot {
-                self.requestKeyFrameOnQueue(reason: "\(instrument.displayName)回连")
+                self.requestExternalKeyFrameOnQueue(reason: "\(instrument.displayName)回连")
             }
             self.queue.asyncAfter(deadline: .now() + InstrumentRecoveryPolicy.staleVideoDelay) { [weak self] in
                 guard let self, self.instrumentRecovery.reportStale(probe, generation: self.generation,
@@ -337,9 +337,7 @@ final class NativeReceiver {
         output.onKeyframeRequest = { [weak self] reason in
             self?.queue.async { [weak self] in
                 guard let self, self.generation == run else { return }
-                let maps = self.sessionManager.sessionValues.compactMap { $0.media as? any ReceiverSecondaryDisplayMedia }
-                if let map = maps.first(where: { $0.showingExternalMap }) { map.requestMapKeyFrame() }
-                else { self.requestKeyFrameOnQueue(reason: reason) }
+                self.requestExternalKeyFrameOnQueue(reason: reason)
             }
         }
         output.onTouches = { [weak self] source, points in self?.touches(source: source, points, expectedGeneration: run) }
@@ -370,6 +368,7 @@ final class NativeReceiver {
 
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
                               requestNinebotNavigation: (() -> Void)?) {
+        let outputRun = generation
         var providers: [ReceiverOutputRegistry.Provider: () -> Void] = [:]
         providers[.zeeho] = {
             if let target = configuration.zeehoAddress {
@@ -385,7 +384,7 @@ final class NativeReceiver {
                         targetAddress: configuration.zeehoAutomaticAddress ? "" : target, phone: legacyPhone,
                         onState: { [weak self] in self?.onZeehoState?($0) },
                         onLog: { [weak self] in self?.log($0) },
-                        requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "极核 6.2 寸解码恢复") },
+                        requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: "极核 6.2 寸解码恢复", expectedGeneration: outputRun) },
                         onReconnected: { [weak self] address in self?.watchVideoAfterReconnect(.zeeho62, address: address, run: run) },
                         onGiveUp: { [weak self] in self?.expireInstrumentRecovery(.zeeho62, run: run) })
                 } else {
@@ -402,7 +401,7 @@ final class NativeReceiver {
                         onInput: configuration.zeehoHandlebarInput ? { [weak self, token = self.generation] event in
                             self?.handleZeehoInput(event, generation: token)
                         } : nil,
-                        requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("极核解码恢复")) })
+                        requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("极核解码恢复"), expectedGeneration: outputRun) })
                 }
             }
         }
@@ -419,7 +418,7 @@ final class NativeReceiver {
                 output.start(localAddress: configuration.address, targetAddress: target, phone: phone, profile: profile,
                              onState: { [weak self] in self?.onCfmotoState?($0) },
                              onLog: { [weak self] in self?.log($0) },
-                             requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "春风解码恢复") },
+                             requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: "春风解码恢复", expectedGeneration: outputRun) },
                              onGiveUp: { [weak self] in self?.expireInstrumentRecovery(.cfmoto, run: run) },
                              onReconnected: { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: run) })
             }
@@ -429,7 +428,7 @@ final class NativeReceiver {
                 let address = configuration.motorcycleAddress ?? ""
                 let state: (String) -> Void = { [weak self] in self?.onMotorcycleState?($0) }
                 let log: (String) -> Void = { [weak self] in self?.log($0) }
-                let keyframe: () -> Void = { [weak self] in self?.requestKeyFrame(reason: "摩托车仪表解码恢复") }
+                let keyframe: () -> Void = { [weak self] in self?.requestExternalKeyFrame(reason: "摩托车仪表解码恢复", expectedGeneration: outputRun) }
                 if profile.transport == .kove800XEY {
                     self.kove800XEY.start(targetAddress: address.isEmpty ? profile.defaultAddress : address,
                                           width: profile.width, height: profile.height, onState: state, onLog: log, requestKeyframe: keyframe)
@@ -525,7 +524,7 @@ final class NativeReceiver {
                 self.eylink.start(localAddress: configuration.address, targetAddress: target, profile: profile,
                                   onState: { [weak self] in self?.onEylinkState?($0) },
                                   onLog: { [weak self] in self?.log($0) },
-                                  requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "ZXMOTO 解码恢复") })
+                                  requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: "ZXMOTO 解码恢复", expectedGeneration: outputRun) })
             }
         }
         providers[.ninebot] = {
@@ -534,7 +533,7 @@ final class NativeReceiver {
                 self.ninebot.start(localAddress: configuration.address, targetAddress: target, mode: configuration.ninebotMode,
                     onState: { [weak self] in self?.onNinebotState?($0) },
                     onLog: { [weak self] in self?.log($0) },
-                    requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("九号解码恢复")) },
+                    requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("九号解码恢复"), expectedGeneration: outputRun) },
                     currentWiFiAddress: ReceiverConfiguration.wifiIPv4Address,
                     waitsForNavigationAfterLoss: requestNinebotNavigation != nil,
                     requestNavigation: {
@@ -550,7 +549,7 @@ final class NativeReceiver {
                         self?.log(message)
                         self?.onTailingState?(message)
                     },
-                    keyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("自定义仪表协议")) })
+                    keyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("自定义仪表协议"), expectedGeneration: outputRun) })
             }
         }
         providers[.tailingSeven] = {
@@ -558,14 +557,14 @@ final class NativeReceiver {
                 self.tailingSeven.start(local: configuration.address, instrument: target, state: { [weak self] message in
                     DispatchQueue.main.async { [weak self] in self?.onTailingState?(message) }
                 }, log: { [weak self] in self?.log($0) },
-                requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: "台铃 7 寸视频连接") })
+                requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: "台铃 7 寸视频连接", expectedGeneration: outputRun) })
             }
         }
         providers[.tailing] = {
             if let target = configuration.tailingAddress {
                 self.tailing.onLog = { [weak self] in self?.log($0) }
                 self.tailing.onState = { [weak self] in self?.onTailingState?($0) }
-                self.tailing.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: CWL("台铃解码恢复")) }
+                self.tailing.onKeyframeRequest = { [weak self] in self?.requestExternalKeyFrame(reason: CWL("台铃解码恢复"), expectedGeneration: outputRun) }
                 let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
                     versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
                     model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
@@ -580,7 +579,7 @@ final class NativeReceiver {
                     sourceHeight: configuration.height,
                     onState: { [weak self] in self?.onZxMotoState?($0) },
                     onLog: { [weak self] in self?.log($0) },
-                    requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("ZxMoto 解码恢复")) })
+                    requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("ZxMoto 解码恢复"), expectedGeneration: outputRun) })
             }
         }
         providers[.carLife] = {
@@ -589,7 +588,7 @@ final class NativeReceiver {
                 self.carLife.onState = { [weak self] in self?.onCarLifeState?($0) }
                 self.carLife.onTouches = { [weak self] in self?.touches(source: "carlife", $0) }
                 self.carLife.onControl = { [weak self] in self?.press($0) }
-                self.carLife.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: $0) }
+                self.carLife.onKeyframeRequest = { [weak self] in self?.requestExternalKeyFrame(reason: $0, expectedGeneration: outputRun) }
                 self.carLife.start(targetAddress: configuration.carLifeAddress, width: configuration.width,
                                    height: configuration.height, fps: configuration.maxFPS)
             }
@@ -608,7 +607,7 @@ final class NativeReceiver {
                 }
                 self.carLinkDirect.onTouches = { [weak self] in self?.touches(source: "carlink-direct", $0) }
                 self.carLinkDirect.onControl = { [weak self] in self?.press($0) }
-                self.carLinkDirect.onKeyframe = { [weak self] in self?.requestKeyFrame(reason: CWL("CarLink 直连")) }
+                self.carLinkDirect.onKeyframe = { [weak self] in self?.requestExternalKeyFrame(reason: CWL("CarLink 直连"), expectedGeneration: outputRun) }
                 self.carLinkDirect.start(headUnit: address, localIP: localIP, fps: configuration.maxFPS)
             } else if configuration.carLinkHeadUnitAddress != nil {
                 DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(CWL("请先加入 CarLink 车机可访问的 Wi-Fi。")) }
@@ -622,7 +621,7 @@ final class NativeReceiver {
                 }
                 self.carLink.onTouches = { [weak self] in self?.touches(source: "carlink-relay", $0) }
                 self.carLink.onControl = { [weak self] in self?.press($0) }
-                self.carLink.onKeyframe = { [weak self] in self?.requestKeyFrame(reason: CWL("CarLink 中继")) }
+                self.carLink.onKeyframe = { [weak self] in self?.requestExternalKeyFrame(reason: CWL("CarLink 中继"), expectedGeneration: outputRun) }
                 self.carLink.start(host: address, port: ReceiverConfiguration.carLinkRelayPort, fps: configuration.maxFPS)
             }
         }
@@ -735,15 +734,25 @@ final class NativeReceiver {
             self.sessionManager.sessionValues.forEach { $0.media?.setNightMode(night) }
         }
     }
-    /// Thread-safe entry for decoders (local display, browser viewers) that need a fresh keyframe.
+    /// Local decoder recovery always targets the interactive primary display.
     func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {
         queue.async { [weak self] in
             guard let self, expectedGeneration == nil || self.generation == expectedGeneration else { return }
-            for map in self.sessionManager.sessionValues.compactMap({ $0.media as? any ReceiverSecondaryDisplayMedia }) where map.showingExternalMap {
-                map.requestMapKeyFrame()
-            }
             self.requestKeyFrameOnQueue(reason: reason)
         }
+    }
+    /// Output decoders request the picture that the external route currently carries.
+    /// Bind the request to the run that installed the output callbacks.
+    private func requestExternalKeyFrame(reason: String, expectedGeneration: UUID) {
+        queue.async { [weak self] in
+            guard let self, self.generation == expectedGeneration else { return }
+            self.requestExternalKeyFrameOnQueue(reason: reason)
+        }
+    }
+    private func requestExternalKeyFrameOnQueue(reason: String) {
+        let maps = sessionManager.sessionValues.compactMap { $0.media as? any ReceiverSecondaryDisplayMedia }
+        if let map = maps.first(where: { $0.showingExternalMap }) { map.requestMapKeyFrame() }
+        else { requestKeyFrameOnQueue(reason: reason) }
     }
     private func requestKeyFrameOnQueue(reason: String) {
         guard keyFrameRecovery.request(reason: reason, now: DispatchTime.now().uptimeNanoseconds) else { return }
@@ -963,7 +972,7 @@ final class NativeReceiver {
                         requestKeyframe: { [weak self] in
                             self?.queue.async { [weak self] in
                                 guard let self, self.koveVideoSource.isCurrent(token) else { return }
-                                self.requestKeyFrameOnQueue(reason: "KOVE450RR source recovery")
+                                self.requestExternalKeyFrameOnQueue(reason: "KOVE450RR source recovery")
                             }
                         })
                 } else if let token = self.koveVideoSource.end(source) {

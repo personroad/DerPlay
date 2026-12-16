@@ -7,12 +7,22 @@ import sys
 import tempfile
 import zipfile
 import unittest
-from upstream_provenance import archive_files, declarations, delta, digest, review, source_record
+from upstream_provenance import archive_files, declarations, delta, digest, review, source_record, unresolved_declarations
 from audit_upstream_sync import file_map, DEFAULT_EXCLUDES
 
 ROOT=Path(__file__).resolve().parents[1]
 
 class ProvenanceTests(unittest.TestCase):
+    def test_declaration_gate_is_separate_from_file_disposition(self):
+        summary = dict(ambiguousSwiftDeclarations=0, unmappedSwiftDeclarations=0, staleSwiftLinks=0,
+                       candidateAmbiguousSwiftDeclarations=0, candidateUnmappedSwiftDeclarations=0, candidateStaleSwiftLinks=0,
+                       pendingDecisions=1)
+        self.assertEqual(unresolved_declarations(summary), 0)
+        for key in list(summary)[:-1]:
+            with self.subTest(key=key):
+                changed = dict(summary, **{key: 1})
+                self.assertEqual(unresolved_declarations(changed), 1)
+
     def test_inline_main_actor_anchor(self):
         self.assertEqual(declarations(b'    @MainActor static func routeProjection() {}\n')[0]['name'], 'routeProjection')
 

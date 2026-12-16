@@ -313,6 +313,7 @@ final class ANTBMSClient: NSObject {
             self.central?.stopScan();self.scanRequested=false
             if self.peripheral == nil, self.automaticReconnect, let id = self.selectedID,
                self.reconnectPolicy.finishScan(id: id, family: self.selectedFamily) {
+                self.onLog?("陆行重扫超时，尝试按已保存的设备标识连接")
                 self.connectRememberedOrScan(); return
             }
             if self.peripheral==nil {
@@ -335,8 +336,9 @@ final class ANTBMSClient: NSObject {
         discovered[item.identifier]=item
         // The existing 250 ms UI tick batches discovery. Telemetry and reconnects below stay immediate.
         found.record(id: item.identifier, name: name, family: family, rssi: advertisement.rssi)
-        if automaticReconnect, scanRequested, item.identifier == selectedID {
-            _ = reconnectPolicy.finishScan(id: item.identifier, family: selectedFamily)
+        if automaticReconnect, scanRequested, item.identifier == selectedID,
+           reconnectPolicy.finishScan(id: item.identifier, family: selectedFamily) {
+            onLog?("已重新发现已选择的 \(selectedName)，准备建立新的蓝牙连接")
         }
         let now=ProcessInfo.processInfo.systemUptime
         if let broadcast=BMSXiaohaAdvertisement.sample(name:advertisement.localName ?? "", deviceID:item.identifier,
@@ -476,6 +478,7 @@ final class ANTBMSClient: NSObject {
         if let previous, previous.identifier == selectedID, selectedFamily == .luxing {
             reconnectPolicy.disconnected(id: previous.identifier, family: .luxing)
             discovered.removeValue(forKey: previous.identifier)
+            onLog?("陆行连接已清理，下次重连先重新扫描已选设备")
         }
         gatt.detach();channels.reset();sample=nil;recovery.resetConnection()
         access=nil

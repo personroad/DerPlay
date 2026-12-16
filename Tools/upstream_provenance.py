@@ -211,6 +211,12 @@ def review(root, base, candidate, routes, base_commit, candidate_commit, ledger)
     return rows
 
 
+def unresolved_declarations(summary):
+    # Keep declaration coverage separate from file disposition and functional acceptance.
+    return sum(summary[k] for k in (
+        'ambiguousSwiftDeclarations', 'unmappedSwiftDeclarations', 'staleSwiftLinks',
+        'candidateAmbiguousSwiftDeclarations', 'candidateUnmappedSwiftDeclarations', 'candidateStaleSwiftLinks'))
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--active-root', type=Path, default=ROOT)
@@ -219,6 +225,7 @@ def main():
     ap.add_argument('--json', type=Path, required=True)
     ap.add_argument('--report', type=Path)
     ap.add_argument('--require-reviewed', action='store_true', help='Fail if any candidate delta lacks a current disposition. Not full release acceptance.')
+    ap.add_argument('--require-resolved-declarations', action='store_true', help='Fail for ambiguous, unmapped or stale Swift declaration anchors in both historical and explicit candidate reports. Unique lexical candidates are not semantic equivalence.')
     args=ap.parse_args()
     root=args.active_root.resolve()
     manifest=json.loads((root/'Upstream/manifest.json').read_text())
@@ -348,7 +355,11 @@ def main():
     if args.report:
         args.report.parent.mkdir(parents=True,exist_ok=True); args.report.write_text('\n'.join(lines)+'\n',encoding='utf-8')
     print(json.dumps(payload['summary'],ensure_ascii=False))
-    return 2 if args.require_reviewed and (pending or historical_pending) else 0
+    if args.require_reviewed and (pending or historical_pending):
+        return 2
+    if args.require_resolved_declarations and unresolved_declarations(payload['summary']):
+        return 3
+    return 0
 
 
 if __name__=='__main__':

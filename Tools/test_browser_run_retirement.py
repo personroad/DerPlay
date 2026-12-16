@@ -10,7 +10,12 @@ def part(s,a,b):
     i=s.index(a); return s[i:s.index(b,i)]
 callbacks=part(r,'    private func configureBrowserCallbacks(', '    private func startOutputs(').replace('private func configureBrowserCallbacks','func configureBrowserCallbacks',1)
 press=part(r,'    func press(_ control:', '    private func pressOnQueue(')
-key=part(r,'    func requestKeyFrame(reason:', '    private func requestKeyFrameOnQueue(')
+key=part(r,'    func requestKeyFrame(reason:', '    private func requestKeyFrameOnQueue(').replace('private func requestExternalKeyFrame(reason:', 'func requestExternalKeyFrame(reason:', 1)
+output_start=part(r,'    private func startOutputs(', '    func requestHondaMirrorPage(')
+assert 'let outputRun = generation' in output_start and 'requestKeyFrame(reason:' not in output_start
+assert output_start.count('expectedGeneration: outputRun') >= 10
+assert 'self.requestExternalKeyFrameOnQueue(reason: \"\\(instrument.displayName)回连\")' in r
+assert 'self.requestExternalKeyFrameOnQueue(reason: \"KOVE450RR source recovery\")' in r
 touch=part(r,'    func touches(source:', '    private func makeProjectionTouchBridge(')
 audio=part(v,'    func appendAudio(', '    /// Snapshot only:')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
@@ -116,8 +121,11 @@ final class Host {
         h.browser.queue.sync{h.browser.onKeyframeRequest?("map");h.browser.onTouches?("external",[TouchPoint(id:3,x:0.5,y:0.5)])}
         h.queue.sync{precondition(map.keys==1 && h.keys==1 && h.input.reports.count==1)}
         h.touches(source:"local",[TouchPoint(id:4,x:0.5,y:0.5)]);h.queue.sync{precondition(h.input.reports.count==2)}
-        h.requestKeyFrame(reason:"local");h.queue.sync{precondition(map.keys==2 && h.keys==2)}
-        map.showingExternalMap=false;h.browser.queue.sync{h.browser.onKeyframeRequest?("fallback")};h.queue.sync{precondition(map.keys==2 && h.keys==3)}
+        h.requestKeyFrame(reason:"local");h.queue.sync{precondition(map.keys==1 && h.keys==2)}
+        h.requestExternalKeyFrame(reason:"instrument",expectedGeneration:run);h.queue.sync{precondition(map.keys==2 && h.keys==2)}
+        h.requestExternalKeyFrame(reason:"retired instrument",expectedGeneration:oldRun);h.queue.sync{precondition(map.keys==2 && h.keys==2)}
+        h.queue.sync{map.showingExternalMap=false};h.browser.queue.sync{h.browser.onKeyframeRequest?("fallback")};h.queue.sync{precondition(map.keys==2 && h.keys==3)}
+        h.requestExternalKeyFrame(reason:"instrument fallback",expectedGeneration:run);h.queue.sync{precondition(map.keys==2 && h.keys==4)}
         print("PASS: secondary-map browser requests, external touch isolation, local touch and primary fallback")
         print("PASS: actual browser callback install/retirement, old release/control/keyframe/display/struggle/AirPlay/status suppressed; current callbacks and exactly one PCM packet delivered")
     }
