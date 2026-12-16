@@ -78,10 +78,15 @@ final class CarPlayMediaSession {
     }
     var showingExternalMap: Bool { browserScreens?.showingMap == true }
     var externalMapEnabled: Bool { browserScreens != nil }
+    var externalVideoSourceID: UUID? { browserScreens?.sourceID }
+    var onExternalVideoSourceState: ((UUID, Bool) -> Void)?
     func enableExternalMap(output: @escaping (Data, VideoCodec, Bool, Bool) -> Void,
                            resumeMain: @escaping () -> Void) {
         guard verifiedStreams != nil else { return }
-        browserScreens = BrowserScreenRouter(output: output)
+        guard browserScreens == nil else { return }
+        browserScreens = BrowserScreenRouter(output: output, sourceState: { [weak self] id, active in
+            self?.onExternalVideoSourceState?(id, active)
+        })
         onResumeBrowserMain = resumeMain
     }
     func setup(_ data: Data) throws -> Data {
@@ -466,18 +471,28 @@ final class BrowserScreenRouter {
     private var main = VideoParameterSets(codec: .h264)
     private var secondary = VideoParameterSets(codec: .h264)
     private var source: Bool?
+    private(set) var sourceID: UUID?
+    private let sourceState: (UUID, Bool) -> Void
     var showingMap: Bool { source == true }
-    init(output: @escaping Output) { self.output = output }
+    init(output: @escaping Output, sourceState: @escaping (UUID, Bool) -> Void = { _, _ in }) {
+        self.output = output; self.sourceState = sourceState
+    }
+
+    private func retireSource() {
+        let previous = sourceID
+        source = nil; sourceID = nil
+        if let previous { sourceState(previous, false) }
+    }
 
     func endMain() {
         main = VideoParameterSets(codec: .h264)
-        if !showingMap { source = nil }
+        if !showingMap { retireSource() }
     }
 
     @discardableResult func endMap() -> Bool {
         secondary = VideoParameterSets(codec: .h264)
         guard showingMap else { return false }
-        source = nil
+        retireSource()
         return true
     }
 
@@ -485,7 +500,7 @@ final class BrowserScreenRouter {
         guard let ranges = try? AnnexB.unitRanges(in: unit) else { return }
         var sets = map ? secondary : main
         if sets.codec != codec {
-            if source == map { source = nil }
+            if source == map { retireSource() }
             sets = VideoParameterSets(codec: codec)
         }
         var keyframe = false
@@ -507,7 +522,11 @@ final class BrowserScreenRouter {
             opening.append(parameter)
         }
         opening.append(unit)
-        source = map
+        // A new picture must retire the old decoder lease before its opening IDR.
+        retireSource()
+        let id = UUID()
+        source = map; sourceID = id
+        sourceState(id, true)
         output(opening, codec, map, true)
     }
 }

@@ -6,11 +6,11 @@
     "Engines/CarWithin/Source/AirPlayCredentials.swift": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
     "Engines/CarWithin/Source/CarPlayAudio.swift": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
     "Engines/CarWithin/Source/CarPlayInfo.swift": "5b4355f994a1e37b0f636c79f0ad9c6ad49849dafba5d664c46129190fb702cd",
-    "Engines/CarWithin/Source/CarPlayMediaSession.swift": "3537519f8b1af122f9c0c3d22190a6da0436fd5b44a9758f9de1ab82c68007a6",
+    "Engines/CarWithin/Source/CarPlayMediaSession.swift": "99ea93a8d4dda979f55cfc168363a84e94e5ab04b0be468ef60861b9cd62deaa",
     "Engines/CarWithin/Source/CarWithinControlSession.swift": "e2caf6b8dfa260c0143e584c538d648dd17dbc3855c9d845a759f0df51ca7dcd",
     "Engines/CarWithin/Source/CarWithinEngine.swift": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6"
   },
-  "providerUnitSHA256": "c6d3d69ba83145196a1a0fe5b83423f56bea620c2b7b1625b301ccfaa8012c6e",
+  "providerUnitSHA256": "77520ca73a6145154c195973504a921e75606dae868ec49a27af318d72184cbb",
   "adapterSHA256": {
     "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift": "cbae8078c58c2dfef862d44da1986149902389aa05cf5b039b4c323bcb54b535",
     "Engines/CarWithin/Adapter/CarWithinHostFactory.swift": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
@@ -18,5 +18,5 @@
     "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120"
   },
   "adapterUnitSHA256": "c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f",
-  "sourceUnitSHA256": "5b13c420823ce11cc6e7c2d78e621bfeb389289baf0ba1ca1246119e4ad1989d"
+  "sourceUnitSHA256": "260c5fa33b192a9693e186df373814de5b9e439e10a3111379e14363d5a7b9c0"
 }

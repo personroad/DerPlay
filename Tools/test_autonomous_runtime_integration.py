@@ -48,8 +48,10 @@ final class CarPlayMediaSession: ReceiverSecondaryDisplayMedia {
     var router: BrowserScreenRouter?; var resumeMain: (()->Void)?
     var showingExternalMap: Bool { router?.showingMap == true }
     var externalMapEnabled: Bool { router != nil }
+    var externalVideoSourceID: UUID? { router?.sourceID }
+    var onExternalVideoSourceState: ((UUID,Bool)->Void)?
     func enableExternalMap(output: @escaping (Data,VideoCodec,Bool,Bool)->Void, resumeMain: @escaping ()->Void) {
-        router=BrowserScreenRouter(output:output); self.resumeMain=resumeMain
+        router=BrowserScreenRouter(output:output, sourceState:{ [weak self] id, active in self?.onExternalVideoSourceState?(id,active) }); self.resumeMain=resumeMain
     }
     func requestMapKeyFrame() {}
     func endMap(){if router?.endMap() == true {resumeMain?()}}
@@ -102,7 +104,6 @@ final class PlainOutput: RecordedOutput {
         recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: nil))
     }
 }
-final class Lease { var allowed = false; func accepts(_ id: UUID?) -> Bool { allowed } }
 final class NativeReceiver {
     var generation = UUID()
     let recorder = Recorder()
@@ -110,7 +111,7 @@ final class NativeReceiver {
     var instrumentRecovery = InstrumentRecoveryState()
     var onFirstBrowserVideo: (() -> Void)?
     var onFirstInstrumentVideo: (() -> Void)?
-    let koveVideoSource = Lease()
+    let koveVideoSource = ProjectionSourceLease()
     // Each output instance has its own identity and one shared ordered event recorder.
 // ACTUAL_OUTPUT_RECORDERS
 // ACTUAL_ROUTE
@@ -200,15 +201,54 @@ final class BMSSelectionFixture: NSObject {
         let params=Data([0,0,0,1,0x67,0x42,0,0,0,1,0x68,0x11])
         let mapParams=Data([0,0,0,1,0x67,0x43,0,0,0,1,0x68,0x12])
         let mapRouter=mapMedia.router!
+        let externalLease=ProjectionSourceLease()
+        mapMedia.onExternalVideoSourceState={id,active in
+            if active { _ = externalLease.begin(id) } else { _ = externalLease.end(id) }
+        }
         mapRouter.receive(params,codec:.h264,map:false); mapRouter.receive(data,codec:.h264,map:false)
+        let mainID=mapMedia.outputVideoSourceID!
+        precondition(externalLease.accepts(mainID))
         mapRouter.receive(delta,codec:.h264,map:true); mapRouter.receive(mapParams,codec:.h264,map:true)
         precondition(external.count==1 && external[0].data==params+data)
         mapRouter.receive(data,codec:.h264,map:true); mapRouter.receive(delta,codec:.h264,map:false)
         precondition(external.count==2 && external[1].data==mapParams+data && mapMedia.showingExternalMap)
-        mapMedia.endMap(); mapRouter.receive(delta,codec:.h264,map:false); mapRouter.receive(data,codec:.h264,map:false)
-        precondition(external.count==3 && external[2].data==params+data && mapHost.keys==1 && mapHost.videoOutput.switches==[false,true,false])
-        mapState.media=CarPlayMediaSession(); mapRouter.receive(delta,codec:.h264,map:false)
+        let mapID=mapMedia.outputVideoSourceID!
+        precondition(mapID != mainID && !externalLease.accepts(mainID) && externalLease.accepts(mapID))
+        mapRouter.endMain()
+        precondition(externalLease.accepts(mapID))
+        mapRouter.receive(delta,codec:.h264,map:true)
         precondition(external.count==3)
+        mapMedia.endMap()
+        precondition(!externalLease.accepts(mapID) && mapMedia.outputVideoSourceID == nil)
+        mapRouter.receive(params,codec:.h264,map:false); mapRouter.receive(delta,codec:.h264,map:false); mapRouter.receive(data,codec:.h264,map:false)
+        precondition(external.count==4 && external[3].data==params+data && mapHost.keys==1 && mapHost.videoOutput.switches==[false,true,false])
+        mapState.media=CarPlayMediaSession(); mapRouter.receive(delta,codec:.h264,map:false)
+        precondition(external.count==4)
+        precondition(externalLease.accepts(mapMedia.outputVideoSourceID) && mapMedia.outputVideoSourceID != mainID)
+        // Bind the actual KOVE route plan to the real Core lease, not a permissive mock.
+        let koveHost = NativeReceiver(), koveMedia = CarPlayMediaSession()
+        var koveConfig = ReceiverConfiguration()
+        koveConfig.motorcycleProfile = .init(transport: .kove450RRH264)
+        let koveRoute = koveHost.makeProjectionRouter(configuration:koveConfig,media:koveMedia)
+        koveMedia.enableExternalMap(output:{ data, codec, _, changed in
+            koveRoute.publish(ProjectionVideoFrame(data:data,codec:codec == .h264 ? .h264 : .hevc,presentationTimeNanoseconds:nil,isKeyFrame:changed))
+        },resumeMain:{})
+        koveMedia.onExternalVideoSourceState={id,active in
+            if active { _ = koveHost.koveVideoSource.begin(id) } else { _ = koveHost.koveVideoSource.end(id) }
+        }
+        let koveRouter = koveMedia.router!
+        koveRouter.receive(params,codec:.h264,map:false);koveRouter.receive(data,codec:.h264,map:false)
+        let primaryID=koveMedia.outputVideoSourceID!
+        koveRouter.receive(mapParams,codec:.h264,map:true);koveRouter.receive(data,codec:.h264,map:true)
+        let secondaryID=koveMedia.outputVideoSourceID!
+        precondition(!koveHost.koveVideoSource.accepts(primaryID) && koveHost.koveVideoSource.accepts(secondaryID))
+        koveRouter.endMain();koveRouter.receive(delta,codec:.h264,map:true)
+        precondition(koveHost.recorder.events.filter{$0.id=="motorcycle"}.map(\.data)==[params+data,mapParams+data,delta])
+        koveMedia.endMap();koveRoute.publish(frames[0])
+        precondition(koveHost.recorder.events.filter{$0.id=="motorcycle"}.count==3)
+        koveRouter.receive(params,codec:.h264,map:false);koveRouter.receive(data,codec:.h264,map:false)
+        precondition(koveHost.recorder.events.filter{$0.id=="motorcycle"}.map(\.data)==[params+data,mapParams+data,delta,params+data])
+        print("PASS: actual KOVE route uses selected external picture lease; primary disconnect does not stop the map; fallback gets a fresh lease")
         print("PASS: actual dual-screen parameter sets, IDR-gated switching, main fallback, Core route and superseded media isolation")
         // A retired session or superseded media object must not feed any
         // output while the same runtime generation remains active.
@@ -279,7 +319,7 @@ final class BMSSelectionFixture: NSObject {
             let plan = owner.makeProjectionRouter(configuration: single, media: sourceMedia)
             if transport == .kove450RRH264 {
                 plan.publish(frames[0]); precondition(owner.recorder.events.map(\.id) == ["browser","zeeho","cfmoto5"])
-                owner.recorder.events.removeAll(); owner.koveVideoSource.allowed = true
+                owner.recorder.events.removeAll(); _ = owner.koveVideoSource.begin(sourceMedia.videoSourceID!)
             }
             plan.publish(frames[0]); precondition(owner.recorder.events.map(\.id) == ["browser","zeeho",name,"cfmoto5"])
         }

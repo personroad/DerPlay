@@ -23,9 +23,20 @@ public protocol ReceiverMediaSession: ProjectionInputEndpoint {
 public protocol ReceiverSecondaryDisplayMedia: ReceiverMediaSession {
     var showingExternalMap: Bool { get }
     var externalMapEnabled: Bool { get }
+    var externalVideoSourceID: UUID? { get }
+    var onExternalVideoSourceState: ((UUID, Bool) -> Void)? { get set }
     func enableExternalMap(output: @escaping (Data, VideoCodec, Bool, Bool) -> Void,
                            resumeMain: @escaping () -> Void)
     func requestMapKeyFrame()
+}
+
+public extension ReceiverMediaSession {
+    var outputVideoSourceID: UUID? {
+        if let secondary = self as? any ReceiverSecondaryDisplayMedia, secondary.externalMapEnabled {
+            return secondary.externalVideoSourceID
+        }
+        return videoSourceID
+    }
 }
 
 public protocol ReceiverControlSessionPort: AnyObject {

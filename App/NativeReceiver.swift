@@ -763,7 +763,7 @@ final class NativeReceiver {
         guard let request = keyFrameRecovery.pendingSince else { return }
         let source = koveVideoSource.currentSource
         let available = sessionManager.sessionValues.compactMap(\.media).filter {
-            $0.hasEventChannel && (source == nil || $0.videoSourceID == source)
+            $0.hasEventChannel && (source == nil || $0.outputVideoSourceID == source)
         }
         // A browser can request an IDR before video SETUP. Prefer a live screen once
         // available; a scheduled retry belongs only to the original RTSP session.
@@ -774,7 +774,8 @@ final class NativeReceiver {
         queue.asyncAfter(deadline: .now() + 1) { [weak self, weak media] in
             guard let self, let media, media.videoSourceID == screenID,
                   self.generation == run, self.keyFrameRecovery.pendingSince == request,
-                  self.koveVideoSource.currentSource == source else { return }
+                  ((media as? any ReceiverSecondaryDisplayMedia)?.externalMapEnabled == true ||
+                   self.koveVideoSource.currentSource == source) else { return }
             self.sendKeyFrameRequest(to: media)
         }
     }
@@ -901,7 +902,7 @@ final class NativeReceiver {
                 add("motorcyclePXC") { $0.motorcyclePXC.append($1, codec: $2, keyframe: $3) }
             case .kove450RRH264:
                 add("motorcycle-kove450RR") { [weak media] owner, data, codec, keyframe in
-                    guard let media, owner.koveVideoSource.accepts(media.videoSourceID) else { return }
+                    guard let media, owner.koveVideoSource.accepts(media.outputVideoSourceID) else { return }
                     owner.motorcycle.append(data, codec: codec, keyframe: keyframe)
                 }
             default:
@@ -952,10 +953,9 @@ final class NativeReceiver {
         }
         if configuration.motorcycleProfile?.transport == .kove450RRH264 {
             let run = generation
-            media.onVideoSourceState = { [weak self, weak media, weak state] source, active in
+            let outputState: (UUID, Bool) -> Void = { [weak self, weak media, weak state] source, active in
                 guard let self, let media, let state, self.generation == run, state.media === media else { return }
                 if active {
-                    self.keyFrameRecovery.resetSource()
                     let token = self.koveVideoSource.begin(source)
                     let address = configuration.motorcycleAddress ?? ""
                     let target = address.isEmpty ? MotorcycleProfile.kove450RRManIsland2.defaultAddress : address
@@ -976,7 +976,6 @@ final class NativeReceiver {
                             }
                         })
                 } else if let token = self.koveVideoSource.end(source) {
-                    self.keyFrameRecovery.resetSource()
                     self.motorcycle.stop(koveReason: "CarPlay source ended")
                     self.log("KOVE450RR source video ended; closed cluster sockets and discarded cached picture")
                     DispatchQueue.main.async { [weak self] in
@@ -985,6 +984,18 @@ final class NativeReceiver {
                     }
                 }
             }
+            // Primary decoder recovery is independent of the selected external picture.
+            media.onVideoSourceState = { [weak self, weak media, weak state] source, active in
+                guard let self, let media, let state, self.generation == run, state.media === media else { return }
+                if active || self.koveVideoSource.currentSource == nil ||
+                    self.koveVideoSource.accepts(media.outputVideoSourceID) || self.koveVideoSource.accepts(source) {
+                    self.keyFrameRecovery.resetSource()
+                }
+                if (media as? any ReceiverSecondaryDisplayMedia)?.externalMapEnabled != true {
+                    outputState(source, active)
+                }
+            }
+            (media as? any ReceiverSecondaryDisplayMedia)?.onExternalVideoSourceState = outputState
         }
         if configuration.browserAudio {
             let run = generation
@@ -1024,7 +1035,7 @@ final class NativeReceiver {
                     projectionVideoReady()
                 }
             }
-            if keyframe, self.koveVideoSource.currentSource == nil || self.koveVideoSource.accepts(media.videoSourceID) {
+            if keyframe, self.koveVideoSource.currentSource == nil || self.koveVideoSource.accepts(media.outputVideoSourceID) {
                 self.keyframeArrived()
             }
             if !routesExternalSeparately { projectionFrames.publish(frame) }
