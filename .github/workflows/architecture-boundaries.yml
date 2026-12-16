@@ -186,3 +186,26 @@ jobs:
             build/apple-acceptance/native-engine-ios/
           if-no-files-found: warn
           retention-days: 14
+
+  upgrade-rollback:
+    # Real Build28 integration changes shared source and product wiring. The
+    # provider-only fixture above cannot establish a whole-project rollback.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Rehearse actual Build28 upgrade, rollback build and reapply
+        env:
+          TDS_BUNDLE_IDENTIFIER: com.personroad.derplay
+        run: python3 Tools/rehearse_build28_upgrade.py build/build28-transition --apple
+      - name: Upload exact upgrade and rollback evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build28-transition-evidence
+          path: build/build28-transition/
+          if-no-files-found: warn
+          retention-days: 14

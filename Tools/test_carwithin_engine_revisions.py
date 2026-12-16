@@ -255,6 +255,29 @@ def main() -> None:
             pass
         else:
             raise AssertionError("mismatched project checkpoint was accepted")
+        # Source-pair rollback is only valid while the original shared context
+        # still matches. A full historical checkout is required after host drift.
+        run(root, "add", ".")
+        run(root, "commit", "-m", "fixture return to candidate")
+        shared = root / "App/ProjectionAudioSession.swift"
+        write(shared, "// changed shared host ABI\n")
+        run(root, "add", ".")
+        run(root, "commit", "-m", "fixture shared host upgrade")
+        before = run(root, "rev-parse", "HEAD")
+        try:
+            revisions.rollback_revision(root, "fixture-base")
+        except revisions.RevisionError as exc:
+            assert "mix incompatible integration contexts" in str(exc)
+            assert "App/ProjectionAudioSession.swift" in str(exc)
+        else:
+            raise AssertionError("incompatible partial rollback accepted")
+        assert run(root, "rev-parse", "HEAD") == before and not run(root, "status", "--porcelain")
+        assert revisions.verify_active(root)["revisionID"] == "fixture-upstream-2"
+        restored = revisions.restore_checkpoint(root, "fixture-base", baseline_commit, destination)
+        assert (destination / "App/ProjectionAudioSession.swift").read_bytes() == b"// shared host fixture\n"
+        assert shared.read_bytes() == b"// changed shared host ABI\n"
+        run(root, "worktree", "remove", str(destination))
+        print("PASS: incompatible partial rollback rejected without changing files; full checkout restores the original shared host")
         print("PASS: full matching project rollback checkout; current worktree unchanged; mismatched checkpoint rejected")
         print("PASS: failed pre-swap rename preserves live source and adapter bytes")
 

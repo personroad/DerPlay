@@ -508,6 +508,60 @@ def apply_candidate(root: Path, candidate_path: Path, *, regenerate_project: boo
     return {"backup": str(current_archive.relative_to(root)), "installed": str(candidate_store.relative_to(root)), **report}
 
 
+# A provider/adapter pair does not contain the rest of the product. Compare the
+# original committed integration context before allowing an in-place pair-only
+# rollback. Cross-version changes to these roots require a whole Git checkout.
+ROLLBACK_CONTEXT_PATHS = (
+    "App", "Modules", "Sources", "Native", "Vendor", "ThirdParty", "Legacy62Original",
+    "ProjectionWidget", "Package.swift", "Tools/generate_project.py",
+    "Upstream/manifest.json", "Upstream/SourceMap.json", "Upstream/IntegrationLedger.json",
+)
+
+
+def checkpoint_matches_archive(root: Path, commit: str, archive: dict) -> bool:
+    """Bind a checkpoint to a complete stored pair, not just its revision name."""
+    def blob(path: str) -> bytes:
+        return subprocess.run(["git", "show", f"{commit}:{path}"], cwd=root,
+                              check=True, capture_output=True).stdout
+    try:
+        revision = json.loads(blob(str(REVISION_FILE)))
+        lock = json.loads(blob(str(LOCK_FILE)))
+        manifest = json.loads(blob(str(MANIFEST_FILE)))
+        return (archive["snapshotIncludesAdapters"] and revision.get("status") == "active"
+                and revision.get("revisionID") == archive["revision"]["revisionID"]
+                and lock.get("providerUnitSHA256") == archive["providerUnitSHA256"]
+                and lock.get("adapterUnitSHA256") == archive["adapterUnitSHA256"]
+                and revision.get("providerUnitSHA256") == archive["providerUnitSHA256"]
+                and revision.get("adapterUnitSHA256") == archive["adapterUnitSHA256"]
+                and manifest == archive["manifest"]
+                and all(blob(path) == archive["entries"][path] for path in all_engine_paths(manifest)))
+    except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+        return False
+
+
+def require_matching_rollback_context(root: Path, archive: dict) -> str:
+    # The first committed occurrence of a pair is its original integration
+    # context. A later partial rollback must not become the reference context.
+    history = git(root, "log", "--reverse", "--format=%H", "HEAD", "--", str(REVISION_FILE)).stdout.splitlines()
+    original = next((commit for commit in history if checkpoint_matches_archive(root, commit, archive)), None)
+    if original is None:
+        raise RevisionError("no committed matching integration context; restore a verified full project checkpoint")
+    changed = git(root, "diff", "--name-only", original, "HEAD", "--", *ROLLBACK_CONTEXT_PATHS).stdout.splitlines()
+    current = load_engine_sources(root)
+    # If membership is unchanged, the generated project should not have drifted
+    # either. With changed membership, the existing generator restores it.
+    if (all_engine_paths(current) == all_engine_paths(archive["manifest"])
+            and git(root, "diff", "--name-only", original, "HEAD", "--",
+                    "TDSCarKit.xcodeproj").stdout.strip()):
+        changed.append("TDSCarKit.xcodeproj")
+    if changed:
+        raise RevisionError("pair-only rollback would mix incompatible integration contexts; "
+                            f"restore-checkpoint {archive['revision']['revisionID']} {original} <new-directory>. "
+                            "Changed context: " + ", ".join(changed[:12]) +
+                            (f" (+{len(changed)-12} more)" if len(changed) > 12 else ""))
+    return original
+
+
 def rollback_revision(root: Path, revision_id: str, *, regenerate_project: bool = True) -> dict:
     require_clean(root)
     manifest, current_revision, _ = active_state(root)
@@ -517,10 +571,12 @@ def rollback_revision(root: Path, revision_id: str, *, regenerate_project: bool 
     archive = load_archive(target, active_manifest=manifest)
     if archive["revision"].get("revisionID") != revision_id:
         raise RevisionError("rollback archive revision ID does not match requested ID")
+    original_context = require_matching_rollback_context(root, archive)
     current_archive = snapshot_active(root)
     install_archive(root, archive, regenerate_project=regenerate_project)
     return {"backup": str(current_archive.relative_to(root)), "restored": str(target.relative_to(root)),
-            "fromRevisionID": current_revision["revisionID"], "toRevisionID": revision_id}
+            "fromRevisionID": current_revision["revisionID"], "toRevisionID": revision_id,
+            "matchingIntegrationCommit": original_context}
 
 
 def restore_checkpoint(root: Path, revision_id: str, commit: str, destination: Path) -> dict:
@@ -541,21 +597,8 @@ def restore_checkpoint(root: Path, revision_id: str, commit: str, destination: P
     archive = load_archive(root / REVISION_DIR / f"{revision_id}.zip")
     if not archive["snapshotIncludesAdapters"] or archive["revision"]["revisionID"] != revision_id:
         raise RevisionError("the stored archive is not the requested paired revision")
-    def blob(path: str) -> bytes:
-        return subprocess.run(["git", "show", f"{commit}:{path}"], cwd=root,
-                              check=True, capture_output=True).stdout
-    historical_revision = json.loads(blob(str(REVISION_FILE)))
-    historical_lock = json.loads(blob(str(LOCK_FILE)))
-    historical_manifest = json.loads(blob(str(MANIFEST_FILE)))
-    if (historical_revision.get("revisionID") != revision_id
-            or historical_revision.get("status") != "active"
-            or historical_lock.get("providerUnitSHA256") != archive["providerUnitSHA256"]
-            or historical_lock.get("adapterUnitSHA256") != archive["adapterUnitSHA256"]
-            or historical_manifest != archive["manifest"]):
+    if not checkpoint_matches_archive(root, commit, archive):
         raise RevisionError("checkpoint does not match the stored revision and paired source membership")
-    for path in all_engine_paths(historical_manifest):
-        if blob(path) != archive["entries"][path]:
-            raise RevisionError(f"checkpoint source differs from the archived pair: {path}")
     git(root, "worktree", "add", "--detach", str(destination), commit)
     try:
         verified = verify_active(destination)
