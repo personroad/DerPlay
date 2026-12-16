@@ -344,6 +344,32 @@ final class CoreTests: XCTestCase {
         let packet = ProjectionAudioPacket(data: Data([1,2]), format: "opaque", presentationTimeNanoseconds: nil)
         XCTAssertEqual(packet.data, Data([1,2])); XCTAssertNil(packet.presentationTimeNanoseconds)
     }
+    func testAsyncSessionDeliveryLifetimeTracksEOFAndTerminalSeparately() {
+        final class Resource {}
+        let manager = SessionManager<Resource, Resource>(maximumConnections: 2)
+        for mode in [SessionManager<Resource, Resource>.ControlRetirement.onTransportEnd, .onReadEnd] {
+            let transport = Resource(), state = Resource()
+            let (ticket, _) = manager.admitControl(connection: transport, retirement: mode, makeSession: { state })!
+            let delivery = manager.deliveryLifetime(id: ticket.id)!
+            XCTAssertTrue(delivery.isReceiving); XCTAssertTrue(delivery.isMediaCurrent)
+            manager.finishControlRead(ticket, connection: transport, session: state, retireVerification: { _ in
+                XCTAssertFalse(delivery.isReceiving)
+                XCTAssertEqual(delivery.isMediaCurrent, mode == .onTransportEnd)
+            }, stop: { _, _ in XCTAssertFalse(delivery.isMediaCurrent) }, cancel: { _ in })
+            manager.finishControlTransport(ticket, connection: transport, session: state, retireVerification: { _ in }, stop: { _, _ in
+                XCTAssertFalse(delivery.isMediaCurrent)
+            })
+            XCTAssertFalse(delivery.isReceiving); XCTAssertFalse(delivery.isMediaCurrent)
+            XCTAssertNil(manager.deliveryLifetime(id: ticket.id))
+        }
+        let id = UUID()
+        XCTAssertTrue(manager.admit(id: id, connection: Resource(), session: Resource()))
+        let retired = manager.deliveryLifetime(id: id)!
+        manager.shutdown(cancel: { _ in XCTAssertFalse(retired.isMediaCurrent) }, stop: { _ in XCTAssertFalse(retired.isReceiving) })
+        XCTAssertTrue(manager.admit(id: id, connection: Resource(), session: Resource()))
+        XCTAssertTrue(manager.deliveryLifetime(id: id)!.isMediaCurrent)
+        XCTAssertFalse(retired.isMediaCurrent)
+    }
     func testSessionAdmissionAndLegacyTwoPhaseTeardown() {
         final class Resource {}
         let manager = SessionManager<Resource, Resource>(maximumConnections: 1)

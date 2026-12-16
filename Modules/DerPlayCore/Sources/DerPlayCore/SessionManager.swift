@@ -6,6 +6,7 @@ import Foundation
 public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
     private var connections: [UUID: Connection] = [:]
     private var sessions: [UUID: Session] = [:]
+    private var deliveries: [UUID: DeliveryLifetime] = [:]
     private let maximumConnections: Int
     private var isShuttingDown = false
     private var admissionSuspended = false
@@ -20,6 +21,20 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
         self.maximumConnections = maximumConnections
     }
 
+    /// An admitted session's cross-queue delivery gate. Only Core mutates it;
+    /// queued UI/audio consumers never read the queue-confined dictionaries.
+    public final class DeliveryLifetime: @unchecked Sendable {
+        private let lock = NSLock()
+        private var receiving = true
+        private var mediaCurrent = true
+        public var isReceiving: Bool { lock.withLock { receiving } }
+        public var isMediaCurrent: Bool { lock.withLock { mediaCurrent } }
+        fileprivate func endRead() { lock.withLock { receiving = false } }
+        fileprivate func retire() { lock.withLock { receiving = false; mediaCurrent = false } }
+    }
+
+    public func deliveryLifetime(id: UUID) -> DeliveryLifetime? { deliveries[id] }
+
     public var connectionCount: Int { connections.count }
     public var canAdmitConnection: Bool { !admissionSuspended && !isShuttingDown && connectionCount < maximumConnections }
     public var sessionValues: Dictionary<UUID, Session>.Values { sessions.values }
@@ -31,6 +46,7 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
         guard canAdmitConnection, connections[id] == nil, sessions[id] == nil else { return false }
         connections[id] = connection
         sessions[id] = session
+        deliveries[id] = DeliveryLifetime()
         return true
     }
 
@@ -38,11 +54,17 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
         connections[id] === connection && sessions[id] === session
     }
 
-    public func detachTransport(id: UUID) { connections.removeValue(forKey: id) }
+    public func detachTransport(id: UUID) {
+        deliveries[id]?.endRead()
+        let removed = connections.removeValue(forKey: id)
+        withExtendedLifetime(removed) {}
+    }
 
     public func retire(id: UUID) {
-        sessions.removeValue(forKey: id)
-        connections.removeValue(forKey: id)
+        deliveries.removeValue(forKey: id)?.retire()
+        let removedSession = sessions.removeValue(forKey: id)
+        let removedConnection = connections.removeValue(forKey: id)
+        withExtendedLifetime((removedSession, removedConnection)) {}
     }
 
     /// The verified-video path retires media on EOF; legacy sessions keep their
@@ -116,6 +138,8 @@ public final class SessionManager<Connection: AnyObject, Session: AnyObject> {
         // Cancellation may synchronously deliver EOF/terminal callbacks, and
         // detached legacy sessions must still be stopped exactly once.
         let retiredConnections = connections, retiredSessions = sessions
+        for delivery in deliveries.values { delivery.retire() }
+        deliveries.removeAll()
         connections.removeAll()
         sessions.removeAll()
         for connection in retiredConnections.values { cancel(connection) }

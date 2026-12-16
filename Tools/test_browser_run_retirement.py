@@ -18,6 +18,7 @@ assert 'self.requestExternalKeyFrameOnQueue(reason: \"\\(instrument.displayName)
 assert 'self.requestExternalKeyFrameOnQueue(reason: \"KOVE450RR source recovery\")' in r
 touch=part(r,'    func touches(source:', '    private func makeProjectionTouchBridge(')
 audio=part(v,'    func appendAudio(', '    /// Snapshot only:')
+audio_setup=part(r,'        if configuration.browserAudio {\n            let run = generation', '        inputState.applyAppearance(to: media)')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
 start=part(v,'    func start(port:', '    private var mapEnabled')
 start_impl=part(v,'    private func startOnQueue(', '        if let airPlayStreamID')+'        _ = run\n    }\n'
@@ -41,6 +42,8 @@ final class Map: ReceiverSecondaryDisplayMedia {
     var hasEventChannel=false; var showingExternalMap=true; var externalMapEnabled=true; var keys=0
     func requestMapKeyFrame(){keys+=1}
 }
+struct AudioConfiguration { let browserAudio = true }
+final class AudioMedia { var onBrowserAudio: ((Int,AVAudioPCMBuffer,UInt64)->Void)? }
 enum CarPlayControl { case select }
 enum BrowserPerformance { case auto }
 final class AVAudioPCMBuffer {
@@ -81,6 +84,12 @@ final class Host {
     struct State {var media:(any ReceiverMediaSession)?}
     struct Sessions {var sessionValues:[State]=[]};var sessionManager=Sessions()
     let browser=VideoOutputServer();var presses=0,keys=0,touchEvents=0
+    var videoOutput: VideoOutputServer { browser }
+    func connectAudio(_ media: AudioMedia, id: UUID) {
+        let configuration = AudioConfiguration()
+        let delivery = runtime.sessions.deliveryLifetime(id:id)!
+        // ACTUAL_AUDIO_SETUP
+    }
     var onAirPlayReady:((UUID)->Void)?,onVideoOutputState:((String)->Void)?,onBrowserDisplay:((BrowserDisplay?,UUID?)->Void)?
     var onStaleBrowserSource:(()->Void)?,onBrowserStruggling:((String,String)->Void)?
     var inputState=ProjectionInputState(contactCount:10)
@@ -117,6 +126,29 @@ final class Host {
         precondition(reports==["new"] && displays==1 && struggles==1 && air==1 && stale==1)
         h.queue.sync{precondition(h.presses==1 && h.keys==1 && h.input.reports.count==1 && h.input.reports[0].filter(\.down).count==1)}
         h.browser.queue.sync{precondition(h.browser.wires.count==1 && h.browser.wires[0].first==3 && h.browser.stopped==2)}
+        // Run the actual NativeReceiver audio setup and browser PCM code.
+        // Legacy read EOF retains media, terminal retirement rejects packets
+        // already queued as well as subsequent decoder callbacks.
+        let oldMedia=AudioMedia(), newMedia=AudioMedia(), oldID=UUID(), newID=UUID()
+        h.queue.sync {
+            precondition(h.runtime.sessions.admit(id:oldID,connection:Resource(),session:Resource()))
+            h.connectAudio(oldMedia,id:oldID)
+            h.runtime.sessions.detachTransport(id:oldID)
+        }
+        oldMedia.onBrowserAudio?(1,AVAudioPCMBuffer(),12)
+        h.browser.queue.sync { precondition(h.browser.wires.count==2) }
+        h.browser.queue.suspend()
+        oldMedia.onBrowserAudio?(1,AVAudioPCMBuffer(),13)
+        h.queue.sync {
+            h.runtime.sessions.retire(id:oldID)
+            precondition(h.runtime.sessions.admit(id:newID,connection:Resource(),session:Resource()))
+            h.connectAudio(newMedia,id:newID)
+        }
+        oldMedia.onBrowserAudio?(1,AVAudioPCMBuffer(),14)
+        newMedia.onBrowserAudio?(1,AVAudioPCMBuffer(),15)
+        h.browser.queue.resume()
+        h.browser.queue.sync { precondition(h.browser.wires.count==3) }
+        print("PASS: actual host/browser PCM callback retains legacy EOF media but suppresses retired-session audio queued before terminal and emitted afterward")
         let map=Map(); h.queue.sync{h.sessionManager.sessionValues=[.init(media:map)]}
         h.browser.queue.sync{h.browser.onKeyframeRequest?("map");h.browser.onTouches?("external",[TouchPoint(id:3,x:0.5,y:0.5)])}
         h.queue.sync{precondition(map.keys==1 && h.keys==1 && h.input.reports.count==1)}
@@ -137,6 +169,6 @@ with tempfile.TemporaryDirectory() as tmp:
  for name,deps in [(sdk,[]),(core,['-I',tmp,'-L',tmp,'-l'+sdk])]:
   sources=sorted((root/'Modules'/name/'Sources'/name).glob('*.swift'))
   subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',name,'-emit-module-path',str(p/(name+'.swiftmodule')),'-o',str(p/f'lib{name}.{ext}'),*deps,*map(str,sources)],check=True)
- (p/'Test.swift').write_text(fixture.replace('// PACKET',next(line.strip().replace('private enum','enum',1) for line in v.splitlines() if 'private enum BrowserPacket:' in line)).replace('// TIMESTAMP',part(v,'    private static func appendTimestamp(', '    private func deliver(')).replace('// SERVER',start+start_impl+report+audio).replace('// HOST',callbacks+press+key+touch))
+ (p/'Test.swift').write_text(fixture.replace('// PACKET',next(line.strip().replace('private enum','enum',1) for line in v.splitlines() if 'private enum BrowserPacket:' in line)).replace('// TIMESTAMP',part(v,'    private static func appendTimestamp(', '    private func deliver(')).replace('// SERVER',start+start_impl+report+audio).replace('// HOST',callbacks+press+key+touch).replace('// ACTUAL_AUDIO_SETUP',audio_setup))
  subprocess.run(['swiftc','-swift-version','5','-parse-as-library','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+sdk,'-l'+core,str(p/'Test.swift'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],env=dict(os.environ,LD_LIBRARY_PATH=tmp,DYLD_LIBRARY_PATH=tmp),check=True)

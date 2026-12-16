@@ -468,12 +468,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
-              "line": 285
+              "line": 286
             }
           ],
-          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -483,9 +483,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func stopOnQueue() {",
-              "line": 823
+              "line": 824
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
@@ -494,7 +494,7 @@
               "line": 75
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -504,9 +504,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func stopOnQueue() {",
-              "line": 823
+              "line": 824
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
@@ -515,7 +515,7 @@
               "line": 75
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -525,13 +525,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 166
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -554,7 +554,7 @@
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -564,7 +564,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -593,7 +593,7 @@
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -624,13 +624,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 166
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -653,7 +653,7 @@
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -663,7 +663,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -692,7 +692,7 @@
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -724,17 +724,17 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
-              "line": 305
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "line": 306
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
-              "line": 316
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "line": 317
             }
           ],
-          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -772,17 +772,17 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
-              "line": 305
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "line": 306
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
-              "line": 316
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "line": 317
             }
           ],
-          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -855,11 +855,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -869,12 +869,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -884,7 +884,7 @@
               "line": 75
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -930,11 +930,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -944,12 +944,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -959,7 +959,7 @@
               "line": 75
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -969,12 +969,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 754
+              "line": 755
             }
           ],
-          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -984,12 +984,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 754
+              "line": 755
             }
           ],
-          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1029,12 +1029,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {",
-              "line": 675
+              "line": 676
             }
           ],
-          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1044,12 +1044,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 754
+              "line": 755
             }
           ],
-          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1059,12 +1059,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func sendLegacyKeyFrameRequest() {",
-              "line": 798
+              "line": 799
             }
           ],
-          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1074,12 +1074,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 122
             }
           ],
-          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1089,18 +1089,18 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func configureExternalProjection(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID,",
-              "line": 1098
+              "line": 1100
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {",
-              "line": 962
+              "line": 963
             }
           ],
-          "reason": "Upstream secondary stream selection moved into admitted-session host helper; original primary preview retained. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Upstream secondary stream selection moved into admitted-session host helper; original primary preview retained. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1161,11 +1161,11 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             }
           ],
-          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Original mode-bound EOF handling adapted: KOVE unregisters before stop/cancel; legacy detaches transport before cancellation, retains media until terminal. Synchronous duplicate callbacks cannot retire twice. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1175,12 +1175,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlTransport(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift",
-              "sha256": "e2dc47c92c977cf53c5225c452105fcc1ce39786f506d0754b8dbe720727d89d",
+              "sha256": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
@@ -1190,7 +1190,7 @@
               "line": 75
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1200,7 +1200,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -1229,7 +1229,7 @@
               "line": 7
             }
           ],
-          "reason": "Listener ownership/advertising, Core admission, session factory and callback configuration retain the earlier responsibility trace; iOS16 opening-picture and verified-stream options passed through current provider and startup milestone handling. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Listener ownership/advertising, Core admission, session factory and callback configuration retain the earlier responsibility trace; iOS16 opening-picture and verified-stream options passed through current provider and startup milestone handling. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1239,12 +1239,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "605d473ca33ed8fbade26068f686f653d8df2c1daf84ef09454f8e93bf64ac49",
+              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 166
             }
           ],
-          "reason": "Build134: NativeReceiver.start remains host entry, now optional identity only for explicitly declared non-MFi receiver provider; actual CarWithin rejects nil. Reviewed location and policy, not runtime equivalence. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md."
+          "reason": "Build134: NativeReceiver.start remains host entry, now optional identity only for explicitly declared non-MFi receiver provider; actual CarWithin rejects nil. Reviewed location and policy, not runtime equivalence. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
         }
       ]
     },

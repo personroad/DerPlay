@@ -56,9 +56,12 @@ final class Host {
     let runtime=DerPlayRuntime<Resource,Resource,Source,String,Resource>(maximumConnections:1,
         outputs:OutputLifecycle(resources:Resource(),startupOrder:[],shutdownOrder:[],shutdownActions:[:]))
     var previewFlow=LocalPreviewFlow(limit:4)
+    var sessionID=UUID()
+    func admit(){sessionID=UUID();precondition(runtime.sessions.admit(id:sessionID,connection:Resource(),session:Resource()))}
     var onVideo:((Data,Int)->Void)?
     func enqueue(_ number:UInt8) {
         let data=Data([number]), codec=1, previewRun=runtime.generation
+        let delivery=runtime.sessions.deliveryLifetime(id:sessionID)!
         precondition(previewFlow.admit(isKeyFrame:true) == .deliver)
 '''+block+r'''
     }
@@ -83,8 +86,8 @@ final class Host {
         let host=Host();var seen:[UInt8]=[]
         host.onVideo={data,_ in seen.append(data[0])}
         host.queue.sync {
-            host.enqueue(1);host.enqueue(2)
-            host.stop();host.enqueue(3)
+            host.admit();host.enqueue(1);host.enqueue(2)
+            host.stop();host.admit();host.enqueue(3)
             precondition(host.previewFlow.inFlight==3)
         }
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
@@ -94,6 +97,20 @@ final class Host {
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
         host.queue.sync {precondition(host.previewFlow.inFlight==0)}
         precondition(seen == [3])
+        host.queue.sync {
+            host.admit();host.enqueue(5)
+            host.runtime.sessions.detachTransport(id:host.sessionID) // legacy EOF retains media
+        }
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        precondition(seen == [3,5])
+        host.queue.sync {
+            host.enqueue(6);host.runtime.sessions.retire(id:host.sessionID)
+            host.admit();host.enqueue(7)
+        }
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        host.queue.sync {precondition(host.previewFlow.inFlight==0)}
+        precondition(seen == [3,5,7])
+        print("PASS: same-run session retirement discards queued preview, legacy EOF retains media")
         print("PASS: actual source-selection branch rejects absent/incompatible source before outputs, valid source starts; real preview code suppresses retired runs and balances every admission")
     }
 }

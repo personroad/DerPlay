@@ -263,9 +263,10 @@ final class NativeReceiver {
                         self.handleCarWithinCommand(type: type, url: url, state: state)
                     }, onVerified: { [weak self, weak connection] in
                         guard let self, let connection, self.generation == generation,
-                              self.sessionManager.isControlReceiving(ticket, connection: connection, session: state) else { return }
+                              self.sessionManager.isControlReceiving(ticket, connection: connection, session: state),
+                              let delivery = self.sessionManager.deliveryLifetime(id: ticket.id) else { return }
                         DispatchQueue.main.async { [weak self] in
-                            guard let self, self.generation == generation else { return }
+                            guard let self, self.generation == generation, delivery.isReceiving else { return }
                             self.onControlVerified?()
                         }
                     }, onReadEnd: { [weak self] connection in
@@ -960,6 +961,7 @@ final class NativeReceiver {
     }
 
     private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {
+        guard let delivery = sessionManager.deliveryLifetime(id: sessionID) else { return }
         media.onLog = { [weak self] in self?.log($0) }
         if configuration.tracksLocalOpeningPicture {
             let run = generation
@@ -1018,7 +1020,7 @@ final class NativeReceiver {
             let run = generation
             // Audio renders on a separate owner queue. The same run check is
             // evaluated again after the browser queue receives the wire packet.
-            let isCurrent = { [weak self] in self?.runtime.isCurrent(run) == true }
+            let isCurrent = { [weak self] in self?.runtime.isCurrent(run) == true && delivery.isMediaCurrent }
             let audioRouter = AudioRouter<AVAudioPCMBuffer>(outputs: [{ [weak self] packet in
                 self?.videoOutput.appendAudio(packet.buffer, stream: packet.streamID,
                     stamp: packet.browserClockMicroseconds, isCurrent: isCurrent)
@@ -1048,7 +1050,7 @@ final class NativeReceiver {
             if keyframe, !reportedProjectionVideo, let projectionVideoReady {
                 reportedProjectionVideo = true
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, self.runtime.isCurrent(previewRun) else { return }
+                    guard let self, self.runtime.isCurrent(previewRun), delivery.isMediaCurrent else { return }
                     projectionVideoReady()
                 }
             }
@@ -1065,7 +1067,7 @@ final class NativeReceiver {
             }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                let current = self.runtime.isCurrent(previewRun)
+                let current = self.runtime.isCurrent(previewRun) && delivery.isMediaCurrent
                 #if DEBUG
                 let mainStarted = ProcessInfo.processInfo.systemUptime
                 #endif

@@ -345,6 +345,17 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         precondition(replacementHost.retired == before)
         precondition(replacementHost.sessionManager.connectionCount == 0 && replacementHost.sessionManager.sessionValues.isEmpty)
     }
+    // EOF without a run restart must suppress a verification already queued to UI.
+    replacementHost.queue.sync {
+        replacementHost.start(configuration: cfg)
+        let engine = replacementEngine!, connection = NWConnection()
+        engine.connection?(connection)
+        engine.emit?(CarPlayMediaSession())
+        engine.eof?()
+        precondition(replacementHost.sessionManager.connectionCount == 0)
+    }
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    precondition(replacementVerified == 1, "retired same-run control verification reached UI")
     // A live provider can synchronously notify terminal while its admitted
     // session is being stopped, without retiring the entire receiver run.
     replacementHost.queue.sync {
