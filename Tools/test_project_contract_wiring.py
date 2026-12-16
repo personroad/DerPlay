@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import re, json
-from carwithin_source_unit import load_engine_sources
+import re, json, subprocess
+from carwithin_source_unit import load_engine_sources, all_engine_sources, local_source_lock
 
 root = Path(__file__).resolve().parents[1]
 project = (root / "TDSCarKit.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
@@ -75,7 +75,20 @@ assert 'path = "App/DerPlay/Adapters/ReceiverProjectionSource.swift"' in project
 build=(root/'Tools/build_engine_absent_host.sh').read_text()
 assert 'EXCLUDED_SOURCE_FILE_NAMES=$excluded' in build and 'carwithin_source_unit.py' in build
 manifest=load_engine_sources(root)
-for source in manifest['sources']:
+assert len(manifest['providerSources']) == 6 and all(p.startswith('Engines/CarWithin/Source/') for p in manifest['providerSources'])
+assert len(manifest['hostAdapters']) == 2 and all(p.startswith('Engines/CarWithin/Adapter/') for p in manifest['hostAdapters'])
+assert not set(manifest['providerSources']) & set(manifest['hostAdapters'])
+revision=json.loads((root/'Engines/CarWithin/Revision.json').read_text())
+lock=json.loads((root/'Engines/CarWithin/Version.lock.json').read_text())
+assert revision['revisionID'] == 'derplay-build65-114' and revision['activeUpstreamCommit'] is None
+assert revision['providerUnitSHA256'] == lock['providerUnitSHA256']
+assert revision['adapterUnitSHA256'] == lock['adapterUnitSHA256'] == local_source_lock(root)['adapterUnitSHA256']
+provider_output=subprocess.check_output(['python3', str(root/'Tools/carwithin_source_unit.py'), '--implementation-files'], text=True).splitlines()
+excluded_output=subprocess.check_output(['python3', str(root/'Tools/carwithin_source_unit.py'), '--excluded-names'], text=True).split()
+assert provider_output == manifest['providerSources'] and excluded_output == [Path(p).name for p in all_engine_sources(manifest)] and len(excluded_output) == 8
+revision_tool=(root/'Tools/carwithin_engine_revisions.py').read_text()
+assert all(token in revision_tool for token in ('def apply_candidate(', 'def rollback_revision(', 'def record_local_revision(', 'hostAdapters', 'latestReviewed', 'originSHA256'))
+for source in [*manifest['providerSources'], *manifest['hostAdapters']]:
     assert f'path = "{source}"' in project, source
     ref=re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = '+re.escape(f'"{source}"')+r';', project).group(1)
     member=re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = '+ref+r';', project).group(1)

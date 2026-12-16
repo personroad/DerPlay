@@ -125,8 +125,12 @@ jobs:
         run: |
           python3 Tools/generate_project.py
           xcodebuild -resolvePackageDependencies -project TDSCarKit.xcodeproj -scheme TDSCarKit
-      - name: Verify exact local CarWithin source-unit lock
+      - name: Verify exact local CarWithin provider and host-adapter locks
         run: python3 Tools/carwithin_source_unit.py --verify-lock
+      - name: Verify active CarWithin provider revision
+        run: python3 Tools/carwithin_engine_revisions.py verify
+      - name: Exercise reviewed CarWithin provider upgrade and rollback transaction
+        run: python3 Tools/test_carwithin_engine_revisions.py
       - name: Typecheck actual CarWithin source unit independently of the product host
         run: bash Tools/build_carwithin_source_unit.sh
       - name: Build actual iOS app for simulator (unsigned)

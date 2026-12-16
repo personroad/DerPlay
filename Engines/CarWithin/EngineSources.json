@@ -1,16 +1,18 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "sourceRoot": "Engines/CarWithin/Source",
   "adapterRoot": "Engines/CarWithin/Adapter",
-  "sources": [
-    "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
-    "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
+  "providerSources": [
     "Engines/CarWithin/Source/AirPlayCredentials.swift",
     "Engines/CarWithin/Source/CarPlayAudio.swift",
     "Engines/CarWithin/Source/CarPlayInfo.swift",
     "Engines/CarWithin/Source/CarPlayMediaSession.swift",
     "Engines/CarWithin/Source/CarWithinControlSession.swift",
     "Engines/CarWithin/Source/CarWithinEngine.swift"
+  ],
+  "hostAdapters": [
+    "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
+    "Engines/CarWithin/Adapter/CarWithinHostFactory.swift"
   ],
   "sharedHostSources": [
     "App/ProjectionAudioSession.swift",
@@ -24,5 +26,5 @@
     "Modules/DerPlayIntegrationContracts",
     "Modules/DerPlayCarWithinTransport"
   ],
-  "note": "Local projection provider source unit; shared protocol library and transport package remain linked in the app. Not a claim of an independently linked binary."
+  "note": "Provider implementation and DerPlay-owned host adapters have separate update ownership. Upstream engine candidates may replace providerSources only; hostAdapters remain DerPlay-owned. Shared protocol library, transport and Apple platform ports remain linked in the app. This is a source/build boundary, not a claim of an independently linked binary."
 }

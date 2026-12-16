@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "revisionID": "derplay-build65-114",
+  "kind": "local-integrated",
+  "status": "active",
+  "sourceCommit": "71a49beb027ec4836c122b26e85a1bde599abedf",
+  "activeUpstreamCommit": null,
+  "upstreamRepository": "https://github.com/xmz28/CarWithin.git",
+  "reviewedUpstreamContext": {
+    "baselineCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+    "latestReviewedCandidateCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+    "note": "The latestReviewed candidate is immutable review evidence, not an accepted active whole-engine pin. This local revision is a DerPlay integration baseline, not a claim that the complete provider equals either upstream snapshot."
+  },
+  "providerUnitSHA256": "a5976fdbebf32e7f4756846bc7656d57005159280030dab9e440841edcd293ab",
+  "adapterUnitSHA256": "ff810a2397f87a3fbe89f12be2ab0351dfd7ab0f422986fb0f454d20eb6e2811"
+}

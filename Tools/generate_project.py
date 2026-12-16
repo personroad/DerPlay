@@ -23,7 +23,7 @@ objects = []
 def add(key, value): objects.append(f'{uid(key)} = {{ {value} }};'); return uid(key)
 sources = sorted([*root.glob('App/*.swift'), *(root / 'App/DerPlay').rglob('*.swift'), *root.glob('App/*.m'), *root.glob('App/*.c'), *(root / 'Sources/TDSCarKitCore').rglob('*.swift'), *root.glob('Sources/CTDSCarKitCrypto/*.c')])
 engine_manifest = load_engine_sources(root)
-sources = sorted([*sources, *(root / p for p in engine_manifest['sources'])])
+sources = sorted([*sources, *(root / p for p in [*engine_manifest['providerSources'], *engine_manifest['hostAdapters']])])
 assert len(sources) == len(set(sources)) and all(p.is_file() for p in sources)
 refs = []; builds = []
 carlink_config = add('ref:App/CarLinkDirect.xcconfig', 'isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App/CarLinkDirect.xcconfig; sourceTree = "<group>";')

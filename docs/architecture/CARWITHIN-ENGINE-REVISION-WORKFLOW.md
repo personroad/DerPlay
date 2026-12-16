@@ -1,0 +1,84 @@
+# CarWithin provider revision, upgrade and rollback workflow
+
+This workflow separates upstream-owned provider implementation from DerPlay-owned host adapters. It is a source-revision transaction, not a claim that the provider is an independently linked binary. The Apple source-unit typecheck and product builds remain separate acceptance gates.
+
+## Ownership boundary
+
+`Engines/CarWithin/EngineSources.json` schema 2 declares two independent sets:
+
+- `providerSources`: complete local CarWithin implementation. Only this set may be replaced by an upstream-integrated candidate.
+- `hostAdapters`: DerPlay-owned configuration, `/info` and AppHost adapters. Candidate archives must not include or alter these files.
+
+`Version.lock.json` records separate provider and host-adapter hashes as well as a combined source-unit hash. The Xcode project generator and source-exclusion build derive membership from both sets.
+
+The active `Revision.json` identifies the local integrated revision. `activeUpstreamCommit: null` is intentional: the currently reviewed upstream snapshot is evidence, not an accepted active whole-engine pin.
+
+## Candidate archive contract
+
+A prepared candidate ZIP contains exactly:
+
+```text
+EngineSources.json
+revision.json
+review.json
+Engines/CarWithin/Source/<every provider source file>
+```
+
+`EngineSources.json` lists the complete provider file set. Its `hostAdapters`, `sharedHostSources` and `sharedDependencies` must match the active manifest. No adapter bytes are accepted in a provider candidate.
+
+`revision.json` contains:
+
+- `schemaVersion: 1`, unique `revisionID`, and `kind: reviewed-upstream`;
+- `upstreamRepository`, full `upstreamCommit`, and `upstreamSnapshotSHA256`;
+- `baseRevisionID`, `baseProviderUnitSHA256` and `baseAdapterUnitSHA256` for the exact installed provider and DerPlay adapter base;
+- `providerUnitSHA256` for every candidate provider file.
+
+`review.json` binds the same provider and adapter base hashes and candidate provider hash and includes:
+
+- the current `SourceMap.json` and `IntegrationLedger.json` hashes;
+- a path and SHA256 for the generated upstream provenance report;
+- one decision for every changed, added or removed provider path, and no extra decisions;
+- each decision's `direct-sync`, `adapted` or `equivalent` disposition, reason, origin Git commit, origin path/hash, and a hash-bound review-evidence file.
+
+A changed path marked `deferred` cannot be installed. The installer checks origin bytes against the immutable baseline/latest-reviewed snapshot, checks the origin-to-provider destination in `SourceMap.json`, and verifies every referenced review artifact. The candidate commit and archive hash must exactly match `Upstream/manifest.json` `latestReviewed`; lexical similarity alone is not sufficient.
+
+## Commands
+
+Run from a clean `develop` worktree:
+
+```bash
+# Verify active provider, adapter and revision identity.
+python3 Tools/carwithin_engine_revisions.py verify
+
+# Save the current provider + DerPlay adapter pair before changing adapters.
+python3 Tools/carwithin_engine_revisions.py snapshot
+# Commit the snapshot, then make/commit the adapter-only source and lock changes.
+
+# Record the new DerPlay-owned adapter-only revision.
+python3 Tools/carwithin_engine_revisions.py record-local <local-revision-id>
+
+# Inspect a prepared candidate; this is read-only.
+python3 Tools/carwithin_engine_revisions.py inspect /path/to/CarWithin-candidate.zip
+
+# Install only after upstream snapshots, SourceMap, IntegrationLedger,
+# provenance report and per-path review evidence are committed and hash-bound.
+python3 Tools/carwithin_engine_revisions.py apply /path/to/CarWithin-candidate.zip
+
+# Restore any previously stored provider revision.
+python3 Tools/carwithin_engine_revisions.py rollback <revisionID>
+
+# List locally stored revisions.
+python3 Tools/carwithin_engine_revisions.py list
+```
+
+`apply` and `rollback` require a clean `develop` branch. The upstream candidate archive contains provider files only, so `apply` never lets upstream bytes overwrite DerPlay adapters. Before installation it archives the current provider/adapter pair. After installation it stores a reviewed active snapshot containing both provider and adapter bytes. A rollback snapshot restores that exact pair, including any local adapter version that was tested with the provider. If DerPlay adapters need a separate change, commit the adapter files and regenerated `Version.lock.json`, then run `record-local`; commit the resulting `Revision.json` and paired snapshot before applying an upstream candidate.
+
+The installer stages and swaps source directories and lock/manifest metadata transactionally, regenerating Xcode source membership only when provider or adapter membership changes. On failure it restores both original source directories, manifest, lock, revision metadata and project file. It never changes Core, SDK, product settings, upstream pins, remote branches or release versions.
+
+## Current state and acceptance limits
+
+- Active local revision: `derplay-build65-114`.
+- Active whole-upstream commit: none. The latest reviewed snapshot remains review evidence, not a promoted engine version.
+- Provider and host-adapter source membership, hashes and ownership are independently recorded.
+- The install/rollback transaction is exercised in an isolated Git worktree using a reviewed candidate fixture. The test verifies provider replacement, adapter byte preservation during apply, recording a later adapter-only revision, restoration of the exact provider/adapter pair, project membership regeneration and rejection of an unreviewed changed path.
+- No new real upstream snapshot has been installed by this work package. A real upgrade/rollback rehearsal, Apple compilation, app launch, vehicle/auth/audio/BMS compatibility and device acceptance remain open.

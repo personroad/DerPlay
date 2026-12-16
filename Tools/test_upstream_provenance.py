@@ -203,7 +203,7 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(len(no_destination),21)
             self.assertTrue(all(r['disposition']=='deferred' for r in no_destination))
             self.assertEqual(data['summary']['ambiguousSwiftDeclarations'],0)
-            self.assertEqual(data['summary']['reviewedSwiftLinks'],504)
+            self.assertEqual(data['summary']['reviewedSwiftLinks'],558)
             self.assertEqual(data['summary']['staleSwiftLinks'],0)
             moved=next(r for r in data['provenance'] if r['originPath']=='App/MediaSockets.swift')
             self.assertTrue(any(d['path'].startswith('Modules/DerPlayCarWithinTransport/') for d in moved['destinations']))
