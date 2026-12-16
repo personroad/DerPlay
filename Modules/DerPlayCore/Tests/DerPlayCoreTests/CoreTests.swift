@@ -206,6 +206,31 @@ final class CoreTests: XCTestCase {
         let frame = ProjectionVideoFrame(data: Data(), codec: .hevc, presentationTimeNanoseconds: 42, isKeyFrame: false)
         router.publish(frame); router.publish(frame); XCTAssertEqual(events, ["a", "b", "a"])
     }
+    func testUnregisterReleasesProviderAfterRemovingItsRegistration() throws {
+        final class Output: ProjectionOutputProvider {
+            let descriptor = ProviderDescriptor(id: "dash", version: "1", sdkMajor: 1, capabilities: [.projectionOutput])
+            var received = 0
+            let onRelease: () -> Void
+            init(onRelease: @escaping () -> Void = {}) { self.onRelease = onRelease }
+            func consumeVideo(_ frame: ProjectionVideoFrame) { received += 1 }
+            deinit { onRelease() }
+        }
+        let router = MediaRouter()
+        let replacement = Output()
+        var released = false
+        try router.register(provider: Output(onRelease: { [weak router] in
+            released = true
+            XCTAssertEqual(router?.outputProviders, [])
+            do { try router?.register(provider: replacement) }
+            catch { XCTFail("replacement rejected: \(error)") }
+        }))
+        router.unregister(id: "dash")
+        XCTAssertTrue(released)
+        XCTAssertEqual(router.outputProviders, [replacement.descriptor])
+        router.publish(.init(data: Data([1]), codec: .h264, presentationTimeNanoseconds: nil, isKeyFrame: true))
+        XCTAssertEqual(replacement.received, 1)
+    }
+
     func testRuntimeRetiresOutputCapabilitiesBeforeProviderTeardown() throws {
         final class Resource {}
         final class Output: ProjectionOutputProvider {

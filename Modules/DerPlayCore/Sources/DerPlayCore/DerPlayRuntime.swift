@@ -136,9 +136,12 @@ public final class MediaRouter {
     }
     public var outputProviders: [ProviderDescriptor] { registry.providers(for: .projectionOutput) }
     public func unregister(id: String) {
-        guard !isRetired else { return }
-        outputs.removeAll { $0.id == id }
+        guard !isRetired, let index = outputs.firstIndex(where: { $0.id == id }) else { return }
+        // Keep the removed callback alive until both registries agree and the
+        // array mutation has ended. Provider deinit can reenter this router.
+        let removed = outputs.remove(at: index)
         registry.unregister(id: id)
+        withExtendedLifetime(removed) {}
     }
     public func publish(_ frame: ProjectionVideoFrame) {
         guard !isRetired else { return }
