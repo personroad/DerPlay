@@ -17,11 +17,20 @@ import Foundation
 import DerPlayCore
 import DerPlayIntegrationContracts
 final class Resource {}
+final class AccessoryIdentity {}
+final class SourceImplementation {
+    let requiresAccessoryIdentity: Bool
+    init(requiresAccessoryIdentity: Bool) { self.requiresAccessoryIdentity = requiresAccessoryIdentity }
+}
 final class Source: DerPlayProvider {
     let descriptor: ProviderDescriptor
+    let implementation: SourceImplementation
     private(set) var stops = 0
     func stop() { stops += 1 }
-    init(sdk:Int=1) { descriptor=ProviderDescriptor(id:"fixture",version:"1",sdkMajor:sdk,capabilities:[.projectionSource]) }
+    init(sdk:Int=1, requiresAccessoryIdentity: Bool = false) {
+        descriptor=ProviderDescriptor(id:"fixture",version:"1",sdkMajor:sdk,capabilities:[.projectionSource])
+        implementation=SourceImplementation(requiresAccessoryIdentity: requiresAccessoryIdentity)
+    }
 }
 func CWL(_ text:String)->String{text}
 final class SelectionHost {
@@ -30,11 +39,14 @@ final class SelectionHost {
         outputs:OutputLifecycle(resources:Resource(),startupOrder:["output"],shutdownOrder:[],shutdownActions:[:]))
     var generation:UUID { runtime.generation }
     var sourceFactory:((DispatchQueue,Int)->Source)?
+    // This fixture models a replacement provider that owns its own auth and
+    // therefore does not require the CarWithin/MFi accessory identity.
+    let requiresAccessoryIdentity = false
     var failures=0, starts=0
     func stopOnQueue(){runtime.stop(cancelListener:{$0.stop()},resetBeforeOutputs:{},resetAfterOutputs:{},cancelConnection:{_ in},stopSession:{_ in})}
     func fail(_ message:String){stopOnQueue();reportFailure(message)}
     func reportFailure(_ message:String){failures+=1}
-    func start(configuration:Int) {
+    func start(configuration:Int, identity: AccessoryIdentity? = nil) {
 '''+selection+r'''
         runtime.startOutputs(actions:["output":{self.starts+=1}])
     }
@@ -58,7 +70,7 @@ final class Host {
         selection.queue.sync {
             selection.start(configuration:1)
             precondition(selection.failures==1 && selection.starts==0 && selection.runtime.sourceDescriptor==nil)
-            let rejected = Source(sdk:2)
+            let rejected = Source(sdk:2, requiresAccessoryIdentity: true)
             selection.sourceFactory={_,_ in rejected}
             selection.start(configuration:1)
             precondition(selection.failures==2 && selection.starts==0 && selection.runtime.sourceDescriptor==nil && rejected.stops==1)

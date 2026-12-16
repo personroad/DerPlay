@@ -94,7 +94,12 @@ def routes_for(root, rel, routes, commit):
 def source_record(root, rel, data, routes, commit):
     targets, route = routes_for(root, rel, routes, commit)
     destinations = []
-    index = []
+    # Keep the original target/declaration order while avoiding a full scan of
+    # every destination declaration for each origin symbol. The provenance
+    # audit processes whole upstream snapshots, so this lookup must stay close
+    # to linear in the number of declarations rather than quadratic.
+    index_by_symbol = {}
+    index_by_path_declaration = {}
     for target in targets:
         f = resolve(root, target)
         if not f.is_file():
@@ -102,12 +107,25 @@ def source_record(root, rel, data, routes, commit):
         content = f.read_bytes()
         destinations.append({'path': target, 'sha256': digest(content)})
         if target.endswith('.swift'):
-            index.extend(dict(d, path=target) for d in declarations(content))
+            for declaration in declarations(content):
+                indexed = dict(declaration, path=target)
+                index_by_symbol.setdefault((declaration['kind'], declaration['name']), []).append(indexed)
+                index_by_path_declaration.setdefault((target, declaration['declaration']), []).append(indexed)
     symbols = []
-    if rel.endswith('.swift') and data is not None and not (len(destinations)==1 and destinations[0]['sha256']==digest(data)):
+    origin_hash = digest(data)
+    reviewed_by_origin = {}
+    for link in route.get('reviewedSymbols', []):
+        key = (link['originCommit'], link['originSHA256'], link['originLine'], link['originDeclaration'])
+        reviewed_by_origin.setdefault(key, []).append(link)
+    retired_by_origin = {}
+    for link in route.get('retiredSymbols', []):
+        key = (link['originCommit'], link['originSHA256'], link['originLine'], link['originDeclaration'])
+        retired_by_origin.setdefault(key, []).append(link)
+    destination_hashes = {d['path']: d['sha256'] for d in destinations}
+    if rel.endswith('.swift') and data is not None and not (len(destinations)==1 and destinations[0]['sha256']==origin_hash):
         for declaration in declarations(data):
             name = route.get('symbolAliases', {}).get(declaration['name'], declaration['name'])
-            matches = [d for d in index if d['kind']==declaration['kind'] and d['name']==name]
+            matches = list(index_by_symbol.get((declaration['kind'], name), ()))
             # Prefer an exact declaration signature when same-named overloads
             # or lifecycle methods exist in several destination types. If no
             # exact declaration survives (for example, a renamed or adapted
@@ -119,17 +137,14 @@ def source_record(root, rel, data, routes, commit):
             # Explicit reviewed links may point from one original method to
             # multiple current methods (including renamed methods). Bind them
             # to the immutable origin and each exact destination file revision.
-            reviewed = [link for link in route.get('reviewedSymbols', [])
-                        if link['originCommit'] == commit and link['originSHA256'] == digest(data)
-                        and link['originLine'] == declaration['line'] and link['originDeclaration'] == declaration['declaration']]
-            retired = [link for link in route.get('retiredSymbols', [])
-                       if link['originCommit'] == commit and link['originSHA256'] == digest(data)
-                       and link['originLine'] == declaration['line'] and link['originDeclaration'] == declaration['declaration']]
+            origin_key = (commit, origin_hash, declaration['line'], declaration['declaration'])
+            reviewed = reviewed_by_origin.get(origin_key, [])
+            retired = retired_by_origin.get(origin_key, [])
             if len(reviewed) + len(retired) > 1:
                 raise ValueError(f'duplicate reviewed symbol: {rel}:{declaration["line"]}')
             if retired:
                 link = retired[0]
-                hashes = {d['path']: d['sha256'] for d in destinations}
+                hashes = destination_hashes
                 # A deliberately removed private helper has no implementation
                 # target. Bind the review to its actual former file and require
                 # no remaining lexical candidates. Any edit requires re-review.
@@ -139,12 +154,12 @@ def source_record(root, rel, data, routes, commit):
                                     status='reviewed-retired' if valid else 'review-stale', reviewReason=link['reason']))
             elif reviewed:
                 link = reviewed[0]
-                hashes = {d['path']: d['sha256'] for d in destinations}
+                hashes = destination_hashes
                 explicit = []
                 for target in link['targets']:
                     if target['path'] not in targets:
                         raise ValueError(f'reviewed symbol target outside file route: {rel} -> {target["path"]}')
-                    found = [d for d in index if d['path'] == target['path'] and d['declaration'] == target['declaration']]
+                    found = list(index_by_path_declaration.get((target['path'], target['declaration']), ()))
                     # A reviewed, hash-bound line is required to distinguish
                     # identical declaration text in different types in one file.
                     # Legacy links without a line still require a unique match.
@@ -159,9 +174,9 @@ def source_record(root, rel, data, routes, commit):
             else:
                 symbols.append(dict(declaration, candidates=matches,
                                     status='unmapped' if not matches else 'candidate' if len(matches)==1 else 'ambiguous'))
-    status = ('unmapped' if not destinations else 'identical' if len(destinations)==1 and destinations[0]['sha256']==digest(data)
+    status = ('unmapped' if not destinations else 'identical' if len(destinations)==1 and destinations[0]['sha256']==origin_hash
               else 'explicit-review-route' if route else 'same-path-review')
-    return {'originCommit':commit, 'originPath':rel, 'originSHA256':digest(data), 'status':status,
+    return {'originCommit':commit, 'originPath':rel, 'originSHA256':origin_hash, 'status':status,
             'reason':route.get('reason','Same-path lookup only; no semantic equivalence inferred.'),
             'destinations':destinations, 'symbols':symbols}
 
