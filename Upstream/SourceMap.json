@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 checkpoint 131: browser/HLS external picture retirement; declaration anchors revalidated (not behavioral equivalence)",
+  "reviewedAgainstDerPlay": "Build133 candidate: shared native ownership; changed declaration anchors reviewed, not behavioral equivalence",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -1455,12 +1455,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
               "line": 44
             }
           ],
-          "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected."
+          "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1470,12 +1470,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
               "line": 44
             }
           ],
-          "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected."
+          "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1485,12 +1485,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "func stop() {",
               "line": 190
             }
           ],
-          "reason": "Native audio stream stop queues self.stopOnQueue on original render queue."
+          "reason": "Native audio stream stop queues self.stopOnQueue on original render queue. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1500,12 +1500,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "func stop() {",
               "line": 190
             }
           ],
-          "reason": "Native audio stream stop queues self.stopOnQueue on original render queue."
+          "reason": "Native audio stream stop queues self.stopOnQueue on original render queue. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1515,12 +1515,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "func stop() {",
               "line": 370
             }
           ],
-          "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data."
+          "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1530,12 +1530,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "func stop() {",
               "line": 370
             }
           ],
-          "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data."
+          "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1545,12 +1545,12 @@
           "targets": [
             {
               "path": "App/ProjectionAudioSession.swift",
-              "sha256": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec",
-              "declaration": "static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {",
-              "line": 15
+              "sha256": "64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f",
+              "declaration": "public static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {",
+              "line": 21
             }
           ],
-          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md."
+          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1560,12 +1560,12 @@
           "targets": [
             {
               "path": "App/ProjectionAudioSession.swift",
-              "sha256": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec",
-              "declaration": "static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {",
-              "line": 23
+              "sha256": "64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f",
+              "declaration": "public static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {",
+              "line": 29
             }
           ],
-          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md."
+          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1575,12 +1575,12 @@
           "targets": [
             {
               "path": "App/ProjectionAudioSession.swift",
-              "sha256": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec",
-              "declaration": "static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {",
-              "line": 15
+              "sha256": "64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f",
+              "declaration": "public static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {",
+              "line": 21
             }
           ],
-          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md."
+          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1590,12 +1590,12 @@
           "targets": [
             {
               "path": "App/ProjectionAudioSession.swift",
-              "sha256": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec",
-              "declaration": "static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {",
-              "line": 23
+              "sha256": "64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f",
+              "declaration": "public static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {",
+              "line": 29
             }
           ],
-          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md."
+          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1635,12 +1635,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
               "line": 44
             }
           ],
-          "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1650,12 +1650,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "func stop() {",
               "line": 190
             }
           ],
-          "reason": "Native audio stream stop queues self.stopOnQueue on original render queue. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Native audio stream stop queues self.stopOnQueue on original render queue. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1665,12 +1665,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
+              "sha256": "de00af11eedef43817d8d9a7e0142b4c0a92db571f8bb468bed02d086951466a",
               "declaration": "func stop() {",
               "line": 370
             }
           ],
-          "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         }
       ]
     },
@@ -11416,12 +11416,12 @@
           "targets": [
             {
               "path": "App/ProjectionDisplayCompatibility.swift",
-              "sha256": "cbf564af8995e5e2588a7ac698e9bead7390ad955dfadf6465bf3e7f2d1d094b",
-              "declaration": "static func vehicleButtonSize(_ image: Data?) -> Int? {",
+              "sha256": "904773367530e9c55f45131498e343cd4b6a5cc402a4fecfc5c0a3c5b08bd79a",
+              "declaration": "public static func vehicleButtonSize(_ image: Data?) -> Int? {",
               "line": 11
             }
           ],
-          "reason": "Same PNG eligibility algorithm receives optional image data instead of full product configuration. See CARWITHIN-SOURCE-UNIT-114.md."
+          "reason": "Same PNG eligibility algorithm receives optional image data instead of full product configuration. See CARWITHIN-SOURCE-UNIT-114.md. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -11623,12 +11623,12 @@
           "targets": [
             {
               "path": "App/ProjectionDisplayCompatibility.swift",
-              "sha256": "cbf564af8995e5e2588a7ac698e9bead7390ad955dfadf6465bf3e7f2d1d094b",
-              "declaration": "static func vehicleButtonSize(_ image: Data?) -> Int? {",
+              "sha256": "904773367530e9c55f45131498e343cd4b6a5cc402a4fecfc5c0a3c5b08bd79a",
+              "declaration": "public static func vehicleButtonSize(_ image: Data?) -> Int? {",
               "line": 11
             }
           ],
-          "reason": "Same PNG eligibility algorithm receives optional image data instead of full product configuration. See CARWITHIN-SOURCE-UNIT-114.md."
+          "reason": "Same PNG eligibility algorithm receives optional image data instead of full product configuration. See CARWITHIN-SOURCE-UNIT-114.md. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",

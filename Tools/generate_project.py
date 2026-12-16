@@ -107,7 +107,13 @@ add('embed-extensions', f'isa = PBXCopyFilesBuildPhase; buildActionMask = 214748
 add('widget-proxy', f'isa = PBXContainerItemProxy; containerPortal = {uid("project")}; proxyType = 1; remoteGlobalIDString = {uid("widget-target")}; remoteInfo = ProjectionWidget;')
 add('widget-dependency', f'isa = PBXTargetDependency; target = {uid("widget-target")}; targetProxy = {uid("widget-proxy")};')
 native_products = []
+native_headers = {}
 if native:
+    for role, name in [('shared', 'DerPlayNativeBoundary')] + ([('engine','CarWithinNativeUnit')] if engine_present else []):
+        rel = 'Native/FrameworkHeaders/'+name+'.h'
+        ref = add('ref:'+rel, f'isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = {q(rel)}; sourceTree = "<group>";')
+        refs.append(ref)
+        native_headers[role] = add('native-'+role+'-header-build', f'isa = PBXBuildFile; fileRef = {ref}; settings = {{ ATTRIBUTES = (Public, ); }};')
     native_products.append(add('native-shared-product', 'isa = PBXFileReference; explicitFileType = wrapper.framework; path = DerPlayNativeBoundary.framework; sourceTree = BUILT_PRODUCTS_DIR;'))
     if engine_present:
         native_products.append(add('native-engine-product', 'isa = PBXFileReference; explicitFileType = wrapper.framework; path = CarWithinNativeUnit.framework; sourceTree = BUILT_PRODUCTS_DIR;'))
@@ -167,13 +173,15 @@ else:
     def native_target(role, name, source_builds, products, linked, dependencies):
         key = 'native-'+role
         add(key+'-sources', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(source_builds)},); runOnlyForDeploymentPostprocessing = 0;')
+        add(key+'-headers', f'isa = PBXHeadersBuildPhase; buildActionMask = 2147483647; files = ({native_headers[role]},); runOnlyForDeploymentPostprocessing = 0;')
         add(key+'-frameworks', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ({",".join(linked)},); runOnlyForDeploymentPostprocessing = 0;')
         configs = []
         for configuration in ['Debug', 'Release']:
             settings = {
                 'PRODUCT_NAME': name, 'PRODUCT_MODULE_NAME': name,
                 'PRODUCT_BUNDLE_IDENTIFIER': 'com.personroad.derplay.'+name,
-                'DEFINES_MODULE': 'YES', 'GENERATE_INFOPLIST_FILE': 'YES',
+                'DEFINES_MODULE': 'YES', 'GENERATE_INFOPLIST_FILE': 'YES', 'SWIFT_INSTALL_OBJC_HEADER': 'NO',
+                'DYLIB_INSTALL_NAME_BASE': '@rpath',
                 'MACH_O_TYPE': 'mh_dylib', 'SKIP_INSTALL': 'YES', 'SWIFT_VERSION': '5.0',
                 'SDKROOT': 'iphoneos', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0',
                 'MACOSX_DEPLOYMENT_TARGET': '13.3', 'SUPPORTED_PLATFORMS': 'iphoneos iphonesimulator macosx',
@@ -188,7 +196,7 @@ else:
             }
             configs.append(add(key+'-'+configuration, f'isa = XCBuildConfiguration; name = {configuration}; buildSettings = {{' + ' '.join(f'{k} = {q(v)};' for k,v in settings.items()) + '};'))
         add(key+'-configs', f'isa = XCConfigurationList; buildConfigurations = ({",".join(configs)},); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
-        target = add(key+'-target', f'isa = PBXNativeTarget; name = {name}; productName = {name}; productReference = {uid(key+"-product")}; productType = "com.apple.product-type.framework"; packageProductDependencies = ({",".join(products)},); buildConfigurationList = {uid(key+"-configs")}; buildPhases = ({uid(key+"-sources")},{uid(key+"-frameworks")},); buildRules = (); dependencies = ({",".join(dependencies)}{"," if dependencies else ""});')
+        target = add(key+'-target', f'isa = PBXNativeTarget; name = {name}; productName = {name}; productReference = {uid(key+"-product")}; productType = "com.apple.product-type.framework"; packageProductDependencies = ({",".join(products)},); buildConfigurationList = {uid(key+"-configs")}; buildPhases = ({uid(key+"-headers")},{uid(key+"-sources")},{uid(key+"-frameworks")},); buildRules = (); dependencies = ({",".join(dependencies)}{"," if dependencies else ""});')
         project_targets.append(target)
 
     # Native types and audio state have one dynamic owner shared by App and engine.

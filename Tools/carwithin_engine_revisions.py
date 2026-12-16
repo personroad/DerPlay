@@ -513,7 +513,7 @@ def apply_candidate(root: Path, candidate_path: Path, *, regenerate_project: boo
 # rollback. Cross-version changes to these roots require a whole Git checkout.
 ROLLBACK_CONTEXT_PATHS = (
     "App", "Modules", "Sources", "Native", "Vendor", "ThirdParty", "Legacy62Original",
-    "ProjectionWidget", "Package.swift", "Tools/generate_project.py",
+    "ProjectionWidget", "Package.swift", "Tools/generate_project.py", "Tools/native_link_membership.py",
     "Upstream/manifest.json", "Upstream/SourceMap.json", "Upstream/IntegrationLedger.json",
 )
 

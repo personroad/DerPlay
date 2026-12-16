@@ -25,6 +25,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   baseline:
+    if: ${{ !startsWith(github.ref_name, 'candidate/') }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
@@ -141,6 +142,7 @@ jobs:
           retention-days: 14
 
   architecture:
+    if: ${{ !startsWith(github.ref_name, 'candidate/') }}
     # Reuse the full architecture workflow in this run. A develop deployment
     # dispatches this workflow only; PR/main checks still run independently.
     uses: ./.github/workflows/architecture-boundaries.yml
@@ -148,6 +150,7 @@ jobs:
       runner: ${{ inputs.runner || 'macos-26' }}
 
   upstream-candidate:
+    if: ${{ !startsWith(github.ref_name, 'candidate/') }}
     # Acquire real source only. Never update pins or merge the external repository.
     # Separate from IPA and architecture gates so network failure cannot suppress them.
     runs-on: ubuntu-latest
@@ -168,5 +171,36 @@ jobs:
         with:
           name: upstream-candidate
           path: build/upstream-candidate/
+          if-no-files-found: warn
+          retention-days: 14
+
+  native-link-candidate:
+    # Candidate-only branch. Never upload a source-linked fallback as the new provider.
+    if: startsWith(github.ref_name, 'candidate/')
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [bundled, absent]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact candidate commit
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify actual target membership and retained source project
+        run: python3 Tools/test_native_link_graph.py
+      - name: Build and inspect actual native product
+        run: bash Tools/build_native_link_candidate.sh '${{ matrix.mode }}' "build/candidate-${{ matrix.mode }}"
+      - name: Preserve native link and launch evidence (no compiled products)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-link-${{ matrix.mode }}
+          path: |
+            build/candidate-${{ matrix.mode }}/*.txt
+            build/candidate-${{ matrix.mode }}/*.log
+            build/candidate-${{ matrix.mode }}/*.sha256
           if-no-files-found: warn
           retention-days: 14
