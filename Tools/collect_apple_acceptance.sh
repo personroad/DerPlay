@@ -40,6 +40,7 @@ if awk -F '\t' '$1=="normal_ios" && $2==0 {ok=1} END {exit !ok}' "$out/results.t
 fi
 fi
 run_gate native_engine env DERPLAY_NATIVE_UNIT_EVIDENCE_DIR="$out/native-engine" bash Tools/build_carwithin_source_unit.sh
+run_gate native_engine_ios_link env DERPLAY_IOS_UNIT_EVIDENCE_DIR="$out/native-engine-ios" bash Tools/build_carwithin_ios_link.sh
 run_gate absent_host env DERPLAY_ENGINE_ABSENT_DERIVED_DATA="$out/absent-derived" bash Tools/build_engine_absent_host.sh
 # This script creates/deletes only a disposable simulator. Independent of the unsigned device IPA.
 if awk -F '\t' '$1=="absent_host" && $2==0 {ok=1} END {exit !ok}' "$out/results.tsv"; then

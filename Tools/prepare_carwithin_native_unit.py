@@ -56,7 +56,7 @@ def stage(work: Path, root: Path = ROOT) -> dict:
     (provider / "Package.swift").write_text(f'''// swift-tools-version: 5.9
 import PackageDescription
 let package = Package(
-    name: "CarWithinNativeUnit", platforms: [.macOS(.v13)],
+    name: "CarWithinNativeUnit", platforms: [.iOS(.v16), .macOS(.v13)],
     products: [.library(name: "CarWithinNativeUnit", type: .dynamic, targets: ["CarWithinNativeUnit"])],
     dependencies: [.package(path: {contracts}), .package(path: {transport})],
     targets: [
@@ -77,6 +77,21 @@ let package = Package(
     consumer_sources = consumer / "Sources/CarWithinNativeConsumer"
     consumer_sources.mkdir(parents=True)
     shutil.copyfile(root / "Tools/CarWithinNativeConsumer.swift", consumer_sources / "Consumer.swift")
+    # An iPhoneOS consumer is a distinct dynamic library, not an executable
+    # package product (iOS SwiftPM does not launch command-line executables).
+    ios_consumer = work / "CarWithinIOSConsumer"
+    ios_sources = ios_consumer / "Sources/CarWithinIOSConsumer"
+    ios_sources.mkdir(parents=True)
+    (ios_consumer / "Package.swift").write_text('''// swift-tools-version: 5.9
+import PackageDescription
+let package = Package(
+    name: "CarWithinIOSConsumer", platforms: [.iOS(.v16)],
+    products: [.library(name: "CarWithinIOSConsumer", type: .dynamic, targets: ["CarWithinIOSConsumer"])],
+    dependencies: [.package(path: "../CarWithinNativeUnit")],
+    targets: [.target(name: "CarWithinIOSConsumer", dependencies: [
+        .product(name: "CarWithinNativeUnit", package: "CarWithinNativeUnit")])])
+''')
+    shutil.copyfile(root / "Tools/CarWithinIOSConsumer.swift", ios_sources / "Consumer.swift")
     crypto = {p.relative_to(provider).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
               for p in sorted((provider / "Sources/CTDSCarKitCrypto").rglob("*")) if p.is_file()}
     dependencies = {}
@@ -88,7 +103,7 @@ let package = Package(
     evidence = {"sourceFiles": copied, "nativeCryptoFiles": crypto, "packageSourceFiles": dependencies,
                 "providerUnitSHA256": local_source_lock(root)["providerUnitSHA256"],
                 "adapterUnitSHA256": local_source_lock(root)["adapterUnitSHA256"],
-                "scope": "Standalone macOS library + external consumer; not production iOS linkage."}
+                "scope": "Standalone macOS runtime and iPhoneOS library linkage probes; not production iOS linkage."}
     (work / "SourceEvidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
     return evidence
 

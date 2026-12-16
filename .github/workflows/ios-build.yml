@@ -10,6 +10,11 @@ on:
         options:
           - macos-26
           - macos-26-intel
+      upstream_revision:
+        description: "Exact upstream candidate commit or HEAD (read-only; not merged)"
+        required: false
+        type: string
+        default: "2b17cab402d4fd8b9a16480211a870d42e471d7f"
 permissions:
   contents: read
 defaults:
@@ -144,3 +149,27 @@ jobs:
     uses: ./.github/workflows/architecture-boundaries.yml
     with:
       runner: ${{ inputs.runner || 'macos-26' }}
+
+  upstream-candidate:
+    # Acquire real source only. Never update pins or merge the external repository.
+    # Separate from IPA and architecture gates so network failure cannot suppress them.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exercise local Git capture and audit flow
+        run: python3 Tools/test_capture_carwithin_candidate.py
+      - name: Capture exact upstream Git tree and candidate audit
+        env:
+          UPSTREAM_REVISION: ${{ inputs.upstream_revision || 'HEAD' }}
+        run: python3 Tools/capture_carwithin_candidate.py build/upstream-candidate --revision "$UPSTREAM_REVISION"
+      - name: Upload upstream capture evidence (not a reviewed engine)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: upstream-candidate
+          path: build/upstream-candidate/
+          if-no-files-found: warn
+          retention-days: 14

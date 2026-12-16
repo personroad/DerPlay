@@ -34,7 +34,7 @@ jobs:
       - name: Record upstream source provenance and historical backlog
         run: |
           mkdir -p build/architecture
-          python3 Tools/upstream_provenance.py --json build/architecture/provenance.json --report build/architecture/provenance.md
+          python3 Tools/upstream_provenance.py --require-reviewed --json build/architecture/provenance.json --report build/architecture/provenance.md
       - name: Validate source ownership
         run: python3 Tools/verify_architecture_ownership.py
       - name: Verify shared listener contract
@@ -173,5 +173,6 @@ jobs:
             build/apple-acceptance/*.tsv
             build/apple-acceptance/*.log
             build/apple-acceptance/native-engine/
+            build/apple-acceptance/native-engine-ios/
           if-no-files-found: warn
           retention-days: 14
