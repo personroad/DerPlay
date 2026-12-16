@@ -155,6 +155,9 @@ jobs:
       - name: Browser owner-queue and audio retirement fixture (recording endpoints)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_browser_run_retirement.py
+      - name: Verify actual external picture retirement for browser and HLS
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 Tools/test_browser_external_picture.py
       - name: Verify autonomous core dependencies
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/verify_derplay_core_boundary.py

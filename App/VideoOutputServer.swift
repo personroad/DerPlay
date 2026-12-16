@@ -75,6 +75,7 @@ final class VideoOutputServer {
     private var primaryBrowser: UUID?
     private var returningViewer: UUID?
     private var generation = UUID()
+    private var externalPictureID: UUID?
     private var parameters = VideoParameterSets(codec: .h264)
     private var format: FragmentedMP4.Format?
     /// avcC/hvcC for WebCodecs `description`.
@@ -161,10 +162,25 @@ final class VideoOutputServer {
         for viewer in viewers { sendJSON(message, to: viewer) }
     }
 
-    func switchBrowserScreen(codec: VideoCodec, map: Bool) {
+    func switchBrowserScreen(codec: VideoCodec, map: Bool, sourceID: UUID?) {
         queue.async { [weak self] in
-            self?.hls?.resetForScreenSwitch()
-            self?.resetStream(codec: codec, reason: map ? "浏览器切换到副屏地图" : "浏览器切换到主屏")
+            guard let self else { return }
+            self.externalPictureID = sourceID
+            self.hls?.resetForScreenSwitch()
+            self.resetStream(codec: codec, reason: map ? "浏览器切换到副屏地图" : "浏览器切换到主屏")
+        }
+    }
+
+    /// Retire the selected picture before a replacement keyframe is available.
+    /// A late viewer must not receive the old map's GOP or HLS segments.
+    func retireExternalPicture(sourceID: UUID) {
+        queue.async { [weak self] in
+            guard let self, self.externalPictureID == sourceID else { return }
+            self.externalPictureID = nil
+            self.lastPictureUs = nil
+            self.reportedStaleBrowserSource = false
+            self.hls?.resetForScreenSwitch()
+            self.resetStream(codec: self.parameters.codec, reason: "外接画面已结束，等待新关键帧")
         }
     }
 
@@ -831,6 +847,7 @@ final class VideoOutputServer {
     private func stopOnQueue() {
         lastPictureUs = nil
         reportedStaleBrowserSource = false
+        externalPictureID = nil
         hlsKeyframeTimer?.cancel(); hlsKeyframeTimer = nil
         generation = UUID(); listener?.cancel(); listener = nil
         secureListener?.cancel(); secureListener = nil; securePort = nil

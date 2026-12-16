@@ -46,7 +46,10 @@ assert 'generationLock.withLock { generationValue = UUID() }\n        sourceRegi
 primary = receiver[receiver.index('    private func configureMedia('):receiver.index('    private func configureExternalProjection(')]
 secondary = receiver[receiver.index('    private func configureExternalProjection('):receiver.index('    private func handleCarWithinCommand(')]
 assert primary.count('self.runtime.isCurrent(previewRun)') == 4
-assert secondary.count('self.runtime.isCurrent(previewRun)') == 2
+assert secondary.count('self.runtime.isCurrent(previewRun)') == 3
+assert 'previousState?(source, active)' in secondary
+assert 'guard !active, let self, self.runtime.isCurrent(previewRun)' in secondary
+assert 'self.videoOutput.retireExternalPicture(sourceID: source)' in secondary
 assert secondary.count('self.sessionManager.session(id: sessionID) === state, state.media === media') == 2
 assert 'projectionFrames.publish(ProjectionVideoFrame(' in secondary and 'if !routesExternalSeparately { projectionFrames.publish(frame) }' in primary
 assert 'private var previewFlow = LocalPreviewFlow()' in receiver and 'previewFlow.admit(isKeyFrame:' in receiver and 'previewFlow.consumed()' in receiver

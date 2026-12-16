@@ -1082,12 +1082,25 @@ final class NativeReceiver {
         // Only the opted-in, admitted native media session selects the external picture.
         // Both main fallback and map traverse the existing Core output route plan.
         let secondary = configuration.externalMapEnabled ? media as? any ReceiverSecondaryDisplayMedia : nil
+        if let secondary, configuration.videoOutputPort != nil {
+            let previousState = secondary.onExternalVideoSourceState
+            secondary.onExternalVideoSourceState = { [weak self] source, active in
+                previousState?(source, active)
+                // Session retirement removes the registry entry before calling stopMedia.
+                // The browser owns the selected picture ID, so retire only that ID,
+                // including on EOF. An old session cannot clear a replacement picture.
+                guard !active, let self, self.runtime.isCurrent(previewRun) else { return }
+                self.videoOutput.retireExternalPicture(sourceID: source)
+            }
+        }
         secondary?.enableExternalMap(output: { [weak self, weak media, weak state] data, codec, map, changed in
             guard let self, let media, let state, self.runtime.isCurrent(previewRun),
                   self.sessionManager.session(id: sessionID) === state, state.media === media else { return }
             if changed {
                 self.log(map ? "外接画面切换到副屏地图" : "外接画面切换到主屏")
-                if configuration.videoOutputPort != nil { self.videoOutput.switchBrowserScreen(codec: codec, map: map) }
+                if configuration.videoOutputPort != nil {
+                    self.videoOutput.switchBrowserScreen(codec: codec, map: map, sourceID: media.outputVideoSourceID)
+                }
             }
             let keyframe = changed || ((try? AnnexB.unitRanges(in: data))?.contains {
                 codec.isRandomAccess(firstByte: data[$0.lowerBound])

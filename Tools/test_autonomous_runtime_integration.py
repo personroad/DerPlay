@@ -125,7 +125,11 @@ final class MediaFixtureProvider: DerPlayProvider {
 final class MediaFixtureResources {}
 final class MediaRetirementHost {
     typealias SessionState = MediaFixtureState
-    final class Browser { var switches:[Bool]=[]; func switchBrowserScreen(codec:VideoCodec,map:Bool){switches.append(map)} }
+    final class Browser {
+        var switches:[Bool]=[]; var retired:[UUID]=[]; var active:UUID?
+        func switchBrowserScreen(codec:VideoCodec,map:Bool,sourceID:UUID?){switches.append(map);active=sourceID}
+        func retireExternalPicture(sourceID:UUID){if active==sourceID {retired.append(sourceID);active=nil}}
+    }
     let videoOutput=Browser(); var keys=0
     func log(_ s:String){}
     func requestKeyFrameOnQueue(reason:String){keys+=1}
@@ -196,15 +200,15 @@ final class BMSSelectionFixture: NSObject {
         mapRoute.register(id:"external"){external.append($0)}
         var mapConfig=ReceiverConfiguration(); mapConfig.videoOutputPort=1234
         precondition(!mapHost.configureExternalProjection(mapMedia,state:mapState,sessionID:mapTicket.id,configuration:mapConfig,projectionFrames:mapRoute,previewRun:mapHost.runtime.generation))
+        let externalLease=ProjectionSourceLease()
+        mapMedia.onExternalVideoSourceState={id,active in
+            if active { _ = externalLease.begin(id) } else { _ = externalLease.end(id) }
+        }
         mapConfig.externalMapEnabled=true
         precondition(mapHost.configureExternalProjection(mapMedia,state:mapState,sessionID:mapTicket.id,configuration:mapConfig,projectionFrames:mapRoute,previewRun:mapHost.runtime.generation))
         let params=Data([0,0,0,1,0x67,0x42,0,0,0,1,0x68,0x11])
         let mapParams=Data([0,0,0,1,0x67,0x43,0,0,0,1,0x68,0x12])
         let mapRouter=mapMedia.router!
-        let externalLease=ProjectionSourceLease()
-        mapMedia.onExternalVideoSourceState={id,active in
-            if active { _ = externalLease.begin(id) } else { _ = externalLease.end(id) }
-        }
         mapRouter.receive(params,codec:.h264,map:false); mapRouter.receive(data,codec:.h264,map:false)
         let mainID=mapMedia.outputVideoSourceID!
         precondition(externalLease.accepts(mainID))
@@ -220,11 +224,18 @@ final class BMSSelectionFixture: NSObject {
         precondition(external.count==3)
         mapMedia.endMap()
         precondition(!externalLease.accepts(mapID) && mapMedia.outputVideoSourceID == nil)
+        precondition(mapHost.videoOutput.retired == [mainID,mapID] && mapHost.videoOutput.active == nil)
         mapRouter.receive(params,codec:.h264,map:false); mapRouter.receive(delta,codec:.h264,map:false); mapRouter.receive(data,codec:.h264,map:false)
         precondition(external.count==4 && external[3].data==params+data && mapHost.keys==1 && mapHost.videoOutput.switches==[false,true,false])
         mapState.media=CarPlayMediaSession(); mapRouter.receive(delta,codec:.h264,map:false)
         precondition(external.count==4)
         precondition(externalLease.accepts(mapMedia.outputVideoSourceID) && mapMedia.outputVideoSourceID != mainID)
+        let restoredID=mapMedia.outputVideoSourceID!
+        // A full control retirement removes the session first; its current picture still needs cleanup.
+        mapHost.sessionManager.retire(id:mapTicket.id)
+        mapRouter.endMain()
+        precondition(mapHost.videoOutput.retired == [mainID,mapID,restoredID] && mapHost.videoOutput.active == nil)
+        print("PASS: host retires browser picture on screen and full session end before replacement; existing KOVE lease callback preserved")
         // Bind the actual KOVE route plan to the real Core lease, not a permissive mock.
         let koveHost = NativeReceiver(), koveMedia = CarPlayMediaSession()
         var koveConfig = ReceiverConfiguration()
