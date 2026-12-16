@@ -27,7 +27,7 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
     /// Queue-confined, run-scoped output registration.
     public func makeMediaRouter() -> MediaRouter {
         let router = MediaRouter()
-        guard !isStopping else { router.retire(); return router }
+        guard !isStopping else { router.markRetired(); return router }
         mediaRoutes.removeAll { $0.router == nil }
         mediaRoutes.append(LiveMediaRoute(router))
         return router
@@ -86,9 +86,13 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
         }
         generationLock.withLock { generationValue = UUID() }
         sourceRegistry = ProviderRegistry()
-        let retiredRoutes = mediaRoutes
+        let retiredRoutes = mediaRoutes.compactMap { $0.router }
         mediaRoutes.removeAll()
-        for route in retiredRoutes { route.router?.retire() }
+        // Releasing a provider can execute its deinitializer synchronously.
+        // Invalidate every route before releasing any provider, so a callback
+        // cannot publish into a different route from the retiring generation.
+        for route in retiredRoutes { route.markRetired() }
+        for route in retiredRoutes { route.releaseOutputs() }
         listener.cancel(cancelListener)
         resetBeforeOutputs()
         outputs.stop()
@@ -107,10 +111,12 @@ public final class MediaRouter {
     public init() {}
     // Release registered capabilities before provider teardown. An in-flight
     // traversal observes this same retired bit, without copying frame data.
-    fileprivate func retire() {
+    fileprivate func markRetired() {
         isRetired = true
-        outputs.removeAll()
         registry = ProviderRegistry()
+    }
+    fileprivate func releaseOutputs() {
+        outputs.removeAll()
     }
     @discardableResult public func register(id: String, receive: @escaping (ProjectionVideoFrame) -> Void) -> Bool {
         guard !isRetired, !id.isEmpty, !outputs.contains(where: { $0.id == id }) else { return false }
@@ -130,10 +136,12 @@ public final class MediaRouter {
     }
     public var outputProviders: [ProviderDescriptor] { registry.providers(for: .projectionOutput) }
     public func unregister(id: String) {
+        guard !isRetired else { return }
         outputs.removeAll { $0.id == id }
         registry.unregister(id: id)
     }
     public func publish(_ frame: ProjectionVideoFrame) {
+        guard !isRetired else { return }
         // Snapshot permits callbacks to unregister without mutating the active traversal.
         let current = outputs
         for output in current {

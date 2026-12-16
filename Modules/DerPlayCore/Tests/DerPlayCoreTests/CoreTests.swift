@@ -257,6 +257,39 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(released)
     }
 
+    func testRuntimeRetiresEveryRouteBeforeReleasingAnyProvider() throws {
+        final class Resource {}
+        final class Output: ProjectionOutputProvider {
+            let descriptor: ProviderDescriptor
+            let onRelease: () -> Void
+            init(_ id: String, onRelease: @escaping () -> Void = {}) {
+                descriptor = .init(id: id, version: "1", sdkMajor: 1, capabilities: [.projectionOutput])
+                self.onRelease = onRelease
+            }
+            func consumeVideo(_ frame: ProjectionVideoFrame) { XCTFail("retired provider received a frame") }
+            deinit { onRelease() }
+        }
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1,
+            outputs: OutputLifecycle(resources: Resource(), startupOrder: [], shutdownOrder: [], shutdownActions: [:]))
+        let first = runtime.makeMediaRouter(), second = runtime.makeMediaRouter()
+        let frame = ProjectionVideoFrame(data: Data([1]), codec: .h264, presentationTimeNanoseconds: nil, isKeyFrame: true)
+        var releases = 0
+        try first.register(provider: Output("first", onRelease: { [weak first, weak second] in
+            releases += 1
+            first?.publish(frame)
+            first?.unregister(id: "first")
+            XCTAssertEqual(first?.register(id: "late") { _ in XCTFail("late registration") }, false)
+            XCTAssertEqual(second?.isRetired, true)
+            XCTAssertEqual(second?.outputProviders.isEmpty, true)
+            second?.publish(frame)
+        }))
+        try second.register(provider: Output("second"))
+        runtime.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        XCTAssertEqual(releases, 1)
+        XCTAssertTrue(first.isRetired && second.isRetired)
+        XCTAssertTrue(first.outputProviders.isEmpty && second.outputProviders.isEmpty)
+    }
+
     func testRegistryRejectsIncompatibleAndDuplicateProviders() throws {
         var registry = ProviderRegistry()
         let good = ProviderDescriptor(id: "mock-bms", version: "1.0", sdkMajor: 1, capabilities: [.vehicleData])

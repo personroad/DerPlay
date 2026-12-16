@@ -43,7 +43,7 @@ assert 'engine.implementation.makeSession(audioPolicy:' in receiver and 'listene
 assert 'private var airPlayIdentity' not in receiver and 'private var airPlayIdentity' in engine
 assert 'self.isCurrent(), self.listener === candidate' in transport
 assert 'NWListener(using:' not in receiver and 'NetService(domain:' not in receiver
-assert runtime_source.index('generationLock.withLock { generationValue = UUID() }') < runtime_source.index('route.router?.retire()') < runtime_source.index('listener.cancel(cancelListener)') and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
+assert runtime_source.index('generationLock.withLock { generationValue = UUID() }') < runtime_source.index('for route in retiredRoutes { route.markRetired() }') < runtime_source.index('for route in retiredRoutes { route.releaseOutputs() }') < runtime_source.index('listener.cancel(cancelListener)') and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
 primary = receiver[receiver.index('    private func configureMedia('):receiver.index('    private func configureExternalProjection(')]
 secondary = receiver[receiver.index('    private func configureExternalProjection('):receiver.index('    private func handleCarWithinCommand(')]
 assert primary.count('self.runtime.isCurrent(previewRun)') == 4
