@@ -7,7 +7,12 @@ mode="${1:-}"
 [[ "$mode" == bundled || "$mode" == absent || "$mode" == prebuilt ]] || { echo 'Usage: build_native_link_candidate.sh bundled|absent|prebuilt <fresh-output-dir>' >&2; exit 2; }
 out="${2:-$root/build/native-link-$mode}"
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
-[[ ! -e "$out/build.log" ]] || { echo 'Choose a fresh evidence directory' >&2; exit 2; }
+# Include dotfiles; interrupted provider builds may not have written build.log.
+shopt -s nullglob dotglob
+for existing in "$out"/*; do
+    echo 'Choose a fresh evidence directory' >&2; exit 2
+done
+shopt -u nullglob dotglob
 cd "$root"
 git rev-parse HEAD > "$out/commit.txt"
 git status --porcelain > "$out/worktree.txt"

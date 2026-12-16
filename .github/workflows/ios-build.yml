@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   baseline:
-    if: ${{ !startsWith(github.ref_name, 'candidate/') }}
+    if: ${{ !startsWith(github.ref_name, 'candidate/') && !startsWith(github.ref_name, 'takeover/') }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
@@ -142,7 +142,7 @@ jobs:
           retention-days: 14
 
   architecture:
-    if: ${{ !startsWith(github.ref_name, 'candidate/') }}
+    if: ${{ !startsWith(github.ref_name, 'candidate/') && !startsWith(github.ref_name, 'takeover/') }}
     # Reuse the full architecture workflow in this run. A develop deployment
     # dispatches this workflow only; PR/main checks still run independently.
     uses: ./.github/workflows/architecture-boundaries.yml
@@ -150,7 +150,7 @@ jobs:
       runner: ${{ inputs.runner || 'macos-26' }}
 
   upstream-candidate:
-    if: ${{ !startsWith(github.ref_name, 'candidate/') }}
+    if: ${{ !startsWith(github.ref_name, 'candidate/') && !startsWith(github.ref_name, 'takeover/') }}
     # Acquire real source only. Never update pins or merge the external repository.
     # Separate from IPA and architecture gates so network failure cannot suppress them.
     runs-on: ubuntu-latest
@@ -175,8 +175,8 @@ jobs:
           retention-days: 14
 
   native-link-candidate:
-    # Candidate-only branch. Never upload a source-linked fallback as the new provider.
-    if: startsWith(github.ref_name, 'candidate/')
+    # Candidate and takeover maintenance branches. Never upload a source-linked fallback as the new provider.
+    if: ${{ startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/') }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     strategy:
@@ -189,6 +189,8 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate commit
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify candidate dispatch and fresh evidence protection
+        run: python3 Tools/test_candidate_acceptance_routing.py
       - name: Verify actual target membership and retained source project
         run: python3 Tools/test_native_link_graph.py
       - name: Build and inspect actual native product
