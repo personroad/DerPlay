@@ -4,6 +4,9 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 out="${1:-$root/build/apple-acceptance-$(date +%Y%m%d-%H%M%S)}"
+mode="${2:-full}"
+[[ "$mode" == full || "$mode" == --architecture-only ]] || { echo "Unknown mode: $mode" >&2; exit 2; }
+[[ ! -e "$out/results.tsv" ]] || { echo "Evidence directory already contains results; choose a new one" >&2; exit 2; }
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 # Always bind logs to the source tree. Source-only archive has no .git; use a bundle checkout instead.
@@ -25,6 +28,7 @@ if ! command -v xcodebuild >/dev/null || ! command -v xcrun >/dev/null; then
     exit 127
 fi
 run_gate project python3 Tools/generate_project.py
+if [[ "$mode" == full ]]; then
 run_gate normal_ios xcodebuild -project "$root/TDSCarKit.xcodeproj" -scheme TDSCarKit -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$out/normal-derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 if awk -F '\t' '$1=="normal_ios" && $2==0 {ok=1} END {exit !ok}' "$out/results.tsv"; then
     app="$out/normal-derived/Build/Products/Release-iphoneos/TDSCarKit.app"
@@ -33,6 +37,7 @@ if awk -F '\t' '$1=="normal_ios" && $2==0 {ok=1} END {exit !ok}' "$out/results.t
     if awk -F '\t' '$1=="built_identity" && $2==0 {ok=1} END {exit !ok}' "$out/results.tsv"; then
         run_gate unsigned_ipa bash -c 'set -e; mkdir -p "$2/package/Payload"; ditto "$1" "$2/package/Payload/TDSCarKit.app"; cd "$2/package"; zip -qry "$2/DerPlay-Build65-unsigned.ipa" Payload; unzip -t "$2/DerPlay-Build65-unsigned.ipa"; cd "$2"; shasum -a 256 DerPlay-Build65-unsigned.ipa > IPA-SHA256.txt' _ "$app" "$out"
     fi
+fi
 fi
 run_gate native_engine env DERPLAY_NATIVE_UNIT_EVIDENCE_DIR="$out/native-engine" bash Tools/build_carwithin_source_unit.sh
 run_gate absent_host env DERPLAY_ENGINE_ABSENT_DERIVED_DATA="$out/absent-derived" bash Tools/build_engine_absent_host.sh

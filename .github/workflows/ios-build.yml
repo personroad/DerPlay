@@ -137,3 +137,28 @@ jobs:
             ios-validation/
           if-no-files-found: ignore
           retention-days: 14
+
+  independent-acceptance:
+    # Separate job: a failed normal build does not suppress independent engine/host logs.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Collect independent native engine and absent-host gates
+        env:
+          TDS_BUNDLE_IDENTIFIER: com.personroad.derplay
+        run: bash Tools/collect_apple_acceptance.sh "$GITHUB_WORKSPACE/build/apple-acceptance" --architecture-only
+      - name: Upload independent acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apple-acceptance-evidence
+          path: |
+            build/apple-acceptance/*.txt
+            build/apple-acceptance/*.tsv
+            build/apple-acceptance/*.log
+            build/apple-acceptance/native-engine/
+          if-no-files-found: warn
+          retention-days: 14
