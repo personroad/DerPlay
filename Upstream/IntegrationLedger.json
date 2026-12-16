@@ -680,10 +680,10 @@
           "beforeSHA256": "20cf574ef499a8d0755305d6c762ce0a0cad91e704ac8841ba8e384429a2c77b",
           "afterSHA256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
           "destinationHashes": {
-            "App/NinebotOutput.swift": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71"
+            "App/NinebotOutput.swift": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e"
           },
-          "decision": "direct-sync",
-          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending.",
+          "decision": "adapted",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
@@ -691,7 +691,11 @@
             },
             {
               "path": "Tools/test_ninebot_upstream_port.py",
-              "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
+              "sha256": "981165160b4c78373064e7657b38b45c4ccf7c85c6873b3f850664427337c5a1"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -699,10 +703,10 @@
           "beforeSHA256": "a4b4d42fcac2b8f19fea046087810f7278ea792394c3fd7989ade436c5e7b26c",
           "afterSHA256": "754b5a327bea9146b60675797f9f6ca349af0dcdd1303346789ef51e38e49630",
           "destinationHashes": {
-            "App/NinebotH264Encoder.swift": "754b5a327bea9146b60675797f9f6ca349af0dcdd1303346789ef51e38e49630"
+            "App/NinebotH264Encoder.swift": "f988d2b1aa2ec3ec946cfc2843499be6a1b78d28e653e4891e20accfad807692"
           },
-          "decision": "direct-sync",
-          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending.",
+          "decision": "adapted",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
@@ -710,7 +714,11 @@
             },
             {
               "path": "Tools/test_ninebot_upstream_port.py",
-              "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
+              "sha256": "981165160b4c78373064e7657b38b45c4ccf7c85c6873b3f850664427337c5a1"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -718,10 +726,10 @@
           "beforeSHA256": "96aabe395a03bf8ce539f5a48ae737ddb82e361f92505c62e477bf1be8c07d47",
           "afterSHA256": "ff5d1c71401c1039902997b9e556449e47fa24676efbc7736331eaaf7c714c5e",
           "destinationHashes": {
-            "App/InstrumentVideoCanvas.swift": "ff5d1c71401c1039902997b9e556449e47fa24676efbc7736331eaaf7c714c5e"
+            "App/InstrumentVideoCanvas.swift": "2428e8b5f5f115e7a52d669df61fd9297b2a0c4422c1226a9ca389a62c3783af"
           },
-          "decision": "direct-sync",
-          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending.",
+          "decision": "adapted",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
@@ -729,7 +737,11 @@
             },
             {
               "path": "Tools/test_ninebot_upstream_port.py",
-              "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
+              "sha256": "981165160b4c78373064e7657b38b45c4ccf7c85c6873b3f850664427337c5a1"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -737,10 +749,10 @@
           "beforeSHA256": "0816c48f9663a82d39c8206d20c8ec3c363f9bce827414bc241e57849ac91732",
           "afterSHA256": "8ae2cc4f4cff988e00bdd9df77e7f2e2de9d21faaa8bb0dd9bdcff63198ab500",
           "destinationHashes": {
-            "Tools/Ninebot43Smoke.swift": "8ae2cc4f4cff988e00bdd9df77e7f2e2de9d21faaa8bb0dd9bdcff63198ab500"
+            "Tools/Ninebot43Smoke.swift": "eae48f157c9e72c4ae0322583cce9c464f91e762c4d88bbae1ca2ca6dfba471b"
           },
-          "decision": "direct-sync",
-          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending.",
+          "decision": "adapted",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
@@ -748,7 +760,11 @@
             },
             {
               "path": "Tools/test_ninebot_upstream_port.py",
-              "sha256": "80912a130d832102fec823e2ecebe2656918c1022b99cae42e6b97b773a4d561"
+              "sha256": "981165160b4c78373064e7657b38b45c4ccf7c85c6873b3f850664427337c5a1"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -756,10 +772,10 @@
           "beforeSHA256": null,
           "afterSHA256": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551",
           "destinationHashes": {
-            "App/ProjectionMemory.swift": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551"
+            "App/ProjectionMemory.swift": "82859de78fba9334f2445e0de10a32b206e168d38483b6da1adf41cc2e4f084e"
           },
-          "decision": "direct-sync",
-          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending.",
+          "decision": "adapted",
+          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
@@ -767,7 +783,11 @@
             },
             {
               "path": "Tools/test_memory_upstream_port.py",
-              "sha256": "57fd01a658f80ca4759fba57db1423b1dfb340138d33db54e3328c9d9fe3712a"
+              "sha256": "0eabec70904f4f02d797305f1cd90e342c05bdeeba1cb8e3f196fe8fc9d2e364"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -778,7 +798,7 @@
             "App/EylinkOutput.swift": "3b7c87c257eb018754a5d3fa76ac366650cd436c5e0bb71ac1c40ee5a4c4126c"
           },
           "decision": "direct-sync",
-          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending. Checkpoint 113: separately bind previous-only mapped shared memory helper; exact candidate bytes and original source guard reverified.",
+          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending. Checkpoint 113: separately bind previous-only mapped shared memory helper; exact candidate bytes and original source guard reverified. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
@@ -786,15 +806,19 @@
             },
             {
               "path": "Tools/test_memory_upstream_port.py",
-              "sha256": "57fd01a658f80ca4759fba57db1423b1dfb340138d33db54e3328c9d9fe3712a"
+              "sha256": "0eabec70904f4f02d797305f1cd90e342c05bdeeba1cb8e3f196fe8fc9d2e364"
             },
             {
               "path": "docs/architecture/COARSE-SOURCE-REGISTRATION-PREVIOUS-MAPPING.md",
               "sha256": "ac41cc6a0e28671e4cb3ee06f6cbcf4e2f91b4ba53ce5caafcdd85bf0f593934"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ],
           "previousOnlyDestinationHashes": {
-            "App/ProjectionMemory.swift": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551"
+            "App/ProjectionMemory.swift": "82859de78fba9334f2445e0de10a32b206e168d38483b6da1adf41cc2e4f084e"
           }
         },
         "App/ZeehoOutput.swift": {
@@ -804,7 +828,7 @@
             "App/ZeehoOutput.swift": "053a236a2b2a167eab388eaada3592d1569b29897599d5eb70750cf8bb339e8e"
           },
           "decision": "direct-sync",
-          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending.",
+          "reason": "Selected exact upstream memory/cache source port; host wiring recorded separately, Apple runtime/device acceptance pending. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MEMORY-75D6B348-PORT.md",
@@ -812,7 +836,11 @@
             },
             {
               "path": "Tools/test_memory_upstream_port.py",
-              "sha256": "57fd01a658f80ca4759fba57db1423b1dfb340138d33db54e3328c9d9fe3712a"
+              "sha256": "0eabec70904f4f02d797305f1cd90e342c05bdeeba1cb8e3f196fe8fc9d2e364"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -1435,7 +1463,7 @@
             "Tools/Kove450RRSourceSmoke.swift": "33713debefcc91786330c7e2ede1bf5e0337ea5cb302eafbca59ea304ba1ad9e"
           },
           "decision": "adapted",
-          "reason": "All added upstream Ninebot first-picture fixture lines imported with only existing SDK milestone and injected audio policy seams. Exact hunk comparison verified; Apple test execution still pending. Test-source disposition only.",
+          "reason": "All added upstream Ninebot first-picture fixture lines imported with only existing SDK milestone and injected audio policy seams. Exact hunk comparison verified; Apple test execution still pending. Test-source disposition only. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-NINEBOT-BMS-TOUCH-PORT.md",
@@ -1443,7 +1471,11 @@
             },
             {
               "path": "Tools/test_ninebot_bms_boundary.py",
-              "sha256": "c3d2184b64aab1368aa3c7b1d0bf90bd97300ff2a456e3bd6f39bfbbc431fab2"
+              "sha256": "083a753e9c8e07354668f2024f85132fccbc302e22f5db2c4a84de26fbea4c1d"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -1532,10 +1564,10 @@
           "beforeSHA256": "be054aadd4c21c505ed6b0b61b5bcf20a6ec1e6be30db0e5ab58c018996d658f",
           "afterSHA256": "4075bf01c233823880367b79a3f8b8c20dfc28d8f0b43dd27ffbca9e4ff5a7f1",
           "destinationHashes": {
-            "App/Localization/Localizable.xcstrings": "bd7aa90ad0dcce8c302d091d5edeec921503cf2eb206072d3a04b1e87d8b4728"
+            "App/Localization/Localizable.xcstrings": "29daabef670d2df6110b18a8c032558109fac57abfa3ccfc520b0cf713d574fb"
           },
           "decision": "adapted",
-          "reason": "All seven changed candidate entries equal current records; additional named-mode translations integrated without replacing existing DerPlay entries. This is a source disposition only, not Apple or device acceptance.",
+          "reason": "All seven changed candidate entries equal current records; additional named-mode translations integrated without replacing existing DerPlay entries. This is a source disposition only, not Apple or device acceptance. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1544,6 +1576,10 @@
             {
               "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
               "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -1686,7 +1722,7 @@
           "beforeSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "afterSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "destinationHashes": {
-            "App/ReceiverViewController.swift": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+            "App/ReceiverViewController.swift": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
             "Modules/DerPlayCore/Sources/DerPlayCore/DeviceAutoStart.swift": "02da9cf9de108976a77434de149461b04ec1418215cb94c103807f2643dd362e",
             "Modules/DerPlayCore/Sources/DerPlayCore/NetworkStartupRecovery.swift": "d4bcc4eff0db17e91fadf8075b2d9df843f9f0f788e88ebe90817989c1e72ca9",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "1674ae694933ff72cedb6e74ddc32204711cddf295ba254f34b9a71c2c870b98",
@@ -1724,7 +1760,7 @@
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d"
           },
           "decision": "adapted",
-          "reason": "Pinned menu/profile, source canvas, area scopes, diagnostic export plus prior startup/memory/discovery changes; preserve R518 UI and original menu ordering. This is a source disposition only, not Apple or device acceptance.; Actual interconnect page CFMOTO group now matches existing quick selector for the four experimental profiles; original IDs and order unchanged. Checkpoint 114: Same PNG validation and physical-width default at new host-neutral location; 146 complete wire declarations compared to 113. Source review only; Apple acceptance pending. Checkpoint 117: reviewed changed composition and UI availability branches; original projection-enabled behavior and pinned protocol/geometry implementation retained, absent-source startup/certificate prompts and probe timers gated; BMS settings stay available. Existing declarations preserved; exact target hashes updated. Apple acceptance remains pending. Checkpoint 121: replaced five invalid ReconnectingInstrument.name call sites with the existing displayName property; all 43 reviewed destination declarations remain exact at their anchored lines, both reviewed-retired helpers remain absent. Refreshed this file's destination hash only.",
+          "reason": "Pinned menu/profile, source canvas, area scopes, diagnostic export plus prior startup/memory/discovery changes; preserve R518 UI and original menu ordering. This is a source disposition only, not Apple or device acceptance.; Actual interconnect page CFMOTO group now matches existing quick selector for the four experimental profiles; original IDs and order unchanged. Checkpoint 114: Same PNG validation and physical-width default at new host-neutral location; 146 complete wire declarations compared to 113. Source review only; Apple acceptance pending. Checkpoint 117: reviewed changed composition and UI availability branches; original projection-enabled behavior and pinned protocol/geometry implementation retained, absent-source startup/certificate prompts and probe timers gated; BMS settings stay available. Existing declarations preserved; exact target hashes updated. Apple acceptance remains pending. Checkpoint 121: replaced five invalid ReconnectingInstrument.name call sites with the existing displayName property; all 43 reviewed destination declarations remain exact at their anchored lines, both reviewed-retired helpers remain absent. Refreshed this file's destination hash only. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1745,6 +1781,10 @@
             {
               "path": "docs/architecture/APPLE-CI-120-REPAIR.md",
               "sha256": "c7ad192d2b0ce89726e53fea541c5c65fa48f82d67556cc6f8d6b8d473394e51"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -1842,10 +1882,10 @@
           "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
           "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "7257f7dc668a39bc9396246c5669d9e78a8e4422e78d894519e2159bb7786b82"
+            "TDSCarKit.xcodeproj/project.pbxproj": "93b1cfab1878241e843f410cebaa6f6ff27d5e63c13b5aba859af7e2d79dc952"
           },
           "decision": "adapted",
-          "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline. Checkpoint 114: Actual generated source membership now includes complete optional source unit and shared host helpers; Build65 and upstream added sources retained. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical.",
+          "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline. Checkpoint 114: Actual generated source membership now includes complete optional source unit and shared host helpers; Build65 and upstream added sources retained. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1870,6 +1910,10 @@
             {
               "path": "docs/architecture/CARWITHIN-NATIVE-ENTRY-116.md",
               "sha256": "ecd76561f481dff24b980d1b78ca1ea8661f5a3df12a3a7ecb2fc0ef7fd4cd1f"
+            },
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         },
@@ -1900,6 +1944,371 @@
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
               "sha256": "cd9370a3a413846a062170b7a2f66c9b7b79fadd0b4383b694e4258c9169b326"
+            }
+          ]
+        }
+      }
+    },
+    "97aa354b59f3b3db02a81f98fa18af1021315799b0edd67857257dddc146a472:2434b9f75b984ea9eafe36660b5607a30c8e0aa8aac5cc0fae1e1ec0c99067d0": {
+      "baseCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+      "candidateCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+      "paths": {
+        "App/ANTBMSClient.swift": {
+          "beforeSHA256": "094faa928d6787d4ce4e237027ae053355fef94eaf1dc20793f88ac49a5cb4ee",
+          "afterSHA256": "044f9f4ba751236f5aa3ff19258d090cb270804668823fba46fe77b49b78a32c",
+          "destinationHashes": {
+            "App/ANTBMSClient.swift": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
+            "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEAdvertisement.swift": "404848b5b26cabd92fca7efcb2456dea1ca7d12a8ba53fd9b404168031fe292d",
+            "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
+            "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
+            "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTWriteQueue.swift": "110ffccfa44a9a3e99eb9de1d17312c4dadcca2262d506518a073094f99323d8",
+            "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift": "57e4dad1fbbf21949ccf529f28a4cbe2758e4c7417935760ec4dff88ed7e65c6",
+            "Modules/DerPlayCore/Sources/DerPlayCore/VehicleSelectionStore.swift": "6cd158a489004937d3a1e01d55e390fdf6b5c3ec4729fe2cf771ab62b6365b5b",
+            "Modules/DerPlayCore/Sources/DerPlayCore/VehicleConnectionRecovery.swift": "3387f91866fec2df3b8703bac8329d019256d56550c5161ddfb2c3200c28757a",
+            "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDiscoveryPolicy.swift": "fe8c26fb9eb8ecbd2acfc2e4d2b360f38a33443b55daaa7ddde2820ab1b53f60",
+            "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTChannelPlan.swift": "9dc866b73811fa3ce8f8a76ef650d7df2c278a3a213c88b4f9946c87244d6d37"
+          },
+          "decision": "adapted",
+          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "App/ANTBMSController.swift": {
+          "beforeSHA256": "7f17b88a3a8bb2bdaab9800e40233ae7a6e7e61a9c85212fd40d8b390e381ead",
+          "afterSHA256": "8408c4c549695cdf486d16e973135a29886c9214821e433006fd205dd9328c4d",
+          "destinationHashes": {
+            "App/ANTBMSController.swift": "758894e90c5187b71f0e24fbb0fd4c5a168ab78e043b5d6cb116c56e5e35f65f",
+            "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift": "57e4dad1fbbf21949ccf529f28a4cbe2758e4c7417935760ec4dff88ed7e65c6",
+            "Modules/DerPlayCore/Sources/DerPlayCore/VehicleSelectionStore.swift": "6cd158a489004937d3a1e01d55e390fdf6b5c3ec4729fe2cf771ab62b6365b5b",
+            "App/ANTBMSClient.swift": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
+            "App/AppDelegate.swift": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
+            "App/DerPlay/Adapters/ReceiverBMSProvider.swift": "e31a82948aac124a400830b02b29028ec31397874eae5b438e24385f03b3b518"
+          },
+          "decision": "adapted",
+          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "App/BMSCardRenderer.swift": {
+          "beforeSHA256": "1316df56783b2f6df7add2ae6501f648ec5ff3c90211d327aadfca24b7d5f1f3",
+          "afterSHA256": "b57d609d8ce1914ca57eb3eb62a67b420df35d27106df8940cd24670bf63d189",
+          "destinationHashes": {
+            "App/BMSCardRenderer.swift": "b57d609d8ce1914ca57eb3eb62a67b420df35d27106df8940cd24670bf63d189"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "App/InstrumentVideoCanvas.swift": {
+          "beforeSHA256": "ff5d1c71401c1039902997b9e556449e47fa24676efbc7736331eaaf7c714c5e",
+          "afterSHA256": "2428e8b5f5f115e7a52d669df61fd9297b2a0c4422c1226a9ca389a62c3783af",
+          "destinationHashes": {
+            "App/InstrumentVideoCanvas.swift": "2428e8b5f5f115e7a52d669df61fd9297b2a0c4422c1226a9ca389a62c3783af"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "App/NinebotH264Encoder.swift": {
+          "beforeSHA256": "754b5a327bea9146b60675797f9f6ca349af0dcdd1303346789ef51e38e49630",
+          "afterSHA256": "f988d2b1aa2ec3ec946cfc2843499be6a1b78d28e653e4891e20accfad807692",
+          "destinationHashes": {
+            "App/NinebotH264Encoder.swift": "f988d2b1aa2ec3ec946cfc2843499be6a1b78d28e653e4891e20accfad807692"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "App/NinebotKCPVideo.swift": {
+          "beforeSHA256": "13b2b9ccc21c5bab3d448eceffc1304f71481462b64e7a0ccc5911615dd3a8d4",
+          "afterSHA256": "2cfaa3b545b46ba1c0141fc2e413ae88610100a7c78520c6b876dd1feb42f1f9",
+          "destinationHashes": {
+            "App/NinebotKCPVideo.swift": "2cfaa3b545b46ba1c0141fc2e413ae88610100a7c78520c6b876dd1feb42f1f9"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "App/NinebotOutput.swift": {
+          "beforeSHA256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+          "afterSHA256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
+          "destinationHashes": {
+            "App/NinebotOutput.swift": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "App/NinebotProtocol.swift": {
+          "beforeSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
+          "afterSHA256": "e1e57c7eab6445b17fa07d9b56b7427c3869631bea189d1ebfdbcac54179646a",
+          "destinationHashes": {
+            "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1"
+          },
+          "decision": "adapted",
+          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "App/ProjectionMemory.swift": {
+          "beforeSHA256": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551",
+          "afterSHA256": "82859de78fba9334f2445e0de10a32b206e168d38483b6da1adf41cc2e4f084e",
+          "destinationHashes": {
+            "App/ProjectionMemory.swift": "82859de78fba9334f2445e0de10a32b206e168d38483b6da1adf41cc2e4f084e"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/ANTBMSCardConfiguration.swift": {
+          "beforeSHA256": "5d49ef263b2e5eed65d1f7a0985a2c90643e73efe8c9551abe5f5a163e57c1fb",
+          "afterSHA256": "0e4375344daf1924b8426b3110dc50cd6296a96f7c5834766a96919f1c22bca0",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/ANTBMSCardConfiguration.swift": "5459f44cb6f2fecfe17454957c39bd76d9a30b96981a2414319869ca1c91ee49"
+          },
+          "decision": "adapted",
+          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/BMSExperience.swift": {
+          "beforeSHA256": "39d39a38982345cb9e65b0897020ac878dd9dfde390a47600b4a9b8487cef8f3",
+          "afterSHA256": "762bc2bdf8c500367e06534925a601728e4e75c22e9b3d2f6bacf2ae0c7e1216",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/BMSExperience.swift": "762bc2bdf8c500367e06534925a601728e4e75c22e9b3d2f6bacf2ae0c7e1216"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/BMSFamily.swift": {
+          "beforeSHA256": "c49290c62a2a4cc01ba4f9e304ee18d9f0326aec1b438b0466427459f48df030",
+          "afterSHA256": "f92aa3ea8f0a2d5a4a8bffbb713c09b0952f7d200415f86440925b195971a570",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/BMSFamily.swift": "f92aa3ea8f0a2d5a4a8bffbb713c09b0952f7d200415f86440925b195971a570"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/BMSFieldCapabilities.swift": {
+          "beforeSHA256": "90fb46f26fb96f7bf8895db396230bf56438d94e4ddc00af5b0d4c1384b9506d",
+          "afterSHA256": "9fbc19ace464499d470be906d500ba493564be8b816430db0c8f554eb5a9dc3b",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/BMSFieldCapabilities.swift": "9fbc19ace464499d470be906d500ba493564be8b816430db0c8f554eb5a9dc3b"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/BMSReadOnlyProtocol.swift": {
+          "beforeSHA256": "e08f55d957fe8f007d3016432bd4f180ad149add1ecc06dd8670ec310305c7f1",
+          "afterSHA256": "172a65f012aa0eccc01ef534fbff4cbf5ee6de001655c272897d1d3eeedc733b",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/BMSReadOnlyProtocol.swift": "172a65f012aa0eccc01ef534fbff4cbf5ee6de001655c272897d1d3eeedc733b"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Sources/TDSCarKitCore/BMSTrialBoards.swift": {
+          "beforeSHA256": null,
+          "afterSHA256": "906406322d2b75c1ade849e1974743d6a67271e8caffc988267bffe1a1bcb1f2",
+          "destinationHashes": {
+            "Sources/TDSCarKitCore/BMSTrialBoards.swift": "906406322d2b75c1ade849e1974743d6a67271e8caffc988267bffe1a1bcb1f2"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Tests/TDSCarKitCoreTests/BMSDLTests.swift": {
+          "beforeSHA256": "483e9813a3cff2e03c7aaa4c742791a2b7f0819dcda2d7d364be3575c4285d57",
+          "afterSHA256": "f1d4fdaba2bdcbabe3d646771e3374abaf502e4e16d0098da2034b7d610f846d",
+          "destinationHashes": {
+            "Tests/TDSCarKitCoreTests/BMSDLTests.swift": "f1d4fdaba2bdcbabe3d646771e3374abaf502e4e16d0098da2034b7d610f846d"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Tests/TDSCarKitCoreTests/BMSLuXingTests.swift": {
+          "beforeSHA256": "2cbf8bb19687ed25ce8b6374b5673e3c24d17a0930c767504d7d967bb1b8c0e1",
+          "afterSHA256": "726937566ee9aac1908d96a93976fc6d0b8c95096ddaa7506d3dfbbfd48d1170",
+          "destinationHashes": {
+            "Tests/TDSCarKitCoreTests/BMSLuXingTests.swift": "726937566ee9aac1908d96a93976fc6d0b8c95096ddaa7506d3dfbbfd48d1170"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Tests/TDSCarKitCoreTests/BMSTrialBoardsTests.swift": {
+          "beforeSHA256": null,
+          "afterSHA256": "927ffe2bb3636611c006f708b25827c4891002091ee27a116155a18098538791",
+          "destinationHashes": {
+            "Tests/TDSCarKitCoreTests/BMSTrialBoardsTests.swift": "927ffe2bb3636611c006f708b25827c4891002091ee27a116155a18098538791"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Tests/TDSCarKitCoreTests/MultibrandBMSTests.swift": {
+          "beforeSHA256": "2ed38e971797090841280dc1a585e4afad5d7fd59f57823d981aa84dc30701d3",
+          "afterSHA256": "b1e947ad90009856a71c524edde00a9ef62ccbe558c68bc5963bbafe9a149270",
+          "destinationHashes": {
+            "Tests/TDSCarKitCoreTests/MultibrandBMSTests.swift": "b1e947ad90009856a71c524edde00a9ef62ccbe558c68bc5963bbafe9a149270"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Tools/BMSCardDisplaySmoke.swift": {
+          "beforeSHA256": "d77e2f9e628768df17c0ab8151bacaa8c6af567d53c8b380d3cc3873f9fecbb8",
+          "afterSHA256": "ecb8a90f0a169d8b7f2e6e4f837df705c5726db1c2b791325ff92364ebc6cea5",
+          "destinationHashes": {
+            "Tools/BMSCardDisplaySmoke.swift": "ecb8a90f0a169d8b7f2e6e4f837df705c5726db1c2b791325ff92364ebc6cea5"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Tools/Ninebot43Smoke.swift": {
+          "beforeSHA256": "8ae2cc4f4cff988e00bdd9df77e7f2e2de9d21faaa8bb0dd9bdcff63198ab500",
+          "afterSHA256": "eae48f157c9e72c4ae0322583cce9c464f91e762c4d88bbae1ca2ca6dfba471b",
+          "destinationHashes": {
+            "Tools/Ninebot43Smoke.swift": "eae48f157c9e72c4ae0322583cce9c464f91e762c4d88bbae1ca2ca6dfba471b"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "Tools/test_bms.sh": {
+          "beforeSHA256": "9fa1caead73c0546ec27d545b0dd9c92effcb78d8adf8f5e622f1322201f79b4",
+          "afterSHA256": "089571c0cc7d381a85fa48f07a6603513ec99c991cbfd61af450a8f0802c2439",
+          "destinationHashes": {
+            "Tools/test_bms.sh": "d8f969b50ed3eaa965103e3999a4046a3115f377fa57bae9189f5c77e161ec7e"
+          },
+          "decision": "adapted",
+          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            }
+          ]
+        },
+        "docs/multibrand-bms.md": {
+          "beforeSHA256": "20e77a402d1e5d7925b7aef47179dd7224303fb3caaee1a464de270a489328a6",
+          "afterSHA256": "729887fb8caefdc7566c5c5bc8e3426b845120d4c808165ccca621e2689e88b0",
+          "destinationHashes": {
+            "docs/multibrand-bms.md": "729887fb8caefdc7566c5c5bc8e3426b845120d4c808165ccca621e2689e88b0"
+          },
+          "decision": "direct-sync",
+          "reason": "Build28 exact successor bytes imported.",
+          "evidence": [
+            {
+              "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
+              "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
             }
           ]
         }

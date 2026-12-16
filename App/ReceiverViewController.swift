@@ -702,6 +702,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var checkingForUpdates = false
     private var updateCheckTask: Task<Void, Never>?
     private var updateTimer: Timer?
+    private var ae6MemoryTimer: Timer?
+    private var ae6Pressure = AE6CachePressure()
     private weak var updateSheet: UIViewController?
     private var updateSheetAutomatic = false
     private static let projectURL = URL(string: "https://github.com/personroad/DerPlay")!
@@ -1585,6 +1587,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         NotificationCenter.default.removeObserver(self)
         instrumentAutoStartTimer?.invalidate()
         updateTimer?.invalidate()
+        ae6MemoryTimer?.invalidate()
         airPlayHealthTimer?.invalidate()
         fullscreenFadeTimer?.invalidate()
         wifiPathMonitor.cancel()
@@ -3561,6 +3564,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             if keepAliveSwitch.isOn { keepAlive.start() }
             view.endEditing(true)
             running = true; modeControl.isEnabled = false; setEditing(false)
+            startAE6MemoryMonitorIfNeeded()
             antBMS.recordingVehicleName = headUnitOutput.selectedTitle
             antBMS.setReceiving(true)
             setPlaybackActionTitle(CWL("停止 CarPlay"))
@@ -3827,6 +3831,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         updateCarLinkStatus(CWL("等待启动 CarPlay。"))
         carLinkPairingAlert?.dismiss(animated: true)
         running = false
+        ae6MemoryTimer?.invalidate(); ae6MemoryTimer = nil
         restoreLocalComposition()
         sessionLocalSplit = nil
         startupOperation = nil
@@ -3886,6 +3891,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         startupHintTask = task
         DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: task)
     }
+    private func startAE6MemoryMonitorIfNeeded() {
+        guard outputMode == .zeehoAE6 else { return }
+        ae6MemoryTimer?.invalidate()
+        ae6Pressure = AE6CachePressure()
+        ae6MemoryTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] timer in
+            guard let self, self.running, self.outputMode == .zeehoAE6 else { timer.invalidate(); return }
+            let footprint = ProjectionMemory.footprintMiB()
+            if self.ae6Pressure.shouldTrim(footprintMiB: footprint, now: ProcessInfo.processInfo.systemUptime) {
+                self.log("极核 AE6 Pro 物理内存持续偏高（\(footprint ?? 0) MiB），请求清理画布缓存")
+                self.receiver.discardZeehoRenderCaches()
+            }
+        }
+    }
+
     private func logInstrumentFootprint() {
         guard running, isZeehoAutoStartOutput, let mib = ProjectionMemory.footprintMiB() else { return }
         log("\(outputMode.title) · 进程物理内存 \(mib) MiB · 前台=\(UIApplication.shared.applicationState == .active)")
@@ -3896,6 +3915,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard running else { return }
         let state = UIApplication.shared.applicationState
         logInstrumentFootprint()
+        if outputMode == .zeehoAE6 { ae6Pressure.recordTrim(at: ProcessInfo.processInfo.systemUptime) }
         if isZeehoAutoStartOutput { receiver.discardZeehoRenderCaches() }
         log("iOS 内存警告 · 投屏运行中 · 前台=\(state == .active)")
     }

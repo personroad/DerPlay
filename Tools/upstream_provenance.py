@@ -243,6 +243,11 @@ def main():
         for key, files in origins.items():
             if candidate_commit == manifest[key]['commit'] and candidate != files:
                 raise ValueError(f'candidate content contradicts pinned commit: {candidate_commit}')
+        for pin in manifest.get('reviewCandidates', []):
+            if pin['commit'] == candidate_commit:
+                canonical = resolve(root, pin['archive'])
+                if digest(canonical.read_bytes()) != pin['sha256'] or candidate != archive_files(canonical):
+                    raise ValueError(f'candidate content contradicts canonical review snapshot: {candidate_commit}')
     else:
         if args.candidate_commit:
             ap.error('--candidate-commit requires --candidate-zip')

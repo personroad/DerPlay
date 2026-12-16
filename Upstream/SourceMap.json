@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 checkpoint 122: App-owned AppEnum state values; exact existing AppDelegate declaration anchors revalidated",
+  "reviewedAgainstDerPlay": "Build65 checkpoint 125: successor BMS, Ninebot and AE6 source changes; declaration anchors revalidated (not behavioral equivalence)",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -1295,7 +1295,8 @@
             {
               "path": "App/ANTBMSClient.swift",
               "declaration": "private func nextChannel() {",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715"
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
+              "line": 384
             },
             {
               "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTChannelPlan.swift",
@@ -1303,7 +1304,7 @@
               "sha256": "9dc866b73811fa3ce8f8a76ef650d7df2c278a3a213c88b4f9946c87244d6d37"
             }
           ],
-          "reason": "Protocol subscription/poll stays in client; channel cursor and active endpoint pair moved."
+          "reason": "Protocol subscription/poll stays in client; channel cursor and active endpoint pair moved. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1314,7 +1315,8 @@
             {
               "path": "App/ANTBMSClient.swift",
               "declaration": "private func nextChannel() {",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715"
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
+              "line": 384
             },
             {
               "path": "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTChannelPlan.swift",
@@ -1322,7 +1324,7 @@
               "sha256": "9dc866b73811fa3ce8f8a76ef650d7df2c278a3a213c88b4f9946c87244d6d37"
             }
           ],
-          "reason": "Protocol subscription/poll stays in client; channel cursor and active endpoint pair moved."
+          "reason": "Protocol subscription/poll stays in client; channel cursor and active endpoint pair moved. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1332,12 +1334,12 @@
           "targets": [
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "init(defaults: UserDefaults = .standard, foregroundNotification: Notification.Name,",
-              "line": 75
+              "line": 76
             }
           ],
-          "reason": "Client selection-store initializer, foreground injection and GATT configuration; adapted persistent selection."
+          "reason": "Client selection-store initializer, foreground injection and GATT configuration; adapted persistent selection. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1347,12 +1349,12 @@
           "targets": [
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "init(defaults: UserDefaults = .standard, foregroundNotification: Notification.Name,",
-              "line": 75
+              "line": 76
             }
           ],
-          "reason": "Client selection-store initializer, foreground injection and GATT configuration; adapted persistent selection."
+          "reason": "Client selection-store initializer, foreground injection and GATT configuration; adapted persistent selection. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1368,12 +1370,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleDiscovery(_ item: CBPeripheral, advertisement: BLEAdvertisement) {",
-              "line": 312
+              "line": 325
             }
           ],
-          "reason": "Discovery delegate converts advertisement and routes selection/sample policy."
+          "reason": "Discovery delegate converts advertisement and routes selection/sample policy. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1389,12 +1391,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleDiscovery(_ item: CBPeripheral, advertisement: BLEAdvertisement) {",
-              "line": 312
+              "line": 325
             }
           ],
-          "reason": "Discovery delegate converts advertisement and routes selection/sample policy."
+          "reason": "Discovery delegate converts advertisement and routes selection/sample policy. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1410,12 +1412,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleConnect(_ item: CBPeripheral) {",
-              "line": 334
+              "line": 350
             }
           ],
-          "reason": "Connect delegate forwards selected peripheral and begins service discovery."
+          "reason": "Connect delegate forwards selected peripheral and begins service discovery. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1431,12 +1433,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleConnect(_ item: CBPeripheral) {",
-              "line": 334
+              "line": 350
             }
           ],
-          "reason": "Connect delegate forwards selected peripheral and begins service discovery."
+          "reason": "Connect delegate forwards selected peripheral and begins service discovery. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1452,12 +1454,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func disconnected(_ item:CBPeripheral,_ reason:String) {",
-              "line": 340
+              "line": 356
             }
           ],
-          "reason": "Connect-failure delegate routes distinct failure reason via start wiring to reconnect handler."
+          "reason": "Connect-failure delegate routes distinct failure reason via start wiring to reconnect handler. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1473,12 +1475,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func disconnected(_ item:CBPeripheral,_ reason:String) {",
-              "line": 340
+              "line": 356
             }
           ],
-          "reason": "Connect-failure delegate routes distinct failure reason via start wiring to reconnect handler."
+          "reason": "Connect-failure delegate routes distinct failure reason via start wiring to reconnect handler. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1494,12 +1496,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func disconnected(_ item:CBPeripheral,_ reason:String) {",
-              "line": 340
+              "line": 356
             }
           ],
-          "reason": "Disconnect delegate routes distinct disconnect reason via start wiring to reconnect handler."
+          "reason": "Disconnect delegate routes distinct disconnect reason via start wiring to reconnect handler. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1515,12 +1517,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func disconnected(_ item:CBPeripheral,_ reason:String) {",
-              "line": 340
+              "line": 356
             }
           ],
-          "reason": "Disconnect delegate routes distinct disconnect reason via start wiring to reconnect handler."
+          "reason": "Disconnect delegate routes distinct disconnect reason via start wiring to reconnect handler. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1536,12 +1538,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleServices(_ item:CBPeripheral,error:Error?) {",
-              "line": 345
+              "line": 361
             }
           ],
-          "reason": "Service callback and selected-family service discovery."
+          "reason": "Service callback and selected-family service discovery. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1557,12 +1559,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleServices(_ item:CBPeripheral,error:Error?) {",
-              "line": 345
+              "line": 361
             }
           ],
-          "reason": "Service callback and selected-family service discovery."
+          "reason": "Service callback and selected-family service discovery. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1578,12 +1580,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleCharacteristics(_ item:CBPeripheral,service:CBService,error:Error?) {",
-              "line": 353
+              "line": 369
             }
           ],
-          "reason": "Characteristic callback and family channel ranking."
+          "reason": "Characteristic callback and family channel ranking. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1599,12 +1601,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleCharacteristics(_ item:CBPeripheral,service:CBService,error:Error?) {",
-              "line": 353
+              "line": 369
             }
           ],
-          "reason": "Characteristic callback and family channel ranking."
+          "reason": "Characteristic callback and family channel ranking. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1620,12 +1622,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleNotification(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
-              "line": 386
+              "line": 402
             }
           ],
-          "reason": "Notification state callback and active-reader check."
+          "reason": "Notification state callback and active-reader check. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1641,12 +1643,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleNotification(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
-              "line": 386
+              "line": 402
             }
           ],
-          "reason": "Notification state callback and active-reader check."
+          "reason": "Notification state callback and active-reader check. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1662,12 +1664,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleValue(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
-              "line": 391
+              "line": 407
             }
           ],
-          "reason": "Value callback and active-reader parsing/sample update."
+          "reason": "Value callback and active-reader parsing/sample update. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1683,12 +1685,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleValue(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
-              "line": 391
+              "line": 407
             }
           ],
-          "reason": "Value callback and active-reader parsing/sample update."
+          "reason": "Value callback and active-reader parsing/sample update. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1704,12 +1706,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleWrite(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
-              "line": 400
+              "line": 416
             }
           ],
-          "reason": "Write acknowledgement callback and next fragment/failure handling."
+          "reason": "Write acknowledgement callback and next fragment/failure handling. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1725,12 +1727,12 @@
             },
             {
               "path": "App/ANTBMSClient.swift",
-              "sha256": "b4c35dcba7a8e9d02c72a71359eb914da63cb3e86be3e78312c545f23a935715",
+              "sha256": "c82936130339dfec23d86b83b20812cab2dc9e0427e9ec2e85e7d951bcf2cc46",
               "declaration": "private func handleWrite(_ item:CBPeripheral,characteristic:CBCharacteristic,error:Error?) {",
-              "line": 400
+              "line": 416
             }
           ],
-          "reason": "Write acknowledgement callback and next fragment/failure handling."
+          "reason": "Write acknowledgement callback and next fragment/failure handling. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         }
       ]
     },
@@ -1753,7 +1755,8 @@
             {
               "path": "App/ANTBMSController.swift",
               "declaration": "init(client: any ReceiverBMSProvider) {",
-              "sha256": "93a1c8f06a7be1ca7a48c4bcb544ae54a0b4815dca0bb66fa4945f10ec591113"
+              "sha256": "758894e90c5187b71f0e24fbb0fd4c5a168ab78e043b5d6cb116c56e5e35f65f",
+              "line": 66
             },
             {
               "path": "App/AppDelegate.swift",
@@ -1767,7 +1770,7 @@
               "declaration": "static func makeBMSProvider(foregroundNotification: Notification.Name,"
             }
           ],
-          "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
+          "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1778,7 +1781,8 @@
             {
               "path": "App/ANTBMSController.swift",
               "declaration": "init(client: any ReceiverBMSProvider) {",
-              "sha256": "93a1c8f06a7be1ca7a48c4bcb544ae54a0b4815dca0bb66fa4945f10ec591113"
+              "sha256": "758894e90c5187b71f0e24fbb0fd4c5a168ab78e043b5d6cb116c56e5e35f65f",
+              "line": 66
             },
             {
               "path": "App/AppDelegate.swift",
@@ -1792,7 +1796,7 @@
               "declaration": "static func makeBMSProvider(foregroundNotification: Notification.Name,"
             }
           ],
-          "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
+          "reason": "Original controller configure/observer sequence retained; sole client constructed by scene with existing injected foreground policy. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1802,12 +1806,12 @@
           "targets": [
             {
               "path": "App/ANTBMSController.swift",
-              "sha256": "93a1c8f06a7be1ca7a48c4bcb544ae54a0b4815dca0bb66fa4945f10ec591113",
+              "sha256": "758894e90c5187b71f0e24fbb0fd4c5a168ab78e043b5d6cb116c56e5e35f65f",
               "declaration": "deinit {",
               "line": 74
             }
           ],
-          "reason": "Controller observer removal, not BLE client deinitializer. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Controller observer removal, not BLE client deinitializer. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1817,12 +1821,12 @@
           "targets": [
             {
               "path": "App/ANTBMSController.swift",
-              "sha256": "93a1c8f06a7be1ca7a48c4bcb544ae54a0b4815dca0bb66fa4945f10ec591113",
+              "sha256": "758894e90c5187b71f0e24fbb0fd4c5a168ab78e043b5d6cb116c56e5e35f65f",
               "declaration": "deinit {",
               "line": 74
             }
           ],
-          "reason": "Controller observer removal, not BLE client deinitializer. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Controller observer removal, not BLE client deinitializer. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         }
       ]
     },
@@ -1960,9 +1964,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func saveDisplaySettings() {",
-              "line": 1621
+              "line": 1624
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -1970,7 +1974,7 @@
               "declaration": "public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,"
             }
           ],
-          "reason": "Actual UI reads the same values and delegates writes to the original keys."
+          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1980,9 +1984,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "fileprivate func configureSettingsControls() {",
-              "line": 4406
+              "line": 4426
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -1995,7 +1999,7 @@
               "declaration": "public func applyBrowserDefaultIfNeeded() {"
             }
           ],
-          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order."
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2005,9 +2009,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func saveDisplaySettings() {",
-              "line": 1621
+              "line": 1624
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2015,7 +2019,7 @@
               "declaration": "public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,"
             }
           ],
-          "reason": "Actual UI reads the same values and delegates writes to the original keys."
+          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2025,9 +2029,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "fileprivate func configureSettingsControls() {",
-              "line": 4406
+              "line": 4426
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2040,7 +2044,7 @@
               "declaration": "public func applyBrowserDefaultIfNeeded() {"
             }
           ],
-          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order."
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2050,12 +2054,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func logInstrumentFootprint() {",
-              "line": 3889
+              "line": 3908
             }
           ],
-          "reason": "Exact selected upstream memory diagnostics method retained."
+          "reason": "Exact selected upstream memory diagnostics method retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2065,12 +2069,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func didReceiveMemoryWarning() {",
-              "line": 3894
+              "line": 3913
             }
           ],
-          "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue."
+          "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2094,9 +2098,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3215
+              "line": 3218
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2104,7 +2108,7 @@
               "declaration": "public func persistSelection() { defaults.set(selectedOutput.rawValue, forKey: \"soundOutput\") }"
             }
           ],
-          "reason": "Only sound preference persistence mapped; other product settings remain host-owned."
+          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2114,9 +2118,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
-              "line": 5708
+              "line": 5728
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2129,7 +2133,7 @@
               "declaration": "public func availableOutputs(receivesRemoteAudio: Bool, videoOutputEnabled: Bool) -> [ProjectionSoundOutput] {"
             }
           ],
-          "reason": "UI retained; menu admission and selection delegated to Core."
+          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2139,9 +2143,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
-              "line": 4245
+              "line": 4265
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2149,7 +2153,7 @@
               "declaration": "public func lightenIfNeeded(enabled: Bool, running: Bool) -> Int? {"
             }
           ],
-          "reason": "Original degradation budget and ordering migrated; host logging retained."
+          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2159,9 +2163,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func requestRestart(reason: String) {",
-              "line": 4250
+              "line": 4270
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2169,7 +2173,7 @@
               "declaration": "public func request(reason: String, foreground: Bool) -> RequestDecision {"
             }
           ],
-          "reason": "Budget and foreground deferral migrated, host timer unchanged."
+          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2179,9 +2183,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
-              "line": 4261
+              "line": 4281
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2194,7 +2198,7 @@
               "declaration": "public func restorePerformance(_ state: PerformanceState) { performance = state }"
             }
           ],
-          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence."
+          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2218,9 +2222,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3215
+              "line": 3218
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2228,7 +2232,7 @@
               "declaration": "public func persistSelection() { defaults.set(selectedOutput.rawValue, forKey: \"soundOutput\") }"
             }
           ],
-          "reason": "Only sound preference persistence mapped; other product settings remain host-owned."
+          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2238,9 +2242,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
-              "line": 5708
+              "line": 5728
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2253,7 +2257,7 @@
               "declaration": "public func availableOutputs(receivesRemoteAudio: Bool, videoOutputEnabled: Bool) -> [ProjectionSoundOutput] {"
             }
           ],
-          "reason": "UI retained; menu admission and selection delegated to Core."
+          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2263,9 +2267,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
-              "line": 4245
+              "line": 4265
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2273,7 +2277,7 @@
               "declaration": "public func lightenIfNeeded(enabled: Bool, running: Bool) -> Int? {"
             }
           ],
-          "reason": "Original degradation budget and ordering migrated; host logging retained."
+          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2283,9 +2287,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func requestRestart(reason: String) {",
-              "line": 4250
+              "line": 4270
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2293,7 +2297,7 @@
               "declaration": "public func request(reason: String, foreground: Bool) -> RequestDecision {"
             }
           ],
-          "reason": "Budget and foreground deferral migrated, host timer unchanged."
+          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2303,9 +2307,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
-              "line": 4261
+              "line": 4281
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2318,7 +2322,7 @@
               "declaration": "public func restorePerformance(_ state: PerformanceState) { performance = state }"
             }
           ],
-          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence."
+          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2328,12 +2332,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func scanZeehoDashes() {",
-              "line": 5004
+              "line": 5024
             }
           ],
-          "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address."
+          "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2344,11 +2348,11 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func exportOrShareSessionLogs() {",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
-              "line": 7241
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "line": 7261
             }
           ],
-          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
+          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2359,11 +2363,11 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func shareExportedSessionLogs() {",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
-              "line": 7250
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "line": 7270
             }
           ],
-          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
+          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2401,18 +2405,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6045
+              "line": 6065
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3215
+              "line": 3218
             }
           ],
-          "reason": "Current validated editor and save flow retain original stores; draft and commit separated."
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2436,18 +2440,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 5994
+              "line": 6014
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6045
+              "line": 6065
             }
           ],
-          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2457,18 +2461,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6045
+              "line": 6065
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3215
+              "line": 3218
             }
           ],
-          "reason": "Current validated editor and save flow retain original stores; draft and commit separated."
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2492,18 +2496,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 5994
+              "line": 6014
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6045
+              "line": 6065
             }
           ],
-          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2513,12 +2517,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 897
+              "line": 899
             }
           ],
-          "reason": "Primary controller appearance and startup."
+          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2528,12 +2532,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 897
+              "line": 899
             }
           ],
-          "reason": "Primary controller appearance and startup."
+          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2543,12 +2547,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewDidLoad() {",
-              "line": 948
+              "line": 950
             }
           ],
-          "reason": "Primary controller view load, DerPlay shell adaptation."
+          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2558,12 +2562,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewDidLoad() {",
-              "line": 948
+              "line": 950
             }
           ],
-          "reason": "Primary controller view load, DerPlay shell adaptation."
+          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2573,12 +2577,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "deinit {",
-              "line": 1584
+              "line": 1586
             }
           ],
-          "reason": "Primary controller deinit timer/Wi-Fi cancellation."
+          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2588,12 +2592,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "deinit {",
-              "line": 1584
+              "line": 1586
             }
           ],
-          "reason": "Primary controller deinit timer/Wi-Fi cancellation."
+          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2603,12 +2607,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2090
+              "line": 2093
             }
           ],
-          "reason": "Primary controller trait change and appearance."
+          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2618,12 +2622,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2090
+              "line": 2093
             }
           ],
-          "reason": "Primary controller trait change and appearance."
+          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2633,12 +2637,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7634
+              "line": 7654
             }
           ],
-          "reason": "Code scanner unsupported coder init."
+          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2648,12 +2652,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7634
+              "line": 7654
             }
           ],
-          "reason": "Code scanner unsupported coder init."
+          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2663,12 +2667,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewDidLoad() {",
-              "line": 7636
+              "line": 7656
             }
           ],
-          "reason": "Code scanner view load."
+          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2678,12 +2682,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewDidLoad() {",
-              "line": 7636
+              "line": 7656
             }
           ],
-          "reason": "Code scanner view load."
+          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2693,12 +2697,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7653
+              "line": 7673
             }
           ],
-          "reason": "Code scanner appearance starts capture."
+          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2708,12 +2712,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7653
+              "line": 7673
             }
           ],
-          "reason": "Code scanner appearance starts capture."
+          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2723,12 +2727,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7660
+              "line": 7680
             }
           ],
-          "reason": "Code scanner disappearance stops capture."
+          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2738,12 +2742,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7660
+              "line": 7680
             }
           ],
-          "reason": "Code scanner disappearance stops capture."
+          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         }
       ],
       "retiredSymbols": [
@@ -2752,7 +2756,7 @@
           "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "originLine": 3541,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+          "reviewedFileSHA256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         },
         {
@@ -2760,7 +2764,7 @@
           "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "originLine": 3573,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "a1cd93aeb794012a647abf6962598a2aabe41e221c62e0bdf2b1f4cd241d8fa2",
+          "reviewedFileSHA256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         }
       ]
@@ -6253,11 +6257,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public final class NinebotH264Packetizer {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public final class NinebotH264Packetizer {",
+              "line": 4
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6267,11 +6272,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "private static func takeSequence() -> UInt16 {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "private static func takeSequence() -> UInt16 {",
+              "line": 14
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6281,11 +6287,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {",
+              "line": 22
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6295,11 +6302,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {",
+              "line": 64
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6309,11 +6317,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {",
+              "line": 71
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6323,11 +6332,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public final class NinebotJPEGPacketizer {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public final class NinebotJPEGPacketizer {",
+              "line": 84
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6337,11 +6347,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {",
+              "line": 93
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6351,11 +6362,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {",
+              "line": 97
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6365,11 +6377,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {",
+              "line": 143
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6379,11 +6392,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public enum H264AnnexB {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public enum H264AnnexB {",
+              "line": 168
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6393,11 +6407,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public static func convertFromAVCC(_ data: Data) throws -> Data {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public static func convertFromAVCC(_ data: Data) throws -> Data {",
+              "line": 169
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6407,11 +6422,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public static func containsNAL(type: UInt8, in data: Data) -> Bool {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public static func containsNAL(type: UInt8, in data: Data) -> Bool {",
+              "line": 191
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6421,11 +6437,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {",
+              "line": 202
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6435,11 +6452,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public enum NinebotProtocolError: LocalizedError {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public enum NinebotProtocolError: LocalizedError {",
+              "line": 210
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6449,11 +6467,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "private extension Array where Element == UInt8 {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "private extension Array where Element == UInt8 {",
+              "line": 224
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6463,11 +6482,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "mutating func writeBE(_ value: UInt16, at index: Int) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "mutating func writeBE(_ value: UInt16, at index: Int) {",
+              "line": 225
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6477,11 +6497,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "mutating func writeBE(_ value: UInt32, at index: Int) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "mutating func writeBE(_ value: UInt32, at index: Int) {",
+              "line": 230
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6491,11 +6512,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "mutating func writeLE(_ value: UInt16, at index: Int) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "mutating func writeLE(_ value: UInt16, at index: Int) {",
+              "line": 236
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6505,11 +6527,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "mutating func writeLE(_ value: UInt32, at index: Int) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "mutating func writeLE(_ value: UInt32, at index: Int) {",
+              "line": 241
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6519,11 +6542,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "func readBE32(at index: Int) -> UInt32 {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "func readBE32(at index: Int) -> UInt32 {",
+              "line": 247
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6533,11 +6557,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "func readLE32(at index: Int) -> UInt32 {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "func readLE32(at index: Int) -> UInt32 {",
+              "line": 254
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6547,11 +6572,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public final class NinebotH264Packetizer {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public final class NinebotH264Packetizer {",
+              "line": 4
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6561,11 +6587,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "private static func takeSequence() -> UInt16 {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "private static func takeSequence() -> UInt16 {",
+              "line": 14
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6575,11 +6602,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {",
+              "line": 22
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6589,11 +6617,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {",
+              "line": 64
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6603,11 +6632,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {",
+              "line": 71
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6617,11 +6647,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public final class NinebotJPEGPacketizer {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public final class NinebotJPEGPacketizer {",
+              "line": 84
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6631,11 +6662,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {",
+              "line": 93
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6645,11 +6677,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {",
+              "line": 97
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6659,11 +6692,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {",
+              "line": 143
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6673,11 +6707,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public enum H264AnnexB {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public enum H264AnnexB {",
+              "line": 168
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6687,11 +6722,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public static func convertFromAVCC(_ data: Data) throws -> Data {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public static func convertFromAVCC(_ data: Data) throws -> Data {",
+              "line": 169
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6701,11 +6737,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public static func containsNAL(type: UInt8, in data: Data) -> Bool {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public static func containsNAL(type: UInt8, in data: Data) -> Bool {",
+              "line": 191
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6715,11 +6752,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {",
+              "line": 202
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6729,11 +6767,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "public enum NinebotProtocolError: LocalizedError {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "public enum NinebotProtocolError: LocalizedError {",
+              "line": 210
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6743,11 +6782,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "private extension Array where Element == UInt8 {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "private extension Array where Element == UInt8 {",
+              "line": 224
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6757,11 +6797,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "mutating func writeBE(_ value: UInt16, at index: Int) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "mutating func writeBE(_ value: UInt16, at index: Int) {",
+              "line": 225
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6771,11 +6812,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "mutating func writeBE(_ value: UInt32, at index: Int) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "mutating func writeBE(_ value: UInt32, at index: Int) {",
+              "line": 230
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6785,11 +6827,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "mutating func writeLE(_ value: UInt16, at index: Int) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "mutating func writeLE(_ value: UInt16, at index: Int) {",
+              "line": 236
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6799,11 +6842,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "mutating func writeLE(_ value: UInt32, at index: Int) {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "mutating func writeLE(_ value: UInt32, at index: Int) {",
+              "line": 241
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6813,11 +6857,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "func readBE32(at index: Int) -> UInt32 {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "func readBE32(at index: Int) -> UInt32 {",
+              "line": 247
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6827,11 +6872,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
-              "declaration": "func readLE32(at index: Int) -> UInt32 {"
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "declaration": "func readLE32(at index: Int) -> UInt32 {",
+              "line": 254
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6841,12 +6887,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 52
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -6856,12 +6902,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 130
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6871,12 +6917,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 52
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -6886,12 +6932,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "672a487145b5f711f5a8ce38ef5c48d1d95cf733f28e8d5c3156028e16085367",
+              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 130
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         }
       ]
     },
@@ -7479,11 +7525,12 @@
           "targets": [
             {
               "path": "App/ProjectionMemory.swift",
-              "sha256": "ff1b6249b0a5625bc5be3fc326c9a82a94672dbb91359a74f686d0a19ee08551",
-              "declaration": "static func footprintMiB() -> Int? {"
+              "sha256": "82859de78fba9334f2445e0de10a32b206e168d38483b6da1adf41cc2e4f084e",
+              "declaration": "static func footprintMiB() -> Int? {",
+              "line": 6
             }
           ],
-          "reason": "Same physical footprint sampling; helper returns nil on failure, both current Eylink diagnostic call sites supply zero as before."
+          "reason": "Same physical footprint sampling; helper returns nil on failure, both current Eylink diagnostic call sites supply zero as before. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         }
       ]
     },
@@ -7883,12 +7930,12 @@
           "targets": [
             {
               "path": "App/NinebotOutput.swift",
-              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 57
             }
           ],
-          "reason": "Outer BMS overlay forwarding."
+          "reason": "Outer BMS overlay forwarding. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -7898,12 +7945,12 @@
           "targets": [
             {
               "path": "App/NinebotOutput.swift",
-              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
               "declaration": "func navigationConfirmed() {",
               "line": 81
             }
           ],
-          "reason": "Outer navigation-confirmation forwarding."
+          "reason": "Outer navigation-confirmation forwarding. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -7913,12 +7960,12 @@
           "targets": [
             {
               "path": "App/NinebotOutput.swift",
-              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
-              "line": 165
+              "line": 174
             }
           ],
-          "reason": "Inner session BMS overlay."
+          "reason": "Inner session BMS overlay. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -7928,12 +7975,12 @@
           "targets": [
             {
               "path": "App/NinebotOutput.swift",
-              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
               "declaration": "init(queue: DispatchQueue, makeDecoder: @escaping DecoderFactory, mode: Mode, targetAddress: String,",
-              "line": 171
+              "line": 180
             }
           ],
-          "reason": "Inner session initializer with decoder factory."
+          "reason": "Inner session initializer with decoder factory. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -7943,12 +7990,72 @@
           "targets": [
             {
               "path": "App/NinebotOutput.swift",
-              "sha256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
               "declaration": "func navigationConfirmed() {",
-              "line": 246
+              "line": 258
             }
           ],
-          "reason": "Inner navigation-confirmation handler."
+          "reason": "Inner navigation-confirmation handler. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+          "originLine": 57,
+          "originDeclaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
+              "line": 57,
+              "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {"
+            }
+          ],
+          "reason": "125: outer NinebotOutput forwarding method or inner Session method distinguished by enclosing type and unchanged body; exact upstream successor."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+          "originLine": 81,
+          "originDeclaration": "func navigationConfirmed() {",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
+              "line": 81,
+              "declaration": "func navigationConfirmed() {"
+            }
+          ],
+          "reason": "125: outer NinebotOutput forwarding method or inner Session method distinguished by enclosing type and unchanged body; exact upstream successor."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+          "originLine": 165,
+          "originDeclaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
+              "line": 174,
+              "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {"
+            }
+          ],
+          "reason": "125: outer NinebotOutput forwarding method or inner Session method distinguished by enclosing type and unchanged body; exact upstream successor."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "46b92b08e5965b66806c211277672a48f3a58c73df978d41b0634b47c6a86e71",
+          "originLine": 246,
+          "originDeclaration": "func navigationConfirmed() {",
+          "targets": [
+            {
+              "path": "App/NinebotOutput.swift",
+              "sha256": "e2b87e761d9212bec0234262718bdc1678a4e8767411dd53219d5a0a7ef35d3e",
+              "line": 258,
+              "declaration": "func navigationConfirmed() {"
+            }
+          ],
+          "reason": "125: outer NinebotOutput forwarding method or inner Session method distinguished by enclosing type and unchanged body; exact upstream successor."
         }
       ]
     },

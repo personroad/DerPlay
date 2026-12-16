@@ -3,17 +3,20 @@
 No claim of Apple Keychain, UDP or encoder acceptance.
 """
 from pathlib import Path
-import json, re, subprocess
+import json, re, subprocess, hashlib
 from upstream_provenance import archive_files
 ROOT=Path(__file__).resolve().parents[1]
 manifest=json.loads((ROOT/'Upstream/manifest.json').read_text())
 archives=[archive_files(ROOT/manifest[k]['archive']) for k in ('baseline','latestReviewed')]
+candidate_path=ROOT/'Upstream/snapshots/CarWithin-2b17cab.zip'
+assert hashlib.sha256(candidate_path.read_bytes()).hexdigest() == '2434b9f75b984ea9eafe36660b5607a30c8e0aa8aac5cc0fae1e1ec0c99067d0'
+candidate=archive_files(candidate_path)
 wire='Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift'
 credentials='Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift'
 text=(ROOT/wire).read_text()
 normalized=re.sub(r'^(\s*)public ',r'\1',text,flags=re.M).replace('    init() {}\n','')
 normalized=re.sub(r'Bundle\.main\.localizedString\(forKey: ("[^"\n]+"), value: \1, table: nil\)',r'CWL(\1)',normalized)
-assert all(normalized.encode()==a['App/NinebotProtocol.swift'] for a in archives)
+assert normalized.encode()==candidate['App/NinebotProtocol.swift']
 text=(ROOT/credentials).read_text()
 normalized=re.sub(r'^(\s*)public ',r'\1',text,flags=re.M)
 normalized=normalized.replace('''    struct Access: Codable {
@@ -32,13 +35,13 @@ for name,alias,old in [('DerPlayNinebotProtocol','NinebotProtocolAliases','App/N
     assert not (ROOT/old).exists() and f'path = "{old}"' not in project
     data=json.loads(subprocess.check_output(['swift','package','--package-path',str(ROOT/'Modules'/name),'dump-package']))
     assert not data['dependencies']
-for name in ('NinebotH264Packetizer','NinebotJPEGPacketizer','H264AnnexB','NinebotProtocolError'):
+for name in ('NinebotH264Packetizer','NinebotJPEGPacketizer','H264AnnexB','NinebotProtocolError','NinebotLinkQuality'):
     assert f'typealias {name} = DerPlayNinebotProtocol.{name}' in (ROOT/'App/DerPlay/Adapters/NinebotProtocolAliases.swift').read_text()
 assert 'typealias BMSAccessStore = DerPlayBMSCredentials.BMSAccessStore' in (ROOT/'App/DerPlay/Adapters/BMSAccessStoreAlias.swift').read_text()
 client=(ROOT/'App/ANTBMSClient.swift').read_text()
 assert all(f'BMSAccessStore.{method}(' in client for method in ('load','save','remove'))
 for f in ('App/NinebotOutput.swift','App/NinebotH264Encoder.swift'):
-    assert (ROOT/f).read_bytes()==archives[1][f]
+    assert (ROOT/f).read_bytes()==candidate[f]
 print('PASS: original pinned wire and credential implementations recovered exactly after reversing access/localization seams; live app aliases, packages, keychain identity and upstream output files preserved')
 
 # Typecheck a host consumer with the real standalone module, not mock API declarations.

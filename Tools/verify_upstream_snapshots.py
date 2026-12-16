@@ -22,4 +22,10 @@ for relative in manifest.get("analysisEvidence", []):
     evidence = ROOT / relative
     assert evidence.is_file(), f"missing analysis evidence: {evidence}"
     print(f"PASS: {relative}")
+for item in manifest.get("reviewCandidates", []):
+    path = ROOT / item["archive"]
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"]
+    with zipfile.ZipFile(path) as zf:
+        assert zf.testzip() is None
+    print(f"PASS: review candidate bytes: {item['archive']} (not promoted)")
 print("PASS: upstream pin metadata")

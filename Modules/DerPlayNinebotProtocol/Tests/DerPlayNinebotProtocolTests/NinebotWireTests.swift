@@ -45,4 +45,24 @@ final class NinebotWireTests: XCTestCase {
         XCTAssertThrowsError(try H264AnnexB.convertFromAVCC(Data([0,0,0])))
         XCTAssertThrowsError(try H264AnnexB.convertFromAVCC(Data([0,0,0,2,0x65])))
     }
+    func testAdaptiveLinkQualityLossAndRecovery() {
+        var quality = NinebotLinkQuality()
+        XCTAssertEqual(quality.bitrate, 1_500_000)
+        quality.reply(after: 0.16, at: 0)
+        quality.reply(after: 0.16, at: 1)
+        XCTAssertEqual(quality.level, 1)
+        XCTAssertTrue(quality.loss(at: 3))
+        XCTAssertFalse(quality.loss(at: 3.5))
+        XCTAssertEqual(quality.level, 2)
+        XCTAssertEqual(quality.reports, 1)
+        for now in 6...11 { quality.reply(after: 0.05, at: Double(now)) }
+        XCTAssertEqual(quality.level, 1)
+        XCTAssertEqual(quality.jpegQuality, 0.70)
+        var feedback = Data(repeating: 0, count: 32)
+        feedback[0] = 0x81; feedback[1] = 201; feedback[3] = 7
+        feedback[11] = 7; feedback[12] = 13
+        XCTAssertTrue(NinebotLinkQuality.indicatesLoss(feedback, videoSSRC: 7))
+        XCTAssertFalse(NinebotLinkQuality.indicatesLoss(feedback, videoSSRC: 8))
+        XCTAssertFalse(NinebotLinkQuality.indicatesLoss(feedback.dropLast(), videoSSRC: 7))
+    }
 }

@@ -22,5 +22,14 @@
     "Upstream/review-evidence/75d6b348/Changed-paths.txt",
     "Upstream/review-evidence/75d6b348/Merge-rehearsal.txt",
     "Upstream/review-evidence/75d6b348/Upstream-state.json"
+  ],
+  "reviewCandidates": [
+    {
+      "commit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+      "archive": "Upstream/snapshots/CarWithin-2b17cab.zip",
+      "sha256": "2434b9f75b984ea9eafe36660b5607a30c8e0aa8aac5cc0fae1e1ec0c99067d0",
+      "source": "User-supplied GitHub ZIP; declared commit in ZIP comment, not independently fetched",
+      "state": "partial-port-not-promoted"
+    }
   ]
 }

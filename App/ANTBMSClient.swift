@@ -9,6 +9,7 @@ final class ANTBMSClient: NSObject {
     private struct Selection { let id: UUID; let name: String; let family: BMSFamily }
     private var pendingSelection: Selection?
     private var recovery = VehicleConnectionRecovery()
+    private var reconnectPolicy = BMSReconnectPolicy()
     private(set) var phase: BMSConnectionPhase = .idle
     var isConfirmingSelection: Bool { pendingSelection != nil }
     var isScanning: Bool { central?.isScanning == true }
@@ -169,7 +170,7 @@ final class ANTBMSClient: NSObject {
         automaticReconnect = true
         sample=nil;recovery.clearReadingHistory()
         let selection = Selection(id: id, name: device.name ?? "未命名设备", family: family)
-        if requiresConfirmation { pendingSelection = selection }
+        if requiresConfirmation || family.requiresTrial { pendingSelection = selection }
         else { pendingSelection = nil; persist(selection) }
         reconnectWork?.cancel();reconnectWork=nil;scanTimeout?.cancel();scanTimeout=nil
         central?.stopScan();scanRequested=false;clearConnection();recovery.resetBackoff()
@@ -207,7 +208,9 @@ final class ANTBMSClient: NSObject {
         guard let id=selectedID else { return }
         automaticReconnect = true
         if let pendingSelection { self.pendingSelection = Selection(id: id, name: pendingSelection.name, family: family) }
+        else if family.requiresTrial && family != selectedFamily { pendingSelection = Selection(id: id, name: selectedName, family: family) }
         else { selectionStore.setProfile(family.rawValue, for: id) }
+        sample = nil
         recovery.clearReadingHistory()
         reconnectWork?.cancel();reconnectWork=nil;scanTimeout?.cancel();scanTimeout=nil;central?.stopScan();clearConnection()
         if enabled { connectRememberedOrScan() } else { update(family.supportDescription) }
@@ -237,6 +240,7 @@ final class ANTBMSClient: NSObject {
         pendingSelection=nil;recovery.clearReadingHistory()
         central?.stopScan();scanTimeout?.cancel();clearConnection();reconnectWork?.cancel();reconnectWork=nil
         if let id { BMSAccessStore.remove(id);selectionStore.removeProfile(for: id) }
+        reconnectPolicy = BMSReconnectPolicy()
         selectionStore.clearSelection()
         if enabled { scan() } else { update("未选择 BMS") }
     }
@@ -276,13 +280,18 @@ final class ANTBMSClient: NSObject {
             return
         }
         let now = ProcessInfo.processInfo.systemUptime
-        if recovery.shouldWaitForDisconnect(id, now: now, allowsTimeout: family == .ant) {
+        if recovery.shouldWaitForDisconnect(id, now: now, allowsTimeout: family == .ant || family == .luxing) {
             scheduleReconnect(); return
+        }
+        if reconnectPolicy.action(id: id, family: family, disconnectAge: nil) == .rescan {
+            if !scanRequested || !central.isScanning { scanRequested = true; beginScan() }
+            return
         }
         do {access=try BMSAccessStore.load(id)} catch {update(error.localizedDescription, phase: .needsAccess);return}
         let serviceUUIDs = Array(Set(family.channels.map(\.service))).map(CBUUID.init(string:))
         let systemConnected = family == .ant ? central.retrieveConnectedPeripherals(withServices: serviceUUIDs).first { $0.identifier == id } : nil
         if let target = systemConnected ?? discovered[id] ?? central.retrievePeripherals(withIdentifiers:[id]).first {
+            scanRequested = false; reconnectWork?.cancel(); reconnectWork = nil
             central.stopScan();scanTimeout?.cancel();gatt.attach(target)
             parser=BMSReadOnlyProtocol(family:family,password:access?.password,mac:access?.mac)
             recovery.beginConnect(now: now)
@@ -302,6 +311,10 @@ final class ANTBMSClient: NSObject {
         let timeout=DispatchWorkItem { [weak self] in
             guard let self,self.enabled else{return}
             self.central?.stopScan();self.scanRequested=false
+            if self.peripheral == nil, self.automaticReconnect, let id = self.selectedID,
+               self.reconnectPolicy.finishScan(id: id, family: self.selectedFamily) {
+                self.connectRememberedOrScan(); return
+            }
             if self.peripheral==nil {
                 self.update(self.found.devices.isEmpty ? "未找到 BMS，请确认蓝牙模块已开启":"请选择自己的设备与板型", phase: self.selectedID == nil ? .idle : .reconnecting)
                 if self.selectedID != nil {self.scheduleReconnect()}
@@ -322,6 +335,9 @@ final class ANTBMSClient: NSObject {
         discovered[item.identifier]=item
         // The existing 250 ms UI tick batches discovery. Telemetry and reconnects below stay immediate.
         found.record(id: item.identifier, name: name, family: family, rssi: advertisement.rssi)
+        if automaticReconnect, scanRequested, item.identifier == selectedID {
+            _ = reconnectPolicy.finishScan(id: item.identifier, family: selectedFamily)
+        }
         let now=ProcessInfo.processInfo.systemUptime
         if let broadcast=BMSXiaohaAdvertisement.sample(name:advertisement.localName ?? "", deviceID:item.identifier,
             selectedID:selectedID, family:selectedFamily, acceptingUpdates:automaticReconnect, uptime:now) {
@@ -457,6 +473,10 @@ final class ANTBMSClient: NSObject {
     private func failConnection(_ message:String, phase: BMSConnectionPhase = .reconnecting){clearConnection();update(message, phase: phase);scheduleReconnect()}
     private func clearConnection() {
         let previous=peripheral
+        if let previous, previous.identifier == selectedID, selectedFamily == .luxing {
+            reconnectPolicy.disconnected(id: previous.identifier, family: .luxing)
+            discovered.removeValue(forKey: previous.identifier)
+        }
         gatt.detach();channels.reset();sample=nil;recovery.resetConnection()
         access=nil
         parser=BMSReadOnlyProtocol(family:.ant)

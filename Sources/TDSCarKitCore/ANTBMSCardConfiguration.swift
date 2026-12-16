@@ -77,8 +77,8 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         public var title: String { self == .automatic ? "自动推荐" : "自定义" }
     }
     public enum Style: Int, CaseIterable, Sendable {
-        case classic, prominent
-        public var title: String { self == .classic ? "经典两行" : "大字卡片" }
+        case classic, prominent, vertical
+        public var title: String { ["经典两行", "大字卡片", CWL("竖版卡片")][rawValue] }
     }
     public enum LossDisplay: Int, CaseIterable, Sendable {
         case compact, hidden, legacy
@@ -192,7 +192,10 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         guard [bounds.minX, bounds.minY, bounds.width, bounds.height, imageSize.width, imageSize.height].allSatisfy({ $0.isFinite }),
               bounds.width > 0, bounds.height > 0, imageSize.width > 0, imageSize.height > 0 else { return .zero }
         let margin = min(max(6, bounds.width * 0.007), min(bounds.width, bounds.height) / 4)
-        let widthLimit = customSize.map { bounds.width * CGFloat($0.widthPercent) / 100 } ?? bounds.width * CGFloat(size.widthFraction)
+        let presetWidth = style == .vertical
+            ? min(bounds.width * [0.14, 0.17, 0.21][size.rawValue], bounds.height * 0.32)
+            : bounds.width * CGFloat(size.widthFraction)
+        let widthLimit = customSize.map { bounds.width * CGFloat($0.widthPercent) / 100 } ?? presetWidth
         let heightLimit = customSize.map { bounds.height * CGFloat($0.heightPercent) / 100 } ?? bounds.height
         let scale = min(widthLimit / imageSize.width,
                         min(heightLimit, bounds.height - 2 * margin) / imageSize.height,
@@ -212,6 +215,10 @@ public struct ANTBMSCardConfiguration: Equatable, Sendable {
         let height = max(44, bounds.height * CGFloat(customSize.heightPercent) / 100)
         return CGRect(x: bounds.minX + (bounds.width - width) * CGFloat(reservedAnchor.x),
                       y: bounds.minY + (bounds.height - height) * CGFloat(reservedAnchor.y), width: width, height: height)
+    }
+    public mutating func useNinebotCorner() {
+        style = .vertical; size = .medium; customSize = nil
+        snap(to: .bottomRight)
     }
     public mutating func snap(to position: Position) { self.position = position; customAnchor = nil }
     public mutating func apply(_ scene: Scene) {

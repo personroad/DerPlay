@@ -99,9 +99,27 @@ def capture(root: Path, out: Path, repository: str | None = None, revision: str 
                 archive.unlink()
                 record['status'] = 'already-reviewed'
             else:
-                record['archive'] = archive.name
+                # Review decisions bind the exact canonical archive hash, not a
+                # newly repacked ZIP of identical Git blobs. Verify the supplied
+                # candidate against the fetched tree before reusing that archive.
+                known = [item for item in manifest.get('reviewCandidates', []) if item['commit'] == commit]
+                if len(known) > 1:
+                    raise ValueError('duplicate canonical candidate commit')
+                if known:
+                    pinned = root / known[0]['archive']
+                    if digest(pinned.read_bytes()) != known[0]['sha256'] or archive_files(pinned) != archive_files(archive):
+                        archive.unlink()
+                        raise ValueError('remote candidate contradicts local canonical snapshot')
+                    record['fetchedArchiveSHA256'] = record['archiveSHA256']
+                    record['archiveSHA256'] = known[0]['sha256']
+                    record['canonicalArchive'] = known[0]['archive']
+                    archive.unlink()  # already preserved in the repository
+                    review_archive = pinned
+                else:
+                    record['archive'] = archive.name
+                    review_archive = archive
                 subprocess.run([sys.executable, str(root / 'Tools/upstream_provenance.py'),
-                                '--active-root', str(root), '--candidate-zip', str(archive),
+                                '--active-root', str(root), '--candidate-zip', str(review_archive),
                                 '--candidate-commit', commit, '--json', str(out / 'candidate-provenance.json'),
                                 '--report', str(out / 'candidate-provenance.md')], check=True, timeout=300)
                 audit = json.loads((out / 'candidate-provenance.json').read_text())

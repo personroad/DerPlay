@@ -12,9 +12,12 @@ for key in ('baseline','latestReviewed'):
     archives.append(archive_files(path))
 base,candidate=archives
 paths=['App/NinebotOutput.swift','App/NinebotH264Encoder.swift','App/InstrumentVideoCanvas.swift','Tools/Ninebot43Smoke.swift']
+new=ROOT/'Upstream/snapshots/CarWithin-2b17cab.zip'
+assert digest(new.read_bytes())=='2434b9f75b984ea9eafe36660b5607a30c8e0aa8aac5cc0fae1e1ec0c99067d0'
+new=archive_files(new)
 for path in paths:
     assert base[path]!=candidate[path],path
-    assert (ROOT/path).read_bytes()==candidate[path],path
+    assert (ROOT/path).read_bytes()==new[path],path
 assert 'keyframeInterval: Int = 1' in (ROOT/paths[1]).read_text()
 assert 'decoderRetry?.cancel()' in (ROOT/paths[0]).read_text()
 assert 'Dashboard kept the old map after a valid recovery IDR' in (ROOT/paths[3]).read_text()

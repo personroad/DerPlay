@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (p/'Client.swift').write_text(client.replace('import CoreBluetooth\n','').replace('import DerPlayBLETransport\n',''))
     (p/'Test.swift').write_text(exercise)
     model=root/'Sources/TDSCarKitCore'
-    files=[model/(name+'.swift') for name in ['Localization','ANTBMSProtocol','BMSFamily','BMSExperience','BMSReadOnlyProtocol','BMSJBDJK','BMSYanYang','BMSLanbao','BMSLuXing','BMSDL','BMSXiaohaAdvertisement']]
+    files=[model/(name+'.swift') for name in ['Localization','ANTBMSProtocol','BMSFamily','BMSExperience','BMSReadOnlyProtocol','BMSJBDJK','BMSYanYang','BMSLanbao','BMSLuXing','BMSDL','BMSXiaohaAdvertisement','BMSTrialBoards']]
     ble=root/'Modules/DerPlayBLETransport/Sources/DerPlayBLETransport'
     subprocess.run(['swiftc','-swift-version','5','-parse-as-library','-I',tmp,'-L',tmp,'-l'+sdk,'-l'+core,*map(str,files),str(ble/'GATTChannelPlan.swift'),str(ble/'BLEAdvertisement.swift'),str(p/'Platform.swift'),str(p/'Client.swift'),str(root/'App/DerPlay/Adapters/ReceiverBMSProvider.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)
     # Isolate defaults in the fixture process instead of reading/writing product preferences.

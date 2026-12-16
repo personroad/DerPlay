@@ -59,6 +59,22 @@ class CaptureTests(unittest.TestCase):
             repeat = capture(host, temp / 'repeat', revision=candidate)
             self.assertEqual(repeat['archiveSHA256'], record['archiveSHA256'])
             self.assertEqual(git(host, 'status', '--porcelain'), b'')
+            # A user-supplied GitHub archive may have different ZIP metadata.
+            # Fetch the real commit, then use its canonical hash for the ledger.
+            canonical = upstream / 'candidate.zip'
+            with zipfile.ZipFile(canonical, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+                for path, data in archive_files(archive).items():
+                    z.writestr('CarWithin-main/' + path, data)
+            manifest_path = upstream / 'manifest.json'
+            manifest = json.loads(manifest_path.read_text())
+            manifest['reviewCandidates'] = [{'commit': candidate, 'archive': 'Upstream/candidate.zip', 'sha256': digest(canonical.read_bytes())}]
+            manifest_path.write_text(json.dumps(manifest))
+            commit(host)
+            matched = capture(host, temp / 'canonical', revision=candidate)
+            self.assertEqual(matched['archiveSHA256'], digest(canonical.read_bytes()))
+            self.assertEqual(matched['canonicalArchive'], 'Upstream/candidate.zip')
+            self.assertFalse(list((temp / 'canonical').glob('*.zip')))
+            self.assertEqual(json.loads((temp / 'canonical/candidate-provenance.json').read_text())['candidateSHA256'], digest(canonical.read_bytes()))
             # Network/read failure is explicit and cannot become an upgrade success.
             failed = temp / 'failed'
             with self.assertRaises(subprocess.CalledProcessError):
