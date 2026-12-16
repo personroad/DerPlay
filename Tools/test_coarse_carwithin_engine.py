@@ -398,7 +398,7 @@ with tempfile.TemporaryDirectory() as tmp:
  subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',name,'-emit-module-path',str(p/(name+'.swiftmodule')),'-o',str(p/f'lib{name}.{ext}'),*map(str,sdk)],check=True)
  core='DerPlayCore';files=sorted((root/'Modules'/core/'Sources'/core).glob('*.swift'))
  subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',core,'-emit-module-path',str(p/(core+'.swiftmodule')),'-o',str(p/f'lib{core}.{ext}'),'-I',tmp,'-L',tmp,'-l'+name,*map(str,files)],check=True)
- source=(root/'Engines/CarWithin/Source/CarWithinEngine.swift').read_text().replace('import Network\n','').replace('import DerPlayCarWithinTransport\n','')
+ source=(root/'Engines/CarWithin/Source/CarWithinEngine.swift').read_text().replace('import Network\n','').replace('#if DERPLAY_NATIVE_LINKED\ninternal import DerPlayCarWithinTransport\n#else\nimport DerPlayCarWithinTransport\n#endif\n','')
  (p/'Ports.swift').write_text((root/'App/DerPlay/Adapters/ReceiverProjectionSource.swift').read_text().replace('import Network\n','').replace('import AVFoundation\n',''))
  (p/'Engine.swift').write_text(source);(p/'Test.swift').write_text(fixture.replace('// ACTUAL_SELECTION',actual_selection).replace('// ACTUAL_START',actual_start))
  subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+name,'-l'+core,str(p/'Ports.swift'),str(p/'Engine.swift'),str(root/'App/DerPlay/Adapters/ReceiverAppHost.swift'),str(root/'Engines/CarWithin/Adapter/CarWithinHostFactory.swift'),str(root/'Engines/CarWithin/Adapter/CarWithinProviderEntry.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)

@@ -92,7 +92,8 @@ let package = Package(
         .target(name: "CarWithinNativeUnit", dependencies: [
             .product(name: "DerPlayNativeBoundary", package: "DerPlayNativeBoundary"),
             .product(name: "DerPlayIntegrationContracts", package: "DerPlayIntegrationContracts"),
-            .product(name: "DerPlayCarWithinTransport", package: "DerPlayCarWithinTransport")])
+            .product(name: "DerPlayCarWithinTransport", package: "DerPlayCarWithinTransport")],
+            swiftSettings: [.define("DERPLAY_NATIVE_LINKED"), .unsafeFlags(["-enable-library-evolution"])])
     ])
 ''')
     (consumer / "Package.swift").write_text(f'''// swift-tools-version: 5.9

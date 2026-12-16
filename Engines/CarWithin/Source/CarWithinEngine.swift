@@ -1,7 +1,11 @@
 import Foundation
 import Network
 import DerPlayIntegrationContracts
+#if DERPLAY_NATIVE_LINKED
+internal import DerPlayCarWithinTransport
+#else
 import DerPlayCarWithinTransport
+#endif
 
 /// Coarse CarWithin capability adapter. The existing protocol, pairing, codecs,
 /// transport and per-control-session state remain intact. Core owns the active

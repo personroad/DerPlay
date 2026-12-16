@@ -4,6 +4,7 @@ import hashlib
 import plistlib
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 from prepare_carwithin_native_unit import stage
 from pathlib import Path
 from native_link_membership import SHARED_SWIFT, ENGINE_HELPERS, ENTRY_NAMES
@@ -67,7 +68,9 @@ for mode, suffix in [('bundled','NativeCandidate'), ('absent','NativeAbsent')]:
         assert 'DerPlayNativeBoundary' in dependencies(engine) and 'CarWithinNativeUnit' in dependencies(app)
         assert 'DerPlayNativeBoundary.framework' in linked_files(engine)
         assert 'CarWithinNativeUnit.framework' in linked_files(app) and 'CarWithinNativeUnit.framework' in embeds
-        assert all(c['MACH_O_TYPE']=='mh_dylib' for c in config(engine))
+        assert all(c['MACH_O_TYPE']=='mh_dylib' and c['BUILD_LIBRARY_FOR_DISTRIBUTION']=='YES' for c in config(engine))
+        scheme=ET.parse(root/f'TDSCarKit-{suffix}.xcodeproj/xcshareddata/xcschemes/CarWithinNativeUnit.xcscheme')
+        assert [x.attrib['BlueprintName'] for x in scheme.findall('.//BuildAction//BuildableReference')]==['CarWithinNativeUnit']
         with tempfile.TemporaryDirectory() as work:
             staged = stage(Path(work), root)
             assert set(staged['sourceFiles']) == engine_src
@@ -80,4 +83,42 @@ for mode, suffix in [('bundled','NativeCandidate'), ('absent','NativeAbsent')]:
         assert all(obj[p]['relativePath']!='Modules/DerPlayCarWithinTransport' for p in project_obj['packageReferences'])
         print('PASS absent: provider, provider transport and host factory omitted from the actual target graph; shared native types, Core, BMS and App retained')
     assert hashlib.sha256(legacy.read_bytes()).hexdigest()==legacy_hash
+# Graph-only fixtures, never real or accepted Mach-O binaries. The Apple gate
+# supplies real independently built frameworks and verifies their embedded bytes.
+with tempfile.TemporaryDirectory(prefix='DerPlay frameworks ') as work:
+    directory=Path(work).resolve()
+    expected=set()
+    for name in ('DerPlayNativeBoundary','CarWithinNativeUnit'):
+        framework=directory/(name+'.framework')
+        (framework/'Modules'/(name+'.swiftmodule')).mkdir(parents=True)
+        (framework/name).write_bytes(b'graph fixture, not a binary')
+        expected.add(str(framework))
+    subprocess.run(['python3',str(root/'Tools/generate_project.py'),'--native-link','prebuilt','--native-frameworks',str(directory)],check=True)
+    project=root/'TDSCarKit-NativePrebuilt.xcodeproj/project.pbxproj'
+    plist=plistlib.loads(subprocess.check_output(['plutil','-convert','xml1','-o','-',str(project)]))
+    obj=plist['objects']; project_obj=obj[plist['rootObject']]
+    targets={obj[t]['name']:obj[t] for t in project_obj['targets']}
+    assert set(targets)=={'TDSCarKit','ProjectionWidget'}
+    app=targets['TDSCarKit']; app_src=source_paths(app)
+    assert local_adapter|{imports,'App/NativeReceiver.swift','App/DerPlay/Adapters/ReceiverBMSProvider.swift'} <= app_src
+    assert not (provider|entry|private_helpers|shared)&app_src
+    source_refs={v.get('path') for v in obj.values() if v.get('isa')=='PBXFileReference'}
+    assert not (provider|entry|private_helpers|shared)&source_refs
+    assert dependencies(app)=={'ProjectionWidget'}
+    assert 'DerPlayCore' in products(app) and 'DerPlayIntegrationContracts' in products(app) and 'DerPlayCarWithinTransport' not in products(app)
+    assert all(obj[p]['relativePath']!='Modules/DerPlayCarWithinTransport' for p in project_obj['packageReferences'])
+    assert expected <= linked_files(app)
+    embeds={obj[obj[b]['fileRef']]['path'] for p in phase(app,'PBXCopyFilesBuildPhase') if p['dstSubfolderSpec']=='10' for b in p['files']}
+    assert embeds==expected
+    for c in config(app):
+        assert 'DERPLAY_NATIVE_ENGINE_PRESENT' in c['SWIFT_ACTIVE_COMPILATION_CONDITIONS'].split()
+        assert str(directory) in c['FRAMEWORK_SEARCH_PATHS']
+    for v in obj.values():
+        if v.get('path') in expected:
+            assert v['sourceTree']=='<absolute>'
+    # Missing compiled module or binary rejects assembly.
+    (directory/'CarWithinNativeUnit.framework/CarWithinNativeUnit').unlink()
+    assert subprocess.run(['python3',str(root/'Tools/generate_project.py'),'--native-link','prebuilt','--native-frameworks',str(directory)],capture_output=True).returncode!=0
+    print('PASS prebuilt: actual app-only target graph links and embeds only the two external framework references; zero provider/shared implementation source references or private transport package')
+assert hashlib.sha256(legacy.read_bytes()).hexdigest()==legacy_hash
 print('PASS: candidate generation leaves the production source-linked project unchanged (not a native Xcode compile)')
