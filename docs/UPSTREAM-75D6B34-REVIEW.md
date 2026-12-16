@@ -10,7 +10,7 @@ The review uses the user-supplied `Upstream-Analysis-75d6b3484060-20261214142013
 - `Merge-rehearsal.txt`
 - `upstream.patch`
 
-The exact commit list, changed-path inventory, merge rehearsal, and patch are retained under `docs/upstream-review/`.
+The exact commit list, changed-path inventory, merge rehearsal, and patch are retained under `Upstream/review-evidence/75d6b348/` (the canonical evidence; duplicate copies formerly under `docs/upstream-review/` were removed at delivery checkpoint 118).
 
 ## Scope and overlap
 

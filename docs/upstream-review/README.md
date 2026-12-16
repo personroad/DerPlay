@@ -1,0 +1,3 @@
+# Upstream review evidence relocated (delivery checkpoint 118)
+
+The five previously duplicated files are byte-identical to the canonical copies in [Upstream/review-evidence/75d6b348](../../Upstream/review-evidence/75d6b348/). The old `upstream.patch` is now available as `upstream-ffc00a14-to-75d6b348.patch` there. The canonical patch hash is pinned by [Upstream/manifest.json](../../Upstream/manifest.json); the earlier copies remain in Git history. Historical inventories continue to describe their original paths. No upstream snapshot, review decision, protocol source or test fixture was deleted.

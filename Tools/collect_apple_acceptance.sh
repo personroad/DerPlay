@@ -1,0 +1,44 @@
+#!/bin/bash
+# Collect independent acceptance gates even if one fails. No signing/pushing/installing on physical devices.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+out="${1:-$root/build/apple-acceptance-$(date +%Y%m%d-%H%M%S)}"
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"
+# Always bind logs to the source tree. Source-only archive has no .git; use a bundle checkout instead.
+git rev-parse HEAD > "$out/commit.txt"
+git status --porcelain > "$out/worktree-before.txt"
+printf 'gate\texit_code\n' > "$out/results.tsv"
+run_gate() {
+    local name="$1" rc=0
+    shift
+    printf '\n=== %s ===\n' "$name"
+    "$@" > "$out/$name.log" 2>&1 || rc=$?
+    printf '%s\t%s\n' "$name" "$rc" | tee -a "$out/results.tsv"
+    tail -n 12 "$out/$name.log" || true
+}
+run_gate environment bash -c 'uname -a; command -v xcodebuild && xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version && swift --version'
+run_gate source_checks bash -c 'python3 Tools/verify_upstream_snapshots.py && python3 Tools/carwithin_engine_revisions.py verify && python3 Tools/carwithin_source_unit.py --verify-lock && python3 Tools/verify_architecture_ownership.py'
+if ! command -v xcodebuild >/dev/null || ! command -v xcrun >/dev/null; then
+    printf 'Apple SDK/Xcode unavailable; Apple gates were not run.\n' | tee "$out/BLOCKED.txt"
+    exit 127
+fi
+run_gate project python3 Tools/generate_project.py
+run_gate normal_ios xcodebuild -project "$root/TDSCarKit.xcodeproj" -scheme TDSCarKit -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$out/normal-derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+if awk -F '\t' '$1=="normal_ios" && $2==0 {ok=1} END {exit !ok}' "$out/results.tsv"; then
+    app="$out/normal-derived/Build/Products/Release-iphoneos/TDSCarKit.app"
+    run_gate built_identity python3 Tools/verify_derplay_identity.py --built-app "$app"
+    # Do not package after identity mismatch. This unsigned IPA still requires local authorized signing.
+    if awk -F '\t' '$1=="built_identity" && $2==0 {ok=1} END {exit !ok}' "$out/results.tsv"; then
+        run_gate unsigned_ipa bash -c 'set -e; mkdir -p "$2/package/Payload"; ditto "$1" "$2/package/Payload/TDSCarKit.app"; cd "$2/package"; zip -qry "$2/DerPlay-Build65-unsigned.ipa" Payload; unzip -t "$2/DerPlay-Build65-unsigned.ipa"; cd "$2"; shasum -a 256 DerPlay-Build65-unsigned.ipa > IPA-SHA256.txt' _ "$app" "$out"
+    fi
+fi
+run_gate native_engine env DERPLAY_NATIVE_UNIT_EVIDENCE_DIR="$out/native-engine" bash Tools/build_carwithin_source_unit.sh
+run_gate absent_host env DERPLAY_ENGINE_ABSENT_DERIVED_DATA="$out/absent-derived" bash Tools/build_engine_absent_host.sh
+# This script creates/deletes only a disposable simulator. Independent of the unsigned device IPA.
+run_gate absent_launch bash Tools/launch_engine_absent_host.sh
+git status --porcelain > "$out/worktree-after.txt"
+printf 'Evidence: %s\n' "$out"
+printf 'Device signing, actual iPhone/vehicle/BMS tests and real upstream upgrade are NOT covered.\n'
+awk -F '\t' 'NR>1 && $2!=0 {failed=1} END {exit failed?1:0}' "$out/results.tsv"
