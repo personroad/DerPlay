@@ -2,7 +2,7 @@
 
 Independent DerPlay distribution based on [CarWithin](https://github.com/xmz28/CarWithin), with original DerPlay presentation components. This clean integration is a development candidate, not a verified release. Original upstream documentation and credits follow.
 
-## DerPlay 0.0.1 Build65（内部开发检查点）
+## DerPlay 0.0.1 Build132（内部开发检查点）
 
 当前采用轻量 DerPlayCore、完整 CarWithin 引擎和粗粒度能力扩展；原 R518、Dock 与布局保留。下列七个固定上游车型档已接入源码，仍为实验档，未完成 iOS 编译或实车验收：
 

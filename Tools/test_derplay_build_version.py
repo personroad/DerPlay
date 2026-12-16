@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Test the actual release-tag/manifest/policy source and generated metadata without Apple CryptoKit.
-The IPA fixture contains only a plist; this does not exercise real IPA packaging or downloading.
+The IPA and unsigned-app fixtures contain only test metadata; no actual Apple app or downloading is exercised.
 """
 from pathlib import Path
-import json, plistlib, subprocess, tempfile, zipfile, re
+import hashlib, json, os, plistlib, shutil, subprocess, tempfile, zipfile, re
 ROOT=Path(__file__).resolve().parents[1]
 app=plistlib.loads((ROOT/'App/Info.plist').read_bytes())
 version=app['CFBundleShortVersionString']; build=int(app['CFBundleVersion'])
@@ -21,6 +21,34 @@ with tempfile.TemporaryDirectory() as tmp:
     (t/'notes.md').write_text('Build test')
     subprocess.run(['python3',str(ROOT/'Tools/make_ios_update.py'),str(t/'DerPlay.ipa'),'--notes',str(t/'notes.md'),'--output',str(t/'ios-update.json')],check=True)
     meta=json.loads((t/'ios-update.json').read_text()); assert meta['releaseTag']==f'v{version}-build{build}' and meta['build']==build and meta['version']==version
+    # Exercise the same packaging entry point used by both Apple build workflows.
+    # On Linux only the Apple file-copy command is substituted; identity, zip,
+    # archive membership, checksum and rejection logic are the production code.
+    built=t/'TDSCarKit.app'; widget=built/'PlugIns/ProjectionWidget.appex'; widget.mkdir(parents=True)
+    main=dict(info, CFBundleIdentifier='com.personroad.derplay')
+    ext=dict(info, CFBundleIdentifier='com.personroad.derplay.ProjectionWidget')
+    (built/'Info.plist').write_bytes(plistlib.dumps(main)); (widget/'Info.plist').write_bytes(plistlib.dumps(ext))
+    env=os.environ.copy()
+    if not shutil.which('ditto'):
+        shim=t/'bin'; shim.mkdir(); copy=shim/'ditto'
+        copy.write_text('#!/bin/sh\nexec cp -R "$1" "$2"\n'); copy.chmod(0o755)
+        env['PATH']=str(shim)+os.pathsep+env['PATH']
+    package=['bash',str(ROOT/'Tools/package_unsigned_ipa.sh'),str(built),str(t/'unsigned'),'SHA256.txt']
+    subprocess.run(package,env=env,check=True)
+    name=f'DerPlay-Build{build}-unsigned.ipa'; output=t/'unsigned'/name
+    digest=hashlib.sha256(output.read_bytes()).hexdigest()
+    assert (output.parent/'SHA256.txt').read_text().split()==[digest,name]
+    with zipfile.ZipFile(output) as z:
+        assert z.testzip() is None
+        for path in ['Payload/TDSCarKit.app/Info.plist','Payload/TDSCarKit.app/PlugIns/ProjectionWidget.appex/Info.plist']:
+            assert plistlib.loads(z.read(path))['CFBundleVersion']==str(build)
+    assert subprocess.run(package,env=env,capture_output=True).returncode!=0
+    assert hashlib.sha256(output.read_bytes()).hexdigest()==digest
+    (widget/'Info.plist').write_bytes(plistlib.dumps(dict(ext,CFBundleVersion=str(build-1))))
+    bad=package.copy(); bad[3]=str(t/'mismatch')
+    assert subprocess.run(bad,env=env,capture_output=True).returncode!=0
+    assert not list((t/'mismatch').glob('*.ipa'))
+    print('PASS: numbered unsigned IPA fixture, checksum, no overwrite and widget mismatch rejection')
     (t/'Main.swift').write_text(r'''import Foundation
 @main struct Main {
  static func main() throws {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baseline": {
-    "derplay": "Build65 candidate; exact commit and tree pinned in OneClick manifest",
+    "derplay": "Build132 internal candidate; exact commit and tree pinned in OneClick manifest",
     "carwithinBase": "ffc00a1409a19f1339804aefcafa33602ce229ad",
     "carwithinReviewed": "75d6b348406041adefd43aeea2d4b73543571dc9"
   },

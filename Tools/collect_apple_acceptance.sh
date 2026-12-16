@@ -35,7 +35,7 @@ if awk -F '\t' '$1=="normal_ios" && $2==0 {ok=1} END {exit !ok}' "$out/results.t
     run_gate built_identity python3 Tools/verify_derplay_identity.py --built-app "$app"
     # Do not package after identity mismatch. This unsigned IPA still requires local authorized signing.
     if awk -F '\t' '$1=="built_identity" && $2==0 {ok=1} END {exit !ok}' "$out/results.tsv"; then
-        run_gate unsigned_ipa bash -c 'set -e; mkdir -p "$2/package/Payload"; ditto "$1" "$2/package/Payload/TDSCarKit.app"; cd "$2/package"; zip -qry "$2/DerPlay-Build65-unsigned.ipa" Payload; unzip -t "$2/DerPlay-Build65-unsigned.ipa"; cd "$2"; shasum -a 256 DerPlay-Build65-unsigned.ipa > IPA-SHA256.txt' _ "$app" "$out"
+        run_gate unsigned_ipa bash Tools/package_unsigned_ipa.sh "$app" "$out" IPA-SHA256.txt
     fi
 fi
 fi

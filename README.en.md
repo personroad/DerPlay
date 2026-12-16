@@ -2,7 +2,7 @@
 
 Independent DerPlay distribution based on [CarWithin](https://github.com/xmz28/CarWithin), with original DerPlay presentation components. This clean integration is a development candidate, not a verified release. Original upstream documentation and credits follow.
 
-## DerPlay 0.0.1 Build65 (internal development checkpoint)
+## DerPlay 0.0.1 Build132 (internal development checkpoint)
 
 The lightweight DerPlayCore, intact CarWithin engine and coarse capability approach retains the existing R518, Dock and layout experience. These seven pinned-upstream presets are wired in source and remain experimental; full iOS build and vehicle acceptance are outstanding.
 

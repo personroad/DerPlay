@@ -116,19 +116,16 @@ jobs:
             test "$outcome" = success || exit 1
           done
       - name: Package unsigned IPA
+        id: package
         run: |
-          mkdir -p build/package/Payload build/artifacts
-          ditto build/source/Build/Products/Release-iphoneos/TDSCarKit.app build/package/Payload/TDSCarKit.app
-          cd build/package
-          zip -qry ../artifacts/DerPlay-baseline-unsigned.ipa Payload
-          cd ../artifacts
-          unzip -t DerPlay-baseline-unsigned.ipa
-          shasum -a 256 DerPlay-baseline-unsigned.ipa | tee SHA256.txt
-          cp SHA256.txt "$GITHUB_WORKSPACE/ios-validation/ipa-sha256.log"
+          bash Tools/package_unsigned_ipa.sh build/source/Build/Products/Release-iphoneos/TDSCarKit.app build/artifacts SHA256.txt
+          build_number=$(python3 -c 'import plistlib; print(plistlib.load(open("App/Info.plist", "rb"))["CFBundleVersion"])')
+          echo "artifact_name=DerPlay-Build${build_number}-unsigned" >> "$GITHUB_OUTPUT"
+          cp build/artifacts/SHA256.txt ios-validation/ipa-sha256.log
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-baseline-unsigned
+          name: ${{ steps.package.outputs.artifact_name }}
           path: build/artifacts/
           if-no-files-found: error
           retention-days: 14

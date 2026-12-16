@@ -1,3 +1,8 @@
+# 0.0.1 Build132 — internal development checkpoint (not released)
+
+- Owner-authorized sequential Build number aligned across App, Widget and unsigned IPA naming; Build65 remains historical. No release or Apple/device acceptance claimed.
+- Retains the integrated CarWithin Build28 source, independent engine entry and full source rollback mechanism. See the active task ledger.
+
 # 0.0.1 Build65 — internal source checkpoint (not released)
 
 - Integrated the four experimental named CFMOTO MotoPlay presets using the existing OpenCfMoto bridge, model/SSID-scoped negotiated-canvas and display-region settings, 22 px default top margin on the 800NK Advanced, and distinct control/queued/TCP-written status. Instrument touch and handlebar controls remain unverified.
