@@ -1544,7 +1544,7 @@
             "Tools/Kove450RRSourceSmoke.swift": "65eb6ef01f64d0bdaf46eb2152f743e509e8f7dc13a42dca7a161d9e2783112d"
           },
           "decision": "adapted",
-          "reason": "All added upstream Ninebot first-picture fixture lines imported with only existing SDK milestone and injected audio policy seams. Exact hunk comparison verified; Apple test execution still pending. Test-source disposition only. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md.",
+          "reason": "All added upstream Ninebot first-picture fixture lines imported with only existing SDK milestone and injected audio policy seams. Exact hunk comparison verified; Apple test execution still pending. Test-source disposition only. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Build135 slice maintenance: unchanged Ninebot first-picture fixture comparison re-executed; the evidence script additionally reverses two explicitly reviewed packetizer index fixes.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-NINEBOT-BMS-TOUCH-PORT.md",
@@ -1552,7 +1552,7 @@
             },
             {
               "path": "Tools/test_ninebot_bms_boundary.py",
-              "sha256": "083a753e9c8e07354668f2024f85132fccbc302e22f5db2c4a84de26fbea4c1d"
+              "sha256": "4e9144ebcfe46f75ba9aaa406aa153545ab1bd5a7c8d718bb5e8514cf3bc8652"
             },
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
@@ -2265,14 +2265,18 @@
           "beforeSHA256": "db7ea8ea05c244b85caec4568e066599d7bf526c3630289c6a5c14a073b42208",
           "afterSHA256": "e1e57c7eab6445b17fa07d9b56b7427c3869631bea189d1ebfdbcac54179646a",
           "destinationHashes": {
-            "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1"
+            "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214"
           },
           "decision": "adapted",
-          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence.",
+          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
               "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            },
+            {
+              "path": "docs/architecture/BUILD135-NINEBOT-SLICE-MAINTENANCE.md",
+              "sha256": "ff0318b6739e48c3fee4397426cd842349113cc54f7fff0781cd4e3acdd0afda"
             }
           ]
         },

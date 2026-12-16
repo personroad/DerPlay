@@ -14,6 +14,28 @@ final class NinebotWireTests: XCTestCase {
         for start in [0,3] { XCTAssertEqual(packets[start..<(start+3)].reduce(into: Data()) { $0.append($1.dropFirst(20)) }, data) }
         XCTAssertTrue(NinebotH264Packetizer().packets(for: Data(), timestampMilliseconds: 0, isKeyframe: false, repeatKeyframe: false).isEmpty)
     }
+    func testH264PacketizesNonZeroBasedDataSlice() {
+        let payload = Data((0..<2761).map { UInt8(truncatingIfNeeded: $0) })
+        let framed = Data(repeating: 0xee, count: 13) + payload
+        let slice = framed.dropFirst(13)
+        XCTAssertEqual(slice.startIndex, 13)
+        let packets = NinebotH264Packetizer().packets(for: slice, timestampMilliseconds: 7, isKeyframe: true, repeatKeyframe: true)
+        XCTAssertEqual(packets.map(\.count), [1400, 1400, 21, 1400, 1400, 21])
+        for start in [0, 3] {
+            XCTAssertEqual(packets[start..<(start + 3)].reduce(into: Data()) { $0.append($1.dropFirst(20)) }, payload)
+        }
+    }
+    func testJPEGPacketizesNonZeroBasedDataSlice() throws {
+        let jpeg = Data([0xff, 0xd8]) + Data(repeating: 0x20, count: 1400) + Data([0xff, 0xd9])
+        let slice = (Data(repeating: 0xee, count: 9) + jpeg).dropFirst(9)
+        XCTAssertEqual(slice.startIndex, 9)
+        let packetizer = NinebotJPEGPacketizer(ssrc: 42)
+        let packets = try packetizer.packets(for: slice, timestamp: 7)
+        XCTAssertEqual(packets.map(\.count), [1420, 24])
+        XCTAssertEqual(packets.reduce(into: Data()) { $0.append($1.dropFirst(20)) }, jpeg)
+        XCTAssertEqual(packetizer.sequence, 2)
+        XCTAssertEqual(Array(packetizer.bye(timestamp: 7, unixMilliseconds: 0)[20..<28]), [0,0,0,2,0,0,5,124])
+    }
     func testHeartbeatReplyStrictness() {
         var reply = NinebotH264Packetizer.heartbeat(counter: 0x12345678); reply[7] = 1
         XCTAssertEqual(NinebotH264Packetizer.heartbeatReplyCounter(reply), 0x12345678)

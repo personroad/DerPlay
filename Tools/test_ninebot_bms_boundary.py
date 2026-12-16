@@ -16,6 +16,12 @@ credentials='Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAcce
 text=(ROOT/wire).read_text()
 normalized=re.sub(r'^(\s*)public ',r'\1',text,flags=re.M).replace('    init() {}\n','')
 normalized=re.sub(r'Bundle\.main\.localizedString\(forKey: ("[^"\n]+"), value: \1, table: nil\)',r'CWL(\1)',normalized)
+# Local reviewed repair: Data slices retain nonzero startIndex. Reverse only
+# these two exact indexing expressions to verify every other upstream byte.
+for payload in ('annexB', 'jpeg'):
+    repaired = f'{payload}.subdata(in: ({payload}.startIndex + offset)..<({payload}.startIndex + offset + count))'
+    assert normalized.count(repaired) == 1, payload
+    normalized = normalized.replace(repaired, f'{payload}.subdata(in: offset..<(offset + count))')
 assert normalized.encode()==candidate['App/NinebotProtocol.swift']
 text=(ROOT/credentials).read_text()
 normalized=re.sub(r'^(\s*)public ',r'\1',text,flags=re.M)
@@ -42,7 +48,7 @@ client=(ROOT/'App/ANTBMSClient.swift').read_text()
 assert all(f'BMSAccessStore.{method}(' in client for method in ('load','save','remove'))
 for f in ('App/NinebotOutput.swift','App/NinebotH264Encoder.swift'):
     assert (ROOT/f).read_bytes()==candidate[f]
-print('PASS: original pinned wire and credential implementations recovered exactly after reversing access/localization seams; live app aliases, packages, keychain identity and upstream output files preserved')
+print('PASS: original pinned wire and credential implementations recovered exactly after reversing access/localization and reviewed slice-index seams; live app aliases, packages, keychain identity and upstream output files preserved')
 
 # Typecheck a host consumer with the real standalone module, not mock API declarations.
 import tempfile

@@ -1,0 +1,5 @@
+# Build135 maintenance — Ninebot sliced payloads
+
+Recovered exact base `1ae9f89` from the supplied original and cumulative bundles. Two real standalone protocol tests separately crashed at Foundation `Data.subdata(in:)` (exit 1, signal 4) when H264 and JPEG payloads had nonzero `startIndex`. Both packetizers now address the actual collection index; no extra frame copy, wire format, fragment length, counter, timing or SDK change. Release suite passed 7/7, including repeated H264 keyframe reassembly and JPEG BYE counters. Apple H264 script initially failed at `/private/tmp`; JPEG failed at unavailable CoreGraphics. No native encoder, renderer, vehicle or physical acceptance is claimed.
+
+Reviewed only two modified expressions. The exact pinned origin recovery gate reverses only these two repairs in addition to previously approved access/localization seams, and compares the entire original file. All existing destination declaration anchors are unchanged; preserve source origin hashes and evidence and rebind affected destination hashes. No new pin or source archive.

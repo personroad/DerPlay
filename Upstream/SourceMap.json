@@ -8108,7 +8108,7 @@
       "destinations": [
         "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift"
       ],
-      "reason": "Original wire/credential implementation physically moved; AppHost aliases preserve live calls. Full source normalization verified by Tools/test_ninebot_bms_boundary.py.",
+      "reason": "Original wire/credential implementation physically moved; AppHost aliases preserve live calls. Full source normalization verified by Tools/test_ninebot_bms_boundary.py. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md.",
       "reviewedSymbols": [
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8118,12 +8118,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public final class NinebotH264Packetizer {",
               "line": 4
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8133,12 +8133,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "private static func takeSequence() -> UInt16 {",
               "line": 14
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8148,12 +8148,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {",
               "line": 22
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8163,12 +8163,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {",
               "line": 64
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8178,12 +8178,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {",
               "line": 71
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8193,12 +8193,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public final class NinebotJPEGPacketizer {",
               "line": 84
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8208,12 +8208,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {",
               "line": 93
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8223,12 +8223,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {",
               "line": 97
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8238,12 +8238,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {",
               "line": 143
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8253,12 +8253,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public enum H264AnnexB {",
               "line": 168
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8268,12 +8268,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func convertFromAVCC(_ data: Data) throws -> Data {",
               "line": 169
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8283,12 +8283,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func containsNAL(type: UInt8, in data: Data) -> Bool {",
               "line": 191
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8298,12 +8298,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {",
               "line": 202
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8313,12 +8313,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public enum NinebotProtocolError: LocalizedError {",
               "line": 210
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8328,12 +8328,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "private extension Array where Element == UInt8 {",
               "line": 224
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8343,12 +8343,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "mutating func writeBE(_ value: UInt16, at index: Int) {",
               "line": 225
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8358,12 +8358,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "mutating func writeBE(_ value: UInt32, at index: Int) {",
               "line": 230
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8373,12 +8373,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "mutating func writeLE(_ value: UInt16, at index: Int) {",
               "line": 236
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8388,12 +8388,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "mutating func writeLE(_ value: UInt32, at index: Int) {",
               "line": 241
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8403,12 +8403,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "func readBE32(at index: Int) -> UInt32 {",
               "line": 247
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8418,12 +8418,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "func readLE32(at index: Int) -> UInt32 {",
               "line": 254
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8433,12 +8433,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public final class NinebotH264Packetizer {",
               "line": 4
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8448,12 +8448,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "private static func takeSequence() -> UInt16 {",
               "line": 14
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8463,12 +8463,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {",
               "line": 22
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8478,12 +8478,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func sevenInchHeartbeatReply(_ data: Data) -> (counter: UInt32, conversation: UInt32)? {",
               "line": 64
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8493,12 +8493,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func heartbeatReplyCounter(_ data: Data) -> UInt32? {",
               "line": 71
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8508,12 +8508,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public final class NinebotJPEGPacketizer {",
               "line": 84
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8523,12 +8523,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {",
               "line": 93
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8538,12 +8538,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {",
               "line": 97
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8553,12 +8553,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public func bye(timestamp: UInt32, unixMilliseconds: UInt64) -> Data {",
               "line": 143
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8568,12 +8568,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public enum H264AnnexB {",
               "line": 168
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8583,12 +8583,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func convertFromAVCC(_ data: Data) throws -> Data {",
               "line": 169
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8598,12 +8598,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func containsNAL(type: UInt8, in data: Data) -> Bool {",
               "line": 191
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8613,12 +8613,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "private static func startCodeLength(in bytes: [UInt8], at index: Int) -> Int {",
               "line": 202
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8628,12 +8628,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public enum NinebotProtocolError: LocalizedError {",
               "line": 210
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8643,12 +8643,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "private extension Array where Element == UInt8 {",
               "line": 224
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8658,12 +8658,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "mutating func writeBE(_ value: UInt16, at index: Int) {",
               "line": 225
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8673,12 +8673,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "mutating func writeBE(_ value: UInt32, at index: Int) {",
               "line": 230
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8688,12 +8688,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "mutating func writeLE(_ value: UInt16, at index: Int) {",
               "line": 236
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8703,12 +8703,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "mutating func writeLE(_ value: UInt32, at index: Int) {",
               "line": 241
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8718,12 +8718,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "func readBE32(at index: Int) -> UInt32 {",
               "line": 247
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8733,12 +8733,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "func readLE32(at index: Int) -> UInt32 {",
               "line": 254
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8748,12 +8748,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 52
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8763,12 +8763,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 130
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8778,12 +8778,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 52
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -8793,12 +8793,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 130
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -8808,12 +8808,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public func packets(for annexB: Data, timestampMilliseconds: UInt32, isKeyframe: Bool, repeatKeyframe: Bool) -> [Data] {",
               "line": 22
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -8823,12 +8823,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 52
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -8838,12 +8838,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public init(ssrc: UInt32 = UInt32.random(in: UInt32.min...UInt32.max)) {",
               "line": 93
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -8853,12 +8853,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public func packets(for jpeg: Data, timestamp: UInt32) throws -> [Data] {",
               "line": 97
             }
           ],
-          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Whole implementation normalizes exactly to both original pinned files after explicit access/localization seams. Verified by Tools/test_ninebot_bms_boundary.py; no Apple device acceptance implied. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -8868,12 +8868,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
-              "sha256": "53100b28f7e758d2d7e506ab0df2991c0a38e94f2627a1dfb28f96014bdf89e1",
+              "sha256": "719356966917d2f789b77c2e4718abd9c5e4bb540260e79faec928841f526214",
               "declaration": "public static func heartbeat(counter: UInt32) -> Data {",
               "line": 130
             }
           ],
-          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Original H264 (20-byte) or JPEG (16-byte) heartbeat body. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 slice maintenance: both packetizer payload ranges now use Data.startIndex; exact pinned source comparison reverses only these two reviewed expressions. See BUILD135-NINEBOT-SLICE-MAINTENANCE.md."
         }
       ]
     },

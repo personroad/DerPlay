@@ -41,7 +41,7 @@ public final class NinebotH264Packetizer {
                 header.writeLE(timestampExtension, at: 18)
 
                 var packet = Data(header)
-                packet.append(annexB.subdata(in: offset..<(offset + count)))
+                packet.append(annexB.subdata(in: (annexB.startIndex + offset)..<(annexB.startIndex + offset + count)))
                 result.append(packet)
                 offset += count
             }
@@ -118,7 +118,7 @@ public final class NinebotJPEGPacketizer {
             header[17] = 1
 
             var packet = Data(header)
-            packet.append(jpeg.subdata(in: offset..<(offset + count)))
+            packet.append(jpeg.subdata(in: (jpeg.startIndex + offset)..<(jpeg.startIndex + offset + count)))
             result.append(packet)
             packetCount &+= 1
             octetCount &+= UInt32(count)
