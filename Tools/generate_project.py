@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """Generate an Xcode project with the local EasyConn core package for the native iPad/Catalyst app."""
-import pathlib, hashlib, json, os, plistlib, subprocess
+import pathlib, hashlib, json, os, plistlib, subprocess, argparse
+from native_link_membership import partition_native_sources
 from carwithin_source_unit import load_engine_sources
 root = pathlib.Path(__file__).resolve().parents[1]
-project = root / 'TDSCarKit.xcodeproj'; project.mkdir(exist_ok=True)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--native-link', choices=['bundled', 'absent'], help='Generate a separate experimental native-link project; never overwrite the source-linked project')
+args = parser.parse_args()
+native = args.native_link is not None
+engine_present = args.native_link == 'bundled'
+project = root / ({'bundled': 'TDSCarKit-NativeCandidate.xcodeproj', 'absent': 'TDSCarKit-NativeAbsent.xcodeproj'}.get(args.native_link, 'TDSCarKit.xcodeproj'))
+project.mkdir(exist_ok=True)
 # Keep local signing choices when regenerating an existing project. Explicit environment
 # overrides also allow fresh checkouts to be configured without editing generated files.
 local_settings = {}
-existing = project / 'project.pbxproj'
+existing = root / 'TDSCarKit.xcodeproj/project.pbxproj'
 if existing.exists():
     converted = subprocess.run(['plutil', '-convert', 'xml1', '-o', '-', str(existing)],
                                check=True, capture_output=True)
@@ -26,6 +33,12 @@ engine_manifest = load_engine_sources(root)
 sources = sorted([*sources, *(root / p for p in [*engine_manifest['providerSources'], *engine_manifest['hostAdapters']])])
 assert len(sources) == len(set(sources)) and all(p.is_file() for p in sources)
 refs = []; builds = []
+shared_builds = []; engine_builds = []
+if native:
+    groups = partition_native_sources(root, sources, engine_manifest, engine_present)
+    sources = sorted(set().union(*groups.values()))
+else:
+    groups = {'app': set(sources), 'shared': set(), 'engine': set()}
 carlink_config = add('ref:App/CarLinkDirect.xcconfig', 'isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App/CarLinkDirect.xcconfig; sourceTree = "<group>";')
 refs.append(carlink_config)
 for path in sources:
@@ -33,7 +46,10 @@ for path in sources:
     filetype = {'.c':'sourcecode.c.c', '.m':'sourcecode.c.objc', '.swift':'sourcecode.swift'}[path.suffix]
     ref = add('ref:'+relative, f'isa = PBXFileReference; lastKnownFileType = {filetype}; path = {q(relative)}; sourceTree = "<group>";')
     refs.append(ref)
-    builds.append(add('build:'+relative, f'isa = PBXBuildFile; fileRef = {ref};'))
+    for role, phase in (('app', builds), ('shared', shared_builds), ('engine', engine_builds)):
+        if path in groups[role]:
+            key = 'build:' if role == 'app' else role + '-build:'
+            phase.append(add(key+relative, f'isa = PBXBuildFile; fileRef = {ref};'))
 assets = add('assets', 'isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = App/Assets.xcassets; sourceTree = "<group>";')
 refs.append(assets)
 asset_resource = add('assets-build', f'isa = PBXBuildFile; fileRef = {assets};')
@@ -90,7 +106,12 @@ widget_embed = add('widget-embed', f'isa = PBXBuildFile; fileRef = {widget_produ
 add('embed-extensions', f'isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = ({widget_embed},); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0;')
 add('widget-proxy', f'isa = PBXContainerItemProxy; containerPortal = {uid("project")}; proxyType = 1; remoteGlobalIDString = {uid("widget-target")}; remoteInfo = ProjectionWidget;')
 add('widget-dependency', f'isa = PBXTargetDependency; target = {uid("widget-target")}; targetProxy = {uid("widget-proxy")};')
-products = add('products', f'isa = PBXGroup; name = Products; children = ({product},{widget_product},); sourceTree = "<group>";')
+native_products = []
+if native:
+    native_products.append(add('native-shared-product', 'isa = PBXFileReference; explicitFileType = wrapper.framework; path = DerPlayNativeBoundary.framework; sourceTree = BUILT_PRODUCTS_DIR;'))
+    if engine_present:
+        native_products.append(add('native-engine-product', 'isa = PBXFileReference; explicitFileType = wrapper.framework; path = CarWithinNativeUnit.framework; sourceTree = BUILT_PRODUCTS_DIR;'))
+products = add('products', f'isa = PBXGroup; name = Products; children = ({",".join([product,widget_product,*native_products])},); sourceTree = "<group>";')
 add('group', f'isa = PBXGroup; children = ({",".join(refs + [products])},); sourceTree = "<group>";')
 add('sources', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(builds)},); runOnlyForDeploymentPostprocessing = 0;')
 add('resources', f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(resource_builds)},); runOnlyForDeploymentPostprocessing = 0;')
@@ -130,7 +151,65 @@ ninebot_wire_build = add('ninebot_wire-build', f'isa = PBXBuildFile; productRef 
 bms_credentials_ref = add('bms_credentials-package', 'isa = XCLocalSwiftPackageReference; relativePath = Modules/DerPlayBMSCredentials;')
 bms_credentials_product = add('bms_credentials-product', f'isa = XCSwiftPackageProductDependency; package = {bms_credentials_ref}; productName = DerPlayBMSCredentials;')
 bms_credentials_build = add('bms_credentials-build', f'isa = PBXBuildFile; productRef = {bms_credentials_product};')
-add('frameworks', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ({package_build},{contracts_build},{automotive_build},{vehicle_profiles_build},{receiver_support_build},{core_build},{transport_build},{ble_build},{kove_wire_build},{kove_transport_build},{ninebot_wire_build},{bms_credentials_build},); runOnlyForDeploymentPostprocessing = 0;')
+app_package_products = [package_product, contracts_product, automotive_product, vehicle_profiles_product, receiver_support_product, core_product, ble_product, kove_wire_product, kove_transport_product, ninebot_wire_product, bms_credentials_product]
+app_frameworks = [package_build, contracts_build, automotive_build, vehicle_profiles_build, receiver_support_build, core_build, ble_build, kove_wire_build, kove_transport_build, ninebot_wire_build, bms_credentials_build]
+app_phases = [uid('sources'), uid('frameworks'), uid('resources'), uid('embed-extensions')]
+app_dependencies = [uid('widget-dependency')]
+project_targets = [uid('target'), uid('widget-target')]
+if not native:
+    app_frameworks.insert(6, transport_build)
+    app_package_products.insert(6, transport_product)
+else:
+    def native_dependency(owner, dependency, name):
+        proxy = add(owner+'-to-'+dependency+'-proxy', f'isa = PBXContainerItemProxy; containerPortal = {uid("project")}; proxyType = 1; remoteGlobalIDString = {uid(dependency)}; remoteInfo = {name};')
+        return add(owner+'-to-'+dependency+'-dependency', f'isa = PBXTargetDependency; target = {uid(dependency)}; targetProxy = {proxy};')
+
+    def native_target(role, name, source_builds, products, linked, dependencies):
+        key = 'native-'+role
+        add(key+'-sources', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(source_builds)},); runOnlyForDeploymentPostprocessing = 0;')
+        add(key+'-frameworks', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ({",".join(linked)},); runOnlyForDeploymentPostprocessing = 0;')
+        configs = []
+        for configuration in ['Debug', 'Release']:
+            settings = {
+                'PRODUCT_NAME': name, 'PRODUCT_MODULE_NAME': name,
+                'PRODUCT_BUNDLE_IDENTIFIER': 'com.personroad.derplay.'+name,
+                'DEFINES_MODULE': 'YES', 'GENERATE_INFOPLIST_FILE': 'YES',
+                'MACH_O_TYPE': 'mh_dylib', 'SKIP_INSTALL': 'YES', 'SWIFT_VERSION': '5.0',
+                'SDKROOT': 'iphoneos', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0',
+                'MACOSX_DEPLOYMENT_TARGET': '13.3', 'SUPPORTED_PLATFORMS': 'iphoneos iphonesimulator macosx',
+                'SUPPORTS_MACCATALYST': 'YES', 'CLANG_ENABLE_MODULES': 'YES',
+                'SWIFT_OPTIMIZATION_LEVEL': '-O', 'SWIFT_ACTIVE_COMPILATION_CONDITIONS': 'DERPLAY_NATIVE_LINKED' + (' DEBUG' if configuration == 'Debug' else ''),
+                'LD_RUNPATH_SEARCH_PATHS': '$(inherited) @loader_path/.. @executable_path/Frameworks',
+                'HEADER_SEARCH_PATHS': '$(SRCROOT)/Sources/CTDSCarKitCrypto/include',
+                'SWIFT_INCLUDE_PATHS': '$(SRCROOT)/Native/CarWithinSharedCrypto',
+                'GCC_SYMBOLS_PRIVATE_EXTERN': 'NO', 'ENABLE_DEBUG_DYLIB': 'NO',
+                'CODE_SIGN_STYLE': 'Automatic',
+                'DEVELOPMENT_TEAM': os.environ.get('TDS_DEVELOPMENT_TEAM', local_settings.get(configuration, {}).get('DEVELOPMENT_TEAM', '')),
+            }
+            configs.append(add(key+'-'+configuration, f'isa = XCBuildConfiguration; name = {configuration}; buildSettings = {{' + ' '.join(f'{k} = {q(v)};' for k,v in settings.items()) + '};'))
+        add(key+'-configs', f'isa = XCConfigurationList; buildConfigurations = ({",".join(configs)},); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
+        target = add(key+'-target', f'isa = PBXNativeTarget; name = {name}; productName = {name}; productReference = {uid(key+"-product")}; productType = "com.apple.product-type.framework"; packageProductDependencies = ({",".join(products)},); buildConfigurationList = {uid(key+"-configs")}; buildPhases = ({uid(key+"-sources")},{uid(key+"-frameworks")},); buildRules = (); dependencies = ({",".join(dependencies)}{"," if dependencies else ""});')
+        project_targets.append(target)
+
+    # Native types and audio state have one dynamic owner shared by App and engine.
+    shared_contracts_product = add('native-shared-contracts-product', f'isa = XCSwiftPackageProductDependency; package = {contracts_package_ref}; productName = DerPlayIntegrationContracts;')
+    shared_contracts_build = add('native-shared-contracts-build', f'isa = PBXBuildFile; productRef = {shared_contracts_product};')
+    native_target('shared', 'DerPlayNativeBoundary', shared_builds, [shared_contracts_product], [shared_contracts_build], [])
+    embedded = []
+    for role, name in [('shared','DerPlayNativeBoundary')] + ([('engine','CarWithinNativeUnit')] if engine_present else []):
+        ref = uid('native-'+role+'-product')
+        app_frameworks.append(add('app-native-'+role+'-link', f'isa = PBXBuildFile; fileRef = {ref};'))
+        embedded.append(add('app-native-'+role+'-embed', f'isa = PBXBuildFile; fileRef = {ref}; settings = {{ ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }};'))
+        app_dependencies.append(native_dependency('target', 'native-'+role+'-target', name))
+    if engine_present:
+        shared_link = add('native-engine-shared-link', f'isa = PBXBuildFile; fileRef = {uid("native-shared-product")};')
+        engine_contracts_product = add('native-engine-contracts-product', f'isa = XCSwiftPackageProductDependency; package = {contracts_package_ref}; productName = DerPlayIntegrationContracts;')
+        engine_contracts = add('native-engine-contracts-build', f'isa = PBXBuildFile; productRef = {engine_contracts_product};')
+        engine_transport = add('native-engine-transport-build', f'isa = PBXBuildFile; productRef = {transport_product};')
+        native_target('engine', 'CarWithinNativeUnit', engine_builds, [engine_contracts_product, transport_product],
+                      [shared_link, engine_contracts, engine_transport], [native_dependency('native-engine-target', 'native-shared-target', 'DerPlayNativeBoundary')])
+    app_phases.append(add('embed-native-frameworks', f'isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 10; files = ({",".join(embedded)},); name = "Embed Native Frameworks"; runOnlyForDeploymentPostprocessing = 0;'))
+add('frameworks', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ({",".join(app_frameworks)},); runOnlyForDeploymentPostprocessing = 0;')
 common = {
 'PRODUCT_NAME':'TDSCarKit', 'PRODUCT_BUNDLE_IDENTIFIER':'com.personroad.derplay', 'SWIFT_VERSION':'5.0',
 'IPHONEOS_DEPLOYMENT_TARGET':'16.0', 'MACOSX_DEPLOYMENT_TARGET':'13.3', 'TARGETED_DEVICE_FAMILY':'1,2',
@@ -155,6 +234,8 @@ for scope in ['project','target']:
         base_configuration = ''
         if scope == 'target':
             conditions = 'DEBUG ' if name == 'Debug' else ''
+            if native:
+                conditions += 'DERPLAY_NATIVE_LINKED ' + ('DERPLAY_NATIVE_ENGINE_PRESENT ' if engine_present else 'DERPLAY_EXCLUDE_LOCAL_ENGINE ')
             settings.update({
                 'SWIFT_OPTIMIZATION_LEVEL': '-O', 'DEBUG_INFORMATION_FORMAT': 'dwarf',
                 'SWIFT_ACTIVE_COMPILATION_CONDITIONS': conditions + '$(CARLINK_DIRECT_SWIFT_FLAGS)',
@@ -183,11 +264,14 @@ for name in ['Debug', 'Release']:
     widget_configs.append(add('widget'+name, f'isa = XCBuildConfiguration; name = {name}; buildSettings = {{' + ' '.join(f'{k} = {q(v)};' for k,v in settings.items()) + '};'))
 add('widget-configs', f'isa = XCConfigurationList; buildConfigurations = ({",".join(widget_configs)},); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
 add('widget-target', f'isa = PBXNativeTarget; name = ProjectionWidget; productName = ProjectionWidget; productReference = {widget_product}; productType = "com.apple.product-type.app-extension"; buildConfigurationList = {uid("widget-configs")}; buildPhases = ({uid("widget-sources")},{uid("widget-resources")},); buildRules = (); dependencies = ();')
-add('target',f'isa = PBXNativeTarget; name = TDSCarKit; productName = TDSCarKit; packageProductDependencies = ({package_product},{contracts_product},{automotive_product},{vehicle_profiles_product},{receiver_support_product},{core_product},{transport_product},{ble_product},{kove_wire_product},{kove_transport_product},{ninebot_wire_product},{bms_credentials_product},); productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {uid("targetconfigs")}; buildPhases = ({uid("sources")},{uid("frameworks")},{uid("resources")},{uid("embed-extensions")},); buildRules = (); dependencies = ({uid("widget-dependency")},);')
-add('project',f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 1600; }}; buildConfigurationList = {uid("projectconfigs")}; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", en, Base); mainGroup = {uid("group")}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; packageReferences = ({package_ref},{contracts_package_ref},{automotive_package_ref},{vehicle_profiles_package_ref},{receiver_support_package_ref},{core_package_ref},{transport_package_ref},{ble_package_ref},{kove_wire_ref},{kove_transport_ref},{ninebot_wire_ref},{bms_credentials_ref},); targets = ({uid("target")},{uid("widget-target")},);')
+add('target',f'isa = PBXNativeTarget; name = TDSCarKit; productName = TDSCarKit; packageProductDependencies = ({",".join(app_package_products)},); productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {uid("targetconfigs")}; buildPhases = ({",".join(app_phases)},); buildRules = (); dependencies = ({",".join(app_dependencies)},);')
+project_packages = [package_ref, contracts_package_ref, automotive_package_ref, vehicle_profiles_package_ref, receiver_support_package_ref, core_package_ref, ble_package_ref, kove_wire_ref, kove_transport_ref, ninebot_wire_ref, bms_credentials_ref]
+if not native or engine_present:
+    project_packages.insert(6, transport_package_ref)
+add('project',f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 1600; }}; buildConfigurationList = {uid("projectconfigs")}; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", en, Base); mainGroup = {uid("group")}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; packageReferences = ({",".join(project_packages)},); targets = ({",".join(project_targets)},);')
 (project/'project.pbxproj').write_text('// !$*UTF8*$!\n{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n'+'\n'.join(objects)+f'\n}}; rootObject = {uid("project")}; }}\n')
 schemes=project/'xcshareddata/xcschemes';schemes.mkdir(parents=True,exist_ok=True)
-reference=f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{uid("target")}" BuildableName="TDSCarKit.app" BlueprintName="TDSCarKit" ReferencedContainer="container:TDSCarKit.xcodeproj"/>'
+reference=f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{uid("target")}" BuildableName="TDSCarKit.app" BlueprintName="TDSCarKit" ReferencedContainer="container:{project.name}"/>'
 (schemes/'TDSCarKit.xcscheme').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion="1600" version="1.3">
 <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES"><BuildActionEntries><BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">{reference}</BuildActionEntry></BuildActionEntries></BuildAction>

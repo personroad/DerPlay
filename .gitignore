@@ -37,3 +37,7 @@ __pycache__/
 # Local analysis artifacts
 analysis/
 reference/
+
+# Generated experimental native-link projects
+/TDSCarKit-NativeCandidate.xcodeproj/
+/TDSCarKit-NativeAbsent.xcodeproj/
