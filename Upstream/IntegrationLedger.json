@@ -2142,7 +2142,7 @@
             "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEAdvertisement.swift": "404848b5b26cabd92fca7efcb2456dea1ca7d12a8ba53fd9b404168031fe292d",
             "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLECentralTransport.swift": "a2232f84510b26a511000e74f64680ab40180cdf391e524b783c606a5187e3e5",
             "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/BLEPeripheralTransport.swift": "f7688433e05ad6edd156f86dfb6f81d5f18efd54c47df8f28313d62222fc5db3",
-            "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTWriteQueue.swift": "110ffccfa44a9a3e99eb9de1d17312c4dadcca2262d506518a073094f99323d8",
+            "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTWriteQueue.swift": "c50e6117b1f23d200b9fddb3863619f36d6f89e8c8290bef67ca59d0e4269cd4",
             "Modules/DerPlayCore/Sources/DerPlayCore/VehicleDataHub.swift": "57e4dad1fbbf21949ccf529f28a4cbe2758e4c7417935760ec4dff88ed7e65c6",
             "Modules/DerPlayCore/Sources/DerPlayCore/VehicleSelectionStore.swift": "6cd158a489004937d3a1e01d55e390fdf6b5c3ec4729fe2cf771ab62b6365b5b",
             "Modules/DerPlayCore/Sources/DerPlayCore/VehicleConnectionRecovery.swift": "3387f91866fec2df3b8703bac8329d019256d56550c5161ddfb2c3200c28757a",
@@ -2150,7 +2150,7 @@
             "Modules/DerPlayBLETransport/Sources/DerPlayBLETransport/GATTChannelPlan.swift": "9dc866b73811fa3ce8f8a76ef650d7df2c278a3a213c88b4f9946c87244d6d37"
           },
           "decision": "adapted",
-          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence. Checkpoint 128: scoped external display recovery and LuXing diagnostic review; rebind current destination bytes, preserve historical scope; see UPSTREAM-2B17CAB-PORT-128.md.",
+          "reason": "Build28 source delta ported through existing DerPlay seam; see checkpoint 125 scoped evidence. Checkpoint 128: scoped external display recovery and LuXing diagnostic review; rebind current destination bytes, preserve historical scope; see UPSTREAM-2B17CAB-PORT-128.md. Build135 GATT slice maintenance: only the queue payload indexing and bounded chunk length changed; all request admission, ACK, backpressure and reset semantics retained. See BUILD135-GATT-SLICE-MAINTENANCE.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
@@ -2159,6 +2159,10 @@
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-128.md",
               "sha256": "29011f6da6e7f54e617fb42146a3cd2ff6b318ed51baf8da5f16c11b7742fea0"
+            },
+            {
+              "path": "docs/architecture/BUILD135-GATT-SLICE-MAINTENANCE.md",
+              "sha256": "4a984e4cf4755943d8e62afc0026986f0c044ab6242b416d467df836a51eb4f9"
             }
           ]
         },

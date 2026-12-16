@@ -1,0 +1,5 @@
+# Build135 maintenance — BLE GATT sliced request fragmentation
+
+Actual pure transport fixture reproduced a Foundation `Data.subdata(in:)` crash (signal 4) when the live GATT write queue accepted a `Data` slice with nonzero start index. The fix uses the real collection start index and a bounded remaining-length calculation for every chunk, with no change to frame bytes, fragmentation order, response acknowledgement, backpressure, reset or busy rejection. No commands are constructed; the existing provider read-only validation, BLE callbacks and hardware transport are unchanged. The actual Swift fixture passed after repair, including multi-chunk sliced data, acknowledgement gating, very large maximum and empty input. Real CoreBluetooth and hardware acceptance remain pending.
+
+The candidate path disposition for App/ANTBMSClient.swift is re-reviewed only for the GATTWriteQueue destination hash; original upstream snapshots, source mappings and all other BMS paths retained. The production host already delegates to this queue via BLEPeripheralTransport.enqueue.

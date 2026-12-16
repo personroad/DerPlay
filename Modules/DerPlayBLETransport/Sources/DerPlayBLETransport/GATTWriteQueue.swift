@@ -9,8 +9,10 @@ public struct GATTWriteQueue {
     public var outstanding: Bool { awaitingResponse || !chunks.isEmpty }
     @discardableResult public mutating func enqueue(_ frame: Data, maximum: Int) -> Bool {
         guard maximum > 0, !outstanding else { return false }
-        chunks = stride(from: 0, to: frame.count, by: maximum).map {
-            frame.subdata(in: $0..<min($0 + maximum, frame.count))
+        chunks = stride(from: 0, to: frame.count, by: maximum).map { offset in
+            let start = frame.startIndex + offset
+            let count = min(maximum, frame.count - offset)
+            return frame.subdata(in: start..<(start + count))
         }
         return true
     }

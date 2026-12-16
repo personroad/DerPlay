@@ -252,6 +252,12 @@ jobs:
           set -o pipefail
           mkdir -p build/candidate-standalone
           swift test --package-path Modules/DerPlayCore -c release 2>&1 | tee build/candidate-standalone/core-tests.log
+      - name: GATT transport write queue regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          python3 Tools/test_gatt_write_queue.py 2>&1 | tee build/candidate-standalone/gatt-write-queue.log
       - name: Ninebot independent wire regression
         if: ${{ !cancelled() && matrix.mode == 'standalone' }}
         run: |
