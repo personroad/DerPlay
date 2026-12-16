@@ -206,6 +206,57 @@ final class CoreTests: XCTestCase {
         let frame = ProjectionVideoFrame(data: Data(), codec: .hevc, presentationTimeNanoseconds: 42, isKeyFrame: false)
         router.publish(frame); router.publish(frame); XCTAssertEqual(events, ["a", "b", "a"])
     }
+    func testRuntimeRetiresOutputCapabilitiesBeforeProviderTeardown() throws {
+        final class Resource {}
+        final class Output: ProjectionOutputProvider {
+            var onDescriptor: (() -> Void)?
+            var receive: ((ProjectionVideoFrame) -> Void)?
+            let id: String
+            init(_ id: String) { self.id = id }
+            var descriptor: ProviderDescriptor {
+                onDescriptor?()
+                return .init(id: id, version: "1", sdkMajor: 1, capabilities: [.projectionOutput])
+            }
+            func consumeVideo(_ frame: ProjectionVideoFrame) { receive?(frame) }
+        }
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1,
+            outputs: OutputLifecycle(resources: Resource(), startupOrder: [], shutdownOrder: [], shutdownActions: [:]))
+        try runtime.installSource(TestSource())
+        let frame = ProjectionVideoFrame(data: Data([1]), codec: .h264, presentationTimeNanoseconds: nil, isKeyFrame: true)
+        let old = runtime.makeMediaRouter()
+        var events: [String] = []
+        func stop() {
+            runtime.stop(cancelListener: { _ in
+                XCTAssertTrue(old.isRetired)
+                XCTAssertTrue(old.outputProviders.isEmpty)
+                old.publish(frame)
+                let rejected = runtime.makeMediaRouter()
+                XCTAssertTrue(rejected.isRetired)
+                XCTAssertFalse(rejected.register(id: "nested") { _ in XCTFail("retired route") })
+            }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        }
+        let first = Output("a"), later = Output("b")
+        first.receive = { _ in events.append("first"); stop() }
+        later.receive = { _ in XCTFail("delivered after runtime retirement") }
+        try old.register(provider: first)
+        try old.register(provider: later)
+        old.publish(frame)
+        XCTAssertEqual(events, ["first"])
+        old.publish(frame)
+        XCTAssertThrowsError(try old.register(provider: later)) { XCTAssertEqual($0 as? MediaRouter.LifecycleError, .retired) }
+        let fresh = runtime.makeMediaRouter()
+        XCTAssertTrue(fresh.register(id: "fresh") { _ in events.append("fresh") })
+        fresh.publish(frame)
+        XCTAssertEqual(events, ["first", "fresh"])
+        let retiringDescriptor = Output("retiring")
+        retiringDescriptor.onDescriptor = { stop() }
+        XCTAssertThrowsError(try fresh.register(provider: retiringDescriptor)) { XCTAssertEqual($0 as? MediaRouter.LifecycleError, .retired) }
+        XCTAssertTrue(fresh.outputProviders.isEmpty)
+        weak var released: MediaRouter?
+        do { let temporary = runtime.makeMediaRouter(); released = temporary }
+        XCTAssertNil(released)
+    }
+
     func testRegistryRejectsIncompatibleAndDuplicateProviders() throws {
         var registry = ProviderRegistry()
         let good = ProviderDescriptor(id: "mock-bms", version: "1.0", sdkMajor: 1, capabilities: [.vehicleData])

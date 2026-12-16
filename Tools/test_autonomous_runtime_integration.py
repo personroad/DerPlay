@@ -105,7 +105,10 @@ final class PlainOutput: RecordedOutput {
     }
 }
 final class NativeReceiver {
-    var generation = UUID()
+    let runtime = DerPlayRuntime<NWConnection,MediaFixtureState,MediaFixtureProvider,String,MediaFixtureResources>(maximumConnections: 2,
+        outputs: OutputLifecycle(resources: MediaFixtureResources(), startupOrder: [], shutdownOrder: [], shutdownActions: [:]))
+    var generation: UUID { runtime.generation }
+    func retire() { runtime.stop(cancelListener:{ _ in },resetBeforeOutputs:{},resetAfterOutputs:{},cancelConnection:{ _ in },stopSession:{ _ in }) }
     let recorder = Recorder()
     var receivedBrowserVideo = false
     var instrumentRecovery = InstrumentRecoveryState()
@@ -309,6 +312,13 @@ final class BMSSelectionFixture: NSObject {
         precondition(router.outputProviders.count == expected.count && router.outputProviders.allSatisfy { $0.capabilities == [.projectionOutput] })
         receiver.recorder.events.removeAll(); router.publish(frames[1])
         precondition(receiver.recorder.events.allSatisfy { $0.data == hevc && $0.codec == .h265 })
+        receiver.retire()
+        receiver.recorder.events.removeAll()
+        router.publish(frames[0])
+        precondition(router.isRetired && router.outputProviders.isEmpty && receiver.recorder.events.isEmpty,
+                     "retained actual host route must not deliver after Core retirement")
+        receiver.makeProjectionRouter(configuration: config, media: sourceMedia).publish(frames[0])
+        precondition(receiver.recorder.events.map(\.id) == expected)
         // Notifications already enqueued on main must not report success for a
         // replacement run. A new route still reports its own first keyframe.
         let notifications = NativeReceiver()
@@ -316,7 +326,7 @@ final class BMSSelectionFixture: NSObject {
         notifications.onFirstBrowserVideo={browserNotices+=1}
         notifications.onFirstInstrumentVideo={instrumentNotices+=1}
         notifications.makeProjectionRouter(configuration:config,media:sourceMedia).publish(frames[0])
-        notifications.generation=UUID();notifications.receivedBrowserVideo=false;notifications.instrumentRecovery.reset()
+        notifications.retire();notifications.receivedBrowserVideo=false;notifications.instrumentRecovery.reset()
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
         precondition(browserNotices==0 && instrumentNotices==0)
         notifications.makeProjectionRouter(configuration:config,media:sourceMedia).publish(frames[0])

@@ -31,6 +31,7 @@ assert 'private var sessionManager: SessionManager<NWConnection, SessionState> {
 assert 'sessionManager.admitControl(' in receiver and 'sessions.shutdown(' in runtime_source
 assert 'private var connections:' not in receiver and 'private var sessions:' not in receiver
 assert 'makeProjectionRouter(configuration:' in receiver and 'router.register(provider: provider)' in receiver
+assert 'runtime.makeMediaRouter()' in receiver and 'guard !projectionFrames.isRetired else { return }' in receiver
 assert 'projectionFrames.publish(frame)' in receiver and 'source.connect(to: media' in receiver
 assert 'AudioRouter<AVAudioPCMBuffer>' in receiver
 transport = (ROOT / 'Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift').read_text()
@@ -42,7 +43,7 @@ assert 'engine.implementation.makeSession(audioPolicy:' in receiver and 'listene
 assert 'private var airPlayIdentity' not in receiver and 'private var airPlayIdentity' in engine
 assert 'self.isCurrent(), self.listener === candidate' in transport
 assert 'NWListener(using:' not in receiver and 'NetService(domain:' not in receiver
-assert 'generationLock.withLock { generationValue = UUID() }\n        sourceRegistry = ProviderRegistry()\n        listener.cancel(cancelListener)' in runtime_source and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
+assert runtime_source.index('generationLock.withLock { generationValue = UUID() }') < runtime_source.index('route.router?.retire()') < runtime_source.index('listener.cancel(cancelListener)') and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
 primary = receiver[receiver.index('    private func configureMedia('):receiver.index('    private func configureExternalProjection(')]
 secondary = receiver[receiver.index('    private func configureExternalProjection('):receiver.index('    private func handleCarWithinCommand(')]
 assert primary.count('self.runtime.isCurrent(previewRun)') == 4

@@ -850,7 +850,8 @@ final class NativeReceiver {
     /// core owns dispatch; the host supplies the existing transport methods. No
     /// new buffer, queue, codec conversion, or source timestamp is introduced.
     private func makeProjectionRouter(configuration: ReceiverConfiguration, media: any ReceiverMediaSession) -> MediaRouter {
-        let router = MediaRouter()
+        let router = runtime.makeMediaRouter()
+        guard !router.isRetired else { return router }
         let routeRun = generation
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.1"
         func add(_ id: String, observer: Bool = false, _ receive: @escaping (NativeReceiver, Data, VideoCodec, Bool) -> Void) {
@@ -1055,6 +1056,7 @@ final class NativeReceiver {
                 self.keyframeArrived()
             }
             if !routesExternalSeparately { projectionFrames.publish(frame) }
+            guard !projectionFrames.isRetired else { return }
             switch self.previewFlow.admit(isKeyFrame: keyframe) {
             case .skip: return
             case .requestKeyFrame:
