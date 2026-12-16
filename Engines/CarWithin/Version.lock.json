@@ -5,18 +5,18 @@
   "providerSHA256": {
     "Engines/CarWithin/Source/AirPlayCredentials.swift": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
     "Engines/CarWithin/Source/CarPlayAudio.swift": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
-    "Engines/CarWithin/Source/CarPlayInfo.swift": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
-    "Engines/CarWithin/Source/CarPlayMediaSession.swift": "12db0c5b9115cf04aeb29020caf5c3b39e2f246b1e511f801560b20133b49fc3",
-    "Engines/CarWithin/Source/CarWithinControlSession.swift": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
+    "Engines/CarWithin/Source/CarPlayInfo.swift": "5b4355f994a1e37b0f636c79f0ad9c6ad49849dafba5d664c46129190fb702cd",
+    "Engines/CarWithin/Source/CarPlayMediaSession.swift": "3537519f8b1af122f9c0c3d22190a6da0436fd5b44a9758f9de1ab82c68007a6",
+    "Engines/CarWithin/Source/CarWithinControlSession.swift": "e2caf6b8dfa260c0143e584c538d648dd17dbc3855c9d845a759f0df51ca7dcd",
     "Engines/CarWithin/Source/CarWithinEngine.swift": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6"
   },
-  "providerUnitSHA256": "f1cb966f8e2bcc2728980f04e28cc9aa5c348c2efa442e6e1f9e7531819ad282",
+  "providerUnitSHA256": "c6d3d69ba83145196a1a0fe5b83423f56bea620c2b7b1625b301ccfaa8012c6e",
   "adapterSHA256": {
-    "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift": "3c3cb3916d1257a616e691c00409abe4177104172dcce429c109fd722056900e",
+    "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift": "cbae8078c58c2dfef862d44da1986149902389aa05cf5b039b4c323bcb54b535",
     "Engines/CarWithin/Adapter/CarWithinHostFactory.swift": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
-    "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift": "ef89e3eb6001402f8e9003611e4051806943f6c11a1dc0750d53a5e120d5724b",
+    "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift": "5239868840590dcd4e79e3ea74c56619f78e56be4bffba096944b40171a9fc2e",
     "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120"
   },
-  "adapterUnitSHA256": "670430978fab1adf33e4fb77c9f217e0aa31dc3acfcbdcea6e8b90a08ca61b76",
-  "sourceUnitSHA256": "20a60a5a36e7b7cda759496115baffefc9119d7fb706081b9beec48919e8cfd7"
+  "adapterUnitSHA256": "c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f",
+  "sourceUnitSHA256": "5b13c420823ce11cc6e7c2d78e621bfeb389289baf0ba1ca1246119e4ad1989d"
 }

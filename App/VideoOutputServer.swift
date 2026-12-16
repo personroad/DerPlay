@@ -2,6 +2,7 @@ import Foundation
 import AVFoundation
 import Network
 import CryptoKit
+import ImageIO
 import DerPlayIntegrationContracts
 
 /// What a browser page reports about its screen; used to size CarPlay to the head unit.
@@ -120,13 +121,50 @@ final class VideoOutputServer {
 
     func start(port: UInt16, securePort: UInt16? = nil, width: Int, height: Int, fps: Int,
                performance: BrowserPerformance = .auto, showTouches: Bool = false, preferredViewer: UUID? = nil,
-               browserAudio: Bool = false, airPlayStreamID: UUID? = nil, airPlayAddress: String? = nil,
+               browserAudio: Bool = false, mapEnabled: Bool = false, airPlayStreamID: UUID? = nil, airPlayAddress: String? = nil,
                configureCallbacks: @escaping (VideoOutputServer) -> Void) {
         queue.async { [weak self] in
             self?.performance = performance; self?.showTouches = showTouches
             self?.startOnQueue(port: port, securePort: securePort, width: width, height: height, fps: fps,
-                               preferredViewer: preferredViewer, browserAudio: browserAudio, airPlayStreamID: airPlayStreamID,
+                               preferredViewer: preferredViewer, browserAudio: browserAudio, mapEnabled: mapEnabled, airPlayStreamID: airPlayStreamID,
                                airPlayAddress: airPlayAddress, configureCallbacks: configureCallbacks)
+        }
+    }
+
+    private var mapEnabled = false
+    private var mapCard: CGImage?
+    private var cardSettings = ANTBMSCardConfiguration()
+
+    func updateMapCard(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.mapCard = image
+            self.cardSettings = configuration
+            guard self.mapEnabled else { return }
+            self.sendMapCard(to: self.clients.values.filter { $0.mode == .webSocket })
+        }
+    }
+
+    private func sendMapCard(to viewers: [Client]) {
+        guard mapEnabled, !viewers.isEmpty else { return }
+        var message: [String: Any] = ["type": "mapCard"]
+        if let image = mapCard {
+            let bytes = NSMutableData()
+            guard let dest = CGImageDestinationCreateWithData(bytes, "public.png" as CFString, 1, nil) else { return }
+            CGImageDestinationAddImage(dest, image, nil)
+            guard CGImageDestinationFinalize(dest) else { return }
+            let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+            let frame = cardSettings.overlayFrame(in: bounds, imageSize: CGSize(width: image.width, height: image.height))
+            message["rect"] = [frame.minX / bounds.width, frame.minY / bounds.height, frame.width / bounds.width, frame.height / bounds.height]
+            message["png"] = (bytes as Data).base64EncodedString()
+        }
+        for viewer in viewers { sendJSON(message, to: viewer) }
+    }
+
+    func switchBrowserScreen(codec: VideoCodec, map: Bool) {
+        queue.async { [weak self] in
+            self?.hls?.resetForScreenSwitch()
+            self?.resetStream(codec: codec, reason: map ? "浏览器切换到副屏地图" : "浏览器切换到主屏")
         }
     }
 
@@ -188,13 +226,14 @@ final class VideoOutputServer {
     // MARK: Listener
 
     private func startOnQueue(port: UInt16, securePort: UInt16?, width: Int, height: Int, fps: Int, preferredViewer: UUID?,
-                              browserAudio: Bool, airPlayStreamID: UUID?, airPlayAddress: String?,
+                              browserAudio: Bool, mapEnabled: Bool, airPlayStreamID: UUID?, airPlayAddress: String?,
                               configureCallbacks: (VideoOutputServer) -> Void) {
         stopOnQueue()
         // Closing old clients can emit releases. They must use the old run's
         // callbacks, never callbacks installed for the replacement listener.
         configureCallbacks(self)
         self.browserAudio = browserAudio
+        self.mapEnabled = mapEnabled
         let run = generation
         if let airPlayStreamID, let airPlayAddress {
             hls = CarPlayHLS(id: airPlayStreamID, origin: "http://\(airPlayAddress):\(port)")
@@ -410,6 +449,7 @@ final class VideoOutputServer {
         sendJSON(["type": "hello", "page": BrowserReceiverPage.version, "securePort": Int(securePort ?? 0),
                   "controls": CarPlayControl.allCases.map(\.rawValue),
                   "perf": performance.rawValue, "showTouches": showTouches, "audio": browserAudio], to: client)
+        sendMapCard(to: [client])
         report(CWL("{1} 已连接浏览器{2}（共 {3} 台）", [String(describing: client.peer), String(describing: client.secure ? "（HTTPS）" : ""), String(describing: viewerCount)]))
     }
 
@@ -573,7 +613,7 @@ final class VideoOutputServer {
     private func resetStream(codec: VideoCodec, reason: String) {
         parameters = VideoParameterSets(codec: codec)
         format = nil; decoderRecord = nil; gop.removeAll(); gopBytes = 0
-        for client in clients.values where client.streamStarted || (client.mode == .raw && !client.waitingForIDR) {
+        for client in Array(clients.values) where client.streamStarted || (client.mode == .raw && !client.waitingForIDR) {
             close(client, reason: nil)
         }
         onLog?(reason)
@@ -794,7 +834,7 @@ final class VideoOutputServer {
         hlsKeyframeTimer?.cancel(); hlsKeyframeTimer = nil
         generation = UUID(); listener?.cancel(); listener = nil
         secureListener?.cancel(); secureListener = nil; securePort = nil
-        httpsRoot = nil; hls = nil; browserAudio = false
+        httpsRoot = nil; hls = nil; browserAudio = false; mapEnabled = false
         airPlayRequestDiagnostics.removeAll()
         for client in Array(clients.values) {
             if client.touching { onTouches?(client.id.uuidString, []) }

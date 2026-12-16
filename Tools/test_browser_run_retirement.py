@@ -14,7 +14,7 @@ key=part(r,'    func requestKeyFrame(reason:', '    private func requestKeyFrame
 touch=part(r,'    func touches(source:', '    private func makeProjectionTouchBridge(')
 audio=part(v,'    func appendAudio(', '    /// Snapshot only:')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
-start=part(v,'    func start(port:', '    func append(')
+start=part(v,'    func start(port:', '    private var mapEnabled')
 start_impl=part(v,'    private func startOnQueue(', '        if let airPlayStreamID')+'        _ = run\n    }\n'
 assert 'configureCallbacks(self)' in start_impl and start_impl.index('stopOnQueue()')<start_impl.index('configureCallbacks(self)')
 assert 'stamp: packet.browserClockMicroseconds, isCurrent: isCurrent' in r
@@ -26,6 +26,16 @@ import DerPlayIntegrationContracts
 final class Resource {}
 final class Source:DerPlayProvider { let descriptor=ProviderDescriptor(id:"fixture",version:"1",sdkMajor:1,capabilities:[.projectionSource]) }
 struct BrowserDisplay {}
+protocol ReceiverMediaSession: AnyObject { var hasEventChannel:Bool {get} }
+protocol ReceiverSecondaryDisplayMedia: ReceiverMediaSession {
+    var showingExternalMap:Bool {get}
+    var externalMapEnabled:Bool {get}
+    func requestMapKeyFrame()
+}
+final class Map: ReceiverSecondaryDisplayMedia {
+    var hasEventChannel=false; var showingExternalMap=true; var externalMapEnabled=true; var keys=0
+    func requestMapKeyFrame(){keys+=1}
+}
 enum CarPlayControl { case select }
 enum BrowserPerformance { case auto }
 final class AVAudioPCMBuffer {
@@ -40,7 +50,7 @@ final class Client {
 }
 final class VideoOutputServer {
     let queue=DispatchQueue(label:"browser.fixture")
-    var performance=BrowserPerformance.auto,showTouches=false,browserAudio=false
+    var performance=BrowserPerformance.auto,showTouches=false,browserAudio=false,mapEnabled=false
     var generation=UUID()
     var onLog:((String)->Void)?,onState:((String)->Void)?,onKeyframeRequest:((String)->Void)?,onStaleBrowserSource:(()->Void)?
     var onAirPlayReady:((UUID)->Void)?,onDisplay:((BrowserDisplay?,UUID?)->Void)?,onStruggling:((String,String)->Void)?
@@ -63,8 +73,8 @@ final class Host {
     let runtime=DerPlayRuntime<Resource,Resource,Source,String,Resource>(maximumConnections:1,
         outputs:OutputLifecycle(resources:Resource(),startupOrder:[],shutdownOrder:[],shutdownActions:[:]))
     var generation:UUID{runtime.generation}
-    struct Media {let hasEventChannel=false};struct State {var media:Media?}
-    struct Sessions {var sessionValues:[State]=[]};let sessionManager=Sessions()
+    struct State {var media:(any ReceiverMediaSession)?}
+    struct Sessions {var sessionValues:[State]=[]};var sessionManager=Sessions()
     let browser=VideoOutputServer();var presses=0,keys=0,touchEvents=0
     var onAirPlayReady:((UUID)->Void)?,onVideoOutputState:((String)->Void)?,onBrowserDisplay:((BrowserDisplay?,UUID?)->Void)?
     var onStaleBrowserSource:(()->Void)?,onBrowserStruggling:((String,String)->Void)?
@@ -102,6 +112,13 @@ final class Host {
         precondition(reports==["new"] && displays==1 && struggles==1 && air==1 && stale==1)
         h.queue.sync{precondition(h.presses==1 && h.keys==1 && h.input.reports.count==1 && h.input.reports[0].filter(\.down).count==1)}
         h.browser.queue.sync{precondition(h.browser.wires.count==1 && h.browser.wires[0].first==3 && h.browser.stopped==2)}
+        let map=Map(); h.queue.sync{h.sessionManager.sessionValues=[.init(media:map)]}
+        h.browser.queue.sync{h.browser.onKeyframeRequest?("map");h.browser.onTouches?("external",[TouchPoint(id:3,x:0.5,y:0.5)])}
+        h.queue.sync{precondition(map.keys==1 && h.keys==1 && h.input.reports.count==1)}
+        h.touches(source:"local",[TouchPoint(id:4,x:0.5,y:0.5)]);h.queue.sync{precondition(h.input.reports.count==2)}
+        h.requestKeyFrame(reason:"local");h.queue.sync{precondition(map.keys==2 && h.keys==2)}
+        map.showingExternalMap=false;h.browser.queue.sync{h.browser.onKeyframeRequest?("fallback")};h.queue.sync{precondition(map.keys==2 && h.keys==3)}
+        print("PASS: secondary-map browser requests, external touch isolation, local touch and primary fallback")
         print("PASS: actual browser callback install/retirement, old release/control/keyframe/display/struggle/AirPlay/status suppressed; current callbacks and exactly one PCM packet delivered")
     }
 }

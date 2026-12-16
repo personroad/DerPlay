@@ -34,6 +34,7 @@ final class RuntimePoliciesTests: XCTestCase {
         XCTAssertFalse(recovery.request(reason: "second", now: 1_249_999_999))
         XCTAssertTrue(recovery.request(reason: "second", now: 1_250_000_000))
         let second = recovery.recordAttempt(now: 1_250_000_000)
+        XCTAssertEqual(recovery.lastAttemptUptime, 1_250_000_000)
         XCTAssertEqual(second.number, 2); XCTAssertEqual(second.reason, "first")
         XCTAssertTrue(recovery.finishSuccessfulAttempt(second))
         let completion = recovery.arrived(now: 1_500_000_000)
@@ -47,6 +48,7 @@ final class RuntimePoliciesTests: XCTestCase {
         }
         XCTAssertNil(recovery.pendingSince)
         recovery.resetSource()
+        XCTAssertNil(recovery.lastAttemptUptime)
         XCTAssertTrue(recovery.request(reason: "new source", now: 10_000_000_001))
         XCTAssertEqual(recovery.recordAttempt(now: 10_000_000_001).number, 1)
         recovery.resetRun(); XCTAssertNil(recovery.pendingSince)

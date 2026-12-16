@@ -19,6 +19,15 @@ public protocol ReceiverMediaSession: ProjectionInputEndpoint {
     func requestKeyFrame() -> Bool
 }
 
+/// Optional native secondary-display capability; existing replacement engines need not implement it.
+public protocol ReceiverSecondaryDisplayMedia: ReceiverMediaSession {
+    var showingExternalMap: Bool { get }
+    var externalMapEnabled: Bool { get }
+    func enableExternalMap(output: @escaping (Data, VideoCodec, Bool, Bool) -> Void,
+                           resumeMain: @escaping () -> Void)
+    func requestMapKeyFrame()
+}
+
 public protocol ReceiverControlSessionPort: AnyObject {
     var receiverMedia: (any ReceiverMediaSession)? { get }
     var peerAddress: String { get set }

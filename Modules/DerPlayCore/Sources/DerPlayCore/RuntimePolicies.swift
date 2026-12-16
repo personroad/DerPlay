@@ -45,6 +45,7 @@ public struct KeyFrameRecovery {
     }
     public private(set) var pendingSince: UInt64?
     private var lastSent: UInt64?
+    public var lastAttemptUptime: UInt64? { lastSent }
     private var attempts = 0
     private var reason = ""
     public init() {}

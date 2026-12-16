@@ -35,8 +35,8 @@ jobs:
         run: |
           mkdir -p build/architecture
           python3 Tools/upstream_provenance.py --require-reviewed --json build/architecture/provenance.json --report build/architecture/provenance.md
-      - name: Record supplied Build28 partial-integration backlog
-        run: python3 Tools/upstream_provenance.py --candidate-zip Upstream/snapshots/CarWithin-2b17cab.zip --candidate-commit 2b17cab402d4fd8b9a16480211a870d42e471d7f --json build/architecture/candidate-2b17cab.json --report build/architecture/candidate-2b17cab.md
+      - name: Enforce reviewed Build28 candidate path dispositions
+        run: python3 Tools/upstream_provenance.py --candidate-zip Upstream/snapshots/CarWithin-2b17cab.zip --candidate-commit 2b17cab402d4fd8b9a16480211a870d42e471d7f --require-reviewed --json build/architecture/candidate-2b17cab.json --report build/architecture/candidate-2b17cab.md
       - name: Test current BMS decoders and card configuration on Apple
         run: bash Tools/test_bms.sh
       - name: Validate source ownership
@@ -119,6 +119,10 @@ jobs:
         run: python3 Tools/test_build64_runtime_boundaries.py
       - name: Test autonomous media route integration
         run: python3 Tools/test_autonomous_runtime_integration.py
+      - name: Exercise actual encrypted secondary and primary video streams on Apple
+        run: bash Tools/test_kove450rr_source.sh
+      - name: Exercise HLS recovery across screen switches
+        run: bash Tools/test_airplay_hls.sh
       - name: Verify runtime dependency inventory
         run: python3 Tools/inventory_runtime_dependencies.py --check docs/architecture/AUTONOMOUS-RUNTIME-DEPENDENCIES.md
       - name: Audit upstream changes without merging

@@ -18,6 +18,11 @@ start = receiver.index('        source.connect(to: media, accepting:', end)
 end = receiver.index('\n    }',start)
 media_acceptance = receiver[start:end]
 
+a = receiver.index('    private func configureExternalProjection(')
+b = receiver.index('    private func handleCarWithinCommand(', a)
+map_route = receiver[a:b].replace('private func configureExternalProjection', 'func configureExternalProjection', 1)
+provider = (ROOT/'Engines/CarWithin/Source/CarPlayMediaSession.swift').read_text()
+router_source = provider[provider.index('final class BrowserScreenRouter {'):]
 bms = (APP/'ANTBMSClient.swift').read_text()
 bms_storage = bms[bms.index('    private var vehicleData ='):bms.index('    var onChange:')]
 bms_fresh = bms[bms.index('    var freshReading:'):bms.index('    init(defaults:')]
@@ -39,7 +44,16 @@ import DerPlayIntegrationContracts
 public final class AVAudioPCMBuffer {}
 public final class NWConnection {}
 public struct AccessoryIdentity {}
-final class CarPlayMediaSession: ReceiverMediaSession {
+final class CarPlayMediaSession: ReceiverSecondaryDisplayMedia {
+    var router: BrowserScreenRouter?; var resumeMain: (()->Void)?
+    var showingExternalMap: Bool { router?.showingMap == true }
+    var externalMapEnabled: Bool { router != nil }
+    func enableExternalMap(output: @escaping (Data,VideoCodec,Bool,Bool)->Void, resumeMain: @escaping ()->Void) {
+        router=BrowserScreenRouter(output:output); self.resumeMain=resumeMain
+    }
+    func requestMapKeyFrame() {}
+    func endMap(){if router?.endMap() == true {resumeMain?()}}
+
     var onVideo: ((Data, VideoCodec) -> Void)?
     let videoSourceID: UUID? = UUID()
     var videoSourceActive=false;var hasEventChannel=false
@@ -57,6 +71,7 @@ enum CfmotoProfile { case sixInch, fiveInch }
 struct DeclaredProtocolOutput { enum Engine { case declaredJPEGV1 }; let engine: Engine }
 struct ReceiverConfiguration {
     var videoOutputPort: Int?
+    var externalMapEnabled = false
     var zeehoAddress: String?
     var zeehoProfile: ZeehoProfile = .other
     var ninebotAddress: String?
@@ -108,6 +123,13 @@ final class MediaFixtureProvider: DerPlayProvider {
 }
 final class MediaFixtureResources {}
 final class MediaRetirementHost {
+    typealias SessionState = MediaFixtureState
+    final class Browser { var switches:[Bool]=[]; func switchBrowserScreen(codec:VideoCodec,map:Bool){switches.append(map)} }
+    let videoOutput=Browser(); var keys=0
+    func log(_ s:String){}
+    func requestKeyFrameOnQueue(reason:String){keys+=1}
+// MAP_ROUTE
+
     let runtime = DerPlayRuntime<NWConnection,MediaFixtureState,MediaFixtureProvider,String,MediaFixtureResources>(maximumConnections: 2,
         outputs: OutputLifecycle(resources: MediaFixtureResources(), startupOrder: [], shutdownOrder: [], shutdownActions: [:]))
     var sessionManager: SessionManager<NWConnection,MediaFixtureState> { runtime.sessions }
@@ -137,6 +159,7 @@ final class BMSSelectionFixture: NSObject {
 // ACTUAL_BMS_INIT
 // ACTUAL_BMS_PERSIST
 }
+// MAP_ROUTER
 @main struct Main {
     static func main() {
         let data = Data([0,0,0,1,0x65,0x42])
@@ -164,6 +187,29 @@ final class BMSSelectionFixture: NSObject {
         precondition(checked[1].data == malformed && !checked[1].isKeyFrame)
 
 
+        // Actual provider selection and actual host's generation/identity gate through Core.
+        let mapHost=MediaRetirementHost(), mapState=MediaFixtureState(), mapMedia=CarPlayMediaSession()
+        let (mapTicket,_)=mapHost.sessionManager.admitControl(connection:NWConnection(),retirement:.onTransportEnd,makeSession:{mapState})!
+        mapState.media=mapMedia
+        let mapRoute=MediaRouter(); var external:[ProjectionVideoFrame]=[]
+        mapRoute.register(id:"external"){external.append($0)}
+        var mapConfig=ReceiverConfiguration(); mapConfig.videoOutputPort=1234
+        precondition(!mapHost.configureExternalProjection(mapMedia,state:mapState,sessionID:mapTicket.id,configuration:mapConfig,projectionFrames:mapRoute,previewRun:mapHost.runtime.generation))
+        mapConfig.externalMapEnabled=true
+        precondition(mapHost.configureExternalProjection(mapMedia,state:mapState,sessionID:mapTicket.id,configuration:mapConfig,projectionFrames:mapRoute,previewRun:mapHost.runtime.generation))
+        let params=Data([0,0,0,1,0x67,0x42,0,0,0,1,0x68,0x11])
+        let mapParams=Data([0,0,0,1,0x67,0x43,0,0,0,1,0x68,0x12])
+        let mapRouter=mapMedia.router!
+        mapRouter.receive(params,codec:.h264,map:false); mapRouter.receive(data,codec:.h264,map:false)
+        mapRouter.receive(delta,codec:.h264,map:true); mapRouter.receive(mapParams,codec:.h264,map:true)
+        precondition(external.count==1 && external[0].data==params+data)
+        mapRouter.receive(data,codec:.h264,map:true); mapRouter.receive(delta,codec:.h264,map:false)
+        precondition(external.count==2 && external[1].data==mapParams+data && mapMedia.showingExternalMap)
+        mapMedia.endMap(); mapRouter.receive(delta,codec:.h264,map:false); mapRouter.receive(data,codec:.h264,map:false)
+        precondition(external.count==3 && external[2].data==params+data && mapHost.keys==1 && mapHost.videoOutput.switches==[false,true,false])
+        mapState.media=CarPlayMediaSession(); mapRouter.receive(delta,codec:.h264,map:false)
+        precondition(external.count==3)
+        print("PASS: actual dual-screen parameter sets, IDR-gated switching, main fallback, Core route and superseded media isolation")
         // A retired session or superseded media object must not feed any
         // output while the same runtime generation remains active.
         for eager in [false, true] {
@@ -324,7 +370,7 @@ with tempfile.TemporaryDirectory() as temp:
                         *extra,*map(str,files)],check=True)
     module('DerPlayIntegrationContracts',[])
     module('DerPlayCore',['-I',temp,'-L',temp,'-lDerPlayIntegrationContracts'])
-    (path/'Main.swift').write_text(fixture.replace('// ACTUAL_MEDIA_ACCEPTANCE',media_acceptance).replace('// ACTUAL_ROUTE',route).replace('// ACTUAL_BMS_STORAGE',bms_storage).replace('// ACTUAL_BMS_FRESH',bms_fresh).replace('// ACTUAL_BMS_SAVED',bms_saved).replace('// ACTUAL_BMS_SELECTION',bms_selection).replace('// ACTUAL_BMS_INIT',bms_init).replace('// ACTUAL_BMS_PERSIST',bms_persist))
+    (path/'Main.swift').write_text(fixture.replace('// MAP_ROUTER',router_source).replace('// MAP_ROUTE',map_route).replace('// ACTUAL_MEDIA_ACCEPTANCE',media_acceptance).replace('// ACTUAL_ROUTE',route).replace('// ACTUAL_BMS_STORAGE',bms_storage).replace('// ACTUAL_BMS_FRESH',bms_fresh).replace('// ACTUAL_BMS_SAVED',bms_saved).replace('// ACTUAL_BMS_SELECTION',bms_selection).replace('// ACTUAL_BMS_INIT',bms_init).replace('// ACTUAL_BMS_PERSIST',bms_persist))
     sources = [ROOT/'Sources/TDSCarKitCore'/name for name in ['Binary.swift','Localization.swift','AnnexB.swift','VideoCodec.swift','BMSFamily.swift','ANTBMSProtocol.swift']]
     (path/'Ports.swift').write_text((APP/'DerPlay/Adapters/ReceiverProjectionSource.swift').read_text().replace('import Network\n','').replace('import AVFoundation\n',''))
     sources.append(path/'Ports.swift')

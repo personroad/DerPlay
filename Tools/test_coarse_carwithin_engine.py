@@ -26,7 +26,7 @@ struct ReceiverConfiguration {
     enum Codec { case h264, h265; var displayName:String { "fixture" } }
     var audioEnabled=true; var width=800; var height=480; var maxFPS=30; var videoCodec:Codec = .h265
     var deviceID="fixture-id"; var name="fixture-name"; var port:UInt16=12345
-    var ninebotAddress:String?; var tracksLocalOpeningPicture=false
+    var ninebotAddress:String?; var tracksLocalOpeningPicture=false; var externalMapEnabled=false
     static let discoveryType="_fixture._tcp."
 }
 final class Resource {}

@@ -119,6 +119,7 @@ final class NativeReceiver {
     func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
         queue.async { [weak self] in
             guard let self else { return }
+            self.videoOutput.updateMapCard(image, configuration: configuration)
             self.declaredJPEG.setBMSOverlay(image, configuration: configuration)
             self.ninebot.setBMSOverlay(image, configuration: configuration)
             self.zeeho.setBMSOverlay(image, configuration: configuration)
@@ -216,7 +217,7 @@ final class NativeReceiver {
                 guard let self, let engine, self.generation == generation, self.runtime.isSourceCurrent(engine) else { connection.cancel(); return }
                 let retirement: SessionManager<NWConnection, SessionState>.ControlRetirement = self.usesKoveVideoLifecycle ? .onReadEnd : .onTransportEnd
                 guard let (ticket, state) = self.sessionManager.admitControl(connection: connection, retirement: retirement, makeSession: {
-                    engine.implementation.makeSession(audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle)
+                    engine.implementation.makeSession(audioPolicy: self.makeAudioPolicy(), useVerifiedStreams: self.usesKoveVideoLifecycle || configuration.externalMapEnabled)
                 }, discardSession: { $0.stopMedia(retire: true) }) else { connection.cancel(); return }
                 if configuration.tracksLocalOpeningPicture {
                     state.onStartupMilestone = { [weak self, weak state, weak connection] milestone in
@@ -333,7 +334,14 @@ final class NativeReceiver {
             guard let self, self.generation == run else { return }
             self.onVideoOutputState?(message)
         }
-        output.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: $0, expectedGeneration: run) }
+        output.onKeyframeRequest = { [weak self] reason in
+            self?.queue.async { [weak self] in
+                guard let self, self.generation == run else { return }
+                let maps = self.sessionManager.sessionValues.compactMap { $0.media as? any ReceiverSecondaryDisplayMedia }
+                if let map = maps.first(where: { $0.showingExternalMap }) { map.requestMapKeyFrame() }
+                else { self.requestKeyFrameOnQueue(reason: reason) }
+            }
+        }
         output.onTouches = { [weak self] source, points in self?.touches(source: source, points, expectedGeneration: run) }
         output.onControl = { [weak self] in self?.press($0, expectedGeneration: run) }
         output.onDisplay = { [weak self] display, viewerID in
@@ -624,7 +632,7 @@ final class NativeReceiver {
                 self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
                                        width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
                                        performance: configuration.browserPerformance, showTouches: configuration.showTouches,
-                                       preferredViewer: preferredViewer, browserAudio: configuration.browserAudio,
+                                       preferredViewer: preferredViewer, browserAudio: configuration.browserAudio, mapEnabled: configuration.externalMapEnabled,
                                        airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address,
                                        configureCallbacks: { [weak self] output in self?.configureBrowserCallbacks(output, run: run) })
             }
@@ -652,6 +660,10 @@ final class NativeReceiver {
     func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {
         queue.async { [weak self] in
             guard let self, expectedGeneration == nil || self.generation == expectedGeneration else { return }
+            // A secondary display has no HID target. Keep the main local surface interactive.
+            guard source == "local" || points.isEmpty || !self.sessionManager.sessionValues.contains(where: {
+                ($0.media as? any ReceiverSecondaryDisplayMedia)?.externalMapEnabled == true
+            }) else { return }
             let reports = self.inputState.update(source: source, points: points, now: ProcessInfo.processInfo.systemUptime)
             ProjectionInputState.dispatch(reports, endpoint: { self.activeInput })
         }
@@ -727,6 +739,9 @@ final class NativeReceiver {
     func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {
         queue.async { [weak self] in
             guard let self, expectedGeneration == nil || self.generation == expectedGeneration else { return }
+            for map in self.sessionManager.sessionValues.compactMap({ $0.media as? any ReceiverSecondaryDisplayMedia }) where map.showingExternalMap {
+                map.requestMapKeyFrame()
+            }
             self.requestKeyFrameOnQueue(reason: reason)
         }
     }
@@ -758,9 +773,10 @@ final class NativeReceiver {
         guard keyFrameRecovery.pendingSince != nil else { return }
         guard let media = sessionManager.sessionValues.first(where: { $0.media?.hasEventChannel == true })?.media else { return }
         guard attemptKeyFrameRequest(to: media) else { return }
-        let run = generation
+        let run = generation, request = keyFrameRecovery.pendingSince, sent = keyFrameRecovery.lastAttemptUptime
         queue.asyncAfter(deadline: .now() + 1) { [weak self] in
-            guard let self, self.generation == run, self.keyFrameRecovery.pendingSince != nil else { return }
+            guard let self, self.generation == run, self.keyFrameRecovery.pendingSince == request,
+                  self.keyFrameRecovery.lastAttemptUptime == sent else { return }
             self.sendLegacyKeyFrameRequest()
         }
     }
@@ -977,6 +993,8 @@ final class NativeReceiver {
         inputState.applyAppearance(to: media)
         let projectionFrames = makeProjectionRouter(configuration: configuration, media: media)
         let previewRun = generation
+        let routesExternalSeparately = configureExternalProjection(media, state: state, sessionID: sessionID,
+            configuration: configuration, projectionFrames: projectionFrames, previewRun: previewRun)
         var reportedProjectionVideo = false
         let projectionVideoReady = onProjectionVideoReady
         let source = ReceiverVideoSourceAdapter()
@@ -1000,7 +1018,7 @@ final class NativeReceiver {
             if keyframe, self.koveVideoSource.currentSource == nil || self.koveVideoSource.accepts(media.videoSourceID) {
                 self.keyframeArrived()
             }
-            projectionFrames.publish(frame)
+            if !routesExternalSeparately { projectionFrames.publish(frame) }
             switch self.previewFlow.admit(isKeyFrame: keyframe) {
             case .skip: return
             case .requestKeyFrame:
@@ -1037,6 +1055,31 @@ final class NativeReceiver {
             // sessions and replaced media must not publish in the same run.
             return self.sessionManager.session(id: sessionID) === state && state.media === media
         })
+    }
+
+    private func configureExternalProjection(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID,
+                                             configuration: ReceiverConfiguration, projectionFrames: MediaRouter, previewRun: UUID) -> Bool {
+        // Only the opted-in, admitted native media session selects the external picture.
+        // Both main fallback and map traverse the existing Core output route plan.
+        let secondary = configuration.externalMapEnabled ? media as? any ReceiverSecondaryDisplayMedia : nil
+        secondary?.enableExternalMap(output: { [weak self, weak media, weak state] data, codec, map, changed in
+            guard let self, let media, let state, self.runtime.isCurrent(previewRun),
+                  self.sessionManager.session(id: sessionID) === state, state.media === media else { return }
+            if changed {
+                self.log(map ? "外接画面切换到副屏地图" : "外接画面切换到主屏")
+                if configuration.videoOutputPort != nil { self.videoOutput.switchBrowserScreen(codec: codec, map: map) }
+            }
+            let keyframe = changed || ((try? AnnexB.unitRanges(in: data))?.contains {
+                codec.isRandomAccess(firstByte: data[$0.lowerBound])
+            } ?? false)
+            projectionFrames.publish(ProjectionVideoFrame(data: data, codec: codec == .h264 ? .h264 : .hevc,
+                presentationTimeNanoseconds: nil, isKeyFrame: keyframe))
+        }, resumeMain: { [weak self, weak media, weak state] in
+            guard let self, let media, let state, self.runtime.isCurrent(previewRun),
+                  self.sessionManager.session(id: sessionID) === state, state.media === media else { return }
+            self.requestKeyFrameOnQueue(reason: "副屏切回主屏")
+        })
+        return secondary?.externalMapEnabled == true
     }
 
     private func handleCarWithinCommand(type: String, url: String?, state: SessionState) {

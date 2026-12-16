@@ -43,7 +43,12 @@ assert 'private var airPlayIdentity' not in receiver and 'private var airPlayIde
 assert 'self.isCurrent(), self.listener === candidate' in transport
 assert 'NWListener(using:' not in receiver and 'NetService(domain:' not in receiver
 assert 'generationLock.withLock { generationValue = UUID() }\n        sourceRegistry = ProviderRegistry()\n        listener.cancel(cancelListener)' in runtime_source and 'runtime.stop(cancelListener: { $0.stop() }' in receiver
-assert receiver.count('self.runtime.isCurrent(previewRun)') == 4
+primary = receiver[receiver.index('    private func configureMedia('):receiver.index('    private func configureExternalProjection(')]
+secondary = receiver[receiver.index('    private func configureExternalProjection('):receiver.index('    private func handleCarWithinCommand(')]
+assert primary.count('self.runtime.isCurrent(previewRun)') == 4
+assert secondary.count('self.runtime.isCurrent(previewRun)') == 2
+assert secondary.count('self.sessionManager.session(id: sessionID) === state, state.media === media') == 2
+assert 'projectionFrames.publish(ProjectionVideoFrame(' in secondary and 'if !routesExternalSeparately { projectionFrames.publish(frame) }' in primary
 assert 'private var previewFlow = LocalPreviewFlow()' in receiver and 'previewFlow.admit(isKeyFrame:' in receiver and 'previewFlow.consumed()' in receiver
 assert 'keyFrameRecovery.request(' in receiver and 'keyFrameRecovery.recordAttempt(' in receiver and 'keyFrameRecovery.arrived(' in receiver
 assert 'inputState.configure(width:' in receiver and 'inputState.update(source:' in receiver and 'inputState.consumeLocalTap()' in receiver
@@ -79,7 +84,7 @@ for old in ('private var instrumentReconnectProbe', 'private var lastInstrumentV
 assert 'private var recovery = VehicleConnectionRecovery()' in bms and 'recovery.timeout(' in bms and 'recovery.nextRetryDelay()' in bms
 assert 'typealias CarPlayControl = ProjectionControlCommand' in controls
 adapter = (ROOT / 'Engines/CarWithin/Source/CarWithinControlSession.swift').read_text()
-assert 'ControlMessagePump' in adapter and 'extension CarPlayMediaSession: ReceiverMediaSession' in adapter
+assert 'ControlMessagePump' in adapter and 'extension CarPlayMediaSession: ReceiverSecondaryDisplayMedia' in adapter
 assert not (ROOT / 'Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift').exists()
 print('PASS: live control session, input endpoint and recovery ownership wiring')
 

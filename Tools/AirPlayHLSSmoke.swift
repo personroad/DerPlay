@@ -33,6 +33,12 @@ struct AirPlayHLSSmoke {
         precondition(stream.resource(at: base + "0.m4s") == nil)
         let final = String(decoding: stream.resource(at: base + "index.m3u8")!.body, as: UTF8.self)
         precondition(final.components(separatedBy: "#EXTINF:").count - 1 <= 12)
+        // Map and primary can share the exact same decoder configuration.
+        stream.resetForScreenSwitch()
+        precondition(stream.resource(at: base + "index.m3u8") == nil && stream.resource(at: base + "init-1.mp4") == nil)
+        precondition(feed(91, format: changed) == 1)
+        let mapList = String(decoding: stream.resource(at: base + "index.m3u8")!.body, as: UTF8.self)
+        precondition(mapList.contains("#EXT-X-DISCONTINUITY-SEQUENCE:2") && mapList.contains("init-2.mp4"))
         let slowID = UUID()
         let slow = CarPlayHLS(id: slowID, origin: "http://127.0.0.1:9888")
         for n in 0...30 {

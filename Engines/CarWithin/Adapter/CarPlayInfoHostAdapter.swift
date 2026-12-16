@@ -33,6 +33,6 @@ enum CarPlayInfoHostAdapter {
             audioEnabled: config.audioEnabled, deviceID: config.deviceID, name: config.name,
             rightHandDrive: config.dockPosition.driverSide(legacy: config.rightHandDrive),
             hevc: config.videoCodec == .h265, oemIconPNG: config.oemIconPNG,
-            oemIconLabel: config.oemIconLabel, view: view)
+            oemIconLabel: config.oemIconLabel, view: view, externalMapEnabled: config.externalMapEnabled)
     }
 }

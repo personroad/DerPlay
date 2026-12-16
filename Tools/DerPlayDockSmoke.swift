@@ -10,6 +10,7 @@ struct ReceiverConfiguration {
     enum Codec { case h264, h265 }
     var width = 1920, height = 1080, maxFPS = 30, widthPhysicalMM = 200
     var audioEnabled = false, rightHandDrive = false
+    var externalMapEnabled = false
     var dockPosition: DerPlayDockPosition = .automatic
     var localProtocolSafeArea: LocalProtocolSafeArea? = nil
     var protocolAreaOverride: DisplayViewArea.ProtocolOverride? = nil
@@ -30,6 +31,16 @@ struct ReceiverConfiguration {
             return try PropertyListSerialization.propertyList(from: wire, format: nil) as! [String: Any]
         }
         var config = ReceiverConfiguration()
+        let normal = try decode(CarPlayInfoHostAdapter.build(config))
+        config.externalMapEnabled = true
+        let alternate = try decode(CarPlayInfoHostAdapter.build(config))
+        let mapDisplays = alternate["displays"] as! [[String: Any]]
+        let original = (normal["displays"] as! [[String: Any]])[0]
+        check(mapDisplays.count == 2 && NSDictionary(dictionary: mapDisplays[0]).isEqual(to: original), "unchanged primary display")
+        check(mapDisplays[1]["type"] as? Int == 111 && mapDisplays[1]["primaryInputDevice"] as? Int == 0 && mapDisplays[1]["features"] as? Int == 0, "secondary no HID")
+        check(mapDisplays[1]["uuid"] as? String == "b7e6c5a0-2222-4000-8000-000000000002" && mapDisplays[1]["initialURL"] as? String == "maps:/car/instrumentcluster/map", "secondary declaration")
+        check(mapDisplays[1]["widthPixels"] as? Int == config.width && mapDisplays[1]["heightPixels"] as? Int == config.height, "secondary raster")
+        config.externalMapEnabled = false
         let sizes = [(1920,1080), (1080,1920), (480,272)]
         for (w,h) in sizes {
             config.width = w; config.height = h

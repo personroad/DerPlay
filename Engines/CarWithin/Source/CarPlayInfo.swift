@@ -40,6 +40,7 @@ enum CarPlayInfo {
         let oemIconPNG: Data?
         let oemIconLabel: String
         let view: [String: Any]
+        var externalMapEnabled = false
     }
 
     static func build(_ config: Configuration) -> [String: Any] {
@@ -71,6 +72,15 @@ enum CarPlayInfo {
             "keepAliveLowPower": false, "keepAliveSendStatsAsBody": false, "modes": modes,
             "extendedFeatures": ["vocoderInfo", "enhancedRequestCarUI"],
             "displays": [display], "hidDevices": hidDevices]
+        if config.externalMapEnabled {
+            var map = display
+            map["uuid"] = "b7e6c5a0-2222-4000-8000-000000000002"
+            map["type"] = 111
+            map["primaryInputDevice"] = 0
+            map["features"] = 0
+            map["initialURL"] = "maps:/car/instrumentcluster/map"
+            info["displays"] = [display, map]
+        }
         if config.hevc { info["hevcInfo"] = [String: Any]() }
         if let icon = config.oemIconPNG, let size = ProjectionDisplayCompatibility.vehicleButtonSize(config.oemIconPNG) {
             // The car button on the CarPlay home screen; tapping it sends requestUI.

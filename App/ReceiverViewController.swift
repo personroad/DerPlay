@@ -104,6 +104,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             required: audioRequiredForInstrument)
     }
     private let videoOutputSwitch = UISwitch()
+    private let browserMapSwitch = UISwitch()
     private let videoOutputPortField = UITextField()
     private let secureVideoOutputPortField = UITextField()
     private let httpsMode = ChoiceMenu(items: [CWL("本地 IP"), "sslip.io", "DuckDNS"])
@@ -2240,6 +2241,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         derPlayShell.updateOutputTitle(modeTitle)
         sizeModeControl.setTitle(usesLocalPhysicalSafeArea && DisplayViewArea.load(output: outputMode.rawValue, instrument: motoplaySettingsKey).isFull ? CWL("自动适配") : CWL("跟随车机"), forSegmentAt: 0)
         scheduleDashboardRefresh()
+        browserMapSwitch.isEnabled = !running
         videoOutputSwitch.isEnabled = !running && outputMode == .browser
         videoOutputPortField.isEnabled = !running && outputMode == .browser && videoOutputSwitch.isOn
         secureVideoOutputPortField.isEnabled = videoOutputPortField.isEnabled
@@ -2364,6 +2366,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let source = outputMode != .browser ? headUnitOutput.selectedTitle
             : followsCarScreen ? (screen.map { CWL("车机屏幕 {1}", [String(describing: $0.title)]) } ?? CWL("尚无车机屏幕，用固定分辨率")) : CWL("固定尺寸")
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
+        config.externalMapEnabled = browserMapSwitch.isOn && (outputMode != .browser || config.videoOutputPort != nil)
         config.browserAudio = config.audioEnabled && soundOutput == .browser && config.videoOutputPort != nil && outputMode == .browser
         if let profile = outputMode.zeehoProfile {
             config.zeehoHandlebarInput = outputMode == .zeehoAE6
@@ -4096,6 +4099,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if !value { easyConnDiscoveryToken = nil }
         [nameField, ipField, ssidField, passwordField, channelField, videoOutputPortField, secureVideoOutputPortField].forEach { $0.isEnabled = value }
         openNetworkSwitch.isEnabled = value
+        browserMapSwitch.isEnabled = value
         videoOutputSwitch.isEnabled = value && outputMode == .browser
         orientationControl.isEnabled = value
         resolutionControl.isEnabled = value
@@ -4588,6 +4592,11 @@ extension ReceiverViewController {
         carLifeAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
         updateCarLifeStatus(CWL("等待启动 CarPlay。"))
         updateAirPlayStatus(CWL("等待启动 CarPlay。"))
+        browserMapSwitch.isOn = defaults.bool(forKey: "browserInstrumentMap")
+        browserMapSwitch.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            UserDefaults.standard.set(self.browserMapSwitch.isOn, forKey: "browserInstrumentMap")
+        }, for: .valueChanged)
         videoOutputSwitch.isOn = defaults.object(forKey: "videoOutputEnabled") as? Bool ?? true
         videoOutputSwitch.addTarget(self, action: #selector(videoOutputToggled), for: .valueChanged)
         videoOutputPortField.text = String(defaults.object(forKey: "videoOutputPort") as? Int ?? 9888)
@@ -5287,6 +5296,7 @@ extension ReceiverViewController {
                     upstreamNetwork.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
                 }
                 let upstreamCarPlay: [SettingsRow] = [
+                    .control(CWL("副屏纯地图"), icon: ("map", .systemGreen), browserMapSwitch),
                     .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
                         let plan = self.planDisplay(for: self.targetScreen)
                         return "\(plan.width)×\(plan.height) · \(plan.fps) FPS"
@@ -5298,7 +5308,7 @@ extension ReceiverViewController {
                 ]
                 var sections = [SettingsSection(networkRows), SettingsSection(CWL("CarPlay 设置"), footer: editingLockedFooter, carPlayRows),
                     SettingsSection("CarWithin · 连接与输出", upstreamNetwork),
-                    SettingsSection("CarWithin · CarPlay", footer: "保留上游画面及声音选项。原版音频通道开关与上游声音路由共同生效；协议固定参数仍由上游决定。", upstreamCarPlay)]
+                    SettingsSection("CarWithin · CarPlay", footer: "保留上游画面及声音选项。原版音频通道开关与上游声音路由共同生效；协议固定参数仍由上游决定。停止投屏后可切换副屏纯地图；只影响外接画面，等待副屏或断开时显示主屏，请在手机上操作。", upstreamCarPlay)]
                 if UIDevice.current.userInterfaceIdiom == .pad {
                     var padRows: [SettingsRow] = [.view(modeControl)]
                     if modeControl.selectedSegmentIndex == 0 {

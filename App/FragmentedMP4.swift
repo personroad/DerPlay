@@ -201,6 +201,15 @@ final class CarPlayHLS {
         return .none
     }
 
+    /// The two displays may have byte-identical decoder configurations. Never
+    /// retain segments or a partial GOP from the other screen across a switch.
+    func resetForScreenSwitch() {
+        if initialization != nil { formatGeneration += 1 }
+        discardPending()
+        initialization = nil; codecString = nil
+        segments.removeAll(); announced = false; previousArrivalUs = nil
+    }
+
     private func discardPending() {
         decodeTime -= pendingDuration
         pending = Data(); pendingFrames = 0; pendingDuration = 0
