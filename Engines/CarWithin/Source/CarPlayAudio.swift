@@ -39,24 +39,18 @@ final class CarPlayAudio {
     private let feedbackLock = NSLock()
     private var renderedSampleTime: UInt32?
     private var browserClock: (rtp: UInt32, host: UInt64)?
-    private static let renderQueue = DispatchQueue(label: "TDSCarKit.audio", qos: .userInteractive)
-    // Audio decoding never blocks the video/RTSP queue. All streams share this queue.
-    private static var playingStreams = 0
-    #if os(iOS)
-    private static var hasSpeakerOverride = false
-    #endif
     var onLog: ((String) -> Void)?
     var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
     init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {
-        self.queue = Self.renderQueue; self.connectionID = connectionID; self.format = format
+        self.queue = ProjectionAudioSession.renderQueue; self.connectionID = connectionID; self.format = format
         self.playbackFlow = playbackFlow
         self.holdsBackgroundAudioSession = holdsBackgroundAudioSession
         decoder = try NativeAudioDecoder(format: format)
         output = decoder.output
         cipher = AudioStream(secret: secret, connectionID: connectionID)
-        data = try AudioDatagramPort(queue: Self.renderQueue, peerAddress: peerAddress,
+        data = try AudioDatagramPort(queue: ProjectionAudioSession.renderQueue, peerAddress: peerAddress,
             malformedPeer: { ProtocolError.malformed(CWL("音频对端地址")) })
-        control = try AudioDatagramPort(queue: Self.renderQueue, peerAddress: peerAddress,
+        control = try AudioDatagramPort(queue: ProjectionAudioSession.renderQueue, peerAddress: peerAddress,
             malformedPeer: { ProtocolError.malformed(CWL("音频对端地址")) })
         dataPort = data.port; controlPort = control.port
         if let microphonePort, !format.isAAC, format.channels == 1 {
@@ -85,7 +79,7 @@ final class CarPlayAudio {
                 guard playbackFlow.beginPlaybackAttempt(now: now) else { return }
                 #if os(iOS)
                 let session = AVAudioSession.sharedInstance()
-                let needsDuplexCategory = microphone != nil || Self.hasSpeakerOverride
+                let needsDuplexCategory = microphone != nil || ProjectionAudioSession.hasSpeakerOverride
                 var options: AVAudioSession.CategoryOptions = needsDuplexCategory ? [.defaultToSpeaker] : []
                 if holdsBackgroundAudioSession() { options.insert(.mixWithOthers) }
                 let category: AVAudioSession.Category = needsDuplexCategory ? .playAndRecord : .playback
@@ -101,10 +95,10 @@ final class CarPlayAudio {
                     }
                     do {
                         try session.overrideOutputAudioPort(.speaker)
-                        Self.hasSpeakerOverride = true
+                        ProjectionAudioSession.hasSpeakerOverride = true
                         onLog?(CWL("本机音频避开 CarPlay 路由，改用 iPhone 扬声器"))
                     } catch {
-                        Self.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
+                        ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
                         throw error
                     }
                 }
@@ -119,11 +113,11 @@ final class CarPlayAudio {
                 }
                 do { try engine.start() } catch {
                     #if os(iOS)
-                    Self.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
+                    ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
                     #endif
                     throw error
                 }
-                playing = true; Self.playingStreams += 1
+                playing = true; ProjectionAudioSession.playingStreams += 1
                 if let microphone {
                     microphone.onLog = onLog
                     DispatchQueue.main.async { microphone.start() }
@@ -198,41 +192,18 @@ final class CarPlayAudio {
         // negotiate immediately, but the render queue always observes the old stop first.
         queue.async { self.stopOnQueue() }
     }
-    static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {
-        #if os(iOS)
-        renderQueue.async { deactivateSessionIfIdle(releaseSpeakerOverride: true, holdsBackgroundAudioSession: holdsBackgroundAudioSession) }
-        #endif
-    }
     private func stopOnQueue() {
         guard active else { return }; active = false
         if let microphone { DispatchQueue.main.async { microphone.stop() } }; microphone = nil
         data.stop(); control.stop(); player?.stop(); engine?.stop(); playbackFlow.clearQueue()
         if playing {
-            playing = false; Self.playingStreams -= 1
+            playing = false; ProjectionAudioSession.playingStreams -= 1
             #if os(iOS)
-            Self.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
+            ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
             #endif
         }
     }
-    #if os(iOS)
-    /// Releases the shared session after the last stream, unless the background keep-alive still
-    /// plays in it: deactivating would stop that player too and iOS would suspend the app.
-    private static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {
-        guard playingStreams == 0 else { return }
-        let session = AVAudioSession.sharedInstance()
-        let keepAlive = holdsBackgroundAudioSession()
-        if hasSpeakerOverride {
-            // A CarPlay audio format change tears down the old RTP stream. Keep the
-            // output route through that replacement so iOS does not renegotiate again.
-            guard releaseSpeakerOverride else { return }
-            hasSpeakerOverride = false
-            try? session.overrideOutputAudioPort(.none)
-            try? session.setCategory(.playback, mode: .default, options: keepAlive ? [.mixWithOthers] : [])
-        }
-        guard !keepAlive else { return }
-        try? session.setActive(false, options: .notifyOthersOnDeactivation)
-    }
-    #endif
+
 }
 
 /// Converts one authenticated RTP payload to native Float32 PCM.

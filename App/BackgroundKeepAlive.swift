@@ -80,7 +80,7 @@ final class BackgroundKeepAlive {
         observers = []
         player?.stop()
         player = nil
-        CarPlayAudio.endMediaSession(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession })
+        ProjectionAudioSession.endMediaSession(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession })
         onLog?(CWL("后台保持已关闭"))
     }
 

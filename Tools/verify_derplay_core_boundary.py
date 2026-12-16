@@ -34,7 +34,7 @@ assert 'makeProjectionRouter(configuration:' in receiver and 'router.register(pr
 assert 'projectionFrames.publish(frame)' in receiver and 'source.connect(to: media' in receiver
 assert 'AudioRouter<AVAudioPCMBuffer>' in receiver
 transport = (ROOT / 'Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift').read_text()
-engine = (ROOT/'App/DerPlay/Adapters/CarWithinEngine.swift').read_text()
+engine = (ROOT/'Engines/CarWithin/Source/CarWithinEngine.swift').read_text()
 assert 'private let listener = ListenerResource<Listener>()' in runtime_source
 assert 'try self.runtime.installSource(engine)' in receiver and 'self.runtime.isSourceCurrent(engine)' in receiver
 assert 'CarWithinEngine: ReceiverProjectionEngine' in engine and 'provider.start(port: configuration.port)' in engine
@@ -78,7 +78,7 @@ for old in ('private var instrumentReconnectProbe', 'private var lastInstrumentV
     assert old not in receiver, old
 assert 'private var recovery = VehicleConnectionRecovery()' in bms and 'recovery.timeout(' in bms and 'recovery.nextRetryDelay()' in bms
 assert 'typealias CarPlayControl = ProjectionControlCommand' in controls
-adapter = (ROOT / 'App/DerPlay/Adapters/CarWithinControlSession.swift').read_text()
+adapter = (ROOT / 'Engines/CarWithin/Source/CarWithinControlSession.swift').read_text()
 assert 'ControlMessagePump' in adapter and 'extension CarPlayMediaSession: ReceiverMediaSession' in adapter
 assert not (ROOT / 'Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/InstrumentRecoveryPolicy.swift').exists()
 print('PASS: live control session, input endpoint and recovery ownership wiring')
@@ -89,8 +89,8 @@ assert 'CarWithinControlConnection.start(connection' in engine and 'CarWithinCon
 assert 'CarWithinControlConnection.send(wire' in engine and 'ControlConnectionIO.receive(' in connection
 for old in ('connection.stateUpdateHandler =', 'connection.receive(minimumIncompleteLength:', 'connection.send(content:'):
     assert old not in receiver, old
-media = (ROOT/'App/CarPlayMediaSession.swift').read_text()
-audio = (ROOT/'App/CarPlayAudio.swift').read_text()
+media = (ROOT/'Engines/CarWithin/Source/CarPlayMediaSession.swift').read_text()
+audio = (ROOT/'Engines/CarWithin/Source/CarPlayAudio.swift').read_text()
 assert 'audioPolicy: self.makeAudioPolicy()' in receiver and 'audioPolicy: audioPolicy' in adapter
 assert 'audioPolicy.route(browserAvailable:' in media and 'playbackFlow: audioPolicy.makePlaybackFlow()' in media
 assert 'private var playbackFlow: any ProjectionAudioPlaybackFlow' in audio and 'playbackFlow.played(frames:' in audio

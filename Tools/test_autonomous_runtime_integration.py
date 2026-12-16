@@ -125,7 +125,7 @@ final class MediaRetirementHost {
         outputs: OutputLifecycle(resources: MediaFixtureResources(), startupOrder: [], shutdownOrder: [], shutdownActions: [:]))
     var sessionManager: SessionManager<NWConnection,MediaFixtureState> { runtime.sessions }
     var usesKoveVideoLifecycle = false
-    func connect(_ media: CarPlayMediaSession, state: MediaFixtureState, sessionID: UUID, source: CarWithinVideoSourceAdapter) {
+    func connect(_ media: CarPlayMediaSession, state: MediaFixtureState, sessionID: UUID, source: ReceiverVideoSourceAdapter) {
         let previewRun = runtime.generation
 // ACTUAL_MEDIA_ACCEPTANCE
     }
@@ -155,7 +155,7 @@ final class BMSSelectionFixture: NSObject {
         let data = Data([0,0,0,1,0x65,0x42])
         let hevc = Data([0,0,0,1,0x26,0x01,0x42])
         let delta = Data([0,0,0,1,0x41,0x42])
-        let sourceMedia = CarPlayMediaSession(), source = CarWithinVideoSourceAdapter()
+        let sourceMedia = CarPlayMediaSession(), source = ReceiverVideoSourceAdapter()
         var accepted = true, frames: [ProjectionVideoFrame] = []
         source.onFrame = { frames.append($0) }
         source.connect(to: sourceMedia, accepting: { accepted })
@@ -168,7 +168,7 @@ final class BMSSelectionFixture: NSObject {
         // preserve the legacy all-or-nothing keyframe result for malformed AUs.
         let offset = Data([0xff,0xff] + Array(data)).dropFirst(2)
         let malformed = Data([0,0,0,1,0x65,0,0,0,1])
-        let checkMedia = CarPlayMediaSession(), checkSource = CarWithinVideoSourceAdapter()
+        let checkMedia = CarPlayMediaSession(), checkSource = ReceiverVideoSourceAdapter()
         var checked: [ProjectionVideoFrame] = []
         checkSource.onFrame = { checked.append($0) }
         checkSource.connect(to: checkMedia)
@@ -185,7 +185,7 @@ final class BMSSelectionFixture: NSObject {
             let (ticket, _) = host.sessionManager.admitControl(connection: connection,
                 retirement: eager ? .onReadEnd : .onTransportEnd, makeSession: { state })!
             let oldMedia = CarPlayMediaSession(), newMedia = CarPlayMediaSession()
-            let oldSource = CarWithinVideoSourceAdapter(), newSource = CarWithinVideoSourceAdapter()
+            let oldSource = ReceiverVideoSourceAdapter(), newSource = ReceiverVideoSourceAdapter()
             var delivered: [UInt8] = []
             oldSource.onFrame = { _ in delivered.append(1) }; newSource.onFrame = { _ in delivered.append(2) }
             state.media = oldMedia; host.connect(oldMedia,state:state,sessionID:ticket.id,source:oldSource)
@@ -316,7 +316,7 @@ with tempfile.TemporaryDirectory() as temp:
     sources = [ROOT/'Sources/TDSCarKitCore'/name for name in ['Binary.swift','Localization.swift','AnnexB.swift','VideoCodec.swift','BMSFamily.swift','ANTBMSProtocol.swift']]
     (path/'Ports.swift').write_text((APP/'DerPlay/Adapters/ReceiverProjectionSource.swift').read_text().replace('import Network\n','').replace('import AVFoundation\n',''))
     sources.append(path/'Ports.swift')
-    sources += [APP/'DerPlay/Adapters'/name for name in ['CarWithinVideoSourceAdapter.swift','DerPlayVideoOutputAdapter.swift']]
+    sources += [APP/'DerPlay/Adapters'/name for name in ['ReceiverVideoSourceAdapter.swift','DerPlayVideoOutputAdapter.swift']]
     subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-D','DEBUG','-I',temp,'-L',temp,'-lDerPlayCore','-lDerPlayIntegrationContracts',
                     *map(str,sources),str(path/'Main.swift'),'-o',str(path/'smoke')],check=True)
     subprocess.run([str(path/'smoke')],env=env,check=True)

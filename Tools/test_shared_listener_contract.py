@@ -19,7 +19,7 @@ assert not missing, f"Bonjour declarations missing: {missing}"
 assert "case .failed(let error)" in transport, "listener must retain the underlying NWError"
 assert "NoAuth" in transport, "NoAuth needs a dedicated diagnostic"
 assert "candidate.cancel(); self.listener = nil" in transport, "listener fallback must cancel the old listener"
-engine = (ROOT / "App/DerPlay/Adapters/CarWithinEngine.swift").read_text()
+engine = (ROOT / "Engines/CarWithin/Source/CarWithinEngine.swift").read_text()
 assert "provider.start(port: configuration.port)" in engine and "try self.runtime.installSource(engine)" in receiver and "runtime.stop(cancelListener: { $0.stop() }" in receiver
 assert "listener.cancel(cancelListener)" in (ROOT / "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift").read_text()
 assert "self.isCurrent(), self.listener === candidate" in transport

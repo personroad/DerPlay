@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate an Xcode project with the local EasyConn core package for the native iPad/Catalyst app."""
 import pathlib, hashlib, json, os, plistlib, subprocess
+from carwithin_source_unit import load_engine_sources
 root = pathlib.Path(__file__).resolve().parents[1]
 project = root / 'TDSCarKit.xcodeproj'; project.mkdir(exist_ok=True)
 # Keep local signing choices when regenerating an existing project. Explicit environment
@@ -21,6 +22,9 @@ def q(value): return json.dumps(str(value))
 objects = []
 def add(key, value): objects.append(f'{uid(key)} = {{ {value} }};'); return uid(key)
 sources = sorted([*root.glob('App/*.swift'), *(root / 'App/DerPlay').rglob('*.swift'), *root.glob('App/*.m'), *root.glob('App/*.c'), *(root / 'Sources/TDSCarKitCore').rglob('*.swift'), *root.glob('Sources/CTDSCarKitCrypto/*.c')])
+engine_manifest = load_engine_sources(root)
+sources = sorted([*sources, *(root / p for p in engine_manifest['sources'])])
+assert len(sources) == len(set(sources)) and all(p.is_file() for p in sources)
 refs = []; builds = []
 carlink_config = add('ref:App/CarLinkDirect.xcconfig', 'isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App/CarLinkDirect.xcconfig; sourceTree = "<group>";')
 refs.append(carlink_config)

@@ -125,6 +125,10 @@ jobs:
         run: |
           python3 Tools/generate_project.py
           xcodebuild -resolvePackageDependencies -project TDSCarKit.xcodeproj -scheme TDSCarKit
+      - name: Verify exact local CarWithin source-unit lock
+        run: python3 Tools/carwithin_source_unit.py --verify-lock
+      - name: Typecheck actual CarWithin source unit independently of the product host
+        run: bash Tools/build_carwithin_source_unit.sh
       - name: Build actual iOS app for simulator (unsigned)
         run: xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Build and launch same host excluding concrete local engine source (disposable simulator)

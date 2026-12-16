@@ -79,7 +79,7 @@ struct ReceiverConfiguration {
     var carLinkRelayAddress: String?
     static let carLinkRelayPort: UInt16 = 24890
     /// Physical width declared to the iPhone; larger values fit more (smaller) icons per page.
-    var widthPhysicalMM = CarPlayInfo.defaultWidthPhysicalMM
+    var widthPhysicalMM = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
     /// Where CarPlay draws inside the width×height frame; the rest stays black.
     var viewArea = DisplayViewArea.full
     var browserPerformance: BrowserPerformance = .auto

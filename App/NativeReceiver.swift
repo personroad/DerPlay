@@ -48,7 +48,7 @@ final class NativeReceiver {
     }
     #endif
     private var keyFrameRecovery = KeyFrameRecovery()
-    private var inputState = ProjectionInputState(contactCount: CarPlayInfo.touchContacts)
+    private var inputState = ProjectionInputState(contactCount: ProjectionDisplayCompatibility.touchContacts)
     private var generation: UUID { runtime.generation }
     private var usesKoveVideoLifecycle = false
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
@@ -965,7 +965,7 @@ final class NativeReceiver {
         let previewRun = generation
         var reportedProjectionVideo = false
         let projectionVideoReady = onProjectionVideoReady
-        let source = CarWithinVideoSourceAdapter()
+        let source = ReceiverVideoSourceAdapter()
         source.onFrame = { [weak self, weak media, weak source] frame in
             guard let self, let media else { return }
             let data = frame.data

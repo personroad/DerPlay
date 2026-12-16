@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import AVFoundation
+
+/// Shared Apple audio-session owner for projection and background playback.
+/// The existing render queue and counters are retained, not duplicated.
+enum ProjectionAudioSession {
+    static let renderQueue = DispatchQueue(label: "TDSCarKit.audio", qos: .userInteractive)
+    // Audio decoding never blocks the video/RTSP queue. All streams share this queue.
+    // Access only on renderQueue, including stream start and queued teardown.
+    static var playingStreams = 0
+    #if os(iOS)
+    static var hasSpeakerOverride = false
+    #endif
+    static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {
+        #if os(iOS)
+        renderQueue.async { deactivateSessionIfIdle(releaseSpeakerOverride: true, holdsBackgroundAudioSession: holdsBackgroundAudioSession) }
+        #endif
+    }
+    #if os(iOS)
+    /// Releases the shared session after the last stream, unless the background keep-alive still
+    /// plays in it: deactivating would stop that player too and iOS would suspend the app.
+    static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {
+        guard playingStreams == 0 else { return }
+        let session = AVAudioSession.sharedInstance()
+        let keepAlive = holdsBackgroundAudioSession()
+        if hasSpeakerOverride {
+            // A CarPlay audio format change tears down the old RTP stream. Keep the
+            // output route through that replacement so iOS does not renegotiate again.
+            guard releaseSpeakerOverride else { return }
+            hasSpeakerOverride = false
+            try? session.overrideOutputAudioPort(.none)
+            try? session.setCategory(.playback, mode: .default, options: keepAlive ? [.mixWithOthers] : [])
+        }
+        guard !keepAlive else { return }
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    }
+    #endif
+}

@@ -335,7 +335,7 @@ final class CarPlayMediaSession {
     func stop() {
         guard verifiedStreams == nil || eventListener != nil || timing != nil else { return }
         audio.values.forEach { $0.stop() }; audio.removeAll()
-        if verifiedStreams == nil || hadAudio { hadAudio = false; CarPlayAudio.endMediaSession(holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() }) }
+        if verifiedStreams == nil || hadAudio { hadAudio = false; ProjectionAudioSession.endMediaSession(holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() }) }
         stopVideoSource()
         eventListener?.stop(); event?.stop(); timing?.stop()
         eventListener = nil; videoListener = nil; event = nil; video = nil; timing = nil; screen = nil; eventCipher = nil

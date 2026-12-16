@@ -6,7 +6,7 @@ late callback behavior. Verified-event one-use refusal is exercised as policy.
 from pathlib import Path
 import subprocess,tempfile
 root=Path(__file__).resolve().parents[1]
-s=(root/'App/CarPlayMediaSession.swift').read_text()
+s=(root/'Engines/CarWithin/Source/CarPlayMediaSession.swift').read_text()
 legacy=s[s.index('    private func setupLegacyScreen('):s.index('    private func acceptVideo(')].replace('private func setupLegacyScreen','func setupLegacyScreen',1)
 event=s[s.index('    private func acceptEvent('):s.index('    var hasEventChannel:')].replace('private func acceptEvent','func acceptEvent',1)
 assert 'guard let listener, self.eventListener === listener else { connection.stop(); return }' in s

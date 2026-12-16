@@ -3540,7 +3540,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             startupOperation = DerPlayGeometryAdapter.startupOperation(area: config.viewArea, override: config.protocolAreaOverride,
                 width: config.width, height: config.height, localOnly: usesLocalPhysicalSafeArea && config.videoOutputPort == nil && config.secureVideoOutputPort == nil)
             videoSurface.setStartupOperation(startupOperation)
-            sessionHasVehicleButton = CarPlayInfo.vehicleButtonSize(in: config) != nil
+            sessionHasVehicleButton = ProjectionDisplayCompatibility.vehicleButtonSize(config.oemIconPNG) != nil
             // Activate while foregrounded, before the virtual CarPlay route is selected.
             // Waiting until willResignActive can fail to acquire an audio session on CarAudio.
             if keepAliveSwitch.isOn { keepAlive.start() }
@@ -3608,7 +3608,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             return
         }
         guard saveSettings(config) else { return }
-        sessionHasVehicleButton = CarPlayInfo.vehicleButtonSize(in: config) != nil
+        sessionHasVehicleButton = ProjectionDisplayCompatibility.vehicleButtonSize(config.oemIconPNG) != nil
         if keepAliveSwitch.isOn { keepAlive.start() }
         view.endEditing(true)
         running = true; modeControl.isEnabled = false; setEditing(false)
@@ -4422,7 +4422,7 @@ extension ReceiverViewController {
         driveControl.addTarget(self, action: #selector(driveChanged), for: .valueChanged)
         orientationControl.selectedSegmentIndex = defaults.bool(forKey: "portraitDisplay") ? 1 : 0
         orientationControl.addTarget(self, action: #selector(orientationChanged), for: .valueChanged)
-        let display = displaySettings.load(defaultIconWidthMM: CarPlayInfo.defaultWidthPhysicalMM)
+        let display = displaySettings.load(defaultIconWidthMM: ProjectionDisplayCompatibility.defaultWidthPhysicalMM)
         resolutionControl.selectedSegmentIndex = display.resolutionIndex
         aspectRatioControl.selectedSegmentIndex = display.aspectRatioIndex
         sizeModeControl.selectedSegmentIndex = display.sizeModeIndex

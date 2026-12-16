@@ -1060,7 +1060,7 @@
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2"
           },
           "decision": "adapted",
-          "reason": "Startup stage diagnostics and picture deadline integrated into existing probe via Core progress state.",
+          "reason": "Startup stage diagnostics and picture deadline integrated into existing probe via Core progress state. Checkpoint 114: Source unchanged, startup wiring evidence updated to actual moved files. Source review only; Apple acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
@@ -1068,11 +1068,15 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "64d3f212ded5e0b0442957ab3f5a92cbdd1a2628198766d4e231761d47490e8b"
+              "sha256": "dd78e640b43b7d0f11bac01e63e078bb51d79a4408f6ad2b413d1fd91b7b74f1"
             },
             {
               "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
               "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
+            },
+            {
+              "path": "docs/architecture/CARWITHIN-SOURCE-UNIT-114.md",
+              "sha256": "21840ee71f4770a7ef9d41d953c72fc8e135cc2748984c16c8d0ca11def27a52"
             }
           ]
         },
@@ -1080,7 +1084,7 @@
           "beforeSHA256": "5704a047187991ad7ef3a9ed9165816da70d75f6c8e4adba773d2ba654ead79a",
           "afterSHA256": "9f21b8d1b3cee6fd33c125c25fe16d27a918ad9e87112fc5375fc05459abbeaf",
           "destinationHashes": {
-            "App/ReceiverConfiguration.swift": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
+            "App/ReceiverConfiguration.swift": "0d87cf3515296535c53f60056be485582a83564e3e4a5086d8a0cdc5a3a20d01",
             "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift": "a2ada929663befe74ccd077567dc7b4c7a4f2f5be3a11d46448fce039ac67f9e",
             "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift": "332ceb3bfd5bb616e3de359a4f94a37fda49a2a6b4604de40d6442c5ef46b389",
             "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift": "21f5c7296be07520df50fa59f3108967604d54609d1993ee87411d981a72319a",
@@ -1089,7 +1093,7 @@
             "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f"
           },
           "decision": "adapted",
-          "reason": "Opening-picture tracking flag added; host selects same applicable local legacy path.",
+          "reason": "Opening-picture tracking flag added; host selects same applicable local legacy path. Checkpoint 114: Same width constant through host-neutral compatibility file; startup evidence path updated. Source review only; Apple acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
@@ -1097,11 +1101,15 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "64d3f212ded5e0b0442957ab3f5a92cbdd1a2628198766d4e231761d47490e8b"
+              "sha256": "dd78e640b43b7d0f11bac01e63e078bb51d79a4408f6ad2b413d1fd91b7b74f1"
             },
             {
               "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
               "sha256": "561c806bfb04af72cba7006ab1fa073cc6c60477aa9588e8053e2f132f37b874"
+            },
+            {
+              "path": "docs/architecture/CARWITHIN-SOURCE-UNIT-114.md",
+              "sha256": "21840ee71f4770a7ef9d41d953c72fc8e135cc2748984c16c8d0ca11def27a52"
             }
           ]
         },
@@ -1109,19 +1117,20 @@
           "beforeSHA256": "b32681fdb62b736dc6adb2b830d0a61bd7e803d25332d45bb4fb38ff59da6b82",
           "afterSHA256": "28e2c0ed3b07b50bfc8b03272957dfc7f54ce6d67925e8bb9c018e3d481d11f1",
           "destinationHashes": {
-            "App/CarPlayMediaSession.swift": "97d711868a2495a36c1021d35f9700510bf33ca520de54d664a030693b78dc49",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/AudioDatagramPort.swift": "9cc646d38c1cc284a48f602ca8a96979edd0b192aa31dfce17e1741920945738",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift": "d30364a8c8aa86752f500b97dbce78caf3a7099cd0d72145071de5c4a2f19ed0",
             "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift": "de52074eca09894e21225cb6bc42f6c1215cd5834934f38ce1e6ab8fd3308b46",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift": "8f8177ee76aff2a2c031295b4857bb48bf167c1d01cdbe92723f7fd02ea07490",
-            "App/DerPlay/Adapters/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-            "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
+            "Engines/CarWithin/Source/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+            "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
-            "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c"
+            "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c",
+            "Engines/CarWithin/Source/CarPlayMediaSession.swift": "4e709f8a9d7886c12bf8c7177f85c786c682cb20f1b3e2d7a82146e738784b7e",
+            "App/ProjectionAudioSession.swift": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec"
           },
           "decision": "adapted",
-          "reason": "Actual screen setup/video TCP milestones and initial picture recovery integrated with existing media and Core SDK.",
+          "reason": "Actual screen setup/video TCP milestones and initial picture recovery integrated with existing media and Core SDK. Checkpoint 114: Actual implementation moved intact except shared platform audio cleanup and renamed shared media adapter; startup evidence path updated. Source review only; Apple acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
@@ -1129,7 +1138,7 @@
             },
             {
               "path": "Tools/test_startup_progress_wiring.py",
-              "sha256": "64d3f212ded5e0b0442957ab3f5a92cbdd1a2628198766d4e231761d47490e8b"
+              "sha256": "dd78e640b43b7d0f11bac01e63e078bb51d79a4408f6ad2b413d1fd91b7b74f1"
             },
             {
               "path": "docs/architecture/COARSE-HOST-RUN-RETIREMENT.md",
@@ -1142,6 +1151,10 @@
             {
               "path": "docs/architecture/COARSE-BMS-AND-RETIRED-PROVENANCE.md",
               "sha256": "869d4bef8c12a90816a2c08f81b0b99c1559fd3c6b4c6e77962a983503a4ee85"
+            },
+            {
+              "path": "docs/architecture/CARWITHIN-SOURCE-UNIT-114.md",
+              "sha256": "21840ee71f4770a7ef9d41d953c72fc8e135cc2748984c16c8d0ca11def27a52"
             }
           ]
         },
@@ -1552,9 +1565,9 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-            "App/DerPlay/Adapters/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-            "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
+            "App/NativeReceiver.swift": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+            "Engines/CarWithin/Source/CarWithinControlSession.swift": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+            "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "246b0ab159bdca17f7f2b1c0a586d976fb545b6dd0b40657480f3d028e5d7828",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
@@ -1576,12 +1589,14 @@
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
             "App/DerPlay/Adapters/ReceiverOutputResources.swift": "607331cef40a7136bdf8279c1d2405c3270008323bf65e6209023321fa559d2d",
-            "App/DerPlay/Adapters/CarWithinEngine.swift": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-            "App/DerPlay/Adapters/ReceiverAppHost.swift": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f",
-            "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c"
+            "Engines/CarWithin/Source/CarWithinEngine.swift": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+            "App/DerPlay/Adapters/ReceiverAppHost.swift": "e679843db8b6d430ff3d03d0216e2f5e3938a87092cb488a7f3f2dd4aa2bb59b",
+            "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "98662e83f8d7c43f0fe3e1c8891ea7f8aa354ba81a36ff72a5c88557ab2dd62c",
+            "Engines/CarWithin/Adapter/CarWithinHostFactory.swift": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+            "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift": "dccb33fc50f07dba56cb4add638eb6ca7ab8524dec04a16131a62b078946a57f"
           },
           "decision": "adapted",
-          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.; Retired provider transport predicates and EOF/terminal callbacks now require the captured generation during ordered shutdown.; Core single-session EOF/terminal ownership now retires before external callbacks, preserving legacy two-phase lifecycle.; Same-run video admission now validates both Core ticket and current media identity, preserving legacy two-phase lifecycle. Whole-runtime teardown ownership and source admission re-reviewed at checkpoint 110; original shutdown order preserved. Checkpoint 111: generation-bound output traversal and source start guard plus teardown-wide admission suspension; original protocol and cleanup order retained. Checkpoint 112: reviewed factory admission retirement and unadmitted session cleanup; no wire protocol changes.",
+          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.; Retired provider transport predicates and EOF/terminal callbacks now require the captured generation during ordered shutdown.; Core single-session EOF/terminal ownership now retires before external callbacks, preserving legacy two-phase lifecycle.; Same-run video admission now validates both Core ticket and current media identity, preserving legacy two-phase lifecycle. Whole-runtime teardown ownership and source admission re-reviewed at checkpoint 110; original shutdown order preserved. Checkpoint 111: generation-bound output traversal and source start guard plus teardown-wide admission suspension; original protocol and cleanup order retained. Checkpoint 112: reviewed factory admission retirement and unadmitted session cleanup; no wire protocol changes. Checkpoint 114: Provider factory and wire geometry adapter now optional unit; shared video adapter rename and host touch default seam; explicit replacement fixture passes source exclusion. Source review only; Apple acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1626,6 +1641,10 @@
             {
               "path": "docs/architecture/COARSE-SOURCE-REGISTRATION-PREVIOUS-MAPPING.md",
               "sha256": "ac41cc6a0e28671e4cb3ee06f6cbcf4e2f91b4ba53ce5caafcdd85bf0f593934"
+            },
+            {
+              "path": "docs/architecture/CARWITHIN-SOURCE-UNIT-114.md",
+              "sha256": "21840ee71f4770a7ef9d41d953c72fc8e135cc2748984c16c8d0ca11def27a52"
             }
           ]
         },
@@ -1653,7 +1672,7 @@
           "beforeSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "afterSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "destinationHashes": {
-            "App/ReceiverViewController.swift": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+            "App/ReceiverViewController.swift": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
             "Modules/DerPlayCore/Sources/DerPlayCore/DeviceAutoStart.swift": "02da9cf9de108976a77434de149461b04ec1418215cb94c103807f2643dd362e",
             "Modules/DerPlayCore/Sources/DerPlayCore/NetworkStartupRecovery.swift": "d4bcc4eff0db17e91fadf8075b2d9df843f9f0f788e88ebe90817989c1e72ca9",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "1674ae694933ff72cedb6e74ddc32204711cddf295ba254f34b9a71c2c870b98",
@@ -1691,7 +1710,7 @@
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d"
           },
           "decision": "adapted",
-          "reason": "Pinned menu/profile, source canvas, area scopes, diagnostic export plus prior startup/memory/discovery changes; preserve R518 UI and original menu ordering. This is a source disposition only, not Apple or device acceptance.; Actual interconnect page CFMOTO group now matches existing quick selector for the four experimental profiles; original IDs and order unchanged.",
+          "reason": "Pinned menu/profile, source canvas, area scopes, diagnostic export plus prior startup/memory/discovery changes; preserve R518 UI and original menu ordering. This is a source disposition only, not Apple or device acceptance.; Actual interconnect page CFMOTO group now matches existing quick selector for the four experimental profiles; original IDs and order unchanged. Checkpoint 114: Same PNG validation and physical-width default at new host-neutral location; 146 complete wire declarations compared to 113. Source review only; Apple acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1704,6 +1723,10 @@
             {
               "path": "docs/architecture/COARSE-MOTOPLAY-BRAND-REGRESSION.md",
               "sha256": "ce09762699aa090528cf2d0a14216e643f30984499f87fbb7bdc96a502038933"
+            },
+            {
+              "path": "docs/architecture/CARWITHIN-SOURCE-UNIT-114.md",
+              "sha256": "21840ee71f4770a7ef9d41d953c72fc8e135cc2748984c16c8d0ca11def27a52"
             }
           ]
         },
@@ -1801,10 +1824,10 @@
           "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
           "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "308ca54c354a6732da9206b0cef6423e2526b1784d2b800e539dd706eb29b50f"
+            "TDSCarKit.xcodeproj/project.pbxproj": "5f76425f2744a64bee867da3f55df46c9fa7e1fc6ff9c93b0227d5f57f8a00eb"
           },
           "decision": "adapted",
-          "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline.",
+          "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline. Checkpoint 114: Actual generated source membership now includes complete optional source unit and shared host helpers; Build65 and upstream added sources retained. Source review only; Apple acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1821,6 +1844,10 @@
             {
               "path": "docs/architecture/COARSE-BMS-AND-RETIRED-PROVENANCE.md",
               "sha256": "869d4bef8c12a90816a2c08f81b0b99c1559fd3c6b4c6e77962a983503a4ee85"
+            },
+            {
+              "path": "docs/architecture/CARWITHIN-SOURCE-UNIT-114.md",
+              "sha256": "21840ee71f4770a7ef9d41d953c72fc8e135cc2748984c16c8d0ca11def27a52"
             }
           ]
         },

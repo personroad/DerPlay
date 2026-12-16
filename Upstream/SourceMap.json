@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 provider-stop guard, line-bound declaration review and MotoPlay brand regression",
+  "reviewedAgainstDerPlay": "Build65 checkpoint 114 coarse CarWithin provider source unit; prior pinned origins preserved",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -292,8 +292,8 @@
     },
     "App/NativeReceiver.swift": {
       "destinations": [
-        "App/DerPlay/Adapters/CarWithinControlSession.swift",
-        "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift",
+        "Engines/CarWithin/Source/CarWithinControlSession.swift",
+        "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift",
         "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift",
         "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift",
         "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift",
@@ -315,11 +315,13 @@
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift",
         "App/DerPlay/Adapters/ReceiverOutputResources.swift",
-        "App/DerPlay/Adapters/CarWithinEngine.swift",
+        "Engines/CarWithin/Source/CarWithinEngine.swift",
         "App/DerPlay/Adapters/ReceiverAppHost.swift",
-        "App/DerPlay/Adapters/ReceiverProjectionSource.swift"
+        "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
+        "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
+        "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift"
       ],
-      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core. Coarse CarWithinEngine retains identity, listener, session factory and control I/O dispatch; host retains admission and global callbacks. AppHost selects the source and maps product /info; concrete listener publication and preview delivery are run-bound. Coarse source/session/media host port preserves existing implementation behind Core identity handles.",
+      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core. Coarse CarWithinEngine retains identity, listener, session factory and control I/O dispatch; host retains admission and global callbacks. AppHost selects the source and maps product /info; concrete listener publication and preview delivery are run-bound. Coarse source/session/media host port preserves existing implementation behind Core identity handles. Provider source and product factory relocated to explicit source/adapter unit; shared host media adapter is provider-neutral.",
       "reviewedSymbols": [
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -329,8 +331,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
+              "line": 269
             }
           ],
           "reason": "Generation-bound main-queue notification of SDK milestone from actual transport. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
@@ -343,8 +346,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "private func stopOnQueue() {"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "private func stopOnQueue() {",
+              "line": 767
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
@@ -362,8 +366,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "private func stopOnQueue() {"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "private func stopOnQueue() {",
+              "line": 767
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
@@ -381,23 +386,27 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,",
+              "line": 162
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
+              "line": 198
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinEngine.swift",
+              "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
               "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-              "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,"
+              "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
+              "line": 41
             },
             {
-              "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
+              "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
+              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "line": 5
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
@@ -410,23 +419,27 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
+              "line": 198
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinEngine.swift",
+              "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
               "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-              "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,"
+              "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
+              "line": 41
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinEngine.swift",
+              "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
               "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-              "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {"
+              "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {",
+              "line": 77
             },
             {
-              "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
+              "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
+              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "line": 5
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
@@ -438,14 +451,16 @@
           "originDeclaration": "private func receive(_ connection: NWConnection, id: UUID, state: SessionState,",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinEngine.swift",
+              "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
               "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-              "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,"
+              "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,",
+              "line": 87
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-              "declaration": "func receive(_ data: Data, identity: AccessoryIdentity,"
+              "declaration": "func receive(_ data: Data, identity: AccessoryIdentity,",
+              "line": 41
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
@@ -458,23 +473,27 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,",
+              "line": 162
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
+              "line": 198
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinEngine.swift",
+              "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
               "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-              "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,"
+              "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
+              "line": 41
             },
             {
-              "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
+              "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
+              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "line": 5
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
@@ -487,23 +506,27 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
+              "line": 198
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinEngine.swift",
+              "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
               "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-              "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,"
+              "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
+              "line": 41
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinEngine.swift",
+              "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
               "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-              "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {"
+              "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {",
+              "line": 77
             },
             {
-              "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
+              "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
+              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "line": 5
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
@@ -515,14 +538,16 @@
           "originDeclaration": "private func receive(_ connection: NWConnection, id: UUID, state: SessionState,",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinEngine.swift",
+              "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
               "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
-              "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,"
+              "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,",
+              "line": 87
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-              "declaration": "func receive(_ data: Data, identity: AccessoryIdentity,"
+              "declaration": "func receive(_ data: Data, identity: AccessoryIdentity,",
+              "line": 41
             }
           ],
           "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
@@ -536,12 +561,14 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "line": 289
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "line": 300
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
@@ -553,14 +580,16 @@
           "originDeclaration": "private func respond(_ request: RTSPRequest, state: SessionState, configuration: ReceiverConfiguration,",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "declaration": "private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6"
+              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "line": 74
             },
             {
-              "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
+              "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
+              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "line": 5
             }
           ],
           "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation."
@@ -574,12 +603,14 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "line": 289
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e"
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
+              "line": 300
             }
           ],
           "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
@@ -591,14 +622,16 @@
           "originDeclaration": "private func respond(_ request: RTSPRequest, state: SessionState, configuration: ReceiverConfiguration,",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "declaration": "private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6"
+              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "line": 74
             },
             {
-              "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
+              "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
+              "sha256": "0b5073a07b79bef9a7b20dcc6740a0dc0368960f8c738e3b584904bd8934b7ae",
+              "line": 5
             }
           ],
           "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation."
@@ -610,9 +643,10 @@
           "originDeclaration": "private static func containsRandomAccess(_ accessUnit: Data, codec: VideoCodec) -> Bool {",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift",
-              "sha256": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
-              "declaration": "func connect(to media: any ReceiverMediaSession, accepting: @escaping () -> Bool = { true }) {"
+              "path": "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift",
+              "sha256": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
+              "declaration": "func connect(to media: any ReceiverMediaSession, accepting: @escaping () -> Bool = { true }) {",
+              "line": 12
             }
           ],
           "reason": "Original random-access detection performed inside actual source callback using ranges rather than copying payloads; malformed AU result preserved."
@@ -624,9 +658,10 @@
           "originDeclaration": "private final class SessionState {",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-              "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {"
+              "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {",
+              "line": 9
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
@@ -667,9 +702,10 @@
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-              "declaration": "func stopMedia(retire: Bool = false) {"
+              "declaration": "func stopMedia(retire: Bool = false) {",
+              "line": 69
             }
           ],
           "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked."
@@ -681,9 +717,10 @@
           "originDeclaration": "private static func containsRandomAccess(_ accessUnit: Data, codec: VideoCodec) -> Bool {",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift",
-              "sha256": "d0ba6cc9ebb2f50626253214dd5f238879a8b6b2704cd93dcc995a8cfe569419",
-              "declaration": "func connect(to media: any ReceiverMediaSession, accepting: @escaping () -> Bool = { true }) {"
+              "path": "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift",
+              "sha256": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
+              "declaration": "func connect(to media: any ReceiverMediaSession, accepting: @escaping () -> Bool = { true }) {",
+              "line": 12
             }
           ],
           "reason": "Original random-access detection performed inside actual source callback using ranges rather than copying payloads; malformed AU result preserved."
@@ -695,9 +732,10 @@
           "originDeclaration": "private final class SessionState {",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-              "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {"
+              "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {",
+              "line": 9
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
@@ -738,9 +776,10 @@
               "declaration": "public func finishControlRead(_ ticket: ControlTicket, connection: Connection, session: Session,"
             },
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-              "declaration": "func stopMedia(retire: Bool = false) {"
+              "declaration": "func stopMedia(retire: Bool = false) {",
+              "line": 69
             }
           ],
           "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked."
@@ -753,7 +792,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 713
             }
@@ -768,7 +807,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "d113b9f76f97c2cf8f52dbf289eee0be6b733f984a48568dd5112e39b218387e",
+              "sha256": "6b57275bbf8c5a2ad61c577109df102571f7debe967e623790da7b6fd2c1d193",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 713
             }
@@ -782,7 +821,7 @@
           "originDeclaration": "init(credentials: AirPlayCredentials?) {",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
               "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
               "line": 26
@@ -797,7 +836,7 @@
           "originDeclaration": "init(credentials: AirPlayCredentials?) {",
           "targets": [
             {
-              "path": "App/DerPlay/Adapters/CarWithinControlSession.swift",
+              "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
               "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
               "line": 26
@@ -809,7 +848,7 @@
     },
     "App/CarPlayControls.swift": {
       "destinations": [
-        "App/DerPlay/Adapters/CarWithinControlSession.swift",
+        "Engines/CarWithin/Source/CarWithinControlSession.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift",
@@ -913,9 +952,11 @@
         "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/AudioRouter.swift",
-        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift"
+        "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift",
+        "Engines/CarWithin/Source/CarPlayAudio.swift",
+        "App/ProjectionAudioSession.swift"
       ],
-      "reason": "Extracted actual UDP transport and injected audio flow/lease; retain codec implementation.",
+      "reason": "Extracted actual UDP transport and injected audio flow/lease; retain codec implementation. Provider source relocated; existing serial render queue, stream count, speaker override and deactivation moved to shared platform audio owner.",
       "reviewedSymbols": [
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -984,10 +1025,10 @@
           "originDeclaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil) throws {",
           "targets": [
             {
-              "path": "App/CarPlayAudio.swift",
-              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
+              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
               "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
-              "line": 50
+              "line": 44
             }
           ],
           "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected."
@@ -999,10 +1040,10 @@
           "originDeclaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil) throws {",
           "targets": [
             {
-              "path": "App/CarPlayAudio.swift",
-              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
+              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
               "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
-              "line": 50
+              "line": 44
             }
           ],
           "reason": "Original native audio stream initializer, decoder, cipher, datagram data/control ports, microphone; playback policy injected."
@@ -1014,10 +1055,10 @@
           "originDeclaration": "func stop() {",
           "targets": [
             {
-              "path": "App/CarPlayAudio.swift",
-              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
+              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
               "declaration": "func stop() {",
-              "line": 196
+              "line": 190
             }
           ],
           "reason": "Native audio stream stop queues self.stopOnQueue on original render queue."
@@ -1029,10 +1070,10 @@
           "originDeclaration": "func stop() {",
           "targets": [
             {
-              "path": "App/CarPlayAudio.swift",
-              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
+              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
               "declaration": "func stop() {",
-              "line": 196
+              "line": 190
             }
           ],
           "reason": "Native audio stream stop queues self.stopOnQueue on original render queue."
@@ -1044,10 +1085,10 @@
           "originDeclaration": "func stop() {",
           "targets": [
             {
-              "path": "App/CarPlayAudio.swift",
-              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
+              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
               "declaration": "func stop() {",
-              "line": 399
+              "line": 370
             }
           ],
           "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data."
@@ -1059,13 +1100,73 @@
           "originDeclaration": "func stop() {",
           "targets": [
             {
-              "path": "App/CarPlayAudio.swift",
-              "sha256": "8fc8b3e123c1d67b523c662cd04e43b3da77b6c06bb5a3b82867cdb641ee63f2",
+              "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
+              "sha256": "2ae26547cd57cb6d92499e086ff4e384185439e9054434e8028d4bfe91bcc8eb",
               "declaration": "func stop() {",
-              "line": 399
+              "line": 370
             }
           ],
           "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 237,
+          "originDeclaration": "static func endMediaSession() {",
+          "targets": [
+            {
+              "path": "App/ProjectionAudioSession.swift",
+              "sha256": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec",
+              "declaration": "static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {",
+              "line": 15
+            }
+          ],
+          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 256,
+          "originDeclaration": "private static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false) {",
+          "targets": [
+            {
+              "path": "App/ProjectionAudioSession.swift",
+              "sha256": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec",
+              "declaration": "static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {",
+              "line": 23
+            }
+          ],
+          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 237,
+          "originDeclaration": "static func endMediaSession() {",
+          "targets": [
+            {
+              "path": "App/ProjectionAudioSession.swift",
+              "sha256": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec",
+              "declaration": "static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {",
+              "line": 15
+            }
+          ],
+          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "14f88a93d1d2203053a349cccbfb6c8ec16b84d7887a0d138610b26401e07153",
+          "originLine": 256,
+          "originDeclaration": "private static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false) {",
+          "targets": [
+            {
+              "path": "App/ProjectionAudioSession.swift",
+              "sha256": "2903e8758ef63d3bf4ff8c1fbb3f4b9caaaf57e09e193b46a170b9190b7beeec",
+              "declaration": "static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {",
+              "line": 23
+            }
+          ],
+          "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md."
         }
       ]
     },
@@ -1076,12 +1177,14 @@
         "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MicrophoneDatagramTransport.swift",
         "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift",
-        "App/DerPlay/Adapters/CarWithinControlSession.swift",
-        "App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift",
+        "Engines/CarWithin/Source/CarWithinControlSession.swift",
+        "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift",
-        "App/DerPlay/Adapters/ReceiverProjectionSource.swift"
+        "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
+        "Engines/CarWithin/Source/CarPlayMediaSession.swift",
+        "App/ProjectionAudioSession.swift"
       ],
-      "reason": "Media transport and SDK policy extraction; original media session remains. SDK owns startup milestone identifiers; media reports real screen SETUP and video TCP and keeps first-picture recovery. Coarse source/session/media host port preserves existing implementation behind Core identity handles.",
+      "reason": "Media transport and SDK policy extraction; original media session remains. SDK owns startup milestone identifiers; media reports real screen SETUP and video TCP and keeps first-picture recovery. Coarse source/session/media host port preserves existing implementation behind Core identity handles. Provider source relocated; cleanup calls shared platform audio owner.",
       "reviewedSymbols": [
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1104,8 +1207,8 @@
           "originDeclaration": "deinit { stop() }",
           "targets": [
             {
-              "path": "App/CarPlayMediaSession.swift",
-              "sha256": "97d711868a2495a36c1021d35f9700510bf33ca520de54d664a030693b78dc49",
+              "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
+              "sha256": "4e709f8a9d7886c12bf8c7177f85c786c682cb20f1b3e2d7a82146e738784b7e",
               "declaration": "deinit { stop() }",
               "line": 370
             }
@@ -1119,8 +1222,8 @@
           "originDeclaration": "deinit { stop() }",
           "targets": [
             {
-              "path": "App/CarPlayMediaSession.swift",
-              "sha256": "97d711868a2495a36c1021d35f9700510bf33ca520de54d664a030693b78dc49",
+              "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
+              "sha256": "4e709f8a9d7886c12bf8c7177f85c786c682cb20f1b3e2d7a82146e738784b7e",
               "declaration": "deinit { stop() }",
               "line": 370
             }
@@ -1815,8 +1918,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func saveDisplaySettings() {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func saveDisplaySettings() {",
+              "line": 1609
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -1834,8 +1938,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "fileprivate func configureSettingsControls() {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "fileprivate func configureSettingsControls() {",
+              "line": 4389
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -1858,8 +1963,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func saveDisplaySettings() {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func saveDisplaySettings() {",
+              "line": 1609
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -1877,8 +1983,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "fileprivate func configureSettingsControls() {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "fileprivate func configureSettingsControls() {",
+              "line": 4389
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -1901,8 +2008,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func logInstrumentFootprint() {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func logInstrumentFootprint() {",
+              "line": 3874
             }
           ],
           "reason": "Exact selected upstream memory diagnostics method retained."
@@ -1915,8 +2023,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "override func didReceiveMemoryWarning() {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "override func didReceiveMemoryWarning() {",
+              "line": 3879
             }
           ],
           "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue."
@@ -1943,8 +2052,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
+              "line": 3203
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -1962,8 +2072,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "fileprivate func soundPage() -> SettingsPageController {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "fileprivate func soundPage() -> SettingsPageController {",
+              "line": 5685
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -1986,8 +2097,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func browserStruggling(peer: String, reason: String) {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func browserStruggling(peer: String, reason: String) {",
+              "line": 4228
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2005,8 +2117,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func requestRestart(reason: String) {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func requestRestart(reason: String) {",
+              "line": 4233
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2024,8 +2137,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
+              "line": 4244
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2062,8 +2176,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
+              "line": 3203
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2081,8 +2196,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "fileprivate func soundPage() -> SettingsPageController {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "fileprivate func soundPage() -> SettingsPageController {",
+              "line": 5685
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2105,8 +2221,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func browserStruggling(peer: String, reason: String) {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func browserStruggling(peer: String, reason: String) {",
+              "line": 4228
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2124,8 +2241,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func requestRestart(reason: String) {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func requestRestart(reason: String) {",
+              "line": 4233
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2143,8 +2261,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
+              "line": 4244
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2167,8 +2286,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func scanZeehoDashes() {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func scanZeehoDashes() {",
+              "line": 4987
             }
           ],
           "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address."
@@ -2182,7 +2302,8 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func exportOrShareSessionLogs() {",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "line": 7218
             }
           ],
           "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
@@ -2196,7 +2317,8 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func shareExportedSessionLogs() {",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "line": 7227
             }
           ],
           "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
@@ -2237,13 +2359,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
+              "line": 6022
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
+              "line": 3203
             }
           ],
           "reason": "Current validated editor and save flow retain original stores; draft and commit separated."
@@ -2270,13 +2394,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func wifiListPage() -> SettingsPageController {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func wifiListPage() -> SettingsPageController {",
+              "line": 5971
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
+              "line": 6022
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
@@ -2289,13 +2415,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
+              "line": 6022
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
+              "line": 3203
             }
           ],
           "reason": "Current validated editor and save flow retain original stores; draft and commit separated."
@@ -2322,13 +2450,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func wifiListPage() -> SettingsPageController {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func wifiListPage() -> SettingsPageController {",
+              "line": 5971
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
-              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {"
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
+              "line": 6022
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
@@ -2341,7 +2471,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
               "line": 885
             }
@@ -2356,7 +2486,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
               "line": 885
             }
@@ -2371,7 +2501,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewDidLoad() {",
               "line": 936
             }
@@ -2386,7 +2516,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewDidLoad() {",
               "line": 936
             }
@@ -2401,7 +2531,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "deinit {",
               "line": 1572
             }
@@ -2416,7 +2546,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "deinit {",
               "line": 1572
             }
@@ -2431,7 +2561,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
               "line": 2078
             }
@@ -2446,7 +2576,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
               "line": 2078
             }
@@ -2461,7 +2591,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "required init?(coder: NSCoder) { return nil }",
               "line": 7611
             }
@@ -2476,7 +2606,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "required init?(coder: NSCoder) { return nil }",
               "line": 7611
             }
@@ -2491,7 +2621,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewDidLoad() {",
               "line": 7613
             }
@@ -2506,7 +2636,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewDidLoad() {",
               "line": 7613
             }
@@ -2521,7 +2651,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
               "line": 7630
             }
@@ -2536,7 +2666,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
               "line": 7630
             }
@@ -2551,7 +2681,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
               "line": 7637
             }
@@ -2566,7 +2696,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
               "line": 7637
             }
@@ -2580,7 +2710,7 @@
           "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "originLine": 3541,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+          "reviewedFileSHA256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         },
         {
@@ -2588,7 +2718,7 @@
           "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "originLine": 3573,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "d11d9c860225a382ebce62ce38a10ad099398edeb4b331c335d42848df19e13d",
+          "reviewedFileSHA256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         }
       ]
@@ -2596,9 +2726,10 @@
     "App/BackgroundKeepAlive.swift": {
       "destinations": [
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift",
-        "App/CarPlayAudio.swift"
+        "Engines/CarWithin/Source/CarPlayAudio.swift",
+        "App/ProjectionAudioSession.swift"
       ],
-      "reason": "Live background audio lease passed by host; original keepalive retained.",
+      "reason": "Live background audio lease passed by host; original keepalive retained. Background keepalive now calls shared platform audio owner rather than concrete engine.",
       "reviewedSymbols": [
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2608,7 +2739,7 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "0d95aa0735a8f6abb95fd2662f3765ad7d25649490ffc7bb7628b0c4ef477ffb",
+              "sha256": "63d3fb36b1314bdd7a289e0037dd269f54e2cbaa93708cb06c58031bbd91d783",
               "declaration": "func stop() {",
               "line": 74
             }
@@ -2623,7 +2754,7 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "0d95aa0735a8f6abb95fd2662f3765ad7d25649490ffc7bb7628b0c4ef477ffb",
+              "sha256": "63d3fb36b1314bdd7a289e0037dd269f54e2cbaa93708cb06c58031bbd91d783",
               "declaration": "func stop() {",
               "line": 74
             }
@@ -3472,8 +3603,9 @@
             },
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
-              "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {"
+              "sha256": "0d87cf3515296535c53f60056be485582a83564e3e4a5086d8a0cdc5a3a20d01",
+              "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {",
+              "line": 107
             }
           ],
           "reason": "Existing pixel-budget formula moved intact, compatibility call retained."
@@ -3486,8 +3618,9 @@
           "targets": [
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
-              "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {"
+              "sha256": "0d87cf3515296535c53f60056be485582a83564e3e4a5086d8a0cdc5a3a20d01",
+              "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {",
+              "line": 175
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
@@ -3515,8 +3648,9 @@
             },
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
-              "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {"
+              "sha256": "0d87cf3515296535c53f60056be485582a83564e3e4a5086d8a0cdc5a3a20d01",
+              "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {",
+              "line": 107
             }
           ],
           "reason": "Existing pixel-budget formula moved intact, compatibility call retained."
@@ -3529,8 +3663,9 @@
           "targets": [
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "b10ba8ea494df59f3e1f39b1c2832758f1d3098897bc3b4907a846dfec7538bb",
-              "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {"
+              "sha256": "0d87cf3515296535c53f60056be485582a83564e3e4a5086d8a0cdc5a3a20d01",
+              "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {",
+              "line": 175
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
@@ -6943,7 +7078,8 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
-              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
+              "sha256": "e679843db8b6d430ff3d03d0216e2f5e3938a87092cb488a7f3f2dd4aa2bb59b",
+              "line": 6
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -6967,7 +7103,8 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
-              "sha256": "34e1db4ec9984297ce5261c199fa3cf375778f6907c24446538051f454b70a3f"
+              "sha256": "e679843db8b6d430ff3d03d0216e2f5e3938a87092cb488a7f3f2dd4aa2bb59b",
+              "line": 6
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -8291,6 +8428,787 @@
             }
           ],
           "reason": "LinkOptions default initializer, added fields."
+        }
+      ]
+    },
+    "App/AirPlayCredentials.swift": {
+      "destinations": [
+        "Engines/CarWithin/Source/AirPlayCredentials.swift",
+        "App/WiFiCredentials.swift"
+      ],
+      "reason": "Exact pinned AirPlay identity/controller keychain implementation moved intact into source unit; independent Wi-Fi credential implementation moved to host unchanged (unused CryptoKit import removed).",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 6,
+          "originDeclaration": "enum WiFiCredentials {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "enum WiFiCredentials {",
+              "line": 5
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 12,
+          "originDeclaration": "static func isTemporary(for ssid: String) -> Bool {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func isTemporary(for ssid: String) -> Bool {",
+              "line": 11
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 19,
+          "originDeclaration": "static func savedMessage(for ssid: String) -> String {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func savedMessage(for ssid: String) -> String {",
+              "line": 18
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 23,
+          "originDeclaration": "private static func query(_ ssid: String) -> [String: Any] {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "private static func query(_ ssid: String) -> [String: Any] {",
+              "line": 22
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 28,
+          "originDeclaration": "static func password(for ssid: String) throws -> String? {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func password(for ssid: String) throws -> String? {",
+              "line": 27
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 44,
+          "originDeclaration": "static func save(_ password: String, for ssid: String) throws {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func save(_ password: String, for ssid: String) throws {",
+              "line": 43
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 58,
+          "originDeclaration": "static func forget(_ ssid: String) throws {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func forget(_ ssid: String) throws {",
+              "line": 57
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 69,
+          "originDeclaration": "final class AirPlayCredentials {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "final class AirPlayCredentials {",
+              "line": 6
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 72,
+          "originDeclaration": "private func pairingQuery(_ identifier: String) -> [String: Any] {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "private func pairingQuery(_ identifier: String) -> [String: Any] {",
+              "line": 9
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 77,
+          "originDeclaration": "func controller(_ identifier: String) throws -> Curve25519.Signing.PublicKey? {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "func controller(_ identifier: String) throws -> Curve25519.Signing.PublicKey? {",
+              "line": 14
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 87,
+          "originDeclaration": "func saveController(_ identifier: String, key: Data) throws {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "func saveController(_ identifier: String, key: Data) throws {",
+              "line": 24
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 97,
+          "originDeclaration": "init() throws {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "init() throws {",
+              "line": 34
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 6,
+          "originDeclaration": "enum WiFiCredentials {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "enum WiFiCredentials {",
+              "line": 5
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 12,
+          "originDeclaration": "static func isTemporary(for ssid: String) -> Bool {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func isTemporary(for ssid: String) -> Bool {",
+              "line": 11
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 19,
+          "originDeclaration": "static func savedMessage(for ssid: String) -> String {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func savedMessage(for ssid: String) -> String {",
+              "line": 18
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 23,
+          "originDeclaration": "private static func query(_ ssid: String) -> [String: Any] {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "private static func query(_ ssid: String) -> [String: Any] {",
+              "line": 22
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 28,
+          "originDeclaration": "static func password(for ssid: String) throws -> String? {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func password(for ssid: String) throws -> String? {",
+              "line": 27
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 44,
+          "originDeclaration": "static func save(_ password: String, for ssid: String) throws {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func save(_ password: String, for ssid: String) throws {",
+              "line": 43
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 58,
+          "originDeclaration": "static func forget(_ ssid: String) throws {",
+          "targets": [
+            {
+              "path": "App/WiFiCredentials.swift",
+              "sha256": "0ff722b3882bff8ce7c8e7020b7def32c6f3d472213b4e6a31d29b8c5a624fdd",
+              "declaration": "static func forget(_ ssid: String) throws {",
+              "line": 57
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 69,
+          "originDeclaration": "final class AirPlayCredentials {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "final class AirPlayCredentials {",
+              "line": 6
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 72,
+          "originDeclaration": "private func pairingQuery(_ identifier: String) -> [String: Any] {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "private func pairingQuery(_ identifier: String) -> [String: Any] {",
+              "line": 9
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 77,
+          "originDeclaration": "func controller(_ identifier: String) throws -> Curve25519.Signing.PublicKey? {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "func controller(_ identifier: String) throws -> Curve25519.Signing.PublicKey? {",
+              "line": 14
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 87,
+          "originDeclaration": "func saveController(_ identifier: String, key: Data) throws {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "func saveController(_ identifier: String, key: Data) throws {",
+              "line": 24
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4",
+          "originLine": 97,
+          "originDeclaration": "init() throws {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/AirPlayCredentials.swift",
+              "sha256": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
+              "declaration": "init() throws {",
+              "line": 34
+            }
+          ],
+          "reason": "Exact original declaration and implementation retained; credential storage namespace and security behavior unchanged. See CARWITHIN-SOURCE-UNIT-114.md."
+        }
+      ]
+    },
+    "App/CarPlayInfo.swift": {
+      "destinations": [
+        "Engines/CarWithin/Source/CarPlayInfo.swift",
+        "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
+        "App/ProjectionDisplayCompatibility.swift"
+      ],
+      "reason": "Original wire declaration, HID descriptors/reports in provider; existing DerPlay geometry and driver side resolved by adapter; historical touch count/default physical width and PNG eligibility retained in host compatibility file.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 5,
+          "originDeclaration": "enum CarPlayInfo {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "enum CarPlayInfo {",
+              "line": 5
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 8,
+          "originDeclaration": "enum HID {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "enum HID {",
+              "line": 8
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 20,
+          "originDeclaration": "static func features(audio: Bool) -> UInt64 {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func features(audio: Bool) -> UInt64 {",
+              "line": 18
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 26,
+          "originDeclaration": "static func sanitizedFPS(_ fps: Int) -> Int {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func sanitizedFPS(_ fps: Int) -> Int {",
+              "line": 24
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 31,
+          "originDeclaration": "static func build(_ config: ReceiverConfiguration) -> [String: Any] {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
+              "sha256": "dccb33fc50f07dba56cb4add638eb6ca7ab8524dec04a16131a62b078946a57f",
+              "declaration": "static func build(_ config: ReceiverConfiguration) -> [String: Any] {",
+              "line": 7
+            },
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func build(_ config: Configuration) -> [String: Any] {",
+              "line": 45
+            }
+          ],
+          "reason": "Original declaration split into product geometry adapter and provider wire builder; existing 113 protocol values retained. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 99,
+          "originDeclaration": "static func vehicleButtonSize(in config: ReceiverConfiguration) -> Int? {",
+          "targets": [
+            {
+              "path": "App/ProjectionDisplayCompatibility.swift",
+              "sha256": "cbf564af8995e5e2588a7ac698e9bead7390ad955dfadf6465bf3e7f2d1d094b",
+              "declaration": "static func vehicleButtonSize(_ image: Data?) -> Int? {",
+              "line": 11
+            }
+          ],
+          "reason": "Same PNG eligibility algorithm receives optional image data instead of full product configuration. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 107,
+          "originDeclaration": "private static func hidDevice(_ uuid: String, name: String, descriptor: Data) -> [String: Any] {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "private static func hidDevice(_ uuid: String, name: String, descriptor: Data) -> [String: Any] {",
+              "line": 126
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 114,
+          "originDeclaration": "struct TouchContact { let slot: Int; let x: UInt16; let y: UInt16; let down: Bool }",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "struct TouchContact { let slot: Int; let x: UInt16; let y: UInt16; let down: Bool }",
+              "line": 133
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 116,
+          "originDeclaration": "static func touchReport(_ contacts: [TouchContact]) -> Data {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func touchReport(_ contacts: [TouchContact]) -> Data {",
+              "line": 135
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 129,
+          "originDeclaration": "static func knobReport(select: Bool = false, home: Bool = false, back: Bool = false, wheel: Int8 = 0) -> Data {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func knobReport(select: Bool = false, home: Bool = false, back: Bool = false, wheel: Int8 = 0) -> Data {",
+              "line": 148
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 133,
+          "originDeclaration": "enum MediaKey: UInt8 { case play = 1, pause = 2, playPause = 3, next = 4, previous = 5 }",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "enum MediaKey: UInt8 { case play = 1, pause = 2, playPause = 3, next = 4, previous = 5 }",
+              "line": 152
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 135,
+          "originDeclaration": "enum TelephonyKey: UInt8 { case hookSwitch = 1, flash = 2, drop = 3, mute = 4 }",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "enum TelephonyKey: UInt8 { case hookSwitch = 1, flash = 2, drop = 3, mute = 4 }",
+              "line": 154
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 139,
+          "originDeclaration": "private static func touchDescriptor(width: Int, height: Int) -> Data {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "private static func touchDescriptor(width: Int, height: Int) -> Data {",
+              "line": 158
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 5,
+          "originDeclaration": "enum CarPlayInfo {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "enum CarPlayInfo {",
+              "line": 5
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 8,
+          "originDeclaration": "enum HID {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "enum HID {",
+              "line": 8
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 20,
+          "originDeclaration": "static func features(audio: Bool) -> UInt64 {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func features(audio: Bool) -> UInt64 {",
+              "line": 18
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 26,
+          "originDeclaration": "static func sanitizedFPS(_ fps: Int) -> Int {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func sanitizedFPS(_ fps: Int) -> Int {",
+              "line": 24
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 31,
+          "originDeclaration": "static func build(_ config: ReceiverConfiguration) -> [String: Any] {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
+              "sha256": "dccb33fc50f07dba56cb4add638eb6ca7ab8524dec04a16131a62b078946a57f",
+              "declaration": "static func build(_ config: ReceiverConfiguration) -> [String: Any] {",
+              "line": 7
+            },
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func build(_ config: Configuration) -> [String: Any] {",
+              "line": 45
+            }
+          ],
+          "reason": "Original declaration split into product geometry adapter and provider wire builder; existing 113 protocol values retained. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 99,
+          "originDeclaration": "static func vehicleButtonSize(in config: ReceiverConfiguration) -> Int? {",
+          "targets": [
+            {
+              "path": "App/ProjectionDisplayCompatibility.swift",
+              "sha256": "cbf564af8995e5e2588a7ac698e9bead7390ad955dfadf6465bf3e7f2d1d094b",
+              "declaration": "static func vehicleButtonSize(_ image: Data?) -> Int? {",
+              "line": 11
+            }
+          ],
+          "reason": "Same PNG eligibility algorithm receives optional image data instead of full product configuration. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 107,
+          "originDeclaration": "private static func hidDevice(_ uuid: String, name: String, descriptor: Data) -> [String: Any] {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "private static func hidDevice(_ uuid: String, name: String, descriptor: Data) -> [String: Any] {",
+              "line": 126
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 114,
+          "originDeclaration": "struct TouchContact { let slot: Int; let x: UInt16; let y: UInt16; let down: Bool }",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "struct TouchContact { let slot: Int; let x: UInt16; let y: UInt16; let down: Bool }",
+              "line": 133
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 116,
+          "originDeclaration": "static func touchReport(_ contacts: [TouchContact]) -> Data {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func touchReport(_ contacts: [TouchContact]) -> Data {",
+              "line": 135
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 129,
+          "originDeclaration": "static func knobReport(select: Bool = false, home: Bool = false, back: Bool = false, wheel: Int8 = 0) -> Data {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "static func knobReport(select: Bool = false, home: Bool = false, back: Bool = false, wheel: Int8 = 0) -> Data {",
+              "line": 148
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 133,
+          "originDeclaration": "enum MediaKey: UInt8 { case play = 1, pause = 2, playPause = 3, next = 4, previous = 5 }",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "enum MediaKey: UInt8 { case play = 1, pause = 2, playPause = 3, next = 4, previous = 5 }",
+              "line": 152
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 135,
+          "originDeclaration": "enum TelephonyKey: UInt8 { case hookSwitch = 1, flash = 2, drop = 3, mute = 4 }",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "enum TelephonyKey: UInt8 { case hookSwitch = 1, flash = 2, drop = 3, mute = 4 }",
+              "line": 154
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "b1ffd19c7f3b9e5352d806e5911e482c02c2740065a24ddbf4c40f25951b3915",
+          "originLine": 139,
+          "originDeclaration": "private static func touchDescriptor(width: Int, height: Int) -> Data {",
+          "targets": [
+            {
+              "path": "Engines/CarWithin/Source/CarPlayInfo.swift",
+              "sha256": "90d1fe9dd395bd13ebc9c4aa911ffa74feb4c3187462127b1335fe8c7d5d668c",
+              "declaration": "private static func touchDescriptor(width: Int, height: Int) -> Data {",
+              "line": 158
+            }
+          ],
+          "reason": "Original wire declaration/HID type or method retained at exact provider source location; product defaults/geometry split externally. See CARWITHIN-SOURCE-UNIT-114.md."
         }
       ]
     }

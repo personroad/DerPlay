@@ -20,7 +20,7 @@ assert 'runtime.stop(cancelListener: { $0.stop() }' in stop_source
 runtime = (ROOT/'Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift').read_text().split('public func stop(', 1)[1]
 assert runtime.index('generationLock.withLock { generationValue = UUID() }') < runtime.index('listener.cancel(') < runtime.index('resetBeforeOutputs()') < runtime.index('outputs.stop()') < runtime.index('resetAfterOutputs()') < runtime.index('sessions.shutdown(')
 assert 'projectionFrames.publish(frame)' in receiver
-source = (ROOT/'App/DerPlay/Adapters/CarWithinVideoSourceAdapter.swift').read_text()
+source = (ROOT/'App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift').read_text()
 assert 'presentationTimeNanoseconds: nil' in source and 'source.connect(to: media' in receiver
 assert 'onAutomotiveTouches: automotiveTouchBridge' in receiver and 'onEasyConnTouches: profile.motoplayInitialCanvas == nil ? easyConnTouchBridge : nil' in receiver
 assert 'self.inputState.update(source: source, points: points' in receiver

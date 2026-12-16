@@ -11,11 +11,9 @@ enum CarPlayInfo {
         static let media = "2a2a2a2c"
         static let telephony = "2a2a2a2d"
     }
-    /// Touch slots declared in the descriptor. CarPlay Maps uses two for pinch and rotate.
-    static let touchContacts = 2
+    static let touchContacts = ProjectionDisplayCompatibility.touchContacts
     private static let displayFeatureKnobs = 0x02
     private static let displayFeatureHighFidelityTouch = 0x08
-    static let defaultWidthPhysicalMM = 200
 
     static func features(audio: Bool) -> UInt64 {
         // Keep the authentication capability advertised for both audio routes.
@@ -28,27 +26,24 @@ enum CarPlayInfo {
         return ((clamped - 30) + 2) / 5 * 5 + 30
     }
 
-    static func build(_ config: ReceiverConfiguration) -> [String: Any] {
-        let drawn = config.viewArea.rect(width: config.width, height: config.height)
-        let area: [String: Any] = ["widthPixels": drawn.width, "heightPixels": drawn.height,
-                                   "originXPixels": drawn.x, "originYPixels": drawn.y]
-        var view = area; var safe = area; safe["drawUIOutsideSafeArea"] = true
-        if config.viewArea.isFull, let local = config.localProtocolSafeArea,
-           local.isValid(canvasWidth: config.width, canvasHeight: config.height),
-           local.width >= 320, local.height >= 320 { safe = local.fields }
-        // Explicit valid parameters take priority over automatic measurement. Keep the
-        // original display, viewAreas array, HID raster and session builder unchanged.
-        if let override = config.protocolAreaOverride,
-           override.isApplicable(to: config.viewArea, width: config.width, height: config.height) {
-            if let rect = override.safeArea {
-                safe = ["originXPixels": rect.x, "originYPixels": rect.y,
-                        "widthPixels": rect.width, "heightPixels": rect.height,
-                        "drawUIOutsideSafeArea": true]
-            }
-            if let draw = override.drawOutside { safe["drawUIOutsideSafeArea"] = draw }
-        }
-        view["safeArea"] = safe
-        if let edge = config.dockPosition.edge { view["viewAreaStatusBarEdge"] = edge }
+    /// Engine-facing declaration; host has already resolved product geometry and driver side.
+    struct Configuration {
+        let width: Int
+        let height: Int
+        let widthPhysicalMM: Int
+        let maxFPS: Int
+        let audioEnabled: Bool
+        let deviceID: String
+        let name: String
+        let rightHandDrive: Bool
+        let hevc: Bool
+        let oemIconPNG: Data?
+        let oemIconLabel: String
+        let view: [String: Any]
+    }
+
+    static func build(_ config: Configuration) -> [String: Any] {
+        let view = config.view
         let widthPhysical = config.widthPhysicalMM
         let heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
         let display: [String: Any] = ["uuid": displayID, "type": 110, "maxFPS": sanitizedFPS(config.maxFPS),
@@ -72,12 +67,12 @@ enum CarPlayInfo {
         ]
         var info: [String: Any] = ["sourceVersion": "509.11", "features": NSNumber(value: features(audio: config.audioEnabled)), "statusFlags": 4,
             "model": "CarWithin1,1", "manufacturer": "CarWithin", "deviceID": config.deviceID,
-            "bluetoothIDs": [config.deviceID], "name": config.name, "rightHandDrive": config.dockPosition.driverSide(legacy: config.rightHandDrive),
+            "bluetoothIDs": [config.deviceID], "name": config.name, "rightHandDrive": config.rightHandDrive,
             "keepAliveLowPower": false, "keepAliveSendStatsAsBody": false, "modes": modes,
             "extendedFeatures": ["vocoderInfo", "enhancedRequestCarUI"],
             "displays": [display], "hidDevices": hidDevices]
-        if config.videoCodec == .h265 { info["hevcInfo"] = [String: Any]() }
-        if let icon = config.oemIconPNG, let size = vehicleButtonSize(in: config) {
+        if config.hevc { info["hevcInfo"] = [String: Any]() }
+        if let icon = config.oemIconPNG, let size = ProjectionDisplayCompatibility.vehicleButtonSize(config.oemIconPNG) {
             // The car button on the CarPlay home screen; tapping it sends requestUI.
             info["oemIconVisible"] = true
             info["oemIconLabel"] = config.oemIconLabel
@@ -126,15 +121,6 @@ enum CarPlayInfo {
         let safe = (view["safeArea"] as? [String: Any]).map(rect) ?? "unknown"
         let draw = (view["safeArea"] as? [String: Any])?["drawUIOutsideSafeArea"] as? Bool
         return "displayXYWH=\(rect(display)) areas=\(areas.count) initial=\(initial) viewXYWH=\(rect(view)) safeXYWH=\(safe) drawOutside=\(draw.map { $0 ? "true" : "false" } ?? "unknown")"
-    }
-
-    /// Width of a square PNG from its IHDR chunk; nil unless it is square and at most 192 px.
-    static func vehicleButtonSize(in config: ReceiverConfiguration) -> Int? {
-        guard let png = config.oemIconPNG else { return nil }
-        let bytes = [UInt8](png.prefix(24))
-        guard bytes.count == 24, bytes[0] == 0x89, bytes[1] == 0x50 else { return nil }
-        let width = bytes[16..<20].reduce(0) { $0 << 8 | Int($1) }, height = bytes[20..<24].reduce(0) { $0 << 8 | Int($1) }
-        return width == height && (1...192).contains(width) ? width : nil
     }
 
     private static func hidDevice(_ uuid: String, name: String, descriptor: Data) -> [String: Any] {

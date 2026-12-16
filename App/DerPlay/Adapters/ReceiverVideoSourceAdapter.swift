@@ -1,9 +1,9 @@
 import Foundation
 import DerPlayIntegrationContracts
 
-/// The CarWithin media engine stays unchanged. Its native callback is converted
+/// The selected media engine stays unchanged. Its native callback is converted
 /// here to the DerPlay-owned source contract, on the same receiver queue.
-final class CarWithinVideoSourceAdapter: ProjectionVideoFrameSourcePort {
+final class ReceiverVideoSourceAdapter: ProjectionVideoFrameSourcePort {
     var onFrame: ((ProjectionVideoFrame) -> Void)?
     #if DEBUG
     private(set) var lastArrivalUptime: TimeInterval = 0

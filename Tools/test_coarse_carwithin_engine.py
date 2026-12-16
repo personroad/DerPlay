@@ -353,13 +353,13 @@ with tempfile.TemporaryDirectory() as tmp:
  subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',name,'-emit-module-path',str(p/(name+'.swiftmodule')),'-o',str(p/f'lib{name}.{ext}'),*map(str,sdk)],check=True)
  core='DerPlayCore';files=sorted((root/'Modules'/core/'Sources'/core).glob('*.swift'))
  subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',core,'-emit-module-path',str(p/(core+'.swiftmodule')),'-o',str(p/f'lib{core}.{ext}'),'-I',tmp,'-L',tmp,'-l'+name,*map(str,files)],check=True)
- source=(root/'App/DerPlay/Adapters/CarWithinEngine.swift').read_text().replace('import Network\n','').replace('import DerPlayCarWithinTransport\n','')
+ source=(root/'Engines/CarWithin/Source/CarWithinEngine.swift').read_text().replace('import Network\n','').replace('import DerPlayCarWithinTransport\n','')
  (p/'Ports.swift').write_text((root/'App/DerPlay/Adapters/ReceiverProjectionSource.swift').read_text().replace('import Network\n','').replace('import AVFoundation\n',''))
  (p/'Engine.swift').write_text(source);(p/'Test.swift').write_text(fixture.replace('// ACTUAL_SELECTION',actual_selection).replace('// ACTUAL_START',actual_start))
- subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+name,'-l'+core,str(p/'Ports.swift'),str(p/'Engine.swift'),str(root/'App/DerPlay/Adapters/ReceiverAppHost.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)
+ subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+name,'-l'+core,str(p/'Ports.swift'),str(p/'Engine.swift'),str(root/'App/DerPlay/Adapters/ReceiverAppHost.swift'),str(root/'Engines/CarWithin/Adapter/CarWithinHostFactory.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],env=dict(os.environ,LD_LIBRARY_PATH=tmp,DYLD_LIBRARY_PATH=tmp),check=True)
 
- # No concrete provider implementation, even as a recording stand-in, in this compilation.
+ # The local concrete provider and both host adapters are absent. Only an independent replacement fixture is present.
  absent=fixture[:fixture.index('enum Failure:Error')] + fixture[fixture.index('struct Policy:ProjectionAudioPolicy'):fixture.index('@main struct Test')] + r'''
 struct AccessoryIdentity {}
 final class AVAudioPCMBuffer {}
@@ -370,13 +370,20 @@ func CWL(_ s:String,_ a:[String]=[])->String { s }
     precondition(ReceiverAppHost.makeReceiver().sourceFactory == nil)
     let host=ReceiverAppHost.makeReceiver(includeCarWithin:true)
     precondition(host.sourceFactory == nil)
-    let injected=ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in
-        fatalError("compile-time engine exclusion must reject replacement injection")
-    })
-    precondition(injected.sourceFactory == nil)
+    let replacement = ReplacementEngine()
+    let injected = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(replacement) })
+    precondition(injected.sourceFactory != nil)
     host.queue.sync {host.start(configuration:.init());precondition(host.failures==1 && host.outputsStarted==0 && host.runtime.sourceDescriptor==nil)}
-    injected.queue.sync {injected.start(configuration:.init());precondition(injected.failures==1 && injected.outputsStarted==0 && injected.runtime.sourceDescriptor==nil)}
-    print("PASS: actual host composition compiles and selects no local source with concrete engine excluded; compile-time exclusion also rejects injected replacement engines (platform recording fixture)")
+    injected.queue.sync {
+        injected.start(configuration:.init())
+        precondition(injected.failures==0 && injected.outputsStarted==1 && injected.listening==1)
+        precondition(injected.runtime.sourceDescriptor?.id=="replacement" && replacement.starts==1)
+        let connection=NWConnection(); replacement.connection?(connection)
+        precondition(injected.sessionManager.connectionCount==1 && replacement.session != nil)
+        injected.stopOnQueue()
+        precondition(injected.runtime.sourceDescriptor==nil && replacement.stops==1 && connection.cancelled==1)
+    }
+    print("PASS: local source-excluded AppHost selects none by default and admits, starts and retires an explicitly injected replacement engine (platform recording fixture)")
  }
 }
 '''

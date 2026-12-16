@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import re
+import re, json
+from carwithin_source_unit import load_engine_sources
 
 root = Path(__file__).resolve().parents[1]
 project = (root / "TDSCarKit.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
@@ -31,8 +32,8 @@ assert "productName = DerPlayCarWithinTransport;" in project
 assert (root / "Modules/DerPlayCarWithinTransport/Package.swift").is_file()
 print("PASS: separate CarWithin Apple control listener package is linked into the iOS app target")
 
-assert 'path = "App/DerPlay/Adapters/CarWithinControlSession.swift"' in project
-file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "App/DerPlay/Adapters/CarWithinControlSession.swift";', project).group(1)
+assert 'path = "Engines/CarWithin/Source/CarWithinControlSession.swift"' in project
+file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "Engines/CarWithin/Source/CarWithinControlSession.swift";', project).group(1)
 build_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = ' + file_ref + r';', project).group(1)
 assert any(build_ref in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project))
 print("PASS: concrete CarWithin control-session adapter is in the App target")
@@ -45,8 +46,8 @@ print("PASS: independent BLE central transport package is linked into the iOS ap
 assert 'path = "App/DerPlay/Adapters/ReceiverOutputResources.swift"' in project
 print('PASS: concrete output assembly in generated App sources')
 
-assert 'path = "App/DerPlay/Adapters/CarWithinEngine.swift"' in project
-file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "App/DerPlay/Adapters/CarWithinEngine.swift";', project).group(1)
+assert 'path = "Engines/CarWithin/Source/CarWithinEngine.swift"' in project
+file_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = "Engines/CarWithin/Source/CarWithinEngine.swift";', project).group(1)
 build_ref = re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = ' + file_ref + r';', project).group(1)
 assert any(build_ref in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project))
 print("PASS: coarse CarWithin engine is in actual App sources")
@@ -63,13 +64,22 @@ ports=(root/'App/DerPlay/Adapters/ReceiverProjectionSource.swift').read_text()
 composition=(root/'App/DerPlay/Adapters/ReceiverAppHost.swift').read_text()
 assert all(t not in receiver for t in ('CarWithinEngine','CarWithinControlSession','CarPlayMediaSession'))
 assert 'ReceiverProjectionEngine: DerPlayProvider' in ports and 'ReceiverMediaSession: ProjectionInputEndpoint' in ports
-assert 'ReceiverProjectionSource(CarWithinEngine(' in composition and '#if !DERPLAY_EXCLUDE_LOCAL_ENGINE' in composition
+factory=(root/'Engines/CarWithin/Adapter/CarWithinHostFactory.swift').read_text()
+assert 'ReceiverProjectionSource(CarWithinEngine(' in factory and '#if DERPLAY_EXCLUDE_LOCAL_ENGINE' in composition
+assert 'CarWithinEngine(' not in composition and 'CarPlayInfo.' not in composition
 assert 'static func makeReceiver(sourceFactory: NativeReceiver.SourceFactory?) -> NativeReceiver' in composition
 assert 'NativeReceiver(sourceFactory: sourceFactory)' in composition
-assert '#if DERPLAY_EXCLUDE_LOCAL_ENGINE\n        return NativeReceiver(sourceFactory: nil)' in composition
+assert '#if DERPLAY_EXCLUDE_LOCAL_ENGINE\n        return makeReceiver(sourceFactory: nil)' in composition
+assert 'NativeReceiver(sourceFactory: sourceFactory)' in composition
 assert 'path = "App/DerPlay/Adapters/ReceiverProjectionSource.swift"' in project
 build=(root/'Tools/build_engine_absent_host.sh').read_text()
-assert 'EXCLUDED_SOURCE_FILE_NAMES=CarWithinEngine.swift CarWithinControlSession.swift CarPlayMediaSession.swift' in build
+assert 'EXCLUDED_SOURCE_FILE_NAMES=$excluded' in build and 'carwithin_source_unit.py' in build
+manifest=load_engine_sources(root)
+for source in manifest['sources']:
+    assert f'path = "{source}"' in project, source
+    ref=re.search(r'([0-9A-F]{24}) = \{ isa = PBXFileReference;[^\n]*path = '+re.escape(f'"{source}"')+r';', project).group(1)
+    member=re.search(r'([0-9A-F]{24}) = \{ isa = PBXBuildFile; fileRef = '+ref+r';', project).group(1)
+    assert any(member in phase for phase in re.findall(r'isa = PBXSourcesBuildPhase;[^\n]*', project)), source
 assert 'DERPLAY_EXCLUDE_LOCAL_ENGINE' in build and 'CODE_SIGNING_ALLOWED=NO' in build
 print('PASS: actual host-facing source/session/media boundary, production source inclusion and explicit engine-absent source exclusion invocation')
 

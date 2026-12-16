@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "sourceRoot": "Engines/CarWithin/Source",
+  "adapterRoot": "Engines/CarWithin/Adapter",
+  "sources": [
+    "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift",
+    "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
+    "Engines/CarWithin/Source/AirPlayCredentials.swift",
+    "Engines/CarWithin/Source/CarPlayAudio.swift",
+    "Engines/CarWithin/Source/CarPlayInfo.swift",
+    "Engines/CarWithin/Source/CarPlayMediaSession.swift",
+    "Engines/CarWithin/Source/CarWithinControlSession.swift",
+    "Engines/CarWithin/Source/CarWithinEngine.swift"
+  ],
+  "sharedHostSources": [
+    "App/ProjectionAudioSession.swift",
+    "App/ProjectionDisplayCompatibility.swift",
+    "App/WiFiCredentials.swift",
+    "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
+    "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift"
+  ],
+  "sharedDependencies": [
+    "Sources/TDSCarKitCore",
+    "Modules/DerPlayIntegrationContracts",
+    "Modules/DerPlayCarWithinTransport"
+  ],
+  "note": "Local projection provider source unit; shared protocol library and transport package remain linked in the app. Not a claim of an independently linked binary."
+}
