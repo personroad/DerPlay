@@ -16,6 +16,22 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
     private var isStopping = false
     private var isStartingOutputs = false
     private var isInstallingSource = false
+    // Routes belong to their media session. Weak tracking lets Core retire
+    // every live capability route before calling external teardown callbacks.
+    private final class LiveMediaRoute {
+        weak var router: MediaRouter?
+        init(_ router: MediaRouter) { self.router = router }
+    }
+    private var mediaRoutes: [LiveMediaRoute] = []
+
+    /// Queue-confined, run-scoped output registration.
+    public func makeMediaRouter() -> MediaRouter {
+        let router = MediaRouter()
+        guard !isStopping else { router.retire(); return router }
+        mediaRoutes.removeAll { $0.router == nil }
+        mediaRoutes.append(LiveMediaRoute(router))
+        return router
+    }
     public enum SourceError: Error { case alreadyInstalled, stopping, retiredRun }
 
     /// Registration is the lifetime of the selected source, not proof of a
@@ -70,6 +86,9 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
         }
         generationLock.withLock { generationValue = UUID() }
         sourceRegistry = ProviderRegistry()
+        let retiredRoutes = mediaRoutes
+        mediaRoutes.removeAll()
+        for route in retiredRoutes { route.router?.retire() }
         listener.cancel(cancelListener)
         resetBeforeOutputs()
         outputs.stop()
@@ -83,15 +102,27 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
 public final class MediaRouter {
     private var outputs: [(id: String, receive: (ProjectionVideoFrame) -> Void)] = []
     private var registry = ProviderRegistry()
+    public private(set) var isRetired = false
+    public enum LifecycleError: Error, Equatable { case retired }
     public init() {}
+    // Release registered capabilities before provider teardown. An in-flight
+    // traversal observes this same retired bit, without copying frame data.
+    fileprivate func retire() {
+        isRetired = true
+        outputs.removeAll()
+        registry = ProviderRegistry()
+    }
     @discardableResult public func register(id: String, receive: @escaping (ProjectionVideoFrame) -> Void) -> Bool {
-        guard !id.isEmpty, !outputs.contains(where: { $0.id == id }) else { return false }
+        guard !isRetired, !id.isEmpty, !outputs.contains(where: { $0.id == id }) else { return false }
         outputs.append((id, receive)); return true
     }
     /// Register an actual output provider, not just a descriptor. Metadata and
     /// dispatch share one registration lifetime. Observers may use register(id:).
     public func register(provider: ProjectionOutputProvider) throws {
+        guard !isRetired else { throw LifecycleError.retired }
         let descriptor = provider.descriptor
+        // Descriptor is provider code and may synchronously retire the run.
+        guard !isRetired else { throw LifecycleError.retired }
         guard descriptor.capabilities.contains(.projectionOutput) else { throw ProviderRegistry.RegistrationError.invalidDescriptor }
         guard !outputs.contains(where: { $0.id == descriptor.id }) else { throw ProviderRegistry.RegistrationError.duplicateID }
         try registry.register(descriptor)
@@ -105,6 +136,9 @@ public final class MediaRouter {
     public func publish(_ frame: ProjectionVideoFrame) {
         // Snapshot permits callbacks to unregister without mutating the active traversal.
         let current = outputs
-        for output in current { output.receive(frame) }
+        for output in current {
+            guard !isRetired else { return }
+            output.receive(frame)
+        }
     }
 }
