@@ -3,7 +3,7 @@
 // PlayPort / DiPlay / xcertplay's MfiSapAuthSetup.kt. See THIRD_PARTY_NOTICES.txt.
 import Foundation
 import CryptoKit
-#if SWIFT_PACKAGE
+#if SWIFT_PACKAGE || DERPLAY_NATIVE_LINKED
 import CTDSCarKitCrypto
 #endif
 

@@ -1,18 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+#if os(iOS)
 import AVFoundation
+#endif
 
 /// Shared Apple audio-session owner for projection and background playback.
 /// The existing render queue and counters are retained, not duplicated.
-enum ProjectionAudioSession {
-    static let renderQueue = DispatchQueue(label: "TDSCarKit.audio", qos: .userInteractive)
+public enum ProjectionAudioSession {
+    public static let renderQueue = DispatchQueue(label: "TDSCarKit.audio", qos: .userInteractive)
     // Audio decoding never blocks the video/RTSP queue. All streams share this queue.
     // Access only on renderQueue, including stream start and queued teardown.
-    static var playingStreams = 0
+    private static var playingStreams = 0
+    // The same render queue owns these mutations in both source and native builds.
+    public static func streamDidStart() { playingStreams += 1 }
+    public static func streamDidStop() { playingStreams -= 1 }
     #if os(iOS)
-    static var hasSpeakerOverride = false
+    public static func markSpeakerOverride() { hasSpeakerOverride = true }
+    public private(set) static var hasSpeakerOverride = false
     #endif
-    static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {
+    public static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {
         #if os(iOS)
         renderQueue.async { deactivateSessionIfIdle(releaseSpeakerOverride: true, holdsBackgroundAudioSession: holdsBackgroundAudioSession) }
         #endif
@@ -20,7 +26,7 @@ enum ProjectionAudioSession {
     #if os(iOS)
     /// Releases the shared session after the last stream, unless the background keep-alive still
     /// plays in it: deactivating would stop that player too and iOS would suspend the app.
-    static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {
+    public static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {
         guard playingStreams == 0 else { return }
         let session = AVAudioSession.sharedInstance()
         let keepAlive = holdsBackgroundAudioSession()
