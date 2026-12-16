@@ -174,6 +174,50 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  candidate-source-review:
+    # Independent of Apple jobs: a missing SDK or broken provider must not
+    # suppress mandatory provenance and ownership checks on candidate source.
+    if: ${{ startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        id: checkout
+        with:
+          persist-credentials: false
+      - name: Verify pinned upstream snapshots and provider lock
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          python3 Tools/verify_upstream_snapshots.py
+          python3 Tools/carwithin_source_unit.py --verify-lock
+      - name: Test provenance review gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 Tools/test_upstream_provenance.py
+      - name: Enforce historical path review
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          mkdir -p build/candidate-source-review
+          python3 Tools/upstream_provenance.py --require-reviewed --json build/candidate-source-review/historical.json --report build/candidate-source-review/historical.md
+      - name: Enforce Build28 path and declaration review
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          mkdir -p build/candidate-source-review
+          python3 Tools/upstream_provenance.py --candidate-zip Upstream/snapshots/CarWithin-2b17cab.zip --candidate-commit 2b17cab402d4fd8b9a16480211a870d42e471d7f --require-reviewed --require-resolved-declarations --json build/candidate-source-review/candidate.json --report build/candidate-source-review/candidate.md
+      - name: Verify Core boundary
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 Tools/verify_derplay_core_boundary.py
+      - name: Verify source ownership
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 Tools/verify_architecture_ownership.py
+      - name: Preserve candidate source review evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: candidate-source-review
+          path: build/candidate-source-review/
+          if-no-files-found: warn
+          retention-days: 14
+
   native-link-candidate:
     # Candidate and takeover maintenance branches. Never upload a source-linked fallback as the new provider.
     if: ${{ startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/') }}

@@ -22,6 +22,7 @@ def condition(job, branch):
 
 for branch, candidate in [('develop', False), ('main', False), ('candidate/independent-link-build135', True), ('takeover/build135-maintenance', True)]:
     assert condition('native-link-candidate', branch) == candidate, branch
+    assert condition('candidate-source-review', branch) == candidate, branch
     for job in ('baseline', 'architecture', 'upstream-candidate'):
         assert condition(job, branch) == (not candidate), (branch, job)
 assert 'mode: [bundled, absent, standalone, prebuilt]' in workflow
@@ -29,6 +30,16 @@ core_gate = workflow.split('      - name: Core lifecycle and media regression su
 assert "!cancelled() && matrix.mode == 'standalone'" in core_gate
 assert 'swift test --package-path Modules/DerPlayCore -c release' in core_gate
 assert 'set -o pipefail' in core_gate and 'core-tests.log' in core_gate
+review = workflow.split('  candidate-source-review:\n', 1)[1].split('  native-link-candidate:\n', 1)[0]
+assert 'runs-on: ubuntu-latest' in review and 'needs:' not in review
+for command in ('verify_upstream_snapshots.py', 'carwithin_source_unit.py --verify-lock',
+                'test_upstream_provenance.py', 'verify_derplay_core_boundary.py', 'verify_architecture_ownership.py'):
+    assert command in review, command
+assert review.count('--require-reviewed') == 2 and '--require-resolved-declarations' in review
+assert '--candidate-commit 2b17cab402d4fd8b9a16480211a870d42e471d7f' in review
+assert 'if: always()' in review and 'path: build/candidate-source-review/' in review
+assert review.count("!cancelled() && steps.checkout.outcome == 'success'") == 6
+print('PASS: candidate source review is independent of Apple builds and preserves strict path/declaration gates')
 print('PASS: stable and candidate/takeover dispatch are mutually exclusive; four candidate modes retained')
 
 script = root / 'Tools/build_native_link_candidate.sh'
