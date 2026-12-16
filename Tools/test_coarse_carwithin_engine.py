@@ -171,6 +171,11 @@ final class ReplacementEngine: ReceiverProjectionEngine {
     var cfg=ReceiverConfiguration(); cfg.tracksLocalOpeningPicture=true
     let absent=ReceiverAppHost.makeReceiver(includeCarWithin:false)
     precondition(absent.sourceFactory == nil && CarWithinControlListener.last == nil)
+    for mode in 0...2 {
+        precondition(ReceiverAppHost.supportsProjection(mode: mode, hasLocalSource: false) == (mode == 2))
+        precondition(ReceiverAppHost.supportsProjection(mode: mode, hasLocalSource: true))
+    }
+    precondition(!ReceiverAppHost.supportsProjection(mode: -1, hasLocalSource: true))
     let host=ReceiverAppHost.makeReceiver()
     let source=host.sourceFactory!(DispatchQueue(label:"fixture"),cfg);let engine=source.implementation
     precondition(source.descriptor.id=="carwithin")
@@ -374,6 +379,11 @@ func CWL(_ s:String,_ a:[String]=[])->String { s }
     let replacement = ReplacementEngine()
     let injected = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(replacement) })
     precondition(injected.sourceFactory != nil)
+    for mode in 0...2 {
+        precondition(ReceiverAppHost.supportsProjection(mode: mode, hasLocalSource: host.sourceFactory != nil) == (mode == 2))
+        precondition(ReceiverAppHost.supportsProjection(mode: mode, hasLocalSource: injected.sourceFactory != nil))
+    }
+    print("PASS: local receiver modes follow the injected source; remote iPad client remains independent")
     host.queue.sync {host.start(configuration:.init());precondition(host.failures==1 && host.outputsStarted==0 && host.runtime.sourceDescriptor==nil)}
     injected.queue.sync {
         injected.start(configuration:.init())

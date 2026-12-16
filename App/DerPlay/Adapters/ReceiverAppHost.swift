@@ -3,6 +3,16 @@ import Foundation
 /// Composition only: the product chooses one source at startup, while Core
 /// owns its lifetime. No new runtime, queue or provider-specific UI policy.
 enum ReceiverAppHost {
+    /// Existing remote-iPad client is independent of the bundled receiving engine.
+    /// Preserve mode IDs; availability does not rewrite a saved product setting.
+    static func supportsProjection(mode: Int, hasLocalSource: Bool) -> Bool {
+        switch mode {
+        case 0, 1: return hasLocalSource
+        case 2: return true
+        default: return false
+        }
+    }
+
     static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {
         #if DERPLAY_EXCLUDE_LOCAL_ENGINE
         return makeReceiver(sourceFactory: nil)

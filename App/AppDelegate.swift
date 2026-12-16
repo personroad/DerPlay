@@ -197,9 +197,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         DispatchQueue.main.async { [weak window, weak controller] in
             guard let window, let controller, !receiver.hasProjectionSource,
                   window.isKeyWindow, controller.isViewLoaded, controller.view.window === window,
+                  controller.engineAbsentPresentationReady,
                   let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
             do {
-                try Data("source=absent\nscene=visible\n".utf8).write(
+                try Data("source=absent\nscene=visible\nprojection=unavailable\nautostart=disabled\n".utf8).write(
                     to: cache.appendingPathComponent("DerPlayEngineAbsentReady.txt"), options: .atomic)
             } catch { NSLog("Engine-absent launch acceptance marker: %@", String(describing: error)) }
         }

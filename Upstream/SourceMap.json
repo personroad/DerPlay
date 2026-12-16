@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 checkpoint 116 public native provider/declaration entry; prior pinned origins preserved",
+  "reviewedAgainstDerPlay": "Build65 checkpoint 117: source-aware product availability and independent BMS entry; no protocol or upstream pin changes",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -1758,7 +1758,8 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e"
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "line": 164
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -1782,7 +1783,8 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e"
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "line": 164
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -1958,9 +1960,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func saveDisplaySettings() {",
-              "line": 1609
+              "line": 1621
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -1978,9 +1980,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "fileprivate func configureSettingsControls() {",
-              "line": 4389
+              "line": 4406
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2003,9 +2005,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func saveDisplaySettings() {",
-              "line": 1609
+              "line": 1621
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2023,9 +2025,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "fileprivate func configureSettingsControls() {",
-              "line": 4389
+              "line": 4406
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2048,9 +2050,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func logInstrumentFootprint() {",
-              "line": 3874
+              "line": 3889
             }
           ],
           "reason": "Exact selected upstream memory diagnostics method retained."
@@ -2063,9 +2065,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func didReceiveMemoryWarning() {",
-              "line": 3879
+              "line": 3894
             }
           ],
           "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue."
@@ -2092,9 +2094,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3203
+              "line": 3215
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2112,9 +2114,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
-              "line": 5685
+              "line": 5708
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2137,9 +2139,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
-              "line": 4228
+              "line": 4245
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2157,9 +2159,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func requestRestart(reason: String) {",
-              "line": 4233
+              "line": 4250
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2177,9 +2179,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
-              "line": 4244
+              "line": 4261
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2216,9 +2218,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3203
+              "line": 3215
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2236,9 +2238,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
-              "line": 5685
+              "line": 5708
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2261,9 +2263,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
-              "line": 4228
+              "line": 4245
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2281,9 +2283,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func requestRestart(reason: String) {",
-              "line": 4233
+              "line": 4250
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2301,9 +2303,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
-              "line": 4244
+              "line": 4261
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -2326,9 +2328,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func scanZeehoDashes() {",
-              "line": 4987
+              "line": 5004
             }
           ],
           "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address."
@@ -2342,8 +2344,8 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func exportOrShareSessionLogs() {",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
-              "line": 7218
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
+              "line": 7241
             }
           ],
           "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
@@ -2357,8 +2359,8 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func shareExportedSessionLogs() {",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
-              "line": 7227
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
+              "line": 7250
             }
           ],
           "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path."
@@ -2399,15 +2401,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6022
+              "line": 6045
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3203
+              "line": 3215
             }
           ],
           "reason": "Current validated editor and save flow retain original stores; draft and commit separated."
@@ -2434,15 +2436,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 5971
+              "line": 5994
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6022
+              "line": 6045
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
@@ -2455,15 +2457,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6022
+              "line": 6045
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3203
+              "line": 3215
             }
           ],
           "reason": "Current validated editor and save flow retain original stores; draft and commit separated."
@@ -2490,15 +2492,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 5971
+              "line": 5994
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6022
+              "line": 6045
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form."
@@ -2511,9 +2513,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 885
+              "line": 897
             }
           ],
           "reason": "Primary controller appearance and startup."
@@ -2526,9 +2528,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 885
+              "line": 897
             }
           ],
           "reason": "Primary controller appearance and startup."
@@ -2541,9 +2543,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewDidLoad() {",
-              "line": 936
+              "line": 948
             }
           ],
           "reason": "Primary controller view load, DerPlay shell adaptation."
@@ -2556,9 +2558,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewDidLoad() {",
-              "line": 936
+              "line": 948
             }
           ],
           "reason": "Primary controller view load, DerPlay shell adaptation."
@@ -2571,9 +2573,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "deinit {",
-              "line": 1572
+              "line": 1584
             }
           ],
           "reason": "Primary controller deinit timer/Wi-Fi cancellation."
@@ -2586,9 +2588,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "deinit {",
-              "line": 1572
+              "line": 1584
             }
           ],
           "reason": "Primary controller deinit timer/Wi-Fi cancellation."
@@ -2601,9 +2603,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2078
+              "line": 2090
             }
           ],
           "reason": "Primary controller trait change and appearance."
@@ -2616,9 +2618,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2078
+              "line": 2090
             }
           ],
           "reason": "Primary controller trait change and appearance."
@@ -2631,9 +2633,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7611
+              "line": 7634
             }
           ],
           "reason": "Code scanner unsupported coder init."
@@ -2646,9 +2648,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7611
+              "line": 7634
             }
           ],
           "reason": "Code scanner unsupported coder init."
@@ -2661,9 +2663,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewDidLoad() {",
-              "line": 7613
+              "line": 7636
             }
           ],
           "reason": "Code scanner view load."
@@ -2676,9 +2678,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewDidLoad() {",
-              "line": 7613
+              "line": 7636
             }
           ],
           "reason": "Code scanner view load."
@@ -2691,9 +2693,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7630
+              "line": 7653
             }
           ],
           "reason": "Code scanner appearance starts capture."
@@ -2706,9 +2708,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7630
+              "line": 7653
             }
           ],
           "reason": "Code scanner appearance starts capture."
@@ -2721,9 +2723,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7637
+              "line": 7660
             }
           ],
           "reason": "Code scanner disappearance stops capture."
@@ -2736,9 +2738,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+              "sha256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7637
+              "line": 7660
             }
           ],
           "reason": "Code scanner disappearance stops capture."
@@ -2750,7 +2752,7 @@
           "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "originLine": 3541,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+          "reviewedFileSHA256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         },
         {
@@ -2758,7 +2760,7 @@
           "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "originLine": 3573,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "1948a97dd402ab4648700ddc8e51bc1c25e6984c283c716fcc054d01f72f4e27",
+          "reviewedFileSHA256": "c0a2f50ed5f7ee93d2884d3ac28fbf41ed5670a4ee9829d2edf0597022cc3789",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         }
       ]
@@ -7113,13 +7115,14 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e"
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "line": 164
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
-              "sha256": "e679843db8b6d430ff3d03d0216e2f5e3938a87092cb488a7f3f2dd4aa2bb59b",
-              "line": 6
+              "sha256": "a2dbe6c9f373038fca7b4722b927f4b0001c5c563395ff22b844b442960395fa",
+              "line": 16
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -7138,13 +7141,14 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e"
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "line": 164
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
-              "sha256": "e679843db8b6d430ff3d03d0216e2f5e3938a87092cb488a7f3f2dd4aa2bb59b",
-              "line": 6
+              "sha256": "a2dbe6c9f373038fca7b4722b927f4b0001c5c563395ff22b844b442960395fa",
+              "line": 16
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -7162,8 +7166,9 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
-              "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {"
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {",
+              "line": 155
             }
           ],
           "reason": "Existing main-actor route; inline annotation formerly missed by lexical parser."
@@ -7176,8 +7181,9 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
-              "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {"
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {",
+              "line": 155
             }
           ],
           "reason": "Existing main-actor route; inline annotation formerly missed by lexical parser."
@@ -7190,7 +7196,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 13
             }
@@ -7205,7 +7211,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 25
             }
@@ -7220,7 +7226,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 37
             }
@@ -7235,7 +7241,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 13
             }
@@ -7250,7 +7256,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 25
             }
@@ -7265,7 +7271,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "6c8cc3c0ec1299c6a132177e04e07abb92fb7d1356246f75a20cb32683f0b52e",
+              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 37
             }

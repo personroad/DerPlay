@@ -44,8 +44,8 @@ xcrun simctl launch "$udid" "$bundle"
 container="$(xcrun simctl get_app_container "$udid" "$bundle" data)"
 marker="$container/Library/Caches/DerPlayEngineAbsentReady.txt"
 for _ in $(seq 1 30); do
-  if [[ -f "$marker" ]] && diff -q "$marker" <(printf 'source=absent\nscene=visible\n') >/dev/null; then
-    printf 'PASS: actual engine-excluded app installed, launched and visible scene confirmed absent source\n'
+  if [[ -f "$marker" ]] && diff -q "$marker" <(printf 'source=absent\nscene=visible\nprojection=unavailable\nautostart=disabled\n') >/dev/null; then
+    printf 'PASS: actual engine-excluded app installed, launched and visible scene confirmed absent source, disabled projection and automatic startup\n'
     exit 0
   fi
   sleep 1

@@ -109,6 +109,17 @@ workflow=(root/'.github/workflows/architecture-boundaries.yml').read_text()
 assert 'build_engine_absent_host.sh' in launch and 'simctl create' in launch and 'simctl install "$udid"' in launch and 'simctl launch "$udid"' in launch and 'simctl delete "$udid"' in launch
 assert 'DerPlayEngineAbsentReady.txt' in launch and 'DerPlayEngineAbsentReady.txt' in scene and '!receiver.hasProjectionSource' in scene and 'controller.view.window === window' in scene
 assert 'launch_engine_absent_host.sh' in workflow
+assert 'controller.engineAbsentPresentationReady' in scene
+assert r'projection=unavailable\nautostart=disabled\n' in scene and r'projection=unavailable\nautostart=disabled\n' in launch
+controller=(root/'App/ReceiverViewController.swift').read_text()
+assert 'ReceiverAppHost.supportsProjection(mode: modeControl.selectedSegmentIndex, hasLocalSource: receiver.hasProjectionSource)' in controller
+assert 'guard projectionAvailable else' in controller
+assert 'startButton.isEnabled = projectionAvailable && !derPlayIdentityImporting' in controller
+assert 'let needsCertificate = self.projectionAvailable &&' in controller
+assert 'private func ensureInstrumentAutoStartTimer() {\n        guard receiver.hasProjectionSource,' in controller
+assert 'private func probeInstrumentAutoStart() {\n        guard receiver.hasProjectionSource else { return }' in controller
+assert 'private func probeAutomotiveAutoStart() {\n        guard receiver.hasProjectionSource,' in controller
+assert '!receiver.hasProjectionSource && !outputMode.usesInstrumentWiFi' in controller
 print('PASS: actual source-excluded scene marker and disposable simulator acceptance invocation (not executed by this source check)')
 
 # The actual coarse BMS port is built in the product target, not merely a file reference.

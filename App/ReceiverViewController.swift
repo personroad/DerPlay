@@ -38,6 +38,18 @@ private extension ProjectionSoundOutput {
 
 final class ReceiverViewController: UIViewController, CLLocationManagerDelegate, UIScrollViewDelegate {
     private let receiver: NativeReceiver
+    private var projectionAvailable: Bool {
+        ReceiverAppHost.supportsProjection(mode: modeControl.selectedSegmentIndex, hasLocalSource: receiver.hasProjectionSource)
+    }
+    private var projectionUnavailableMessage: String { CWL("当前构建未包含本机 CarPlay 接收引擎。") }
+
+    #if DERPLAY_EXCLUDE_LOCAL_ENGINE
+    // Verify the actual selected mode and presentation, not only that a scene exists.
+    var engineAbsentPresentationReady: Bool {
+        !receiver.hasProjectionSource && !projectionAvailable && !startButton.isEnabled &&
+        statusLabel.text == projectionUnavailableMessage && instrumentAutoStartTimer == nil
+    }
+    #endif
 
     init(receiver: NativeReceiver, antBMS: ANTBMSController) {
         self.receiver = receiver
@@ -3266,12 +3278,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 identity = try AccessoryIdentityStore.loadFromBundle()
                 log(CWL("已从内置资源载入 MFi 身份，ECDSA 自检通过"))
             }
-            startButton.isEnabled = true
-            statusLabel.text = CWL("可以开始连接")
+            startButton.isEnabled = projectionAvailable
+            statusLabel.text = projectionAvailable ? CWL("可以开始连接") : projectionUnavailableMessage
         } catch {
             identity = nil
-            statusLabel.text = CWL("需要导入 MFi 证书"); startButton.isEnabled = !derPlayIdentityImporting
-            log(CWL("请通过 Documents/IdentityImport 导入 certificate.p7b、leaf.cer 和 private.x963。错误：{1}", [String(describing: error.localizedDescription)]))
+            statusLabel.text = projectionAvailable ? CWL("需要导入 MFi 证书") : projectionUnavailableMessage
+            startButton.isEnabled = projectionAvailable && !derPlayIdentityImporting
+            if projectionAvailable || importing {
+                log(CWL("请通过 Documents/IdentityImport 导入 certificate.p7b、leaf.cer 和 private.x963。错误：{1}", [String(describing: error.localizedDescription)]))
+            }
             if importing { saveIdentityImportResult("failure: \(error.localizedDescription)") }
         }
     }
@@ -3407,8 +3422,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if running || waitingForNetwork { stop(); return }
         guard !wifiAddSavePending, !wifiJoinPending else { return }
         // Remote iPad projection uses its existing separate client path.
-        guard modeControl.selectedSegmentIndex == 2 || receiver.hasProjectionSource else {
-            statusLabel.text = CWL("当前构建未包含本机 CarPlay 接收引擎。")
+        guard projectionAvailable else {
+            statusLabel.text = projectionUnavailableMessage
             return
         }
         guard identity != nil else {
@@ -3847,7 +3862,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             self?.videoActions.isHidden = true
             self?.controlBar.isHidden = true
         }
-        statusLabel.text = identity == nil ? CWL("需要导入 MFi 证书") : CWL("已停止")
+        statusLabel.text = !projectionAvailable ? projectionUnavailableMessage : identity == nil ? CWL("需要导入 MFi 证书") : CWL("已停止")
         log(CWL("CarPlay 接收已停止"))
     }
 
@@ -3931,7 +3946,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         ensureInstrumentAutoStartTimer()
     }
     private func ensureInstrumentAutoStartTimer() {
-        guard (instrumentAutoStartSwitch.isOn || automotiveAutoStartEnabled), UIApplication.shared.applicationState == .active else {
+        guard receiver.hasProjectionSource,
+              (instrumentAutoStartSwitch.isOn || automotiveAutoStartEnabled), UIApplication.shared.applicationState == .active else {
             instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
             return
         }
@@ -3941,7 +3957,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
     }
     private func probeAutomotiveAutoStart() {
-        guard automotiveAutoStartEnabled else { return }
+        guard receiver.hasProjectionSource, automotiveAutoStartEnabled else { return }
         guard let local = ReceiverConfiguration.wifiIPv4Address() else {
             deviceAutoStart.automotiveDisconnected(); return
         }
@@ -3972,6 +3988,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
     }
     private func probeInstrumentAutoStart() {
+        guard receiver.hasProjectionSource else { return }
         if outputMode == .automotiveEasyConn { probeAutomotiveAutoStart(); return }
         if !outputMode.cfmoto, ReceiverConfiguration.wifiIPv4Address() == nil {
             deviceAutoStart.suppressInstrument(nil)
@@ -4048,10 +4065,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : CWL("先启动此接收屏，再从另一台 iPhone 发起连接。")
         refreshNetworkSummary()
         refreshVideoOutputSummary()
-        startButton.isEnabled = !derPlayIdentityImporting
+        startButton.isEnabled = projectionAvailable && !derPlayIdentityImporting
         startButton.configuration?.image = UIImage(systemName: "play.fill")
-        setPlaybackActionTitle(remote ? CWL("连接到 iPad") : local ? CWL("启动本机 CarPlay") : CWL("启动 CarPlay 接收屏"))
-        statusLabel.text = identity == nil ? CWL("需要导入 MFi 证书") : remote ? CWL("请选择接收端") : CWL("准备就绪")
+        setPlaybackActionTitle(!projectionAvailable ? projectionUnavailableMessage : remote ? CWL("连接到 iPad") : local ? CWL("启动本机 CarPlay") : CWL("启动 CarPlay 接收屏"))
+        statusLabel.text = !projectionAvailable ? projectionUnavailableMessage : identity == nil ? CWL("需要导入 MFi 证书") : remote ? CWL("请选择接收端") : CWL("准备就绪")
         refreshCurrentNetwork(requestPermission: false)
         reloadVisibleSettings()
     }
@@ -5222,6 +5239,11 @@ extension ReceiverViewController {
                         carPlayRows.append(.page("电池与 BMS", icon: ("battery.100", .systemGreen)) { [unowned self] in self.antBMS.settingsPage() })
                     }
                 }
+                // In a source-absent build, BMS must remain directly reachable even
+                // when the persisted output is local/browser rather than an instrument.
+                if !receiver.hasProjectionSource && !outputMode.usesInstrumentWiFi {
+                    carPlayRows.append(.page("电池与 BMS", icon: ("battery.100", .systemGreen)) { [unowned self] in self.antBMS.settingsPage() })
+                }
                 if modeControl.selectedSegmentIndex == 2 { carPlayRows.append(.view(receiverPicker)) }
                 // Preserve upstream entries even when DerPlay has a similar presentation.
                 // Shared UIControls only appear once on this page; child pages reload on return.
@@ -5391,8 +5413,9 @@ extension ReceiverViewController {
         derPlayShell.scheduleDashboardStatus { [weak self] in
             guard let self else { return ([], nil, false) }
             var lines: [String?] = [self.statusLabel.text, self.startupHint.isHidden ? nil : self.startupHint.text]
-            let needsCertificate = self.identity == nil && !self.derPlayIdentityImporting && !self.running && !self.waitingForNetwork
-            if self.derPlayIdentityImporting { lines = [CWL("验证中…")] }
+            let needsCertificate = self.projectionAvailable && self.identity == nil && !self.derPlayIdentityImporting && !self.running && !self.waitingForNetwork
+            if !self.projectionAvailable { lines = [self.projectionUnavailableMessage] }
+            else if self.derPlayIdentityImporting { lines = [CWL("验证中…")] }
             else if needsCertificate { lines = [CWL("需要导入 MFi 证书")] }
             else {
                 let suppressed = [CWL("已停止"), CWL("准备就绪"), CWL("可以开始连接"), CWL("需要导入 MFi 证书")]
