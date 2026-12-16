@@ -19,7 +19,16 @@ public final class OutputLifecycle<ID: Hashable, Resources: AnyObject> {
 
     public func start(actions: [ID: () -> Void], whileCurrent: () -> Bool = { true }) {
         precondition(Self.isCompletePlan(order: startupOrder, actions: actions), "Incomplete or duplicate output startup plan")
-        for id in startupOrder {
+        startSelected(actions: actions, selected: startupOrder, whileCurrent: whileCurrent)
+    }
+
+    /// Starts a selected subset while retaining the same owner-queue and compatibility order.
+    /// The action keys must exactly match the selected IDs; shutdown remains unconditional.
+    public func startSelected(actions: [ID: () -> Void], selected: [ID], whileCurrent: () -> Bool = { true }) {
+        precondition(Self.isValidSelection(order: startupOrder, selected: selected, actions: actions),
+                     "Invalid selected output startup plan")
+        let selectedIDs = Set(selected)
+        for id in startupOrder where selectedIDs.contains(id) {
             guard whileCurrent() else { return }
             actions[id]?()
         }
@@ -31,5 +40,12 @@ public final class OutputLifecycle<ID: Hashable, Resources: AnyObject> {
 
     public static func isCompletePlan<Action>(order: [ID], actions: [ID: Action]) -> Bool {
         Set(order).count == order.count && Set(order) == Set(actions.keys)
+    }
+
+    public static func isValidSelection<Action>(order: [ID], selected: [ID], actions: [ID: Action]) -> Bool {
+        let orderIDs = Set(order)
+        let selectedIDs = Set(selected)
+        return orderIDs.count == order.count && selectedIDs.count == selected.count &&
+            selectedIDs.isSubset(of: orderIDs) && Set(actions.keys) == selectedIDs
     }
 }

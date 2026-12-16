@@ -1702,7 +1702,7 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+            "App/NativeReceiver.swift": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
             "Engines/CarWithin/Source/CarWithinControlSession.swift": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
@@ -1710,11 +1710,11 @@
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift": "4f84016b12de9f904184c22ce6c94a405a7787cb09a0ef24a44044c1f70f09d0",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift": "3468226e0c320ead6e3451cb61dc514b9e6ccf7fb9e89ca4ea779a97acdc312a",
-            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "30810af89175e898b786b5b219482e15061f50cd9dd93602799b0b75bdca1db5",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "bf6f8007154c29a21a01a4dbe2066f937c846c8a0f9c7accc502d98ee08acfe7",
             "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "0704914a113e5f6af1ef0ee90841a7dc90861c6b70443d1ada5fc7976d11ec1d",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift": "235850d1367244ca90775d4291f3b748ab5582c738ecf17c8be055bf7d3307a9",
-            "Modules/DerPlayCore/Sources/DerPlayCore/OutputLifecycle.swift": "de6ef04bfe5d39a04c5d1c4b925cc61d30b05c6f6d2e0c2277b8df6e77b16916",
+            "Modules/DerPlayCore/Sources/DerPlayCore/OutputLifecycle.swift": "e9f058aaff3cbd36ca82ee6da52cc34492863e75f69431f2647197f1c74b1c18",
             "Modules/DerPlayCore/Sources/DerPlayCore/InstrumentRecoveryPolicy.swift": "de6222806bd202f33e345ca24e56ad8e59c6ae4d5f0220855456a70f49b98e71",
             "Modules/DerPlayCore/Sources/DerPlayCore/AudioRouter.swift": "89222a6ca1a78a921eae5f4a34b9de259428164e3dba20375bfc2e1eebd72a7a",
             "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift": "2874188e674e58ccdbf24678c9b87be487add07de3e96e6a4d4f885106fe6e6e",
@@ -1722,7 +1722,7 @@
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift": "8596317a08778bacaec913be5010c736b5d609093e1eba7d5d3f2c60e416e106",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProviderContracts.swift": "850bffaebd3086fe3f9fd04188b1bf8345eee6468367c12468278ae3bf32f6bb",
-            "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift": "ca72f2d00431de28f7cae9e2cb626633ac89b0aa567b725a25e36bf2f9bb7449",
+            "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift": "8817ffcd3ddc103219c08233a040825a2d66205fff55304c78e666abf71ecdfb",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
             "App/DerPlay/Adapters/ReceiverOutputResources.swift": "607331cef40a7136bdf8279c1d2405c3270008323bf65e6209023321fa559d2d",
@@ -1735,7 +1735,7 @@
             "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift": "5239868840590dcd4e79e3ea74c56619f78e56be4bffba096944b40171a9fc2e"
           },
           "decision": "adapted",
-          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.; Retired provider transport predicates and EOF/terminal callbacks now require the captured generation during ordered shutdown.; Core single-session EOF/terminal ownership now retires before external callbacks, preserving legacy two-phase lifecycle.; Same-run video admission now validates both Core ticket and current media identity, preserving legacy two-phase lifecycle. Whole-runtime teardown ownership and source admission re-reviewed at checkpoint 110; original shutdown order preserved. Checkpoint 111: generation-bound output traversal and source start guard plus teardown-wide admission suspension; original protocol and cleanup order retained. Checkpoint 112: reviewed factory admission retirement and unadmitted session cleanup; no wire protocol changes. Checkpoint 114: Provider factory and wire geometry adapter now optional unit; shared video adapter rename and host touch default seam; explicit replacement fixture passes source exclusion. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 117: reviewed changed composition and UI availability branches; original projection-enabled behavior and pinned protocol/geometry implementation retained, absent-source startup/certificate prompts and probe timers gated; BMS settings stay available. Existing declarations preserved; exact target hashes updated. Apple acceptance remains pending. Checkpoint 120: reviewed the single ZXMoto route correction forwarding the existing keyframe flag; strict recording fixture reproduces the Apple compile failure and passes after repair. No new protocol or upstream pin change. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: scoped external display recovery and LuXing diagnostic review; rebind current destination bytes, preserve historical scope; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership and KOVE route; rebind current destination bytes, preserve historical scope; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed external picture retirement; rebind current destination bytes, preserve historical scope; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md.",
+          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.; Retired provider transport predicates and EOF/terminal callbacks now require the captured generation during ordered shutdown.; Core single-session EOF/terminal ownership now retires before external callbacks, preserving legacy two-phase lifecycle.; Same-run video admission now validates both Core ticket and current media identity, preserving legacy two-phase lifecycle. Whole-runtime teardown ownership and source admission re-reviewed at checkpoint 110; original shutdown order preserved. Checkpoint 111: generation-bound output traversal and source start guard plus teardown-wide admission suspension; original protocol and cleanup order retained. Checkpoint 112: reviewed factory admission retirement and unadmitted session cleanup; no wire protocol changes. Checkpoint 114: Provider factory and wire geometry adapter now optional unit; shared video adapter rename and host touch default seam; explicit replacement fixture passes source exclusion. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 117: reviewed changed composition and UI availability branches; original projection-enabled behavior and pinned protocol/geometry implementation retained, absent-source startup/certificate prompts and probe timers gated; BMS settings stay available. Existing declarations preserved; exact target hashes updated. Apple acceptance remains pending. Checkpoint 120: reviewed the single ZXMoto route correction forwarding the existing keyframe flag; strict recording fixture reproduces the Apple compile failure and passes after repair. No new protocol or upstream pin change. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: scoped external display recovery and LuXing diagnostic review; rebind current destination bytes, preserve historical scope; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership and KOVE route; rebind current destination bytes, preserve historical scope; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed external picture retirement; rebind current destination bytes, preserve historical scope; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md. Build135 maintenance: moved the pure provider activation selection into ReceiverOutputRegistry.Selection and added validated Core selected startup; the complete shutdown order and concrete AppHost resources remain unchanged. See BUILD135-OUTPUT-SELECTION-MAINTENANCE.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1832,6 +1832,10 @@
             {
               "path": "docs/architecture/BUILD135-SESSION-DELIVERY-MAINTENANCE.md",
               "sha256": "1ded1f8b0fe52d2e663773f3e7e20519a558403c1de0a959f726becaee6749e1"
+            },
+            {
+              "path": "docs/architecture/BUILD135-OUTPUT-SELECTION-MAINTENANCE.md",
+              "sha256": "708374305cf1a40a4c724bbf9f0e60a34867c18e6fcc323d17bbae1b430c34cc"
             }
           ]
         },
@@ -1839,15 +1843,16 @@
           "beforeSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
           "afterSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
           "destinationHashes": {
-            "App/PxcConnection.swift": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+            "App/PxcConnection.swift": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift": "0122f9bf9f046373be22daae04ae545d0f2072d8e48c17b7c8ee1762acd90964",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "f6fd34286ef86e88d4a9aee5b61875666f71e5d46bc9eb3ce80a837a3bb25f42",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
-            "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8"
+            "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+            "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift": "8b3f12d54a76f788fda7703e01a6e1089c563f9095499e9f21f293eb28161939"
           },
           "decision": "adapted",
-          "reason": "Reviewed prior heartbeat/EOF/pull/align/close changes already present; named advanced profile and written-video state now wired to existing bridge, preserving Ford/auth isolation. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md.",
+          "reason": "Reviewed prior heartbeat/EOF/pull/align/close changes already present; named advanced profile and written-video state now wired to existing bridge, preserving Ford/auth isolation. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build135 maintenance: moved pure PXC lifecycle and explicit engine-route policies into DerPlayAutomotiveEasyConn; socket/condition ownership and protocol behavior remain in AppHost. See BUILD135-PXC-POLICY-EXTRACTION.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1856,6 +1861,10 @@
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
               "sha256": "d10817d9e708821b7ad8817cdb19a63b871cc0f23aa3c3af7a8649f1190ec831"
+            },
+            {
+              "path": "docs/architecture/BUILD135-PXC-POLICY-EXTRACTION.md",
+              "sha256": "8098ade89c14226e86268ef324bc8d49fccdd79acfaddf67e376866317957b19"
             }
           ]
         },
@@ -2600,19 +2609,24 @@
           "beforeSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
           "afterSHA256": "bdb1111843095276d70032e496157b03615ee54c2817fbaecfba77e8a94dbb79",
           "destinationHashes": {
-            "App/PxcConnection.swift": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+            "App/PxcConnection.swift": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift": "0122f9bf9f046373be22daae04ae545d0f2072d8e48c17b7c8ee1762acd90964",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "f6fd34286ef86e88d4a9aee5b61875666f71e5d46bc9eb3ce80a837a3bb25f42",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
-            "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8"
+            "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
+            "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift": "8b3f12d54a76f788fda7703e01a6e1089c563f9095499e9f21f293eb28161939"
           },
           "decision": "adapted",
-          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition.",
+          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Build135 maintenance: moved pure PXC lifecycle and explicit engine-route policies into DerPlayAutomotiveEasyConn; socket/condition ownership and protocol behavior remain in AppHost. See BUILD135-PXC-POLICY-EXTRACTION.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
               "sha256": "d10817d9e708821b7ad8817cdb19a63b871cc0f23aa3c3af7a8649f1190ec831"
+            },
+            {
+              "path": "docs/architecture/BUILD135-PXC-POLICY-EXTRACTION.md",
+              "sha256": "8098ade89c14226e86268ef324bc8d49fccdd79acfaddf67e376866317957b19"
             }
           ]
         },
@@ -2942,7 +2956,7 @@
           "beforeSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "afterSHA256": "e9a98b9c7dc34c95f762192ebc4e3a8318ead3bf293dd8a797a11ffaa11b9cc3",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+            "App/NativeReceiver.swift": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
             "Engines/CarWithin/Source/CarWithinControlSession.swift": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
@@ -2950,11 +2964,11 @@
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift": "4f84016b12de9f904184c22ce6c94a405a7787cb09a0ef24a44044c1f70f09d0",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift": "3468226e0c320ead6e3451cb61dc514b9e6ccf7fb9e89ca4ea779a97acdc312a",
-            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "30810af89175e898b786b5b219482e15061f50cd9dd93602799b0b75bdca1db5",
+            "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift": "bf6f8007154c29a21a01a4dbe2066f937c846c8a0f9c7accc502d98ee08acfe7",
             "Modules/DerPlayCore/Sources/DerPlayCore/SessionManager.swift": "fc1f95cc16848878887528f90e83e2652c8be7b6ee6f43dbdcfd48ff4b4174a2",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "0704914a113e5f6af1ef0ee90841a7dc90861c6b70443d1ada5fc7976d11ec1d",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift": "235850d1367244ca90775d4291f3b748ab5582c738ecf17c8be055bf7d3307a9",
-            "Modules/DerPlayCore/Sources/DerPlayCore/OutputLifecycle.swift": "de6ef04bfe5d39a04c5d1c4b925cc61d30b05c6f6d2e0c2277b8df6e77b16916",
+            "Modules/DerPlayCore/Sources/DerPlayCore/OutputLifecycle.swift": "e9f058aaff3cbd36ca82ee6da52cc34492863e75f69431f2647197f1c74b1c18",
             "Modules/DerPlayCore/Sources/DerPlayCore/InstrumentRecoveryPolicy.swift": "de6222806bd202f33e345ca24e56ad8e59c6ae4d5f0220855456a70f49b98e71",
             "Modules/DerPlayCore/Sources/DerPlayCore/AudioRouter.swift": "89222a6ca1a78a921eae5f4a34b9de259428164e3dba20375bfc2e1eebd72a7a",
             "Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift": "2874188e674e58ccdbf24678c9b87be487add07de3e96e6a4d4f885106fe6e6e",
@@ -2962,7 +2976,7 @@
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift": "8596317a08778bacaec913be5010c736b5d609093e1eba7d5d3f2c60e416e106",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProviderContracts.swift": "850bffaebd3086fe3f9fd04188b1bf8345eee6468367c12468278ae3bf32f6bb",
-            "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift": "ca72f2d00431de28f7cae9e2cb626633ac89b0aa567b725a25e36bf2f9bb7449",
+            "Modules/DerPlayReceiverSupport/Sources/DerPlayReceiverSupport/ReceiverOutputRegistry.swift": "8817ffcd3ddc103219c08233a040825a2d66205fff55304c78e666abf71ecdfb",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionStartupProgress.swift": "410a7da7fdefbd7c88be500b2ca1e17d42274d2128702598f60a9e802245e07c",
             "App/DerPlay/Adapters/ReceiverOutputResources.swift": "607331cef40a7136bdf8279c1d2405c3270008323bf65e6209023321fa559d2d",
@@ -2975,7 +2989,7 @@
             "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift": "5239868840590dcd4e79e3ea74c56619f78e56be4bffba096944b40171a9fc2e"
           },
           "decision": "adapted",
-          "reason": "Scoped Build28 review: see checkpoint 127 evidence for actual port or intentional product metadata/document disposition. Checkpoint 128: scoped external display recovery and LuXing diagnostic review; rebind current destination bytes, preserve historical scope; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership and KOVE route; rebind current destination bytes, preserve historical scope; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed external picture retirement; rebind current destination bytes, preserve historical scope; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md.",
+          "reason": "Scoped Build28 review: see checkpoint 127 evidence for actual port or intentional product metadata/document disposition. Checkpoint 128: scoped external display recovery and LuXing diagnostic review; rebind current destination bytes, preserve historical scope; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership and KOVE route; rebind current destination bytes, preserve historical scope; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed external picture retirement; rebind current destination bytes, preserve historical scope; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md. Build135 maintenance: moved the pure provider activation selection into ReceiverOutputRegistry.Selection and added validated Core selected startup; the complete shutdown order and concrete AppHost resources remain unchanged. See BUILD135-OUTPUT-SELECTION-MAINTENANCE.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-127.md",
@@ -3012,6 +3026,10 @@
             {
               "path": "docs/architecture/BUILD135-SESSION-DELIVERY-MAINTENANCE.md",
               "sha256": "1ded1f8b0fe52d2e663773f3e7e20519a558403c1de0a959f726becaee6749e1"
+            },
+            {
+              "path": "docs/architecture/BUILD135-OUTPUT-SELECTION-MAINTENANCE.md",
+              "sha256": "708374305cf1a40a4c724bbf9f0e60a34867c18e6fcc323d17bbae1b430c34cc"
             }
           ]
         },

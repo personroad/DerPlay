@@ -125,6 +125,65 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testRuntimeStartsOnlySelectedOutputsInCompatibilityOrder() {
+        final class Resource {}
+        var events: [String] = []
+        let outputs = OutputLifecycle(resources: Resource(), startupOrder: ["a", "b", "c"],
+            shutdownOrder: ["c", "b", "a"], shutdownActions: [
+                "a": { _ in events.append("a-") },
+                "b": { _ in events.append("b-") },
+                "c": { _ in events.append("c-") }
+            ])
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1, outputs: outputs)
+        runtime.startSelectedOutputs(actions: [
+            "a": { events.append("a+") },
+            "c": { events.append("c+") }
+        ], selected: ["c", "a"])
+        XCTAssertEqual(events, ["a+", "c+"])
+        runtime.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+        XCTAssertEqual(Array(events.suffix(3)), ["c-", "b-", "a-"])
+        XCTAssertTrue(OutputLifecycle<String, Resource>.isValidSelection(order: ["a", "b", "c"],
+            selected: ["c", "a"], actions: ["a": {}, "c": {}]))
+        XCTAssertFalse(OutputLifecycle<String, Resource>.isValidSelection(order: ["a", "b", "c"],
+            selected: ["c", "c"], actions: ["c": {}]))
+        XCTAssertFalse(OutputLifecycle<String, Resource>.isValidSelection(order: ["a", "b", "c"],
+            selected: ["missing"], actions: ["missing": {}]))
+        XCTAssertFalse(OutputLifecycle<String, Resource>.isValidSelection(order: ["a", "b", "c"],
+            selected: ["a"], actions: ["a": {}, "b": {}]))
+    }
+
+    func testSelectedOutputStartupRejectsNestedStart() {
+        final class Resource {}
+        var events: [String] = []
+        let outputs = OutputLifecycle(resources: Resource(), startupOrder: ["a", "b"],
+            shutdownOrder: ["a", "b"], shutdownActions: ["a": { _ in }, "b": { _ in }])
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1, outputs: outputs)
+        runtime.startSelectedOutputs(actions: [
+            "a": {
+                events.append("a+")
+                runtime.startSelectedOutputs(actions: ["b": { events.append("nested b+") }], selected: ["b"])
+            },
+            "b": { events.append("b+") }
+        ], selected: ["a", "b"])
+        XCTAssertEqual(events, ["a+", "b+"])
+    }
+
+    func testSelectedOutputStartupStopsAtRetiredRun() {
+        final class Resource {}
+        var events: [String] = []
+        let outputs = OutputLifecycle(resources: Resource(), startupOrder: ["a", "b"],
+            shutdownOrder: ["a", "b"], shutdownActions: ["a": { _ in }, "b": { _ in }])
+        let runtime = DerPlayRuntime<Resource, Resource, TestSource, String, Resource>(maximumConnections: 1, outputs: outputs)
+        runtime.startSelectedOutputs(actions: [
+            "a": {
+                events.append("a+")
+                runtime.stop(cancelListener: { _ in }, resetBeforeOutputs: {}, resetAfterOutputs: {}, cancelConnection: { _ in }, stopSession: { _ in })
+            },
+            "b": { events.append("stale b+") }
+        ], selected: ["a", "b"])
+        XCTAssertEqual(events, ["a+"])
+    }
+
     func testOutputStartupStopsAtRetiredRunAndRejectsNestedStart() {
         final class Resource {}
         var events: [String] = []

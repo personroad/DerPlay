@@ -70,6 +70,15 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
         outputs.start(actions: actions, whileCurrent: { self.isCurrent(run) })
     }
 
+    /// Starts only configured providers without weakening the complete shutdown plan.
+    public func startSelectedOutputs(actions: [OutputID: () -> Void], selected: [OutputID]) {
+        guard !isStopping, !isStartingOutputs else { return }
+        isStartingOutputs = true
+        defer { isStartingOutputs = false }
+        let run = generation
+        outputs.startSelected(actions: actions, selected: selected, whileCurrent: { self.isCurrent(run) })
+    }
+
     /// Preserve the receiver's actual teardown order, including initial cleanup and repeated stops.
     /// Called on the same serial owner queue as admission and output startup.
     public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,

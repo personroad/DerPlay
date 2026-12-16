@@ -386,6 +386,23 @@ final class NativeReceiver {
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
                               requestNinebotNavigation: (() -> Void)?) {
         let outputRun = generation
+        let resolvedCFMotoTarget = configuration.cfmotoAddress.flatMap { $0.isEmpty ? nil : $0 }
+            ?? PxcConnection.gateway(for: configuration.address)
+        let selection = ReceiverOutputRegistry.Selection(
+            zeeho: configuration.zeehoAddress != nil,
+            cfmoto: configuration.cfmotoProfile != nil && resolvedCFMotoTarget != nil,
+            motorcycle: configuration.motorcycleProfile != nil,
+            eylink: configuration.eylinkProfile != nil,
+            ninebot: configuration.ninebotAddress != nil,
+            declaredJPEG: configuration.declaredProtocolOutput?.engine == .declaredJPEGV1,
+            tailingSeven: configuration.tailingSevenAddress != nil,
+            tailing: configuration.tailingAddress != nil,
+            zxmoto: configuration.zxmotoAddress.map { !$0.isEmpty } ?? false,
+            carLife: configuration.carLifeEnabled,
+            carLinkDirect: configuration.carLinkHeadUnitAddress != nil,
+            carLinkRelay: configuration.carLinkRelayAddress != nil,
+            browser: configuration.videoOutputPort != nil)
+        let selectedProviders = selection.providers
         var providers: [ReceiverOutputRegistry.Provider: () -> Void] = [:]
         providers[.zeeho] = {
             if let target = configuration.zeehoAddress {
@@ -423,9 +440,7 @@ final class NativeReceiver {
             }
         }
         providers[.cfmoto] = {
-            if let profile = configuration.cfmotoProfile,
-               let target = configuration.cfmotoAddress.flatMap({ $0.isEmpty ? nil : $0 })
-                   ?? PxcConnection.gateway(for: configuration.address) {
+            if let profile = configuration.cfmotoProfile, let target = resolvedCFMotoTarget {
                 let run = self.generation
                 let output = profile == .sixInch ? self.cfmoto62 : self.cfmoto5
                 let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
@@ -653,7 +668,8 @@ final class NativeReceiver {
                                        configureCallbacks: { [weak self] output in self?.configureBrowserCallbacks(output, run: run) })
             }
         }
-        runtime.startOutputs(actions: providers)
+        let selectedActions = providers.filter { selectedProviders.contains($0.key) }
+        runtime.startSelectedOutputs(actions: selectedActions, selected: selectedProviders)
     }
 
     func requestHondaMirrorPage(completion: @escaping (Bool) -> Void) {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build135 candidate: prebuilt provider boundary and runtime-owned route; changed declaration anchors reviewed, not behavioral equivalence",
+  "reviewedAgainstDerPlay": "Build135 candidate: prebuilt provider boundary and runtime-owned route; changed declaration anchors reviewed, not behavioral equivalence; Build135 selected receiver output startup policy reviewed; Build135 PXC lifecycle and route policy extraction reviewed",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -458,7 +458,7 @@
         "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
         "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift"
       ],
-      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core. Coarse CarWithinEngine retains identity, listener, session factory and control I/O dispatch; host retains admission and global callbacks. AppHost selects the source and maps product /info; concrete listener publication and preview delivery are run-bound. Coarse source/session/media host port preserves existing implementation behind Core identity handles. Provider source and product factory relocated to explicit source/adapter unit; shared host media adapter is provider-neutral. Checkpoint 116: actual product calls the public native provider/declaration entries; concrete provider bytes unchanged.",
+      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core. Coarse CarWithinEngine retains identity, listener, session factory and control I/O dispatch; host retains admission and global callbacks. AppHost selects the source and maps product /info; concrete listener publication and preview delivery are run-bound. Coarse source/session/media host port preserves existing implementation behind Core identity handles. Provider source and product factory relocated to explicit source/adapter unit; shared host media adapter is provider-neutral. Checkpoint 116: actual product calls the public native provider/declaration entries; concrete provider bytes unchanged. Build135 maintenance: pure output activation selection moved to ReceiverOutputRegistry.Selection; Core starts only selected callbacks in historical order while retaining unconditional full shutdown. See BUILD135-OUTPUT-SELECTION-MAINTENANCE.md.",
       "reviewedSymbols": [
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -468,7 +468,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
               "line": 286
             }
@@ -483,15 +483,15 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func stopOnQueue() {",
-              "line": 824
+              "line": 840
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
-              "sha256": "30810af89175e898b786b5b219482e15061f50cd9dd93602799b0b75bdca1db5",
+              "sha256": "bf6f8007154c29a21a01a4dbe2066f937c846c8a0f9c7accc502d98ee08acfe7",
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,",
-              "line": 75
+              "line": 84
             }
           ],
           "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
@@ -504,15 +504,15 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func stopOnQueue() {",
-              "line": 824
+              "line": 840
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
-              "sha256": "30810af89175e898b786b5b219482e15061f50cd9dd93602799b0b75bdca1db5",
+              "sha256": "bf6f8007154c29a21a01a4dbe2066f937c846c8a0f9c7accc502d98ee08acfe7",
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,",
-              "line": 75
+              "line": 84
             }
           ],
           "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
@@ -525,13 +525,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 166
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -564,7 +564,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -624,13 +624,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 166
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -663,7 +663,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -724,13 +724,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "line": 306
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "line": 317
             }
           ],
@@ -772,13 +772,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "line": 306
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "line": 317
             }
           ],
@@ -969,9 +969,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 755
+              "line": 771
             }
           ],
           "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
@@ -984,9 +984,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 755
+              "line": 771
             }
           ],
           "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
@@ -1029,9 +1029,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {",
-              "line": 676
+              "line": 692
             }
           ],
           "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
@@ -1044,9 +1044,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 755
+              "line": 771
             }
           ],
           "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
@@ -1059,9 +1059,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func sendLegacyKeyFrameRequest() {",
-              "line": 799
+              "line": 815
             }
           ],
           "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
@@ -1074,7 +1074,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 122
             }
@@ -1089,15 +1089,15 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func configureExternalProjection(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID,",
-              "line": 1100
+              "line": 1116
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {",
-              "line": 963
+              "line": 979
             }
           ],
           "reason": "Upstream secondary stream selection moved into admitted-session host helper; original primary preview retained. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md."
@@ -1200,7 +1200,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 214
             },
@@ -1239,7 +1239,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "b03a462de6bbb54dd45566b598188f92ee484955e7564b042370ffef5d41336b",
+              "sha256": "ac468b48c8e0b3d1917bb77b42aabf7fce7463d9f4949d8c8a2a2431292d35f0",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 166
             }
@@ -4292,9 +4292,10 @@
         "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift",
         "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift",
-        "App/OpenCfMotoPxcBridge.swift"
+        "App/OpenCfMotoPxcBridge.swift",
+        "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift"
       ],
-      "reason": "Ford policy, engine-specific geometry and close lifecycle boundaries.",
+      "reason": "Ford policy, engine-specific geometry and close lifecycle boundaries. Build135 maintenance: pure first-failure/close-phase lifecycle and explicit engine-route selection extracted to PxcSessionPolicies; socket, condition and protocol ownership remain in AppHost. See BUILD135-PXC-POLICY-EXTRACTION.md.",
       "reviewedSymbols": [
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -4304,7 +4305,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {",
               "line": 686
             }
@@ -4319,7 +4320,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func waitForH264Request() throws -> Int {",
               "line": 1230
             }
@@ -4334,7 +4335,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {",
               "line": 1398
             }
@@ -4349,7 +4350,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func close() {",
               "line": 1440
             }
@@ -4364,7 +4365,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {",
               "line": 686
             }
@@ -4379,7 +4380,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func waitForH264Request() throws -> Int {",
               "line": 1230
             }
@@ -4394,7 +4395,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {",
               "line": 1398
             }
@@ -4409,7 +4410,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func close() {",
               "line": 1440
             }
@@ -4424,7 +4425,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {",
               "line": 281
             }
@@ -4439,7 +4440,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {",
               "line": 281
             }
@@ -4482,7 +4483,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
               "line": 164
             }
@@ -4497,7 +4498,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
               "line": 164
             }
@@ -4512,7 +4513,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func start() throws {",
               "line": 336
             }
@@ -4527,7 +4528,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func start() throws {",
               "line": 336
             }
@@ -4542,7 +4543,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func checkHealth() throws {",
               "line": 1406
             }
@@ -4557,7 +4558,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func checkHealth() throws {",
               "line": 1406
             }
@@ -4572,7 +4573,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "private func checkLocked() throws {",
               "line": 1415
             }
@@ -4587,7 +4588,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "private func checkLocked() throws {",
               "line": 1415
             }
@@ -4616,7 +4617,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
               "line": 164
             }
@@ -4631,7 +4632,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func start() throws {",
               "line": 336
             }
@@ -4646,7 +4647,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func checkHealth() throws {",
               "line": 1406
             }
@@ -4661,7 +4662,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "private func checkLocked() throws {",
               "line": 1415
             }
@@ -4676,7 +4677,7 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "sha256": "4802a59fb5133b0847ea796780ad22af67609ace655d58940b27680a5a30684e",
               "declaration": "func close() {",
               "line": 1440
             }

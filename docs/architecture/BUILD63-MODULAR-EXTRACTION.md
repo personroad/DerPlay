@@ -31,10 +31,10 @@ flowchart TD
 | `Modules/DerPlayAutomotiveEasyConn` | DerPlay automotive EasyConn adapter policy and Ford wire compatibility | Independent Swift Package |
 | `Modules/DerPlayAutomotiveEasyConn/.../FordPlainProtocol.swift` | Ford plain handshake service matching, CLIENT_INFO, capture validation, business reply policy, button mapping and fail-closed auth error | Explicit wire-policy boundary used by PXC/discovery/output call sites |
 | `Modules/DerPlayVehicleProfiles` | Four DerPlay-owned EasyConn profile definitions and generic EasyConn canvas preferences | Independent Swift Package; named CarWithin profiles remain upstream-derived |
-| `Modules/DerPlayReceiverSupport` | Instrument reconnect identity and stale-video decision policy | Foundation-only Swift Package; scheduling remains in NativeReceiver |
+| `Modules/DerPlayReceiverSupport` | Instrument reconnect identity, stale-video decision policy, and pure configured-output selection in historical startup order | Foundation-only Swift Package; scheduling and concrete callback composition remain in NativeReceiver |
 | `Vendor/OpenCfMotoKit` | OpenCfMoto PXC discovery/session/media engine | Vendor package; DerPlay bridge remains app-side |
-| `App/NativeReceiver.swift` | Incoming CarPlay receiver lifecycle, network listeners, session composition, output startup | Still mixed with output composition; next extraction target |
-| `App/PxcConnection.swift` | CarWithin-derived PXC session state machine and named-vehicle variants | Ford wire helpers extracted, state machine remains in App target |
+| `App/NativeReceiver.swift` | Incoming CarPlay receiver lifecycle, network listeners, session composition and concrete output callback construction | Pure output selection moved to `ReceiverOutputRegistry.Selection`; Core starts only selected actions while preserving full unconditional teardown. Concrete callbacks and resource composition remain in AppHost. |
+| `App/PxcConnection.swift` | CarWithin-derived PXC session state machine and named-vehicle variants | Ford wire helpers plus pure first-failure/close-phase and explicit engine-route policies extracted; socket/condition state machine and named variants remain in App target. |
 | `App/MotorcycleProfile.swift` | Stable profile IDs and compatibility facade to CarWithin named profiles / DerPlay catalog | Four DerPlay EasyConn definitions delegated; upstream named profiles still local |
 | `App/ReceiverViewController.swift` | iOS UI, settings, lifecycle and composition | Still large AppHost; not yet split |
 

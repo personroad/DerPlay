@@ -26,7 +26,7 @@ receiver = (ROOT / 'App/NativeReceiver.swift').read_text()
 runtime_source = (ROOT/'Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift').read_text()
 assert 'import DerPlayCore' in receiver and 'private let runtime: DerPlayRuntime<NWConnection' in receiver
 assert 'private var generation: UUID { runtime.generation }' in receiver
-assert 'runtime.startOutputs(actions: providers)' in receiver and 'runtime.stop(cancelListener:' in receiver and 'outputs.stop()' in runtime_source
+assert 'runtime.startSelectedOutputs(actions: selectedActions, selected: selectedProviders)' in receiver and 'runtime.stop(cancelListener:' in receiver and 'outputs.stop()' in runtime_source
 assert 'private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }' in receiver and 'public let sessions: SessionManager<Connection, Session>' in runtime_source
 assert 'sessionManager.admitControl(' in receiver and 'sessions.shutdown(' in runtime_source
 assert 'private var connections:' not in receiver and 'private var sessions:' not in receiver
