@@ -1277,7 +1277,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             if instrument == .ninebot {
                 self.log(CWL("九号回连后已恢复 CarPlay 视频源"))
             } else {
-                self.log("\(instrument.name)回连后已恢复 CarPlay 视频源")
+                self.log("\(instrument.displayName)回连后已恢复 CarPlay 视频源")
             }
         }
         receiver.onStaleInstrumentSource = { [weak self] instrument in
@@ -1292,7 +1292,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             let reason = instrument == .ninebot
                 ? CWL("九号仪表已回连，正在恢复 CarPlay 视频源")
-                : "\(instrument.name)仪表已回连，正在恢复 CarPlay 视频源"
+                : "\(instrument.displayName)仪表已回连，正在恢复 CarPlay 视频源"
             if UIApplication.shared.applicationState == .active || self.keepAlive.isRunning {
                 self.instrumentSourceRecovery = instrument
                 self.restartCarPlay(reason: reason, preservingBackgroundAudio: self.keepAlive.isRunning, recoveringInstrument: instrument)
@@ -1301,7 +1301,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             } else {
                 self.instrumentSourceRecovery = instrument
                 self.instrumentRecoveryDeferred = true
-                self.log("\(instrument.name)回连后等待 App 回到前台恢复画面")
+                self.log("\(instrument.displayName)回连后等待 App 回到前台恢复画面")
             }
         }
         receiver.onVideo = { [weak self] data, codec in
@@ -4170,7 +4170,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if running, keepAliveSwitch.isOn { keepAlive.start() }
         if instrumentRecoveryDeferred, let instrument = instrumentSourceRecovery {
             instrumentRecoveryDeferred = false
-            restartCarPlay(reason: "\(instrument.name)仪表已回连，正在恢复 CarPlay 视频源", recoveringInstrument: instrument)
+            restartCarPlay(reason: "\(instrument.displayName)仪表已回连，正在恢复 CarPlay 视频源", recoveringInstrument: instrument)
         } else if let reason = projectionRestart.takePending() {
             restartCarPlay(reason: reason, forPerformance: true)
         } else {
@@ -4296,7 +4296,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                     if recoveringNinebot {
                         self.requestRestart(reason: CWL("九号回连后仍未收到 CarPlay 新画面"))
                     } else {
-                        self.log("\(recoveringInstrument.name)回连重启后仍未收到 CarPlay 新画面")
+                        self.log("\(recoveringInstrument.displayName)回连重启后仍未收到 CarPlay 新画面")
                     }
                     return
                 }

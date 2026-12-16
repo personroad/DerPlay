@@ -23,3 +23,11 @@ print("PASS: NativeReceiver delegates stale-video recovery decisions to DerPlayC
 assert "owner.instrumentRecovery.observeVideo(" in receiver
 assert "private var instrumentReconnectProbe" not in receiver
 assert "private var lastInstrumentVideoAt" not in receiver
+
+host_ui = (ROOT / "App/ReceiverViewController.swift").read_text()
+assert "public var displayName: String" in policy
+assert "instrument.displayName" in host_ui
+assert "recoveringInstrument.displayName" in host_ui
+assert "instrument.name" not in host_ui
+assert "recoveringInstrument.name" not in host_ui
+print("PASS: recovery UI uses the Core ReconnectingInstrument displayName contract")
