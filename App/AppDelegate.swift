@@ -45,15 +45,15 @@ struct StopCarPlayIntent: AppIntent {
 // existing scene-owned receiver; commands still require the foreground scene.
 @available(iOS 16.0, *)
 extension AutomotiveEasyConnAdapter.ProjectionState: AppEnum {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "汽车亿连状态"
-    static var caseDisplayRepresentations: [AutomotiveEasyConnAdapter.ProjectionState: DisplayRepresentation] = [
+    public static var typeDisplayRepresentation: TypeDisplayRepresentation = "汽车亿连状态"
+    public static var caseDisplayRepresentations: [AutomotiveEasyConnAdapter.ProjectionState: DisplayRepresentation] = [
         .disconnected: "未连接", .connecting: "连接中", .negotiated: "已协商", .transmitting: "正在发送视频"
     ]
 }
 @available(iOS 16.0, *)
 extension AutomotiveEasyConnAdapter.SourceState: AppEnum {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "CarPlay 视频源状态"
-    static var caseDisplayRepresentations: [AutomotiveEasyConnAdapter.SourceState: DisplayRepresentation] = [
+    public static var typeDisplayRepresentation: TypeDisplayRepresentation = "CarPlay 视频源状态"
+    public static var caseDisplayRepresentations: [AutomotiveEasyConnAdapter.SourceState: DisplayRepresentation] = [
         .stopped: "未启动", .starting: "启动中", .videoReceived: "已收到画面"
     ]
 }

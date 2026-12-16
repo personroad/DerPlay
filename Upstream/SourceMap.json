@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 checkpoint 117: source-aware product availability and independent BMS entry; no protocol or upstream pin changes",
+  "reviewedAgainstDerPlay": "Build65 checkpoint 119: Apple AppEnum public witnesses only; existing source mappings and pins preserved",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -1758,7 +1758,7 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "line": 164
             },
             {
@@ -1783,7 +1783,7 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "line": 164
             },
             {
@@ -7115,7 +7115,7 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "line": 164
             },
             {
@@ -7141,7 +7141,7 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "line": 164
             },
             {
@@ -7166,7 +7166,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {",
               "line": 155
             }
@@ -7181,7 +7181,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {",
               "line": 155
             }
@@ -7196,7 +7196,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 13
             }
@@ -7211,7 +7211,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 25
             }
@@ -7226,7 +7226,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 37
             }
@@ -7241,7 +7241,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 13
             }
@@ -7256,7 +7256,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 25
             }
@@ -7271,7 +7271,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "be755bb8b66cf3ff0462e2d387e2d65944f79193a2e3adda77610a7508e77ba1",
+              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 37
             }
