@@ -95,7 +95,7 @@ final class CarPlayAudio {
                     }
                     do {
                         try session.overrideOutputAudioPort(.speaker)
-                        ProjectionAudioSession.hasSpeakerOverride = true
+                        ProjectionAudioSession.markSpeakerOverride()
                         onLog?(CWL("本机音频避开 CarPlay 路由，改用 iPhone 扬声器"))
                     } catch {
                         ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
@@ -117,7 +117,7 @@ final class CarPlayAudio {
                     #endif
                     throw error
                 }
-                playing = true; ProjectionAudioSession.playingStreams += 1
+                playing = true; ProjectionAudioSession.streamDidStart()
                 if let microphone {
                     microphone.onLog = onLog
                     DispatchQueue.main.async { microphone.start() }
@@ -197,7 +197,7 @@ final class CarPlayAudio {
         if let microphone { DispatchQueue.main.async { microphone.stop() } }; microphone = nil
         data.stop(); control.stop(); player?.stop(); engine?.stop(); playbackFlow.clearQueue()
         if playing {
-            playing = false; ProjectionAudioSession.playingStreams -= 1
+            playing = false; ProjectionAudioSession.streamDidStop()
             #if os(iOS)
             ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
             #endif

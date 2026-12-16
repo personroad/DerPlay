@@ -12,7 +12,7 @@ public enum ProtocolError: Error, Equatable, CustomStringConvertible, LocalizedE
     }
 }
 
-extension Data {
+public extension Data {
     func byte(_ offset: Int) -> UInt8 { self[index(startIndex, offsetBy: offset)] }
     func be16(_ offset: Int) -> UInt16 { UInt16(byte(offset)) << 8 | UInt16(byte(offset + 1)) }
     func be32(_ offset: Int) -> UInt32 { (0..<4).reduce(0) { ($0 << 8) | UInt32(byte(offset + $1)) } }

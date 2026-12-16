@@ -2,13 +2,13 @@
 import Foundation
 
 /// Historical product defaults and PNG eligibility, available with no local engine.
-enum ProjectionDisplayCompatibility {
+public enum ProjectionDisplayCompatibility {
     /// Touch slots declared in the descriptor. CarPlay Maps uses two for pinch and rotate.
-    static let touchContacts = 2
-    static let defaultWidthPhysicalMM = 200
+    public static let touchContacts = 2
+    public static let defaultWidthPhysicalMM = 200
 
     /// Width of a square PNG from its IHDR chunk; nil unless it is square and at most 192 px.
-    static func vehicleButtonSize(_ image: Data?) -> Int? {
+    public static func vehicleButtonSize(_ image: Data?) -> Int? {
         guard let png = image else { return nil }
         let bytes = [UInt8](png.prefix(24))
         guard bytes.count == 24, bytes[0] == 0x89, bytes[1] == 0x50 else { return nil }
