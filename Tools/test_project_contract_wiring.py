@@ -108,7 +108,10 @@ scene=(root/'App/AppDelegate.swift').read_text()
 workflow=(root/'.github/workflows/architecture-boundaries.yml').read_text()
 assert 'build_engine_absent_host.sh' in launch and 'simctl create' in launch and 'simctl install "$udid"' in launch and 'simctl launch "$udid"' in launch and 'simctl delete "$udid"' in launch
 assert 'DerPlayEngineAbsentReady.txt' in launch and 'DerPlayEngineAbsentReady.txt' in scene and '!receiver.hasProjectionSource' in scene and 'controller.view.window === window' in scene
-assert 'launch_engine_absent_host.sh' in workflow
+collector=(root/'Tools/collect_apple_acceptance.sh').read_text()
+assert 'collect_apple_acceptance.sh' in workflow and 'launch_engine_absent_host.sh --built-app' in collector
+assert 'uses: ./.github/workflows/architecture-boundaries.yml' in (root/'.github/workflows/ios-build.yml').read_text()
+assert 'workflow_call:' in workflow and 'timeout-minutes: 60' in workflow
 assert 'controller.engineAbsentPresentationReady' in scene
 assert r'projection=unavailable\nautostart=disabled\n' in scene and r'projection=unavailable\nautostart=disabled\n' in launch
 controller=(root/'App/ReceiverViewController.swift').read_text()

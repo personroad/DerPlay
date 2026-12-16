@@ -14,9 +14,18 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
-export DERPLAY_ENGINE_ABSENT_DERIVED_DATA="$work/DerivedData"
-bash "$root/Tools/build_engine_absent_host.sh"
-app="$DERPLAY_ENGINE_ABSENT_DERIVED_DATA/Build/Products/Debug-iphonesimulator/TDSCarKit.app"
+# Reuse the just-built engine-excluded product when called by the collector.
+# Standalone invocation still builds the actual excluded app itself.
+if [[ $# -eq 0 ]]; then
+  export DERPLAY_ENGINE_ABSENT_DERIVED_DATA="$work/DerivedData"
+  bash "$root/Tools/build_engine_absent_host.sh"
+  app="$DERPLAY_ENGINE_ABSENT_DERIVED_DATA/Build/Products/Debug-iphonesimulator/TDSCarKit.app"
+elif [[ $# -eq 2 && "$1" == --built-app ]]; then
+  app="$2"
+else
+  echo 'Usage: launch_engine_absent_host.sh [--built-app path/to/TDSCarKit.app]' >&2
+  exit 2
+fi
 test -d "$app"
 # Select a compatible device type/runtime from installed available simulators;
 # only use their metadata. Never boot, erase or install onto the existing device.

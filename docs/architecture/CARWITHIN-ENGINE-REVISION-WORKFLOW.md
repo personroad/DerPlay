@@ -86,3 +86,15 @@ The installer stages and swaps source directories and lock/manifest metadata tra
 ## Checkpoint 116 native entry revision
 
 The active local pair is `derplay-build65-116`; the archived 114 pair remains available for exact source/adapter restoration. Provider bytes are identical between these two local revisions. The new public native entry and declaration adapters belong to the local pair, not the upstream candidate. `Tools/build_carwithin_source_unit.sh` now attempts a real standalone macOS library build, external executable linkage inspection and listener start/stop. Apple execution remains pending. A rollback to 114 restores the historical adapter membership (two files) and its production source-integration path; the newer standalone entry gate requires the 116 adapters. For whole project rollback including provenance/test tools and historical gates, use the matching Git checkpoint rather than only switching the source pair. See [116 evidence](CARWITHIN-NATIVE-ENTRY-116.md).
+
+
+## Checkpoint 123 — full historical project rollback
+
+Use this when the archived provider/adapter pair predates current shared source, SourceMap, tests or project wiring. Unlike `rollback`, this restores an entire matching local Git checkpoint in a new detached worktree and checks its provider/adapter bytes against the stored archive before checkout. It cannot overwrite an existing directory or switch the active branch. For example, from the current checkout:
+
+```bash
+python3 Tools/carwithin_engine_revisions.py restore-checkpoint derplay-build65-114 efc455e0a43f562d426348e58333f67fa501668e ../DerPlay-rollback-114
+python3 Tools/carwithin_engine_revisions.py restore-checkpoint derplay-build65-116 294f09863f87e6058f4da1f36c13f32d6d43bf94 ../DerPlay-rollback-116
+```
+
+Both commands were actually exercised at checkpoint 123 with the retained real Git commits. Historical source ownership, immutable upstream snapshot/patch checks, project wiring and paired revision locks passed in each checkout. Current production tree stayed untouched. Use the historical checkout's own verification/build tools; do not substitute newer tools or stale source-map files. A detached checkout is not a deployment, a release or a destructive branch reset. To remove it after testing, use `git worktree remove <path>` when clean. A full provider/adapter rollback or checkpoint recovery does not prove compatibility of a new upstream provider; those Apple/device and actual upstream upgrade gates remain mandatory. The provider installation recovery also now preserves the live source/adapter if staging or the first directory rename fails before a backup exists.

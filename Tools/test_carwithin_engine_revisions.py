@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -175,6 +176,25 @@ def main() -> None:
         assert report["modified"] == ["Engines/CarWithin/Source/Engine.swift"]
         assert report["added"] == ["Engines/CarWithin/Source/Helper.swift"] and report["removed"] == []
 
+        # A real filesystem rename failure before the old directory moves must
+        # not cause the exception handler to delete the installed engine.
+        replace = revisions.os.replace
+        def fail_first_rename(src, dst):
+            if Path(src) == root / revisions.SOURCE_ROOT:
+                raise OSError("injected first live-directory rename failure")
+            return replace(src, dst)
+        with patch.object(revisions.os, "replace", side_effect=fail_first_rename):
+            try:
+                revisions.install_archive(root, archive, regenerate_project=True)
+            except OSError:
+                pass
+            else:
+                raise AssertionError("rename failure was not propagated")
+        assert (root / "Engines/CarWithin/Source/Engine.swift").read_bytes() == baseline
+        assert (root / "Engines/CarWithin/Adapter/Host.swift").read_bytes() == adapter
+        assert not run(root, "status", "--porcelain")
+        baseline_commit = run(root, "rev-parse", "HEAD")
+
         applied = revisions.apply_candidate(root, candidate, regenerate_project=True)
         assert applied["candidateRevisionID"] == revision["revisionID"]
         assert (root / "Engines/CarWithin/Source/Engine.swift").read_bytes() != baseline
@@ -217,6 +237,26 @@ def main() -> None:
         assert (root / "Engines/CarWithin/Adapter/Host.swift").read_bytes() == adapter
         assert revisions.verify_active(root)["revisionID"] == "fixture-upstream-2"
         assert revisions.read_json(root / "Engines/CarWithin/Revision.json")["activeUpstreamCommit"] == revision["upstreamCommit"]
+
+        # Recover the exact matching full source checkpoint without changing
+        # the active provider pair or overwriting local files.
+        active_before = revisions.verify_active(root)
+        status_before = run(root, "status", "--porcelain")
+        destination = Path(temp) / "historical-checkout"
+        restored = revisions.restore_checkpoint(root, "fixture-base", baseline_commit, destination)
+        assert restored["revisionID"] == "fixture-base" and restored["commit"] == baseline_commit
+        assert (destination / "Engines/CarWithin/Source/Engine.swift").read_bytes() == baseline
+        assert revisions.verify_active(root) == active_before
+        assert run(root, "status", "--porcelain") == status_before
+        run(root, "worktree", "remove", str(destination))
+        try:
+            revisions.restore_checkpoint(root, "fixture-upstream-2", baseline_commit, destination)
+        except revisions.RevisionError:
+            pass
+        else:
+            raise AssertionError("mismatched project checkpoint was accepted")
+        print("PASS: full matching project rollback checkout; current worktree unchanged; mismatched checkpoint rejected")
+        print("PASS: failed pre-swap rename preserves live source and adapter bytes")
 
         # The review gate rejects a changed source path without a disposition.
         bad_review = {

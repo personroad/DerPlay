@@ -98,7 +98,7 @@ function Retrieve-Results {
         Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
         Write-Host "可直接上传给开发助手的日志包：$zip" -ForegroundColor Cyan
     } finally { Remove-Item -LiteralPath $stage -Recurse -Force }
-    if ($allPassed) { Write-Host '两个工作流及结果下载均成功。真机、签名及安装仍须单独验收。' -ForegroundColor Green }
+    if ($allPassed) { Write-Host '本次所需工作流及结果下载均成功。真机、签名及安装仍须单独验收。' -ForegroundColor Green }
     else { Write-Host '尚未全部通过或下载完成；请查看结果摘要。' -ForegroundColor Yellow }
     Start-Process explorer.exe -ArgumentList ('"' + $dest + '"')
 }

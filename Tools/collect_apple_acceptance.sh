@@ -42,7 +42,11 @@ fi
 run_gate native_engine env DERPLAY_NATIVE_UNIT_EVIDENCE_DIR="$out/native-engine" bash Tools/build_carwithin_source_unit.sh
 run_gate absent_host env DERPLAY_ENGINE_ABSENT_DERIVED_DATA="$out/absent-derived" bash Tools/build_engine_absent_host.sh
 # This script creates/deletes only a disposable simulator. Independent of the unsigned device IPA.
-run_gate absent_launch bash Tools/launch_engine_absent_host.sh
+if awk -F '\t' '$1=="absent_host" && $2==0 {ok=1} END {exit !ok}' "$out/results.tsv"; then
+    run_gate absent_launch bash Tools/launch_engine_absent_host.sh --built-app "$out/absent-derived/Build/Products/Debug-iphonesimulator/TDSCarKit.app"
+else
+    run_gate absent_launch bash -c 'echo "Blocked: engine-excluded application did not build; launch not attempted." >&2; exit 125'
+fi
 git status --porcelain > "$out/worktree-after.txt"
 printf 'Evidence: %s\n' "$out"
 printf 'Device signing, actual iPhone/vehicle/BMS tests and real upstream upgrade are NOT covered.\n'

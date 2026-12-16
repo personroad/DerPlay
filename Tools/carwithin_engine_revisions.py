@@ -400,17 +400,18 @@ def install_archive(root: Path, archive: dict, *, regenerate_project: bool) -> N
         if backup_adapter.exists():
             shutil.rmtree(backup_adapter, ignore_errors=True)
     except Exception:
-        if source_dir.exists():
-            shutil.rmtree(source_dir)
+        # A staging/write/first rename failure can occur before the live
+        # tree has moved. Never remove the live tree unless its backup exists.
         if backup_source.exists():
+            if source_dir.exists():
+                shutil.rmtree(source_dir)
             os.replace(backup_source, source_dir)
         if stage_source.exists():
             shutil.rmtree(stage_source)
-        if includes_adapters:
+        if includes_adapters and backup_adapter.exists():
             if adapter_dir.exists():
                 shutil.rmtree(adapter_dir)
-            if backup_adapter.exists():
-                os.replace(backup_adapter, adapter_dir)
+            os.replace(backup_adapter, adapter_dir)
         if stage_adapter.exists():
             shutil.rmtree(stage_adapter)
         atomic_write(manifest_path, original_manifest)
@@ -522,6 +523,55 @@ def rollback_revision(root: Path, revision_id: str, *, regenerate_project: bool 
             "fromRevisionID": current_revision["revisionID"], "toRevisionID": revision_id}
 
 
+def restore_checkpoint(root: Path, revision_id: str, commit: str, destination: Path) -> dict:
+    """Recover the entire matching project in a separate detached worktree.
+
+    A source-pair rollback alone does not recover the historical SourceMap,
+    SDK/shared sources, project generator or acceptance tools. Require a
+    reachable exact Git commit and match its engine bytes to the stored pair.
+    No checkout/reset of the active branch, network or publication is involved.
+    """
+    if not REVISION_ID.fullmatch(revision_id) or not HEX40.fullmatch(commit):
+        raise RevisionError("a valid revision ID and full 40-character checkpoint commit are required")
+    destination = destination.resolve()
+    if destination.exists() or destination.is_relative_to(root.resolve()):
+        raise RevisionError("choose a new destination outside the active project")
+    if git(root, "merge-base", "--is-ancestor", commit, "HEAD", check=False).returncode:
+        raise RevisionError("checkpoint must be reachable from the active local history")
+    archive = load_archive(root / REVISION_DIR / f"{revision_id}.zip")
+    if not archive["snapshotIncludesAdapters"] or archive["revision"]["revisionID"] != revision_id:
+        raise RevisionError("the stored archive is not the requested paired revision")
+    def blob(path: str) -> bytes:
+        return subprocess.run(["git", "show", f"{commit}:{path}"], cwd=root,
+                              check=True, capture_output=True).stdout
+    historical_revision = json.loads(blob(str(REVISION_FILE)))
+    historical_lock = json.loads(blob(str(LOCK_FILE)))
+    historical_manifest = json.loads(blob(str(MANIFEST_FILE)))
+    if (historical_revision.get("revisionID") != revision_id
+            or historical_revision.get("status") != "active"
+            or historical_lock.get("providerUnitSHA256") != archive["providerUnitSHA256"]
+            or historical_lock.get("adapterUnitSHA256") != archive["adapterUnitSHA256"]
+            or historical_manifest != archive["manifest"]):
+        raise RevisionError("checkpoint does not match the stored revision and paired source membership")
+    for path in all_engine_paths(historical_manifest):
+        if blob(path) != archive["entries"][path]:
+            raise RevisionError(f"checkpoint source differs from the archived pair: {path}")
+    git(root, "worktree", "add", "--detach", str(destination), commit)
+    try:
+        verified = verify_active(destination)
+        if git(destination, "status", "--porcelain=v1").stdout.strip():
+            raise RevisionError("restored checkpoint is not clean")
+    except Exception:
+        git(root, "worktree", "remove", str(destination), check=False)
+        raise
+    return {"commit": commit, "tree": git(destination, "rev-parse", "HEAD^{tree}").stdout.strip(),
+            "worktree": str(destination), "scope": "full historical source checkout; Apple/device acceptance separate", **verified}
+
+
+def all_engine_paths(manifest: dict) -> list[str]:
+    return [*manifest["providerSources"], *manifest["hostAdapters"]]
+
+
 def verify_active(root: Path) -> dict:
     manifest, revision, lock = active_state(root)
     return {"revisionID": revision["revisionID"], "providerFiles": len(manifest["providerSources"]),
@@ -608,6 +658,10 @@ def main() -> int:
     rollback = sub.add_parser("rollback", help="restore a previously stored complete provider revision")
     rollback.add_argument("revision_id")
     rollback.add_argument("--no-regenerate-project", action="store_true")
+    checkout = sub.add_parser("restore-checkpoint", help="restore a matching full project checkpoint in a new isolated worktree")
+    checkout.add_argument("revision_id")
+    checkout.add_argument("commit", help="exact local Git checkpoint commit (40 characters)")
+    checkout.add_argument("destination", type=Path)
     sub.add_parser("list", help="list stored provider revisions")
     args = parser.parse_args()
     try:
@@ -627,6 +681,8 @@ def main() -> int:
             result = apply_candidate(ROOT, args.candidate, regenerate_project=not args.no_regenerate_project)
         elif args.command == "rollback":
             result = rollback_revision(ROOT, args.revision_id, regenerate_project=not args.no_regenerate_project)
+        elif args.command == "restore-checkpoint":
+            result = restore_checkpoint(ROOT, args.revision_id, args.commit, args.destination)
         else:
             result = {"revisions": list_revisions(ROOT)}
         print(json.dumps(result, ensure_ascii=False, indent=2))

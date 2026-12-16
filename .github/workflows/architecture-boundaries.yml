@@ -4,8 +4,13 @@ on:
   pull_request:
     branches: [main, develop]
   push:
-    branches: [main, develop]
+    branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: macos-26
 
 permissions:
   contents: read
@@ -16,8 +21,8 @@ concurrency:
 
 jobs:
   boundaries:
-    runs-on: macos-26
-    timeout-minutes: 20
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -133,20 +138,40 @@ jobs:
         run: python3 Tools/carwithin_engine_revisions.py verify
       - name: Exercise reviewed CarWithin provider upgrade and rollback transaction
         run: python3 Tools/test_carwithin_engine_revisions.py
-      - name: Build, link and start actual CarWithin native provider from an external consumer
-        env:
-          DERPLAY_NATIVE_UNIT_EVIDENCE_DIR: ${{ github.workspace }}/build/architecture/native-provider
-        run: bash Tools/build_carwithin_source_unit.sh
       - name: Build actual iOS app for simulator (unsigned)
         run: xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-      - name: Build and launch same host excluding concrete local engine source (disposable simulator)
-        run: bash Tools/launch_engine_absent_host.sh
       - name: Check patch formatting
         run: git diff --check
       - name: Upload architecture audit
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: architecture-audit
           path: build/architecture/
           if-no-files-found: error
+          retention-days: 14
+
+  independent-acceptance:
+    # Separate job: a failed normal build does not suppress independent engine/host logs.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Collect independent native engine and absent-host gates
+        env:
+          TDS_BUNDLE_IDENTIFIER: com.personroad.derplay
+        run: bash Tools/collect_apple_acceptance.sh "$GITHUB_WORKSPACE/build/apple-acceptance" --architecture-only
+      - name: Upload independent acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apple-acceptance-evidence
+          path: |
+            build/apple-acceptance/*.txt
+            build/apple-acceptance/*.tsv
+            build/apple-acceptance/*.log
+            build/apple-acceptance/native-engine/
+          if-no-files-found: warn
           retention-days: 14
