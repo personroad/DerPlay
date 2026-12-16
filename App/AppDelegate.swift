@@ -43,27 +43,51 @@ struct StopCarPlayIntent: AppIntent {
 // DashCast.Ford DashCastAppIntents / DashCastAutomation (GPL-3.0-or-later):
 // query the live process, not stored connection records. DerPlay keeps the
 // existing scene-owned receiver; commands still require the foreground scene.
+// AppIntents metadata extraction requires enums declared in this App target.
+// These values adapt the live EasyConn state only; they own no runtime state.
 @available(iOS 16.0, *)
-extension AutomotiveEasyConnAdapter.ProjectionState: AppEnum {
-    public static var typeDisplayRepresentation: TypeDisplayRepresentation = "汽车亿连状态"
-    public static var caseDisplayRepresentations: [AutomotiveEasyConnAdapter.ProjectionState: DisplayRepresentation] = [
+enum DerPlayAutomotiveIntentState: String, AppEnum {
+    case disconnected
+    case connecting
+    case negotiated
+    case transmitting
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "汽车亿连状态"
+    static var caseDisplayRepresentations: [DerPlayAutomotiveIntentState: DisplayRepresentation] = [
         .disconnected: "未连接", .connecting: "连接中", .negotiated: "已协商", .transmitting: "正在发送视频"
     ]
+    init(_ state: AutomotiveEasyConnAdapter.ProjectionState) {
+        switch state {
+        case .disconnected: self = .disconnected
+        case .connecting: self = .connecting
+        case .negotiated: self = .negotiated
+        case .transmitting: self = .transmitting
+        }
+    }
 }
 @available(iOS 16.0, *)
-extension AutomotiveEasyConnAdapter.SourceState: AppEnum {
-    public static var typeDisplayRepresentation: TypeDisplayRepresentation = "CarPlay 视频源状态"
-    public static var caseDisplayRepresentations: [AutomotiveEasyConnAdapter.SourceState: DisplayRepresentation] = [
+enum DerPlayCarPlayIntentState: String, AppEnum {
+    case stopped
+    case starting
+    case videoReceived
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "CarPlay 视频源状态"
+    static var caseDisplayRepresentations: [DerPlayCarPlayIntentState: DisplayRepresentation] = [
         .stopped: "未启动", .starting: "启动中", .videoReceived: "已收到画面"
     ]
+    init(_ state: AutomotiveEasyConnAdapter.SourceState) {
+        switch state {
+        case .stopped: self = .stopped
+        case .starting: self = .starting
+        case .videoReceived: self = .videoReceived
+        }
+    }
 }
 @available(iOS 16.0, *)
 struct GetDerPlayCarPlayStateIntent: AppIntent {
     static let title: LocalizedStringResource = "获取当前 CarPlay 状态"
     static let description = IntentDescription("查询本进程视频源状态，不打开 App 或启动连接。")
     static let openAppWhenRun = false
-    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<AutomotiveEasyConnAdapter.SourceState> {
-        .result(value: SceneDelegate.currentReceiver?.carPlayAutomationState ?? .stopped)
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<DerPlayCarPlayIntentState> {
+        .result(value: DerPlayCarPlayIntentState(SceneDelegate.currentReceiver?.carPlayAutomationState ?? .stopped))
     }
 }
 @available(iOS 16.0, *)
@@ -71,8 +95,8 @@ struct GetDerPlayAutomotiveStateIntent: AppIntent {
     static let title: LocalizedStringResource = "获取当前汽车亿连状态"
     static let description = IntentDescription("查询实际亿连媒体协商与发送状态；发送不代表车机已显示。")
     static let openAppWhenRun = false
-    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<AutomotiveEasyConnAdapter.ProjectionState> {
-        .result(value: SceneDelegate.currentReceiver?.automotiveAutomationState ?? .disconnected)
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<DerPlayAutomotiveIntentState> {
+        .result(value: DerPlayAutomotiveIntentState(SceneDelegate.currentReceiver?.automotiveAutomationState ?? .disconnected))
     }
 }
 @available(iOS 16.0, *)

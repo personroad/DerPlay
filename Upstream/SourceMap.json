@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 checkpoint 121: repaired ReconnectingInstrument displayName call sites; exact destination declarations revalidated",
+  "reviewedAgainstDerPlay": "Build65 checkpoint 122: App-owned AppEnum state values; exact existing AppDelegate declaration anchors revalidated",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -1758,8 +1758,8 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
-              "line": 164
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
+              "line": 188
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -1783,8 +1783,8 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
-              "line": 164
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
+              "line": 188
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverBMSProvider.swift",
@@ -7115,8 +7115,8 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
-              "line": 164
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
+              "line": 188
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
@@ -7141,8 +7141,8 @@
             {
               "path": "App/AppDelegate.swift",
               "declaration": "func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
-              "line": 164
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
+              "line": 188
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
@@ -7166,9 +7166,9 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
               "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {",
-              "line": 155
+              "line": 179
             }
           ],
           "reason": "Existing main-actor route; inline annotation formerly missed by lexical parser."
@@ -7181,9 +7181,9 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
               "declaration": "@MainActor static func routeProjection(_ command: ReceiverViewController.ProjectionCommand) {",
-              "line": 155
+              "line": 179
             }
           ],
           "reason": "Existing main-actor route; inline annotation formerly missed by lexical parser."
@@ -7196,7 +7196,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 13
             }
@@ -7211,7 +7211,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 25
             }
@@ -7226,7 +7226,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 37
             }
@@ -7241,7 +7241,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 13
             }
@@ -7256,7 +7256,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 25
             }
@@ -7271,7 +7271,7 @@
           "targets": [
             {
               "path": "App/AppDelegate.swift",
-              "sha256": "997e7f93e0e6f3f4bfbb2e9c7daaaad2dd49408bf9975bf950cb03278a94b472",
+              "sha256": "5dd52f438635ee49558fedb52361004d9c4babc477d949cc493c0b8c37b5fae7",
               "declaration": "func perform() async throws -> some IntentResult {",
               "line": 37
             }

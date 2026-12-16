@@ -119,6 +119,8 @@ jobs:
             --active-root . \
             --report build/architecture/upstream-diff.md \
             --json build/architecture/upstream-diff.json
+      - name: Verify App-owned shortcut state mapping
+        run: python3 Tools/test_app_intent_state_boundary.py
       - name: Verify contract package wiring
         run: python3 Tools/test_project_contract_wiring.py
       - name: Regenerate Xcode project and resolve local packages
