@@ -182,7 +182,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [bundled, absent]
+        mode: [bundled, absent, standalone]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -192,7 +192,13 @@ jobs:
       - name: Verify actual target membership and retained source project
         run: python3 Tools/test_native_link_graph.py
       - name: Build and inspect actual native product
+        if: matrix.mode != 'standalone'
         run: bash Tools/build_native_link_candidate.sh '${{ matrix.mode }}' "build/candidate-${{ matrix.mode }}"
+      - name: External linked provider and Core lifecycle
+        if: matrix.mode == 'standalone'
+        env:
+          DERPLAY_NATIVE_UNIT_EVIDENCE_DIR: ${{ github.workspace }}/build/candidate-standalone
+        run: bash Tools/build_carwithin_source_unit.sh
       - name: Preserve native link and launch evidence (no compiled products)
         if: always()
         uses: actions/upload-artifact@v7
@@ -202,5 +208,6 @@ jobs:
             build/candidate-${{ matrix.mode }}/*.txt
             build/candidate-${{ matrix.mode }}/*.log
             build/candidate-${{ matrix.mode }}/*.sha256
+            build/candidate-${{ matrix.mode }}/*.json
           if-no-files-found: warn
           retention-days: 14

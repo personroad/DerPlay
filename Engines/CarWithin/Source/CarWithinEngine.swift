@@ -85,7 +85,7 @@ final class CarWithinEngine: ReceiverProjectionEngine {
     /// The host admits the session before calling this method. It retains the
     /// original retirement policy and receives only the business callbacks;
     /// the engine handles native control I/O and its own protocol requests.
-    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,
+    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity?,
                 isTransportCurrent: @escaping (NWConnection) -> Bool,
                 isReceiving: @escaping (NWConnection) -> Bool,
                 onReady: @escaping () -> Void,
@@ -95,6 +95,14 @@ final class CarWithinEngine: ReceiverProjectionEngine {
                 onReadEnd: @escaping (NWConnection) -> Void,
                 onTerminal: @escaping (NWConnection) -> Void,
                 log: @escaping (String) -> Void) {
+        // The shared port allows other engines to own their authentication.
+        // CarWithin never accepts a control connection without its MFi identity.
+        guard let identity else {
+            log(CWL("需要导入 MFi 证书"))
+            connection.cancel()
+            onTerminal(connection)
+            return
+        }
         let configuration = self.configuration
         CarWithinControlConnection.start(connection, queue: queue, isCurrent: isTransportCurrent,
             onReady: { connection in

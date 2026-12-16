@@ -18,6 +18,9 @@ final class NativeReceiver {
     typealias SourceFactory = (DispatchQueue, ReceiverConfiguration) -> ReceiverProjectionSource
     private let sourceFactory: SourceFactory?
     var hasProjectionSource: Bool { sourceFactory != nil }
+    /// Composition-time requirement for the selected source, checked again on
+    /// actual provider construction before Core admits it.
+    let requiresAccessoryIdentity: Bool
     private var sessionManager: SessionManager<NWConnection, SessionState> { runtime.sessions }
     private var previewFlow = LocalPreviewFlow()
 
@@ -160,7 +163,7 @@ final class NativeReceiver {
         queue.async { [weak self] in self?.ninebot.navigationConfirmed() }
     }
 
-    func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,
+    func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,
                preferredViewer: UUID? = nil, requestNinebotNavigation: (() -> Void)? = nil) {
         let listening = onListening
         queue.async { [weak self] in
@@ -170,9 +173,21 @@ final class NativeReceiver {
                 self.reportFailure(CWL("当前构建未包含本机 CarPlay 接收引擎。"))
                 return
             }
+            guard !self.requiresAccessoryIdentity || identity != nil else {
+                self.reportFailure(CWL("需要导入 MFi 证书"))
+                return
+            }
             let run = self.generation
             let engine = sourceFactory(self.queue, configuration)
             guard self.generation == run else { engine.stop(); return }
+            let actualRequirement = engine.implementation.requiresAccessoryIdentity
+            guard self.generation == run else { engine.stop(); return }
+            guard actualRequirement == self.requiresAccessoryIdentity else {
+                engine.stop()
+                guard self.generation == run else { return }
+                self.reportFailure("Projection source authentication requirement does not match composition")
+                return
+            }
             do { try self.runtime.installSource(engine) }
             catch {
                 // Registration did not transfer ownership to Core. Retire the
@@ -196,7 +211,7 @@ final class NativeReceiver {
         return DerPlayAudioPolicy()
         #endif
     }
-    private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,
+    private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,
                                 advertise: Bool, onReady: ((UInt16) -> Void)?) {
         // Output startup may synchronously retire the selected source.
         // Do not invoke a retired provider even if it ignores isCurrent.
@@ -312,8 +327,9 @@ final class NativeReceiver {
     /// Core retains the actual output objects and their unconditional ordered shutdown plan.
     private let runtime: DerPlayRuntime<NWConnection, SessionState, ReceiverProjectionSource, ReceiverOutputRegistry.Provider, ReceiverOutputResources>
 
-    init(sourceFactory: SourceFactory?) {
+    init(sourceFactory: SourceFactory?, requiresAccessoryIdentity: Bool = true) {
         self.sourceFactory = sourceFactory
+        self.requiresAccessoryIdentity = sourceFactory != nil && requiresAccessoryIdentity
         let ownerQueue = DispatchQueue(label: "TDSCarKit.receiver")
         queue = ownerQueue
         runtime = DerPlayRuntime(maximumConnections: 8,

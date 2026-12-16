@@ -21,9 +21,21 @@ enum ReceiverAppHost {
         #endif
     }
 
+    /// Only receiving from another device can be independent of the local
+    /// CarPlay transmitter identity. Same-device and remote-iPad modes retain
+    /// their original identity requirements, even with a replacement receiver.
+    static func requiresIdentity(mode: Int, receiverRequiresIdentity: Bool) -> Bool {
+        mode != 0 || receiverRequiresIdentity
+    }
+
     /// Explicit replacement injection remains available when the bundled
     /// provider is omitted. The default scene still selects no source in that build.
     static func makeReceiver(sourceFactory: NativeReceiver.SourceFactory?) -> NativeReceiver {
         NativeReceiver(sourceFactory: sourceFactory)
+    }
+
+    static func makeReceiver(sourceFactory: @escaping NativeReceiver.SourceFactory,
+                             requiresAccessoryIdentity: Bool) -> NativeReceiver {
+        NativeReceiver(sourceFactory: sourceFactory, requiresAccessoryIdentity: requiresAccessoryIdentity)
     }
 }

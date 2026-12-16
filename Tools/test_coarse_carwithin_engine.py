@@ -34,6 +34,7 @@ final class NativeReceiver {
     typealias SourceFactory = (DispatchQueue, ReceiverConfiguration) -> ReceiverProjectionSource
     typealias SessionState = ReceiverControlSession
     let sourceFactory:SourceFactory?
+    let requiresAccessoryIdentity: Bool
     let queue=DispatchQueue(label:"fixture.owner")
     let runtime=DerPlayRuntime<NWConnection,SessionState,ReceiverProjectionSource,String,Resource>(maximumConnections:1,
         outputs:OutputLifecycle(resources:Resource(),startupOrder:["output"],shutdownOrder:[],shutdownActions:[:]))
@@ -43,7 +44,7 @@ final class NativeReceiver {
     var stopDuringOutputStartup=false
     var outputsStarted=0, failures=0, mediaConfigured=0, commands=0, retired=0, listening=0, milestones=0
     var onLog:((String)->Void)?;var onControlVerified:(()->Void)?
-    init(sourceFactory:SourceFactory?) { self.sourceFactory=sourceFactory }
+    init(sourceFactory:SourceFactory?, requiresAccessoryIdentity:Bool=true) { self.sourceFactory=sourceFactory; self.requiresAccessoryIdentity=sourceFactory != nil && requiresAccessoryIdentity }
     func log(_ message:String){}
     func reportFailure(_ message:String){failures+=1}
     func fail(_ message:String){stopOnQueue();reportFailure(message)}
@@ -53,10 +54,10 @@ final class NativeReceiver {
     func handleCarWithinCommand(type:String,url:String?,state:SessionState){commands+=1}
     func retireDiagnosticControl(_ state:SessionState){if state.retireVerification(){retired+=1}}
     func makeAudioPolicy()->any ProjectionAudioPolicy{Policy()}
-    func start(configuration:ReceiverConfiguration){
+    func start(configuration:ReceiverConfiguration, identity:AccessoryIdentity?=AccessoryIdentity()){
 // ACTUAL_SELECTION
         runtime.startOutputs(actions:["output":{self.outputsStarted+=1; if self.stopDuringOutputStartup { self.stopOnQueue() }}])
-        startCarWithin(engine:engine,configuration:configuration,identity:AccessoryIdentity(),advertise:true,onReady:{_ in self.listening+=1})
+        startCarWithin(engine:engine,configuration:configuration,identity:identity,advertise:true,onReady:{_ in self.listening+=1})
     }
 // ACTUAL_START
 }
@@ -122,6 +123,8 @@ final class ReplacementEngine: ReceiverProjectionEngine {
     private let metadata: ProviderDescriptor
     var duringDescriptor: (() -> Void)?
     var descriptor: ProviderDescriptor { duringDescriptor?(); return metadata }
+    var requiresAccessoryIdentity = true
+    var receivedIdentity: Bool?
     init(sdkMajor: Int = 1) { metadata = ProviderDescriptor(id: "replacement", version: "1", sdkMajor: sdkMajor, capabilities: [.projectionSource]) }
     var connection: ((NWConnection) -> Void)?
     var emit: ((any ReceiverMediaSession) -> Void)?
@@ -145,12 +148,13 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         duringMakeSession?()
         return ReceiverControlSession(state)
     }
-    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,
+    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity?,
                 isTransportCurrent: @escaping (NWConnection) -> Bool, isReceiving: @escaping (NWConnection) -> Bool,
                 onReady: @escaping () -> Void, configureMedia: @escaping (any ReceiverMediaSession) -> Void,
                 onCommand: @escaping (String, String?) -> Void, onVerified: @escaping () -> Void,
                 onReadEnd: @escaping (NWConnection) -> Void, onTerminal: @escaping (NWConnection) -> Void,
                 log: @escaping (String) -> Void) {
+        receivedIdentity = identity != nil
         // Deliberately deliver callbacks without consulting isReceiving, to
         // test the real host boundary after EOF or source replacement.
         emit = { media in onReady(); configureMedia(media); onCommand("fixture", nil); onVerified() }
@@ -186,6 +190,10 @@ final class ReplacementEngine: ReceiverProjectionEngine {
     NativeOpusEncoder.fail=false;start(true);let listener=CarWithinControlListener.last!;precondition(port==12345 && listener.advertisement?.airPlayTXT["pk"]=="0102" && NativeOpusEncoder.count==3)
     let s=engine.makeSession(audioPolicy:Policy(),useVerifiedStreams:true);let concrete=s.implementation as! CarWithinControlSession;precondition(concrete.credentials != nil && concrete.audioEnabled && concrete.hevc && concrete.verified && concrete.picture)
     s.peerAddress="peer";precondition(concrete.peerAddress=="peer")
+    let denied = NWConnection(); var deniedTerminal = 0
+    precondition(engine.requiresAccessoryIdentity)
+    engine.attach(denied,state:s,identity:nil,isTransportCurrent:{_ in true},isReceiving:{_ in true},onReady:{fatalError("missing identity admitted")},configureMedia:{_ in fatalError("missing identity configured media")},onCommand:{_,_ in fatalError("missing identity dispatched command")},onVerified:{fatalError("missing identity verified")},onReadEnd:{_ in fatalError("missing identity read")},onTerminal:{_ in deniedTerminal+=1},log:{log.append($0)})
+    precondition(denied.cancelled == 1 && deniedTerminal == 1 && denied.ready == nil && denied.read == nil)
     let c=NWConnection();var ready=0,media=0,commands=0,verified=0,eof=0,terminal=0;var receiving=true
     engine.attach(c,state:s,identity:AccessoryIdentity(),isTransportCurrent:{_ in current},isReceiving:{_ in current && receiving},onReady:{ready+=1},configureMedia:{_ in media+=1},onCommand:{_,_ in commands+=1},onVerified:{verified+=1},onReadEnd:{_ in eof+=1},onTerminal:{_ in terminal+=1},log:{log.append($0)})
     c.ready?(); c.read?(Data([1]));precondition(s.media === concrete.receiverMedia);precondition(ready==1 && media==1 && commands==1 && verified==1 && c.sent.count==1)
@@ -267,6 +275,37 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         precondition(descriptorEngine.starts == 1 && descriptorHost.outputsStarted == 1)
         descriptorHost.stopOnQueue()
     }
+    // A source that explicitly owns different authentication can start without
+    // MFi, but the original provider and both transmitter modes remain gated.
+    for mode in 0...2 {
+        precondition(ReceiverAppHost.requiresIdentity(mode: mode, receiverRequiresIdentity: true))
+        precondition(ReceiverAppHost.requiresIdentity(mode: mode, receiverRequiresIdentity: false) == (mode != 0))
+    }
+    let noIdentity = ReplacementEngine()
+    noIdentity.requiresAccessoryIdentity = false
+    let authHost = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(noIdentity) }, requiresAccessoryIdentity: false)
+    authHost.queue.sync {
+        authHost.start(configuration: cfg, identity: nil)
+        precondition(noIdentity.starts == 1 && authHost.outputsStarted == 1 && authHost.failures == 0)
+        let connection = NWConnection()
+        noIdentity.connection?(connection)
+        precondition(noIdentity.receivedIdentity == false && authHost.sessionManager.connectionCount == 1)
+        authHost.stopOnQueue()
+        precondition(noIdentity.stops == 1 && authHost.runtime.sourceDescriptor == nil)
+    }
+    let required = ReplacementEngine()
+    let requiredHost = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(required) })
+    requiredHost.queue.sync {
+        requiredHost.start(configuration: cfg, identity: nil)
+        precondition(required.starts == 0 && requiredHost.outputsStarted == 0 && requiredHost.failures == 1)
+    }
+    let mismatch = ReplacementEngine()
+    let mismatchHost = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(mismatch) }, requiresAccessoryIdentity: false)
+    mismatchHost.queue.sync {
+        mismatchHost.start(configuration: cfg, identity: nil)
+        precondition(mismatch.starts == 0 && mismatch.stops == 1 && mismatchHost.outputsStarted == 0 && mismatchHost.failures == 1)
+    }
+    print("PASS: explicit replacement auth policy, original required identity, and mismatch rejection")
     // Rejected source must never start outputs, and must release its own
     // resources even though Core did not take ownership.
     let rejected = ReplacementEngine(sdkMajor: 999)
@@ -377,7 +416,8 @@ func CWL(_ s:String,_ a:[String]=[])->String { s }
     let host=ReceiverAppHost.makeReceiver(includeCarWithin:true)
     precondition(host.sourceFactory == nil)
     let replacement = ReplacementEngine()
-    let injected = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(replacement) })
+    replacement.requiresAccessoryIdentity = false
+    let injected = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in ReceiverProjectionSource(replacement) }, requiresAccessoryIdentity: false)
     precondition(injected.sourceFactory != nil)
     for mode in 0...2 {
         precondition(ReceiverAppHost.supportsProjection(mode: mode, hasLocalSource: host.sourceFactory != nil) == (mode == 2))
@@ -386,11 +426,11 @@ func CWL(_ s:String,_ a:[String]=[])->String { s }
     print("PASS: local receiver modes follow the injected source; remote iPad client remains independent")
     host.queue.sync {host.start(configuration:.init());precondition(host.failures==1 && host.outputsStarted==0 && host.runtime.sourceDescriptor==nil)}
     injected.queue.sync {
-        injected.start(configuration:.init())
+        injected.start(configuration:.init(), identity: nil)
         precondition(injected.failures==0 && injected.outputsStarted==1 && injected.listening==1)
         precondition(injected.runtime.sourceDescriptor?.id=="replacement" && replacement.starts==1)
         let connection=NWConnection(); replacement.connection?(connection)
-        precondition(injected.sessionManager.connectionCount==1 && replacement.session != nil)
+        precondition(injected.sessionManager.connectionCount==1 && replacement.session != nil && replacement.receivedIdentity == false)
         injected.stopOnQueue()
         precondition(injected.runtime.sourceDescriptor==nil && replacement.stops==1 && connection.cancelled==1)
     }

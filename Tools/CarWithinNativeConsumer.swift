@@ -4,8 +4,13 @@
 import Foundation
 import Network
 import CarWithinNativeUnit
+import DerPlayNativeBoundary
+import DerPlayCore
+import DerPlayIntegrationContracts
 
 @main struct NativeConsumer {
+    private final class Resources {}
+    private typealias Runtime = DerPlayRuntime<NWConnection, ReceiverControlSession, ReceiverProjectionSource, String, Resources>
     static func main() throws {
         let view: [String: Any] = ["widthPixels": 800, "heightPixels": 480,
             "originXPixels": 0, "originYPixels": 0]
@@ -29,31 +34,49 @@ import CarWithinNativeUnit
         let evidence = CarWithinInfoEntry.declarationEvidence(body)
         precondition(evidence.contains("800,480"), "actual provider did not serialize the expected canvas")
         let queue = DispatchQueue(label: "DerPlay.native.acceptance")
-        let source = CarWithinProviderEntry.make(queue: queue,
-            name: "DerPlay native acceptance", deviceID: "00:11:22:33:44:55",
-            port: 0, discoveryType: "_derplay._tcp.", audioEnabled: false,
-            width: 800, height: 480, maxFPS: 30, hevc: false, codecName: "H.264",
-            tracksOpeningPicture: true, useUptimeClock: true, makeInfo: { (body, evidence) })
-        precondition(source.descriptor.id == "carwithin" && source.descriptor.sdkMajor == 1)
-        var current = true // confined to the provider owner queue
-        var readyPort: UInt16?
-        var failure: String?
-        queue.sync {
-            source.implementation.start(advertise: false, isCurrent: { current },
-                log: { _ in }, mainLog: { _ in },
-                onReady: { port in DispatchQueue.main.async { readyPort = port } },
-                onFailure: { message in DispatchQueue.main.async { failure = message } },
-                onConnection: { connection in connection.cancel() })
+        let runtime = Runtime(maximumConnections: 1, outputs: OutputLifecycle(resources: Resources(), startupOrder: [], shutdownOrder: [], shutdownActions: [:]))
+        func makeSource() -> ReceiverProjectionSource {
+            CarWithinProviderEntry.make(queue: queue,
+                name: "DerPlay native acceptance", deviceID: "00:11:22:33:44:55",
+                port: 0, discoveryType: "_derplay._tcp.", audioEnabled: false,
+                width: 800, height: 480, maxFPS: 30, hevc: false, codecName: "H.264",
+                tracksOpeningPicture: true, useUptimeClock: true, makeInfo: { (body, evidence) })
         }
-        defer { queue.sync { current = false; source.stop() } }
-        // Listener readiness is delivered on the main queue. No Bonjour,
-        // external device, credentials or media capture are required.
-        let deadline = Date().addingTimeInterval(10)
-        while readyPort == nil && failure == nil && Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        func stop() {
+            queue.sync {
+                runtime.stop(cancelListener: { $0.stop() }, resetBeforeOutputs: {}, resetAfterOutputs: {},
+                             cancelConnection: { $0.cancel() }, stopSession: { $0.stopMedia() })
+            }
         }
-        precondition(failure == nil && (readyPort ?? 0) > 0,
-                     "native provider listener did not start: \(failure ?? "timeout")")
-        print("PASS: externally linked actual CarWithin provider, opt-in Build28 dual-display declaration and non-advertised listener startup/stop")
+        defer { stop() }
+        let first = makeSource()
+        let second = makeSource()
+        for source in [first, second] {
+            precondition(source.descriptor.id == "carwithin" && source.descriptor.sdkMajor == 1)
+            precondition(source.implementation.requiresAccessoryIdentity)
+            var readyPort: UInt16?
+            var failure: String?
+            try queue.sync {
+                try runtime.installSource(source)
+                let run = runtime.generation
+                source.implementation.start(advertise: false,
+                    isCurrent: { runtime.isCurrent(run) && runtime.isSourceCurrent(source) },
+                    log: { _ in }, mainLog: { _ in },
+                    onReady: { port in DispatchQueue.main.async { readyPort = port } },
+                    onFailure: { message in DispatchQueue.main.async { failure = message } },
+                    onConnection: { connection in connection.cancel() })
+            }
+            let deadline = Date().addingTimeInterval(10)
+            while readyPort == nil && failure == nil && Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            }
+            precondition(failure == nil && (readyPort ?? 0) > 0,
+                         "native provider listener did not start: \(failure ?? "timeout")")
+            queue.sync { precondition(runtime.sourceDescriptor == source.descriptor && runtime.isSourceCurrent(source)) }
+            stop()
+            queue.sync { precondition(runtime.sourceDescriptor == nil && !runtime.isSourceCurrent(source)) }
+        }
+        queue.sync { precondition(!runtime.isSourceCurrent(first) && !runtime.isSourceCurrent(second)) }
+        print("PASS: externally linked actual CarWithin provider, opt-in Build28 dual-display declaration and two non-advertised listener lifetimes under actual Core registration")
     }
 }

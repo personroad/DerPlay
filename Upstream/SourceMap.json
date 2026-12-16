@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build133 candidate: shared native ownership; changed declaration anchors reviewed, not behavioral equivalence",
+  "reviewedAgainstDerPlay": "Build134 candidate: provider-specific authentication/native composition; changed declaration anchors reviewed, not behavioral equivalence",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -468,12 +468,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
-              "line": 270
+              "line": 285
             }
           ],
-          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -483,9 +483,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "private func stopOnQueue() {",
-              "line": 807
+              "line": 823
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
@@ -493,7 +493,7 @@
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -503,9 +503,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "private func stopOnQueue() {",
-              "line": 807
+              "line": 823
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
@@ -513,7 +513,7 @@
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -523,19 +523,19 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,",
-              "line": 163
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
+              "line": 166
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
-              "line": 199
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
+              "line": 214
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
               "line": 42
             },
@@ -552,7 +552,7 @@
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -562,19 +562,19 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
-              "line": 199
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
+              "line": 214
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
               "line": 42
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
               "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {",
               "line": 78
             },
@@ -591,7 +591,7 @@
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -601,8 +601,8 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
-              "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
+              "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity?,",
               "line": 88
             },
             {
@@ -612,7 +612,7 @@
               "line": 43
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -622,19 +622,19 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,",
-              "line": 163
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
+              "line": 166
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
-              "line": 199
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
+              "line": 214
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
               "line": 42
             },
@@ -651,7 +651,7 @@
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -661,19 +661,19 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
-              "line": 199
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
+              "line": 214
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
               "line": 42
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
               "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {",
               "line": 78
             },
@@ -690,7 +690,7 @@
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -700,8 +700,8 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
-              "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
+              "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity?,",
               "line": 88
             },
             {
@@ -711,7 +711,7 @@
               "line": 43
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -722,17 +722,17 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "line": 290
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "line": 305
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "line": 301
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "line": 316
             }
           ],
-          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -770,17 +770,17 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "line": 290
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "line": 305
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "line": 301
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "line": 316
             }
           ],
-          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -838,12 +838,12 @@
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
-              "sha256": "a83deb212b0554e652464310d5e56bcba32dae52282c790a04f1058c8ddb3f94",
+              "sha256": "e6b22114515817d6f035d3e72ff3324c6bc20c85798929df4eb4d42aac1add0f",
               "declaration": "public final class ReceiverControlSession {",
               "line": 56
             }
           ],
-          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md."
+          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -913,12 +913,12 @@
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
-              "sha256": "a83deb212b0554e652464310d5e56bcba32dae52282c790a04f1058c8ddb3f94",
+              "sha256": "e6b22114515817d6f035d3e72ff3324c6bc20c85798929df4eb4d42aac1add0f",
               "declaration": "public final class ReceiverControlSession {",
               "line": 56
             }
           ],
-          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md."
+          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -967,12 +967,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 738
+              "line": 754
             }
           ],
-          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -982,12 +982,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 738
+              "line": 754
             }
           ],
-          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1027,12 +1027,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {",
-              "line": 659
+              "line": 675
             }
           ],
-          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1042,12 +1042,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 738
+              "line": 754
             }
           ],
-          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1057,12 +1057,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "private func sendLegacyKeyFrameRequest() {",
-              "line": 782
+              "line": 798
             }
           ],
-          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1072,12 +1072,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
-              "line": 119
+              "line": 122
             }
           ],
-          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Map-specific change retained within existing Core input/recovery/media ownership. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1087,18 +1087,18 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "private func configureExternalProjection(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID,",
-              "line": 1080
+              "line": 1096
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
               "declaration": "private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {",
-              "line": 945
+              "line": 961
             }
           ],
-          "reason": "Upstream secondary stream selection moved into admitted-session host helper; original primary preview retained. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Upstream secondary stream selection moved into admitted-session host helper; original primary preview retained. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 128: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1129,12 +1129,12 @@
             },
             {
               "path": "App/DerPlay/Adapters/ReceiverProjectionSource.swift",
-              "sha256": "a83deb212b0554e652464310d5e56bcba32dae52282c790a04f1058c8ddb3f94",
+              "sha256": "e6b22114515817d6f035d3e72ff3324c6bc20c85798929df4eb4d42aac1add0f",
               "declaration": "public final class ReceiverControlSession {",
               "line": 56
             }
           ],
-          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md."
+          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -1198,19 +1198,19 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "0195afcfe9a13974eea1e4123b64483b62949ba90ee67bf299bf5dd991e33d34",
-              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
-              "line": 199
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
+              "line": 214
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
               "line": 42
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
+              "sha256": "c79191ac745934ed025ca8b9118c31f06cfc60977db12497924a4769435bcbb0",
               "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {",
               "line": 78
             },
@@ -1227,7 +1227,22 @@
               "line": 7
             }
           ],
-          "reason": "Listener ownership/advertising, Core admission, session factory and callback configuration retain the earlier responsibility trace; iOS16 opening-picture and verified-stream options passed through current provider and startup milestone handling. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
+          "reason": "Listener ownership/advertising, Core admission, session factory and callback configuration retain the earlier responsibility trace; iOS16 opening-picture and verified-stream options passed through current provider and startup milestone handling. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
+        },
+        {
+          "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+          "originSHA256": "e9a98b9c7dc34c95f762192ebc4e3a8318ead3bf293dd8a797a11ffaa11b9cc3",
+          "originLine": 184,
+          "originDeclaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,",
+          "targets": [
+            {
+              "path": "App/NativeReceiver.swift",
+              "sha256": "1b0f2970a5d734f3e56278b31207f843cbfc394f9b2722141622d2b9fb491d52",
+              "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
+              "line": 166
+            }
+          ],
+          "reason": "Build134: NativeReceiver.start remains host entry, now optional identity only for explicitly declared non-MFi receiver provider; actual CarWithin rejects nil. Reviewed location and policy, not runtime equivalence."
         }
       ]
     },
@@ -2852,9 +2867,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func saveDisplaySettings() {",
-              "line": 1625
+              "line": 1629
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2862,7 +2877,7 @@
               "declaration": "public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,"
             }
           ],
-          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2872,9 +2887,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "fileprivate func configureSettingsControls() {",
-              "line": 4430
+              "line": 4433
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2887,7 +2902,7 @@
               "declaration": "public func applyBrowserDefaultIfNeeded() {"
             }
           ],
-          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2897,9 +2912,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func saveDisplaySettings() {",
-              "line": 1625
+              "line": 1629
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2907,7 +2922,7 @@
               "declaration": "public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,"
             }
           ],
-          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2917,9 +2932,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "fileprivate func configureSettingsControls() {",
-              "line": 4430
+              "line": 4433
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2932,7 +2947,7 @@
               "declaration": "public func applyBrowserDefaultIfNeeded() {"
             }
           ],
-          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2942,12 +2957,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func logInstrumentFootprint() {",
-              "line": 3911
+              "line": 3914
             }
           ],
-          "reason": "Exact selected upstream memory diagnostics method retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Exact selected upstream memory diagnostics method retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2957,12 +2972,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func didReceiveMemoryWarning() {",
-              "line": 3916
+              "line": 3919
             }
           ],
-          "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2986,9 +3001,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3221
+              "line": 3225
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -2996,7 +3011,7 @@
               "declaration": "public func persistSelection() { defaults.set(selectedOutput.rawValue, forKey: \"soundOutput\") }"
             }
           ],
-          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3006,9 +3021,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
-              "line": 5738
+              "line": 5741
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -3021,7 +3036,7 @@
               "declaration": "public func availableOutputs(receivesRemoteAudio: Bool, videoOutputEnabled: Bool) -> [ProjectionSoundOutput] {"
             }
           ],
-          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3031,9 +3046,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
-              "line": 4269
+              "line": 4272
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3041,7 +3056,7 @@
               "declaration": "public func lightenIfNeeded(enabled: Bool, running: Bool) -> Int? {"
             }
           ],
-          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3051,9 +3066,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func requestRestart(reason: String) {",
-              "line": 4274
+              "line": 4277
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3061,7 +3076,7 @@
               "declaration": "public func request(reason: String, foreground: Bool) -> RequestDecision {"
             }
           ],
-          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3071,9 +3086,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
-              "line": 4285
+              "line": 4288
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3086,7 +3101,7 @@
               "declaration": "public func restorePerformance(_ state: PerformanceState) { performance = state }"
             }
           ],
-          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3110,9 +3125,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3221
+              "line": 3225
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -3120,7 +3135,7 @@
               "declaration": "public func persistSelection() { defaults.set(selectedOutput.rawValue, forKey: \"soundOutput\") }"
             }
           ],
-          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3130,9 +3145,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
-              "line": 5738
+              "line": 5741
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -3145,7 +3160,7 @@
               "declaration": "public func availableOutputs(receivesRemoteAudio: Bool, videoOutputEnabled: Bool) -> [ProjectionSoundOutput] {"
             }
           ],
-          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3155,9 +3170,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
-              "line": 4269
+              "line": 4272
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3165,7 +3180,7 @@
               "declaration": "public func lightenIfNeeded(enabled: Bool, running: Bool) -> Int? {"
             }
           ],
-          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3175,9 +3190,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func requestRestart(reason: String) {",
-              "line": 4274
+              "line": 4277
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3185,7 +3200,7 @@
               "declaration": "public func request(reason: String, foreground: Bool) -> RequestDecision {"
             }
           ],
-          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3195,9 +3210,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
-              "line": 4285
+              "line": 4288
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3210,7 +3225,7 @@
               "declaration": "public func restorePerformance(_ state: PerformanceState) { performance = state }"
             }
           ],
-          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3220,12 +3235,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func scanZeehoDashes() {",
-              "line": 5033
+              "line": 5036
             }
           ],
-          "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3236,11 +3251,11 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func exportOrShareSessionLogs() {",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
-              "line": 7284
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
+              "line": 7287
             }
           ],
-          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3251,11 +3266,11 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func shareExportedSessionLogs() {",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
-              "line": 7293
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
+              "line": 7296
             }
           ],
-          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3293,18 +3308,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6075
+              "line": 6078
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3221
+              "line": 3225
             }
           ],
-          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3328,18 +3343,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 6024
+              "line": 6027
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6075
+              "line": 6078
             }
           ],
-          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3349,18 +3364,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6075
+              "line": 6078
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3221
+              "line": 3225
             }
           ],
-          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3384,18 +3399,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 6024
+              "line": 6027
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6075
+              "line": 6078
             }
           ],
-          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3405,12 +3420,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 900
+              "line": 904
             }
           ],
-          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3420,12 +3435,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 900
+              "line": 904
             }
           ],
-          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3435,12 +3450,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidLoad() {",
-              "line": 951
+              "line": 955
             }
           ],
-          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3450,12 +3465,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidLoad() {",
-              "line": 951
+              "line": 955
             }
           ],
-          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3465,12 +3480,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "deinit {",
-              "line": 1587
+              "line": 1591
             }
           ],
-          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3480,12 +3495,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "deinit {",
-              "line": 1587
+              "line": 1591
             }
           ],
-          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3495,12 +3510,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2094
+              "line": 2098
             }
           ],
-          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3510,12 +3525,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2094
+              "line": 2098
             }
           ],
-          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3525,12 +3540,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7677
+              "line": 7680
             }
           ],
-          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3540,12 +3555,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7677
+              "line": 7680
             }
           ],
-          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3555,12 +3570,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidLoad() {",
-              "line": 7679
+              "line": 7682
             }
           ],
-          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3570,12 +3585,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidLoad() {",
-              "line": 7679
+              "line": 7682
             }
           ],
-          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3585,12 +3600,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7696
+              "line": 7699
             }
           ],
-          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3600,12 +3615,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7696
+              "line": 7699
             }
           ],
-          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3615,12 +3630,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7703
+              "line": 7706
             }
           ],
-          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3630,12 +3645,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7703
+              "line": 7706
             }
           ],
-          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md."
+          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3659,12 +3674,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 900
+              "line": 904
             }
           ],
-          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3674,12 +3689,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidLoad() {",
-              "line": 951
+              "line": 955
             }
           ],
-          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3689,18 +3704,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6075
+              "line": 6078
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3221
+              "line": 3225
             }
           ],
-          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3710,12 +3725,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2094
+              "line": 2098
             }
           ],
-          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3739,18 +3754,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 6024
+              "line": 6027
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6075
+              "line": 6078
             }
           ],
-          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3760,12 +3775,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7677
+              "line": 7680
             }
           ],
-          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3775,12 +3790,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidLoad() {",
-              "line": 7679
+              "line": 7682
             }
           ],
-          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3790,12 +3805,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7696
+              "line": 7699
             }
           ],
-          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3805,12 +3820,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7703
+              "line": 7706
             }
           ],
-          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3827,10 +3842,10 @@
               "path": "App/ReceiverViewController.swift",
               "line": 27,
               "declaration": "private extension ProjectionSoundOutput {",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51"
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab"
             }
           ],
-          "reason": "Persisted sound IDs 0/1/2 remain in Core; actual host extension preserves title and explanation. Adjacent newly added map setting is separate and not part of sound enum. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence."
+          "reason": "Persisted sound IDs 0/1/2 remain in Core; actual host extension preserves title and explanation. Adjacent newly added map setting is separate and not part of sound enum. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -3840,12 +3855,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+              "sha256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
               "declaration": "deinit {",
-              "line": 1587
+              "line": 1591
             }
           ],
-          "reason": "Primary controller deinit invalidates Build28 AE6 monitor as well as prior update/startup/Wi-Fi resources and DerPlay-specific timers. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence."
+          "reason": "Primary controller deinit invalidates Build28 AE6 monitor as well as prior update/startup/Wi-Fi resources and DerPlay-specific timers. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         }
       ],
       "retiredSymbols": [
@@ -3854,7 +3869,7 @@
           "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "originLine": 3541,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+          "reviewedFileSHA256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         },
         {
@@ -3862,7 +3877,7 @@
           "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "originLine": 3573,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+          "reviewedFileSHA256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         },
         {
@@ -3870,7 +3885,7 @@
           "originSHA256": "d50acd56be4993ab676725aca329ac95a7032ab19dc183b5571447ab5c0ddd35",
           "originLine": 3628,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "5842abd8e7d265dff7692413b939cd9914becff3c3f6a2fe4f1f9a97789fdf51",
+          "reviewedFileSHA256": "0326c9f324e4f1f480e76025d586fa127f49ed29fb76cae79a1dc19fc13175ab",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
         }
       ]
@@ -9086,7 +9101,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
-              "sha256": "a2dbe6c9f373038fca7b4722b927f4b0001c5c563395ff22b844b442960395fa",
+              "sha256": "66cc9a43396fd29c20cb265fdc5ff9c02d577eb040911f66cf935a1a7caef352",
               "line": 16
             },
             {
@@ -9095,7 +9110,7 @@
               "declaration": "static func makeBMSProvider(foregroundNotification: Notification.Name,"
             }
           ],
-          "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
+          "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -9112,7 +9127,7 @@
             {
               "path": "App/DerPlay/Adapters/ReceiverAppHost.swift",
               "declaration": "static func makeReceiver(includeCarWithin: Bool = true) -> NativeReceiver {",
-              "sha256": "a2dbe6c9f373038fca7b4722b927f4b0001c5c563395ff22b844b442960395fa",
+              "sha256": "66cc9a43396fd29c20cb265fdc5ff9c02d577eb040911f66cf935a1a7caef352",
               "line": 16
             },
             {
@@ -9121,7 +9136,7 @@
               "declaration": "static func makeBMSProvider(foregroundNotification: Notification.Name,"
             }
           ],
-          "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence."
+          "reason": "Original scene creation now injects the selected receiver and existing BMS client; production scene/window/navigation behavior retained. AppHost now validates and creates the original BMS client through its coarse vehicle-data port; UI retains the same configure sequence. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",

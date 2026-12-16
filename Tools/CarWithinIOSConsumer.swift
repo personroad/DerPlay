@@ -4,6 +4,7 @@
 // state into the consumer. Execution is not asserted by the link-only gate.
 import Foundation
 import CarWithinNativeUnit
+import DerPlayNativeBoundary
 
 public enum CarWithinIOSLinkProbe {
     public static func make(queue: DispatchQueue, audioEnabled: Bool,

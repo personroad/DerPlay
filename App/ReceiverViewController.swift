@@ -41,6 +41,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var projectionAvailable: Bool {
         ReceiverAppHost.supportsProjection(mode: modeControl.selectedSegmentIndex, hasLocalSource: receiver.hasProjectionSource)
     }
+    private var requiresProjectionIdentity: Bool {
+        ReceiverAppHost.requiresIdentity(mode: modeControl.selectedSegmentIndex,
+                                         receiverRequiresIdentity: receiver.requiresAccessoryIdentity)
+    }
     private var projectionUnavailableMessage: String { CWL("当前构建未包含本机 CarPlay 接收引擎。") }
 
     #if DERPLAY_EXCLUDE_LOCAL_ENGINE
@@ -3288,9 +3292,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             statusLabel.text = projectionAvailable ? CWL("可以开始连接") : projectionUnavailableMessage
         } catch {
             identity = nil
-            statusLabel.text = projectionAvailable ? CWL("需要导入 MFi 证书") : projectionUnavailableMessage
+            statusLabel.text = !projectionAvailable ? projectionUnavailableMessage : requiresProjectionIdentity ? CWL("需要导入 MFi 证书") : CWL("可以开始连接")
             startButton.isEnabled = projectionAvailable && !derPlayIdentityImporting
-            if projectionAvailable || importing {
+            if (projectionAvailable && requiresProjectionIdentity) || importing {
                 log(CWL("请通过 Documents/IdentityImport 导入 certificate.p7b、leaf.cer 和 private.x963。错误：{1}", [String(describing: error.localizedDescription)]))
             }
             if importing { saveIdentityImportResult("failure: \(error.localizedDescription)") }
@@ -3432,7 +3436,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             statusLabel.text = projectionUnavailableMessage
             return
         }
-        guard identity != nil else {
+        guard !requiresProjectionIdentity || identity != nil else {
             revealSettings(certificate: true)
             return
         }
@@ -3615,7 +3619,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             watchStartupAddress(address)
             return
         }
-        guard let identity else { return }
         let addresses = ReceiverConfiguration.localIPv4Addresses()
         if !addresses.contains(ipField.text ?? "") { ipField.text = browserAddress ?? addresses.first }
         var config = ReceiverConfiguration(name: nameField.text ?? "DerPlay", address: ipField.text ?? "",
@@ -3870,7 +3873,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             self?.videoActions.isHidden = true
             self?.controlBar.isHidden = true
         }
-        statusLabel.text = !projectionAvailable ? projectionUnavailableMessage : identity == nil ? CWL("需要导入 MFi 证书") : CWL("已停止")
+        statusLabel.text = !projectionAvailable ? projectionUnavailableMessage : requiresProjectionIdentity && identity == nil ? CWL("需要导入 MFi 证书") : CWL("已停止")
         log(CWL("CarPlay 接收已停止"))
     }
 
@@ -4091,7 +4094,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         startButton.isEnabled = projectionAvailable && !derPlayIdentityImporting
         startButton.configuration?.image = UIImage(systemName: "play.fill")
         setPlaybackActionTitle(!projectionAvailable ? projectionUnavailableMessage : remote ? CWL("连接到 iPad") : local ? CWL("启动本机 CarPlay") : CWL("启动 CarPlay 接收屏"))
-        statusLabel.text = !projectionAvailable ? projectionUnavailableMessage : identity == nil ? CWL("需要导入 MFi 证书") : remote ? CWL("请选择接收端") : CWL("准备就绪")
+        statusLabel.text = !projectionAvailable ? projectionUnavailableMessage : requiresProjectionIdentity && identity == nil ? CWL("需要导入 MFi 证书") : remote ? CWL("请选择接收端") : CWL("准备就绪")
         refreshCurrentNetwork(requestPermission: false)
         reloadVisibleSettings()
     }
@@ -5443,7 +5446,7 @@ extension ReceiverViewController {
         derPlayShell.scheduleDashboardStatus { [weak self] in
             guard let self else { return ([], nil, false) }
             var lines: [String?] = [self.statusLabel.text, self.startupHint.isHidden ? nil : self.startupHint.text]
-            let needsCertificate = self.projectionAvailable && self.identity == nil && !self.derPlayIdentityImporting && !self.running && !self.waitingForNetwork
+            let needsCertificate = self.projectionAvailable && self.requiresProjectionIdentity && self.identity == nil && !self.derPlayIdentityImporting && !self.running && !self.waitingForNetwork
             if !self.projectionAvailable { lines = [self.projectionUnavailableMessage] }
             else if self.derPlayIdentityImporting { lines = [CWL("验证中…")] }
             else if needsCertificate { lines = [CWL("需要导入 MFi 证书")] }

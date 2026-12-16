@@ -70,12 +70,15 @@ public final class ReceiverControlSession {
 }
 
 public protocol ReceiverProjectionEngine: DerPlayProvider {
+    /// Fail closed for existing receivers. An alternate provider may explicitly
+    /// declare it owns a different authentication mechanism.
+    var requiresAccessoryIdentity: Bool { get }
     func start(advertise: Bool, isCurrent: @escaping () -> Bool,
                log: @escaping (String) -> Void, mainLog: @escaping (String) -> Void,
                onReady: @escaping (UInt16) -> Void, onFailure: @escaping (String) -> Void,
                onConnection: @escaping (NWConnection) -> Void)
     func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession
-    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,
+    func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity?,
                 isTransportCurrent: @escaping (NWConnection) -> Bool,
                 isReceiving: @escaping (NWConnection) -> Bool,
                 onReady: @escaping () -> Void,
@@ -86,6 +89,10 @@ public protocol ReceiverProjectionEngine: DerPlayProvider {
                 onTerminal: @escaping (NWConnection) -> Void,
                 log: @escaping (String) -> Void)
     func stop()
+}
+
+public extension ReceiverProjectionEngine {
+    var requiresAccessoryIdentity: Bool { true }
 }
 
 /// Core's generic registry needs a reference-conforming type, rather than a

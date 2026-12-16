@@ -1,7 +1,6 @@
 #!/bin/bash
-# Build the real provider as a separate dynamic library and link/run an external
-# consumer. The normal iOS app retains its proven source integration until Apple
-# validation of the shared native type boundary; this is not that app build.
+# Build the candidate provider and shared native owner as distinct dynamic
+# libraries, and link/run an external Core-owned lifecycle consumer.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -14,9 +13,20 @@ mkdir -p "$evidence_dir"
 cp "$work/SourceEvidence.json" "$evidence_dir/SourceEvidence.json"
 swift build --package-path "$consumer" --scratch-path "$work/build" --product CarWithinNativeConsumer 2>&1 | tee "$evidence_dir/build.log"
 bin="$(swift build --package-path "$consumer" --scratch-path "$work/build" --show-bin-path)"
-test -f "$bin/libCarWithinNativeUnit.dylib"
+test -f "$bin/libCarWithinNativeUnit.dylib" && test -f "$bin/libDerPlayNativeBoundary.dylib" && test -f "$bin/libDerPlayIntegrationContracts.dylib"
 # The external executable must really load the provider library; compiling a
 # second copy of the engine into the consumer is not an independent link.
 xcrun otool -L "$bin/CarWithinNativeConsumer" | tee "$evidence_dir/linkage.txt"
 grep -F 'libCarWithinNativeUnit.dylib' "$evidence_dir/linkage.txt" >/dev/null
+grep -F 'libDerPlayNativeBoundary.dylib' "$evidence_dir/linkage.txt" >/dev/null
+grep -F 'libDerPlayIntegrationContracts.dylib' "$evidence_dir/linkage.txt" >/dev/null
+xcrun otool -L "$bin/libCarWithinNativeUnit.dylib" | tee "$evidence_dir/provider-links.txt"
+grep -F 'libDerPlayNativeBoundary.dylib' "$evidence_dir/provider-links.txt"
+grep -F 'libDerPlayIntegrationContracts.dylib' "$evidence_dir/provider-links.txt"
+xcrun nm -gU "$bin/libDerPlayNativeBoundary.dylib" > "$evidence_dir/shared-defined.txt"
+xcrun nm -gU "$bin/libCarWithinNativeUnit.dylib" > "$evidence_dir/provider-defined.txt"
+for symbol in _tds_car_kit_aes_ctr _tds_dl_aes_cbc; do
+  grep -E "[[:space:]]${symbol}$" "$evidence_dir/shared-defined.txt"
+  if grep -Eq "[[:space:]]${symbol}$" "$evidence_dir/provider-defined.txt"; then echo "Duplicate crypto owner: $symbol" >&2; exit 1; fi
+done
 DYLD_LIBRARY_PATH="$bin${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" "$bin/CarWithinNativeConsumer" | tee "$evidence_dir/consumer.log"

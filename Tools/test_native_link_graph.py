@@ -3,6 +3,8 @@
 import hashlib
 import plistlib
 import subprocess
+import tempfile
+from prepare_carwithin_native_unit import stage
 from pathlib import Path
 from native_link_membership import SHARED_SWIFT, ENGINE_HELPERS, ENTRY_NAMES
 from carwithin_source_unit import load_engine_sources
@@ -66,7 +68,12 @@ for mode, suffix in [('bundled','NativeCandidate'), ('absent','NativeAbsent')]:
         assert 'DerPlayNativeBoundary.framework' in linked_files(engine)
         assert 'CarWithinNativeUnit.framework' in linked_files(app) and 'CarWithinNativeUnit.framework' in embeds
         assert all(c['MACH_O_TYPE']=='mh_dylib' for c in config(engine))
-        print(f'PASS bundled: {len(engine_src)-1} actual engine implementation/entry/helper Swift files; {len(shared_src)} single-owner native sources; {len(app_src)-1} App sources')
+        with tempfile.TemporaryDirectory() as work:
+            staged = stage(Path(work), root)
+            assert set(staged['sourceFiles']) == engine_src
+            assert set(staged['sharedNativeFiles']) == {p for p in shared_src if p.endswith('.swift')}
+            assert set(staged['nativeCryptoFiles']) & shared_src == {p for p in shared_src if p.endswith('.c')}
+        print(f'PASS bundled: {len(engine_src)-1} actual engine implementation/entry/helper Swift files; {len(shared_src)} single-owner native sources; {len(app_src)-1} App sources; external staged product membership agrees')
     else:
         assert not local_adapter & app_src
         assert 'CarWithinNativeUnit.framework' not in linked_files(app)|embeds
