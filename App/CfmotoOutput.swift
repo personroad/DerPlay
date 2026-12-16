@@ -230,6 +230,11 @@ final class CfmotoOutput {
         session?.append(data, keyframe: keyframe)
     }
 
+    func requestMirrorPage(completion: @escaping (Bool) -> Void) {
+        guard let session else { completion(false); return }
+        session.requestMirrorPage(completion: completion)
+    }
+
     func stop() {
         guard let previous = session else { return }
         session = nil
@@ -840,6 +845,27 @@ final class CfmotoOutput {
                       current.automotiveMediaSnapshot.revision == revision else { return false }
             }
             return lock.withLock { !cancelled && automotiveAttempt == token }
+        }
+
+        func requestMirrorPage(completion: @escaping (Bool) -> Void) {
+            guard let conn = lock.withLock({ !cancelled ? connection : nil }) else { completion(false); return }
+            DispatchQueue.global(qos: .userInitiated).async { [weak self, weak conn] in
+                guard let self, let conn, self.lock.withLock({ !self.cancelled && self.connection === conn }) else { completion(false); return }
+                do {
+                    guard try conn.requestMirrorPage() else { completion(false); return }
+                    self.queue.async {
+                        guard self.lock.withLock({ !self.cancelled && self.connection === conn }) else {
+                            completion(false); return
+                        }
+                        self.lastKeyframe = -.infinity
+                        self.requestKeyframe()
+                        completion(true)
+                    }
+                } catch {
+                    self.onLog("本田手动恢复投屏页失败：\(error.localizedDescription)")
+                    completion(false)
+                }
+            }
         }
 
         private func installConnection(_ next: PxcConnection, attempt: UUID) -> Bool {

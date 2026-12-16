@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build65 checkpoint 125: successor BMS, Ninebot and AE6 source changes; declaration anchors revalidated (not behavioral equivalence)",
+  "reviewedAgainstDerPlay": "Build65 checkpoint 126: clock and Honda recovery changes; declaration anchors revalidated (not behavioral equivalence)",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -17,12 +17,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "public init(queue: DispatchQueue, peerAddress: String, malformedPeer: @escaping () -> Error, outputLimit: @escaping () -> Error) throws {",
               "line": 9
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -32,12 +32,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "public func stop() { source?.cancel(); source = nil; onConnection = nil }",
               "line": 33
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -47,12 +47,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "deinit { stop() }",
               "line": 34
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -62,12 +62,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "init(fd: Int32, queue: DispatchQueue, outputLimit: @escaping () -> Error) {",
               "line": 47
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -77,12 +77,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "public func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil; if reportsTerminalState { onClose = nil } }",
               "line": 81
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -92,12 +92,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "deinit { stop() }",
               "line": 82
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -107,12 +107,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
-              "declaration": "public init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16, malformedPeer: () -> Error) throws {",
-              "line": 104
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
+              "declaration": "public init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16, useUptimeClock: Bool = false, malformedPeer: () -> Error) throws {",
+              "line": 106
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -122,12 +122,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "public func stop() { timer?.cancel(); timer = nil; source?.cancel(); source = nil }",
-              "line": 150
+              "line": 161
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -137,12 +137,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "deinit { stop() }",
-              "line": 151
+              "line": 162
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -152,12 +152,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "public init(queue: DispatchQueue, peerAddress: String, malformedPeer: @escaping () -> Error, outputLimit: @escaping () -> Error) throws {",
               "line": 9
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -167,12 +167,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "public func stop() { source?.cancel(); source = nil; onConnection = nil }",
               "line": 33
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -182,12 +182,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "deinit { stop() }",
               "line": 34
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -197,12 +197,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "init(fd: Int32, queue: DispatchQueue, outputLimit: @escaping () -> Error) {",
               "line": 47
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -212,12 +212,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "public func stop() { guard !stopped else { return }; stopped = true; io.close(flags: .stop); onBytes = nil; if reportsTerminalState { onClose = nil } }",
               "line": 81
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -227,12 +227,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "deinit { stop() }",
               "line": 82
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -242,12 +242,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
-              "declaration": "public init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16, malformedPeer: () -> Error) throws {",
-              "line": 104
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
+              "declaration": "public init(queue: DispatchQueue, peerAddress: String, peerPort: UInt16, useUptimeClock: Bool = false, malformedPeer: () -> Error) throws {",
+              "line": 106
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -257,12 +257,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "public func stop() { timer?.cancel(); timer = nil; source?.cancel(); source = nil }",
-              "line": 150
+              "line": 161
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -272,12 +272,12 @@
           "targets": [
             {
               "path": "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/MediaSockets.swift",
-              "sha256": "1c22557762505a02efa4b401b934f370ddf46397639085111c73dd9870c13c6a",
+              "sha256": "375c8f530e550e53fb1b5836e9d2f31f78c3b75ceda50b27c6ef819e40214485",
               "declaration": "deinit { stop() }",
-              "line": 151
+              "line": 162
             }
           ],
-          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Original MediaTCPListener/MediaTCPConnection/MediaTiming type-specific initializer or teardown; injected errors/public visibility as documented. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         }
       ]
     },
@@ -333,12 +333,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
               "line": 269
             }
           ],
-          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Generation-bound main-queue notification of SDK milestone from actual transport. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -348,9 +348,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "private func stopOnQueue() {",
-              "line": 767
+              "line": 781
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
@@ -358,7 +358,7 @@
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -368,9 +368,9 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "private func stopOnQueue() {",
-              "line": 767
+              "line": 781
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift",
@@ -378,7 +378,7 @@
               "declaration": "public func stop(cancelListener: (Listener) -> Void, resetBeforeOutputs: () -> Void,"
             }
           ],
-          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Original stop responsibility split: concrete host cleanup callbacks and Core-owned generation/listener/output/session teardown ordering. Does not claim complete upstream method equivalence. Core invalidates the source registration before stopping the engine, whose listener shutdown and identity reset remain local. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -388,36 +388,36 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,",
               "line": 162
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
               "line": 198
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
-              "line": 41
+              "line": 42
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
+              "sha256": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
               "line": 5
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
-              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "sha256": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120",
               "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -427,36 +427,36 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
               "line": 198
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
-              "line": 41
+              "line": 42
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
               "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {",
-              "line": 77
+              "line": 78
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
+              "sha256": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
               "line": 5
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
-              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "sha256": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120",
               "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -466,18 +466,18 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
               "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,",
-              "line": 87
+              "line": 88
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
               "declaration": "func receive(_ data: Data, identity: AccessoryIdentity,",
-              "line": 41
+              "line": 43
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -487,36 +487,36 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, advertise: Bool = true,",
               "line": 162
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
               "line": 198
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
-              "line": 41
+              "line": 42
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
+              "sha256": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
               "line": 5
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
-              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "sha256": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120",
               "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -526,36 +526,36 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity,",
               "line": 198
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
               "declaration": "func start(advertise: Bool, isCurrent: @escaping () -> Bool,",
-              "line": 41
+              "line": 42
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
               "declaration": "func makeSession(audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool) -> ReceiverControlSession {",
-              "line": 77
+              "line": 78
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
+              "sha256": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
               "line": 5
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
-              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "sha256": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120",
               "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
               "line": 7
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -565,18 +565,18 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinEngine.swift",
-              "sha256": "5239718c44ea13526522148ee3666eb7860cf884fca1878bf83ec7e6b35e5958",
+              "sha256": "dcbc657c0d1bacbd87fad22b23d7a77e2dd30827419b356a234dd0adc707b4e6",
               "declaration": "func attach(_ connection: NWConnection, state: ReceiverControlSession, identity: AccessoryIdentity,",
-              "line": 87
+              "line": 88
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
               "declaration": "func receive(_ data: Data, identity: AccessoryIdentity,",
-              "line": 41
+              "line": 43
             }
           ],
-          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained."
+          "reason": "Reviewed responsibility trace to existing host admission and coarse engine control entry, retaining original pairing/RTSP session; not whole-method equivalence or candidate feature acceptance. Re-reviewed for coarse AppHost selection and run retirement; original protocol behavior retained. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -587,17 +587,17 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "line": 289
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "line": 300
             }
           ],
-          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -608,23 +608,23 @@
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "declaration": "private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-              "line": 74
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
+              "line": 76
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
+              "sha256": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
               "line": 5
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
-              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "sha256": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120",
               "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
               "line": 7
             }
           ],
-          "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
+          "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -635,17 +635,17 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "line": 289
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "line": 300
             }
           ],
-          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Original log/stop/main failure notification retained; obsolete run notification rejected. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -656,23 +656,23 @@
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "declaration": "private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
-              "line": 74
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
+              "line": 76
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinHostFactory.swift",
               "declaration": "static func makeCarWithinEngine(queue: DispatchQueue, configuration: ReceiverConfiguration) -> ReceiverProjectionSource {",
-              "sha256": "d853995c4b95106f40fb71add0513140c5e6620f5512d0465c80781dfa77d63c",
+              "sha256": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
               "line": 5
             },
             {
               "path": "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
-              "sha256": "d9070d1085fb0e61267b6473f1cfdfd048dc43637db1aaf2da95e26fd5997a39",
+              "sha256": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120",
               "declaration": "public static func make(queue: DispatchQueue, name: String, deviceID: String,",
               "line": 7
             }
           ],
-          "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
+          "reason": "Original RTSP response implementation is retained in control adapter; original /info product serializer mapped to AppHost, with unchanged binary property-list representation. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -697,7 +697,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
               "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {",
               "line": 9
             },
@@ -708,7 +708,7 @@
               "line": 36
             }
           ],
-          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
+          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -742,12 +742,12 @@
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
               "declaration": "func stopMedia(retire: Bool = false) {",
-              "line": 69
+              "line": 71
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -772,7 +772,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
               "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {",
               "line": 9
             },
@@ -783,7 +783,7 @@
               "line": 36
             }
           ],
-          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged."
+          "reason": "Actual original pairing/parser/auth/media session state in provider; Core identity-bound session retained via host reference handle, not a second protocol state. Checkpoint 116: public native entry delegation/visibility and exact declaration anchors reviewed; provider bytes unchanged. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -817,12 +817,12 @@
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
               "declaration": "func stopMedia(retire: Bool = false) {",
-              "line": 69
+              "line": 71
             }
           ],
-          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked."
+          "reason": "Original close responsibility split between mode-bound terminal/EOF admission and provider media stop; Core unregisters before external callbacks to prevent reentrant retirement. Re-reviewed at checkpoint 110: whole-runtime shutdown rejects reentry and transfers session ownership before callbacks; individual EOF/terminal methods unchanged. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -832,12 +832,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 713
+              "line": 727
             }
           ],
-          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -847,12 +847,12 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "94a9465301e10c0ea70f7005891144a23a3f50b63972810c19d82844989742f7",
+              "sha256": "0767ea9c0ea0132083905ff98e0bf19b4ea56f0eef75371f9d5eda7921026a23",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
-              "line": 713
+              "line": 727
             }
           ],
-          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked."
+          "reason": "Keyframe request owner queue, optional expected generation. Checkpoint 111 re-review: selected-source guard before provider start, run-bound output startup, whole-runtime session admission suspension; unchanged linked method bodies retained, exact target anchors verified (see checkpoint evidence). Checkpoint 112: re-reviewed factory admission across teardown and discard of unadmitted state; linked EOF/terminal and other host methods unchanged, exact target anchors checked. Checkpoint 113: source construction/registration run guards re-reviewed; other linked bodies unchanged, exact anchors checked. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -862,12 +862,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
               "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
-              "line": 26
+              "line": 27
             }
           ],
-          "reason": "Pairing credential initialization moved to coarse control session; adapted flags."
+          "reason": "Pairing credential initialization moved to coarse control session; adapted flags. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -877,12 +877,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "c51c53da64c7fb942c50bc86f535c4c71cd9bfa1ac76b3a8776616b047b29cb6",
+              "sha256": "f0b0a5327608426bea695b650963b647b13be6abecca5cfda65a1137942c58a0",
               "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
-              "line": 26
+              "line": 27
             }
           ],
-          "reason": "Pairing credential initialization moved to coarse control session; adapted flags."
+          "reason": "Pairing credential initialization moved to coarse control session; adapted flags. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         }
       ]
     },
@@ -1248,12 +1248,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "4e709f8a9d7886c12bf8c7177f85c786c682cb20f1b3e2d7a82146e738784b7e",
+              "sha256": "12db0c5b9115cf04aeb29020caf5c3b39e2f246b1e511f801560b20133b49fc3",
               "declaration": "deinit { stop() }",
-              "line": 370
+              "line": 376
             }
           ],
-          "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -1263,12 +1263,12 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "4e709f8a9d7886c12bf8c7177f85c786c682cb20f1b3e2d7a82146e738784b7e",
+              "sha256": "12db0c5b9115cf04aeb29020caf5c3b39e2f246b1e511f801560b20133b49fc3",
               "declaration": "deinit { stop() }",
-              "line": 370
+              "line": 376
             }
           ],
-          "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
+          "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         }
       ]
     },
@@ -1964,7 +1964,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func saveDisplaySettings() {",
               "line": 1624
             },
@@ -1974,7 +1974,7 @@
               "declaration": "public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,"
             }
           ],
-          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -1984,7 +1984,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "fileprivate func configureSettingsControls() {",
               "line": 4426
             },
@@ -1999,7 +1999,7 @@
               "declaration": "public func applyBrowserDefaultIfNeeded() {"
             }
           ],
-          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2009,7 +2009,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func saveDisplaySettings() {",
               "line": 1624
             },
@@ -2019,7 +2019,7 @@
               "declaration": "public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,"
             }
           ],
-          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Actual UI reads the same values and delegates writes to the original keys. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2029,7 +2029,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "fileprivate func configureSettingsControls() {",
               "line": 4426
             },
@@ -2044,7 +2044,7 @@
               "declaration": "public func applyBrowserDefaultIfNeeded() {"
             }
           ],
-          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Display preference portion now uses the Core store; other settings stay host-owned. Not whole-method semantic equivalence. Reviewed addition of four MotoPlay choices to existing CFMOTO group, preserving all old menu entries and relative order. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2054,12 +2054,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func logInstrumentFootprint() {",
               "line": 3908
             }
           ],
-          "reason": "Exact selected upstream memory diagnostics method retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Exact selected upstream memory diagnostics method retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2069,12 +2069,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func didReceiveMemoryWarning() {",
               "line": 3913
             }
           ],
-          "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2098,7 +2098,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
               "line": 3218
             },
@@ -2108,7 +2108,7 @@
               "declaration": "public func persistSelection() { defaults.set(selectedOutput.rawValue, forKey: \"soundOutput\") }"
             }
           ],
-          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2118,7 +2118,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
               "line": 5728
             },
@@ -2133,7 +2133,7 @@
               "declaration": "public func availableOutputs(receivesRemoteAudio: Bool, videoOutputEnabled: Bool) -> [ProjectionSoundOutput] {"
             }
           ],
-          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2143,7 +2143,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
               "line": 4265
             },
@@ -2153,7 +2153,7 @@
               "declaration": "public func lightenIfNeeded(enabled: Bool, running: Bool) -> Int? {"
             }
           ],
-          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2163,7 +2163,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func requestRestart(reason: String) {",
               "line": 4270
             },
@@ -2173,7 +2173,7 @@
               "declaration": "public func request(reason: String, foreground: Bool) -> RequestDecision {"
             }
           ],
-          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2183,7 +2183,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
               "line": 4281
             },
@@ -2198,7 +2198,7 @@
               "declaration": "public func restorePerformance(_ state: PerformanceState) { performance = state }"
             }
           ],
-          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2222,7 +2222,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
               "line": 3218
             },
@@ -2232,7 +2232,7 @@
               "declaration": "public func persistSelection() { defaults.set(selectedOutput.rawValue, forKey: \"soundOutput\") }"
             }
           ],
-          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Only sound preference persistence mapped; other product settings remain host-owned. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2242,7 +2242,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
               "line": 5728
             },
@@ -2257,7 +2257,7 @@
               "declaration": "public func availableOutputs(receivesRemoteAudio: Bool, videoOutputEnabled: Bool) -> [ProjectionSoundOutput] {"
             }
           ],
-          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "UI retained; menu admission and selection delegated to Core. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2267,7 +2267,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
               "line": 4265
             },
@@ -2277,7 +2277,7 @@
               "declaration": "public func lightenIfNeeded(enabled: Bool, running: Bool) -> Int? {"
             }
           ],
-          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Original degradation budget and ordering migrated; host logging retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2287,7 +2287,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func requestRestart(reason: String) {",
               "line": 4270
             },
@@ -2297,7 +2297,7 @@
               "declaration": "public func request(reason: String, foreground: Bool) -> RequestDecision {"
             }
           ],
-          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Budget and foreground deferral migrated, host timer unchanged. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2307,7 +2307,7 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {",
               "line": 4281
             },
@@ -2322,7 +2322,7 @@
               "declaration": "public func restorePerformance(_ state: PerformanceState) { performance = state }"
             }
           ],
-          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Performance restart budget and snapshot ownership transferred; not whole-method equivalence. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2332,12 +2332,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func scanZeehoDashes() {",
               "line": 5024
             }
           ],
-          "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2348,11 +2348,11 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func exportOrShareSessionLogs() {",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
-              "line": 7261
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
+              "line": 7274
             }
           ],
-          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2363,11 +2363,11 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func shareExportedSessionLogs() {",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
-              "line": 7270
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
+              "line": 7283
             }
           ],
-          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2405,18 +2405,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
               "line": 6065
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
               "line": 3218
             }
           ],
-          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2440,18 +2440,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
               "line": 6014
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
               "line": 6065
             }
           ],
-          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2461,18 +2461,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
               "line": 6065
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
               "line": 3218
             }
           ],
-          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2496,18 +2496,18 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
               "line": 6014
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
               "line": 6065
             }
           ],
-          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2517,12 +2517,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
               "line": 899
             }
           ],
-          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2532,12 +2532,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
               "line": 899
             }
           ],
-          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2547,12 +2547,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewDidLoad() {",
               "line": 950
             }
           ],
-          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2562,12 +2562,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewDidLoad() {",
               "line": 950
             }
           ],
-          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2577,12 +2577,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "deinit {",
               "line": 1586
             }
           ],
-          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2592,12 +2592,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "deinit {",
               "line": 1586
             }
           ],
-          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2607,12 +2607,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
               "line": 2093
             }
           ],
-          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2622,12 +2622,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
               "line": 2093
             }
           ],
-          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2637,12 +2637,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7654
+              "line": 7667
             }
           ],
-          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2652,12 +2652,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7654
+              "line": 7667
             }
           ],
-          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2667,12 +2667,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewDidLoad() {",
-              "line": 7656
+              "line": 7669
             }
           ],
-          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2682,12 +2682,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewDidLoad() {",
-              "line": 7656
+              "line": 7669
             }
           ],
-          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2697,12 +2697,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7673
+              "line": 7686
             }
           ],
-          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2712,12 +2712,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7673
+              "line": 7686
             }
           ],
-          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2727,12 +2727,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7680
+              "line": 7693
             }
           ],
-          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2742,12 +2742,12 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+              "sha256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7680
+              "line": 7693
             }
           ],
-          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md."
+          "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         }
       ],
       "retiredSymbols": [
@@ -2756,7 +2756,7 @@
           "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "originLine": 3541,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+          "reviewedFileSHA256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         },
         {
@@ -2764,7 +2764,7 @@
           "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "originLine": 3573,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "45c54d7796820392afd1d35f33d810a2c3cd8d525cce46aba8a3033eed1eb34d",
+          "reviewedFileSHA256": "e29eb41c25afbdf1aa5359cd0e84bf5e145b0470a2d84018db9c1f3be2ab4fbf",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent."
         }
       ]
@@ -2830,10 +2830,11 @@
             {
               "path": "App/CfmotoOutput.swift",
               "declaration": "private func reportVideoSubmitted() {",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c"
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "line": 1412
             }
           ],
-          "reason": "Pinned status distinguishes queued frames from TCP writes; preserved non-MotoPlay status and original encoding path."
+          "reason": "Pinned status distinguishes queued frames from TCP writes; preserved non-MotoPlay status and original encoding path. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2843,12 +2844,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 201
             }
           ],
-          "reason": "Outer output queue initializer, injected flow."
+          "reason": "Outer output queue initializer, injected flow. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2858,12 +2859,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 201
             }
           ],
-          "reason": "Outer output queue initializer, injected flow."
+          "reason": "Outer output queue initializer, injected flow. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2873,12 +2874,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
               "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
               "line": 208
             }
           ],
-          "reason": "Outer start, added SSID and options."
+          "reason": "Outer start, added SSID and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2888,12 +2889,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
               "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
               "line": 208
             }
           ],
-          "reason": "Outer start, added SSID and options."
+          "reason": "Outer start, added SSID and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2903,12 +2904,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
-              "line": 313
+              "line": 318
             }
           ],
-          "reason": "Inner protocol session initializer, flow and options."
+          "reason": "Inner protocol session initializer, flow and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2918,12 +2919,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
-              "line": 313
+              "line": 318
             }
           ],
-          "reason": "Inner protocol session initializer, flow and options."
+          "reason": "Inner protocol session initializer, flow and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -2933,12 +2934,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
               "declaration": "func close() {",
-              "line": 1401
+              "line": 1427
             }
           ],
-          "reason": "Inner close, frame admission and cleanup including automotive touch."
+          "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -2948,12 +2949,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ec8d31307f672f0a050d5e3946814177b23a614aeb8f75b8cc951d4e1e06d89c",
+              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
               "declaration": "func close() {",
-              "line": 1401
+              "line": 1427
             }
           ],
-          "reason": "Inner close, frame admission and cleanup including automotive touch."
+          "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         }
       ]
     },
@@ -3045,11 +3046,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {",
+              "line": 686
             }
           ],
-          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3059,11 +3061,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "func waitForH264Request() throws -> Int {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "func waitForH264Request() throws -> Int {",
+              "line": 1230
             }
           ],
-          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3073,11 +3076,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "private func stopHeartbeat(for socket: TailingSocket) {",
+              "line": 1398
             }
           ],
-          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3087,11 +3091,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "func close() {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "func close() {",
+              "line": 1440
             }
           ],
-          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3101,11 +3106,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {",
+              "line": 686
             }
           ],
-          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3115,11 +3121,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "func waitForH264Request() throws -> Int {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "func waitForH264Request() throws -> Int {",
+              "line": 1230
             }
           ],
-          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3129,11 +3136,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "private func stopHeartbeat(for socket: TailingSocket) {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "private func stopHeartbeat(for socket: TailingSocket) {",
+              "line": 1398
             }
           ],
-          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3143,11 +3151,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "func close() {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "func close() {",
+              "line": 1440
             }
           ],
-          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending."
+          "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3157,11 +3166,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {",
+              "line": 281
             }
           ],
-          "reason": "Native capture parser retained; candidate STORR alignment and heartbeat variants ported, automotive capture limits/reply remain separate. Partial mapping only."
+          "reason": "Native capture parser retained; candidate STORR alignment and heartbeat variants ported, automotive capture limits/reply remain separate. Partial mapping only. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3171,11 +3181,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
-              "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {"
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
+              "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {",
+              "line": 281
             }
           ],
-          "reason": "Native capture parser retained; candidate STORR alignment and heartbeat variants ported, automotive capture limits/reply remain separate. Partial mapping only."
+          "reason": "Native capture parser retained; candidate STORR alignment and heartbeat variants ported, automotive capture limits/reply remain separate. Partial mapping only. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3213,12 +3224,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
-              "line": 163
+              "line": 164
             }
           ],
-          "reason": "PXC session initializer, extended options."
+          "reason": "PXC session initializer, extended options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3228,12 +3239,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
-              "line": 163
+              "line": 164
             }
           ],
-          "reason": "PXC session initializer, extended options."
+          "reason": "PXC session initializer, extended options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3243,12 +3254,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
               "declaration": "func start() throws {",
-              "line": 335
+              "line": 336
             }
           ],
-          "reason": "Session start dispatches native or OpenCfMoto."
+          "reason": "Session start dispatches native or OpenCfMoto. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3258,12 +3269,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
               "declaration": "func start() throws {",
-              "line": 335
+              "line": 336
             }
           ],
-          "reason": "Session start dispatches native or OpenCfMoto."
+          "reason": "Session start dispatches native or OpenCfMoto. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3273,12 +3284,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
               "declaration": "func checkHealth() throws {",
-              "line": 1390
+              "line": 1406
             }
           ],
-          "reason": "Health checks delegate or lock native state."
+          "reason": "Health checks delegate or lock native state. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3288,12 +3299,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
               "declaration": "func checkHealth() throws {",
-              "line": 1390
+              "line": 1406
             }
           ],
-          "reason": "Health checks delegate or lock native state."
+          "reason": "Health checks delegate or lock native state. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -3303,12 +3314,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
               "declaration": "private func checkLocked() throws {",
-              "line": 1399
+              "line": 1415
             }
           ],
-          "reason": "Native locked failure/closed check."
+          "reason": "Native locked failure/closed check. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -3318,12 +3329,12 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "2e8cbfc9c25029a2bda8be5f8141c16c26cceeea0ea029dda4376583d8bec03c",
+              "sha256": "7517eedc4c4ce1aa3590a7703ae8f58fe4ca95450611ac6962e9b4a5a1512a96",
               "declaration": "private func checkLocked() throws {",
-              "line": 1399
+              "line": 1415
             }
           ],
-          "reason": "Native locked failure/closed check."
+          "reason": "Native locked failure/closed check. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         }
       ]
     },
@@ -8428,12 +8439,12 @@
           "targets": [
             {
               "path": "Tools/CfmotoNegotiationSmoke.swift",
-              "sha256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
               "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
               "line": 224
             }
           ],
-          "reason": "NS150GX fixture socket helper."
+          "reason": "NS150GX fixture socket helper. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8443,12 +8454,12 @@
           "targets": [
             {
               "path": "Tools/CfmotoNegotiationSmoke.swift",
-              "sha256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
               "declaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {",
               "line": 233
             }
           ],
-          "reason": "NS150GX fixture media helper."
+          "reason": "NS150GX fixture media helper. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8458,12 +8469,12 @@
           "targets": [
             {
               "path": "Tools/CfmotoNegotiationSmoke.swift",
-              "sha256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
               "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
-              "line": 441
+              "line": 458
             }
           ],
-          "reason": "800MT-X fixture socket helper."
+          "reason": "800MT-X fixture socket helper. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8473,12 +8484,87 @@
           "targets": [
             {
               "path": "Tools/CfmotoNegotiationSmoke.swift",
-              "sha256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
               "declaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {",
-              "line": 463
+              "line": 480
             }
           ],
-          "reason": "800MT-X fixture media helper."
+          "reason": "800MT-X fixture media helper. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+          "originLine": 224,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
+              "line": 224,
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+          "originLine": 233,
+          "originDeclaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
+              "line": 233,
+              "declaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+          "originLine": 336,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
+              "line": 336,
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+          "originLine": 441,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
+              "line": 458,
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d6cda5a99265427d7dd4a1859816f2ba298a856b0bbae8f6ff43ad40dd991403",
+          "originLine": 463,
+          "originDeclaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {",
+          "targets": [
+            {
+              "path": "Tools/CfmotoNegotiationSmoke.swift",
+              "sha256": "ef355427ea1093543d25fee10cd8d0608123975aa96e2092e10e4addf665bc9e",
+              "line": 480,
+              "declaration": "func media(_ socket: TailingSocket, _ command: UInt16, token: UInt32 = 1, _ payload: Data = Data()) throws -> TailingProtocol.Auxiliary {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
         }
       ]
     },
@@ -8494,12 +8580,12 @@
           "targets": [
             {
               "path": "Tools/TailingProtocolSmoke.swift",
-              "sha256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+              "sha256": "777df00bb557085a1b989aed33d0eca05ab4fcfa854bb3c2c0c7f2afba43c11a",
               "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
               "line": 77
             }
           ],
-          "reason": "NS150LA fixture socket helper."
+          "reason": "NS150LA fixture socket helper. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8509,12 +8595,12 @@
           "targets": [
             {
               "path": "Tools/TailingProtocolSmoke.swift",
-              "sha256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+              "sha256": "777df00bb557085a1b989aed33d0eca05ab4fcfa854bb3c2c0c7f2afba43c11a",
               "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
               "line": 216
             }
           ],
-          "reason": "Voge250RR fixture socket helper."
+          "reason": "Voge250RR fixture socket helper. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8524,12 +8610,12 @@
           "targets": [
             {
               "path": "Tools/TailingProtocolSmoke.swift",
-              "sha256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+              "sha256": "777df00bb557085a1b989aed33d0eca05ab4fcfa854bb3c2c0c7f2afba43c11a",
               "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
               "line": 324
             }
           ],
-          "reason": "Zontes150D fixture socket helper."
+          "reason": "Zontes150D fixture socket helper. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -8539,12 +8625,72 @@
           "targets": [
             {
               "path": "Tools/TailingProtocolSmoke.swift",
-              "sha256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+              "sha256": "777df00bb557085a1b989aed33d0eca05ab4fcfa854bb3c2c0c7f2afba43c11a",
               "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
               "line": 527
             }
           ],
-          "reason": "Simulated instrument socket helper."
+          "reason": "Simulated instrument socket helper. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+          "originLine": 77,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/TailingProtocolSmoke.swift",
+              "sha256": "777df00bb557085a1b989aed33d0eca05ab4fcfa854bb3c2c0c7f2afba43c11a",
+              "line": 77,
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+          "originLine": 216,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/TailingProtocolSmoke.swift",
+              "sha256": "777df00bb557085a1b989aed33d0eca05ab4fcfa854bb3c2c0c7f2afba43c11a",
+              "line": 216,
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+          "originLine": 324,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/TailingProtocolSmoke.swift",
+              "sha256": "777df00bb557085a1b989aed33d0eca05ab4fcfa854bb3c2c0c7f2afba43c11a",
+              "line": 324,
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "d9633b082e66f515fb0b26f247d764ad556e44d34641184a5b5fa26758bec0a6",
+          "originLine": 527,
+          "originDeclaration": "func connect(_ port: UInt16) throws -> TailingSocket {",
+          "targets": [
+            {
+              "path": "Tools/TailingProtocolSmoke.swift",
+              "sha256": "777df00bb557085a1b989aed33d0eca05ab4fcfa854bb3c2c0c7f2afba43c11a",
+              "line": 527,
+              "declaration": "func connect(_ port: UInt16) throws -> TailingSocket {"
+            }
+          ],
+          "reason": "Checkpoint 126: matched unchanged local helper in same retained smoke function via exact source diff; not behavioral equivalence."
         }
       ]
     },

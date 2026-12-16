@@ -22,9 +22,11 @@ final class CarWithinControlSession: ReceiverControlSessionPort {
     private let audioPolicy: any ProjectionAudioPolicy
     private let useVerifiedStreams: Bool
     private let tracksOpeningPicture: Bool
+    private let useUptimeClock: Bool
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool) {
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false) {
+        self.useUptimeClock = useUptimeClock
         self.queue = queue; self.audioEnabled = audioEnabled; self.hevc = hevc
         self.audioPolicy = audioPolicy; self.useVerifiedStreams = useVerifiedStreams
         self.tracksOpeningPicture = tracksOpeningPicture
@@ -85,7 +87,7 @@ final class CarWithinControlSession: ReceiverControlSessionPort {
             if self.media == nil {
                 let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: peerAddress,
                                                 audioEnabled: audioEnabled, hevc: hevc, audioPolicy: audioPolicy,
-                                                verifiedStreams: useVerifiedStreams ? verifiedStreams : nil, tracksOpeningPicture: tracksOpeningPicture)
+                                                verifiedStreams: useVerifiedStreams ? verifiedStreams : nil, tracksOpeningPicture: tracksOpeningPicture, useUptimeClock: useUptimeClock)
                 configureMedia(media)
                 self.media = media
             }

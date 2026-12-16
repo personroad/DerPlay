@@ -632,6 +632,20 @@ final class NativeReceiver {
         runtime.startOutputs(actions: providers)
     }
 
+    func requestHondaMirrorPage(completion: @escaping (Bool) -> Void) {
+        queue.async { [weak self] in
+            guard let self else { DispatchQueue.main.async { completion(false) }; return }
+            let run = self.generation
+            self.motorcyclePXC.requestMirrorPage { [weak self] sent in
+                guard let self else { DispatchQueue.main.async { completion(false) }; return }
+                self.queue.async {
+                    let current = sent && self.generation == run
+                    DispatchQueue.main.async { completion(current) }
+                }
+            }
+        }
+    }
+
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
     private var activeInput: ProjectionInputEndpoint? { sessionManager.sessionValues.first(where: { $0.media != nil })?.media }
     /// All fingers currently held by `source` (normalized 0…1); an empty list releases them.

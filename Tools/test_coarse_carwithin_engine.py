@@ -81,7 +81,7 @@ final class CarWithinControlSession: ReceiverControlSessionPort {
     var receiverMedia:(any ReceiverMediaSession)?;var peerAddress="";var onStartupMilestone:((ProjectionStartupMilestone)->Void)?
     func retireVerification()->Bool { true };func stopMedia(retire:Bool) { if retire { receiverMedia=nil } }
     let credentials:AirPlayCredentials?; let audioEnabled:Bool; let hevc:Bool; let verified:Bool; let picture:Bool
-    init(credentials:AirPlayCredentials?,queue:DispatchQueue,audioEnabled:Bool,hevc:Bool,audioPolicy:any ProjectionAudioPolicy,useVerifiedStreams:Bool,tracksOpeningPicture:Bool) { self.credentials=credentials;self.audioEnabled=audioEnabled;self.hevc=hevc;verified=useVerifiedStreams;picture=tracksOpeningPicture }
+    init(credentials:AirPlayCredentials?,queue:DispatchQueue,audioEnabled:Bool,hevc:Bool,audioPolicy:any ProjectionAudioPolicy,useVerifiedStreams:Bool,tracksOpeningPicture:Bool,useUptimeClock:Bool=false) { self.credentials=credentials;self.audioEnabled=audioEnabled;self.hevc=hevc;verified=useVerifiedStreams;picture=tracksOpeningPicture }
     func receive(_ data:Data,identity:AccessoryIdentity,makeInfo:() throws->Data,configureMedia:(any ReceiverMediaSession)->Void,onCommand:(String,String?)->Void,send:(Data)->Void,onVerified:()->Void,log:(String)->Void) throws { if data.isEmpty { throw Failure.fixture };send(try makeInfo());let media=CarPlayMediaSession();receiverMedia=media;configureMedia(media);onCommand("fixture",nil);onVerified() }
 }
 final class CarWithinControlListener {

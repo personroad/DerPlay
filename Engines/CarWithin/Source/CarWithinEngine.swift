@@ -27,6 +27,7 @@ final class CarWithinEngine: ReceiverProjectionEngine {
         let hevc: Bool
         let codecName: String
         let tracksOpeningPicture: Bool
+        let useUptimeClock: Bool
         let makeInfo: () throws -> (body: Data, geometryEvidence: String)
     }
     private let configuration: Configuration
@@ -78,7 +79,7 @@ final class CarWithinEngine: ReceiverProjectionEngine {
         ReceiverControlSession(CarWithinControlSession(credentials: airPlayIdentity, queue: queue,
             audioEnabled: configuration.audioEnabled, hevc: configuration.hevc,
             audioPolicy: audioPolicy, useVerifiedStreams: useVerifiedStreams,
-            tracksOpeningPicture: configuration.tracksOpeningPicture))
+            tracksOpeningPicture: configuration.tracksOpeningPicture, useUptimeClock: configuration.useUptimeClock))
     }
 
     /// The host admits the session before calling this method. It retains the

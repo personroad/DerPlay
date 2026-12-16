@@ -55,6 +55,8 @@ jobs:
         run: swift test --package-path Modules/DerPlayCore
       - name: Build independent Apple control and media transport
         run: swift build --package-path Modules/DerPlayCarWithinTransport
+      - name: Verify local iOS16 media clock policy (loopback)
+        run: bash Tools/test_media_timing.sh
       - name: Build independent Apple BLE central and peripheral transport
         run: swift build --package-path Modules/DerPlayBLETransport
       - name: Test standalone KOVE wire protocol

@@ -6678,6 +6678,11 @@ extension ReceiverViewController {
                     guard let self else { return false }; return self.connectionSettingsEditable && !self.wifiJoinPending
                 })
             }
+            if outputMode == .sundiroNS125LA {
+                rows.append(.action(CWL("恢复仪表投屏页"), icon: ("display", .systemBlue)) { [weak self] in
+                    self?.restoreHondaMirror()
+                }.enabledWhen { [weak self] in self?.running == true && self?.outputMode == .sundiroNS125LA })
+            }
             if profile.usesEryaPorts {
                 rows.append(.field(CWL("画面 TCP 端口"), eryaVideoPortField, placeholder: "11111"))
                 rows.append(.field(CWL("控制 TCP 端口"), eryaControlPortField, placeholder: "11113"))
@@ -6691,6 +6696,14 @@ extension ReceiverViewController {
                 })
             }
             return [SettingsSection(profile.title, footer: profile.instructions, rows)]
+        }
+    }
+
+    private func restoreHondaMirror() {
+        guard running, outputMode == .sundiroNS125LA else { return }
+        receiver.requestHondaMirrorPage { [weak self] sent in
+            guard let self, self.running, self.outputMode == .sundiroNS125LA else { return }
+            self.log(sent ? CWL("已请求恢复仪表投屏页") : CWL("暂时无法恢复仪表投屏页，请确认连接后重试"))
         }
     }
 

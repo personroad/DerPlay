@@ -11,7 +11,8 @@ DRIVER = r'''import Foundation
     static func main() {
         let qj = CommandLine.arguments[1] != "ufr"
         let overflow = CommandLine.arguments.contains("overflow")
-        let variant: PxcConnection.Variant = CommandLine.arguments[1] == "heartbeat" ? .standardHeartbeat : (qj ? .qj600RS : .ufr150vvl)
+        let honda = CommandLine.arguments[1] == "honda"
+        let variant: PxcConnection.Variant = honda ? .ns125la : CommandLine.arguments[1] == "heartbeat" ? .standardHeartbeat : (qj ? .qj600RS : .ufr150vvl)
         precondition(PxcConnection.Variant.qj600RS.sendsControlHeartbeat && !PxcConnection.Variant.standard.sendsControlHeartbeat)
         precondition(PxcConnection.Variant.ufr150vvl.respondsToEveryPull && !PxcConnection.Variant.standard.respondsToEveryPull)
         let conn = PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
@@ -21,6 +22,7 @@ DRIVER = r'''import Foundation
         do {
             try conn.start()
             precondition(conn.negotiatedVideoFormat == .init(width: 800, height: 360, fps: 30))
+            let before = try conn.requestMirrorPage(); precondition(!before)
             FileHandle.standardOutput.write(Data("NATIVE READY\n".utf8))
             if overflow {
                 // Let the actual input worker consume the excessive pull batch before reading health.
@@ -31,6 +33,13 @@ DRIVER = r'''import Foundation
             }
             _ = try conn.waitForH264Request()
             try conn.sendH264(Data([0,0,0,1,0x65,0x42]), keyframe: true)
+            if honda {
+                let sent = try conn.requestMirrorPage(); precondition(sent)
+                let repeatSent = try conn.requestMirrorPage(); precondition(!repeatSent)
+                conn.close(); let after = try conn.requestMirrorPage(); precondition(!after)
+                print("HONDA MANUAL PASS"); return
+            }
+            let other = try conn.requestMirrorPage(); precondition(!other)
             while true { try conn.checkHealth(); Thread.sleep(forTimeInterval: 0.02) }
         } catch { print("NATIVE TERMINAL \(error.localizedDescription)") }
     }
@@ -91,6 +100,8 @@ def run(driver, variant, overflow=False):
             # The unbuffered ready marker is written only after the real start() returns.
             assert select.select([p.stdout],[],[],5)[0], "native session did not become ready"
             ready=p.stdout.readline();assert ready.strip()=="NATIVE READY",ready
+            if variant=='honda':
+                assert tcp.readctrl(data)[0]==0x201d0
             if overflow:
                 video.sendall(tcp.aux(114)*65)
             else:
@@ -99,12 +110,16 @@ def run(driver, variant, overflow=False):
                     assert tcp.exact(video,12)==bytes(12)
                 video.sendall(tcp.aux(114));assert tcp.exact(video,4)==struct.pack('<I',6)
                 assert tcp.exact(video,6)==b'\0\0\0\1\x65\x42'
-                video.shutdown(socket.SHUT_RDWR);video.close()
+                if variant=='honda':
+                    assert tcp.readctrl(data)[0]==0x201d0 # first frame
+                    assert tcp.readctrl(data)[0]==0x201d0 # explicit manual request
+                else: video.shutdown(socket.SHUT_RDWR);video.close()
             out=ready+p.communicate(timeout=6)[0]
-            assert p.returncode==0 and 'NATIVE READY' in out and 'NATIVE TERMINAL' in out,out
+            assert p.returncode==0 and 'NATIVE READY' in out,out
+            assert ('HONDA MANUAL PASS' if variant=='honda' else 'NATIVE TERMINAL') in out,out
             if variant in ('qj','heartbeat'): assert out.count('收到该控制连接的首个保活应答')==2,out
             if overflow: assert '拉帧请求积压' in out,out
-            else: assert '距上次拉帧' in out,out
+            elif variant!='honda': assert '距上次拉帧' in out,out
             print('PASS native PXC',variant,'overflow' if overflow else 'pull / close',flush=True)
         finally:
             for s in sockets:s.close()
@@ -117,4 +132,4 @@ def run(driver, variant, overflow=False):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         driver=build(pathlib.Path(tmp))
-        for variant,overflow in [('qj',False),('heartbeat',False),('ufr',False),('ufr',True)]:run(driver,variant,overflow)
+        for variant,overflow in [('qj',False),('heartbeat',False),('ufr',False),('ufr',True),('honda',False)]:run(driver,variant,overflow)

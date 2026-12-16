@@ -10,6 +10,7 @@ extension ReceiverAppHost {
             maxFPS: configuration.maxFPS, hevc: configuration.videoCodec == .h265,
             codecName: configuration.videoCodec.displayName,
             tracksOpeningPicture: configuration.ninebotAddress != nil || configuration.tracksLocalOpeningPicture,
+            useUptimeClock: configuration.tracksLocalOpeningPicture,
             makeInfo: {
                 let info = CarPlayInfoHostAdapter.build(configuration)
                 let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
