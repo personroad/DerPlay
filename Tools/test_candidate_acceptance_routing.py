@@ -33,7 +33,7 @@ assert 'set -o pipefail' in core_gate and 'core-tests.log' in core_gate
 review = workflow.split('  candidate-source-review:\n', 1)[1].split('  native-link-candidate:\n', 1)[0]
 assert 'runs-on: ubuntu-latest' in review and 'needs:' not in review
 for command in ('verify_upstream_snapshots.py', 'carwithin_source_unit.py --verify-lock',
-                'test_upstream_provenance.py', 'verify_derplay_core_boundary.py', 'verify_architecture_ownership.py'):
+                'test_upstream_provenance.py', 'test_native_provider_artifact.py', 'verify_derplay_core_boundary.py', 'verify_architecture_ownership.py'):
     assert command in review, command
 assert review.count('--require-reviewed') == 2 and '--require-resolved-declarations' in review
 assert '--candidate-commit 2b17cab402d4fd8b9a16480211a870d42e471d7f' in review
@@ -112,3 +112,19 @@ with tempfile.TemporaryDirectory(prefix='DerPlay collector ') as tmp:
             result = subprocess.run(['bash', str(root / 'Tools' / name)], capture_output=True, text=True)
             assert result.returncode == 127 and 'macOS SDK required' in result.stderr
 print('PASS: collector/standalone evidence isolation, candidate gate routing, independent Ninebot media gates')
+
+# New export/consumption modes have no implicit same-checkout fallback.
+with tempfile.TemporaryDirectory(prefix='DerPlay external ') as tmp:
+    out = Path(tmp)
+    missing = subprocess.run(['bash', str(script), 'external-prebuilt', str(out / 'missing')], capture_output=True, text=True)
+    assert missing.returncode == 2 and not (out / 'missing').exists()
+    if not shutil.which('xcodebuild') or not shutil.which('xcrun'):
+        for mode in ('provider-only', 'external-prebuilt'):
+            dest = out / mode
+            args = ['bash', str(script), mode, str(dest)]
+            if mode == 'external-prebuilt':
+                args.append(str(out))
+            blocked = subprocess.run(args, capture_output=True, text=True)
+            assert blocked.returncode == 127 and (dest / 'BLOCKED.txt').is_file()
+            assert not (dest / 'prebuilt-frameworks').exists() and not (dest / 'provider-artifact.json').exists()
+print('PASS: explicit external provider admission and missing Apple tool evidence')

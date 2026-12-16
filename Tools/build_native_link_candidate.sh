@@ -4,7 +4,14 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 mode="${1:-}"
-[[ "$mode" == bundled || "$mode" == absent || "$mode" == prebuilt ]] || { echo 'Usage: build_native_link_candidate.sh bundled|absent|prebuilt <fresh-output-dir>' >&2; exit 2; }
+[[ "$mode" == bundled || "$mode" == absent || "$mode" == prebuilt || "$mode" == provider-only || "$mode" == external-prebuilt ]] || { echo 'Usage: build_native_link_candidate.sh bundled|absent|prebuilt|provider-only <fresh-output-dir> OR external-prebuilt <fresh-output-dir> <provider-evidence-dir>' >&2; exit 2; }
+external="${3:-}"
+if [[ "$mode" == external-prebuilt ]]; then
+    [[ $# == 3 && -d "$external" ]] || { echo 'External provider evidence directory required' >&2; exit 2; }
+    external="$(cd "$external" && pwd)"
+else
+    [[ $# -le 2 ]] || { echo 'Unexpected provider argument' >&2; exit 2; }
+fi
 out="${2:-$root/build/native-link-$mode}"
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
 # Include dotfiles; interrupted provider builds may not have written build.log.
@@ -18,7 +25,10 @@ git rev-parse HEAD > "$out/commit.txt"
 git status --porcelain > "$out/worktree.txt"
 command -v xcodebuild >/dev/null && command -v xcrun >/dev/null || { echo 'Apple SDK/Xcode required for candidate product and framework linkage' | tee "$out/BLOCKED.txt" >&2; exit 127; }
 python3 Tools/carwithin_source_unit.py --verify-lock
-if [[ "$mode" == prebuilt ]]; then
+if [[ "$mode" == provider-only || "$mode" == external-prebuilt ]]; then
+    [[ ! -s "$out/worktree.txt" ]] || { echo 'Separate provider builds require a clean source checkout' >&2; exit 2; }
+fi
+if [[ "$mode" == prebuilt || "$mode" == provider-only ]]; then
     # Compile the provider + native shared owner without building an App.
     python3 Tools/generate_project.py --native-link bundled
     xcodebuild -project TDSCarKit-NativeCandidate.xcodeproj -scheme CarWithinNativeUnit -configuration Release -sdk iphoneos \
@@ -41,10 +51,45 @@ if [[ "$mode" == prebuilt ]]; then
             echo 'Private provider dependency leaked through public module interface' >&2; exit 1
         fi
     done < "$out/provider-interfaces.txt"
-    # The provider-only build and host build intentionally use one checkout,
-    # toolchain and SDK. This is not a promise of cross-toolchain Swift ABI.
+    # The provider-only build and host build intentionally use one toolchain
+    # and SDK. Do not claim cross-toolchain Swift ABI compatibility.
     xcodebuild -version > "$out/toolchain.txt"
     xcrun --sdk iphoneos --show-sdk-version >> "$out/toolchain.txt"
+    xcrun --sdk iphoneos --show-sdk-build-version >> "$out/toolchain.txt"
+    xcrun swiftc --version >> "$out/toolchain.txt"
+    shasum -a 256 "$out/prebuilt-frameworks/CarWithinNativeUnit.framework/CarWithinNativeUnit" \
+        "$out/prebuilt-frameworks/DerPlayNativeBoundary.framework/DerPlayNativeBoundary" > "$out/prebuilt-binaries.sha256"
+    if [[ "$mode" == provider-only ]]; then
+        for name in CarWithinNativeUnit DerPlayNativeBoundary; do
+            binary="$out/prebuilt-frameworks/$name.framework/$name"
+            xcrun vtool -show-build "$binary" > "$out/$name-platform.txt"
+            grep -E 'platform[[:space:]]+IOS[[:space:]]*$' "$out/$name-platform.txt"
+        done
+        python3 Tools/native_provider_artifact.py record "$out" > "$out/provider-source-identity.json"
+        printf 'PASS: provider/shared framework export, no App build. Consumer link/runtime acceptance remains open.\n'
+        exit 0
+    fi
+    python3 Tools/generate_project.py --native-link prebuilt --native-frameworks "$out/prebuilt-frameworks"
+    project=TDSCarKit-NativePrebuilt.xcodeproj; configuration=Release; sdk=iphoneos; destination='generic/platform=iOS'
+elif [[ "$mode" == external-prebuilt ]]; then
+    # Only consume a separately exported pair; never silently rebuild the
+    # current provider when a different committed provider is requested.
+    xcodebuild -version > "$out/toolchain.txt"
+    xcrun --sdk iphoneos --show-sdk-version >> "$out/toolchain.txt"
+    xcrun --sdk iphoneos --show-sdk-build-version >> "$out/toolchain.txt"
+    xcrun swiftc --version >> "$out/toolchain.txt"
+    python3 Tools/native_provider_artifact.py verify "$external" "$out/toolchain.txt" --require-different-provider > "$out/external-provider-admission.json"
+    ditto "$external/prebuilt-frameworks" "$out/prebuilt-frameworks"
+    cp "$external/provider-artifact.json" "$out/provider-artifact.json"
+    python3 Tools/native_provider_artifact.py verify "$out" "$out/toolchain.txt" --require-different-provider > "$out/external-provider-copied.json"
+    interfaces="$out/prebuilt-frameworks/CarWithinNativeUnit.framework/Modules/CarWithinNativeUnit.swiftmodule"
+    find "$interfaces" -name '*.swiftinterface' -not -name '*.private.swiftinterface' -not -name '*.package.swiftinterface' -print > "$out/provider-interfaces.txt"
+    test -s "$out/provider-interfaces.txt"
+    while IFS= read -r interface; do
+        if grep -Eq '^([^ ]+ )*import (DerPlayCarWithinTransport|CTDSCarKitCrypto)([[:space:]]|$)' "$interface"; then
+            echo 'Private provider dependency leaked through public module interface' >&2; exit 1
+        fi
+    done < "$out/provider-interfaces.txt"
     shasum -a 256 "$out/prebuilt-frameworks/CarWithinNativeUnit.framework/CarWithinNativeUnit" \
         "$out/prebuilt-frameworks/DerPlayNativeBoundary.framework/DerPlayNativeBoundary" > "$out/prebuilt-binaries.sha256"
     python3 Tools/generate_project.py --native-link prebuilt --native-frameworks "$out/prebuilt-frameworks"
@@ -101,11 +146,14 @@ if [[ "$mode" != absent ]]; then
     test "$(grep -Ec 'platform[[:space:]]+IOS[[:space:]]*$' "$out/platforms.txt")" -ge 4
     # An independently built framework must be the exact framework embedded by
     # the app-only target (no signing or stripping in this acceptance build).
-    if [[ "$mode" == prebuilt ]]; then
+    if [[ "$mode" == prebuilt || "$mode" == external-prebuilt ]]; then
         shasum -a 256 -c "$out/prebuilt-binaries.sha256"
         cmp "$provider" "$out/prebuilt-frameworks/CarWithinNativeUnit.framework/CarWithinNativeUnit"
         cmp "$shared" "$out/prebuilt-frameworks/DerPlayNativeBoundary.framework/DerPlayNativeBoundary"
         if grep -Fq 'DerPlayCarWithinTransport' "$out/app-links.txt" "$out/provider-links.txt"; then echo 'Private transport is not embedded in provider' >&2; exit 1; fi
+        if [[ "$mode" == external-prebuilt ]]; then
+            python3 Tools/native_provider_artifact.py verify "$out" "$out/toolchain.txt" --require-different-provider > "$out/external-provider-final.json"
+        fi
         printf 'PASS: independently built provider/shared binary pair embedded unchanged by the app-only project. Runtime compatibility remains unverified.\n'
     else
         printf 'PASS: actual iPhoneOS product, separately embedded provider, single shared native/SDK linkage. Hardware runtime remains unverified.\n'

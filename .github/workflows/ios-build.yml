@@ -185,6 +185,7 @@ jobs:
         id: checkout
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Verify pinned upstream snapshots and provider lock
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
@@ -192,7 +193,9 @@ jobs:
           python3 Tools/carwithin_source_unit.py --verify-lock
       - name: Test provenance review gate
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
-        run: python3 Tools/test_upstream_provenance.py
+        run: |
+          python3 Tools/test_upstream_provenance.py
+          python3 Tools/test_native_provider_artifact.py
       - name: Enforce historical path review
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
