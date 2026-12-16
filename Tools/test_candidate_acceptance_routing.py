@@ -25,6 +25,10 @@ for branch, candidate in [('develop', False), ('main', False), ('candidate/indep
     for job in ('baseline', 'architecture', 'upstream-candidate'):
         assert condition(job, branch) == (not candidate), (branch, job)
 assert 'mode: [bundled, absent, standalone, prebuilt]' in workflow
+core_gate = workflow.split('      - name: Core lifecycle and media regression suite\n', 1)[1].split('      - name:', 1)[0]
+assert "!cancelled() && matrix.mode == 'standalone'" in core_gate
+assert 'swift test --package-path Modules/DerPlayCore -c release' in core_gate
+assert 'set -o pipefail' in core_gate and 'core-tests.log' in core_gate
 print('PASS: stable and candidate/takeover dispatch are mutually exclusive; four candidate modes retained')
 
 script = root / 'Tools/build_native_link_candidate.sh'

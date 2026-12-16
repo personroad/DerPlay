@@ -201,6 +201,13 @@ jobs:
         env:
           DERPLAY_NATIVE_UNIT_EVIDENCE_DIR: ${{ github.workspace }}/build/candidate-standalone
         run: bash Tools/build_carwithin_source_unit.sh
+      - name: Core lifecycle and media regression suite
+        # Standalone engine failure must not suppress independent Core evidence.
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          swift test --package-path Modules/DerPlayCore -c release 2>&1 | tee build/candidate-standalone/core-tests.log
       - name: Preserve native link and launch evidence (no compiled products)
         if: always()
         uses: actions/upload-artifact@v7
