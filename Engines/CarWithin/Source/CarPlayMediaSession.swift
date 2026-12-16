@@ -2,7 +2,11 @@
 // Native event/video session adapted from PlayPort's AirPlaySession and media engine.
 import Foundation
 #if canImport(DerPlayCarWithinTransport)
+#if DERPLAY_NATIVE_LINKED
+internal import DerPlayCarWithinTransport
+#else
 import DerPlayCarWithinTransport
+#endif
 #endif
 #if canImport(DerPlayIntegrationContracts)
 import DerPlayIntegrationContracts

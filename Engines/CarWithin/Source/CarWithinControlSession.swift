@@ -1,5 +1,9 @@
 import Foundation
+#if DERPLAY_NATIVE_LINKED
+internal import DerPlayCarWithinTransport
+#else
 import DerPlayCarWithinTransport
+#endif
 import DerPlayIntegrationContracts
 
 /// Concrete CarWithin control-session adapter. It owns protocol state, pairing,

@@ -41,3 +41,4 @@ reference/
 # Generated experimental native-link projects
 /TDSCarKit-NativeCandidate.xcodeproj/
 /TDSCarKit-NativeAbsent.xcodeproj/
+/TDSCarKit-NativePrebuilt.xcodeproj/

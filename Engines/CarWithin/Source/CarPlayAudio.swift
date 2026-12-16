@@ -6,7 +6,11 @@ import DerPlayIntegrationContracts
 import AVFoundation
 import CryptoKit
 #if canImport(DerPlayCarWithinTransport)
+#if DERPLAY_NATIVE_LINKED
+internal import DerPlayCarWithinTransport
+#else
 import DerPlayCarWithinTransport
+#endif
 #endif
 
 final class CarPlayAudio {
