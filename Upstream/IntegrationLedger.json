@@ -2068,10 +2068,10 @@
           "beforeSHA256": "12b72b040689d111f9a961edf1686df40079205361024a640077ab2c09ac8089",
           "afterSHA256": "3210bcd829621f4e75965e45b9c5d3fc073781ac2001db47a79a4b1770c5d857",
           "destinationHashes": {
-            "CHANGELOG.en.md": "612bf903fb5ba46a87e09b614c824b6d17d8ed98819b77b00e08b99b39a6fc15"
+            "CHANGELOG.en.md": "197480a4e120e47cf1e30eb17b3c6c561e834a66392015e5c5eeab3c675309e4"
           },
           "decision": "adapted",
-          "reason": "English counterpart of internal Build65 notes; preserve original history and distinguish platform acceptance. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained.",
+          "reason": "English counterpart of internal Build65 notes; preserve original history and distinguish platform acceptance. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build142 documentation rebaseline: owner-authorized DerPlay-only current documentation, original upstream disposition retained; see docs/development/DOCUMENTATION-REVIEW.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -2080,6 +2080,10 @@
             {
               "path": "docs/architecture/BUILD-NUMBER-132.md",
               "sha256": "4552a885273dc7ddc78303e774414782b9a22a82262f790306c4d0016dd90419"
+            },
+            {
+              "path": "docs/development/DOCUMENTATION-REVIEW.md",
+              "sha256": "1c4f48ebf727decbb80c0bc7cca4bb9d7cf1478ac901be2f85d64c44cc835de4"
             }
           ]
         },
@@ -2087,10 +2091,10 @@
           "beforeSHA256": "41a3db9fd304e7c3bb94e1d3e56745ce45dae1b833e113a176ceb6a7e3ab6636",
           "afterSHA256": "0356d5b2745bac4da25b70e8673ee9e63ad10657c49defba853f512a14c6b9c8",
           "destinationHashes": {
-            "CHANGELOG.md": "78a15d87646fbe42d114676f865a417302970cecff3964762ee48cbb92f7a385"
+            "CHANGELOG.md": "244436dbbc1bff929b1a886124d3e00f3214e1e0d15393e5a6f5cbfa764ae5bf"
           },
           "decision": "adapted",
-          "reason": "Downstream internal Build65 notes capture reviewed candidate iOS functional changes and verification limits, not upstream release identity. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained.",
+          "reason": "Downstream internal Build65 notes capture reviewed candidate iOS functional changes and verification limits, not upstream release identity. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build142 documentation rebaseline: owner-authorized DerPlay-only current documentation, original upstream disposition retained; see docs/development/DOCUMENTATION-REVIEW.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -2099,6 +2103,10 @@
             {
               "path": "docs/architecture/BUILD-NUMBER-132.md",
               "sha256": "4552a885273dc7ddc78303e774414782b9a22a82262f790306c4d0016dd90419"
+            },
+            {
+              "path": "docs/development/DOCUMENTATION-REVIEW.md",
+              "sha256": "1c4f48ebf727decbb80c0bc7cca4bb9d7cf1478ac901be2f85d64c44cc835de4"
             }
           ]
         },
@@ -2106,10 +2114,10 @@
           "beforeSHA256": "92173b4a6133744db2f0c92417d812ee1c528eca940c6bf4e721827bc4165431",
           "afterSHA256": "d74405311c5cab2c0382fe49b57e661b154b32889a371038404a8867cf3e8b09",
           "destinationHashes": {
-            "README.en.md": "c0ae5b160c5641518c31ed5d1ccc60b45f7e4b49136d0942f85bc37706b5ed2c"
+            "README.en.md": "3d15403eac1a6bc92c719c639c966bc1a26b50b0be60711475aa78dbb03dbad1"
           },
           "decision": "adapted",
-          "reason": "English counterpart of downstream compatibility/setup notes; preserve historical upstream documentation and product identity. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained.",
+          "reason": "English counterpart of downstream compatibility/setup notes; preserve historical upstream documentation and product identity. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build142 documentation rebaseline: owner-authorized DerPlay-only current documentation, original upstream disposition retained; see docs/development/DOCUMENTATION-REVIEW.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -2118,6 +2126,10 @@
             {
               "path": "docs/architecture/BUILD-NUMBER-132.md",
               "sha256": "4552a885273dc7ddc78303e774414782b9a22a82262f790306c4d0016dd90419"
+            },
+            {
+              "path": "docs/development/DOCUMENTATION-REVIEW.md",
+              "sha256": "1c4f48ebf727decbb80c0bc7cca4bb9d7cf1478ac901be2f85d64c44cc835de4"
             }
           ]
         },
@@ -2125,10 +2137,10 @@
           "beforeSHA256": "b6e90425e403f02d98809fcf5d167479487b4b640eb615b2cb3f394d53278631",
           "afterSHA256": "29b9232613f4c35dc461935bb6803f800ef04545e327317025ded5aea13ecd33",
           "destinationHashes": {
-            "README.md": "3dbc2751bf41ffbba5292c6522856d86a1e712885427e26c848d8b613e832461"
+            "README.md": "9c3e1c2cc51df10261a48266ea926ba65719fc696fdded6b776fe081b9ffbbd4"
           },
           "decision": "adapted",
-          "reason": "Downstream compatibility and setup notes adapted; upstream product download/release/Android documentation retained as explicitly historical/reference source in immutable snapshots. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained.",
+          "reason": "Downstream compatibility and setup notes adapted; upstream product download/release/Android documentation retained as explicitly historical/reference source in immutable snapshots. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build142 documentation rebaseline: owner-authorized DerPlay-only current documentation, original upstream disposition retained; see docs/development/DOCUMENTATION-REVIEW.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -2137,6 +2149,10 @@
             {
               "path": "docs/architecture/BUILD-NUMBER-132.md",
               "sha256": "4552a885273dc7ddc78303e774414782b9a22a82262f790306c4d0016dd90419"
+            },
+            {
+              "path": "docs/development/DOCUMENTATION-REVIEW.md",
+              "sha256": "1c4f48ebf727decbb80c0bc7cca4bb9d7cf1478ac901be2f85d64c44cc835de4"
             }
           ]
         },
@@ -2822,10 +2838,10 @@
           "beforeSHA256": "3210bcd829621f4e75965e45b9c5d3fc073781ac2001db47a79a4b1770c5d857",
           "afterSHA256": "aeffed1ae1b12fd8f0c3500262869338ba45fc8f5c1bab86b035d1340417c61e",
           "destinationHashes": {
-            "CHANGELOG.en.md": "612bf903fb5ba46a87e09b614c824b6d17d8ed98819b77b00e08b99b39a6fc15"
+            "CHANGELOG.en.md": "197480a4e120e47cf1e30eb17b3c6c561e834a66392015e5c5eeab3c675309e4"
           },
           "decision": "deferred",
-          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained.",
+          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build142 documentation rebaseline: owner-authorized DerPlay-only current documentation, original upstream disposition retained; see docs/development/DOCUMENTATION-REVIEW.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
@@ -2834,6 +2850,10 @@
             {
               "path": "docs/architecture/BUILD-NUMBER-132.md",
               "sha256": "4552a885273dc7ddc78303e774414782b9a22a82262f790306c4d0016dd90419"
+            },
+            {
+              "path": "docs/development/DOCUMENTATION-REVIEW.md",
+              "sha256": "1c4f48ebf727decbb80c0bc7cca4bb9d7cf1478ac901be2f85d64c44cc835de4"
             }
           ]
         },
@@ -2841,10 +2861,10 @@
           "beforeSHA256": "0356d5b2745bac4da25b70e8673ee9e63ad10657c49defba853f512a14c6b9c8",
           "afterSHA256": "34f64fc5df1e66cd41fd9e393489b20ed8f8033e0025dcbb2ebf9ae0d5ca92be",
           "destinationHashes": {
-            "CHANGELOG.md": "78a15d87646fbe42d114676f865a417302970cecff3964762ee48cbb92f7a385"
+            "CHANGELOG.md": "244436dbbc1bff929b1a886124d3e00f3214e1e0d15393e5a6f5cbfa764ae5bf"
           },
           "decision": "deferred",
-          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained.",
+          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build142 documentation rebaseline: owner-authorized DerPlay-only current documentation, original upstream disposition retained; see docs/development/DOCUMENTATION-REVIEW.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
@@ -2853,6 +2873,10 @@
             {
               "path": "docs/architecture/BUILD-NUMBER-132.md",
               "sha256": "4552a885273dc7ddc78303e774414782b9a22a82262f790306c4d0016dd90419"
+            },
+            {
+              "path": "docs/development/DOCUMENTATION-REVIEW.md",
+              "sha256": "1c4f48ebf727decbb80c0bc7cca4bb9d7cf1478ac901be2f85d64c44cc835de4"
             }
           ]
         },
@@ -2860,10 +2884,10 @@
           "beforeSHA256": "d74405311c5cab2c0382fe49b57e661b154b32889a371038404a8867cf3e8b09",
           "afterSHA256": "15ba6a33c33c316e15f103dfd070463188a8e167ad25cfc0a19e19fac5241fc0",
           "destinationHashes": {
-            "README.en.md": "c0ae5b160c5641518c31ed5d1ccc60b45f7e4b49136d0942f85bc37706b5ed2c"
+            "README.en.md": "3d15403eac1a6bc92c719c639c966bc1a26b50b0be60711475aa78dbb03dbad1"
           },
           "decision": "deferred",
-          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained.",
+          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build142 documentation rebaseline: owner-authorized DerPlay-only current documentation, original upstream disposition retained; see docs/development/DOCUMENTATION-REVIEW.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
@@ -2872,6 +2896,10 @@
             {
               "path": "docs/architecture/BUILD-NUMBER-132.md",
               "sha256": "4552a885273dc7ddc78303e774414782b9a22a82262f790306c4d0016dd90419"
+            },
+            {
+              "path": "docs/development/DOCUMENTATION-REVIEW.md",
+              "sha256": "1c4f48ebf727decbb80c0bc7cca4bb9d7cf1478ac901be2f85d64c44cc835de4"
             }
           ]
         },
@@ -2879,10 +2907,10 @@
           "beforeSHA256": "29b9232613f4c35dc461935bb6803f800ef04545e327317025ded5aea13ecd33",
           "afterSHA256": "97957f98ab598a783e356c50b7e1ef834d81c51a0b9b1d0b5166e0afe9c1eaba",
           "destinationHashes": {
-            "README.md": "3dbc2751bf41ffbba5292c6522856d86a1e712885427e26c848d8b613e832461"
+            "README.md": "9c3e1c2cc51df10261a48266ea926ba65719fc696fdded6b776fe081b9ffbbd4"
           },
           "decision": "deferred",
-          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained.",
+          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build142 documentation rebaseline: owner-authorized DerPlay-only current documentation, original upstream disposition retained; see docs/development/DOCUMENTATION-REVIEW.md.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
@@ -2891,6 +2919,10 @@
             {
               "path": "docs/architecture/BUILD-NUMBER-132.md",
               "sha256": "4552a885273dc7ddc78303e774414782b9a22a82262f790306c4d0016dd90419"
+            },
+            {
+              "path": "docs/development/DOCUMENTATION-REVIEW.md",
+              "sha256": "1c4f48ebf727decbb80c0bc7cca4bb9d7cf1478ac901be2f85d64c44cc835de4"
             }
           ]
         },

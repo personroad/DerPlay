@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sync vehicle compatibility tables in READMEs and GitHub Pages from docs/data/vehicles.json."""
+"""Sync vehicle compatibility tables in dedicated docs and GitHub Pages from docs/data/vehicles.json."""
 from __future__ import annotations
 
 import argparse
@@ -77,6 +77,8 @@ def render_markdown_table(dataset: dict, english: bool = False) -> str:
         notes = v["notesEn"] if english else v["notes"]
         doc_path = v["docPathEn"] if english else v["docPath"]
         doc_label = v["docLabelEn"] if english else v["docLabel"]
+        if not doc_path.startswith(("http://", "https://", "#")):
+            doc_path = "../../" + doc_path.lstrip("/")
         lines.append(
             f"| **{escape_md(brand)}** · {escape_md(models)} "
             f"| {escape_md(status)} "
@@ -150,7 +152,7 @@ def main() -> int:
     dataset = load_dataset(repo_root)
     dirty: list[str] = []
 
-    for filename, is_en in [("README.md", False), ("README.en.md", True)]:
+    for filename, is_en in [("docs/development/VEHICLES.md", False), ("docs/development/VEHICLES.en.md", True)]:
         path = repo_root / filename
         text = path.read_text(encoding="utf-8")
         updated = replace_block(text, BEGIN_MD, END_MD, render_markdown_table(dataset, english=is_en), filename)

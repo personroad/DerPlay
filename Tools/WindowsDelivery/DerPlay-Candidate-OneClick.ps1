@@ -9,8 +9,8 @@ $targetBranch = [string]$m.branch
 if ($m.candidateOnly -ne $true -or $m.release -ne $false -or $m.stableBranch -cne 'develop' -or
     $targetBranch -cne 'takeover/build135-maintenance' -or
     $m.build -ne 142 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
-    $m.stableCommit -cnotmatch '^[0-9a-f]{40}$' -or $m.repository -cne 'personroad/DerPlay' -or
-    $m.bundle -cne 'History/derplay.bundle' -or @($m.workflows).Count -ne 1 -or $m.workflows[0] -cne 'ios-build.yml' -or
+    $m.repository -cne 'personroad/DerPlay' -or
+    $m.bundle -cne 'Source/derplay.bundle' -or @($m.workflows).Count -ne 1 -or $m.workflows[0] -cne 'ios-build.yml' -or
     @($m.resultWorkflows).Count -ne 1 -or $m.resultWorkflows[0] -cne 'ios-build.yml') { throw '候选清单不合法，禁止部署' }
 $targetRef = "refs/heads/$targetBranch"
 function Check-Exit([string]$task) { if ($LASTEXITCODE -ne 0) { throw "$task 失败（退出码 $LASTEXITCODE）" } }
@@ -32,12 +32,9 @@ function Restore-Source([string]$destination) {
     $head = (& git -C $destination rev-parse HEAD).Trim(); Check-Exit '读取 HEAD'
     $tree = (& git -C $destination rev-parse 'HEAD^{tree}').Trim(); Check-Exit '读取源码树'
     if ($head -ne $m.commit -or $tree -ne $m.tree) { throw '源码提交或源码树与清单不一致' }
-    & git -C $destination fetch --no-tags $bundle '+refs/remotes/origin/*:refs/remotes/origin/*'; Check-Exit '恢复历史远端引用'
-    $stable = (& git -C $destination rev-parse refs/remotes/origin/develop).Trim(); Check-Exit '读取保留的稳定基线'
-    if ($stable -cne $m.stableCommit) { throw '稳定基线与交付清单不一致' }
     & git -C $destination fsck --full; Check-Exit 'Git 历史完整性'
     & git -C $destination remote set-url origin "https://github.com/$($m.repository).git"; Check-Exit '配置远端地址（不联网）'
-    Write-Host "通过：源码及完整 Git 历史已恢复至 $destination" -ForegroundColor Green
+    Write-Host "通过：当前源码及必要 Git 依赖已恢复至 $destination" -ForegroundColor Green
 }
 # A transport failure may occur after the remote has committed the update.
 # Always reconcile the exact remote ref before retrying or dispatching.
@@ -257,7 +254,7 @@ while ($true) {
     Write-Host '2. Apple Silicon (M 系列/arm64) 快速开发编译 + 未签名 IPA'
     Write-Host '3. 自动获取编译结果、日志 ZIP 及 IPA（当前目录）'
     Write-Host '4. 仅校验交付文件'
-    Write-Host '5. 仅恢复本地源码及完整 Git 历史（离线）'
+    Write-Host '5. 仅恢复当前源码（离线）'
     Write-Host '6. Intel 完整架构与产品验收 + 未签名 IPA'
     Write-Host '7. Apple Silicon (M 系列/arm64) 完整架构与产品验收 + 未签名 IPA'
     Write-Host '0. 退出程序'
