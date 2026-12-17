@@ -447,6 +447,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           bash Tools/build_native_link_candidate.sh bundled build/delivery-bundled
       - name: Package verified unsigned candidate IPA
+        timeout-minutes: 10
         id: package
         env:
           DERPLAY_SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}

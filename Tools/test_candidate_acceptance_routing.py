@@ -185,6 +185,9 @@ assert 'Join-Path $root $name' in menu and 'Get-OutputPath "DerPlay-Build$($m.bu
 assert '[IO.File]::Copy($tempZip, $zip, $false)' in menu and '[IO.File]::Copy($verifiedIpa, $ipaOut, $false)' in menu
 assert 'gh run view --job $jobId' in menu and 'headSha,headBranch,event,status,conclusion,workflowName,jobs' in menu
 assert 'DERPLAY_SELECTED_RUNNER' in delivery
-assert 'xcrun lipo "$bin" -verify_arch arm64' in (root / 'Tools/package_candidate_ipa.sh').read_text()
-assert 'xcrun lipo -verify_arch arm64 "$bin"' not in (root / 'Tools/package_candidate_ipa.sh').read_text()
+packaging = (root / 'Tools/package_candidate_ipa.sh').read_text()
+assert 'verify_candidate_ipa_binaries.py' in packaging
+assert 'bash -x Tools/package_unsigned_ipa.sh' in packaging
+assert 'timeout-minutes: 10' in delivery.split('      - name: Package verified unsigned candidate IPA', 1)[1].split('      - name:', 1)[0]
+subprocess.run(['python3', str(root / 'Tools/test_candidate_ipa_packaging.py')], cwd=root, check=True)
 print('PASS: runner selection, exact-run identity, menu loop and non-overwriting local output wiring (static only)')
