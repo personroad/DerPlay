@@ -1,6 +1,6 @@
 # DerPlay AI 开发接管入口（现行）
 
-**当前产品基线：0.0.1 Build142；运行时源码基线 e8f94baccbec93e0842d103db98ff85591153f23。** 交付清单的 commit/tree 是包含当前文档的实际接管提交。无当前 Build142 Apple CI/签名 IPA/实车证据。不要将旧 CI 当当前验收。所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。
+**当前产品基线：0.0.1 Build142。** 上一轮 Apple CI #50048384670 对 `e8f94ba` 执行了真实 iPhoneOS 构建：源码/产品保护、Bundled 构建及历史引擎生命周期试验通过；ABI 接口收集器因只扫描 Products、漏掉 SwiftPM 的 Intermediates 接口而失败，另外三种链接模式被取消，未生成 IPA。当前接管提交包含接口收集修复、iPhoneOS API/ABI digester、SDK warnings-as-errors 试验及未来枚举值安全处理；这些新修改仍需 Apple CI 验证。无当前签名 IPA/实车证据。不要将旧 CI 当当前验收。所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。
 
 ## 必读顺序
 
@@ -18,6 +18,6 @@
 
 ## 本轮接续重点
 
-先取得 Build142 完整 Apple CI 与实际 ABI trial，核查历史 22 条警告的真实变化。生产 SDK/NativeBoundary evolution 未启用，不能直接切换；先完成 ABI epoch 与独立消费者验证，再实施最小改动。Siri/MainActor、KCP、变量第一轮本地通过，Apple/真实 BLE/仪表待验收。音频旧 API、AppIntents、内存/线程/生命周期和预编译产物复用待处理；cache 接入已做、实际命中率未证明。原有功能保持。功能开发待底层验收后按 P0/P2 推进。
+先运行修复后的 Build142 full Apple CI：验证三模块 public `.swiftinterface` 从 Xcode verified build paths/Products/Intermediates 收集，生成 iPhoneOS API/ABI descriptors，并以 direct `swiftc -warnings-as-errors` 避免 SwiftPM dependency warning suppression。`ProjectionControlCommand` 消费端已增加 `@unknown default`，未知命令安全忽略。生产 SDK/NativeBoundary evolution 仍未启用；新试验通过也不等于历史非 resilient iOS 二进制兼容认证，必须另做独立消费者/版本迁移验证。Siri/MainActor、KCP、变量第一轮本地通过，Apple/真实 BLE/仪表待验收。音频旧 API、AppIntents、内存/线程/生命周期和预编译产物复用待处理；cache 接入已做、实际命中率未证明。原有功能保持。功能开发待底层验收后按 P0/P2 推进。
 
 每次交付更新 TASKS 状态、实际 commit/tree、实施内容、测试命令/结果、失败与阻塞、下一步。只保存当前有效证据，单 ZIP；文档变更不冒充新产品 Build。新 AI 不需要旧版本归档即可从这里开始。

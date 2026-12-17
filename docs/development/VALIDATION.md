@@ -25,3 +25,16 @@ Build142 runtime source 基线 `e8f94baccbec93e0842d103db98ff85591153f23`，本�
 历史警告 22 条：8 SDK evolution、2 NativeBoundary evolution、1 MainActor、6 KCP、2 音频旧 API、2 AppIntents、1 未修改变量。Build142 已源码整改 MainActor/KCP/变量 8 条对应问题，尚需 Apple 验证；ABI 10 条为隔离试验，4 条待兼容审查。不追求隐藏告警。每次 Apple build 收集真实 warning count、分类、文件、工具链、变化与原因；不得把历史数量作为当前结果。
 
 发布前全部当前有效任务验收，或经明确范围处置；full CI 双 runner、签名安装及真实设备、性能、独立更新和兼容验证独立记录。不再要求旧版产品回滚包。验证脚本中的兼容/失败隔离门禁保持不变，不能借取消归档要求放宽测试。
+
+## Build142 Apple CI #50048384670 复盘
+
+该运行对应旧候选提交 `e8f94baccbec93e0842d103db98ff85591153f23`，不能作为本次修复提交的验收证据。源码审查、产品保护、Bundled iPhoneOS APP 构建、CarWithin 历史/当前/回退生命周期试验及 SDK API/ABI host trial 均通过；`native-provider-revision-cycle` 最后在 `test_apple_abi_evolution_trial.py` 失败，错误为缺少 `DerPlayIntegrationContracts` public interface。Xcode 实际已生成并验证 SDK interface，位置在 `Build/Intermediates.noindex/DerPlayIntegrationContracts.build/.../Objects-normal/arm64/`；旧收集器只查 `Build/Products`，所以是证据收集缺陷，不是该次 Xcode compile 失败。`standalone/absent/prebuilt` 矩阵任务被取消，IPA job 因依赖未通过而跳过。
+
+修复后的 Apple trial：
+- 从 `SwiftVerifyEmittedModuleInterface` 任务日志解析 Xcode 实际验证过的 public interface 路径，并合并 Products 与 Intermediates；排除 private/package interfaces。
+- 对 SDK、NativeBoundary、CarWithinNativeUnit 分别核验真实 compiler invocation 的 `-enable-library-evolution`、interface module flags、iPhoneOS target triple。
+- 对 SDK 源码再做一次独立 iPhoneOS `swiftc -warnings-as-errors` 编译，避免 SwiftPM 作为 dependency 时的 `-suppress-warnings` 掩盖 SDK 自身诊断。
+- 为三个模块生成 iPhoneOS API 与 ABI digester JSON；这是新 ABI epoch 的描述证据，不是历史非 resilient 二进制兼容保证。
+- `ProjectionControlCommand` 消费端新增 `@unknown default: return`，未知未来控制命令不产生任意 HID/Siri 动作；新增 portable source regression。
+
+本地可执行 parser/forward-compatibility tests 通过后，仍必须由 Apple Silicon 或 Intel Runner 运行完整 `full` profile。生产 ABI 设置保持不变，直到真实 iPhoneOS 证据及独立消费者兼容试验完成。

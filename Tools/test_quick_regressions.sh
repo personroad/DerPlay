@@ -19,5 +19,7 @@ run_gate bms-provider python3 Tools/test_coarse_bms_provider.py
 run_gate kcp-numeric python3 Tools/test_kcp_numeric.py
 run_gate siri-actor python3 Tools/test_siri_probe_actor.py
 run_gate abi-audit python3 Tools/test_audit_native_abi.py
+run_gate apple-abi-interface-parser python3 Tools/test_apple_abi_evolution_trial_parser.py
+run_gate projection-control-forward-compat python3 Tools/test_projection_control_unknown_case.py
 run_gate build-observability python3 Tools/test_build_observability.py
-printf 'PASS: Core, SDK, PXC, BMS, KCP, Siri actor and ABI audit quick regressions\n' | tee "$out/summary.log"
+printf 'PASS: Core, SDK, PXC, BMS, KCP, Siri actor, ABI interface collection and forward-compatibility quick regressions\n' | tee "$out/summary.log"

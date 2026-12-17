@@ -11,6 +11,8 @@
 
 `.github/workflows/ios-build.yml`：Intel `macos-26-intel` (x86_64)、Apple Silicon `macos-26` (arm64)，用户自行选择。quick：独立 Ubuntu 回归与来源审计并行，macOS 一次 bundled Release 构建及 ABI 采集/IPA 验证；full：所有四种 native link 模式、独立 provider/SDK 与 Apple evolution trial、产品保护、最终 bundled IPA。任何 full 门禁未通过不得视为完整验收。
 
+ABI evolution trial 只在 disposable clone 中开启；Apple 收集器必须优先读取 `SwiftVerifyEmittedModuleInterface` 日志中的确切输出路径，并同时检查 Products 与 Intermediates（SwiftPM target 通常只在 Intermediates 生成 interface）。SDK 另以相同 iPhoneOS target 直接 `swiftc -warnings-as-errors` 编译，避免 dependency warning suppression；三个模块分别生成 iPhoneOS API/ABI digester descriptors。该证据只定义新 evolution epoch，不证明旧 non-resilient iOS 二进制可替换。
+
 Build142 quick 已接入 `build/compilation-cas` 原生 Xcode compilation cache 与 Actions 缓存；主机架构、OS/Xcode/Swift/SDK 指纹隔离，内容由编译器验证；不缓存旧 IPA/最终 Framework，不改 Release 优化。记录冷/热耗时、cache hit/remark、恢复与上传耗时、Xcode timing summary；`Tools/monitor_xcode_build.py` 每 30 秒记录进程、CPU、RSS、内存和磁盘。缓存实测与 prebuilt 复用、增量效果、full 消除重复构建尚待完成。复用候选必须核对源码/SDK/ABI/架构/工具链、编译参数、二进制 hash 和依赖图，校验失败重新构建而非沿用旧产物。
 
 ## 同一所有者的双仓库同步

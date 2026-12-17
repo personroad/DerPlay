@@ -198,6 +198,9 @@ extension CarPlayMediaSession: ReceiverSecondaryDisplayMedia {
         case .next: pressHID(CarPlayInfo.HID.media, Data([CarPlayInfo.MediaKey.next.rawValue]), release: Data([0]))
         case .siri: requestSiri()
         case .hookSwitch: pressHID(CarPlayInfo.HID.telephony, Data([CarPlayInfo.TelephonyKey.hookSwitch.rawValue]), release: Data([0]))
+        @unknown default:
+            // A future SDK command must never be translated into an arbitrary HID report.
+            return
         }
     }
     func sendPlayback(_ action: ProjectionPlaybackAction) {

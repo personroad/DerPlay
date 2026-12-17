@@ -6,9 +6,9 @@ Build142 为唯一当前开发起点。以下 71 项沿用业主确认的管理�
 
 | ID | 优先 | 任务 | 状态 / 关闭条件 |
 |---|---|---|---|
-| T01 | P0 | SDK Library Evolution | 部分：隔离试验；生产 ABI 迁移及 Apple 独立消费 |
-| T02 | P0 | NativeBoundary Library Evolution | 部分：Apple trial 待运行，真实 ABI 及独立链接 |
-| T03 | P0 | CarWithin 引擎 ABI 稳定性 | 部分：已 evolution，确认依赖、导出接口与跨版本兼容 |
+| T01 | P0 | SDK Library Evolution | Apple iPhoneOS 编译已成功；旧收集器漏取 SwiftPM Intermediates interface；新收集器/直接 warnings-as-errors/ABI descriptor 待 Apple CI |
+| T02 | P0 | NativeBoundary Library Evolution | 旧 Apple iPhoneOS trial 已实际编译并验证 interface；新 API/ABI descriptor 收集待 Apple CI |
+| T03 | P0 | CarWithin 引擎 ABI 稳定性 | 旧 Apple trial 已实际编译并验证 interface；新 descriptor 及独立消费者兼容仍待 Apple CI |
 | T04 | P0 | API/ABI 基线管理 | 部分：Linux trial 基线；规范 ABI epoch、真实 Apple descriptors |
 | T05 | P0 | 新旧引擎及 SDK 二进制兼容 | 部分：同源同工具链四组试验；实际独立消费/版本变化 |
 | T06 | P0 | 跨 Swift 工具链兼容 | 待办：明确支持矩阵、接口导入与实际链接 |
@@ -19,7 +19,7 @@ Build142 为唯一当前开发起点。以下 71 项沿用业主确认的管理�
 | T11 | P2 | 音频旧 API | 待办：评估 `showsRouteButton` 非等价替代，真机路由回归 |
 | T12 | P2 | AppIntents 元数据 | 部分：审查非 AppIntents 框架告警，真实目标级证据 |
 | T13 | P3 | 未修改变量等警告 | 本地已改；Apple warning 核对 |
-| T14 | P1 | 编译警告基线 | 待办：按 target/类型/工具链真实统计，新增风险门禁 |
+| T14 | P1 | 编译警告基线 | 部分：新增 Swift 6 未知枚举值安全分支及回归；SDK direct warnings-as-errors、Apple warning 基线待 CI |
 
 ## A–L · 核心架构（12）
 
@@ -97,7 +97,7 @@ Build142 为唯一当前开发起点。以下 71 项沿用业主确认的管理�
 | V05 | 车辆协议及车型配置 | 待真实车机验收 |
 | V06 | 现有 BMS | 待真实外设验收 |
 | V07 | 来源及所有权 | 本地通过，当前交付复验记录见 Evidence |
-| V08 | Bundled/Absent/Prebuilt/Standalone | Build142 Apple 待验收 |
+| V08 | Bundled/Absent/Prebuilt/Standalone | 旧 Build142 Bundled 已通过；新候选 full 四模式待 Apple 验收 |
 | V09 | 独立引擎升级及替换兼容/失败隔离 | 待真实 Apple 及上游更新；取消旧 DerPlay 产品回滚归档 |
 | V10 | Intel 完整 Apple CI | 待验收 |
 | V11 | Apple Silicon 完整 Apple CI | 待验收 |
