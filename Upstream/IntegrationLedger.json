@@ -691,7 +691,7 @@
             },
             {
               "path": "Tools/test_ninebot_upstream_port.py",
-              "sha256": "981165160b4c78373064e7657b38b45c4ccf7c85c6873b3f850664427337c5a1"
+              "sha256": "1de300086049661a9f8e0776933a579f2658dc5a66f791a2788e67955c63be23"
             },
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
@@ -714,7 +714,7 @@
             },
             {
               "path": "Tools/test_ninebot_upstream_port.py",
-              "sha256": "981165160b4c78373064e7657b38b45c4ccf7c85c6873b3f850664427337c5a1"
+              "sha256": "1de300086049661a9f8e0776933a579f2658dc5a66f791a2788e67955c63be23"
             },
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
@@ -737,7 +737,7 @@
             },
             {
               "path": "Tools/test_ninebot_upstream_port.py",
-              "sha256": "981165160b4c78373064e7657b38b45c4ccf7c85c6873b3f850664427337c5a1"
+              "sha256": "1de300086049661a9f8e0776933a579f2658dc5a66f791a2788e67955c63be23"
             },
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
@@ -749,10 +749,10 @@
           "beforeSHA256": "0816c48f9663a82d39c8206d20c8ec3c363f9bce827414bc241e57849ac91732",
           "afterSHA256": "8ae2cc4f4cff988e00bdd9df77e7f2e2de9d21faaa8bb0dd9bdcff63198ab500",
           "destinationHashes": {
-            "Tools/Ninebot43Smoke.swift": "eae48f157c9e72c4ae0322583cce9c464f91e762c4d88bbae1ca2ca6dfba471b"
+            "Tools/Ninebot43Smoke.swift": "44adecbd1004136e70c53d807f5441c79e3dc753f25dc807e900eb1848e9e3c6"
           },
           "decision": "adapted",
-          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance.",
+          "reason": "Reviewed original Ninebot recovery/encoder/canvas/test source delta; exact candidate bytes imported from pristine baseline. Source disposition only, Apple and device acceptance pending. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Build139 Fix2: test-only sender timestamp assertion replaces receive-side silence; Apple validation pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-NINEBOT-75D6B348-PORT.md",
@@ -760,11 +760,15 @@
             },
             {
               "path": "Tools/test_ninebot_upstream_port.py",
-              "sha256": "981165160b4c78373064e7657b38b45c4ccf7c85c6873b3f850664427337c5a1"
+              "sha256": "1de300086049661a9f8e0776933a579f2658dc5a66f791a2788e67955c63be23"
             },
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
               "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            },
+            {
+              "path": "docs/architecture/BUILD139-FIX2-NINEBOT-TEST.md",
+              "sha256": "702b5ef8fc7dd008d2db26938b799dd201affb4526d20ce1874da104682e3930"
             }
           ]
         },
@@ -2545,14 +2549,18 @@
           "beforeSHA256": "8ae2cc4f4cff988e00bdd9df77e7f2e2de9d21faaa8bb0dd9bdcff63198ab500",
           "afterSHA256": "eae48f157c9e72c4ae0322583cce9c464f91e762c4d88bbae1ca2ca6dfba471b",
           "destinationHashes": {
-            "Tools/Ninebot43Smoke.swift": "eae48f157c9e72c4ae0322583cce9c464f91e762c4d88bbae1ca2ca6dfba471b"
+            "Tools/Ninebot43Smoke.swift": "44adecbd1004136e70c53d807f5441c79e3dc753f25dc807e900eb1848e9e3c6"
           },
-          "decision": "direct-sync",
-          "reason": "Build28 exact successor bytes imported.",
+          "decision": "adapted",
+          "reason": "Build28 exact successor bytes imported. Build139 Fix2: test-only sender timestamp assertion replaces receive-side silence; Apple validation pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-125.md",
               "sha256": "083f02b19402f88d3024404beb1ab866685ec0f361e427892311604edfa2fcaf"
+            },
+            {
+              "path": "docs/architecture/BUILD139-FIX2-NINEBOT-TEST.md",
+              "sha256": "702b5ef8fc7dd008d2db26938b799dd201affb4526d20ce1874da104682e3930"
             }
           ]
         },

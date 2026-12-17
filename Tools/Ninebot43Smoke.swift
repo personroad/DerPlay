@@ -276,6 +276,7 @@ struct Ninebot43Smoke {
         let suggested = DispatchSemaphore(value: 0)
         output.start(localAddress: localAddress, targetAddress: "127.0.0.1", mode: .fiveInch,
                      onState: { _ in }, onLog: { if $0.contains("七寸仪表回应") { suggested.signal() } }, requestKeyframe: {})
+        var pictureTimestamp: UInt32 = 0
         func readPicture(timeout: Int32) throws -> Data {
             guard try video.hasDatagram(timeoutMilliseconds: timeout) else {
                 throw Failure("5-inch dashboard received no starting picture after its first control reply")
@@ -284,6 +285,9 @@ struct Ninebot43Smoke {
             repeat {
                 let packet = try video.receive()
                 try require(packet.count > 20, "Incomplete 5-inch packet")
+                let timestamp = packet[4..<8].reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+                if data.isEmpty { pictureTimestamp = timestamp }
+                try require(timestamp == pictureTimestamp, "Mixed timestamps within a 5-inch picture")
                 data.append(packet.dropFirst(20))
                 if packet[1] & 0x80 != 0 { return data }
             } while true
@@ -307,9 +311,18 @@ struct Ninebot43Smoke {
         for unit in units { sets.absorb(unit) }
         try require(sets.isComplete && units.contains(where: VideoCodec.h264.isRandomAccess),
                     "First picture after dashboard readiness needs SPS, PPS and IDR together")
+        // The sender deliberately refreshes static pictures every 500 ms, timed
+        // from the start of encoding, not from when the last UDP fragment arrives.
+        // A receive-side silence window can overlap a legitimate refresh on a slow CI host.
+        // Check sender timestamps instead; wrapping subtraction also handles UInt32 rollover.
         try control.reply(reply)
-        let resent = try video.hasDatagram(timeoutMilliseconds: 150)
-        try require(!resent, "A duplicate response restarted the static picture")
+        for _ in 0..<2 {
+            let previousTimestamp = pictureTimestamp
+            _ = try readPicture(timeout: 1_200)
+            let elapsed = pictureTimestamp &- previousTimestamp
+            try require(elapsed >= 500 && elapsed < 0x8000_0000,
+                        "A duplicate response restarted the static picture (sender interval \(elapsed) ms)")
+        }
         try control.reply(Data([0x81,204,0,3,0,0,0,1,0,0,0,0,1,0,0,0]))
         let repair = try AnnexB.units(in: readPicture(timeout: 300))
         try require(repair.contains(where: VideoCodec.h264.isRandomAccess), "Missing IDR after loss report")
