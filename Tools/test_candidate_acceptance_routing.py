@@ -185,5 +185,6 @@ assert 'Join-Path $root $name' in menu and 'Get-OutputPath "DerPlay-Build$($m.bu
 assert '[IO.File]::Copy($tempZip, $zip, $false)' in menu and '[IO.File]::Copy($verifiedIpa, $ipaOut, $false)' in menu
 assert 'gh run view --job $jobId' in menu and 'headSha,headBranch,event,status,conclusion,workflowName,jobs' in menu
 assert 'DERPLAY_SELECTED_RUNNER' in delivery
-assert 'xcrun lipo -verify_arch arm64' in (root / 'Tools/package_candidate_ipa.sh').read_text()
+assert 'xcrun lipo "$bin" -verify_arch arm64' in (root / 'Tools/package_candidate_ipa.sh').read_text()
+assert 'xcrun lipo -verify_arch arm64 "$bin"' not in (root / 'Tools/package_candidate_ipa.sh').read_text()
 print('PASS: runner selection, exact-run identity, menu loop and non-overwriting local output wiring (static only)')

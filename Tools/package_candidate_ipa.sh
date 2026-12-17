@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 app="$1"; out="$2"
 for bin in "$app/TDSCarKit" "$app/PlugIns/ProjectionWidget.appex/ProjectionWidget" "$app/Frameworks/CarWithinNativeUnit.framework/CarWithinNativeUnit" "$app/Frameworks/DerPlayNativeBoundary.framework/DerPlayNativeBoundary" "$app/Frameworks/DerPlayIntegrationContracts.framework/DerPlayIntegrationContracts"; do
   test -f "$bin"
-  xcrun lipo -verify_arch arm64 "$bin"
+  xcrun lipo "$bin" -verify_arch arm64
   xcrun vtool -show-build "$bin" | grep -E 'platform[[:space:]]+IOS[[:space:]]*$'
 done
 bash Tools/package_unsigned_ipa.sh "$app" "$out" SHA256.txt
