@@ -214,6 +214,8 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             status = CMVideoFormatDescriptionCreateFromHEVCParameterSets(allocator: kCFAllocatorDefault,
                 parameterSetCount: pointers.count, parameterSetPointers: pointers, parameterSetSizes: sizes,
                 nalUnitHeaderLength: 4, extensions: nil, formatDescriptionOut: &description)
+        @unknown default:
+            throw ProtocolError.malformed("Unsupported video codec")
         }
         guard status == noErr, let description else {
             throw ProtocolError.malformed(CWL("{1} 参数无效（{2}）", [String(describing: sets.codec.displayName), String(describing: status)]))

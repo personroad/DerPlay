@@ -1,6 +1,6 @@
 # DerPlay 现行架构与模块设计
 
-基于当前源码 Build142；以下为职责图，不是全部链接依赖。机器可执行的真相是 `Architecture/ownership.json`、`Engines/CarWithin/EngineSources.json`、`Engines/CarWithin/Version.lock.json`、各 `Package.swift`、`Tools/native_link_membership.py` 与生成工程。
+基于当前源码 Build143；以下为职责图，不是全部链接依赖。机器可执行的真相是 `Architecture/ownership.json`、`Engines/CarWithin/EngineSources.json`、`Engines/CarWithin/Version.lock.json`、各 `Package.swift`、`Tools/native_link_membership.py` 与生成工程。
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,7 @@ flowchart TD
 
 ## ABI 与模块装配
 
-CarWithinNativeUnit 已开启 library evolution；生产 SDK/NativeBoundary 尚未迁移。Build142 的 SDK 隔离试验用同一 Linux 工具链、相同源码的 resilient 构建，交叉链接四组成功，不证明历史 iOS ABI 或跨工具链兼容。Apple CI #50048384670 的实际 iPhoneOS Xcode build 已为三个模块生成并验证 public interface，但旧收集器漏查 SwiftPM 的 `Intermediates.noindex`，导致证据收集失败；修复实现见 `Tools/test_apple_abi_evolution_trial.py`。新 trial 从 Xcode verification log 定位接口、直接以 `-warnings-as-errors` 编译 SDK，并生成三个模块的 iPhoneOS API/ABI descriptors。`ProjectionControlCommand` 消费端对未知未来枚举值安全忽略，见 `docs/architecture/BUILD142-ABI-FORWARD-COMPAT.md`。生产 SDK/NativeBoundary 配置仍不切换，直到新 Apple trial 与独立消费者验证通过。完整 CI 还包含真实 provider 替换兼容试验和 bundled/absent/prebuilt/standalone；保持门禁，先定义 ABI epoch、API/ABI 描述、导出符号、所有权和独立消费测试，不能仅改 build flag 或取消旧试验。源兼容与二进制兼容分别标记。用户取消旧 DerPlay 产品回滚交付，不取消独立引擎失败隔离/替换兼容性的工程验证；现有内部 fixture 是测试输入。
+Build143 生产候选 SDK（Apple 平台 SwiftPM）及 NativeBoundary（Xcode 生成和 standalone staging）启用 Library Evolution，CarWithinNativeUnit 继续保留原设置。`Architecture/NativeABIEpoch.json` 定义 epoch 1，新 API `IntegrationABIEpoch.current` 与协议 sdkMajor 分开。历史非 resilient 产物不得直接进入 epoch 1；独立历史 Provider 源码按当前共享 ABI 上下文重新编译后再做替换/失败隔离。共享源码、构建策略、工具链和产物 hash 仍严格绑定。SDK 两套不同源码/二进制在同工具链下测试 common API 四组合，新增 API 仅由新 SDK 提供。真实 iPhoneOS 三模块公开 interface / API / ABI 描述仍由独立 Apple 构建验证；最终 IPA 之前新增生产 epoch 硬门禁，必须无 evolution / 未知枚举诊断并收集编译器与 descriptor 证据。缺失或不匹配拒绝产物，不降低优化或保护门禁。详见 `docs/architecture/BUILD143-ABI-EPOCH.md`。生产配置已修改，但 Build143 Apple full、跨工具链和真机实车尚未通过验收。
 
 ## 修改规则与待解决风险
 

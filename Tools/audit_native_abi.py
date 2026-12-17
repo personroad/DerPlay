@@ -90,6 +90,8 @@ def enforce_epoch(result, log, products, export):
             failures.append(f'{name}: {exc}')
     if result['abiWarnings']:
         failures.append('production library-evolution warnings remain')
+    if any('may have additional unknown values' in line for line in build_log.splitlines() if 'warning:' in line.lower()):
+        failures.append('production Swift 6 enum forward-compatibility warnings remain')
     result['missingPublicInterfaces'] = [name for name, owner in result['owners'].items() if not owner.get('verifiedPublicInterfaces')]
     result['epochGate'] = {'epoch': 1, 'passed': not failures, 'failures': failures,
                            'scope': 'actual iPhoneOS compile flags, interfaces, descriptors and ABI warnings; not cross-toolchain or legacy ABI certification'}

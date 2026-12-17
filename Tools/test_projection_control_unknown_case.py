@@ -13,3 +13,11 @@ unknown = body.split('@unknown default:', 1)[1]
 assert re.search(r'\breturn\b', unknown), 'unknown command must be ignored'
 assert 'pressHID' not in unknown and 'requestSiri' not in unknown, 'unknown command must never emit HID/Siri actions'
 print('PASS: future ProjectionControlCommand values are ignored without arbitrary HID output')
+
+app = (root / 'App/CarPlayControls.swift').read_text()
+assert app.count('@unknown default:') == 2
+receiver = (root / 'App/NativeReceiver.swift').read_text()
+assert re.search(r'case \.jpeg: return[^\n]*\n\s*@unknown default: return', receiver)
+surface = (root / 'App/H264Surface.swift').read_text()
+assert re.search(r'@unknown default:\s*throw ProtocolError.malformed', surface)
+print('PASS: unknown SDK and native codecs rejected; unknown control presentation does not map to a known action')

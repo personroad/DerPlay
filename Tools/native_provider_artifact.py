@@ -60,7 +60,13 @@ def shared_context(root: Path, commit: str) -> dict[str, str]:
     epoch = 'Architecture/NativeABIEpoch.json'
     # A legacy producer has no epoch policy; it cannot match epoch 1.
     if git(root, 'ls-tree', '--name-only', commit, '--', epoch).strip():
-        context[epoch] = sha(git(root, 'show', f'{commit}:{epoch}'))
+        policy = json_at(root, commit, epoch)
+        if policy.get('schemaVersion') != 1 or type(policy.get('epoch')) is not int or policy['epoch'] < 1 or policy.get('legacyBinaryAdmission') is not False:
+            raise ValueError('invalid native ABI epoch policy')
+        # Bind both native build entry points, not just source files and SDK
+        # manifest: a changed compiler policy must invalidate old admission.
+        for path in (epoch, 'Tools/generate_project.py', 'Tools/prepare_carwithin_native_unit.py'):
+            context[path] = sha(git(root, 'show', f'{commit}:{path}'))
     return context
 
 

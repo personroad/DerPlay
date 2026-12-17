@@ -185,6 +185,10 @@ assert 'needs: [candidate-source-review, native-link-candidate, native-provider-
 assert 'build_native_link_candidate.sh bundled' in delivery
 assert 'package_candidate_ipa.sh' in delivery and 'continue-on-error' not in delivery
 assert delivery.index('package_candidate_ipa.sh') < delivery.index('Upload candidate unsigned IPA')
+for job in (delivery, quick):
+    assert '--require-epoch' in job and job.index('audit_native_abi.py') < job.index('package_candidate_ipa.sh')
+    assert 'continue-on-error' not in job
+
 print('PASS: candidate IPA publication depends on every existing acceptance job')
 
 # The Build number is not a reason to bypass or stale the upstream audit.

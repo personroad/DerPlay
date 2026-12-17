@@ -928,6 +928,7 @@ final class NativeReceiver {
                 case .h264: codec = .h264
                 case .hevc: codec = .h265
                 case .jpeg: return // This CarPlay source never emits JPEG.
+                @unknown default: return // Do not route an unknown SDK codec as H.264/HEVC.
                 }
                 receive(self, frame.data, codec, frame.isKeyFrame)
             }

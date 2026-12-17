@@ -42,7 +42,8 @@ def source_identities(root, older):
         raise ValueError('selected revisions have identical provider source bytes')
     before, after = old['sharedSourceHashes'], new['sharedSourceHashes']
     changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
-    allowed = {'Architecture/NativeABIEpoch.json',
+    allowed = {'Architecture/NativeABIEpoch.json', 'Tools/generate_project.py',
+               'Tools/prepare_carwithin_native_unit.py',
                'Modules/DerPlayIntegrationContracts/Package.swift',
                'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/IntegrationABIEpoch.swift'}
     if changed and (changed != allowed or not (root / 'Architecture/NativeABIEpoch.json').is_file()):
@@ -98,8 +99,18 @@ def main():
                 raise ValueError('historical provider SDK dependency is not the expected exact path')
             provider_manifest.write_text(text.replace(old_sdk, new_sdk))
             shutil.copy2(new_stage / 'DerPlayNativeBoundary/Package.swift', old_stage / 'DerPlayNativeBoundary/Package.swift')
+            import hashlib
+            effective = {}
             for name in ('CarWithinNativeUnit', 'DerPlayNativeBoundary'):
-                shutil.copy2(old_stage / name / 'Package.swift', out / f'recompiled-{name}-Package.swift.txt')
+                manifest = old_stage / name / 'Package.swift'
+                shutil.copy2(manifest, out / f'recompiled-{name}-Package.swift.txt')
+                effective[name] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+            (out / 'recompiled-effective-context.json').write_text(json.dumps({
+                'epoch': 1, 'historicalProviderCommit': old['producerCommit'],
+                'sharedContextCommit': new['producerCommit'],
+                'sharedContextHashes': new['sharedSourceHashes'],
+                'effectiveHistoricalManifestSHA256': effective,
+                'legacyBinaryAdmission': False}, indent=2)+'\n')
         old_pkg, new_pkg = old_stage / 'CarWithinNativeUnit', new_stage / 'CarWithinNativeConsumer'
         old_build, new_build = work / 'older-build', work / 'current-build'
         def bin_path(package, scratch):

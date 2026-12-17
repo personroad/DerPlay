@@ -1,25 +1,25 @@
 # DerPlay 当前任务总台账
 
-Build142 为唯一当前开发起点。以下 71 项沿用业主确认的管理范围；A–L 为架构主线，F03–F06 为产品需求，其余为管理编号。跨项依赖不等于重复开发。状态：待办、部分、本地验证、外部验收待定；只有实际证据满足验收才能关闭。优先级依赖：T/CI/A–L 先行，性能与稳定性并行，底层通过后 F03/F04，再 F05/F06，最终产品验收。旧产品回滚归档取消，独立引擎兼容/失败隔离测试保留。
+Build143 为当前开发候选；Build142 Fix2（#50070175650）为已通过 Apple Silicon full 的迁移基线。以下 71 项沿用业主确认的管理范围；A–L 为架构主线，F03–F06 为产品需求，其余为管理编号。跨项依赖不等于重复开发。状态：待办、部分、本地验证、外部验收待定；只有实际证据满足验收才能关闭。优先级依赖：T/CI/A–L 先行，性能与稳定性并行，底层通过后 F03/F04，再 F05/F06，最终产品验收。旧产品回滚归档取消，独立引擎兼容/失败隔离测试保留。
 
 ## T · 底层技术债（14）
 
 | ID | 优先 | 任务 | 状态 / 关闭条件 |
 |---|---|---|---|
-| T01 | P0 | SDK Library Evolution | Fix1 #50061611571 iPhoneOS 接口、描述符与 SDK 严格编译通过，生产未启用 |
-| T02 | P0 | NativeBoundary Library Evolution | Fix1 iPhoneOS 试验通过，生产切换待独立迁移验证 |
-| T03 | P0 | CarWithin 引擎 ABI 稳定性 | Fix1 描述符与版本周期通过，历史非 resilient 二进制兼容未认证 |
-| T04 | P0 | API/ABI 基线管理 | 部分：Linux trial 基线；规范 ABI epoch、真实 Apple descriptors |
-| T05 | P0 | 新旧引擎及 SDK 二进制兼容 | 部分：同源同工具链四组试验；实际独立消费/版本变化 |
+| T01 | P0 | SDK Library Evolution | Build143 已开启 Apple SDK 生产配置；本地配置和 distinct SDK 试验通过，实际 Apple 待验收 |
+| T02 | P0 | NativeBoundary Library Evolution | Build143 Xcode / standalone 生产配置已开启，本地工程图通过；Apple 待验收 |
+| T03 | P0 | CarWithin 引擎 ABI 稳定性 | Build142 Fix2 Apple 周期通过；Build143 epoch 1 重新编译历史 Provider 周期待 Apple；拒绝 legacy binary |
+| T04 | P0 | API/ABI 基线管理 | Build143 epoch 1 及 production ABI 硬门禁已实现，本地正反例通过；Apple descriptors 待验收 |
+| T05 | P0 | 新旧引擎及 SDK 二进制兼容 | Build143 不同源码/二进制同 Linux 工具链 common API 4/4，通过；Apple 和跨工具链待验收 |
 | T06 | P0 | 跨 Swift 工具链兼容 | 待办：明确支持矩阵、接口导入与实际链接 |
-| T07 | P1 | MainActor 并发安全 | Fix2 测试改为弱捕获闭包，待 Xcode 严格编译及设备验收 |
-| T08 | P1 | KCP 整数及溢出 | 本地 Clang/UBSan 通过；Apple 编译及真仪表恢复 |
+| T07 | P1 | MainActor 并发安全 | Build142 Fix2 Apple 与 Build143 本地严格并发回归通过；本候选 Apple 及设备待验收 |
+| T08 | P1 | KCP 整数及溢出 | Build142 Fix2 Apple 与 Build143 本地 Clang/UBSan 通过；本候选 Apple 与真仪表待验收 |
 | T09 | P1 | 内存泄漏 | 待办：反复启停、长时 RSS、Instruments/对象释放 |
 | T10 | P1 | 线程安全及资源生命周期 | 部分：generation/回调保护；竞态、清理全链路 |
 | T11 | P2 | 音频旧 API | 待办：评估 `showsRouteButton` 非等价替代，真机路由回归 |
 | T12 | P2 | AppIntents 元数据 | 部分：审查非 AppIntents 框架告警，真实目标级证据 |
 | T13 | P3 | 未修改变量等警告 | 本地已改；Apple warning 核对 |
-| T14 | P1 | 编译警告基线 | 部分：新增 Swift 6 未知枚举值安全分支及回归；SDK direct warnings-as-errors、Apple warning 基线待 CI |
+| T14 | P1 | 编译警告基线 | Build143 已加入未知枚举分支与 production ABI 警告硬门禁；Apple 实际诊断待 CI |
 
 ## A–L · 核心架构（12）
 
@@ -97,16 +97,16 @@ Build142 为唯一当前开发起点。以下 71 项沿用业主确认的管理�
 | V05 | 车辆协议及车型配置 | 待真实车机验收 |
 | V06 | 现有 BMS | 待真实外设验收 |
 | V07 | 来源及所有权 | 本地通过，当前交付复验记录见 Evidence |
-| V08 | Bundled/Absent/Prebuilt/Standalone | Fix1 Bundled 通过，Standalone 媒体及 Siri 回归失败，其余取消。Fix2 待 full |
-| V09 | 独立引擎升级及替换兼容/失败隔离 | 待真实 Apple 及上游更新；取消旧 DerPlay 产品回滚归档 |
+| V08 | Bundled/Absent/Prebuilt/Standalone | Build142 Fix2 四模式 Apple 通过；Build143 工程图通过，真实四模式待 full |
+| V09 | 独立引擎升级及替换兼容/失败隔离 | Build142 Fix2 实际周期通过；Build143 epoch 1 重编译周期待 Apple；拒绝 legacy binary，取消旧产品回滚归档 |
 | V10 | Intel 完整 Apple CI | 待验收 |
-| V11 | Apple Silicon 完整 Apple CI | 待验收 |
+| V11 | Apple Silicon 完整 Apple CI | Build142 Fix2 已通过；Build143 待验收 |
 | V12 | Windows 一键部署 | 待真实 Windows |
-| V13 | IPA 完整性及签名安装 | 当前提交待 IPA/合法签名 |
+| V13 | IPA 完整性及签名安装 | Build142 Fix2 日志显示未签名 IPA 已交付；Build143 待 IPA/合法签名 |
 | V14 | 真实 iPhone | 待验收 |
 | V15 | 真实车辆及仪表 | 待验收 |
 | V16 | 运行性能与长期稳定性 | 待实测基线及验收 |
 
 ## 当前接续动作
 
-取得当前提交完整 Apple CI，检查 ABI trial 与实际告警；在不扩展产品范围的前提下，完成 ABI 迁移方案、音频/API 和资源生命周期、独立编译复用。缓存验证需要 quick 冷/热对比；full 不能证明 quick 缓存。遇真实环境阻塞，记录原因并推进其他可执行项。每项关闭需记录 commit、测试命令/设备、结果和证据，不将计划当完成。
+取得 Build143 完整 Apple CI，检查生产 epoch、distinct SDK 与独立 Provider 周期、实际告警；再推进音频/API 和资源生命周期、独立编译复用。缓存验证需要 quick 冷/热对比；full 不能证明 quick 缓存。遇真实环境阻塞，记录原因并推进其他可执行项。每项关闭需记录 commit、测试命令/设备、结果和证据，不将计划当完成。

@@ -1,6 +1,6 @@
 # DerPlay AI 开发接管入口（现行）
 
-Build142 Fix2 基于 ecd81c7。Apple CI #50061611571 的来源、产品保护、Bundled、三模块 ABI 试验及版本周期通过。Standalone 的 Ninebot 色条 JPEG 解码失败，Siri 测试触发 WeakMutability。KCP 通过，Prebuilt 和 Absent 取消，无 IPA。Fix2 仅修改测试及配套记录，生产配置不变。Siri 改用弱捕获闭包检查释放。Ninebot 测试按帧排空队列，校验序号、时间戳、SSRC 和 JPEG 边界。旧日志不能确认失败发生在哪一帧。须用 full 重跑四模式、真实回环与严格编译，仍需设备验收。 所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。 当前 CarWithin 集成 revision 为 `derplay-build142-abi-forward-compat`；provider unit SHA256 `b7635d4b658bb020eb800ec3912545d3ce63c223529458c7996b0e427fe4c4b8`，adapter unit SHA256 `c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f`。
+Build143 基于已通过 Apple Silicon full 的 Build142 Fix2 `588bd1ee`（Run #50070175650，四模式、产品保护、独立 Provider 周期及未签名 IPA 通过）。当前候选启用 ABI epoch 1：SDK/NativeBoundary 生产 Library Evolution、不同源码/二进制 SDK 交叉验证、实际产物 ABI 硬门禁；历史 Provider 必须重新编译进入新 epoch，不能直接混用旧非 resilient 二进制。Build143 本地验证及真实 Apple 待验收状态见 Evidence 与 `docs/architecture/BUILD143-ABI-EPOCH.md`。 所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。 当前 CarWithin 集成 revision 为 `derplay-build142-abi-forward-compat`；provider unit SHA256 `b7635d4b658bb020eb800ec3912545d3ce63c223529458c7996b0e427fe4c4b8`，adapter unit SHA256 `c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f`。
 
 ## 必读顺序
 
@@ -18,6 +18,6 @@ Build142 Fix2 基于 ecd81c7。Apple CI #50061611571 的来源、产品保护、
 
 ## 本轮接续重点
 
-优先执行 Fix2 full。生产 SDK/NativeBoundary evolution 仍未启用；新试验通过也不等于历史非 resilient iOS 二进制兼容认证，必须另做独立消费者/版本迁移验证。Siri/MainActor、KCP、变量第一轮本地通过，Apple/真实 BLE/仪表待验收。音频旧 API、AppIntents、内存/线程/生命周期和预编译产物复用待处理；cache 接入已做、实际命中率未证明。原有功能保持。功能开发待底层验收后按 P0/P2 推进。
+优先执行 Build143 full（Apple Silicon 及 Intel）；核实新 epoch 三模块真实编译、警告、公开接口、ABI 描述、独立消费/Provider 周期、四种链接及产品保护。Linux SDK 四组合仅同工具链 common API 验证，历史非 resilient iOS 二进制、跨工具链、设备及性能仍未认证。音频旧 API、AppIntents、内存/线程/生命周期和预编译产物复用待处理；cache 接入已做、实际命中率未证明。原有功能保持。F03/F04/F05/F06 按底层验收后的既定顺序推进。
 
 每次交付更新 TASKS 状态、实际 commit/tree、实施内容、测试命令/结果、失败与阻塞、下一步。只保存当前有效证据，单 ZIP；文档变更不冒充新产品 Build。新 AI 不需要旧版本归档即可从这里开始。

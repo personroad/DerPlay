@@ -1,6 +1,6 @@
 # DerPlay 源码构建
 
-当前开发基线 0.0.1 Build142。详见 [工程指南](docs/development/ENGINEERING.md)；本文件是当前构建说明，不是任何其他产品的发布入口。
+当前候选 0.0.1 Build143（ABI epoch 1；Apple full 待验收）。详见 [工程指南](docs/development/ENGINEERING.md)；本文件是当前构建说明，不是任何其他产品的发布入口。
 
 ## Windows 一键部署
 
