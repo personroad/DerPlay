@@ -321,6 +321,12 @@ jobs:
           set -o pipefail
           mkdir -p build/candidate-standalone
           bash Tools/test_ninebot_canvas.sh 2>&1 | tee build/candidate-standalone/ninebot-jpeg.log
+      - name: Independent SDK and external capability binary acceptance
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          bash Tools/test_sdk_external_capability.sh 2>&1 | tee build/candidate-standalone/sdk-external.log
       - name: Preserve native link and launch evidence (no compiled products)
         if: always()
         uses: actions/upload-artifact@v7
@@ -331,5 +337,33 @@ jobs:
             build/candidate-${{ matrix.mode }}/*.log
             build/candidate-${{ matrix.mode }}/*.sha256
             build/candidate-${{ matrix.mode }}/*.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  native-provider-revision-cycle:
+    # Independent from App build modes: one real external consumer, two
+    # complete historical provider revisions, exact binary rollback.
+    if: ${{ startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/') }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify unchanged host and failed-candidate rollback mechanics
+        run: python3 Tools/test_carwithin_binary_cycle.py
+      - name: Actual historical/current/rollback native provider lifecycle
+        if: ${{ !cancelled() }}
+        run: python3 Tools/test_carwithin_binary_revision_cycle.py build/native-provider-revision-cycle
+      - name: Preserve native revision cycle evidence (no compiled products)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-provider-revision-cycle
+          path: |
+            build/native-provider-revision-cycle/**/*.txt
+            build/native-provider-revision-cycle/**/*.log
+            build/native-provider-revision-cycle/**/*.json
           if-no-files-found: warn
           retention-days: 14

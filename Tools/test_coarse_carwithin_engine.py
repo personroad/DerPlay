@@ -12,7 +12,7 @@ start=receiver.index('    private func startCarWithin(')
 end=receiver.index('    private func reportStartupMilestone(',start)
 actual_start=receiver[start:end]
 start=receiver.index('            self.stopOnQueue()',receiver.index('    func start(configuration:'))
-end=receiver.index('            self.usesKoveVideoLifecycle',start)
+end=receiver.index('\n        }\n    }',start)
 actual_selection=receiver[start:end]
 fixture=r'''
 import Foundation
@@ -26,6 +26,8 @@ struct ReceiverConfiguration {
     enum Codec { case h264, h265; var displayName:String { "fixture" } }
     var audioEnabled=true; var width=800; var height=480; var maxFPS=30; var videoCodec:Codec = .h265
     var deviceID="fixture-id"; var name="fixture-name"; var port:UInt16=12345
+    struct MotorcycleProfile { enum Transport { case kove450RRH264 }; let transport: Transport }
+    var motorcycleProfile: MotorcycleProfile?
     var ninebotAddress:String?; var tracksLocalOpeningPicture=false; var externalMapEnabled=false
     static let discoveryType="_fixture._tcp."
 }
@@ -42,6 +44,9 @@ final class NativeReceiver {
     var generation:UUID{runtime.generation}
     var usesKoveVideoLifecycle=false
     var stopDuringOutputStartup=false
+    var reinstallDuringOutputStartup: ReceiverProjectionSource?
+    struct InputState { mutating func configure(width:Int,height:Int){} }
+    var inputState=InputState()
     var outputsStarted=0, failures=0, mediaConfigured=0, commands=0, retired=0, listening=0, milestones=0
     var onLog:((String)->Void)?;var onControlVerified:(()->Void)?
     init(sourceFactory:SourceFactory?, requiresAccessoryIdentity:Bool=true) { self.sourceFactory=sourceFactory; self.requiresAccessoryIdentity=sourceFactory != nil && requiresAccessoryIdentity }
@@ -55,9 +60,22 @@ final class NativeReceiver {
     func retireDiagnosticControl(_ state:SessionState){if state.retireVerification(){retired+=1}}
     func makeAudioPolicy()->any ProjectionAudioPolicy{Policy()}
     func start(configuration:ReceiverConfiguration, identity:AccessoryIdentity?=AccessoryIdentity()){
+        let listening: ((UInt16)->Void)? = { _ in self.listening+=1 }
+        let preferredViewer: UUID? = nil
+        let requestNinebotNavigation: (() -> Void)? = nil
+        let advertise = true
 // ACTUAL_SELECTION
-        runtime.startOutputs(actions:["output":{self.outputsStarted+=1; if self.stopDuringOutputStartup { self.stopOnQueue() }}])
-        startCarWithin(engine:engine,configuration:configuration,identity:identity,advertise:true,onReady:{_ in self.listening+=1})
+    }
+    func startOutputs(configuration:ReceiverConfiguration,preferredViewer:UUID?,requestNinebotNavigation:(()->Void)?) {
+        runtime.startOutputs(actions:["output":{
+            precondition(self.runtime.sourceDescriptor != nil, "output started without a Core-owned source")
+            self.outputsStarted+=1
+            if self.stopDuringOutputStartup { self.stopOnQueue() }
+            if let replacement=self.reinstallDuringOutputStartup {
+                self.stopOnQueue()
+                try! self.runtime.installSource(replacement)
+            }
+        }])
     }
 // ACTUAL_START
 }
@@ -226,6 +244,19 @@ final class ReplacementEngine: ReceiverProjectionEngine {
         interrupted.start(configuration: cfg)
         precondition(stoppedDuringStart.starts == 0 && stoppedDuringStart.stops == 1)
         precondition(interrupted.runtime.sourceDescriptor == nil && interrupted.listening == 0)
+    }
+    // Re-registering the same handle after retirement must not permit the old
+    // activation to start a listener in the new generation.
+    let reinstalledEngine = ReplacementEngine()
+    let sameHandle = ReceiverProjectionSource(reinstalledEngine)
+    let reinstalled = ReceiverAppHost.makeReceiver(sourceFactory: { _, _ in sameHandle })
+    reinstalled.queue.sync {
+        reinstalled.reinstallDuringOutputStartup = sameHandle
+        reinstalled.start(configuration: cfg)
+        precondition(reinstalledEngine.starts == 0 && reinstalledEngine.stops == 1)
+        precondition(reinstalled.runtime.isSourceCurrent(sameHandle) && reinstalled.listening == 0)
+        reinstalled.reinstallDuringOutputStartup = nil
+        reinstalled.stopOnQueue()
     }
     // A replacement factory can synchronously stop the run before admission.
     let factoryEngine = ReplacementEngine()

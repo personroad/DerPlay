@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Exercise the swap runner with real independently linked native test libraries.
+These are deliberately small ABI fixtures, not CarWithin or Apple acceptance.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from carwithin_binary_cycle import digest, run_cycle
+
+
+@unittest.skipUnless(shutil.which('cc'), 'native C compiler required')
+class BinaryCycleTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.old = self.root / 'old'; self.old.mkdir()
+        self.new = self.root / 'new'; self.new.mkdir()
+        self.mac = sys.platform == 'darwin'
+        self.name = 'libprovider.dylib' if self.mac else 'libprovider.so'
+        self.loader = 'DYLD_LIBRARY_PATH' if self.mac else 'LD_LIBRARY_PATH'
+        self.lib(self.old, 1)
+        self.lib(self.new, 2)
+        host = self.root / 'host.c'
+        host.write_text(r'''
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <limits.h>
+extern int revision(void);
+int main(void) {
+  Dl_info info; char actual[PATH_MAX], expected[PATH_MAX];
+  const char *path = getenv("DERPLAY_EXPECTED_PROVIDER_LIBRARY");
+  if (!path || !dladdr((void *)revision, &info) || !realpath(info.dli_fname, actual) ||
+      !realpath(path, expected) || strcmp(actual, expected)) return 3;
+  puts("PASS: expected provider image loaded");
+  printf("revision=%d\n", revision());
+  return revision() < 0 ? 4 : 0;
+}
+''')
+        args = ['cc', str(host), '-L' + str(self.old), '-lprovider', '-o', str(self.old / 'host')]
+        if not self.mac: args += ['-ldl']
+        subprocess.run(args, check=True)
+        (self.old / 'shared').write_bytes(b'unchanged shared dependency fixture')
+
+    def lib(self, folder, value):
+        source = self.root / 'provider.c'
+        source.write_text(f'int revision(void) {{ return {value}; }}\n')
+        args = ['cc', '-dynamiclib', '-Wl,-install_name,@rpath/' + self.name] if self.mac else ['cc', '-shared', '-fPIC', '-Wl,-soname,' + self.name]
+        subprocess.run(args + [str(source), '-o', str(folder / self.name)], check=True)
+
+    def cycle(self):
+        return run_cycle(self.old, self.new, self.root / 'evidence', executable='host', provider=self.name,
+                         shared=('shared',), loader_variable=self.loader)
+
+    def test_real_binary_replacement_and_rollback(self):
+        result = self.cycle()
+        self.assertTrue(result['passed'])
+        for phase, version in [('baseline', 1), ('upgrade', 2), ('rollback', 1)]:
+            self.assertIn(f'revision={version}', (self.root / 'evidence' / (phase+'.log')).read_text())
+        self.assertEqual(digest(self.old / self.name), digest(self.root / 'evidence/runtime' / self.name))
+        self.assertEqual(digest(self.old / 'host'), digest(self.root / 'evidence/runtime/host'))
+
+    def test_failed_candidate_still_rolls_back(self):
+        self.lib(self.new, -1)
+        with self.assertRaises(RuntimeError): self.cycle()
+        self.assertIn('revision=1', (self.root / 'evidence/rollback.log').read_text())
+        self.assertEqual(digest(self.old / self.name), digest(self.root / 'evidence/runtime' / self.name))
+
+    def test_identical_binary_is_not_upgrade(self):
+        shutil.copyfile(self.old / self.name, self.new / self.name)
+        with self.assertRaisesRegex(ValueError, 'identical'): self.cycle()
+        self.assertFalse((self.root / 'evidence').exists())
+
+    def test_evidence_not_overwritten(self):
+        self.cycle()
+        with self.assertRaisesRegex(ValueError, 'fresh'): self.cycle()
+
+
+if __name__ == '__main__': unittest.main(verbosity=2)

@@ -37,7 +37,7 @@ assert 'AudioRouter<AVAudioPCMBuffer>' in receiver
 transport = (ROOT / 'Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift').read_text()
 engine = (ROOT/'Engines/CarWithin/Source/CarWithinEngine.swift').read_text()
 assert 'private let listener = ListenerResource<Listener>()' in runtime_source
-assert 'try self.runtime.installSource(engine)' in receiver and 'self.runtime.isSourceCurrent(engine)' in receiver
+assert 'try self.runtime.activateSource(engine, prepareOutputs:' in receiver and 'self.runtime.isSourceCurrent(engine)' in receiver
 assert 'CarWithinEngine: ReceiverProjectionEngine' in engine and 'provider.start(port: configuration.port)' in engine
 assert 'engine.implementation.makeSession(audioPolicy:' in receiver and 'listener?.stop()' in engine
 assert 'private var airPlayIdentity' not in receiver and 'private var airPlayIdentity' in engine
@@ -128,7 +128,7 @@ assert 'ANTBMSClient(' not in bms_controller and 'private let antBMS: ANTBMSCont
 assert 'ReceiverAppHost.makeReceiver()' in host and 'ReceiverViewController(receiver: receiver,' in host
 assert 'CarWithinEngine(queue:' not in receiver and 'ReceiverConfiguration' not in engine and 'CarPlayInfo.' not in engine
 start = receiver[receiver.index('func start(configuration:'):receiver.index('private func makeAudioPolicy()')]
-assert start.index('guard let sourceFactory = self.sourceFactory else') < start.index('try self.runtime.installSource(engine)') < start.index('self.startOutputs(')
+assert start.index('guard let sourceFactory = self.sourceFactory else') < start.index('try self.runtime.activateSource(engine, prepareOutputs:') < start.index('self.startOutputs(')
 # The mode availability policy moved to the real AppHost at checkpoint 117.
 # Verify the UI delegates to it and the independent remote mode remains available.
 app_host = (ROOT/'App/DerPlay/Adapters/ReceiverAppHost.swift').read_text()

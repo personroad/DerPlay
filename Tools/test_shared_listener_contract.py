@@ -20,7 +20,7 @@ assert "case .failed(let error)" in transport, "listener must retain the underly
 assert "NoAuth" in transport, "NoAuth needs a dedicated diagnostic"
 assert "candidate.cancel(); self.listener = nil" in transport, "listener fallback must cancel the old listener"
 engine = (ROOT / "Engines/CarWithin/Source/CarWithinEngine.swift").read_text()
-assert "provider.start(port: configuration.port)" in engine and "try self.runtime.installSource(engine)" in receiver and "runtime.stop(cancelListener: { $0.stop() }" in receiver
+assert "provider.start(port: configuration.port)" in engine and "try self.runtime.activateSource(engine, prepareOutputs:" in receiver and "runtime.stop(cancelListener: { $0.stop() }" in receiver
 assert "listener.cancel(cancelListener)" in (ROOT / "Modules/DerPlayCore/Sources/DerPlayCore/DerPlayRuntime.swift").read_text()
 assert "self.isCurrent(), self.listener === candidate" in transport
 assert "self.stopOnQueue()" in receiver, "new receiver generations must stop old resources first"

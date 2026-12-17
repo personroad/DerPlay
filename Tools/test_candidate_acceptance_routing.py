@@ -22,6 +22,7 @@ def condition(job, branch):
 
 for branch, candidate in [('develop', False), ('main', False), ('candidate/independent-link-build135', True), ('takeover/build135-maintenance', True)]:
     assert condition('native-link-candidate', branch) == candidate, branch
+    assert condition('native-provider-revision-cycle', branch) == candidate, branch
     assert condition('candidate-source-review', branch) == candidate, branch
     for job in ('baseline', 'architecture', 'upstream-candidate'):
         assert condition(job, branch) == (not candidate), (branch, job)
@@ -137,3 +138,10 @@ with tempfile.TemporaryDirectory(prefix='DerPlay external ') as tmp:
             assert blocked.returncode == 127 and (dest / 'BLOCKED.txt').is_file()
             assert not (dest / 'prebuilt-frameworks').exists() and not (dest / 'provider-artifact.json').exists()
 print('PASS: explicit external provider admission and missing Apple tool evidence')
+
+revision_job = workflow.split('  native-provider-revision-cycle:\n', 1)[1]
+assert 'fetch-depth: 0' in revision_job and 'needs:' not in revision_job
+assert 'python3 Tools/test_carwithin_binary_cycle.py' in revision_job
+assert 'python3 Tools/test_carwithin_binary_revision_cycle.py' in revision_job
+assert 'if: always()' in revision_job and 'continue-on-error' not in revision_job
+print('PASS: true native binary revision cycle has independent macOS scheduling and full history')

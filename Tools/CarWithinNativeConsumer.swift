@@ -3,6 +3,7 @@
 // the app's concrete engine or any of its source files.
 import Foundation
 import Network
+import MachO
 import CarWithinNativeUnit
 import DerPlayNativeBoundary
 import DerPlayCore
@@ -12,6 +13,22 @@ import DerPlayIntegrationContracts
     private final class Resources {}
     private typealias Runtime = DerPlayRuntime<NWConnection, ReceiverControlSession, ReceiverProjectionSource, String, Resources>
     static func main() throws {
+        // The binary revision cycle loads this very same consumer executable
+        // with each independently built provider. Check dyld's actual image,
+        // not just the filename of the library copied into the staging folder.
+        if let expected = ProcessInfo.processInfo.environment["DERPLAY_EXPECTED_PROVIDER_LIBRARY"] {
+            let target = URL(fileURLWithPath: expected).resolvingSymlinksInPath()
+            let images = (0..<_dyld_image_count()).compactMap { index -> URL? in
+                guard let name = _dyld_get_image_name(index) else { return nil }
+                return URL(fileURLWithPath: String(cString: name)).resolvingSymlinksInPath()
+            }
+            for name in ["libCarWithinNativeUnit.dylib", "libDerPlayNativeBoundary.dylib", "libDerPlayIntegrationContracts.dylib"] {
+                let required = target.deletingLastPathComponent().appendingPathComponent(name).path
+                let matches = images.filter { $0.lastPathComponent == name }.map(\.path)
+                precondition(matches == [required], "wrong or duplicate native library image: \(matches)")
+            }
+            print("PASS: expected provider image loaded")
+        }
         let view: [String: Any] = ["widthPixels": 800, "heightPixels": 480,
             "originXPixels": 0, "originYPixels": 0]
         let primaryOnly = CarWithinInfoEntry.build(width: 800, height: 480,

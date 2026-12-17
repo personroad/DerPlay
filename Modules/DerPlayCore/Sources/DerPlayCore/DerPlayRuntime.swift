@@ -50,6 +50,20 @@ public final class DerPlayRuntime<Connection: AnyObject, Session: AnyObject, Lis
         try sourceRegistry.register(descriptor)
         listener.install(source)
     }
+    /// The projection run's registration, output assembly and engine activation
+    /// are one Core-owned operation. Only a registration failure throws (the
+    /// caller still owns the rejected candidate). Once installed, retirement
+    /// belongs to Core, even if output startup synchronously stops the run.
+    public func activateSource(_ source: Listener, prepareOutputs: () -> Void,
+                               start: () -> Void) throws {
+        let run = generation
+        try installSource(source)
+        prepareOutputs()
+        // Identity alone is insufficient if an output callback stops the run
+        // and re-registers the very same source handle in a new generation.
+        guard isCurrent(run), isSourceCurrent(source) else { return }
+        start()
+    }
     public func isSourceCurrent(_ source: Listener) -> Bool {
         sourceDescriptor != nil && listener.matches(source)
     }

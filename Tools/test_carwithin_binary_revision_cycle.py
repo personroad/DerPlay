@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Full macOS CarWithin binary replacement using two exact committed source units.
+
+One current external Core/SDK consumer is linked once. Build the historical
+provider separately, keep the current shared native owner and SDK, then run
+old -> current -> old with actual provider listener and display declarations.
+Requires Apple SDK. This is not the iOS product or physical vehicle gate.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from carwithin_binary_cycle import run_cycle
+from native_provider_artifact import clean_head, git, producer_identity
+from prepare_carwithin_native_unit import stage
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OLDER = '1bef236'
+PROVIDER = 'libCarWithinNativeUnit.dylib'
+SHARED = ('libDerPlayNativeBoundary.dylib', 'libDerPlayIntegrationContracts.dylib')
+CONSUMER = 'CarWithinNativeConsumer'
+
+
+def command(args, cwd, log):
+    with log.open('wb') as stream:
+        result = subprocess.run(args, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT)
+    if result.returncode:
+        raise RuntimeError(f'command failed ({result.returncode}); see {log}')
+
+
+def source_identities(root, older):
+    current = clean_head(root)
+    older = git(root, 'rev-parse', '--verify', older + '^{commit}').decode().strip()
+    old, new = producer_identity(root, older), producer_identity(root, current)
+    if old['providerUnitSHA256'] == new['providerUnitSHA256']:
+        raise ValueError('selected revisions have identical provider source bytes')
+    if old['sharedSourceHashes'] != new['sharedSourceHashes']:
+        raise ValueError('selected revisions do not share the exact SDK/native owner source context')
+    return old, new
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('evidence', type=Path)
+    parser.add_argument('--older', default=DEFAULT_OLDER)
+    args = parser.parse_args()
+    out = args.evidence.resolve()
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        parser.error('choose a fresh evidence directory')
+    # The evidence path must be outside tracked source or in ignored build/.
+    old, new = source_identities(ROOT, args.older)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'source-identities.json').write_text(json.dumps({'baseline': old, 'upgrade': new}, indent=2) + '\n')
+    if sys.platform != 'darwin' or not shutil.which('xcrun') or not shutil.which('swift'):
+        (out / 'BLOCKED.txt').write_text('Actual macOS SDK/Xcode toolchain required for full native provider cycle.\n')
+        print((out / 'BLOCKED.txt').read_text(), file=sys.stderr, end='')
+        return 127
+    command(['xcrun', '--sdk', 'macosx', '--show-sdk-version'], ROOT, out / 'sdk-version.txt')
+    command(['swift', '--version'], ROOT, out / 'swift-version.txt')
+    with tempfile.TemporaryDirectory(prefix='derplay-native-cycle-') as tmp:
+        work = Path(tmp)
+        older_root = work / 'older-source'
+        # Clone only locally; detached historical checkout, no changes to the
+        # current worktree, stable branch, provider lock or upstream pin.
+        command(['git', 'clone', '--quiet', '--shared', '--no-checkout', str(ROOT), str(older_root)], ROOT, out / 'historical-clone.log')
+        command(['git', 'checkout', '--quiet', '--detach', old['producerCommit']], older_root, out / 'historical-checkout.log')
+        old_stage, new_stage = work / 'older-stage', work / 'current-stage'
+        old_membership = stage(old_stage, older_root)
+        new_membership = stage(new_stage, ROOT)
+        for label, data in [('baseline', old_membership), ('upgrade', new_membership)]:
+            (out / f'{label}-source-membership.json').write_text(json.dumps(data, indent=2) + '\n')
+        for key in ('sharedNativeFiles', 'nativeCryptoFiles'):
+            if old_membership[key] != new_membership[key]:
+                raise ValueError('actual shared native source membership differs: ' + key)
+        old_pkg, new_pkg = old_stage / 'CarWithinNativeUnit', new_stage / 'CarWithinNativeConsumer'
+        old_build, new_build = work / 'older-build', work / 'current-build'
+        command(['swift', 'build', '--package-path', str(old_pkg), '--scratch-path', str(old_build), '--product', 'CarWithinNativeUnit'], ROOT, out / 'baseline-provider-build.log')
+        command(['swift', 'build', '--package-path', str(new_pkg), '--scratch-path', str(new_build), '--product', CONSUMER], ROOT, out / 'upgrade-provider-and-host-build.log')
+        def bin_path(package, scratch):
+            return Path(subprocess.check_output(['swift', 'build', '--package-path', str(package), '--scratch-path', str(scratch), '--show-bin-path'], cwd=ROOT, text=True).strip())
+        old_bin, new_bin = bin_path(old_pkg, old_build), bin_path(new_pkg, new_build)
+        for label, binary in [('baseline-provider', old_bin / PROVIDER), ('upgrade-provider', new_bin / PROVIDER), ('host', new_bin / CONSUMER)]:
+            log = out / (label + '-links.txt')
+            command(['xcrun', 'otool', '-L', str(binary)], ROOT, log)
+            links = log.read_text()
+            required = SHARED + ((PROVIDER,) if label == 'host' else ())
+            if any(name not in links for name in required):
+                raise ValueError('native binary does not dynamically link the required owners: ' + label)
+            if 'libDerPlayCarWithinTransport.dylib' in links:
+                raise ValueError('private transport leaked as a dynamic dependency: ' + label)
+        baseline_runtime = work / 'baseline-runtime'; baseline_runtime.mkdir()
+        for name in (CONSUMER, *SHARED):
+            shutil.copy2(new_bin / name, baseline_runtime / name)
+        shutil.copy2(old_bin / PROVIDER, baseline_runtime / PROVIDER)
+        run_cycle(baseline_runtime, new_bin, out / 'binary-cycle', executable=CONSUMER,
+                  provider=PROVIDER, shared=SHARED, loader_variable='DYLD_LIBRARY_PATH')
+        # Preserve hashes and logs, not compiled binaries, in CI evidence.
+        shutil.rmtree(out / 'binary-cycle' / 'runtime')
+    print('PASS: actual historical/current/rollback CarWithin lifecycle on one unchanged macOS Core/SDK host; iOS/device acceptance remains separate')
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError) as exc:
+        print(f'FAIL: {exc}', file=sys.stderr)
+        sys.exit(2)

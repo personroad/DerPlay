@@ -189,20 +189,22 @@ final class NativeReceiver {
                 self.reportFailure("Projection source authentication requirement does not match composition")
                 return
             }
-            do { try self.runtime.installSource(engine) }
-            catch {
+            do {
+                try self.runtime.activateSource(engine, prepareOutputs: {
+                    self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
+                    self.inputState.configure(width: configuration.width, height: configuration.height)
+                    self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
+                                      requestNinebotNavigation: requestNinebotNavigation)
+                }, start: {
+                    self.startCarWithin(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
+                })
+            } catch {
                 // Registration did not transfer ownership to Core. Retire the
                 // rejected candidate explicitly; do not start any outputs.
                 engine.stop()
                 guard self.generation == run else { return }
                 self.reportFailure("Projection source registration: \(error)")
-                return
             }
-            self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
-            self.inputState.configure(width: configuration.width, height: configuration.height)
-            self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
-                              requestNinebotNavigation: requestNinebotNavigation)
-            self.startCarWithin(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
         }
     }
     private func makeAudioPolicy() -> DerPlayAudioPolicy {
