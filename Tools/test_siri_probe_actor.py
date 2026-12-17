@@ -51,11 +51,11 @@ fixture='''import Foundation
         owner.verify()
         withExtendedLifetime(owner) {}
         var probe: Probe? = Probe()
-        weak var weakProbe = probe
+        let ownerReleased = { [weak probe] in probe == nil }
         probe!.siriRequested()
         let timer = probe!.siriProbe!
         probe = nil
-        precondition(weakProbe == nil)
+        precondition(ownerReleased())
         timer.fire()
         precondition(!timer.isValid)
         print("PASS: actual Siri timer methods, strict concurrency compile, renew, invalidate, expiry, owner release")

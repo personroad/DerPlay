@@ -2,7 +2,7 @@
 
 ## 当前证据与边界
 
-Build142 runtime source 基线 `e8f94baccbec93e0842d103db98ff85591153f23`，本轮文档/交付精简不改变运行时代码或版本。上一轮本地证据为 Core 73/73、SDK 7/7、PXC 22/22、BMS provider fixture、KCP Clang narrowing/UBSan wrap/RTT/retransmit/ACK、Siri 实际方法严格并发/生命周期、ABI audit/observability、四组 resilient SDK client/library、来源/图/路由/模拟打包通过。完整原始 Apple CI、Windows、实际签名/实车均未证明当前 Build142。生产 ABI 不切换，音频 API 与 AppIntents 警告待处理。上一轮证据与本次重打包检查分开记录；历史 CI 不能作为当前提交通过证明。
+Build142 Fix2 基于 ecd81c7。Apple CI #50061611571 的来源、产品保护、Bundled、三模块 ABI 试验及版本周期通过。Standalone 的 Ninebot 色条 JPEG 解码失败，Siri 测试触发 WeakMutability。KCP 通过，Prebuilt 和 Absent 取消，无 IPA。Fix2 仅修改测试及配套记录，生产配置不变。Siri 改用弱捕获闭包检查释放。Ninebot 测试按帧排空队列，校验序号、时间戳、SSRC 和 JPEG 边界。旧日志不能确认失败发生在哪一帧。须用 full 重跑四模式、真实回环与严格编译，仍需设备验收。
 
 ## 可执行门禁
 

@@ -117,7 +117,7 @@ private final class SimulatedWiFiAddress {
 struct Ninebot43Smoke {
     private static func verifyColorBars(in jpeg: Data, mirrored: Bool = false) throws {
         guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw Failure("Color-bar JPEG decode failed") }
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw Failure("Color-bar JPEG decode failed (\(jpeg.count) bytes, intact RTP sequence and JPEG markers)") }
         try require(image.width == 480 && image.height == 272, "Incorrect color-bar size")
         let rowBytes = image.width * 4
         let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -145,13 +145,34 @@ struct Ninebot43Smoke {
     }
 
     private static func receiveJPEG(from instrument: InstrumentPort) throws -> Data {
+        try assembleJPEG { try instrument.receive(timeoutMilliseconds: 5_000) }
+    }
+
+    private static func assembleJPEG(next: () throws -> Data) throws -> Data {
         var jpeg = Data()
+        var streamAndTime = Data()
+        var expected: UInt16?
         while jpeg.count < 1_048_576 {
-            let packet = try instrument.receive(timeoutMilliseconds: 5_000)
+            let packet = try next()
             try require(packet.count > 20 && packet.count <= 1420, "Unexpected frame packet length")
             try require(packet[0] == 0x90 && (packet[1] & 0x7f) == 0x20, "Unexpected RTP type")
-            jpeg.append(packet.dropFirst(20))
-            if packet[1] & 0x80 != 0 { return jpeg }
+            let sequence = UInt16(packet[2]) << 8 | UInt16(packet[3])
+            let identity = packet.subdata(in: 4..<12)
+            let payload = packet.dropFirst(20)
+            if let expected = expected {
+                try require(sequence == expected, "JPEG sequence gap: expected \(expected), got \(sequence)")
+                try require(identity == streamAndTime, "JPEG timestamp or SSRC changed at \(sequence)")
+            } else {
+                try require(payload.starts(with: [0xff, 0xd8]), "JPEG missing SOI at \(sequence)")
+                streamAndTime = identity
+            }
+            expected = sequence &+ 1
+            jpeg.append(payload)
+            try require(jpeg.count <= 1_048_576, "Oversized JPEG")
+            if packet[1] & 0x80 != 0 {
+                try require(jpeg.suffix(2).elementsEqual([0xff, 0xd9]), "JPEG missing EOI at \(sequence)")
+                return jpeg
+            }
         }
         throw Failure("RTP frame did not end")
     }
@@ -588,7 +609,7 @@ struct Ninebot43Smoke {
         while try control.hasDatagram(timeoutMilliseconds: 0) {
             try control.reply(acknowledgement(for: control.receive()))
         }
-        while try video.hasDatagram(timeoutMilliseconds: 0) { _ = try video.receive() }
+        try drainJPEGs(video)
         output.append(frame.data, codec: .h264, keyframe: true)
         let delayedMapDeadline = ProcessInfo.processInfo.systemUptime + 2
         var updated = false
@@ -626,7 +647,7 @@ struct Ninebot43Smoke {
             try control.reply(acknowledgement(for: probe))
         }
         try require(recoveryRequest.wait(timeout: .now()) == .timedOut, "Recovery continued after a decoded picture")
-        while try video.hasDatagram(timeoutMilliseconds: 0) { _ = try video.receive() }
+        try drainJPEGs(video)
         try verifyColorBars(in: receiveJPEG(from: video), mirrored: true)
 
         let finalProbe = try control.receive(timeoutMilliseconds: 2_000)
@@ -649,6 +670,40 @@ struct Ninebot43Smoke {
         print("PASS: the production 4.3-inch sender waits for a reply, produces 480×272 JPEGs and closes on loss of contact")
     }
 
+    // The sender pauses between groups of fragments. An empty socket between
+    // groups is not a frame boundary. Finish every frame we start discarding.
+    private static func drainJPEGs(_ video: InstrumentPort) throws {
+        while try video.hasDatagram(timeoutMilliseconds: 0) {
+            _ = try receiveJPEG(from: video)
+        }
+    }
+
+    private static func testJPEGAssembly() throws {
+        func read(_ packets: [Data]) throws -> Data {
+            var iterator = packets.makeIterator()
+            return try assembleJPEG {
+                guard let packet = iterator.next() else { throw Failure("Missing marker") }
+                return packet
+            }
+        }
+        let jpeg = Data([0xff, 0xd8]) + Data(repeating: 7, count: 3000) + Data([0xff, 0xd9])
+        var packets = try NinebotJPEGPacketizer(ssrc: 1).packets(for: jpeg, timestamp: 2)
+        for i in packets.indices {
+            packets[i][2] = i == 0 ? 255 : 0
+            packets[i][3] = i == 0 ? 255 : UInt8(i - 1)
+        }
+        let rebuilt = try read(packets)
+        try require(rebuilt == jpeg, "JPEG sequence wrap corrupted payload")
+        var changed = packets
+        changed[1][7] ^= 1
+        var truncated = packets
+        truncated[2].removeLast()
+        for invalid in [Array(packets.dropFirst()), [packets[0], packets[2]], changed, truncated, Array(packets.dropLast())] {
+            let result = try? read(invalid)
+            try require(result == nil, "Accepted invalid JPEG fragments")
+        }
+    }
+
     private static func testFeedback() throws {
         var link = NinebotLinkQuality()
         let rr = Data([0x81,201,0,7, 0,0,0,1, 0,0,0,7, 13] + [UInt8](repeating: 0, count: 19))
@@ -668,6 +723,7 @@ struct Ninebot43Smoke {
     }
 
     static func main() throws {
+        try testJPEGAssembly()
         try testFeedback()
         for code in [EAGAIN, EWOULDBLOCK, ENOBUFS, EINTR, ECONNREFUSED] {
             try require(NinebotSocketError.operation("UDP", code).isTransient, "Unexpected session-ending errno \(code)")

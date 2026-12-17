@@ -6,13 +6,13 @@ Build142 为唯一当前开发起点。以下 71 项沿用业主确认的管理�
 
 | ID | 优先 | 任务 | 状态 / 关闭条件 |
 |---|---|---|---|
-| T01 | P0 | SDK Library Evolution | Apple iPhoneOS 编译已成功；旧收集器漏取 SwiftPM Intermediates interface；新收集器/直接 warnings-as-errors/ABI descriptor 待 Apple CI |
-| T02 | P0 | NativeBoundary Library Evolution | 旧 Apple iPhoneOS trial 已实际编译并验证 interface；新 API/ABI descriptor 收集待 Apple CI |
-| T03 | P0 | CarWithin 引擎 ABI 稳定性 | 旧 Apple trial 已实际编译并验证 interface；新 descriptor 及独立消费者兼容仍待 Apple CI |
+| T01 | P0 | SDK Library Evolution | Fix1 #50061611571 iPhoneOS 接口、描述符与 SDK 严格编译通过，生产未启用 |
+| T02 | P0 | NativeBoundary Library Evolution | Fix1 iPhoneOS 试验通过，生产切换待独立迁移验证 |
+| T03 | P0 | CarWithin 引擎 ABI 稳定性 | Fix1 描述符与版本周期通过，历史非 resilient 二进制兼容未认证 |
 | T04 | P0 | API/ABI 基线管理 | 部分：Linux trial 基线；规范 ABI epoch、真实 Apple descriptors |
 | T05 | P0 | 新旧引擎及 SDK 二进制兼容 | 部分：同源同工具链四组试验；实际独立消费/版本变化 |
 | T06 | P0 | 跨 Swift 工具链兼容 | 待办：明确支持矩阵、接口导入与实际链接 |
-| T07 | P1 | MainActor 并发安全 | 本地通过 Siri 定时器；Apple 编译、音量/生命周期实机 |
+| T07 | P1 | MainActor 并发安全 | Fix2 测试改为弱捕获闭包，待 Xcode 严格编译及设备验收 |
 | T08 | P1 | KCP 整数及溢出 | 本地 Clang/UBSan 通过；Apple 编译及真仪表恢复 |
 | T09 | P1 | 内存泄漏 | 待办：反复启停、长时 RSS、Instruments/对象释放 |
 | T10 | P1 | 线程安全及资源生命周期 | 部分：generation/回调保护；竞态、清理全链路 |
@@ -97,7 +97,7 @@ Build142 为唯一当前开发起点。以下 71 项沿用业主确认的管理�
 | V05 | 车辆协议及车型配置 | 待真实车机验收 |
 | V06 | 现有 BMS | 待真实外设验收 |
 | V07 | 来源及所有权 | 本地通过，当前交付复验记录见 Evidence |
-| V08 | Bundled/Absent/Prebuilt/Standalone | 旧 Build142 Bundled 已通过；新候选 full 四模式待 Apple 验收 |
+| V08 | Bundled/Absent/Prebuilt/Standalone | Fix1 Bundled 通过，Standalone 媒体及 Siri 回归失败，其余取消。Fix2 待 full |
 | V09 | 独立引擎升级及替换兼容/失败隔离 | 待真实 Apple 及上游更新；取消旧 DerPlay 产品回滚归档 |
 | V10 | Intel 完整 Apple CI | 待验收 |
 | V11 | Apple Silicon 完整 Apple CI | 待验收 |
