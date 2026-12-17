@@ -2144,7 +2144,7 @@
           "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
           "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "30c3220e92d2a646a64c3eb968c7867ddff96c7c1b7d45d7671af3995c99425e"
+            "TDSCarKit.xcodeproj/project.pbxproj": "9c4cf92445a513ee59dcdc827a1bda51675a8b3d479ecbc53555599ed98d5abf"
           },
           "decision": "adapted",
           "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline. Checkpoint 114: Actual generated source membership now includes complete optional source unit and shared host helpers; Build65 and upstream added sources retained. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md.",
@@ -2212,6 +2212,10 @@
             {
               "path": "docs/BUILD141-CI-OPTIMIZATION.md",
               "sha256": "7468706cb5a3cbbbdb700200e725ed3ab3b816d2ad800df18e9cadbcbba430e6"
+            },
+            {
+              "path": "docs/architecture/BUILD142-TECHNICAL-DEBT.md",
+              "sha256": "c17cc101a38ddddf9b86464bb8d1ebf4475120909f749d3eaf3bb60dc5eaa14b"
             }
           ]
         },
@@ -2894,7 +2898,7 @@
           "beforeSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "afterSHA256": "c012f60827ee94cd05182232b949cef4018adc49b6c5f8c2fe5063b464a34cda",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "30c3220e92d2a646a64c3eb968c7867ddff96c7c1b7d45d7671af3995c99425e"
+            "TDSCarKit.xcodeproj/project.pbxproj": "9c4cf92445a513ee59dcdc827a1bda51675a8b3d479ecbc53555599ed98d5abf"
           },
           "decision": "adapted",
           "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md.",
@@ -2938,6 +2942,10 @@
             {
               "path": "docs/BUILD141-CI-OPTIMIZATION.md",
               "sha256": "7468706cb5a3cbbbdb700200e725ed3ab3b816d2ad800df18e9cadbcbba430e6"
+            },
+            {
+              "path": "docs/architecture/BUILD142-TECHNICAL-DEBT.md",
+              "sha256": "c17cc101a38ddddf9b86464bb8d1ebf4475120909f749d3eaf3bb60dc5eaa14b"
             }
           ]
         },
