@@ -231,6 +231,12 @@ jobs:
       matrix:
         mode: [bundled, absent, standalone, prebuilt]
     steps:
+      - name: Verify selected Apple runner architecture
+        env:
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+        run: |
+          printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -349,6 +355,12 @@ jobs:
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     steps:
+      - name: Verify selected Apple runner architecture
+        env:
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+        run: |
+          printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -377,6 +389,12 @@ jobs:
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
+      - name: Verify selected Apple runner architecture
+        env:
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+        run: |
+          printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         id: checkout
         with:
@@ -415,6 +433,12 @@ jobs:
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
+      - name: Verify selected Apple runner architecture
+        env:
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+        run: |
+          printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -424,6 +448,8 @@ jobs:
           bash Tools/build_native_link_candidate.sh bundled build/delivery-bundled
       - name: Package verified unsigned candidate IPA
         id: package
+        env:
+          DERPLAY_SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
         run: |
           bash Tools/package_candidate_ipa.sh build/delivery-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/artifacts
           build_number=$(python3 -c 'import plistlib; print(plistlib.load(open("App/Info.plist", "rb"))["CFBundleVersion"])')

@@ -164,3 +164,26 @@ assert 'build_native_link_candidate.sh bundled' in delivery
 assert 'package_candidate_ipa.sh' in delivery and 'continue-on-error' not in delivery
 assert delivery.index('package_candidate_ipa.sh') < delivery.index('Upload candidate unsigned IPA')
 print('PASS: candidate IPA publication depends on every existing acceptance job')
+
+# The Build number is not a reason to bypass or stale the upstream audit.
+# Run the strict real-snapshot gates before creating each candidate delivery.
+with tempfile.TemporaryDirectory(prefix='DerPlay review ') as tmp:
+    for name, args in (('historical', ['--require-reviewed']), ('candidate', ['--candidate-zip', 'Upstream/snapshots/CarWithin-2b17cab.zip', '--candidate-commit', '2b17cab402d4fd8b9a16480211a870d42e471d7f', '--require-reviewed', '--require-resolved-declarations'])):
+        subprocess.run(['python3', str(root / 'Tools/upstream_provenance.py'), *args, '--json', str(Path(tmp) / (name + '.json'))], cwd=root, check=True, capture_output=True)
+print('PASS: historical and Build28 strict provenance gates (including current version destinations)')
+
+# Structural Windows/runner checks; these do not substitute for PowerShell or Apple execution.
+menu = (root / 'Tools/WindowsDelivery/DerPlay-Candidate-OneClick.ps1').read_text(encoding='utf-8-sig')
+for job in ('native-link-candidate', 'native-provider-revision-cycle', 'candidate-product-protection', 'candidate-ipa-delivery'):
+    block = re.search(rf'^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)', workflow, re.M | re.S)[1]
+    assert "runs-on: ${{ inputs.runner || 'macos-26' }}" in block
+    assert 'macos-26:arm64|macos-26-intel:x86_64' in block
+assert "Start-CandidateBuild 'macos-26-intel'" in menu and "Start-CandidateBuild 'macos-26'" in menu
+assert '-f "runner=$runner"' in menu and 'while ($true)' in menu
+assert "if ($choice -eq '0') { break }" in menu and "finally { [void](Read-Host '按 Enter 返回主菜单') }" in menu
+assert 'Join-Path $root $name' in menu and 'Get-OutputPath "DerPlay-Build$($m.build)-编译日志.zip"' in menu
+assert '[IO.File]::Copy($tempZip, $zip, $false)' in menu and '[IO.File]::Copy($verifiedIpa, $ipaOut, $false)' in menu
+assert 'gh run view --job $jobId' in menu and 'headSha,headBranch,event,status,conclusion,workflowName,jobs' in menu
+assert 'DERPLAY_SELECTED_RUNNER' in delivery
+assert 'xcrun lipo -verify_arch arm64' in (root / 'Tools/package_candidate_ipa.sh').read_text()
+print('PASS: runner selection, exact-run identity, menu loop and non-overwriting local output wiring (static only)')

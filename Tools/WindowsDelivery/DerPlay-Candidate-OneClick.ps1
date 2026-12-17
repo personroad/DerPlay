@@ -1,14 +1,14 @@
-﻿# Windows PowerShell 5.1+ / Git / GitHub CLI. Menu 1 authorizes a candidate-only branch push and CI dispatch.
+﻿# Windows PowerShell 5.1+ / Git / GitHub CLI. Menus 1/2 authorize a candidate-only branch push and CI dispatch.
 # Never force-push, merge, publish, sign, or install. Save as UTF-8 with BOM for Windows PowerShell 5.1.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $m = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'manifest.json') | ConvertFrom-Json
 $bundle = Join-Path $root $m.bundle
 $targetBranch = [string]$m.branch
-# Build138 follows the existing maintenance candidate ref by fast-forward; never accept develop/main/master.
+# Build139 follows the existing maintenance candidate ref by fast-forward; never accept develop/main/master.
 if ($m.candidateOnly -ne $true -or $m.release -ne $false -or $m.stableBranch -cne 'develop' -or
     $targetBranch -cne 'takeover/build135-maintenance' -or
-    $m.build -ne 138 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
+    $m.build -ne 139 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
     $m.stableCommit -cnotmatch '^[0-9a-f]{40}$' -or $m.repository -cne 'personroad/DerPlay' -or
     $m.bundle -cne 'History/derplay.bundle' -or @($m.workflows).Count -ne 1 -or $m.workflows[0] -cne 'ios-build.yml' -or
     @($m.resultWorkflows).Count -ne 1 -or $m.resultWorkflows[0] -cne 'ios-build.yml') { throw '候选清单不合法，禁止部署' }
@@ -75,7 +75,7 @@ function Push-CandidateSafely([string]$work, [string]$url, [string]$head) {
             return
         }
         if ($pushExit -eq 0) { throw '推送返回成功，但远端提交不符，停止触发编译' }
-        if ($attempt -eq 3) { throw "候选推送三次后仍未达到目标提交（最后退出码 $pushExit）。请检查网络后重试菜单 1；不会强推。" }
+        if ($attempt -eq 3) { throw "候选推送三次后仍未达到目标提交（最后退出码 $pushExit）。请检查网络后重试编译菜单；不会强推。" }
         Write-Host "推送退出码 $pushExit，远端未到达目标；将重新检查祖先关系后重试。" -ForegroundColor Yellow
         Start-Sleep -Seconds (3 * $attempt)
     }
@@ -99,84 +99,113 @@ function Verify-IPAs([string]$destination) {
         Write-Host "通过：未签名 IPA 校验 $($ipa.FullName)" -ForegroundColor Green
     }
 }
+# Keep each completed download in the launcher directory. Never overwrite a prior result.
+function Get-OutputPath([string]$name, [string]$runId) {
+    $path = Join-Path $root $name
+    if (-not (Test-Path -LiteralPath $path)) { return $path }
+    $stem = [IO.Path]::GetFileNameWithoutExtension($name)
+    $ext = [IO.Path]::GetExtension($name)
+    $suffix = if ($runId -match '^\d+$') { "-Run$runId" } else { '-result' }
+    $path = Join-Path $root "$stem$suffix$ext"
+    if (-not (Test-Path -LiteralPath $path)) { return $path }
+    return (Join-Path $root ($stem + $suffix + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8) + $ext))
+}
 function Retrieve-Results {
-    $base = Join-Path $env:USERPROFILE "DerPlay-Results\Build$($m.build)"
-    $stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8)
-    $dest = Join-Path $base $stamp
-    New-Item -ItemType Directory -Path $dest -Force | Out-Null
+    $dest = Join-Path ([IO.Path]::GetTempPath()) ('DerPlay-Results-' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $dest | Out-Null
     $summary = @()
     $allPassed = $true
-    foreach ($flow in $m.resultWorkflows) {
-        $record = [ordered]@{ workflow = $flow; expectedCommit = $m.commit; status = 'unknown'; conclusion = ''; runId = ''; logExit = $null; artifactExit = $null; error = '' }
-        try {
-            Write-Host "正在查找当前提交的最新运行：$flow"
-            $latest = Get-LatestRun $flow
-            if ($null -eq $latest) { $record.status = 'not-found'; $allPassed = $false; Write-Host '尚未找到该提交的运行记录。' -ForegroundColor Yellow; continue }
-            $id = [string]$latest.databaseId
-            if ($id -notmatch '^\d+$') { throw '工作流运行 ID 格式错误' }
-            $viewRaw = & gh run view $id --repo $m.repository --json headSha,headBranch,event,status,conclusion,workflowName
-            Check-Exit '确认工作流运行身份'
-            $run = ($viewRaw -join "`n") | ConvertFrom-Json
-            if ($run.headSha -cne $m.commit -or $run.headBranch -cne $targetBranch -or $run.event -cne 'workflow_dispatch' -or $run.workflowName -cne $latest.workflowName) { throw '运行提交或工作流身份不一致' }
-            $record.runId = $id; $record.status = $run.status; $record.conclusion = $run.conclusion
-            if ($run.status -ne 'completed') { $allPassed = $false; Write-Host "仍在执行（ID $id），编译结束后再次选择菜单 2。" -ForegroundColor Yellow; continue }
-            $runDir = Join-Path $dest (([IO.Path]::GetFileNameWithoutExtension($flow)) + '-' + $id)
-            New-Item -ItemType Directory -Path $runDir | Out-Null
-            $run | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $runDir 'run.json')
-            & gh run view $id --repo $m.repository --log | Set-Content -Encoding UTF8 (Join-Path $runDir 'run.log')
-            $record.logExit = $LASTEXITCODE
-            & gh run download $id --repo $m.repository --dir $runDir
-            $record.artifactExit = $LASTEXITCODE
-            if ($record.logExit -ne 0) { Write-Host '完整日志下载失败，已记录退出码。' -ForegroundColor Yellow }
-            if ($record.artifactExit -ne 0) { Write-Host '附件不存在或下载失败，仍保留已取得的日志。' -ForegroundColor Yellow }
-            Verify-IPAs $runDir
-            if ($run.conclusion -eq 'success') {
-                $ipaDir = Join-Path $runDir "DerPlay-Build$($m.build)-unsigned"
-                $ipaFile = Join-Path $ipaDir "DerPlay-Build$($m.build)-unsigned.ipa"
-                if (-not (Test-Path -LiteralPath $ipaFile -PathType Leaf)) { throw '成功运行缺少目标 IPA' }
-                $delivery = Get-Content -Raw -LiteralPath (Join-Path $ipaDir 'delivery.json') | ConvertFrom-Json
-                if ($delivery.commit -cne $m.commit -or [string]$delivery.runId -cne $id -or $delivery.build -ne $m.build -or $delivery.mode -cne 'bundled' -or $delivery.signing -cne 'unsigned' -or $delivery.ipa -cne (Split-Path -Leaf $ipaFile)) { throw 'IPA 交付身份不一致' }
-            }
-            if ($run.conclusion -ne 'success' -or $record.logExit -ne 0 -or $record.artifactExit -ne 0) { $allPassed = $false }
-            Write-Host "运行结果：$($run.conclusion)；运行 ID：$id；日志：$runDir"
-        } catch {
-            $allPassed = $false; $record.error = $_.Exception.Message
-            Write-Host "获取失败：$($record.error)" -ForegroundColor Red
-        } finally { $summary += [pscustomobject]$record }
-    }
-    ConvertTo-Json -InputObject @($summary) -Depth 5 | Set-Content -Encoding UTF8 (Join-Path $dest 'results.json')
-    # Package diagnostics and the exact upstream candidate archive (if captured), never the IPA or compiled products.
-    $stage = Join-Path ([IO.Path]::GetTempPath()) ('DerPlay-Logs-' + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $stage | Out-Null
+    $runId = ''
+    $verifiedIpa = $null
+    $published = $false
     try {
-        Get-ChildItem -LiteralPath $dest -Recurse -File | Where-Object { ($_.Extension.ToLowerInvariant() -in @('.log','.json','.tsv','.txt','.md','.xml','.xcactivitylog','.sha256')) -or ($_.Directory.Name -eq 'upstream-candidate' -and $_.Name -cmatch '^CarWithin-candidate-[0-9a-f]{40}\.zip$') } | ForEach-Object {
-            $relative = $_.FullName.Substring($dest.Length + 1)
-            $target = Join-Path $stage $relative
-            New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-            Copy-Item -LiteralPath $_.FullName -Destination $target
+        foreach ($flow in $m.resultWorkflows) {
+            $record = [ordered]@{ workflow = $flow; expectedCommit = $m.commit; status = 'unknown'; conclusion = ''; runId = ''; logExit = $null; artifactExit = $null; jobLogRecovery = @(); runner = ''; hostArch = ''; error = '' }
+            try {
+                Write-Host "正在查找当前提交的最新运行：$flow"
+                $latest = Get-LatestRun $flow
+                if ($null -eq $latest) { $record.status = 'not-found'; $allPassed = $false; Write-Host '尚未找到该提交的运行记录。' -ForegroundColor Yellow; continue }
+                $id = [string]$latest.databaseId
+                if ($id -notmatch '^\d+$') { throw '工作流运行 ID 格式错误' }
+                $viewRaw = & gh run view $id --repo $m.repository --json headSha,headBranch,event,status,conclusion,workflowName,jobs
+                Check-Exit '确认工作流运行身份'
+                $run = ($viewRaw -join "`n") | ConvertFrom-Json
+                if ($run.headSha -cne $m.commit -or $run.headBranch -cne $targetBranch -or $run.event -cne 'workflow_dispatch' -or $run.workflowName -cne $latest.workflowName) { throw '运行提交或工作流身份不一致' }
+                $runId = $id
+                $record.runId = $id; $record.status = $run.status; $record.conclusion = $run.conclusion
+                $runDir = Join-Path $dest (([IO.Path]::GetFileNameWithoutExtension($flow)) + '-' + $id)
+                New-Item -ItemType Directory -Path $runDir | Out-Null
+                $run | ConvertTo-Json -Depth 12 | Set-Content -Encoding UTF8 (Join-Path $runDir 'run.json')
+                if ($run.status -ne 'completed') { $allPassed = $false; Write-Host "仍在执行（ID $id），编译结束后再次选择菜单 3。" -ForegroundColor Yellow; continue }
+                & gh run view $id --repo $m.repository --log | Set-Content -Encoding UTF8 (Join-Path $runDir 'run.log')
+                $record.logExit = $LASTEXITCODE
+                if ($record.logExit -ne 0) {
+                    Write-Host '完整日志下载失败，尝试逐作业补充日志。' -ForegroundColor Yellow
+                    $jobDir = Join-Path $runDir 'job-logs'
+                    New-Item -ItemType Directory -Path $jobDir | Out-Null
+                    foreach ($job in @($run.jobs)) {
+                        $jobId = [string]$job.databaseId
+                        if ($jobId -notmatch '^\d+$' -or $job.status -ne 'completed' -or $job.conclusion -eq 'skipped') { continue }
+                        & gh run view --job $jobId --repo $m.repository --log | Set-Content -Encoding UTF8 (Join-Path $jobDir "$jobId.log")
+                        $record.jobLogRecovery += [pscustomobject]@{ id = $jobId; name = $job.name; exitCode = $LASTEXITCODE }
+                    }
+                }
+                & gh run download $id --repo $m.repository --dir $runDir
+                $record.artifactExit = $LASTEXITCODE
+                if ($record.artifactExit -ne 0) { Write-Host '附件不存在或下载失败，仍保留已取得的日志。' -ForegroundColor Yellow }
+                Verify-IPAs $runDir
+                if ($run.conclusion -eq 'success' -and $record.artifactExit -eq 0) {
+                    $ipaDir = Join-Path $runDir "DerPlay-Build$($m.build)-unsigned"
+                    $ipaFile = Join-Path $ipaDir "DerPlay-Build$($m.build)-unsigned.ipa"
+                    if (-not (Test-Path -LiteralPath $ipaFile -PathType Leaf)) { throw '成功运行缺少目标 IPA' }
+                    $delivery = Get-Content -Raw -LiteralPath (Join-Path $ipaDir 'delivery.json') | ConvertFrom-Json
+                    if ($delivery.commit -cne $m.commit -or [string]$delivery.runId -cne $id -or $delivery.build -ne $m.build -or $delivery.mode -cne 'bundled' -or $delivery.signing -cne 'unsigned' -or $delivery.ipa -cne (Split-Path -Leaf $ipaFile)) { throw 'IPA 交付身份不一致' }
+                    if (($delivery.runner -cne 'macos-26' -or $delivery.hostArch -cne 'arm64') -and ($delivery.runner -cne 'macos-26-intel' -or $delivery.hostArch -cne 'x86_64')) { throw 'IPA 编译主机身份不一致' }
+                    $record.runner = $delivery.runner; $record.hostArch = $delivery.hostArch
+                    $verifiedIpa = $ipaFile
+                }
+                if ($run.conclusion -ne 'success' -or $record.logExit -ne 0 -or $record.artifactExit -ne 0) { $allPassed = $false }
+                Write-Host "运行结果：$($run.conclusion)；运行 ID：$id"
+            } catch {
+                $allPassed = $false; $record.error = $_.Exception.Message
+                Write-Host "获取失败：$($record.error)" -ForegroundColor Red
+            } finally { $summary += [pscustomobject]$record }
         }
-        $zip = Join-Path $dest "DerPlay-Build$($m.build)-编译日志.zip"
-        Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
-        Write-Host "可直接上传给开发助手的日志包：$zip" -ForegroundColor Cyan
-    } finally { Remove-Item -LiteralPath $stage -Recurse -Force }
-    if ($allPassed) { Write-Host '候选验收工作流及结果下载成功；不表示稳定分支已升级，真机、性能、签名及安装仍待最终验收。' -ForegroundColor Green }
-    else { Write-Host '尚未全部通过或下载完成；请查看结果摘要。' -ForegroundColor Yellow }
-    Start-Process explorer.exe -ArgumentList ('"' + $dest + '"')
+        ConvertTo-Json -InputObject @($summary) -Depth 12 | Set-Content -Encoding UTF8 (Join-Path $dest 'results.json')
+        # Package diagnostics and the exact upstream candidate archive (if captured), never the IPA or compiled products.
+        $stage = Join-Path ([IO.Path]::GetTempPath()) ('DerPlay-Logs-' + [Guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $stage | Out-Null
+        try {
+            Get-ChildItem -LiteralPath $dest -Recurse -File | Where-Object { ($_.Extension.ToLowerInvariant() -in @('.log','.json','.tsv','.txt','.md','.xml','.xcactivitylog','.sha256')) -or ($_.Directory.Name -eq 'upstream-candidate' -and $_.Name -cmatch '^CarWithin-candidate-[0-9a-f]{40}\.zip$') } | ForEach-Object {
+                $relative = $_.FullName.Substring($dest.Length + 1)
+                $target = Join-Path $stage $relative
+                New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+                Copy-Item -LiteralPath $_.FullName -Destination $target
+            }
+            $zip = Get-OutputPath "DerPlay-Build$($m.build)-编译日志.zip" $runId
+            $tempZip = Join-Path $dest 'logs.zip'
+            Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $tempZip -CompressionLevel Optimal
+            [IO.File]::Copy($tempZip, $zip, $false)
+            Write-Host "可直接上传给开发助手的日志包：$zip" -ForegroundColor Cyan
+            if ($verifiedIpa) {
+                $ipaOut = Get-OutputPath (Split-Path -Leaf $verifiedIpa) $runId
+                [IO.File]::Copy($verifiedIpa, $ipaOut, $false)
+                if ((Get-FileHash -LiteralPath $ipaOut -Algorithm SHA256).Hash -cne (Get-FileHash -LiteralPath $verifiedIpa -Algorithm SHA256).Hash) { Remove-Item -LiteralPath $ipaOut -Force; throw '输出 IPA 复制校验失败' }
+                Write-Host "已验证未签名 IPA（需合法签名才能安装）：$ipaOut" -ForegroundColor Green
+            }
+            $published = $true
+        } finally { Remove-Item -LiteralPath $stage -Recurse -Force }
+        if ($allPassed) { Write-Host '候选验收及下载成功；真机、性能、签名及安装仍待验收。' -ForegroundColor Green }
+        else { Write-Host '尚未全部通过或下载完成；请查看当前目录的 ZIP 结果摘要。' -ForegroundColor Yellow }
+        Start-Process explorer.exe -ArgumentList ('"' + $root + '"')
+    } finally {
+        if ($published) { Remove-Item -LiteralPath $dest -Recurse -Force }
+        else { Write-Host "输出未完成，已保留临时证据：$dest" -ForegroundColor Yellow }
+    }
 }
-Write-Host "DerPlay $($m.version) Build$($m.build) · 检查点 $($m.checkpoint)"
-Write-Host "候选分支 $targetBranch 提交：$($m.commit)"
-Write-Host '1. 候选一键编译（仅普通推送目标候选分支；不推送 develop、不生成生产 IPA）'
-Write-Host '2. 自动获取编译结果和日志（不需要输入任务 ID）'
-Write-Host '3. 仅校验交付文件'
-Write-Host '4. 仅恢复本地源码及完整 Git 历史（离线）'
-$choice = Read-Host '请选择'
-if ($choice -eq '3') { Verify-Package; exit 0 }
-if ($choice -eq '4') { Verify-Package; Restore-Source (Join-Path $root 'DerPlay'); exit 0 }
-if ($choice -notin @('1','2')) { throw '无效选项' }
-Get-Command git,gh | Out-Null
-& gh auth status; Check-Exit 'GitHub 登录检查'
-Verify-Package
-if ($choice -eq '1') {
+function Start-CandidateBuild([string]$runner) {
+    if ($runner -cnotin @('macos-26-intel','macos-26')) { throw '不支持的编译主机' }
+    Write-Host "编译主机：$runner"
     $work = Join-Path ([IO.Path]::GetTempPath()) ('DerPlay-' + [Guid]::NewGuid().ToString('N'))
     try {
         Restore-Source $work
@@ -187,9 +216,34 @@ if ($choice -eq '1') {
         $actual = Get-CandidateRemoteHead $url
         if ($actual -cne $head) { throw '远端提交发生变化，停止触发编译' }
         foreach ($flow in $m.workflows) {
-            & gh workflow run $flow --repo $m.repository --ref $targetBranch -f runner=macos-26; Check-Exit "触发 $flow"
+            & gh workflow run $flow --repo $m.repository --ref $targetBranch -f "runner=$runner"; Check-Exit "触发 $flow"
         }
-        Write-Host '编译已触发。编译结束后选择菜单 2 自动下载结果，无需输入任务 ID。' -ForegroundColor Green
+        Write-Host '编译已触发。编译结束后选择菜单 3 自动下载结果，无需输入任务 ID。' -ForegroundColor Green
         Start-Process "https://github.com/$($m.repository)/actions"
     } finally { if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force } }
-} else { Retrieve-Results }
+}
+while ($true) {
+    Write-Host "`nDerPlay $($m.version) Build$($m.build) · 检查点 $($m.checkpoint)"
+    Write-Host "候选分支 $targetBranch 提交：$($m.commit)"
+    Write-Host '1. Intel (x86_64) 一键编译 + 未签名 IPA（推荐）'
+    Write-Host '2. Apple Silicon (ARM64) 一键编译 + 未签名 IPA'
+    Write-Host '3. 自动获取编译结果、日志 ZIP 及 IPA（当前目录）'
+    Write-Host '4. 仅校验交付文件'
+    Write-Host '5. 仅恢复本地源码及完整 Git 历史（离线）'
+    Write-Host '0. 退出程序'
+    $choice = Read-Host '请选择'
+    if ($choice -eq '0') { break }
+    try {
+        if ($choice -eq '4') { Verify-Package }
+        elseif ($choice -eq '5') { Verify-Package; Restore-Source (Join-Path $root 'DerPlay') }
+        elseif ($choice -in @('1','2','3')) {
+            Get-Command git,gh | Out-Null
+            & gh auth status; Check-Exit 'GitHub 登录检查'
+            Verify-Package
+            if ($choice -eq '1') { Start-CandidateBuild 'macos-26-intel' }
+            elseif ($choice -eq '2') { Start-CandidateBuild 'macos-26' }
+            else { Retrieve-Results }
+        } else { Write-Host '无效选项，请重新选择。' -ForegroundColor Yellow }
+    } catch { Write-Host "操作失败：$($_.Exception.Message)" -ForegroundColor Red }
+    finally { [void](Read-Host '按 Enter 返回主菜单') }
+}
