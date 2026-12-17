@@ -356,6 +356,13 @@ jobs:
           set -o pipefail
           mkdir -p build/candidate-standalone
           bash Tools/test_ninebot43.sh 2>&1 | tee build/candidate-standalone/ninebot-h264.log
+      - name: KCP numeric and Siri actor lifecycle regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          python3 Tools/test_kcp_numeric.py 2>&1 | tee build/candidate-standalone/kcp-numeric.log
+          python3 Tools/test_siri_probe_actor.py 2>&1 | tee build/candidate-standalone/siri-actor.log
       - name: Ninebot native JPEG canvas regression
         if: ${{ !cancelled() && matrix.mode == 'standalone' }}
         run: |
@@ -403,6 +410,12 @@ jobs:
       - name: Actual historical/current/rollback native provider lifecycle
         if: ${{ !cancelled() }}
         run: python3 Tools/test_carwithin_binary_revision_cycle.py build/native-provider-revision-cycle
+      - name: Compare independently built resilient SDK API and ABI trial baselines
+        if: ${{ !cancelled() }}
+        run: python3 Tools/test_sdk_abi_baseline.py build/sdk-abi-trial
+      - name: Compile isolated iPhoneOS library-evolution trial owners
+        if: ${{ !cancelled() }}
+        run: python3 Tools/test_apple_abi_evolution_trial.py build/apple-abi-trial
       - name: Preserve native revision cycle evidence (no compiled products)
         if: always()
         uses: actions/upload-artifact@v7
@@ -412,6 +425,8 @@ jobs:
             build/native-provider-revision-cycle/**/*.txt
             build/native-provider-revision-cycle/**/*.log
             build/native-provider-revision-cycle/**/*.json
+            build/sdk-abi-trial/
+            build/apple-abi-trial/
           if-no-files-found: warn
           retention-days: 14
 
@@ -508,6 +523,7 @@ jobs:
             build/delivery-bundled/*.txt
             build/delivery-bundled/*.sha256
             build/delivery-bundled/*.json
+            build/delivery-bundled/abi-interfaces/
           if-no-files-found: warn
           retention-days: 14
 
@@ -531,8 +547,27 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 Tools/test_native_link_graph.py
           python3 Tools/test_native_provider_symbols.py
+      - name: Identify exact Apple toolchain for compilation cache
+        id: cache-identity
+        run: |
+          set -o pipefail
+          fingerprint=$({ uname -m; sw_vers; xcodebuild -version; xcrun swiftc --version; xcrun --sdk iphoneos --show-sdk-build-version; } | tee /tmp/derplay-toolchain.txt | shasum -a 256 | cut -d ' ' -f 1)
+          cat /tmp/derplay-toolchain.txt
+          echo "key=$fingerprint" >> "$GITHUB_OUTPUT"
+      - name: Restore content-addressed compilation cache (not compiled App)
+        id: compile-cache
+        uses: actions/cache@v4
+        with:
+          path: build/compilation-cas
+          key: derplay-cas-v1-${{ runner.arch }}-${{ steps.cache-identity.outputs.key }}-${{ github.sha }}
+          restore-keys: |
+            derplay-cas-v1-${{ runner.arch }}-${{ steps.cache-identity.outputs.key }}-
       - name: Compile and verify bundled candidate once
-        run: bash Tools/build_native_link_candidate.sh bundled build/quick-bundled
+        env:
+          DERPLAY_COMPILATION_CACHE_DIR: ${{ github.workspace }}/build/compilation-cas
+        run: |
+          echo "Compilation cache exact hit: ${{ steps.compile-cache.outputs.cache-hit }}"
+          bash Tools/build_native_link_candidate.sh bundled build/quick-bundled
       - name: Audit compiled ABI and warnings
         run: python3 Tools/audit_native_abi.py build/quick-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/quick-bundled/build.log build/quick-bundled/abi-audit.json
       - name: Package verified unsigned development IPA
@@ -562,5 +597,6 @@ jobs:
             build/quick-bundled/*.txt
             build/quick-bundled/*.json
             build/quick-bundled/*.sha256
+            build/quick-bundled/abi-interfaces/
           if-no-files-found: warn
           retention-days: 14

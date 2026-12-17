@@ -1423,7 +1423,7 @@
           "beforeSHA256": "99c96329b14f92cdc878837ff78ef74e30c98a2fe34c147f36d70bfbb442c2a4",
           "afterSHA256": "fca1c40ad6e15359c3663d537546c53917c84ebb25052257f9e9695c01edf66f",
           "destinationHashes": {
-            "App/Info.plist": "76b8902bd9cc7d46c72511f71b58211fc014dde31031d9dc52a8fbb34fd72a89"
+            "App/Info.plist": "812fe25db9bb996f5a99c6910bfd00e2de3ae0fcef58eb849657b5f6d5c0b9a9"
           },
           "decision": "deferred",
           "reason": "Only upstream product version numbers changed; preserve DerPlay 0.0.1 Build65. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md.",
@@ -1467,6 +1467,10 @@
             {
               "path": "docs/BUILD141-CI-OPTIMIZATION.md",
               "sha256": "7468706cb5a3cbbbdb700200e725ed3ab3b816d2ad800df18e9cadbcbba430e6"
+            },
+            {
+              "path": "docs/architecture/BUILD142-TECHNICAL-DEBT.md",
+              "sha256": "c17cc101a38ddddf9b86464bb8d1ebf4475120909f749d3eaf3bb60dc5eaa14b"
             }
           ]
         },
@@ -2656,7 +2660,7 @@
           "beforeSHA256": "fca1c40ad6e15359c3663d537546c53917c84ebb25052257f9e9695c01edf66f",
           "afterSHA256": "bb41bab0691448a7509176afdc79ca424d20a73c5f8c4c4f763cc559797e1fbe",
           "destinationHashes": {
-            "App/Info.plist": "76b8902bd9cc7d46c72511f71b58211fc014dde31031d9dc52a8fbb34fd72a89"
+            "App/Info.plist": "812fe25db9bb996f5a99c6910bfd00e2de3ae0fcef58eb849657b5f6d5c0b9a9"
           },
           "decision": "deferred",
           "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md.",
@@ -2700,6 +2704,10 @@
             {
               "path": "docs/BUILD141-CI-OPTIMIZATION.md",
               "sha256": "7468706cb5a3cbbbdb700200e725ed3ab3b816d2ad800df18e9cadbcbba430e6"
+            },
+            {
+              "path": "docs/architecture/BUILD142-TECHNICAL-DEBT.md",
+              "sha256": "c17cc101a38ddddf9b86464bb8d1ebf4475120909f749d3eaf3bb60dc5eaa14b"
             }
           ]
         },

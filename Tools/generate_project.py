@@ -6,8 +6,11 @@ from carwithin_source_unit import load_engine_sources
 root = pathlib.Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--native-link', choices=['bundled', 'absent', 'prebuilt'], help='Generate a separate experimental native-link project; never overwrite the source-linked project')
+parser.add_argument('--abi-evolution-trial', action='store_true', help='Isolated bundled native ABI trial only; never use as the normal delivery project')
 parser.add_argument('--native-frameworks', type=pathlib.Path, help='Directory containing the two independently built native frameworks (prebuilt mode only)')
 args = parser.parse_args()
+if args.abi_evolution_trial and args.native_link != 'bundled':
+    parser.error('--abi-evolution-trial requires the bundled trial project')
 prebuilt = args.native_link == 'prebuilt'
 if prebuilt != (args.native_frameworks is not None):
     parser.error('--native-frameworks is required in prebuilt mode and forbidden otherwise')
@@ -211,7 +214,7 @@ else:
                 'CODE_SIGN_STYLE': 'Automatic',
                 'DEVELOPMENT_TEAM': os.environ.get('TDS_DEVELOPMENT_TEAM', local_settings.get(configuration, {}).get('DEVELOPMENT_TEAM', '')),
             }
-            if role == 'engine':
+            if role == 'engine' or (role == 'shared' and args.abi_evolution_trial):
                 # Hide internal transport/crypto imports from the host module.
                 # Shared SDK/native context must still match exactly.
                 settings['BUILD_LIBRARY_FOR_DISTRIBUTION'] = 'YES'

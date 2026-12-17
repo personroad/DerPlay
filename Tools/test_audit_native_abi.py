@@ -14,11 +14,16 @@ with TemporaryDirectory() as tmp:
     log.write_text('warning: module was not compiled with library evolution support\nwarning: unused variable\n')
     prod = root/'Products'; module = prod/'CarWithinNativeUnit.framework'/'Modules'/'CarWithinNativeUnit.swiftmodule'; module.mkdir(parents=True)
     (module/'arm64-apple-ios.swiftinterface').write_text('public struct Fixture {}')
-    result = audit(app, log, prod)
+    (module/'arm64-apple-ios.abi.json').write_text('{}')
+    result = audit(app, log, prod, root/'export')
     assert result['warningCount'] == 2 and len(result['abiWarnings']) == 1
     assert list(result['owners']['CarWithinNativeUnit']['publicInterfaces']) == ['arm64.swiftinterface']
     assert len(result['owners']['CarWithinNativeUnit']['buildProductInterfaces']) == 1
     assert not result['owners']['DerPlayNativeBoundary']['buildProductInterfaces']
+    assert len(result['owners']['CarWithinNativeUnit']['buildProductABIDescriptors']) == 1
+    assert set(result['missingPublicInterfaces']) == {'DerPlayNativeBoundary','DerPlayIntegrationContracts'}
+    assert len(list((root/'export').rglob('*.swiftinterface'))) == 2
+    assert len(list((root/'export').rglob('*.abi.json'))) == 1
     (fw/'CarWithinNativeUnit').unlink()
     try: audit(app, log)
     except ValueError: pass

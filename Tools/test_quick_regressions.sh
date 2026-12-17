@@ -16,4 +16,8 @@ run_gate core swift test --package-path Modules/DerPlayCore -c release
 run_gate sdk swift test --package-path Modules/DerPlayIntegrationContracts -c release
 run_gate pxc swift test --package-path Modules/DerPlayAutomotiveEasyConn -c release
 run_gate bms-provider python3 Tools/test_coarse_bms_provider.py
-printf 'PASS: Core, SDK, PXC and BMS quick regressions\n' | tee "$out/summary.log"
+run_gate kcp-numeric python3 Tools/test_kcp_numeric.py
+run_gate siri-actor python3 Tools/test_siri_probe_actor.py
+run_gate abi-audit python3 Tools/test_audit_native_abi.py
+run_gate build-observability python3 Tools/test_build_observability.py
+printf 'PASS: Core, SDK, PXC, BMS, KCP, Siri actor and ABI audit quick regressions\n' | tee "$out/summary.log"

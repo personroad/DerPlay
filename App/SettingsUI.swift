@@ -398,7 +398,7 @@ private final class RuntimeEditingNoticeOverlay: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        var path = UIBezierPath(rect: bounds)
+        let path = UIBezierPath(rect: bounds)
         if let highlightedView, highlightedView.window === window,
            !highlightedView.isHidden, highlightedView.alpha > 0.01 {
             let target = highlightedView.convert(highlightedView.bounds, to: self).insetBy(dx: -5, dy: -5)

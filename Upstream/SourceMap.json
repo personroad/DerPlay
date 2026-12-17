@@ -5457,7 +5457,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
               "line": 47
             }
@@ -5472,7 +5472,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
               "line": 47
             }
@@ -5487,7 +5487,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "static func info(_ title: String, _ value: String, icon: (String, UIColor)? = nil) -> Self { SettingsRow(title: title, icon: icon, detail: { value }, kind: .info) }",
               "line": 246
             }
@@ -5502,7 +5502,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "static func info(_ title: String, _ value: String, icon: (String, UIColor)? = nil) -> Self { SettingsRow(title: title, icon: icon, detail: { value }, kind: .info) }",
               "line": 246
             }
@@ -5517,7 +5517,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "init(_ header: String?, footer: String? = nil, centered: Bool = false, _ rows: [SettingsRow]) {",
               "line": 293
             }
@@ -5532,7 +5532,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "init(_ header: String?, footer: String? = nil, centered: Bool = false, _ rows: [SettingsRow]) {",
               "line": 293
             }
@@ -5547,7 +5547,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "init(title: String, balancesRootHeader: Bool = false, build: @escaping () -> [SettingsSection]) {",
               "line": 441
             }
@@ -5562,7 +5562,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "init(title: String, balancesRootHeader: Bool = false, build: @escaping () -> [SettingsSection]) {",
               "line": 441
             }
@@ -5577,7 +5577,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
               "line": 447
             }
@@ -5592,7 +5592,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
               "line": 447
             }
@@ -5607,7 +5607,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }",
               "line": 613
             }
@@ -5622,7 +5622,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }",
               "line": 613
             }
@@ -5637,7 +5637,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }",
               "line": 614
             }
@@ -5652,7 +5652,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }",
               "line": 614
             }
@@ -5667,7 +5667,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }",
               "line": 615
             }
@@ -5682,7 +5682,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }",
               "line": 615
             }
@@ -5697,7 +5697,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
               "line": 655
             }
@@ -5712,7 +5712,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
               "line": 655
             }
@@ -5727,7 +5727,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {",
               "line": 785
             }
@@ -5742,7 +5742,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {",
               "line": 785
             }
@@ -5757,7 +5757,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {",
               "line": 811
             }
@@ -5772,7 +5772,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {",
               "line": 811
             }
@@ -5787,7 +5787,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
               "line": 47
             }
@@ -5802,7 +5802,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "static func info(_ title: String, _ value: String, icon: (String, UIColor)? = nil) -> Self { SettingsRow(title: title, icon: icon, detail: { value }, kind: .info) }",
               "line": 246
             }
@@ -5817,7 +5817,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "init(_ header: String?, footer: String? = nil, centered: Bool = false, _ rows: [SettingsRow]) {",
               "line": 293
             }
@@ -5832,7 +5832,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "init(title: String, balancesRootHeader: Bool = false, build: @escaping () -> [SettingsSection]) {",
               "line": 441
             }
@@ -5847,7 +5847,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "required init?(coder: NSCoder) { fatalError(\"init(coder:) is not supported\") }",
               "line": 447
             }
@@ -5862,7 +5862,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].rows.count }",
               "line": 613
             }
@@ -5877,7 +5877,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].header }",
               "line": 614
             }
@@ -5892,7 +5892,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }",
               "line": 615
             }
@@ -5907,7 +5907,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {",
               "line": 655
             }
@@ -5922,7 +5922,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {",
               "line": 785
             }
@@ -5937,7 +5937,7 @@
           "targets": [
             {
               "path": "App/SettingsUI.swift",
-              "sha256": "d10a1df3502d1f230b3e9d8a75efeeb77964562c4b78cbd6b50653999b916503",
+              "sha256": "96c815cf3e53f1e68c4865e91d7cb1f6b7ea26d7b8c94f71bdad80946da03035",
               "declaration": "func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {",
               "line": 811
             }

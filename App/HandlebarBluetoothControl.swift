@@ -62,6 +62,7 @@ final class HandlebarBluetoothControl {
     private let boundaryStep: Float = 0.125
     private var volumeObservation: NSKeyValueObservation?
     private var siriProbe: Timer?
+    private var siriProbeID = UUID()
     private var siriProbeDeadline: TimeInterval = 0
     private var lastVolumeSample: Float?
     private var lastAudioState: String?
@@ -140,8 +141,17 @@ final class HandlebarBluetoothControl {
         lastAudioState = nil
         logSiriAudioState()
         guard siriProbe == nil else { return }
-        let timer = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in
-            self?.pollSiriVolume()
+        let probeID = UUID()
+        siriProbeID = probeID
+        let timer = Timer(timeInterval: 0.15, repeats: true) { [weak self] timer in
+            // This timer is registered only on RunLoop.main. The synchronous
+            // actor hop avoids accumulating queued sampling tasks.
+            let active = MainActor.assumeIsolated {
+                guard let self, self.siriProbeID == probeID, self.siriProbe != nil else { return false }
+                self.pollSiriVolume()
+                return true
+            }
+            if !active { timer.invalidate() }
         }
         siriProbe = timer
         RunLoop.main.add(timer, forMode: .common)
@@ -158,6 +168,7 @@ final class HandlebarBluetoothControl {
     }
 
     private func endSiriProbe() {
+        siriProbeID = UUID()
         siriProbe?.invalidate()
         siriProbe = nil
         lastAudioState = nil

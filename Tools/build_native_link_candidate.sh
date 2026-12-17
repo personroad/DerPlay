@@ -102,9 +102,21 @@ else
     project=TDSCarKit-NativeAbsent.xcodeproj; configuration=Debug; sdk=iphonesimulator; destination='generic/platform=iOS Simulator'
 fi
 shasum -a 256 "$project/project.pbxproj" > "$out/project.sha256"
-xcodebuild -project "$project" -scheme TDSCarKit -configuration "$configuration" -sdk "$sdk" \
+# Keep evidence/DerivedData fresh. Only Xcode's content-addressed compilation
+# cache may be restored; never reuse an old App or framework as the output.
+cache_args=()
+if [[ -n "${DERPLAY_COMPILATION_CACHE_DIR:-}" ]]; then
+    [[ "$mode" == bundled ]] || { echo 'Compilation cache is restricted to bundled development builds' >&2; exit 2; }
+    mkdir -p "$DERPLAY_COMPILATION_CACHE_DIR"
+    cache_dir="$(cd "$DERPLAY_COMPILATION_CACHE_DIR" && pwd)"
+    case "$cache_dir/" in "$out/"*) echo 'Cache must be outside fresh evidence directory' >&2; exit 2;; esac
+    cache_args=(COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES "COMPILATION_CACHE_CAS_PATH=$cache_dir")
+    printf 'Compilation cache: %s\n' "$cache_dir" | tee "$out/cache.txt"
+fi
+# Apple timing summary and heartbeat distinguish slow Swift work from a stall.
+python3 Tools/monitor_xcode_build.py -- xcodebuild -project "$project" -scheme TDSCarKit -configuration "$configuration" -sdk "$sdk" \
     -destination "$destination" -derivedDataPath "$out/derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COPY_PHASE_STRIP=NO STRIP_INSTALLED_PRODUCT=NO \
-    build 2>&1 | tee "$out/build.log"
+    ${cache_args[@]+"${cache_args[@]}"} -showBuildTimingSummary build 2>&1 | tee "$out/build.log"
 app="$out/derived/Build/Products/$configuration-$sdk/TDSCarKit.app"
 python3 Tools/verify_derplay_identity.py --built-app "$app"
 main="$app/TDSCarKit"

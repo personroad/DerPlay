@@ -133,7 +133,7 @@ static inline IUINT32 _ibound_(IUINT32 lower, IUINT32 middle, IUINT32 upper)
 	return _imin_(_imax_(lower, middle), upper);
 }
 
-static inline long _itimediff(IUINT32 later, IUINT32 earlier)
+static inline IINT32 _itimediff(IUINT32 later, IUINT32 earlier)
 {
 	return ((IINT32)(later - earlier));
 }
@@ -555,19 +555,25 @@ int ikcp_send(ikcpcb *kcp, const char *buffer, int len)
 //---------------------------------------------------------------------
 static void ikcp_update_ack(ikcpcb *kcp, IINT32 rtt)
 {
-	IINT32 rto = 0;
+	IINT64 rto = 0;
 	if (kcp->rx_srtt == 0) {
 		kcp->rx_srtt = rtt;
 		kcp->rx_rttval = rtt / 2;
 	}	else {
-		long delta = rtt - kcp->rx_srtt;
+		/* RTT input and estimates are nonnegative signed 32-bit values.
+		 * Widen the weighted sums, then narrow their bounded averages. */
+		IINT64 delta = (IINT64)rtt - kcp->rx_srtt;
 		if (delta < 0) delta = -delta;
-		kcp->rx_rttval = (3 * kcp->rx_rttval + delta) / 4;
-		kcp->rx_srtt = (7 * kcp->rx_srtt + rtt) / 8;
+		kcp->rx_rttval = (IINT32)(((IINT64)3 * kcp->rx_rttval + delta) / 4);
+		kcp->rx_srtt = (IINT32)(((IINT64)7 * kcp->rx_srtt + rtt) / 8);
 		if (kcp->rx_srtt < 1) kcp->rx_srtt = 1;
 	}
-	rto = kcp->rx_srtt + _imax_(kcp->interval, 4 * kcp->rx_rttval);
-	kcp->rx_rto = _ibound_(kcp->rx_minrto, rto, IKCP_RTO_MAX);
+	IINT64 variation = (IINT64)4 * kcp->rx_rttval;
+	rto = (IINT64)kcp->rx_srtt + (variation > kcp->interval ? variation : kcp->interval);
+	/* Clamp in the wide domain before conversion, including long RTTs. */
+	if (rto < kcp->rx_minrto) rto = kcp->rx_minrto;
+	if (rto > IKCP_RTO_MAX) rto = IKCP_RTO_MAX;
+	kcp->rx_rto = (IINT32)rto;
 	if (kcp->ccops && kcp->ccops->on_rtt) {
 		kcp->ccops->on_rtt(kcp, rtt);
 	}
