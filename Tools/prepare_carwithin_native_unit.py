@@ -79,7 +79,8 @@ let package = Package(
     targets: [
         .target(name: "CTDSCarKitCrypto", linkerSettings: [.linkedFramework("Security")]),
         .target(name: "DerPlayNativeBoundary", dependencies: ["CTDSCarKitCrypto",
-            .product(name: "DerPlayIntegrationContracts", package: "DerPlayIntegrationContracts")])
+            .product(name: "DerPlayIntegrationContracts", package: "DerPlayIntegrationContracts")],
+            swiftSettings: [.unsafeFlags(["-enable-library-evolution", "-emit-module-interface"])])
     ])
 ''')
     (provider / "Package.swift").write_text(f'''// swift-tools-version: 5.9

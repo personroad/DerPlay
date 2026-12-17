@@ -87,10 +87,14 @@ class ArtifactTests(unittest.TestCase):
         self.git('checkout', '--quiet', '--detach', older)
         exported = self.export()
         self.git('checkout', '--quiet', '--detach', self.head)
-        admitted = verify(self.root, self.evidence, self.toolchain, require_different_provider=True)
-        self.assertTrue(admitted['differentProviderBytes'])
-        self.assertEqual(admitted['producerCommit'], exported['producerCommit'])
-        self.assertEqual(admitted['hostCommit'], self.head)
+        if (self.root / 'Architecture/NativeABIEpoch.json').is_file():
+            with self.assertRaisesRegex(ValueError, 'SDK/shared native source contexts differ'):
+                verify(self.root, self.evidence, self.toolchain, require_different_provider=True)
+        else:
+            admitted = verify(self.root, self.evidence, self.toolchain, require_different_provider=True)
+            self.assertTrue(admitted['differentProviderBytes'])
+            self.assertEqual(admitted['producerCommit'], exported['producerCommit'])
+            self.assertEqual(admitted['hostCommit'], self.head)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

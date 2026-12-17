@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "epoch": 1,
+  "migrationBaselineCommit": "588bd1ee3b4a0effeff49613f34d0f4c15dc2079",
+  "owners": [
+    "DerPlayIntegrationContracts",
+    "DerPlayNativeBoundary",
+    "CarWithinNativeUnit"
+  ],
+  "legacyBinaryAdmission": false,
+  "toolchainPolicy": "exact Apple SDK/toolchain and committed shared context until cross-toolchain acceptance",
+  "certification": "candidate; Apple full and physical runtime required"
+}

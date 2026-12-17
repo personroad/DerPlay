@@ -19,6 +19,7 @@ extension ProjectionControlCommand {
         case .next: CWL("下一曲")
         case .siri: "Siri"
         case .hookSwitch: CWL("接听/挂断")
+        @unknown default: ""
         }
     }
 
@@ -34,6 +35,7 @@ extension ProjectionControlCommand {
         case .next: "forward.fill"
         case .siri: "mic.fill"
         case .hookSwitch: "phone.fill"
+        @unknown default: "questionmark"
         }
     }
 }

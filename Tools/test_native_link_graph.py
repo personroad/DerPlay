@@ -50,7 +50,7 @@ for mode, suffix in [('bundled','NativeCandidate'), ('absent','NativeAbsent')]:
     assert 'DerPlayCore' in products(app) and 'DerPlayCore' not in products(boundary)
     assert 'DerPlayCarWithinTransport' not in products(app) | products(boundary)
     assert products(boundary)=={'DerPlayIntegrationContracts'}
-    assert all(c['MACH_O_TYPE']=='mh_dylib' for c in config(boundary))
+    assert all(c['MACH_O_TYPE']=='mh_dylib' and c['BUILD_LIBRARY_FOR_DISTRIBUTION']=='YES' for c in config(boundary))
     assert 'DerPlayNativeBoundary.framework' in linked_files(app)
     embeds = {obj[obj[b]['fileRef']]['path'] for p in phase(app,'PBXCopyFilesBuildPhase') if p['dstSubfolderSpec']=='10' for b in p['files']}
     assert 'DerPlayNativeBoundary.framework' in embeds

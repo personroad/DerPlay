@@ -56,7 +56,12 @@ def shared_context(root: Path, commit: str) -> dict[str, str]:
         if not listed:
             raise ValueError(f'missing shared native/SDK inputs: {directory}')
         paths.update(listed)
-    return {p: sha(git(root, 'show', f'{commit}:{p}')) for p in sorted(paths)}
+    context = {p: sha(git(root, 'show', f'{commit}:{p}')) for p in sorted(paths)}
+    epoch = 'Architecture/NativeABIEpoch.json'
+    # A legacy producer has no epoch policy; it cannot match epoch 1.
+    if git(root, 'ls-tree', '--name-only', commit, '--', epoch).strip():
+        context[epoch] = sha(git(root, 'show', f'{commit}:{epoch}'))
+    return context
 
 
 def unit_hash(entries: dict[str, str]) -> str:

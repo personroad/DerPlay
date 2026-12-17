@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Build actual iPhoneOS evolution owners and collect their verified public interfaces.
+"""Build committed iPhoneOS evolution owners and collect verified public interfaces.
 
-The trial runs only in an isolated clone. It does not change production build settings
-or certify compatibility with historical non-resilient iPhoneOS binaries.
+An isolated clone uses the normal production settings; no historical ABI certification.
 """
 from pathlib import Path
 import argparse
@@ -131,20 +130,11 @@ def main():
         run(['git', 'clone', '--quiet', '--no-checkout', '--shared', str(ROOT), str(clone)], ROOT, out / 'clone.log')
         run(['git', 'checkout', '--quiet', '--detach', commit], clone, out / 'checkout.log')
 
-        # Only the disposable clone is changed. Production package and Xcode settings stay untouched.
+        # Build the committed production settings in a disposable checkout.
         manifest = clone / 'Modules/DerPlayIntegrationContracts/Package.swift'
-        old_manifest = manifest.read_text()
-        needle = '.target(name: "DerPlayIntegrationContracts")'
-        if old_manifest.count(needle) != 1:
-            raise ValueError('SDK target manifest changed; re-review isolated ABI trial')
-        trial_manifest = old_manifest.replace(
-            needle,
-            '.target(name: "DerPlayIntegrationContracts", swiftSettings: [.unsafeFlags(["-enable-library-evolution", "-emit-module-interface"])])'
-        )
-        manifest.write_text(trial_manifest)
-        (out / 'trial-package.swift.txt').write_text(trial_manifest)
+        (out / 'trial-package.swift.txt').write_text(manifest.read_text())
 
-        run(['python3', 'Tools/generate_project.py', '--native-link', 'bundled', '--abi-evolution-trial'], clone, out / 'generate.log')
+        run(['python3', 'Tools/generate_project.py', '--native-link', 'bundled'], clone, out / 'generate.log')
         run(['xcodebuild', '-version'], clone, out / 'xcode-version.txt')
         run([
             'xcodebuild', '-project', 'TDSCarKit-NativeCandidate.xcodeproj',
@@ -246,7 +236,8 @@ def main():
             'commit': commit,
             'target': TARGET,
             'xcodeVersion': (out / 'xcode-version.txt').read_text().strip(),
-            'trialOnly': True,
+            'trialOnly': False,
+            'scope': 'committed production owner configuration; separate evidence build',
             'owners': owners,
             'xcodeWarnings': warnings,
             'abiWarnings': abi_warnings,

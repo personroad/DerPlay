@@ -407,13 +407,13 @@ jobs:
           fetch-depth: 0
       - name: Verify unchanged host and failed-candidate rollback mechanics
         run: python3 Tools/test_carwithin_binary_cycle.py
-      - name: Actual historical/current/rollback native provider lifecycle
+      - name: Recompiled historical/current/rollback native provider lifecycle in epoch 1
         if: ${{ !cancelled() }}
         run: python3 Tools/test_carwithin_binary_revision_cycle.py build/native-provider-revision-cycle
-      - name: Compare independently built resilient SDK API and ABI trial baselines
+      - name: Compare distinct independently built resilient SDK API and ABI baselines
         if: ${{ !cancelled() }}
         run: python3 Tools/test_sdk_abi_baseline.py build/sdk-abi-trial
-      - name: Compile isolated iPhoneOS library-evolution trial owners
+      - name: Compile committed iPhoneOS library-evolution owners
         if: ${{ !cancelled() }}
         run: python3 Tools/test_apple_abi_evolution_trial.py build/apple-abi-trial
       - name: Preserve native revision cycle evidence (no compiled products)
@@ -495,7 +495,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           bash Tools/build_native_link_candidate.sh bundled build/delivery-bundled
       - name: Audit compiled ABI and warnings
-        run: python3 Tools/audit_native_abi.py build/delivery-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/delivery-bundled/build.log build/delivery-bundled/abi-audit.json
+        run: python3 Tools/audit_native_abi.py build/delivery-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/delivery-bundled/build.log build/delivery-bundled/abi-audit.json --require-epoch
       - name: Package verified unsigned candidate IPA
         timeout-minutes: 10
         id: package
@@ -569,7 +569,7 @@ jobs:
           echo "Compilation cache exact hit: ${{ steps.compile-cache.outputs.cache-hit }}"
           bash Tools/build_native_link_candidate.sh bundled build/quick-bundled
       - name: Audit compiled ABI and warnings
-        run: python3 Tools/audit_native_abi.py build/quick-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/quick-bundled/build.log build/quick-bundled/abi-audit.json
+        run: python3 Tools/audit_native_abi.py build/quick-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/quick-bundled/build.log build/quick-bundled/abi-audit.json --require-epoch
       - name: Package verified unsigned development IPA
         id: package
         timeout-minutes: 10

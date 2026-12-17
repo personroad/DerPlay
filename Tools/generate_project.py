@@ -6,7 +6,7 @@ from carwithin_source_unit import load_engine_sources
 root = pathlib.Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--native-link', choices=['bundled', 'absent', 'prebuilt'], help='Generate a separate experimental native-link project; never overwrite the source-linked project')
-parser.add_argument('--abi-evolution-trial', action='store_true', help='Isolated bundled native ABI trial only; never use as the normal delivery project')
+parser.add_argument('--abi-evolution-trial', action='store_true', help='Compatibility alias for the bundled ABI evidence build; normal native delivery uses the same settings')
 parser.add_argument('--native-frameworks', type=pathlib.Path, help='Directory containing the two independently built native frameworks (prebuilt mode only)')
 args = parser.parse_args()
 if args.abi_evolution_trial and args.native_link != 'bundled':
@@ -214,9 +214,9 @@ else:
                 'CODE_SIGN_STYLE': 'Automatic',
                 'DEVELOPMENT_TEAM': os.environ.get('TDS_DEVELOPMENT_TEAM', local_settings.get(configuration, {}).get('DEVELOPMENT_TEAM', '')),
             }
-            if role == 'engine' or (role == 'shared' and args.abi_evolution_trial):
-                # Hide internal transport/crypto imports from the host module.
-                # Shared SDK/native context must still match exactly.
+            if role in ('engine', 'shared'):
+                # Epoch 1: both dynamic native owners emit resilient interfaces.
+                # SDK uses the matching Apple-platform SwiftPM target flags.
                 settings['BUILD_LIBRARY_FOR_DISTRIBUTION'] = 'YES'
             configs.append(add(key+'-'+configuration, f'isa = XCBuildConfiguration; name = {configuration}; buildSettings = {{' + ' '.join(f'{k} = {q(v)};' for k,v in settings.items()) + '};'))
         add(key+'-configs', f'isa = XCConfigurationList; buildConfigurations = ({",".join(configs)},); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')

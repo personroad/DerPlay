@@ -40,8 +40,17 @@ def source_identities(root, older):
     old, new = producer_identity(root, older), producer_identity(root, current)
     if old['providerUnitSHA256'] == new['providerUnitSHA256']:
         raise ValueError('selected revisions have identical provider source bytes')
-    if old['sharedSourceHashes'] != new['sharedSourceHashes']:
-        raise ValueError('selected revisions do not share the exact SDK/native owner source context')
+    before, after = old['sharedSourceHashes'], new['sharedSourceHashes']
+    changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
+    allowed = {'Architecture/NativeABIEpoch.json',
+               'Modules/DerPlayIntegrationContracts/Package.swift',
+               'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/IntegrationABIEpoch.swift'}
+    if changed and (changed != allowed or not (root / 'Architecture/NativeABIEpoch.json').is_file()):
+        raise ValueError('unreviewed SDK/native owner source context difference: ' + ', '.join(sorted(changed)))
+    if changed:
+        # Historical source is rebuilt into epoch 1, not a historical binary admission.
+        new['recompiledHistoricalProviderInEpoch'] = 1
+        new['reviewedContextChanges'] = sorted(changed)
     return old, new
 
 
@@ -78,6 +87,19 @@ def main():
         for key in ('sharedNativeFiles', 'nativeCryptoFiles'):
             if old_membership[key] != new_membership[key]:
                 raise ValueError('actual shared native source membership differs: ' + key)
+        if new.get('recompiledHistoricalProviderInEpoch'):
+            # Use the identical current SDK path in both builds, plus identical
+            # current native boundary manifest and byte-verified shared sources.
+            old_sdk = json.dumps(str(older_root / 'Modules/DerPlayIntegrationContracts'), ensure_ascii=False)
+            new_sdk = json.dumps(str(ROOT / 'Modules/DerPlayIntegrationContracts'), ensure_ascii=False)
+            provider_manifest = old_stage / 'CarWithinNativeUnit/Package.swift'
+            text = provider_manifest.read_text()
+            if text.count(old_sdk) != 1:
+                raise ValueError('historical provider SDK dependency is not the expected exact path')
+            provider_manifest.write_text(text.replace(old_sdk, new_sdk))
+            shutil.copy2(new_stage / 'DerPlayNativeBoundary/Package.swift', old_stage / 'DerPlayNativeBoundary/Package.swift')
+            for name in ('CarWithinNativeUnit', 'DerPlayNativeBoundary'):
+                shutil.copy2(old_stage / name / 'Package.swift', out / f'recompiled-{name}-Package.swift.txt')
         old_pkg, new_pkg = old_stage / 'CarWithinNativeUnit', new_stage / 'CarWithinNativeConsumer'
         old_build, new_build = work / 'older-build', work / 'current-build'
         def bin_path(package, scratch):
@@ -113,7 +135,7 @@ def main():
                   provider=PROVIDER, shared=SHARED, loader_variable='DYLD_LIBRARY_PATH')
         # Preserve hashes and logs, not compiled binaries, in CI evidence.
         shutil.rmtree(out / 'binary-cycle' / 'runtime')
-    print('PASS: actual historical/current/rollback CarWithin lifecycle on one unchanged macOS Core/SDK host; iOS/device acceptance remains separate')
+    print('PASS: rebuilt historical/current/rollback CarWithin lifecycle on one unchanged macOS Core/SDK host; legacy binary admission and iOS/device acceptance remain separate')
     return 0
 
 
