@@ -45,3 +45,46 @@ public enum PxcSessionRoute: Equatable {
         return fordPlain ? .nativeFordPlain : .nativeAuthenticated
     }
 }
+
+
+/// Native PXC pull accounting, owned by the connection's existing condition.
+/// No socket, timer, clock or scheduling ownership is transferred.
+public struct PxcPullState {
+    public enum Mode { case coalescing, everyPull, boundedEveryPull }
+    public private(set) var pending = 0
+    public private(set) var generation = 0
+    public private(set) var lastRequestAt: Double?
+
+    public init() {}
+
+    /// Voge restart discards queued pulls and invalidates in-flight replies.
+    /// Retain the last-request timestamp for existing progress diagnostics.
+    public mutating func restart() {
+        generation += 1
+        pending = 0
+    }
+
+    /// False leaves accounting unchanged; caller retains dialect-specific error.
+    @discardableResult
+    public mutating func receive(mode: Mode, at time: Double) -> Bool {
+        switch mode {
+        case .coalescing: pending = 1
+        case .everyPull: pending += 1
+        case .boundedEveryPull:
+            guard pending < 64 else { return false }
+            pending += 1
+        }
+        lastRequestAt = time
+        return true
+    }
+
+    public mutating func take() -> Int? {
+        guard pending > 0 else { return nil }
+        pending -= 1
+        return generation
+    }
+
+    public func hasQueued(generation: Int) -> Bool {
+        self.generation == generation && pending > 0
+    }
+}

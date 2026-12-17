@@ -51,6 +51,9 @@ pxc_policy = (ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveE
 assert 'import DerPlayAutomotiveEasyConn' in pxc
 assert 'private var lifecycle = PxcSessionLifecycle()' in pxc
 assert 'private let sessionRoute: PxcSessionRoute' in pxc
+assert 'private var pulls = PxcPullState()' in pxc
+assert 'pulls.restart()' in pxc and 'pulls.take()' in pxc and 'pulls.receive(mode: mode' in pxc
+assert 'public struct PxcPullState' in pxc_policy
 assert 'public struct PxcSessionLifecycle' in pxc_policy
 assert 'public enum PxcSessionRoute: Equatable' in pxc_policy
 assert 'public mutating func recordFailure' in pxc_policy

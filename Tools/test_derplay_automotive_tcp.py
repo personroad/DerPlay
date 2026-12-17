@@ -95,7 +95,7 @@ def build(work):
     pxc=(APP/'PxcConnection.swift').read_text().replace('import OpenCfMotoCore\n','')
     (work/'PxcConnection.swift').write_text(pxc)
     (work/'Driver.swift').write_text(DRIVER.replace('127.0.0.2', CAR))
-    subprocess.run(['swiftc','-swift-version','5',str(work/'Socket.swift'),str(work/'Stubs.swift'),str(work/'Driver.swift'),str(work/'PxcConnection.swift'),str(ROOT/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift'),str(APP/'TailingProtocol.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift'),str(ROOT/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(work/'driver')],check=True)
+    subprocess.run(['swiftc','-swift-version','5',str(work/'Socket.swift'),str(work/'Stubs.swift'),str(work/'Driver.swift'),str(work/'PxcConnection.swift'),str(ROOT/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift'),str(APP/'TailingProtocol.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift'),str(ROOT/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(work/'driver')],check=True)
     return work/'driver'
 
 def exact(s,n):

@@ -31,7 +31,7 @@ fn=fn.replace('TailingPorts(', 'Zeeho62Legacy.TailingPorts(').replace('TailingCo
 fn=fn.replace('let sizeForEncoder = try connection.start()','try connection.start()\n        let dimensions = connection.outputDimensions\n        let sizeForEncoder = InstrumentFrameSize(width: dimensions.width, height: dimensions.height)')
 tests=tests[:a]+fn+tests[b:];(stage/'LegacyHandshakeSmoke.swift').write_text(tests)
 PY
-swiftc -swift-version 5 "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift" "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift" \
+swiftc -swift-version 5 "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift" "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift" "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift" \
  "$root"/Sources/TDSCarKitCore/{Binary,VideoCodec,AnnexB,Localization}.swift \
  "$root"/App/Tailing*.swift "$root/App/ZeehoDiscovery.swift" "$root/Sources/TDSCarKitCore/ZeehoCapabilities.swift" "$root/Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift" "$root/App/Zeeho62MediaSize.swift" "$root/App/ZeehoInput.swift" "$root/App/CarPlayControls.swift" "$root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift" "$root/Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift" \
  "$root/App/PxcConnection.swift" "$root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift" "$root/App/EasyConnDiscovery.swift" \

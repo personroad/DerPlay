@@ -255,6 +255,30 @@ jobs:
           set -o pipefail
           mkdir -p build/candidate-standalone
           swift test --package-path Modules/DerPlayCore -c release 2>&1 | tee build/candidate-standalone/core-tests.log
+      - name: Output input retirement regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          python3 Tools/test_output_input_retirement.py 2>&1 | tee build/candidate-standalone/output-input.log
+      - name: Automotive PXC state regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          swift test --package-path Modules/DerPlayAutomotiveEasyConn -c release 2>&1 | tee build/candidate-standalone/pxc-state.log
+      - name: Native PXC pull and heartbeat regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          python3 Tools/test_pxc_pull_compatibility.py 2>&1 | tee build/candidate-standalone/pxc-pull.log
+      - name: Automotive Ford TCP regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          python3 Tools/test_derplay_automotive_tcp.py 2>&1 | tee build/candidate-standalone/automotive-tcp.log
       - name: GATT transport write queue regression
         if: ${{ !cancelled() && matrix.mode == 'standalone' }}
         run: |

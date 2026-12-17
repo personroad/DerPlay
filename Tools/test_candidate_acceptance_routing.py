@@ -65,6 +65,10 @@ print('PASS: incomplete/blocked/hidden evidence rejects reuse before Apple tools
 # Native Ninebot gates must still run and preserve logs when the independent
 # CarWithin engine or another media gate fails. No continue-on-error bypass.
 for name, command, log in (
+    ('Output input retirement regression', 'python3 Tools/test_output_input_retirement.py', 'output-input.log'),
+    ('Automotive PXC state regression', 'swift test --package-path Modules/DerPlayAutomotiveEasyConn -c release', 'pxc-state.log'),
+    ('Native PXC pull and heartbeat regression', 'python3 Tools/test_pxc_pull_compatibility.py', 'pxc-pull.log'),
+    ('Automotive Ford TCP regression', 'python3 Tools/test_derplay_automotive_tcp.py', 'automotive-tcp.log'),
     ('GATT transport write queue regression', 'python3 Tools/test_gatt_write_queue.py', 'gatt-write-queue.log'),
     ('Ninebot independent wire regression', 'swift test --package-path Modules/DerPlayNinebotProtocol -c release', 'ninebot-wire.log'),
     ('Ninebot H264 and actual loopback media regression', 'bash Tools/test_ninebot43.sh', 'ninebot-h264.log'),

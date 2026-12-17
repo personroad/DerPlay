@@ -383,6 +383,16 @@ final class NativeReceiver {
         }
     }
 
+    /// Bind external input to the run that installed its provider. Delivery
+    /// is checked by the existing receiver queue, not just at enqueue.
+    private func makeOutputInputCallbacks(source: String, run: UUID)
+        -> (touches: ([TouchPoint]) -> Void, control: (CarPlayControl) -> Void) {
+        (
+            touches: { [weak self] points in self?.touches(source: source, points, expectedGeneration: run) },
+            control: { [weak self] control in self?.press(control, expectedGeneration: run) }
+        )
+    }
+
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
                               requestNinebotNavigation: (() -> Void)?) {
         let outputRun = generation
@@ -466,9 +476,8 @@ final class NativeReceiver {
                                           width: profile.width, height: profile.height, onState: state, onLog: log, requestKeyframe: keyframe)
                 } else if profile.transport == .kove24 {
                     self.kove24.start(localAddress: configuration.address, profile: Kove800XProfile(topPadding: 110),
-                        onState: state, onLog: log, onControl: { [weak self] control in
-                            self?.queue.async { [weak self] in self?.press(control) }
-                        }, requestKeyframe: keyframe)
+                        onState: state, onLog: log, onControl: self.makeOutputInputCallbacks(source: "kove24", run: outputRun).control,
+                        requestKeyframe: keyframe)
                 } else if profile.transport == .easyConn {
                     let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
                         versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
@@ -568,8 +577,11 @@ final class NativeReceiver {
                     requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("九号解码恢复"), expectedGeneration: outputRun) },
                     currentWiFiAddress: ReceiverConfiguration.wifiIPv4Address,
                     waitsForNavigationAfterLoss: requestNinebotNavigation != nil,
-                    requestNavigation: {
-                        DispatchQueue.main.async { requestNinebotNavigation?() }
+                    requestNavigation: { [weak self] in
+                        DispatchQueue.main.async { [weak self] in
+                            guard let self, self.runtime.isCurrent(outputRun) else { return }
+                            requestNinebotNavigation?()
+                        }
                     },
                     onTransportRecovered: { [weak self] address in self?.watchVideoAfterReconnect(.ninebot, address: address, run: run) })
             }
@@ -618,8 +630,9 @@ final class NativeReceiver {
             if configuration.carLifeEnabled {
                 self.carLife.onLog = { [weak self] in self?.log($0) }
                 self.carLife.onState = { [weak self] in self?.onCarLifeState?($0) }
-                self.carLife.onTouches = { [weak self] in self?.touches(source: "carlife", $0) }
-                self.carLife.onControl = { [weak self] in self?.press($0) }
+                let input = self.makeOutputInputCallbacks(source: "carlife", run: outputRun)
+                self.carLife.onTouches = input.touches
+                self.carLife.onControl = input.control
                 self.carLife.onKeyframeRequest = { [weak self] in self?.requestExternalKeyFrame(reason: $0, expectedGeneration: outputRun) }
                 self.carLife.start(targetAddress: configuration.carLifeAddress, width: configuration.width,
                                    height: configuration.height, fps: configuration.maxFPS)
@@ -632,13 +645,17 @@ final class NativeReceiver {
                     DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(status) }
                 }
                 self.carLinkDirect.onPairing = { [weak self] request, id in
-                    DispatchQueue.main.async { [weak self] in self?.onCarLinkPairing?(request, id) }
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.runtime.isCurrent(outputRun) else { return }
+                        self.onCarLinkPairing?(request, id)
+                    }
                 }
                 self.carLinkDirect.onPairingEnded = { [weak self] in
                     DispatchQueue.main.async { [weak self] in self?.onCarLinkPairingEnded?() }
                 }
-                self.carLinkDirect.onTouches = { [weak self] in self?.touches(source: "carlink-direct", $0) }
-                self.carLinkDirect.onControl = { [weak self] in self?.press($0) }
+                let input = self.makeOutputInputCallbacks(source: "carlink-direct", run: outputRun)
+                self.carLinkDirect.onTouches = input.touches
+                self.carLinkDirect.onControl = input.control
                 self.carLinkDirect.onKeyframe = { [weak self] in self?.requestExternalKeyFrame(reason: CWL("CarLink 直连"), expectedGeneration: outputRun) }
                 self.carLinkDirect.start(headUnit: address, localIP: localIP, fps: configuration.maxFPS)
             } else if configuration.carLinkHeadUnitAddress != nil {
@@ -651,8 +668,9 @@ final class NativeReceiver {
                     self?.log(status)
                     DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(status) }
                 }
-                self.carLink.onTouches = { [weak self] in self?.touches(source: "carlink-relay", $0) }
-                self.carLink.onControl = { [weak self] in self?.press($0) }
+                let input = self.makeOutputInputCallbacks(source: "carlink-relay", run: outputRun)
+                self.carLink.onTouches = input.touches
+                self.carLink.onControl = input.control
                 self.carLink.onKeyframe = { [weak self] in self?.requestExternalKeyFrame(reason: CWL("CarLink 中继"), expectedGeneration: outputRun) }
                 self.carLink.start(host: address, port: ReceiverConfiguration.carLinkRelayPort, fps: configuration.maxFPS)
             }

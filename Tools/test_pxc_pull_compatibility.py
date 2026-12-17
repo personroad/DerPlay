@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Actual native PXC loopback for pinned QJ/UFR fixes.
+"""Actual native PXC loopback for QJ/UFR/Honda and Voge restart behavior.
 Identity is synthetic ONLY in this fixture; no RSA/authentication or device acceptance.
 Reuse the existing TCP fixture's OS socket port, actual parser and production PXC source.
 """
@@ -12,7 +12,8 @@ DRIVER = r'''import Foundation
         let qj = CommandLine.arguments[1] != "ufr"
         let overflow = CommandLine.arguments.contains("overflow")
         let honda = CommandLine.arguments[1] == "honda"
-        let variant: PxcConnection.Variant = honda ? .ns125la : CommandLine.arguments[1] == "heartbeat" ? .standardHeartbeat : (qj ? .qj600RS : .ufr150vvl)
+        let voge = CommandLine.arguments[1] == "voge"
+        let variant: PxcConnection.Variant = voge ? .voge250RR : honda ? .ns125la : CommandLine.arguments[1] == "heartbeat" ? .standardHeartbeat : (qj ? .qj600RS : .ufr150vvl)
         precondition(PxcConnection.Variant.qj600RS.sendsControlHeartbeat && !PxcConnection.Variant.standard.sendsControlHeartbeat)
         precondition(PxcConnection.Variant.ufr150vvl.respondsToEveryPull && !PxcConnection.Variant.standard.respondsToEveryPull)
         let conn = PxcConnection(localIP: "127.0.0.1", targetIP: "127.0.0.2",
@@ -24,6 +25,32 @@ DRIVER = r'''import Foundation
             precondition(conn.negotiatedVideoFormat == .init(width: 800, height: 360, fps: 30))
             let before = try conn.requestMirrorPage(); precondition(!before)
             FileHandle.standardOutput.write(Data("NATIVE READY\n".utf8))
+            if voge {
+                let old = try conn.waitForH264Request()
+                let deadline = Date().addingTimeInterval(5)
+                while !conn.hasQueuedVogePull(generation: old) {
+                    try conn.checkHealth()
+                    precondition(Date() < deadline, "second old pull not queued")
+                    Thread.sleep(forTimeInterval: 0.005)
+                }
+                FileHandle.standardOutput.write(Data("VOGE OLD QUEUED\n".utf8))
+                while conn.streamGeneration == old {
+                    try conn.checkHealth()
+                    precondition(Date() < deadline, "restart not received")
+                    Thread.sleep(forTimeInterval: 0.005)
+                }
+                precondition(conn.streamGeneration == old + 1)
+                precondition(!conn.hasQueuedVogePull(generation: old))
+                precondition(!conn.hasQueuedVogePull(generation: old + 1))
+                let stale = try conn.sendVogeVideo(Data([0,0,0,1,0x65,0x41]), keyframe: true, generation: old)
+                precondition(!stale)
+                FileHandle.standardOutput.write(Data("VOGE RESTARTED\n".utf8))
+                let current = try conn.waitForH264Request()
+                precondition(current == old + 1)
+                let sent = try conn.sendVogeVideo(Data([0,0,0,1,0x65,0x42]), keyframe: true, generation: current)
+                precondition(sent)
+                print("VOGE RESTART PASS"); return
+            }
             if overflow {
                 // Let the actual input worker consume the excessive pull batch before reading health.
                 while true { try conn.checkHealth(); Thread.sleep(forTimeInterval: 0.02) }
@@ -94,15 +121,39 @@ def run(driver, variant, overflow=False):
                 if variant=='qj':
                     control.sendall(tcp.ctrl(0x10450));assert len(response(control,0x10451))==45
             media=connect(10921)
-            media.sendall(tcp.aux(16,struct.pack('<HHII',800,360,30,2)));assert tcp.readaux(media)[0]==17
-            media.sendall(tcp.aux(112));assert tcp.readaux(media)[0]==113
+            def media_reply(expected):
+                for _ in range(20):
+                    prefix=tcp.exact(media,4)
+                    if prefix == struct.pack('<I',0x70000000):
+                        n,xor,token=struct.unpack('<III',tcp.exact(media,12))
+                        assert n==16 and xor==0x70000000^n
+                        continue # Voge sends a control heartbeat on the media socket.
+                    cmd,n=struct.unpack('<HH',prefix)
+                    token=struct.unpack('<I',tcp.exact(media,4))[0]
+                    payload=tcp.exact(media,n)
+                    assert cmd==expected,(cmd,expected)
+                    return token,payload
+                raise AssertionError('expected media reply not received')
+            media.sendall(tcp.aux(16,struct.pack('<HHII',800,360,30,2)));media_reply(17)
+            media.sendall(tcp.aux(112));media_reply(113)
             video=connect(10920)
             # The unbuffered ready marker is written only after the real start() returns.
             assert select.select([p.stdout],[],[],5)[0], "native session did not become ready"
             ready=p.stdout.readline();assert ready.strip()=="NATIVE READY",ready
             if variant=='honda':
                 assert tcp.readctrl(data)[0]==0x201d0
-            if overflow:
+            if variant=='voge':
+                media.sendall(tcp.aux(114)*2)
+                assert select.select([p.stdout],[],[],5)[0], 'old Voge pull not queued'
+                old=p.stdout.readline(); assert old.strip()=='VOGE OLD QUEUED',old
+                media.sendall(tcp.aux(112));media_reply(113)
+                assert select.select([p.stdout],[],[],5)[0], 'Voge restart not acknowledged'
+                restarted=p.stdout.readline(); assert restarted.strip()=='VOGE RESTARTED',restarted
+                assert not select.select([video],[],[],0.1)[0], 'stale frame reached restarted stream'
+                media.sendall(tcp.aux(114))
+                assert tcp.exact(video,4)==struct.pack('<I',6)
+                assert tcp.exact(video,6)==b'\0\0\0\1\x65\x42'
+            elif overflow:
                 video.sendall(tcp.aux(114)*65)
             else:
                 if variant=='ufr':
@@ -116,10 +167,10 @@ def run(driver, variant, overflow=False):
                 else: video.shutdown(socket.SHUT_RDWR);video.close()
             out=ready+p.communicate(timeout=6)[0]
             assert p.returncode==0 and 'NATIVE READY' in out,out
-            assert ('HONDA MANUAL PASS' if variant=='honda' else 'NATIVE TERMINAL') in out,out
+            assert ('VOGE RESTART PASS' if variant=='voge' else 'HONDA MANUAL PASS' if variant=='honda' else 'NATIVE TERMINAL') in out,out
             if variant in ('qj','heartbeat'): assert out.count('收到该控制连接的首个保活应答')==2,out
             if overflow: assert '拉帧请求积压' in out,out
-            elif variant!='honda': assert '距上次拉帧' in out,out
+            elif variant not in ('honda','voge'): assert '距上次拉帧' in out,out
             print('PASS native PXC',variant,'overflow' if overflow else 'pull / close',flush=True)
         finally:
             for s in sockets:s.close()
@@ -132,4 +183,4 @@ def run(driver, variant, overflow=False):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         driver=build(pathlib.Path(tmp))
-        for variant,overflow in [('qj',False),('heartbeat',False),('ufr',False),('ufr',True),('honda',False)]:run(driver,variant,overflow)
+        for variant,overflow in [('qj',False),('heartbeat',False),('ufr',False),('ufr',True),('honda',False),('voge',False)]:run(driver,variant,overflow)

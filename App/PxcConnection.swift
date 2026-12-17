@@ -105,8 +105,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     private var pendingSwitchFront = false
     private var configured = false
     private var mediaStarted = false
-    private var pendingFrameRequests = 0
-    private var mediaGeneration = 0
+    private var pulls = PxcPullState()
     // Serialize the 112 acknowledgement with replies on 10920, without holding condition
     // across socket writes. After a restart is acknowledged, an old pull cannot emit a frame.
     private let vogeVideoLock = NSLock()
@@ -117,12 +116,11 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
 
     var streamGeneration: Int {
         condition.lock(); defer { condition.unlock() }
-        return mediaGeneration
+        return pulls.generation
     }
     private var negotiated = MediaSize(width: 800, height: 384, fps: 30)
     private var framesSent = 0
     private var lastManualSwitch = -Double.infinity
-    private var lastFrameRequestAt: TimeInterval?
     private var heartbeatAcknowledged: Set<ObjectIdentifier> = []
     private var genericStatsStart: TimeInterval?
     private var genericStatsFrames = 0
@@ -1161,8 +1159,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                         try checkLocked()
                         guard socket === vogeMediaSocket || socket === video else { return false }
                         guard configured else { throw TailingError.protocolFailure("仪表在媒体配置前请求开流") }
-                        mediaGeneration += 1
-                        pendingFrameRequests = 0
+                        pulls.restart()
                         condition.broadcast()
                         return true
                     }
@@ -1193,13 +1190,13 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                 return
             }
             // These instruments expect a reply for every pull.
-            if (variant == .voge250RR || variant == .ufr150vvl || usesFordPlain) && pendingFrameRequests >= 64 {
+            let mode: PxcPullState.Mode = (variant == .voge250RR || variant == .ufr150vvl || usesFordPlain)
+                ? .boundedEveryPull : (variant.respondsToEveryPull ? .everyPull : .coalescing)
+            if !pulls.receive(mode: mode, at: ProcessInfo.processInfo.systemUptime) {
                 condition.unlock()
                 throw TailingError.protocolFailure(usesFordPlain ? "Ford 拉帧请求积压" : "\(dashboard) 拉帧请求积压")
             }
-            pendingFrameRequests = (variant.respondsToEveryPull || usesFordPlain) ? pendingFrameRequests + 1 : 1
-            lastFrameRequestAt = ProcessInfo.processInfo.systemUptime
-            if automotiveAdapter != nil { automotivePeakPulls = max(automotivePeakPulls, pendingFrameRequests) }
+            if automotiveAdapter != nil { automotivePeakPulls = max(automotivePeakPulls, pulls.pending) }
             condition.broadcast()
             condition.unlock()
         case 32 where automotiveAdapter != nil:
@@ -1234,16 +1231,16 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         condition.lock()
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(10)
-        while !closed && failure == nil && pendingFrameRequests == 0 {
+        while !closed && failure == nil && pulls.pending == 0 {
             if !condition.wait(until: deadline) { throw TailingError.timeout("等待仪表逐帧拉取画面 · \(streamProgress)") }
         }
         try checkLocked()
-        pendingFrameRequests -= 1
-        return mediaGeneration
+        guard let generation = pulls.take() else { throw TailingError.protocolFailure("仪表拉帧队列为空") }
+        return generation
     }
 
     func hasQueuedVogePull(generation: Int) -> Bool {
-        condition.withLock { mediaGeneration == generation && pendingFrameRequests > 0 }
+        condition.withLock { pulls.hasQueued(generation: generation) }
     }
 
     @discardableResult
@@ -1296,7 +1293,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                 if automotiveAdapter != nil {
                     stats = (stats ?? "") + String(format: "，空回复 %d，峰值待回复拉帧 %d，最长视频写入 %.1f ms",
                         automotiveEmptyReplies, automotivePeakPulls, automotiveMaxWrite * 1000)
-                    automotiveEmptyReplies = 0; automotivePeakPulls = pendingFrameRequests; automotiveMaxWrite = 0
+                    automotiveEmptyReplies = 0; automotivePeakPulls = pulls.pending; automotiveMaxWrite = 0
                 }
                 genericStatsStart = now
                 genericStatsFrames = 0
@@ -1346,7 +1343,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
 
     /// Access only while condition is held.
     private var streamProgress: String {
-        let lastPull = lastFrameRequestAt.map {
+        let lastPull = pulls.lastRequestAt.map {
             String(format: "距上次拉帧 %.1f 秒", ProcessInfo.processInfo.systemUptime - $0)
         } ?? "尚未收到拉帧请求"
         return "已发送 \(framesSent) 帧，\(lastPull)"

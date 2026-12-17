@@ -61,3 +61,44 @@ final class PxcSessionPoliciesTests: XCTestCase {
             requestsOpenCfMoto: false, legacy: false, fordPlain: false), .nativeAuthenticated)
     }
 }
+
+final class PxcPullStateTests: XCTestCase {
+    func testCoalescingAndUnboundedDialectsRemainDistinct() {
+        var pulls = PxcPullState()
+        XCTAssertNil(pulls.take())
+        for n in 0..<100 { XCTAssertTrue(pulls.receive(mode: .coalescing, at: Double(n))) }
+        XCTAssertEqual(pulls.pending, 1)
+        XCTAssertEqual(pulls.lastRequestAt, 99)
+        XCTAssertEqual(pulls.take(), 0)
+        XCTAssertNil(pulls.take())
+        for n in 0..<100 { XCTAssertTrue(pulls.receive(mode: .everyPull, at: Double(n))) }
+        XCTAssertEqual(pulls.pending, 100)
+        for _ in 0..<100 { XCTAssertEqual(pulls.take(), 0) }
+        XCTAssertNil(pulls.take())
+    }
+    func testBoundedPullRejectsOverflowWithoutChangingState() {
+        var pulls = PxcPullState()
+        for n in 0..<64 { XCTAssertTrue(pulls.receive(mode: .boundedEveryPull, at: Double(n))) }
+        XCTAssertFalse(pulls.receive(mode: .boundedEveryPull, at: 99))
+        XCTAssertEqual(pulls.pending, 64)
+        XCTAssertEqual(pulls.lastRequestAt, 63)
+        XCTAssertEqual(pulls.take(), 0)
+        XCTAssertTrue(pulls.receive(mode: .boundedEveryPull, at: 100))
+        XCTAssertEqual(pulls.pending, 64)
+    }
+    func testRestartInvalidatesPreviouslyTakenAndQueuedPulls() {
+        var pulls = PxcPullState()
+        XCTAssertTrue(pulls.receive(mode: .boundedEveryPull, at: 1))
+        XCTAssertTrue(pulls.receive(mode: .boundedEveryPull, at: 2))
+        let old = pulls.take()!
+        XCTAssertTrue(pulls.hasQueued(generation: old))
+        pulls.restart()
+        XCTAssertFalse(pulls.hasQueued(generation: old))
+        XCTAssertNil(pulls.take())
+        XCTAssertEqual(pulls.lastRequestAt, 2)
+        XCTAssertTrue(pulls.receive(mode: .boundedEveryPull, at: 3))
+        XCTAssertFalse(pulls.hasQueued(generation: old))
+        XCTAssertTrue(pulls.hasQueued(generation: old + 1))
+        XCTAssertEqual(pulls.take(), old + 1)
+    }
+}
