@@ -38,6 +38,15 @@ final class ProjectionConfigurationTests: XCTestCase {
         XCTAssertEqual(P.wifiIssue(ssid: "test", password: String(repeating: "界", count: 22)), .invalidPassword)
     }
 
+    func testExperimentalAutomotiveDisplayIsExplicitAndBounded() {
+        typealias P = ProjectionConfigurationPolicy
+        XCTAssertFalse(P.supportsDisplay(width: 4032, height: 752, fps: 30, physicalWidthMM: 200))
+        XCTAssertTrue(P.supportsExperimentalAutomotiveDisplay(width: 4032, height: 752, fps: 30, physicalWidthMM: 200))
+        for (w, h, fps, mm) in [(4032, 756, 30, 200), (4032, 752, 60, 200), (4096, 752, 30, 200), (4032, 752, 30, 401), (Int.max, Int.max, 30, 200)] {
+            XCTAssertFalse(P.supportsExperimentalAutomotiveDisplay(width: w, height: h, fps: fps, physicalWidthMM: mm))
+        }
+    }
+
     func testHistoricalSettingsRoundTripAndMigration() {
         let suite = "DerPlay.display.tests.\(UUID())"
         let defaults = UserDefaults(suiteName: suite)!

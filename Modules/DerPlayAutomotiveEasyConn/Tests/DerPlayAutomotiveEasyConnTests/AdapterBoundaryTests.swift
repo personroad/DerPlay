@@ -16,6 +16,23 @@ final class AdapterBoundaryTests: XCTestCase {
         XCTAssertTrue(AutomotiveEasyConnAdapter.allowsOutput(width: fitted!.width, height: fitted!.height))
     }
 
+    func testExplicitUltraWidePresetsPreserveExistingSettingsAndAutoFit() {
+        typealias A = AutomotiveEasyConnAdapter
+        XCTAssertEqual(A.Canvas.ultraWideSource.rawValue, 7)
+        XCTAssertEqual(A.Canvas.autoMatch.rawValue, 8)
+        XCTAssertEqual(A.Canvas.instrumentWide.rawValue, 10)
+        XCTAssertEqual(A.Canvas.ultraWide3840.rawValue, 11)
+        XCTAssertEqual(A.Canvas.experimental4032.rawValue, 12)
+        XCTAssertEqual(A.Canvas.ultraWide3840.dimensions.width, 3840)
+        XCTAssertEqual(A.Canvas.ultraWide3840.dimensions.height, 720)
+        XCTAssertEqual(A.Canvas.experimental4032.dimensions.width, 4032)
+        XCTAssertEqual(A.Canvas.experimental4032.dimensions.height, 752)
+        XCTAssertEqual(A.Canvas.experimental4032.sourceFPS(preferred: 60), 30)
+        XCTAssertEqual(A.Canvas.ultraWide3840.sourceFPS(preferred: 60), 60)
+        XCTAssertEqual(A.fittedSourceCanvas(width: 4032, height: 756)?.width, 3840)
+        XCTAssertEqual(A.fittedSourceCanvas(width: 4032, height: 756)?.height, 720)
+    }
+
     func testTouchParserRejectsMalformedPayload() {
         let adapter = AutomotiveEasyConnAdapter()
         XCTAssertNil(adapter.parseTouch(Data([0, 0, 1]), channel: .business))

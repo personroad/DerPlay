@@ -5,10 +5,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $m = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'manifest.json') | ConvertFrom-Json
 $bundle = Join-Path $root $m.bundle
 $targetBranch = [string]$m.branch
-# Build139 follows the existing maintenance candidate ref by fast-forward; never accept develop/main/master.
+# Build140 follows the existing maintenance candidate ref by fast-forward; never accept develop/main/master.
 if ($m.candidateOnly -ne $true -or $m.release -ne $false -or $m.stableBranch -cne 'develop' -or
     $targetBranch -cne 'takeover/build135-maintenance' -or
-    $m.build -ne 139 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
+    $m.build -ne 140 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
     $m.stableCommit -cnotmatch '^[0-9a-f]{40}$' -or $m.repository -cne 'personroad/DerPlay' -or
     $m.bundle -cne 'History/derplay.bundle' -or @($m.workflows).Count -ne 1 -or $m.workflows[0] -cne 'ios-build.yml' -or
     @($m.resultWorkflows).Count -ne 1 -or $m.resultWorkflows[0] -cne 'ios-build.yml') { throw '候选清单不合法，禁止部署' }
@@ -120,7 +120,7 @@ function Retrieve-Results {
     $published = $false
     try {
         foreach ($flow in $m.resultWorkflows) {
-            $record = [ordered]@{ workflow = $flow; expectedCommit = $m.commit; status = 'unknown'; conclusion = ''; runId = ''; logExit = $null; artifactExit = $null; jobLogRecovery = @(); runner = ''; hostArch = ''; error = '' }
+            $record = [ordered]@{ workflow = $flow; expectedCommit = $m.commit; status = 'unknown'; conclusion = ''; runId = ''; logExit = $null; artifactExit = $null; jobLogRecovery = @(); runner = ''; hostArch = ''; validationProfile = ''; error = '' }
             try {
                 Write-Host "正在查找当前提交的最新运行：$flow"
                 $latest = Get-LatestRun $flow
@@ -161,6 +161,11 @@ function Retrieve-Results {
                     $delivery = Get-Content -Raw -LiteralPath (Join-Path $ipaDir 'delivery.json') | ConvertFrom-Json
                     if ($delivery.commit -cne $m.commit -or [string]$delivery.runId -cne $id -or $delivery.build -ne $m.build -or $delivery.mode -cne 'bundled' -or $delivery.signing -cne 'unsigned' -or $delivery.ipa -cne (Split-Path -Leaf $ipaFile)) { throw 'IPA 交付身份不一致' }
                     if (($delivery.runner -cne 'macos-26' -or $delivery.hostArch -cne 'arm64') -and ($delivery.runner -cne 'macos-26-intel' -or $delivery.hostArch -cne 'x86_64')) { throw 'IPA 编译主机身份不一致' }
+                    if ($delivery.validationProfile -cnotin @('quick','full')) { throw 'IPA 验收模式缺失或不合法' }
+                    $record.validationProfile = $delivery.validationProfile
+                    $expectedJob = if ($delivery.validationProfile -ceq 'full') { 'candidate-ipa-delivery' } else { 'candidate-quick-delivery' }
+                    if (@($run.jobs | Where-Object { $_.name -ceq $expectedJob -and $_.conclusion -ceq 'success' }).Count -ne 1) { throw 'IPA 验收模式与实际作业不一致' }
+                    Write-Host "交付验收范围：$($delivery.validationProfile)（quick 仅开发，不代表完整验收）"
                     $record.runner = $delivery.runner; $record.hostArch = $delivery.hostArch
                     $verifiedIpa = $ipaFile
                 }
@@ -195,7 +200,7 @@ function Retrieve-Results {
             }
             $published = $true
         } finally { Remove-Item -LiteralPath $stage -Recurse -Force }
-        if ($allPassed) { Write-Host '候选验收及下载成功；真机、性能、签名及安装仍待验收。' -ForegroundColor Green }
+        if ($allPassed) { Write-Host '本次所选模式及下载成功；quick 不代表完整验收；真机、性能、签名及安装仍待验收。' -ForegroundColor Green }
         else { Write-Host '尚未全部通过或下载完成；请查看当前目录的 ZIP 结果摘要。' -ForegroundColor Yellow }
         Start-Process explorer.exe -ArgumentList ('"' + $root + '"')
     } finally {
@@ -203,9 +208,10 @@ function Retrieve-Results {
         else { Write-Host "输出未完成，已保留临时证据：$dest" -ForegroundColor Yellow }
     }
 }
-function Start-CandidateBuild([string]$runner) {
+function Start-CandidateBuild([string]$runner, [string]$profile = "quick") {
+    if ($profile -cnotin @('quick','full')) { throw '不支持的验收模式' }
     if ($runner -cnotin @('macos-26-intel','macos-26')) { throw '不支持的编译主机' }
-    Write-Host "编译主机：$runner"
+    Write-Host "编译主机：$runner；验收模式：$profile"
     $work = Join-Path ([IO.Path]::GetTempPath()) ('DerPlay-' + [Guid]::NewGuid().ToString('N'))
     try {
         Restore-Source $work
@@ -216,7 +222,7 @@ function Start-CandidateBuild([string]$runner) {
         $actual = Get-CandidateRemoteHead $url
         if ($actual -cne $head) { throw '远端提交发生变化，停止触发编译' }
         foreach ($flow in $m.workflows) {
-            & gh workflow run $flow --repo $m.repository --ref $targetBranch -f "runner=$runner"; Check-Exit "触发 $flow"
+            & gh workflow run $flow --repo $m.repository --ref $targetBranch -f "runner=$runner" -f "profile=$profile"; Check-Exit "触发 $flow"
         }
         Write-Host '编译已触发。编译结束后选择菜单 3 自动下载结果，无需输入任务 ID。' -ForegroundColor Green
         Start-Process "https://github.com/$($m.repository)/actions"
@@ -225,23 +231,27 @@ function Start-CandidateBuild([string]$runner) {
 while ($true) {
     Write-Host "`nDerPlay $($m.version) Build$($m.build) · 检查点 $($m.checkpoint)"
     Write-Host "候选分支 $targetBranch 提交：$($m.commit)"
-    Write-Host '1. Intel (x86_64) 一键编译 + 未签名 IPA（推荐）'
-    Write-Host '2. Apple Silicon (ARM64) 一键编译 + 未签名 IPA'
+    Write-Host '1. Intel (x86_64) 快速开发编译 + 未签名 IPA（推荐）'
+    Write-Host '2. Apple Silicon (ARM64) 快速开发编译 + 未签名 IPA'
     Write-Host '3. 自动获取编译结果、日志 ZIP 及 IPA（当前目录）'
     Write-Host '4. 仅校验交付文件'
     Write-Host '5. 仅恢复本地源码及完整 Git 历史（离线）'
+    Write-Host '6. Intel 完整架构与产品验收 + 未签名 IPA'
+    Write-Host '7. Apple Silicon 完整架构与产品验收 + 未签名 IPA'
     Write-Host '0. 退出程序'
     $choice = Read-Host '请选择'
     if ($choice -eq '0') { break }
     try {
         if ($choice -eq '4') { Verify-Package }
         elseif ($choice -eq '5') { Verify-Package; Restore-Source (Join-Path $root 'DerPlay') }
-        elseif ($choice -in @('1','2','3')) {
+        elseif ($choice -in @('1','2','3','6','7')) {
             Get-Command git,gh | Out-Null
             & gh auth status; Check-Exit 'GitHub 登录检查'
             Verify-Package
             if ($choice -eq '1') { Start-CandidateBuild 'macos-26-intel' }
             elseif ($choice -eq '2') { Start-CandidateBuild 'macos-26' }
+            elseif ($choice -eq '6') { Start-CandidateBuild 'macos-26-intel' 'full' }
+            elseif ($choice -eq '7') { Start-CandidateBuild 'macos-26' 'full' }
             else { Retrieve-Results }
         } else { Write-Host '无效选项，请重新选择。' -ForegroundColor Yellow }
     } catch { Write-Host "操作失败：$($_.Exception.Message)" -ForegroundColor Red }

@@ -1816,7 +1816,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
             if profile.isAutomotiveEasyConn {
                 let size = AutomotiveEasyConnAdapter.resolvedCanvas(automotiveCanvas)
-                return DisplayPlan(width: size.width, height: size.height, fps: automotiveFPS, codec: .h264, iconWidthMM: icon)
+                return DisplayPlan(width: size.width, height: size.height, fps: automotiveCanvas.sourceFPS(preferred: automotiveFPS), codec: .h264, iconWidthMM: icon)
             }
             if profile.isGenericEasyConn {
                 let size = genericEasyConnCanvas.resolvedDimensions(ssid: ssidField.text)
@@ -2386,7 +2386,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if let profile = outputMode.motorcycleProfile {
             config.motorcycleProfile = profile
             if profile == .easyConnGeneric { config.genericEasyConnMaxFPS = genericEasyConnFPSLimit }
-            if profile.isAutomotiveEasyConn { config.genericEasyConnMaxFPS = automotiveFPS }
+            if profile.isAutomotiveEasyConn { config.genericEasyConnMaxFPS = automotiveCanvas.sourceFPS(preferred: automotiveFPS) }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
                 config.eryaControlPort = UInt16(eryaControlPortField.text ?? "") ?? 0
@@ -3912,7 +3912,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
 
     private func logInstrumentFootprint() {
-        guard running, isZeehoAutoStartOutput, let mib = ProjectionMemory.footprintMiB() else { return }
+        guard running, (isZeehoAutoStartOutput || outputMode == .automotiveEasyConn), let mib = ProjectionMemory.footprintMiB() else { return }
         log("\(outputMode.title) · 进程物理内存 \(mib) MiB · 前台=\(UIApplication.shared.applicationState == .active)")
     }
 

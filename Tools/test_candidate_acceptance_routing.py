@@ -9,10 +9,18 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 workflow = (root / '.github/workflows/ios-build.yml').read_text()
 
-def condition(job, branch):
+def condition(job, branch, profile="full"):
     block = re.search(rf'^  {re.escape(job)}:\n(.*?)(?=^  [\w-]+:\n|\Z)', workflow, re.M | re.S)[1]
     expression = re.search(r'^    if: (.+)$', block, re.M)[1].strip()
     expression = expression.removeprefix('${{').removesuffix('}}').strip()
+    for suffix, expected in ((" && inputs.profile != 'quick'", profile != 'quick'), (" && inputs.profile == 'quick'", profile == 'quick')):
+        if expression.endswith(suffix):
+            branch_expression = expression[:-len(suffix)]
+            assert branch_expression.startswith('(') and branch_expression.endswith(')'), expression
+            expression = branch_expression[1:-1]
+            if not expected:
+                return False
+            break
     # Evaluate only the supported boolean branch-prefix grammar, fail closed on changes.
     def term(value):
         match = re.fullmatch(r"(!?)startsWith\(github\.ref_name, '([^']+)'\)", value.strip())
@@ -26,6 +34,11 @@ for branch, candidate in [('develop', False), ('main', False), ('candidate/indep
     assert condition('candidate-source-review', branch) == candidate, branch
     assert condition('candidate-product-protection', branch) == candidate, branch
     assert condition('candidate-ipa-delivery', branch) == candidate, branch
+    assert condition('candidate-quick-delivery', branch, 'quick') == candidate
+    assert not condition('candidate-quick-delivery', branch)
+    assert condition('candidate-source-review', branch, 'quick') == candidate
+    for job in ('native-link-candidate', 'native-provider-revision-cycle', 'candidate-product-protection', 'candidate-ipa-delivery'):
+        assert not condition(job, branch, 'quick'), (branch, job)
     for job in ('baseline', 'architecture', 'upstream-candidate'):
         assert condition(job, branch) == (not candidate), (branch, job)
 assert 'mode: [bundled, absent, standalone, prebuilt]' in workflow
@@ -158,7 +171,13 @@ for gate in ('test_derplay_transplants.sh', 'test_derplay_settings_fusion.sh', '
 assert 'continue-on-error' not in product_job
 print('PASS: existing product and BMS gates collected independently of candidate native builds')
 
-delivery = workflow.split('  candidate-ipa-delivery:\n', 1)[1]
+delivery = workflow.split('  candidate-ipa-delivery:\n', 1)[1].split('  candidate-quick-delivery:\n', 1)[0]
+quick = workflow.split('  candidate-quick-delivery:\n', 1)[1]
+assert 'needs: [candidate-source-review]' in quick
+assert quick.count('build_native_link_candidate.sh bundled') == 1 and quick.count('package_candidate_ipa.sh') == 1
+assert 'DERPLAY_VALIDATION_PROFILE: quick' in quick and 'DERPLAY_VALIDATION_PROFILE: full' in delivery
+assert 'continue-on-error' not in quick and 'Upload development-only candidate IPA' in quick
+assert quick.index('package_candidate_ipa.sh') < quick.index('Upload development-only candidate IPA')
 assert 'needs: [candidate-source-review, native-link-candidate, native-provider-revision-cycle, candidate-product-protection]' in delivery
 assert 'build_native_link_candidate.sh bundled' in delivery
 assert 'package_candidate_ipa.sh' in delivery and 'continue-on-error' not in delivery
@@ -174,7 +193,7 @@ print('PASS: historical and Build28 strict provenance gates (including current v
 
 # Structural Windows/runner checks; these do not substitute for PowerShell or Apple execution.
 menu = (root / 'Tools/WindowsDelivery/DerPlay-Candidate-OneClick.ps1').read_text(encoding='utf-8-sig')
-for job in ('native-link-candidate', 'native-provider-revision-cycle', 'candidate-product-protection', 'candidate-ipa-delivery'):
+for job in ('native-link-candidate', 'native-provider-revision-cycle', 'candidate-product-protection', 'candidate-ipa-delivery', 'candidate-quick-delivery'):
     block = re.search(rf'^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)', workflow, re.M | re.S)[1]
     assert "runs-on: ${{ inputs.runner || 'macos-26' }}" in block
     assert 'macos-26:arm64|macos-26-intel:x86_64' in block

@@ -415,7 +415,7 @@ public struct AutomotiveEasyConnAdapter: Equatable {
         return fittedSourceCanvas(width: defaults.integer(forKey: negotiatedWidthKey), height: defaults.integer(forKey: negotiatedHeightKey)) ?? canvas.dimensions
     }
     public enum Canvas: Int, CaseIterable {
-        case hd = 0, halfWide, wide, fullHD, compact, tall, wide1600, ultraWideSource, autoMatch, wvga, instrumentWide
+        case hd = 0, halfWide, wide, fullHD, compact, tall, wide1600, ultraWideSource, autoMatch, wvga, instrumentWide, ultraWide3840, experimental4032
         public var dimensions: (width: Int, height: Int) {
             let requested: (Int, Int)
             switch self {
@@ -431,12 +431,23 @@ public struct AutomotiveEasyConnAdapter: Equatable {
             case .autoMatch: requested = (2016, 756)
             case .wvga: requested = (800, 480)
             case .instrumentWide: requested = (800, 384)
+            case .ultraWide3840: requested = (3840, 720)
+            case .experimental4032: requested = (4032, 752)
             }
             // OpenCfMoto PXC rounds REQ_CONFIG_CAPTURE down to 16-pixel boundaries.
             // Request the same CarPlay source raster so compatible Baseline streams can pass through.
             return (requested.0 & ~15, requested.1 & ~15)
         }
-        public var title: String { self == .autoMatch ? "自动匹配车机（默认 2016×752，PXC 对齐）" : "\(dimensions.width)×\(dimensions.height)" }
+        public var title: String {
+            switch self {
+            case .autoMatch: return "自动匹配车机（默认 2016×752，PXC 对齐）"
+            case .experimental4032: return "4032×752（实验 · 停车测试 · 30 FPS）"
+            case .ultraWide3840: return "3840×720（超宽 · 停车测试）"
+            default: return "\(dimensions.width)×\(dimensions.height)"
+            }
+        }
+        /// Only the experimental preset reduces the requested rate; stored rate remains unchanged.
+        public func sourceFPS(preferred: Int) -> Int { self == .experimental4032 ? 30 : preferred }
     }
 
     /// Separate single-edge and total-pixel budget. Validate aligned dimensions as well.

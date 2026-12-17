@@ -152,7 +152,12 @@ def run(root, validate):
         var automotiveCases = 0
         for canvas in AutomotiveEasyConnAdapter.Canvas.allCases {
             let size = canvas.dimensions
-            precondition((320...3840).contains(size.width) && (320...3840).contains(size.height) && size.width % 2 == 0 && size.height % 2 == 0 && size.width * size.height <= 3840 * 2160)
+            if canvas == .experimental4032 {
+                precondition(size.width == 4032 && size.height == 752 && canvas.sourceFPS(preferred: 60) == 30)
+            } else {
+                precondition((320...3840).contains(size.width) && (320...3840).contains(size.height))
+            }
+            precondition(size.width % 2 == 0 && size.height % 2 == 0 && size.width * size.height <= 3840 * 2160)
             precondition(AutomotiveEasyConnAdapter.Canvas(rawValue: canvas.rawValue) == canvas)
             automotiveCases += 1
         }

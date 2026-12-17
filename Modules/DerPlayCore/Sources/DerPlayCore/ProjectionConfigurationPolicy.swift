@@ -47,6 +47,12 @@ public enum ProjectionConfigurationPolicy {
         (30...60).contains(fps) && fps % 5 == 0 && (100...400).contains(physicalWidthMM)
     }
 
+    /// A bounded, opt-in PXC experiment, not a general CarPlay capability claim.
+    /// 4032×752 is the 16-pixel aligned candidate for a 4032×756 output.
+    public static func supportsExperimentalAutomotiveDisplay(width: Int, height: Int, fps: Int, physicalWidthMM: Int) -> Bool {
+        width == 4032 && height == 752 && fps == 30 && (100...400).contains(physicalWidthMM)
+    }
+
     public enum WiFiIssue: Equatable { case missingName, nameTooLong, invalidPassword }
     public static func wifiIssue(ssid: String, password: String) -> WiFiIssue? {
         guard !ssid.isEmpty else { return .missingName }

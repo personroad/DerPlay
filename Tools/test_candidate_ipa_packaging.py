@@ -41,7 +41,11 @@ esac
     assert good.stdout.count('[IPA] PASS:') == 5 and '[IPA] Complete' in good.stdout
     name = f"DerPlay-Build{info['CFBundleVersion']}-unsigned.ipa"
     out = t/'good'; assert (out/'SHA256.txt').read_text().split() == [hashlib.sha256((out/name).read_bytes()).hexdigest(), name]
-    assert json.loads((out/'delivery.json').read_text())['ipa'] == name
+    meta = json.loads((out/'delivery.json').read_text())
+    assert meta['ipa'] == name and meta['validationProfile'] == 'full'
+    quick = package('quick', DERPLAY_VALIDATION_PROFILE='quick'); assert quick.returncode == 0, quick.stderr
+    assert json.loads((t/'quick'/'delivery.json').read_text())['validationProfile'] == 'quick'
+    bad = package('invalid', DERPLAY_VALIDATION_PROFILE='unknown'); assert bad.returncode == 2 and not (t/'invalid').exists()
     with zipfile.ZipFile(out/name) as archive:
         assert archive.testzip() is None
         assert all('Payload/TDSCarKit.app/'+name in archive.namelist() for name in BINARIES)

@@ -183,8 +183,12 @@ struct ReceiverConfiguration {
         }
         // Fixed presets or a size that follows the head unit: even, within 320…3840 per side and
         // at most 4K in area; the requested CarPlay frame rate is 30–60 in steps of 5.
-        guard ProjectionConfigurationPolicy.supportsDisplay(width: width, height: height,
-                fps: maxFPS, physicalWidthMM: widthPhysicalMM) else {
+        let standardDisplay = ProjectionConfigurationPolicy.supportsDisplay(width: width, height: height,
+                fps: maxFPS, physicalWidthMM: widthPhysicalMM)
+        let experimentalAutomotiveDisplay = motorcycleProfile?.isAutomotiveEasyConn == true && videoCodec == .h264 &&
+            ProjectionConfigurationPolicy.supportsExperimentalAutomotiveDisplay(width: width, height: height,
+                fps: maxFPS, physicalWidthMM: widthPhysicalMM)
+        guard standardDisplay || experimentalAutomotiveDisplay else {
             throw ConfigurationError(CWL("请选择受支持的分辨率和帧率。"))
         }
         if let carLifeAddress {
