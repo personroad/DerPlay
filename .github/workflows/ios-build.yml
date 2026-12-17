@@ -408,3 +408,41 @@ jobs:
           path: build/candidate-product-protection/
           if-no-files-found: warn
           retention-days: 14
+
+  candidate-ipa-delivery:
+    if: ${{ startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/') }}
+    needs: [candidate-source-review, native-link-candidate, native-provider-revision-cycle, candidate-product-protection]
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Rebuild and verify exact bundled candidate
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash Tools/build_native_link_candidate.sh bundled build/delivery-bundled
+      - name: Package verified unsigned candidate IPA
+        id: package
+        run: |
+          bash Tools/package_candidate_ipa.sh build/delivery-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/artifacts
+          build_number=$(python3 -c 'import plistlib; print(plistlib.load(open("App/Info.plist", "rb"))["CFBundleVersion"])')
+          echo "artifact_name=DerPlay-Build${build_number}-unsigned" >> "$GITHUB_OUTPUT"
+      - name: Upload candidate unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.artifact_name }}
+          path: build/artifacts/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve delivery build evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: candidate-ipa-evidence
+          path: |
+            build/delivery-bundled/*.log
+            build/delivery-bundled/*.txt
+            build/delivery-bundled/*.sha256
+          if-no-files-found: warn
+          retention-days: 14

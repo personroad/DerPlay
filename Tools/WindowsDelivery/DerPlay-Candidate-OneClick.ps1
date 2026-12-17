@@ -5,10 +5,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $m = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'manifest.json') | ConvertFrom-Json
 $bundle = Join-Path $root $m.bundle
 $targetBranch = [string]$m.branch
-# Only the two owner-approved Build135 candidate refs; never accept develop/main/master.
+# Build138 follows the existing maintenance candidate ref by fast-forward; never accept develop/main/master.
 if ($m.candidateOnly -ne $true -or $m.release -ne $false -or $m.stableBranch -cne 'develop' -or
-    $targetBranch -cnotin @('candidate/independent-link-build135','takeover/build135-maintenance') -or
-    $m.build -ne 135 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
+    $targetBranch -cne 'takeover/build135-maintenance' -or
+    $m.build -ne 138 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
     $m.stableCommit -cnotmatch '^[0-9a-f]{40}$' -or $m.repository -cne 'personroad/DerPlay' -or
     $m.bundle -cne 'History/derplay.bundle' -or @($m.workflows).Count -ne 1 -or $m.workflows[0] -cne 'ios-build.yml' -or
     @($m.resultWorkflows).Count -ne 1 -or $m.resultWorkflows[0] -cne 'ios-build.yml') { throw '候选清单不合法，禁止部署' }
@@ -38,6 +38,47 @@ function Restore-Source([string]$destination) {
     & git -C $destination fsck --full; Check-Exit 'Git 历史完整性'
     & git -C $destination remote set-url origin "https://github.com/$($m.repository).git"; Check-Exit '配置远端地址（不联网）'
     Write-Host "通过：源码及完整 Git 历史已恢复至 $destination" -ForegroundColor Green
+}
+# A transport failure may occur after the remote has committed the update.
+# Always reconcile the exact remote ref before retrying or dispatching.
+function Get-CandidateRemoteHead([string]$url) {
+    $remote = @(& git -c http.version=HTTP/1.1 ls-remote --heads $url $targetRef)
+    Check-Exit '检查远端候选分支（无法确认时禁止继续）'
+    if ($remote.Count -eq 0) { return $null }
+    if ($remote.Count -ne 1) { throw '远端候选引用结果异常' }
+    $fields = $remote[0] -split '\s+'
+    if ($fields.Count -ne 2 -or $fields[0] -cnotmatch '^[0-9a-f]{40}$' -or $fields[1] -cne $targetRef) { throw '远端候选引用身份异常' }
+    return [string]$fields[0]
+}
+function Push-CandidateSafely([string]$work, [string]$url, [string]$head) {
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $remoteHead = Get-CandidateRemoteHead $url
+        if ($remoteHead -ceq $head) {
+            Write-Host '远端已是精确目标提交，无需重复上传。' -ForegroundColor Green
+            return
+        }
+        if ($remoteHead) {
+            & git -c http.version=HTTP/1.1 -C $work fetch --no-tags $url $targetRef
+            Check-Exit '读取远端候选分支'
+            $fetchedHead = (& git -C $work rev-parse FETCH_HEAD).Trim()
+            Check-Exit '读取远端候选提交'
+            & git -C $work merge-base --is-ancestor $fetchedHead $head
+            Check-Exit '候选分支存在不兼容更新，拒绝推送'
+        }
+        Write-Host "候选普通推送：第 $attempt/3 次（HTTP/1.1）"
+        & git -c http.version=HTTP/1.1 -C $work push $url "${head}:$targetRef"
+        $pushExit = $LASTEXITCODE
+        # Never infer success from the push output, including Everything up-to-date.
+        $actual = Get-CandidateRemoteHead $url
+        if ($actual -ceq $head) {
+            Write-Host "远端精确提交确认通过（推送退出码 $pushExit）。" -ForegroundColor Green
+            return
+        }
+        if ($pushExit -eq 0) { throw '推送返回成功，但远端提交不符，停止触发编译' }
+        if ($attempt -eq 3) { throw "候选推送三次后仍未达到目标提交（最后退出码 $pushExit）。请检查网络后重试菜单 1；不会强推。" }
+        Write-Host "推送退出码 $pushExit，远端未到达目标；将重新检查祖先关系后重试。" -ForegroundColor Yellow
+        Start-Sleep -Seconds (3 * $attempt)
+    }
 }
 function Get-LatestRun([string]$flow) {
     $raw = & gh run list --repo $m.repository --workflow $flow --branch $targetBranch --commit $m.commit --limit 30 --json databaseId,headSha,headBranch,status,conclusion,createdAt,workflowName,event
@@ -89,6 +130,13 @@ function Retrieve-Results {
             if ($record.logExit -ne 0) { Write-Host '完整日志下载失败，已记录退出码。' -ForegroundColor Yellow }
             if ($record.artifactExit -ne 0) { Write-Host '附件不存在或下载失败，仍保留已取得的日志。' -ForegroundColor Yellow }
             Verify-IPAs $runDir
+            if ($run.conclusion -eq 'success') {
+                $ipaDir = Join-Path $runDir "DerPlay-Build$($m.build)-unsigned"
+                $ipaFile = Join-Path $ipaDir "DerPlay-Build$($m.build)-unsigned.ipa"
+                if (-not (Test-Path -LiteralPath $ipaFile -PathType Leaf)) { throw '成功运行缺少目标 IPA' }
+                $delivery = Get-Content -Raw -LiteralPath (Join-Path $ipaDir 'delivery.json') | ConvertFrom-Json
+                if ($delivery.commit -cne $m.commit -or [string]$delivery.runId -cne $id -or $delivery.build -ne $m.build -or $delivery.mode -cne 'bundled' -or $delivery.signing -cne 'unsigned' -or $delivery.ipa -cne (Split-Path -Leaf $ipaFile)) { throw 'IPA 交付身份不一致' }
+            }
             if ($run.conclusion -ne 'success' -or $record.logExit -ne 0 -or $record.artifactExit -ne 0) { $allPassed = $false }
             Write-Host "运行结果：$($run.conclusion)；运行 ID：$id；日志：$runDir"
         } catch {
@@ -134,16 +182,10 @@ if ($choice -eq '1') {
         Restore-Source $work
         $head = $m.commit
         $url = "https://github.com/$($m.repository).git"
-        $remote = & git ls-remote --heads $url $targetRef; Check-Exit '检查远端候选分支'
-        if ($remote) {
-            & git -C $work fetch --no-tags $url $targetRef; Check-Exit '读取远端候选分支'
-            $remoteHead = (& git -C $work rev-parse FETCH_HEAD).Trim(); Check-Exit '读取远端候选提交'
-            & git -C $work merge-base --is-ancestor $remoteHead $head; Check-Exit '候选分支存在不兼容更新，拒绝推送'
-        }
         Write-Host "候选目标：$targetBranch；提交：$head；稳定 develop 不变。"
-        & git -C $work push $url "${head}:$targetRef"; Check-Exit '仅推送候选分支（非强制）'
-        $actual = (& git ls-remote $url $targetRef); Check-Exit '确认远端候选提交'
-        if (($actual -split '\s+')[0] -ne $head) { throw '远端提交发生变化，停止触发编译' }
+        Push-CandidateSafely $work $url $head
+        $actual = Get-CandidateRemoteHead $url
+        if ($actual -cne $head) { throw '远端提交发生变化，停止触发编译' }
         foreach ($flow in $m.workflows) {
             & gh workflow run $flow --repo $m.repository --ref $targetBranch -f runner=macos-26; Check-Exit "触发 $flow"
         }

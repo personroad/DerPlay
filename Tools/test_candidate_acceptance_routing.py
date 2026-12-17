@@ -25,6 +25,7 @@ for branch, candidate in [('develop', False), ('main', False), ('candidate/indep
     assert condition('native-provider-revision-cycle', branch) == candidate, branch
     assert condition('candidate-source-review', branch) == candidate, branch
     assert condition('candidate-product-protection', branch) == candidate, branch
+    assert condition('candidate-ipa-delivery', branch) == candidate, branch
     for job in ('baseline', 'architecture', 'upstream-candidate'):
         assert condition(job, branch) == (not candidate), (branch, job)
 assert 'mode: [bundled, absent, standalone, prebuilt]' in workflow
@@ -150,9 +151,16 @@ assert 'python3 Tools/test_carwithin_binary_revision_cycle.py' in revision_job
 assert 'if: always()' in revision_job and 'continue-on-error' not in revision_job
 print('PASS: true native binary revision cycle has independent macOS scheduling and full history')
 
-product_job = workflow.split('  candidate-product-protection:\n', 1)[1]
+product_job = workflow.split('  candidate-product-protection:\n', 1)[1].split('  candidate-ipa-delivery:\n', 1)[0]
 assert 'needs:' not in product_job and 'if: always()' in product_job
 for gate in ('test_derplay_transplants.sh', 'test_derplay_settings_fusion.sh', 'test_coarse_bms_provider.py', 'test_bms.sh', 'test_bms_display.sh'):
     assert gate in product_job and gate in collector.read_text(), gate
 assert 'continue-on-error' not in product_job
 print('PASS: existing product and BMS gates collected independently of candidate native builds')
+
+delivery = workflow.split('  candidate-ipa-delivery:\n', 1)[1]
+assert 'needs: [candidate-source-review, native-link-candidate, native-provider-revision-cycle, candidate-product-protection]' in delivery
+assert 'build_native_link_candidate.sh bundled' in delivery
+assert 'package_candidate_ipa.sh' in delivery and 'continue-on-error' not in delivery
+assert delivery.index('package_candidate_ipa.sh') < delivery.index('Upload candidate unsigned IPA')
+print('PASS: candidate IPA publication depends on every existing acceptance job')
