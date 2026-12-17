@@ -199,14 +199,21 @@ menu = (root / 'Tools/WindowsDelivery/DerPlay-Candidate-OneClick.ps1').read_text
 for job in ('native-link-candidate', 'native-provider-revision-cycle', 'candidate-product-protection', 'candidate-ipa-delivery', 'candidate-quick-delivery'):
     block = re.search(rf'^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)', workflow, re.M | re.S)[1]
     assert "runs-on: ${{ inputs.runner || 'macos-26-intel' }}" in block
-    assert 'macos-26-intel:x86_64' in block and 'macos-26:arm64' not in block
-assert "default: macos-26-intel" in workflow and "options:\n          - macos-26-intel" in workflow
+    assert 'macos-26-intel:x86_64|macos-26:arm64)' in block
+assert "default: macos-26-intel" in workflow and "options:\n          - macos-26-intel\n          - macos-26\n" in workflow
 assert 'group: ios-build-${{ github.ref }}' in workflow
-for workflow_file in (root / '.github/workflows').glob('*.yml'):
-    text = workflow_file.read_text()
-    assert not re.search(r'(?<!-intel)macos-26(?!-intel)', text), workflow_file
-assert "Start-CandidateBuild 'macos-26-intel'" in menu and "Start-CandidateBuild 'macos-26'" not in menu
-assert "if ($runner -cne 'macos-26-intel')" in menu
+assert "options: [macos-26-intel, macos-26]" in (root / '.github/workflows/architecture-boundaries.yml').read_text()
+for choice, runner, profile in (('1','macos-26-intel',''), ('2','macos-26',''), ('6','macos-26-intel'," 'full'"), ('7','macos-26'," 'full'")):
+    assert f"($choice -eq '{choice}') {{ Start-CandidateBuild '{runner}'{profile} }}" in menu
+assert "$choice -in @('1','2','3','6','7')" in menu
+assert "if ($runner -cnotin @('macos-26-intel','macos-26'))" in menu
+assert "-cnotin @('macos-26-intel:x86_64','macos-26:arm64')" in menu
+assert '已暂停' not in menu
+# Exercise the actual shell architecture gate using a fake uname in a subprocess.
+arch_gate = next(line.strip() for line in workflow.splitlines() if 'case "$SELECTED_RUNNER:$(uname -m)"' in line)
+for runner, arch, expected in [('macos-26-intel','x86_64',0),('macos-26','arm64',0),('macos-26-intel','arm64',1),('macos-26','x86_64',1),('unknown','arm64',1)]:
+    result = subprocess.run(['bash','-c', 'uname() { printf "%s\\n" "$MOCK_ARCH"; }\n' + arch_gate, '--', runner, arch], env={**__import__('os').environ, 'SELECTED_RUNNER':runner, 'MOCK_ARCH':arch}, capture_output=True)
+    assert result.returncode == expected, (runner, arch, result.returncode)
 assert 'Stop-SupersededCandidateRuns $head $work' in menu and 'gh run cancel $id' in menu
 assert 'merge-base --is-ancestor $run.headSha $targetCommit' in menu
 assert menu.index('Push-CandidateSafely $work $url $head') < menu.index('Stop-SupersededCandidateRuns $head $work') < menu.index('gh workflow run $flow')

@@ -6,6 +6,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner (Intel / Apple Silicon)"
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26]
   workflow_call:
     inputs:
       runner:

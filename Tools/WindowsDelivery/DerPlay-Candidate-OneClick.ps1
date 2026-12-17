@@ -1,4 +1,4 @@
-﻿# Windows PowerShell 5.1+ / Git / GitHub CLI. Menus 1/6 authorize a candidate-only branch push and CI dispatch.
+﻿# Windows PowerShell 5.1+ / Git / GitHub CLI. Menus 1/2/6/7 authorize a candidate-only branch push and CI dispatch.
 # Never force-push, merge, publish, sign, or install. Save as UTF-8 with BOM for Windows PowerShell 5.1.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -160,7 +160,7 @@ function Retrieve-Results {
                     if (-not (Test-Path -LiteralPath $ipaFile -PathType Leaf)) { throw '成功运行缺少目标 IPA' }
                     $delivery = Get-Content -Raw -LiteralPath (Join-Path $ipaDir 'delivery.json') | ConvertFrom-Json
                     if ($delivery.commit -cne $m.commit -or [string]$delivery.runId -cne $id -or $delivery.build -ne $m.build -or $delivery.mode -cne 'bundled' -or $delivery.signing -cne 'unsigned' -or $delivery.ipa -cne (Split-Path -Leaf $ipaFile)) { throw 'IPA 交付身份不一致' }
-                    if ($delivery.runner -cne 'macos-26-intel' -or $delivery.hostArch -cne 'x86_64') { throw 'IPA 编译主机身份不一致：必须来自已验证的 macos-26-intel/x86_64' }
+                    if (([string]$delivery.runner + ':' + [string]$delivery.hostArch) -cnotin @('macos-26-intel:x86_64','macos-26:arm64')) { throw 'IPA 编译主机身份不一致：Runner 与主机架构必须匹配' }
                     if ($delivery.validationProfile -cnotin @('quick','full')) { throw 'IPA 验收模式缺失或不合法' }
                     $record.validationProfile = $delivery.validationProfile
                     $expectedJob = if ($delivery.validationProfile -ceq 'full') { 'candidate-ipa-delivery' } else { 'candidate-quick-delivery' }
@@ -230,7 +230,7 @@ function Stop-SupersededCandidateRuns([string]$targetCommit, [string]$work) {
 }
 function Start-CandidateBuild([string]$runner, [string]$profile = "quick") {
     if ($profile -cnotin @('quick','full')) { throw '不支持的验收模式' }
-    if ($runner -cne 'macos-26-intel') { throw 'Build141 仅允许已验证的 macos-26-intel 编译主机' }
+    if ($runner -cnotin @('macos-26-intel','macos-26')) { throw '不支持的 macOS 编译主机' }
     Write-Host "编译主机：$runner；验收模式：$profile"
     $work = Join-Path ([IO.Path]::GetTempPath()) ('DerPlay-' + [Guid]::NewGuid().ToString('N'))
     try {
@@ -253,27 +253,29 @@ function Start-CandidateBuild([string]$runner, [string]$profile = "quick") {
 while ($true) {
     Write-Host "`nDerPlay $($m.version) Build$($m.build) · 检查点 $($m.checkpoint)"
     Write-Host "候选分支 $targetBranch 提交：$($m.commit)"
-    Write-Host '1. Intel (x86_64) 快速开发编译 + 未签名 IPA（推荐）'
-    Write-Host '2. Apple Silicon 快速编译（已暂停；请使用 1）'
+    Write-Host '1. Intel (x86_64) 快速开发编译 + 未签名 IPA'
+    Write-Host '2. Apple Silicon (M 系列/arm64) 快速开发编译 + 未签名 IPA'
     Write-Host '3. 自动获取编译结果、日志 ZIP 及 IPA（当前目录）'
     Write-Host '4. 仅校验交付文件'
     Write-Host '5. 仅恢复本地源码及完整 Git 历史（离线）'
     Write-Host '6. Intel 完整架构与产品验收 + 未签名 IPA'
-    Write-Host '7. Apple Silicon 完整验收（已暂停；请使用 6）'
+    Write-Host '7. Apple Silicon (M 系列/arm64) 完整架构与产品验收 + 未签名 IPA'
     Write-Host '0. 退出程序'
     $choice = Read-Host '请选择'
     if ($choice -eq '0') { break }
     try {
         if ($choice -eq '4') { Verify-Package }
         elseif ($choice -eq '5') { Verify-Package; Restore-Source (Join-Path $root 'DerPlay') }
-        elseif ($choice -in @('1','3','6')) {
+        elseif ($choice -in @('1','2','3','6','7')) {
             Get-Command git,gh | Out-Null
             & gh auth status; Check-Exit 'GitHub 登录检查'
             Verify-Package
             if ($choice -eq '1') { Start-CandidateBuild 'macos-26-intel' }
+            elseif ($choice -eq '2') { Start-CandidateBuild 'macos-26' }
             elseif ($choice -eq '6') { Start-CandidateBuild 'macos-26-intel' 'full' }
+            elseif ($choice -eq '7') { Start-CandidateBuild 'macos-26' 'full' }
             else { Retrieve-Results }
-        } elseif ($choice -in @('2','7')) { Write-Host 'Apple Silicon Runner 暂停用于 DerPlay iOS CI。请使用 Intel 选项 1（快速）或 6（完整）。' -ForegroundColor Yellow }
+        }
         else { Write-Host '无效选项，请重新选择。' -ForegroundColor Yellow }
     } catch { Write-Host "操作失败：$($_.Exception.Message)" -ForegroundColor Red }
     finally { [void](Read-Host '按 Enter 返回主菜单') }

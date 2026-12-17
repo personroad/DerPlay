@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "Validated macOS Intel runner (4 CPU / 14 GB RAM)"
+        description: "macOS runner (Intel / Apple Silicon; user-selected)"
         required: true
         type: choice
         default: macos-26-intel
         options:
           - macos-26-intel
+          - macos-26
       profile:
         description: "Candidate validation: quick development IPA or full release gates"
         required: true
@@ -268,7 +269,7 @@ jobs:
           SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64|macos-26:arm64) ;; *) echo "Runner label and host architecture mismatch" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -392,7 +393,7 @@ jobs:
           SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64|macos-26:arm64) ;; *) echo "Runner label and host architecture mismatch" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -426,7 +427,7 @@ jobs:
           SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64|macos-26:arm64) ;; *) echo "Runner label and host architecture mismatch" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         id: checkout
         with:
@@ -470,7 +471,7 @@ jobs:
           SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64|macos-26:arm64) ;; *) echo "Runner label and host architecture mismatch" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -521,7 +522,7 @@ jobs:
         env:
           SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64|macos-26:arm64) ;; *) echo "Runner label and host architecture mismatch" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
