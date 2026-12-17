@@ -12,9 +12,13 @@ with TemporaryDirectory() as tmp:
     (fw/'arm64.swiftinterface').write_text('public struct Fixture {}')
     (fw/'arm64.private.swiftinterface').write_text('private')
     log.write_text('warning: module was not compiled with library evolution support\nwarning: unused variable\n')
-    result = audit(app, log)
+    prod = root/'Products'; module = prod/'CarWithinNativeUnit.framework'/'Modules'/'CarWithinNativeUnit.swiftmodule'; module.mkdir(parents=True)
+    (module/'arm64-apple-ios.swiftinterface').write_text('public struct Fixture {}')
+    result = audit(app, log, prod)
     assert result['warningCount'] == 2 and len(result['abiWarnings']) == 1
     assert list(result['owners']['CarWithinNativeUnit']['publicInterfaces']) == ['arm64.swiftinterface']
+    assert len(result['owners']['CarWithinNativeUnit']['buildProductInterfaces']) == 1
+    assert not result['owners']['DerPlayNativeBoundary']['buildProductInterfaces']
     (fw/'CarWithinNativeUnit').unlink()
     try: audit(app, log)
     except ValueError: pass
