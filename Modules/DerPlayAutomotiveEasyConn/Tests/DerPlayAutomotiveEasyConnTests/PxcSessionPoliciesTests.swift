@@ -137,3 +137,43 @@ final class PxcSessionVariantTests: XCTestCase {
         }
     }
 }
+
+
+final class PxcTouchOwnershipTests: XCTestCase {
+    private final class Socket {}
+    private func touch(_ phase: AutomotiveEasyConnAdapter.TouchEvent.Phase, _ slot: Int) -> AutomotiveEasyConnAdapter.TouchEvent {
+        .init(phase: phase, x: 100, y: 200, slot: slot)
+    }
+
+    func testSocketOwnershipAndMultiContactRelease() {
+        let old = Socket(), next = Socket()
+        var touches = PxcTouchOwnership<Socket>()
+        XCTAssertFalse(touches.accept(touch(.move, 0), from: old))
+        XCTAssertTrue(touches.accept(touch(.down, 0), from: old))
+        XCTAssertTrue(touches.accept(touch(.down, 1), from: old))
+        XCTAssertFalse(touches.accept(touch(.down, 1), from: old))
+        XCTAssertFalse(touches.accept(touch(.down, 2), from: next))
+        XCTAssertFalse(touches.accept(touch(.up, 0), from: next))
+        XCTAssertTrue(touches.accept(touch(.up, 0), from: old))
+        XCTAssertFalse(touches.accept(touch(.move, 0), from: old))
+        XCTAssertFalse(touches.accept(touch(.down, 0), from: next))
+        XCTAssertTrue(touches.accept(touch(.up, 1), from: old))
+        XCTAssertTrue(touches.accept(touch(.down, 0), from: next))
+        XCTAssertFalse(touches.release(old))
+        XCTAssertTrue(touches.accept(touch(.move, 0), from: next))
+        XCTAssertTrue(touches.release(next))
+        XCTAssertFalse(touches.release(next))
+    }
+
+    func testReconfigurationAndShutdownReleaseExactlyOnce() {
+        let old = Socket(), next = Socket()
+        var touches = PxcTouchOwnership<Socket>()
+        XCTAssertTrue(touches.accept(touch(.down, 42), from: old))
+        XCTAssertTrue(touches.reset())
+        XCTAssertFalse(touches.reset())
+        XCTAssertFalse(touches.accept(touch(.up, 42), from: old))
+        XCTAssertTrue(touches.accept(touch(.down, 42), from: next))
+        XCTAssertFalse(touches.release(old))
+        XCTAssertTrue(touches.reset())
+    }
+}

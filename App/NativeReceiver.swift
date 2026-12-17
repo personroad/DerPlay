@@ -912,7 +912,8 @@ final class NativeReceiver {
     /// Build one immutable ordered video route plan for each source session. The
     /// core owns dispatch; the host supplies the existing transport methods. No
     /// new buffer, queue, codec conversion, or source timestamp is introduced.
-    private func makeProjectionRouter(configuration: ReceiverConfiguration, media: any ReceiverMediaSession) -> MediaRouter {
+    private func makeProjectionRouter(configuration: ReceiverConfiguration, media: any ReceiverMediaSession,
+                                      isMediaCurrent: @escaping () -> Bool) -> MediaRouter {
         let router = runtime.makeMediaRouter()
         guard !router.isRetired else { return router }
         let routeRun = generation
@@ -937,9 +938,9 @@ final class NativeReceiver {
                 catch { preconditionFailure("Invalid bundled video provider: \(id): \(error)") }
             }
         }
-        // Browser append remains unconditional; its existing server handles disabled output.
-        add("browser") { owner, data, codec, _ in owner.videoOutput.append(data, codec: codec) }
+        // Disabled browser/AirPlay output must not parse or cache every frame.
         if configuration.videoOutputPort != nil {
+            add("browser") { owner, data, codec, _ in owner.videoOutput.append(data, codec: codec, isCurrent: isMediaCurrent) }
             add("browser-first-video", observer: true) { owner, _, _, keyframe in
                 if keyframe, !owner.receivedBrowserVideo {
                     owner.receivedBrowserVideo = true
@@ -1078,11 +1079,11 @@ final class NativeReceiver {
             }
             (media as? any ReceiverSecondaryDisplayMedia)?.onExternalVideoSourceState = outputState
         }
+        let run = generation
+        let isCurrent = { [weak self] in self?.runtime.isCurrent(run) == true && delivery.isMediaCurrent }
         if configuration.browserAudio {
-            let run = generation
             // Audio renders on a separate owner queue. The same run check is
             // evaluated again after the browser queue receives the wire packet.
-            let isCurrent = { [weak self] in self?.runtime.isCurrent(run) == true && delivery.isMediaCurrent }
             let audioRouter = AudioRouter<AVAudioPCMBuffer>(outputs: [{ [weak self] packet in
                 self?.videoOutput.appendAudio(packet.buffer, stream: packet.streamID,
                     stamp: packet.browserClockMicroseconds, isCurrent: isCurrent)
@@ -1092,7 +1093,7 @@ final class NativeReceiver {
             }
         }
         inputState.applyAppearance(to: media)
-        let projectionFrames = makeProjectionRouter(configuration: configuration, media: media)
+        let projectionFrames = makeProjectionRouter(configuration: configuration, media: media, isMediaCurrent: isCurrent)
         let previewRun = generation
         let routesExternalSeparately = configureExternalProjection(media, state: state, sessionID: sessionID,
             configuration: configuration, projectionFrames: projectionFrames, previewRun: previewRun)

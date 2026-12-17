@@ -100,6 +100,9 @@ final class KeyframeOutput: RecordedOutput {
     }
 }
 final class PlainOutput: RecordedOutput {
+    func append(_ data: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {
+        if isCurrent() { append(data, codec: codec) }
+    }
     func append(_ data: Data, codec: VideoCodec) {
         recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: nil))
     }
@@ -243,7 +246,7 @@ final class BMSSelectionFixture: NSObject {
         let koveHost = NativeReceiver(), koveMedia = CarPlayMediaSession()
         var koveConfig = ReceiverConfiguration()
         koveConfig.motorcycleProfile = .init(transport: .kove450RRH264)
-        let koveRoute = koveHost.makeProjectionRouter(configuration:koveConfig,media:koveMedia)
+        let koveRoute = koveHost.makeProjectionRouter(configuration:koveConfig,media:koveMedia, isMediaCurrent: { true })
         koveMedia.enableExternalMap(output:{ data, codec, _, changed in
             koveRoute.publish(ProjectionVideoFrame(data:data,codec:codec == .h264 ? .h264 : .hevc,presentationTimeNanoseconds:nil,isKeyFrame:changed))
         },resumeMain:{})
@@ -300,7 +303,7 @@ final class BMSSelectionFixture: NSObject {
         config.declaredProtocolOutput = .init(engine: .declaredJPEGV1); config.tailingSevenAddress = "a"
         config.zxmotoAddress = "a"; config.carLifeEnabled = true; config.carLinkHeadUnitAddress = "a"; config.carLinkRelayAddress = "a"
         let expected = ["browser","zeeho62","ninebot","kove800XEY","cfmoto62","eylink","tailing","declaredJPEG","tailingSeven","zxmoto","carLife","carLinkDirect","carLinkRelay"]
-        let receiver = NativeReceiver(), router = receiver.makeProjectionRouter(configuration: config, media: sourceMedia)
+        let receiver = NativeReceiver(), router = receiver.makeProjectionRouter(configuration: config, media: sourceMedia, isMediaCurrent: { true })
         router.publish(frames[2]); precondition(!receiver.receivedBrowserVideo && receiver.instrumentRecovery.lastVideoAt == nil)
         precondition(receiver.recorder.events.map(\.id) == expected)
         precondition(receiver.recorder.events.first(where: { $0.id == "zxmoto" })?.keyframe == false)
@@ -317,37 +320,47 @@ final class BMSSelectionFixture: NSObject {
         router.publish(frames[0])
         precondition(router.isRetired && router.outputProviders.isEmpty && receiver.recorder.events.isEmpty,
                      "retained actual host route must not deliver after Core retirement")
-        receiver.makeProjectionRouter(configuration: config, media: sourceMedia).publish(frames[0])
+        receiver.makeProjectionRouter(configuration: config, media: sourceMedia, isMediaCurrent: { true }).publish(frames[0])
         precondition(receiver.recorder.events.map(\.id) == expected)
+        // The real host route must pass its session gate to the browser sink.
+        // Other recorders intentionally do not model a browser owner queue.
+        let gated = NativeReceiver()
+        var live = true
+        var gatedConfig = ReceiverConfiguration(); gatedConfig.videoOutputPort = 8080
+        let gatedRoute = gated.makeProjectionRouter(configuration:gatedConfig,media:sourceMedia,isMediaCurrent:{live})
+        gatedRoute.publish(frames[0]); live = false; gatedRoute.publish(frames[0])
+        precondition(gated.recorder.events.map(\.id) == ["browser"], "host must pass the session gate into the browser video sink")
         // Notifications already enqueued on main must not report success for a
         // replacement run. A new route still reports its own first keyframe.
         let notifications = NativeReceiver()
         var browserNotices=0, instrumentNotices=0
         notifications.onFirstBrowserVideo={browserNotices+=1}
         notifications.onFirstInstrumentVideo={instrumentNotices+=1}
-        notifications.makeProjectionRouter(configuration:config,media:sourceMedia).publish(frames[0])
+        notifications.makeProjectionRouter(configuration:config,media:sourceMedia, isMediaCurrent: { true }).publish(frames[0])
         notifications.retire();notifications.receivedBrowserVideo=false;notifications.instrumentRecovery.reset()
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
         precondition(browserNotices==0 && instrumentNotices==0)
-        notifications.makeProjectionRouter(configuration:config,media:sourceMedia).publish(frames[0])
+        notifications.makeProjectionRouter(configuration:config,media:sourceMedia, isMediaCurrent: { true }).publish(frames[0])
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
         precondition(browserNotices==1 && instrumentNotices==1)
-        let disabled = NativeReceiver(); disabled.makeProjectionRouter(configuration: .init(), media: sourceMedia).publish(frames[0])
-        precondition(disabled.recorder.events.map(\.id) == ["browser"] && !disabled.receivedBrowserVideo)
+        let disabled = NativeReceiver()
+        let disabledRoute = disabled.makeProjectionRouter(configuration: .init(), media: sourceMedia, isMediaCurrent: { true })
+        disabledRoute.publish(frames[0])
+        precondition(disabled.recorder.events.isEmpty && disabledRoute.outputProviders.isEmpty && !disabled.receivedBrowserVideo, "disabled browser must not receive media")
         for (transport, name) in [(MotorcycleProfile.Transport.kove24,"kove24"),(.easyConn,"motorcyclePXC"),(.other,"motorcycle"),(.kove450RRH264,"motorcycle")] {
             let owner = NativeReceiver(); var single = ReceiverConfiguration()
             single.motorcycleProfile = .init(transport: transport); single.zeehoProfile = .other; single.zeehoAddress = "a"; single.cfmotoProfile = .fiveInch
-            let plan = owner.makeProjectionRouter(configuration: single, media: sourceMedia)
+            let plan = owner.makeProjectionRouter(configuration: single, media: sourceMedia, isMediaCurrent: { true })
             if transport == .kove450RRH264 {
-                plan.publish(frames[0]); precondition(owner.recorder.events.map(\.id) == ["browser","zeeho","cfmoto5"])
+                plan.publish(frames[0]); precondition(owner.recorder.events.map(\.id) == ["zeeho","cfmoto5"])
                 owner.recorder.events.removeAll(); _ = owner.koveVideoSource.begin(sourceMedia.videoSourceID!)
             }
-            plan.publish(frames[0]); precondition(owner.recorder.events.map(\.id) == ["browser","zeeho",name,"cfmoto5"])
+            plan.publish(frames[0]); precondition(owner.recorder.events.map(\.id) == ["zeeho",name,"cfmoto5"])
         }
         // A route owns only weak references to its host, and a source adapter owns no engine.
         var retainedRouter: MediaRouter?
         weak var weakHost: NativeReceiver?
-        do { let host = NativeReceiver(); weakHost = host; retainedRouter = host.makeProjectionRouter(configuration: config, media: sourceMedia) }
+        do { let host = NativeReceiver(); weakHost = host; retainedRouter = host.makeProjectionRouter(configuration: config, media: sourceMedia, isMediaCurrent: { true }) }
         precondition(weakHost == nil); retainedRouter?.publish(frames[0])
         let bms = BMSStorageFixture()
         let a = UUID(), b = UUID()
@@ -413,6 +426,10 @@ output_sources = {
 }
 recorders = []
 for property_name, (file_name, output_id) in output_sources.items():
+    if property_name == 'videoOutput':
+        assert 'func append(_ accessUnit: Data, codec: VideoCodec, isCurrent:' in (APP / (file_name + '.swift')).read_text()
+        recorders.append(f'    lazy var {property_name} = PlainOutput("{output_id}", recorder)')
+        continue
     signatures = set(re.findall(r'func append\(_ \w+: Data, codec: VideoCodec(, keyframe: Bool)?\)\s*\{',
                                 (APP / (file_name + '.swift')).read_text()))
     assert len(signatures) == 1, (file_name, signatures)

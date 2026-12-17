@@ -107,3 +107,44 @@ public enum PxcSessionVariant: Equatable, CaseIterable {
         return respondsToEveryPull ? .everyPull : .coalescing
     }
 }
+
+
+/// Connection-local ownership of an automotive touch gesture. The concrete
+/// socket and delivery remain host-owned, serialized by its existing condition.
+public struct PxcTouchOwnership<Owner: AnyObject> {
+    private var owner: Owner?
+    private var slots = Set<Int>()
+
+    public init() {}
+
+    public mutating func accept(_ event: AutomotiveEasyConnAdapter.TouchEvent, from candidate: Owner) -> Bool {
+        switch event.phase {
+        case .down:
+            guard owner == nil || owner === candidate, slots.insert(event.slot).inserted else { return false }
+            owner = candidate
+        case .move, .up:
+            guard owner === candidate, slots.contains(event.slot) else { return false }
+            if event.phase == .up {
+                slots.remove(event.slot)
+                if slots.isEmpty { owner = nil }
+            }
+        }
+        return true
+    }
+
+    /// A late socket close must not release a replacement socket's gesture.
+    @discardableResult
+    public mutating func release(_ candidate: Owner) -> Bool {
+        guard owner === candidate else { return false }
+        return reset()
+    }
+
+    /// Returns whether the consumer needs a synthetic release on teardown.
+    @discardableResult
+    public mutating func reset() -> Bool {
+        let held = owner != nil
+        owner = nil
+        slots.removeAll()
+        return held
+    }
+}

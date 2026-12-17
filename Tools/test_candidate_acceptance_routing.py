@@ -69,6 +69,8 @@ print('PASS: incomplete/blocked/hidden evidence rejects reuse before Apple tools
 # CarWithin engine or another media gate fails. No continue-on-error bypass.
 for name, command, log in (
     ('Output input retirement regression', 'python3 Tools/test_output_input_retirement.py', 'output-input.log'),
+    ('Browser media retirement and PCM wire regression', 'python3 Tools/test_browser_run_retirement.py', 'browser-media.log'),
+    ('Autonomous host media route integration', 'python3 Tools/test_autonomous_runtime_integration.py', 'host-media.log'),
     ('Automotive PXC state regression', 'swift test --package-path Modules/DerPlayAutomotiveEasyConn -c release', 'pxc-state.log'),
     ('Native PXC pull and heartbeat regression', 'python3 Tools/test_pxc_pull_compatibility.py', 'pxc-pull.log'),
     ('Automotive Ford TCP regression', 'python3 Tools/test_derplay_automotive_tcp.py', 'automotive-tcp.log'),

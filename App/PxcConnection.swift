@@ -119,8 +119,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     private var automotivePeakPulls = 0
     private var automotiveMaxWrite: TimeInterval = 0
     private var automotiveTouchControlSeen = false
-    private var automotiveTouchOwner: TailingSocket?
-    private var automotiveTouchSlots = Set<Int>()
+    private var automotiveTouches = PxcTouchOwnership<TailingSocket>()
     private let automotiveMediaLock = NSLock()
     private var automotiveMediaRevision = 0
     private var fordC2P: TailingSocket?
@@ -604,9 +603,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             if port == Port.control && (variant.sendsControlHeartbeat || usesFordPlain) { stopHeartbeat(for: socket) }
             if automotiveAdapter != nil {
                 condition.withLock {
-                    if automotiveTouchOwner === socket {
-                        automotiveTouchOwner = nil
-                        automotiveTouchSlots.removeAll()
+                    if automotiveTouches.release(socket) {
                         onAutomotiveTouch?(nil, negotiated)
                     }
                 }
@@ -1034,18 +1031,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         guard let event = automotiveAdapter?.parseTouch(payload, channel: channel) else { return }
         condition.withLock {
             guard !closed, mediaStarted, framesSent > 0 else { return }
-            switch event.phase {
-            case .down:
-                guard automotiveTouchOwner == nil || automotiveTouchOwner === socket,
-                      automotiveTouchSlots.insert(event.slot).inserted else { return }
-                automotiveTouchOwner = socket
-            case .move, .up:
-                guard automotiveTouchOwner === socket, automotiveTouchSlots.contains(event.slot) else { return }
-                if event.phase == .up {
-                    automotiveTouchSlots.remove(event.slot)
-                    if automotiveTouchSlots.isEmpty { automotiveTouchOwner = nil }
-                }
-            }
+            guard automotiveTouches.accept(event, from: socket) else { return }
             onAutomotiveTouch?(event, negotiated)
         }
     }
@@ -1104,8 +1090,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                     if !configured || negotiated != nextMedia || automotivePeerBitrate != capture.peerBitrate {
                         automotiveMediaRevision += 1
                         framesSent = 0
-                        automotiveTouchOwner = nil
-                        automotiveTouchSlots.removeAll()
+                        automotiveTouches.reset()
                         if configured { onAutomotiveTouch?(nil, negotiated) }
                     }
                     negotiated = nextMedia
@@ -1432,9 +1417,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         // Every close waits until the previous close has released all listener descriptors.
         while lifecycle.releasingSockets { condition.wait() }
         guard lifecycle.beginClose() else { condition.unlock(); return }
-        if automotiveTouchOwner != nil {
-            automotiveTouchOwner = nil
-            automotiveTouchSlots.removeAll()
+        if automotiveTouches.reset() {
             onAutomotiveTouch?(nil, negotiated)
         }
         p2cChannel = nil

@@ -184,31 +184,44 @@ final class VideoOutputServer {
         }
     }
 
-    func append(_ accessUnit: Data, codec: VideoCodec) {
-        guard !accessUnit.isEmpty else { return }
-        queue.async { [weak self] in self?.appendOnQueue(accessUnit, codec: codec) }
+    func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {
+        guard !accessUnit.isEmpty, isCurrent() else { return }
+        queue.async { [weak self] in
+            guard let self, isCurrent() else { return }
+            self.appendOnQueue(accessUnit, codec: codec)
+        }
     }
 
     func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, stamp: UInt64, isCurrent: @escaping () -> Bool) {
         guard isCurrent() else { return }
         let frames = Int(buffer.frameLength)
         let channels = Int(buffer.format.channelCount)
-        guard (1...4096).contains(frames), (1...2).contains(channels), let planes = buffer.floatChannelData else { return }
+        let rate = buffer.format.sampleRate
+        guard (1...4096).contains(frames), (1...2).contains(channels),
+              rate.isFinite, rate >= 1, rate <= Double(UInt32.max),
+              let streamID = UInt8(exactly: stream), let planes = buffer.floatChannelData else { return }
         var packet = Data([BrowserPacket.audio.rawValue])
+        // Fill the PCM payload in the final packet, avoiding the temporary
+        // interleaved sample array and its copy into the WebSocket packet.
+        packet.reserveCapacity(15 + frames * channels * 2)
         Self.appendTimestamp(stamp, to: &packet)
-        let sampleRate = UInt32(buffer.format.sampleRate)
-        withUnsafeBytes(of: sampleRate.bigEndian) { packet.append(contentsOf: $0) }
-        packet.append(UInt8(channels)); packet.append(UInt8(stream))
-        var samples = [Int16]()
-        samples.reserveCapacity(frames * channels)
-        for frame in 0..<frames {
-            for channel in 0..<channels {
-                let value = planes[channel][frame]
-                let bounded = value.isFinite ? min(1, max(-1, value)) : 0
-                samples.append(Int16(bounded * 32767).littleEndian)
+        withUnsafeBytes(of: UInt32(rate).bigEndian) { packet.append(contentsOf: $0) }
+        packet.append(UInt8(channels)); packet.append(streamID)
+        let payloadOffset = packet.count
+        packet.count += frames * channels * 2
+        packet.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
+            var offset = payloadOffset
+            for frame in 0..<frames {
+                for channel in 0..<channels {
+                    let value = planes[channel][frame]
+                    let bounded = value.isFinite ? min(1, max(-1, value)) : 0
+                    let sample = UInt16(bitPattern: Int16(bounded * 32767))
+                    bytes[offset] = UInt8(truncatingIfNeeded: sample)
+                    bytes[offset + 1] = UInt8(truncatingIfNeeded: sample >> 8)
+                    offset += 2
+                }
             }
         }
-        samples.withUnsafeBytes { packet.append(contentsOf: $0) }
         let wire = packet
         queue.async { [weak self] in
             guard let self, self.browserAudio, isCurrent() else { return }

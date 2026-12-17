@@ -267,6 +267,18 @@ jobs:
           set -o pipefail
           mkdir -p build/candidate-standalone
           python3 Tools/test_output_resource_retirement.py 2>&1 | tee build/candidate-standalone/output-resource.log
+      - name: Browser media retirement and PCM wire regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          python3 Tools/test_browser_run_retirement.py 2>&1 | tee build/candidate-standalone/browser-media.log
+      - name: Autonomous host media route integration
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          python3 Tools/test_autonomous_runtime_integration.py 2>&1 | tee build/candidate-standalone/host-media.log
       - name: Automotive PXC state regression
         if: ${{ !cancelled() && matrix.mode == 'standalone' }}
         run: |
