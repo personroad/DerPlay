@@ -225,7 +225,11 @@ else:
         shared_contracts_product = add('native-shared-contracts-product', f'isa = XCSwiftPackageProductDependency; package = {contracts_package_ref}; productName = DerPlayIntegrationContracts;')
         shared_contracts_build = add('native-shared-contracts-build', f'isa = PBXBuildFile; productRef = {shared_contracts_product};')
         native_target('shared', 'DerPlayNativeBoundary', shared_builds, [shared_contracts_product], [shared_contracts_build], [])
-    embedded = []
+    # SwiftPM builds this dynamic product in PackageFrameworks, but the
+    # package product link alone does not embed it in the app (Build135 CI).
+    # Copy the actual built product once, alongside the two native owners.
+    sdk_ref = add('native-sdk-embed-ref', 'isa = PBXFileReference; explicitFileType = wrapper.framework; name = DerPlayIntegrationContracts.framework; path = PackageFrameworks/DerPlayIntegrationContracts.framework; sourceTree = BUILT_PRODUCTS_DIR;')
+    embedded = [add('app-native-sdk-embed', f'isa = PBXBuildFile; fileRef = {sdk_ref}; settings = {{ ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }};')]
     for role, name in [('shared','DerPlayNativeBoundary')] + ([('engine','CarWithinNativeUnit')] if engine_present else []):
         ref = uid('native-'+role+'-product')
         app_frameworks.append(add('app-native-'+role+'-link', f'isa = PBXBuildFile; fileRef = {ref};'))

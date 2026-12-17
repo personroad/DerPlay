@@ -80,11 +80,22 @@ def main():
                 raise ValueError('actual shared native source membership differs: ' + key)
         old_pkg, new_pkg = old_stage / 'CarWithinNativeUnit', new_stage / 'CarWithinNativeConsumer'
         old_build, new_build = work / 'older-build', work / 'current-build'
-        command(['swift', 'build', '--package-path', str(old_pkg), '--scratch-path', str(old_build), '--product', 'CarWithinNativeUnit'], ROOT, out / 'baseline-provider-build.log')
-        command(['swift', 'build', '--package-path', str(new_pkg), '--scratch-path', str(new_build), '--product', CONSUMER], ROOT, out / 'upgrade-provider-and-host-build.log')
         def bin_path(package, scratch):
             return Path(subprocess.check_output(['swift', 'build', '--package-path', str(package), '--scratch-path', str(scratch), '--show-bin-path'], cwd=ROOT, text=True).strip())
-        old_bin, new_bin = bin_path(old_pkg, old_build), bin_path(new_pkg, new_build)
+        old_bin = bin_path(old_pkg, old_build)
+        # Build134's exact MFiSAP source publicly imports the C crypto module.
+        # SwiftPM creates its module map in this build directory, not Modules/.
+        # Explicitly expose that same generated map to the textual-interface
+        # verifier. Keep library evolution and verification enabled, and do not
+        # rewrite the historical provider or copy crypto definitions into it.
+        crypto_module = old_bin / 'CTDSCarKitCrypto.build'
+        baseline_args = ['swift', 'build', '--package-path', str(old_pkg), '--scratch-path', str(old_build), '--product', 'CarWithinNativeUnit', '-Xswiftc', '-I', '-Xswiftc', str(crypto_module)]
+        command(baseline_args, ROOT, out / 'baseline-provider-build.log')
+        if not (crypto_module / 'module.modulemap').is_file():
+            raise ValueError('expected SwiftPM crypto module map missing')
+        (out / 'baseline-crypto-modulemap.txt').write_text((crypto_module / 'module.modulemap').read_text())
+        command(['swift', 'build', '--package-path', str(new_pkg), '--scratch-path', str(new_build), '--product', CONSUMER], ROOT, out / 'upgrade-provider-and-host-build.log')
+        new_bin = bin_path(new_pkg, new_build)
         for label, binary in [('baseline-provider', old_bin / PROVIDER), ('upgrade-provider', new_bin / PROVIDER), ('host', new_bin / CONSUMER)]:
             log = out / (label + '-links.txt')
             command(['xcrun', 'otool', '-L', str(binary)], ROOT, log)

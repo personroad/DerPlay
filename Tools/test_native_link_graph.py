@@ -21,6 +21,7 @@ private_helpers = {'Sources/TDSCarKitCore/' + p for p in ENGINE_HELPERS}
 private_helpers |= {p.relative_to(root).as_posix() for p in (root / 'Sources/TDSCarKitCore/Vendor/BigInt').rglob('*.swift')}
 shared = set(SHARED_SWIFT) | {p.relative_to(root).as_posix() for p in (root / 'Sources/CTDSCarKitCrypto').glob('*.c')}
 imports = 'Native/CarWithinSharedImports.swift'
+sdk_embed = 'PackageFrameworks/DerPlayIntegrationContracts.framework'
 for mode, suffix in [('bundled','NativeCandidate'), ('absent','NativeAbsent')]:
     subprocess.run(['python3', str(root/'Tools/generate_project.py'), '--native-link', mode],check=True)
     project = root/f'TDSCarKit-{suffix}.xcodeproj/project.pbxproj'
@@ -53,6 +54,9 @@ for mode, suffix in [('bundled','NativeCandidate'), ('absent','NativeAbsent')]:
     assert 'DerPlayNativeBoundary.framework' in linked_files(app)
     embeds = {obj[obj[b]['fileRef']]['path'] for p in phase(app,'PBXCopyFilesBuildPhase') if p['dstSubfolderSpec']=='10' for b in p['files']}
     assert 'DerPlayNativeBoundary.framework' in embeds
+    assert sdk_embed in embeds and 'DerPlayIntegrationContracts' in products(app)
+    sdk_refs = [obj[obj[b]['fileRef']] for p in phase(app,'PBXCopyFilesBuildPhase') for b in p['files'] if obj[obj[b]['fileRef']].get('path') == sdk_embed]
+    assert len(sdk_refs) == 1 and sdk_refs[0]['sourceTree'] == 'BUILT_PRODUCTS_DIR'
     assert imports in app_src and 'DerPlayNativeBoundary' in dependencies(app)
     for c in config(app):
         flags=c['SWIFT_ACTIVE_COMPILATION_CONDITIONS'].split()
@@ -109,7 +113,8 @@ with tempfile.TemporaryDirectory(prefix='DerPlay frameworks ') as work:
     assert all(obj[p]['relativePath']!='Modules/DerPlayCarWithinTransport' for p in project_obj['packageReferences'])
     assert expected <= linked_files(app)
     embeds={obj[obj[b]['fileRef']]['path'] for p in phase(app,'PBXCopyFilesBuildPhase') if p['dstSubfolderSpec']=='10' for b in p['files']}
-    assert embeds==expected
+    assert embeds==expected | {sdk_embed}
+    assert sum(v.get("path") == sdk_embed and v.get("sourceTree") == "BUILT_PRODUCTS_DIR" for v in obj.values()) == 1
     for c in config(app):
         assert 'DERPLAY_NATIVE_ENGINE_PRESENT' in c['SWIFT_ACTIVE_COMPILATION_CONDITIONS'].split()
         assert str(directory) in c['FRAMEWORK_SEARCH_PATHS']
@@ -119,6 +124,6 @@ with tempfile.TemporaryDirectory(prefix='DerPlay frameworks ') as work:
     # Missing compiled module or binary rejects assembly.
     (directory/'CarWithinNativeUnit.framework/CarWithinNativeUnit').unlink()
     assert subprocess.run(['python3',str(root/'Tools/generate_project.py'),'--native-link','prebuilt','--native-frameworks',str(directory)],capture_output=True).returncode!=0
-    print('PASS prebuilt: actual app-only target graph links and embeds only the two external framework references; zero provider/shared implementation source references or private transport package')
+    print('PASS prebuilt: actual app-only target graph links and embeds the two external framework references and the single built SDK; zero provider/shared implementation source references or private transport package')
 assert hashlib.sha256(legacy.read_bytes()).hexdigest()==legacy_hash
 print('PASS: candidate generation leaves the production source-linked project unchanged (not a native Xcode compile)')
