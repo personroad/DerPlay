@@ -44,6 +44,21 @@ case "$branch" in
             run_gate "candidate_$native_mode" bash Tools/build_native_link_candidate.sh "$native_mode" "$out/candidate-$native_mode"
         done
         run_gate candidate_standalone env DERPLAY_NATIVE_UNIT_EVIDENCE_DIR="$out/candidate-standalone" bash Tools/build_carwithin_source_unit.sh
+        # The four build modes alone do not prove that a different full
+        # historical engine can run and roll back on the same native host.
+        run_gate candidate_binary_revision python3 Tools/test_carwithin_binary_revision_cycle.py "$out/candidate-binary-revision"
+        if [[ "$mode" == full ]]; then
+            run_gate candidate_product_shell bash Tools/test_derplay_transplants.sh
+            run_gate candidate_product_settings bash Tools/test_derplay_settings_fusion.sh
+            run_gate candidate_bms_provider python3 Tools/test_coarse_bms_provider.py
+            if command -v xcodebuild >/dev/null && command -v xcrun >/dev/null; then
+                run_gate candidate_bms_protocol bash Tools/test_bms.sh
+                run_gate candidate_bms_display bash Tools/test_bms_display.sh
+            else
+                run_gate candidate_bms_protocol bash -c 'echo "Apple CommonCrypto/Security required" >&2; exit 127'
+                run_gate candidate_bms_display bash -c 'echo "Apple CoreGraphics/CoreText required" >&2; exit 127'
+            fi
+        fi
         git status --porcelain > "$out/worktree-after.txt"
         printf 'Evidence: %s\n' "$out"
         if ! command -v xcodebuild >/dev/null || ! command -v xcrun >/dev/null; then

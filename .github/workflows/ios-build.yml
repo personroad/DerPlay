@@ -367,3 +367,42 @@ jobs:
             build/native-provider-revision-cycle/**/*.json
           if-no-files-found: warn
           retention-days: 14
+
+  candidate-product-protection:
+    # The isolated candidate cannot use the stable build job. Keep the existing
+    # product/UI/BMS protection gates as an independent Apple job instead.
+    if: ${{ startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/') }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        id: checkout
+        with:
+          persist-credentials: false
+      - name: Product and BMS acceptance evidence
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          mkdir -p build/candidate-product-protection
+          git rev-parse HEAD > build/candidate-product-protection/commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'gate\texit_code\n' > build/candidate-product-protection/results.tsv
+          run_gate() {
+            local name="$1" rc=0
+            shift
+            "$@" > "build/candidate-product-protection/$name.log" 2>&1 || rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a build/candidate-product-protection/results.tsv
+          }
+          run_gate product-shell bash Tools/test_derplay_transplants.sh
+          run_gate product-settings bash Tools/test_derplay_settings_fusion.sh
+          run_gate bms-provider python3 Tools/test_coarse_bms_provider.py
+          run_gate bms-protocol bash Tools/test_bms.sh
+          run_gate bms-display bash Tools/test_bms_display.sh
+          awk -F '\t' 'NR>1 && $2!=0 {failed=1} END {exit failed?1:0}' build/candidate-product-protection/results.tsv
+      - name: Preserve product protection evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: candidate-product-protection
+          path: build/candidate-product-protection/
+          if-no-files-found: warn
+          retention-days: 14

@@ -24,6 +24,7 @@ for branch, candidate in [('develop', False), ('main', False), ('candidate/indep
     assert condition('native-link-candidate', branch) == candidate, branch
     assert condition('native-provider-revision-cycle', branch) == candidate, branch
     assert condition('candidate-source-review', branch) == candidate, branch
+    assert condition('candidate-product-protection', branch) == candidate, branch
     for job in ('baseline', 'architecture', 'upstream-candidate'):
         assert condition(job, branch) == (not candidate), (branch, job)
 assert 'mode: [bundled, absent, standalone, prebuilt]' in workflow
@@ -108,7 +109,10 @@ with tempfile.TemporaryDirectory(prefix='DerPlay collector ') as tmp:
             result = subprocess.run(['bash', str(collector), str(out), '--architecture-only'], cwd=root, env=env, capture_output=True, text=True)
             assert result.returncode == 127, (result.returncode, result.stderr)
             rows = dict(line.split('\t') for line in (out / 'results.tsv').read_text().splitlines()[1:])
-            assert set(rows) == {'environment', 'source_checks', 'candidate_bundled', 'candidate_absent', 'candidate_standalone', 'candidate_prebuilt'}, rows
+            assert set(rows) == {'environment', 'source_checks', 'candidate_bundled', 'candidate_absent', 'candidate_standalone', 'candidate_prebuilt', 'candidate_binary_revision'}, rows
+            assert rows['candidate_binary_revision'] == '127'
+            assert (out / 'candidate-binary-revision' / 'source-identities.json').is_file()
+            assert (out / 'candidate-binary-revision' / 'BLOCKED.txt').is_file()
             for mode in ('bundled', 'absent', 'standalone', 'prebuilt'):
                 evidence = out / f'candidate-{mode}'
                 assert rows['candidate_' + mode] == '127'
@@ -139,9 +143,16 @@ with tempfile.TemporaryDirectory(prefix='DerPlay external ') as tmp:
             assert not (dest / 'prebuilt-frameworks').exists() and not (dest / 'provider-artifact.json').exists()
 print('PASS: explicit external provider admission and missing Apple tool evidence')
 
-revision_job = workflow.split('  native-provider-revision-cycle:\n', 1)[1]
+revision_job = workflow.split('  native-provider-revision-cycle:\n', 1)[1].split('  candidate-product-protection:\n', 1)[0]
 assert 'fetch-depth: 0' in revision_job and 'needs:' not in revision_job
 assert 'python3 Tools/test_carwithin_binary_cycle.py' in revision_job
 assert 'python3 Tools/test_carwithin_binary_revision_cycle.py' in revision_job
 assert 'if: always()' in revision_job and 'continue-on-error' not in revision_job
 print('PASS: true native binary revision cycle has independent macOS scheduling and full history')
+
+product_job = workflow.split('  candidate-product-protection:\n', 1)[1]
+assert 'needs:' not in product_job and 'if: always()' in product_job
+for gate in ('test_derplay_transplants.sh', 'test_derplay_settings_fusion.sh', 'test_coarse_bms_provider.py', 'test_bms.sh', 'test_bms_display.sh'):
+    assert gate in product_job and gate in collector.read_text(), gate
+assert 'continue-on-error' not in product_job
+print('PASS: existing product and BMS gates collected independently of candidate native builds')
