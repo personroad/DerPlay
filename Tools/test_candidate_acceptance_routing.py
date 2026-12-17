@@ -35,6 +35,8 @@ for branch, candidate in [('develop', False), ('main', False), ('candidate/indep
     assert condition('candidate-product-protection', branch) == candidate, branch
     assert condition('candidate-ipa-delivery', branch) == candidate, branch
     assert condition('candidate-quick-delivery', branch, 'quick') == candidate
+    assert condition('candidate-quick-regressions', branch, 'quick') == candidate
+    assert not condition('candidate-quick-regressions', branch)
     assert not condition('candidate-quick-delivery', branch)
     assert condition('candidate-source-review', branch, 'quick') == candidate
     for job in ('native-link-candidate', 'native-provider-revision-cycle', 'candidate-product-protection', 'candidate-ipa-delivery'):
@@ -173,8 +175,9 @@ print('PASS: existing product and BMS gates collected independently of candidate
 
 delivery = workflow.split('  candidate-ipa-delivery:\n', 1)[1].split('  candidate-quick-delivery:\n', 1)[0]
 quick = workflow.split('  candidate-quick-delivery:\n', 1)[1]
-assert 'needs: [candidate-source-review]' in quick
+assert 'needs: [candidate-source-review, candidate-quick-regressions]' in quick
 assert quick.count('build_native_link_candidate.sh bundled') == 1 and quick.count('package_candidate_ipa.sh') == 1
+assert 'swift test --package-path' not in quick and 'test_quick_regressions.sh' not in quick
 assert 'DERPLAY_VALIDATION_PROFILE: quick' in quick and 'DERPLAY_VALIDATION_PROFILE: full' in delivery
 assert 'continue-on-error' not in quick and 'Upload development-only candidate IPA' in quick
 assert quick.index('package_candidate_ipa.sh') < quick.index('Upload development-only candidate IPA')
@@ -195,9 +198,24 @@ print('PASS: historical and Build28 strict provenance gates (including current v
 menu = (root / 'Tools/WindowsDelivery/DerPlay-Candidate-OneClick.ps1').read_text(encoding='utf-8-sig')
 for job in ('native-link-candidate', 'native-provider-revision-cycle', 'candidate-product-protection', 'candidate-ipa-delivery', 'candidate-quick-delivery'):
     block = re.search(rf'^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)', workflow, re.M | re.S)[1]
-    assert "runs-on: ${{ inputs.runner || 'macos-26' }}" in block
-    assert 'macos-26:arm64|macos-26-intel:x86_64' in block
-assert "Start-CandidateBuild 'macos-26-intel'" in menu and "Start-CandidateBuild 'macos-26'" in menu
+    assert "runs-on: ${{ inputs.runner || 'macos-26-intel' }}" in block
+    assert 'macos-26-intel:x86_64' in block and 'macos-26:arm64' not in block
+assert "default: macos-26-intel" in workflow and "options:\n          - macos-26-intel" in workflow
+assert 'group: ios-build-${{ github.ref }}' in workflow
+for workflow_file in (root / '.github/workflows').glob('*.yml'):
+    text = workflow_file.read_text()
+    assert not re.search(r'(?<!-intel)macos-26(?!-intel)', text), workflow_file
+assert "Start-CandidateBuild 'macos-26-intel'" in menu and "Start-CandidateBuild 'macos-26'" not in menu
+assert "if ($runner -cne 'macos-26-intel')" in menu
+assert 'Stop-SupersededCandidateRuns $head' in menu and 'gh run cancel $id' in menu
+quick_regressions = workflow.split('  candidate-quick-regressions:\n', 1)[1].split('  native-link-candidate:\n', 1)[0]
+assert 'runs-on: ubuntu-24.04' in quick_regressions
+assert 'Tools/test_quick_regressions.sh' in quick_regressions
+assert 'needs:' not in quick_regressions
+assert 'swift test --package-path' not in quick
+portable_tests = (root / 'Tools/test_quick_regressions.sh').read_text()
+for package in ('DerPlayCore', 'DerPlayIntegrationContracts', 'DerPlayAutomotiveEasyConn'):
+    assert f'Modules/{package}' in portable_tests
 assert '-f "runner=$runner"' in menu and 'while ($true)' in menu
 assert "if ($choice -eq '0') { break }" in menu and "finally { [void](Read-Host '按 Enter 返回主菜单') }" in menu
 assert 'Join-Path $root $name' in menu and 'Get-OutputPath "DerPlay-Build$($m.build)-编译日志.zip"' in menu

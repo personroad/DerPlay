@@ -4,12 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "macOS runner (Apple Silicon / Intel)"
+        description: "Validated macOS Intel runner (4 CPU / 14 GB RAM)"
         required: true
         type: choice
-        default: macos-26
+        default: macos-26-intel
         options:
-          - macos-26
           - macos-26-intel
       profile:
         description: "Candidate validation: quick development IPA or full release gates"
@@ -28,12 +27,12 @@ defaults:
   run:
     shell: bash
 concurrency:
-  group: ios-build-${{ github.ref }}-${{ inputs.runner }}-${{ inputs.profile || 'full' }}
+  group: ios-build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   baseline:
     if: ${{ !startsWith(github.ref_name, 'candidate/') && !startsWith(github.ref_name, 'takeover/') }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -154,7 +153,7 @@ jobs:
     # dispatches this workflow only; PR/main checks still run independently.
     uses: ./.github/workflows/architecture-boundaries.yml
     with:
-      runner: ${{ inputs.runner || 'macos-26' }}
+      runner: ${{ inputs.runner || 'macos-26-intel' }}
 
   upstream-candidate:
     if: ${{ !startsWith(github.ref_name, 'candidate/') && !startsWith(github.ref_name, 'takeover/') }}
@@ -229,10 +228,35 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  candidate-quick-regressions:
+    # Portable Swift package tests run on Ubuntu in parallel with source review.
+    # Keep the scarce macOS runner for the one actual iPhoneOS application build.
+    if: ${{ (startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/')) && inputs.profile == 'quick' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Record portable regression host
+        run: |
+          mkdir -p build/quick-tests
+          { uname -a; swift --version; } 2>&1 | tee build/quick-tests/environment.log
+      - name: Run portable quick regressions
+        run: bash Tools/test_quick_regressions.sh build/quick-tests
+      - name: Preserve quick regression evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: candidate-quick-regressions
+          path: build/quick-tests/
+          if-no-files-found: warn
+          retention-days: 14
+
   native-link-candidate:
     # Candidate and takeover maintenance branches. Never upload a source-linked fallback as the new provider.
     if: ${{ (startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/')) && inputs.profile != 'quick' }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -241,10 +265,10 @@ jobs:
     steps:
       - name: Verify selected Apple runner architecture
         env:
-          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -360,15 +384,15 @@ jobs:
     # Independent from App build modes: one real external consumer, two
     # complete historical provider revisions, exact binary rollback.
     if: ${{ (startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/')) && inputs.profile != 'quick' }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 60
     steps:
       - name: Verify selected Apple runner architecture
         env:
-          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -394,15 +418,15 @@ jobs:
     # The isolated candidate cannot use the stable build job. Keep the existing
     # product/UI/BMS protection gates as an independent Apple job instead.
     if: ${{ (startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/')) && inputs.profile != 'quick' }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 45
     steps:
       - name: Verify selected Apple runner architecture
         env:
-          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         id: checkout
         with:
@@ -438,15 +462,15 @@ jobs:
   candidate-ipa-delivery:
     if: ${{ (startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/')) && inputs.profile != 'quick' }}
     needs: [candidate-source-review, native-link-candidate, native-provider-revision-cycle, candidate-product-protection]
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 45
     steps:
       - name: Verify selected Apple runner architecture
         env:
-          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           printf 'selected_runner=%s\nhost_arch=%s\n' "$SELECTED_RUNNER" "$(uname -m)"
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -460,7 +484,7 @@ jobs:
         timeout-minutes: 10
         id: package
         env:
-          DERPLAY_SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+          DERPLAY_SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
           DERPLAY_VALIDATION_PROFILE: full
         run: |
           bash Tools/package_candidate_ipa.sh build/delivery-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/artifacts
@@ -489,15 +513,15 @@ jobs:
   candidate-quick-delivery:
     # Development artifact only: full validation remains independently selectable.
     if: ${{ (startsWith(github.ref_name, 'candidate/') || startsWith(github.ref_name, 'takeover/')) && inputs.profile == 'quick' }}
-    needs: [candidate-source-review]
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    needs: [candidate-source-review, candidate-quick-regressions]
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 30
     steps:
       - name: Verify selected Apple runner architecture
         env:
-          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+          SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
-          case "$SELECTED_RUNNER:$(uname -m)" in macos-26:arm64|macos-26-intel:x86_64) ;; *) exit 1 ;; esac
+          case "$SELECTED_RUNNER:$(uname -m)" in macos-26-intel:x86_64) ;; *) echo "Expected macos-26-intel/x86_64" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -506,14 +530,6 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 Tools/test_native_link_graph.py
           python3 Tools/test_native_provider_symbols.py
-      - name: Quick regression gates (Core, SDK, PXC and BMS)
-        run: |
-          set -o pipefail
-          mkdir -p build/quick-tests
-          swift test --package-path Modules/DerPlayCore -c release 2>&1 | tee build/quick-tests/core.log
-          swift test --package-path Modules/DerPlayIntegrationContracts -c release 2>&1 | tee build/quick-tests/sdk.log
-          swift test --package-path Modules/DerPlayAutomotiveEasyConn -c release 2>&1 | tee build/quick-tests/pxc.log
-          python3 Tools/test_coarse_bms_provider.py 2>&1 | tee build/quick-tests/bms-provider.log
       - name: Compile and verify bundled candidate once
         run: bash Tools/build_native_link_candidate.sh bundled build/quick-bundled
       - name: Audit compiled ABI and warnings
@@ -522,7 +538,7 @@ jobs:
         id: package
         timeout-minutes: 10
         env:
-          DERPLAY_SELECTED_RUNNER: ${{ inputs.runner || 'macos-26' }}
+          DERPLAY_SELECTED_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
           DERPLAY_VALIDATION_PROFILE: quick
         run: |
           bash Tools/package_candidate_ipa.sh build/quick-bundled/derived/Build/Products/Release-iphoneos/TDSCarKit.app build/artifacts
@@ -541,7 +557,6 @@ jobs:
         with:
           name: candidate-quick-evidence
           path: |
-            build/quick-tests/
             build/quick-bundled/*.log
             build/quick-bundled/*.txt
             build/quick-bundled/*.json
