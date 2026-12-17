@@ -208,7 +208,7 @@ function Retrieve-Results {
         else { Write-Host "输出未完成，已保留临时证据：$dest" -ForegroundColor Yellow }
     }
 }
-function Stop-SupersededCandidateRuns([string]$targetCommit) {
+function Stop-SupersededCandidateRuns([string]$targetCommit, [string]$work) {
     $raw = & gh run list --repo $m.repository --workflow ios-build.yml --branch $targetBranch --limit 50 --json databaseId,headSha,headBranch,status,event
     Check-Exit '检查同一候选分支的旧编译任务'
     $runs = @(($raw -join "`n") | ConvertFrom-Json | Where-Object {
@@ -220,6 +220,9 @@ function Stop-SupersededCandidateRuns([string]$targetCommit) {
         if ($run.headSha -ceq $targetCommit) {
             throw "当前提交已经有未完成的编译任务（Run $id）；为避免重复排队，请先在 Actions 中查看该任务。"
         }
+        if ($run.headSha -cnotmatch '^[0-9a-f]{40}$') { throw '旧编译任务提交身份无效' }
+        & git -C $work merge-base --is-ancestor $run.headSha $targetCommit
+        if ($LASTEXITCODE -ne 0) { throw "发现非祖先或无法确认的运行 Run $id；不取消、不触发新任务。" }
         Write-Host "取消已被新提交取代的旧任务：Run $id / $($run.headSha) / $($run.status)" -ForegroundColor Yellow
         & gh run cancel $id --repo $m.repository
         Check-Exit "取消旧编译任务 Run $id"
@@ -235,10 +238,11 @@ function Start-CandidateBuild([string]$runner, [string]$profile = "quick") {
         $head = $m.commit
         $url = "https://github.com/$($m.repository).git"
         Write-Host "候选目标：$targetBranch；提交：$head；稳定 develop 不变。"
-        Stop-SupersededCandidateRuns $head
         Push-CandidateSafely $work $url $head
         $actual = Get-CandidateRemoteHead $url
         if ($actual -cne $head) { throw '远端提交发生变化，停止触发编译' }
+        Stop-SupersededCandidateRuns $head $work
+        if ((Get-CandidateRemoteHead $url) -cne $head) { throw '远端提交发生变化，停止触发编译' }
         foreach ($flow in $m.workflows) {
             & gh workflow run $flow --repo $m.repository --ref $targetBranch -f "runner=$runner" -f "profile=$profile"; Check-Exit "触发 $flow"
         }
