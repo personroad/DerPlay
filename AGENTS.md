@@ -1,6 +1,6 @@
 # DerPlay AI 开发接管入口（现行）
 
-**当前产品基线：0.0.1 Build142。** 上一轮 Apple CI #50048384670 对 `e8f94ba` 执行了真实 iPhoneOS 构建：源码/产品保护、Bundled 构建及历史引擎生命周期试验通过；ABI 接口收集器因只扫描 Products、漏掉 SwiftPM 的 Intermediates 接口而失败，另外三种链接模式被取消，未生成 IPA。当前接管提交包含接口收集修复、iPhoneOS API/ABI digester、SDK warnings-as-errors 试验及未来枚举值安全处理；这些新修改仍需 Apple CI 验证。无当前签名 IPA/实车证据。不要将旧 CI 当当前验收。所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。
+**当前产品基线：0.0.1 Build142。** 上一轮 Apple CI #50048384670 对 `e8f94ba` 执行了真实 iPhoneOS 构建：源码/产品保护、Bundled 构建及历史引擎生命周期试验通过；ABI 接口收集器因只扫描 Products、漏掉 SwiftPM 的 Intermediates 接口而失败，另外三种链接模式被取消，未生成 IPA。当前接管提交包含接口收集修复、iPhoneOS API/ABI digester、SDK warnings-as-errors 试验及未来枚举值安全处理；这些新修改仍需 Apple CI 验证。无当前签名 IPA/实车证据。不要将旧 CI 当当前验收。所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。 当前 CarWithin 集成 revision 为 `derplay-build142-abi-forward-compat`；provider unit SHA256 `b7635d4b658bb020eb800ec3912545d3ce63c223529458c7996b0e427fe4c4b8`，adapter unit SHA256 `c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f`。
 
 ## 必读顺序
 
