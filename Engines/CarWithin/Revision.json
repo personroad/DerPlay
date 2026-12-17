@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "revisionID": "derplay-build135-native-candidate",
+  "revisionID": "derplay-build142-abi-forward-compat",
   "kind": "local-integrated",
   "status": "active",
   "sourceCommit": "a420d351ec751b2401fa634e9d7f7fcefdfd362e",
   "derivedFromRevisionID": "derplay-build134-native-candidate",
   "activeUpstreamCommit": null,
   "upstreamRepository": "https://github.com/xmz28/CarWithin.git",
-  "providerUnitSHA256": "dbf2275930339f6095f8e449026b27bd7cd06e34c984ab33bbb6f4f1e308e737",
+  "providerUnitSHA256": "b7635d4b658bb020eb800ec3912545d3ce63c223529458c7996b0e427fe4c4b8",
   "adapterUnitSHA256": "c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f"
 }

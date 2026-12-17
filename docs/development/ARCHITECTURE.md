@@ -38,7 +38,7 @@ flowchart TD
 
 ## ABI 与模块装配
 
-CarWithinNativeUnit 已开启 library evolution；生产 SDK/NativeBoundary 尚未迁移。Build142 的 SDK 隔离试验用同一 Linux 工具链、相同源码的 resilient 构建，交叉链接四组成功，不证明历史 iOS ABI 或跨工具链兼容。完整 CI 还包含 Apple 独立 trial、真实 provider 替换兼容试验和 bundled/absent/prebuilt/standalone；保持门禁，未来迁移先定义 ABI epoch、API/ABI 描述、导出符号、所有权和独立消费测试，不能仅改 build flag 或取消旧试验。源兼容与二进制兼容分别标记。用户取消旧 DerPlay 产品回滚交付，不取消独立引擎失败隔离/替换兼容性的工程验证；现有内部 fixture 是测试输入。
+CarWithinNativeUnit 已开启 library evolution；生产 SDK/NativeBoundary 尚未迁移。Build142 的 SDK 隔离试验用同一 Linux 工具链、相同源码的 resilient 构建，交叉链接四组成功，不证明历史 iOS ABI 或跨工具链兼容。Apple CI #50048384670 的实际 iPhoneOS Xcode build 已为三个模块生成并验证 public interface，但旧收集器漏查 SwiftPM 的 `Intermediates.noindex`，导致证据收集失败；修复实现见 `Tools/test_apple_abi_evolution_trial.py`。新 trial 从 Xcode verification log 定位接口、直接以 `-warnings-as-errors` 编译 SDK，并生成三个模块的 iPhoneOS API/ABI descriptors。`ProjectionControlCommand` 消费端对未知未来枚举值安全忽略，见 `docs/architecture/BUILD142-ABI-FORWARD-COMPAT.md`。生产 SDK/NativeBoundary 配置仍不切换，直到新 Apple trial 与独立消费者验证通过。完整 CI 还包含真实 provider 替换兼容试验和 bundled/absent/prebuilt/standalone；保持门禁，先定义 ABI epoch、API/ABI 描述、导出符号、所有权和独立消费测试，不能仅改 build flag 或取消旧试验。源兼容与二进制兼容分别标记。用户取消旧 DerPlay 产品回滚交付，不取消独立引擎失败隔离/替换兼容性的工程验证；现有内部 fixture 是测试输入。
 
 ## 修改规则与待解决风险
 

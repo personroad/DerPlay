@@ -9,7 +9,7 @@ Build142 runtime source 基线 `e8f94baccbec93e0842d103db98ff85591153f23`，本�
 | 类别 | 入口 | 通过条件 |
 |---|---|---|
 | 来源和所有权 | `Tools/verify_upstream_snapshots.py`, `carwithin_source_unit.py --verify-lock`, `upstream_provenance.py --require-reviewed`, `verify_architecture_ownership.py`, `verify_derplay_core_boundary.py` | 固定快照/锁一致，两批严格审查无待决或失效映射；无越界。候选 2b17cab 额外 `--require-resolved-declarations`，以 workflow 的完整命令为准。 |
-| 可移植回归 | `bash Tools/test_quick_regressions.sh build/quick-tests` | Core/SDK/PXC/BMS/KCP/Siri/ABI audit/observability 全通过。 |
+| 可移植回归 | `bash Tools/test_quick_regressions.sh build/quick-tests` | Core/SDK/PXC/BMS/KCP/Siri/ABI audit/interface parser/forward-compatibility/observability 全通过。 |
 | 路由、链接、产物 | `Tools/test_candidate_acceptance_routing.py`, `test_native_link_graph.py`, `test_native_provider_artifact.py`, `test_candidate_ipa_packaging.py` | 四模式、双 runner、quick/full、精确 SHA、防陈旧产物及候选部署保护通过。模拟不代替实际 iPhoneOS。 |
 | ABI | `Tools/test_sdk_abi_baseline.py`, `test_apple_abi_evolution_trial.py`, `test_carwithin_binary_revision_cycle.py`, `audit_native_abi.py` | 接口/API/ABI 描述、实际独立消费与替换试验；明确 toolchain、ABI epoch、缺失接口；Apple 专项需要 Xcode。 |
 | 产品保护 | `Tools/test_derplay_settings_fusion.sh`, `test_derplay_transplants.sh`、现有 UI/设置/媒体/协议/BMS smoke | 不破坏现有能力、配置、持久化、认证；真机 UI/实车单独验收。 |
@@ -35,6 +35,6 @@ Build142 runtime source 基线 `e8f94baccbec93e0842d103db98ff85591153f23`，本�
 - 对 SDK、NativeBoundary、CarWithinNativeUnit 分别核验真实 compiler invocation 的 `-enable-library-evolution`、interface module flags、iPhoneOS target triple。
 - 对 SDK 源码再做一次独立 iPhoneOS `swiftc -warnings-as-errors` 编译，避免 SwiftPM 作为 dependency 时的 `-suppress-warnings` 掩盖 SDK 自身诊断。
 - 为三个模块生成 iPhoneOS API 与 ABI digester JSON；这是新 ABI epoch 的描述证据，不是历史非 resilient 二进制兼容保证。
-- `ProjectionControlCommand` 消费端新增 `@unknown default: return`，未知未来控制命令不产生任意 HID/Siri 动作；新增 portable source regression。
+- `ProjectionControlCommand` 消费端新增 `@unknown default: return`，未知未来控制命令不产生任意 HID/Siri 动作；新增 portable source regression。Provider `Version.lock.json`、`Revision.json`、SourceMap 和 IntegrationLedger 已同步更新，精确哈希及审查证据随提交保存。
 
 本地可执行 parser/forward-compatibility tests 通过后，仍必须由 Apple Silicon 或 Intel Runner 运行完整 `full` profile。生产 ABI 设置保持不变，直到真实 iPhoneOS 证据及独立消费者兼容试验完成。

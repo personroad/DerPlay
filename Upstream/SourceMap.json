@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAgainstDerPlay": "Build135 candidate: prebuilt provider boundary and runtime-owned route; changed declaration anchors reviewed, not behavioral equivalence; Build135 selected receiver output startup policy reviewed; Build135 PXC lifecycle and route policy extraction reviewed; Build135 output input and PXC pull state reviewed; Build135 output resource and PXC variant policy reviewed; Build135 browser media lifetime, disabled route and PXC touch ownership reviewed; Build135 Core source activation transaction reviewed; existing origin scope retained",
+  "reviewedAgainstDerPlay": "Build135 candidate: prebuilt provider boundary and runtime-owned route; changed declaration anchors reviewed, not behavioral equivalence; Build135 selected receiver output startup policy reviewed; Build135 PXC lifecycle and route policy extraction reviewed; Build135 output input and PXC pull state reviewed; Build135 output resource and PXC variant policy reviewed; Build135 browser media lifetime, disabled route and PXC touch ownership reviewed; Build135 Core source activation transaction reviewed; existing origin scope retained; Build142 ABI forward-compatibility guard reviewed against the current local adapter",
   "policy": "Explicit split/related locations supplement same-path mapping. A route is not evidence of equivalent behavior. Missing or ambiguous symbols must be reviewed; original commit and hashes are resolved from pinned archives.",
   "routes": {
     "App/MediaSockets.swift": {
@@ -458,7 +458,7 @@
         "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift",
         "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift"
       ],
-      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core. Coarse CarWithinEngine retains identity, listener, session factory and control I/O dispatch; host retains admission and global callbacks. AppHost selects the source and maps product /info; concrete listener publication and preview delivery are run-bound. Coarse source/session/media host port preserves existing implementation behind Core identity handles. Provider source and product factory relocated to explicit source/adapter unit; shared host media adapter is provider-neutral. Checkpoint 116: actual product calls the public native provider/declaration entries; concrete provider bytes unchanged. Build135 maintenance: pure output activation selection moved to ReceiverOutputRegistry.Selection; Core starts only selected callbacks in historical order while retaining unconditional full shutdown. See BUILD135-OUTPUT-SELECTION-MAINTENANCE.md.",
+      "reason": "Split receiver control, listener, connection, resource ownership, routing, recovery and input policies; residual receiver remains. RTSP RECORD milestone emitted by control-session adapter; source callbacks are tied to active session/generation. Core classifies deadline, not vendor transport. Concrete output construction and typed teardown moved into AppHost ReceiverOutputResources retained by Core. Coarse CarWithinEngine retains identity, listener, session factory and control I/O dispatch; host retains admission and global callbacks. AppHost selects the source and maps product /info; concrete listener publication and preview delivery are run-bound. Coarse source/session/media host port preserves existing implementation behind Core identity handles. Provider source and product factory relocated to explicit source/adapter unit; shared host media adapter is provider-neutral. Checkpoint 116: actual product calls the public native provider/declaration entries; concrete provider bytes unchanged. Build135 maintenance: pure output activation selection moved to ReceiverOutputRegistry.Selection; Core starts only selected callbacks in historical order while retaining unconditional full shutdown. See BUILD135-OUTPUT-SELECTION-MAINTENANCE.md. Build142 ABI forward-compatibility: non-frozen ProjectionControlCommand unknown future values are ignored by the provider adapter; no unknown command is translated into HID or Siri output, and known cases are unchanged.",
       "reviewedSymbols": [
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -609,7 +609,7 @@
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "func receive(_ data: Data, identity: AccessoryIdentity,",
               "line": 47
             }
@@ -708,7 +708,7 @@
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "func receive(_ data: Data, identity: AccessoryIdentity,",
               "line": 47
             }
@@ -745,7 +745,7 @@
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "declaration": "private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "line": 80
             },
             {
@@ -793,7 +793,7 @@
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
               "declaration": "private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "line": 80
             },
             {
@@ -834,7 +834,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {",
               "line": 13
             },
@@ -879,7 +879,7 @@
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "func stopMedia(retire: Bool = false) {",
               "line": 75
             }
@@ -909,7 +909,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {",
               "line": 13
             },
@@ -954,7 +954,7 @@
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "func stopMedia(retire: Bool = false) {",
               "line": 75
             }
@@ -999,7 +999,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
               "line": 31
             }
@@ -1014,7 +1014,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
               "line": 31
             }
@@ -1125,7 +1125,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "final class CarWithinControlSession: ReceiverControlSessionPort {",
               "line": 13
             },
@@ -1146,7 +1146,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,",
               "line": 31
             }
@@ -1185,7 +1185,7 @@
             },
             {
               "path": "Engines/CarWithin/Source/CarWithinControlSession.swift",
-              "sha256": "9155f10006d427f8c7e363b689f88c4918193a13f9f8c9e74a6d765f5acf1c8e",
+              "sha256": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
               "declaration": "func stopMedia(retire: Bool = false) {",
               "line": 75
             }
