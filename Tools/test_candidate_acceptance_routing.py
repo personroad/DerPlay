@@ -207,7 +207,9 @@ for workflow_file in (root / '.github/workflows').glob('*.yml'):
     assert not re.search(r'(?<!-intel)macos-26(?!-intel)', text), workflow_file
 assert "Start-CandidateBuild 'macos-26-intel'" in menu and "Start-CandidateBuild 'macos-26'" not in menu
 assert "if ($runner -cne 'macos-26-intel')" in menu
-assert 'Stop-SupersededCandidateRuns $head' in menu and 'gh run cancel $id' in menu
+assert 'Stop-SupersededCandidateRuns $head $work' in menu and 'gh run cancel $id' in menu
+assert 'merge-base --is-ancestor $run.headSha $targetCommit' in menu
+assert menu.index('Push-CandidateSafely $work $url $head') < menu.index('Stop-SupersededCandidateRuns $head $work') < menu.index('gh workflow run $flow')
 quick_regressions = workflow.split('  candidate-quick-regressions:\n', 1)[1].split('  native-link-candidate:\n', 1)[0]
 assert 'runs-on: ubuntu-24.04' in quick_regressions
 assert 'Tools/test_quick_regressions.sh' in quick_regressions
