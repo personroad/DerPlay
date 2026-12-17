@@ -132,7 +132,6 @@ for symbol in _tds_car_kit_aes_ctr _tds_dl_aes_cbc; do
     grep -E "[[:space:]]${symbol}$" "$out/shared-defined.txt"
     if grep -Eq "[[:space:]]${symbol}$" "$out/app-defined.txt"; then echo "Duplicate native symbol in App: $symbol" >&2; exit 1; fi
 done
-if grep -Fq CarWithinProviderEntry "$out/app-defined.txt" "$out/shared-defined.txt"; then echo "Provider entry duplicated outside provider" >&2; exit 1; fi
 if [[ "$mode" != absent ]]; then
     test -f "$provider"
     grep -F 'CarWithinNativeUnit.framework/CarWithinNativeUnit' "$out/app-links.txt"
@@ -140,7 +139,7 @@ if [[ "$mode" != absent ]]; then
     grep -F 'DerPlayNativeBoundary.framework/DerPlayNativeBoundary' "$out/provider-links.txt"
     grep -F "$sdk_name" "$out/provider-links.txt"
     xcrun nm -gU "$provider" > "$out/provider-defined.txt"
-    grep -F 'CarWithinProviderEntry' "$out/provider-defined.txt"
+    python3 Tools/verify_native_provider_symbols.py "$out/app-defined.txt" "$out/shared-defined.txt" "$out/provider-defined.txt"
     if grep -Eq '[[:space:]](_tds_car_kit_aes_ctr|_tds_dl_aes_cbc)$' "$out/provider-defined.txt"; then echo 'Provider duplicated shared crypto' >&2; exit 1; fi
     for binary in "$main" "$shared" "$provider" "$sdk_bin"; do xcrun vtool -show-build "$binary"; done | tee "$out/platforms.txt"
     test "$(grep -Ec 'platform[[:space:]]+IOS[[:space:]]*$' "$out/platforms.txt")" -ge 4
@@ -160,6 +159,7 @@ if [[ "$mode" != absent ]]; then
     fi
 else
     test ! -e "$provider"
+    python3 Tools/verify_native_provider_symbols.py "$out/app-defined.txt" "$out/shared-defined.txt"
     if grep -Fq 'CarWithinNativeUnit' "$out/app-links.txt" "$out/shared-links.txt"; then echo 'Absent host still links CarWithin' >&2; exit 1; fi
     bash Tools/launch_engine_absent_host.sh --built-app "$app" 2>&1 | tee "$out/launch.log"
     printf 'PASS: actual framework-absent product linked and started on a disposable simulator.\n'

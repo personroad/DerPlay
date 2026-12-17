@@ -240,6 +240,8 @@ jobs:
         run: python3 Tools/test_candidate_acceptance_routing.py
       - name: Verify actual target membership and retained source project
         run: python3 Tools/test_native_link_graph.py
+      - name: Verify Swift provider symbol ownership regression
+        run: python3 Tools/test_native_provider_symbols.py
       - name: Build and inspect actual native product
         if: matrix.mode != 'standalone'
         run: bash Tools/build_native_link_candidate.sh '${{ matrix.mode }}' "build/candidate-${{ matrix.mode }}"

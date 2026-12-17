@@ -1,0 +1,14 @@
+# Build137 candidate — Build136 Apple evidence and symbol gate correction
+
+Input: actual GitHub Actions run 49955342652, exact Build136 `e9055b554183f88c068dbbd02b08c148f10ecd69`, candidate `takeover/build135-maintenance`. Evidence supplied by the owner in `ios-build-49955342652.zip`.
+
+## Build136 scoped acceptance actually passed
+
+- All three candidate Xcode App builds report BUILD SUCCEEDED, with the SDK framework embedded and linked; the engine-absent Debug simulator App actually installed, launched and confirmed its visible scene reported absent source, disabled projection and automatic startup. This closes the engine-absent simulator launch condition, not physical device/UI acceptance.
+- Standalone complete CarWithin macOS dynamic library/external Core consumer and independent SDK/external video adapter pass; recorded dual-display declaration and two listener lifetimes pass. Real Apple Ninebot H264/JPEG, PXC/Ford loopback, media and BMS/product protection gates pass. Product protection records five zero exit codes. These do not certify physical hardware or product performance.
+- Actual historical/current/historical binary cycle passes on macOS. `native-provider-revision-cycle/binary-cycle/cycle.json` records all three exit codes zero, expected provider images verified, fixed runtime hashes unchanged, baseline and rollback provider SHA256 equal, different candidate SHA256. This closes the scoped whole-engine macOS binary revision condition. Physical iOS runtime and approved remaining upstream dispositions remain distinct.
+- Bundled and prebuilt App builds stop at the raw `grep CarWithinProviderEntry` against `nm -gU` output. The real factory is exported as `_$s19CarWithinNativeUnit0aB13ProviderEntryO4make...` (Swift identifier substitution), so the literal search returns 1. The subsequent platform and prebuilt exact embedded binary comparisons were not reached. The overall workflow concludes failure.
+
+## Build137 necessary correction
+
+Use the Swift toolchain's demangler on original actual App/shared/provider symbol lists. Preserve raw and decoded evidence, require a real exported provider factory (`T` symbol, exact demangled module/type/method), reject any provider entry definition outside the provider. Retain existing duplicate C symbol, SDK/shared linkage, platform and prebuilt exact byte checks. The same decoded ownership rule applies to the absent mode. Six regression cases (actual Build136 mangled symbol, missing factory, duplicate App and shared entries, absent, non-exported factory) pass locally; replay of complete original Build136 bundled/prebuilt/absent symbol lists passes locally. This is not a fresh Xcode run or a binary rebuild. Build137 must pass the remaining gates on Apple. Increment App/Widget build metadata to 137; no provider, SDK, BMS, UI or protocol production change, no upstream pin or stable branch promotion, no release.
