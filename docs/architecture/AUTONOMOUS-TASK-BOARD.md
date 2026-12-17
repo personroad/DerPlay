@@ -1,7 +1,19 @@
 # Active DerPlay architecture task ledger — Build135 candidate, coarse-grained convergence
 
 Architecture decision approved by the owner: lightweight DerPlayCore + intact CarWithin engine + coarse-grained capability extensions. [Binding execution directive](COARSE-GRAINED-DEVELOPMENT-DISCIPLINE.md) supersedes mandatory fine-grained decomposition, not historical evidence. Baseline `db189e9726e79ad21ce9ef20cb6db69b847d6b55` (0.0.1 Build65, internal). The prior three-wire experiment is now reviewed and withdrawn from active source; its complete recoverable patch and untracked source archive is retained under `AI-Handoff/History/Frozen-MotorcycleWire-db189e9.zip` (SHA256 `66bab6b9447d3fc50d391c1c762d77e7dd523e59398a2ef1f743da16ffe76020`). No new package or reversal of previously accepted stable modules. This is a scope disposition, not new feature completion.
-## Latest active maintenance checkpoint — implementation `44de12c` (Build135 candidate)
+## Latest active maintenance checkpoint — implementation `14b3853` (Build135 candidate)
+
+Branch `takeover/build135-maintenance`; original candidate `c25e908` and stable develop `271a009` unchanged. Implementation `14b38531e2a8d6294679f585592184676654a1c2`, tree `3c27b2fbc4b27e69789e21794c95749839a98153`. See [scoped evidence](BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md).
+
+- A/D/F/I: actual baseline stale Home/Back regression fails; three real host binding fixtures now pass. Generation-bound CarLife/CarLink direct/relay callbacks preserve existing queue and input ownership. KOVE control, Ninebot navigation and CarLink pairing initiation source-wired; no physical acceptance. Core 72/72; ReceiverSupport 5/5.
+- E/F/G: PXC pull accounting moved to existing AutomotiveEasyConn under existing host lock; three policies preserve variant behavior. 18/18 package tests; six native TCP loopback invocations including Voge restart rejects old acquired and pending pulls with no stale video and accepts fresh frames; 16 automotive/Ford invocations (one repeated). Ninebot portable 7/7. Socket ownership and remaining variant session boundary stay open.
+- B/C/H: no new SDK, CarWithin engine or BLE/BMS production implementation; no new acceptance claimed. No new package or queue.
+- J/K: strict provenance 103+50 path dispositions, 571 reviewed links, zero pending/stale/ambiguous/unmapped Swift declarations; 21 previously deferred origins remain. 13 tool tests and architecture/runtime/project/native graph/routing/provider lock/snapshot checks pass. Standalone candidate CI adds four independent regression gates; regular architecture CI adds output regression. Remote CI and Apple compilation not run here.
+- L: cumulative bundle and exact tree patch fallback accompany this checkpoint; no push, merge, release, Build bump or formal pin change.
+
+Next executable source work: remaining output callback/resource composition (status and pairing cleanup require distinct lifecycle review), further PXC variant/session state boundary where justified by coarse-grained discipline, actual runtime media/touch port integration. Apple native H264/JPEG, Xcode build, cross-version engine runtime replacement/rollback, no-engine App launch, vehicle/BLE, performance, Windows and signing remain separate open gates. No whole line formally accepted.
+
+## Previous maintenance checkpoint — implementation `44de12c` (Build135 candidate)
 
 The current recoverable implementation branch is `takeover/build135-maintenance`, based on the original candidate `c25e908`; stable develop remains `271a009` / Build132. Implementation commit `44de12c363af6e936ac5127b2f58f23b9350ee3f` has source tree `c847cce0f7367134bf3791bf664a4ffdd75c983d`. The latest maintenance package carries the original full history plus the complete incremental branch; no remote push, stable merge, Build bump, pin promotion or release occurred.
 
