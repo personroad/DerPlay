@@ -19,7 +19,8 @@ def run(root, validate):
     cfmoto = (app/'CfmotoOutput.swift').read_text()
     controller = (app/'ReceiverViewController.swift').read_text()
     menu = extract(controller, '    private enum HeadUnitOutput: Int {', '    private var airPlayStreamID:')
-    variant = extract(pxc, '    enum Variant:', '    private enum Port')
+    variant = (extract(pxc, '    enum Variant:', '    private enum Port')
+               if '    enum Variant:' in pxc else 'typealias Variant = PxcSessionVariant\ntypealias MediaSize = ProjectionVideoFormat')
     capture = extract(pxc, '    struct CaptureConfiguration', '    func start() throws')
     profile = extract(cfmoto, 'struct CfmotoProfile:', '/// Direct compressed-frame path')
     stubs = '''import Foundation
@@ -319,6 +320,8 @@ def run(root, validate):
         canvas_catalog = ROOT/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift'
         sdk = ROOT/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift'
         extra = [str(path) for path in [adapter, ford_protocol, profile_catalog, canvas_catalog, sdk] if path.exists()]
+        if 'typealias Variant = PxcSessionVariant' in variant:
+            extra.append(str(adapter.parent/'PxcSessionPolicies.swift'))
         subprocess.run(['swiftc','-swift-version','5',str(src),str(app/'MotorcycleProfile.swift'),*extra,str(app/'TailingProtocol.swift'),str(root/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(temp/'test')],check=True)
         return json.loads(subprocess.check_output([str(temp/'test')],text=True))
 

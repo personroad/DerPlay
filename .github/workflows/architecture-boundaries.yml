@@ -152,6 +152,9 @@ jobs:
       - name: Output input retirement fixture (recording endpoints)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_output_input_retirement.py
+      - name: Output resource retirement fixture (recording transports)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 Tools/test_output_resource_retirement.py
       - name: Legacy media channel ownership fixture (recording sockets)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_media_channel_retirement.py

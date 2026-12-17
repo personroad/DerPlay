@@ -102,3 +102,38 @@ final class PxcPullStateTests: XCTestCase {
         XCTAssertEqual(pulls.take(), old + 1)
     }
 }
+
+final class PxcSessionVariantTests: XCTestCase {
+    func testAllHistoricalVariantPolicies() {
+        let expected: [(PxcSessionVariant, Bool, Bool, Bool, Bool, Bool, Bool)] = [
+            (.standard,false,false,false,false,false,false),
+            (.standardHeartbeat,false,false,false,true,false,false),
+            (.storr500,true,false,false,false,false,false),
+            (.ns150la,true,true,true,false,true,false),
+            (.ns125la,false,false,false,false,true,false),
+            (.ns150gx25,true,true,true,false,true,false),
+            (.yilianTravel,false,false,false,false,false,false),
+            (.qj600RS,false,false,false,true,false,false),
+            (.ufr150vvl,false,false,true,false,false,false),
+            (.easyConnLegacy,false,false,false,false,false,false),
+            (.zontes150D,true,false,true,false,false,true),
+            (.cfmoto800MTX,true,false,false,true,false,false),
+            (.voge250RR,false,false,true,false,false,false),
+            (.nwt150Pro2025,false,false,false,false,false,false)
+        ]
+        XCTAssertEqual(expected.map { $0.0 }, PxcSessionVariant.allCases)
+        for (variant, skip, wake, pull, heartbeat, honda, zontes) in expected {
+            XCTAssertEqual(variant.skipsEasyConnDiscovery, skip)
+            XCTAssertEqual(variant.usesWakeProbe, wake)
+            XCTAssertEqual(variant.respondsToEveryPull, pull)
+            XCTAssertEqual(variant.sendsControlHeartbeat, heartbeat)
+            XCTAssertEqual(variant.packageName, honda ? "com.sundirohonda.app" : nil)
+            XCTAssertEqual(variant.reverseMediaPorts.media, zontes ? 10711 : 10921)
+            XCTAssertEqual(variant.reverseMediaPorts.video, zontes ? 10710 : 10920)
+            let expectedMode: PxcPullState.Mode = variant == .voge250RR || variant == .ufr150vvl
+                ? .boundedEveryPull : (pull ? .everyPull : .coalescing)
+            XCTAssertEqual(variant.pullMode(fordPlain: false), expectedMode)
+            XCTAssertEqual(variant.pullMode(fordPlain: true), .boundedEveryPull)
+        }
+    }
+}

@@ -50,7 +50,7 @@ public enum PxcSessionRoute: Equatable {
 /// Native PXC pull accounting, owned by the connection's existing condition.
 /// No socket, timer, clock or scheduling ownership is transferred.
 public struct PxcPullState {
-    public enum Mode { case coalescing, everyPull, boundedEveryPull }
+    public enum Mode: Equatable { case coalescing, everyPull, boundedEveryPull }
     public private(set) var pending = 0
     public private(set) var generation = 0
     public private(set) var lastRequestAt: Double?
@@ -86,5 +86,24 @@ public struct PxcPullState {
 
     public func hasQueued(generation: Int) -> Bool {
         self.generation == generation && pending > 0
+    }
+}
+
+/// Model-specific transport policy; the connection still owns sockets and authentication.
+public enum PxcSessionVariant: Equatable, CaseIterable {
+    case standard, standardHeartbeat, storr500, ns150la, ns125la, ns150gx25, yilianTravel, qj600RS, ufr150vvl, easyConnLegacy, zontes150D, cfmoto800MTX, voge250RR, nwt150Pro2025
+
+    public var packageName: String? { self == .ns125la || usesWakeProbe ? "com.sundirohonda.app" : nil }
+    public var reverseMediaPorts: (media: UInt16, video: UInt16) { self == .zontes150D ? (10711, 10710) : (10921, 10920) }
+    public var skipsEasyConnDiscovery: Bool { self == .ns150la || self == .ns150gx25 || self == .zontes150D || self == .cfmoto800MTX || self == .storr500 }
+    public var usesWakeProbe: Bool { self == .ns150la || self == .ns150gx25 }
+    public var respondsToEveryPull: Bool { self == .ufr150vvl || self == .ns150la || self == .ns150gx25 || self == .zontes150D || self == .voge250RR }
+    /// 800MT-X、赛 600RS 与上游明确指定的普通 PXC 档位使用主动保活。
+    public var sendsControlHeartbeat: Bool { self == .cfmoto800MTX || self == .qj600RS || self == .standardHeartbeat }
+
+    /// Ford plain is an explicit route selection and does not change the model.
+    public func pullMode(fordPlain: Bool) -> PxcPullState.Mode {
+        if self == .voge250RR || self == .ufr150vvl || fordPlain { return .boundedEveryPull }
+        return respondsToEveryPull ? .everyPull : .coalescing
     }
 }

@@ -5,9 +5,9 @@ import Darwin
 struct CarLifeDiscoverySmoke {
     static func main() throws {
         let output = CarLifeOutput()
-        output.onLog = { print($0); fflush(stdout) }
+        let callbacks = CarLifeOutput.Callbacks(onLog: { print($0); fflush(stdout) })
         if CommandLine.arguments.count > 1 {
-            output.start(targetAddress: CommandLine.arguments[1], width: 1280, height: 720, fps: 30)
+            output.start(targetAddress: CommandLine.arguments[1], width: 1280, height: 720, fps: 30, callbacks: callbacks)
             Thread.sleep(forTimeInterval: 40)
             output.stop()
             Thread.sleep(forTimeInterval: 0.3)
@@ -37,7 +37,7 @@ struct CarLifeDiscoverySmoke {
             let count = recv(fd, &bytes, bytes.count, 0)
             return count >= 0 ? String(decoding: bytes.prefix(count), as: UTF8.self) : nil
         }
-        output.start(targetAddress: "127.0.0.1", width: 1280, height: 720, fps: 30)
+        output.start(targetAddress: "127.0.0.1", width: 1280, height: 720, fps: 30, callbacks: callbacks)
         Thread.sleep(forTimeInterval: 0.4)
         precondition(query("not a discovery") == nil)
         precondition(query("{\"carlifehost\":\"carlife\",\"status\":\"ready\"}") == nil)
@@ -45,12 +45,12 @@ struct CarLifeDiscoverySmoke {
         precondition(reply["status"] == "ready" && reply["carlifehost"] == "carlife")
         output.stop()
         Thread.sleep(forTimeInterval: 0.3)
-        output.start(targetAddress: "127.0.0.2", width: 1280, height: 720, fps: 30)
+        output.start(targetAddress: "127.0.0.2", width: 1280, height: 720, fps: 30, callbacks: callbacks)
         Thread.sleep(forTimeInterval: 0.3)
         precondition(query("carlifehost") == nil, "Must reject a different explicitly selected peer")
         output.stop()
         Thread.sleep(forTimeInterval: 0.3)
-        output.start(targetAddress: "127.0.0.1", width: 1280, height: 720, fps: 30)
+        output.start(targetAddress: "127.0.0.1", width: 1280, height: 720, fps: 30, callbacks: callbacks)
         Thread.sleep(forTimeInterval: 0.3)
         precondition(query("carlifehost") != nil, "Restart must rebind the discovery port")
         output.stop()

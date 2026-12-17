@@ -16,17 +16,7 @@ import DerPlayAutomotiveEasyConn
 /// 3. 仪表反过来连回手机的三个端口，在 10922 上驱动控制握手（通道选择、身份、SN 校验）；
 /// 4. 10921 上仪表下发采集配置与开流请求，10920 上仪表用 114 逐帧"拉"裸 H.264。
 final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
-    enum Variant: Equatable {
-        case standard, standardHeartbeat, storr500, ns150la, ns125la, ns150gx25, yilianTravel, qj600RS, ufr150vvl, easyConnLegacy, zontes150D, cfmoto800MTX, voge250RR, nwt150Pro2025
-
-        var packageName: String? { self == .ns125la || usesWakeProbe ? "com.sundirohonda.app" : nil }
-        var reverseMediaPorts: (media: UInt16, video: UInt16) { self == .zontes150D ? (10711, 10710) : (10921, 10920) }
-        var skipsEasyConnDiscovery: Bool { self == .ns150la || self == .ns150gx25 || self == .zontes150D || self == .cfmoto800MTX || self == .storr500 }
-        var usesWakeProbe: Bool { self == .ns150la || self == .ns150gx25 }
-        var respondsToEveryPull: Bool { self == .ufr150vvl || self == .ns150la || self == .ns150gx25 || self == .zontes150D || self == .voge250RR }
-        /// 800MT-X、赛 600RS 与上游明确指定的普通 PXC 档位使用主动保活。
-        var sendsControlHeartbeat: Bool { self == .cfmoto800MTX || self == .qj600RS || self == .standardHeartbeat }
-    }
+    typealias Variant = PxcSessionVariant
 
     typealias MediaSize = ProjectionVideoFormat
 
@@ -1190,8 +1180,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                 return
             }
             // These instruments expect a reply for every pull.
-            let mode: PxcPullState.Mode = (variant == .voge250RR || variant == .ufr150vvl || usesFordPlain)
-                ? .boundedEveryPull : (variant.respondsToEveryPull ? .everyPull : .coalescing)
+            let mode = variant.pullMode(fordPlain: usesFordPlain)
             if !pulls.receive(mode: mode, at: ProcessInfo.processInfo.systemUptime) {
                 condition.unlock()
                 throw TailingError.protocolFailure(usesFordPlain ? "Ford 拉帧请求积压" : "\(dashboard) 拉帧请求积压")

@@ -1,0 +1,23 @@
+# Build135 maintenance — output resource lifecycle and PXC variant policy
+
+Baseline `1ff7112`, original candidate `c25e908`, stable develop `271a009`. Candidate maintenance only; no new package, provider implementation change, Build bump, upstream pin promotion or release.
+
+## Output callbacks and actual input port
+
+CarLife owns a separate serial output queue. Previously the host assigned its mutable callback properties from the receiver queue before asynchronous stop/start completed; old input, release and queued state could consequently resolve the new callbacks. The actual original start/session/stop/state methods compiled with recording transport endpoints reproduce this failure (Signal 4, expected exit 1). Now the host supplies one callback bundle, installed on CarLife's existing queue only after retiring the previous run; stop releases with the old bundle before clearing it, and pending main-queue state captures its callback at enqueue. No new network behavior, queue, media buffer or wire protocol.
+
+NativeReceiver gates instrument/automotive output status at actual main delivery. CarLink direct and relay retain their existing status logging and gate UI delivery; the main-owned pairing generation is recorded at presentation. Runtime teardown and provider pairing end retire only the matching generation, once. This prevents a delayed old end from closing a new pairing alert while retaining stop cleanup. The actual host binding and Core runtime fixture verifies these cases; UIKit presentation itself remains untested. CarLife/CarLink direct/relay use the existing ProjectionTouchSnapshotBridge via the real host input factory, preserving the prior generation, per-source identity, coordinates, order, multi-contact release and fallback for IDs outside the contract. No SDK API change, new packet or media copy. Browser's independent dynamic-source path remains unchanged.
+
+## PXC variant policy
+
+The 14 named variants move without changing case names or policy values into `PxcSessionVariant` in the existing AutomotiveEasyConn package. App PxcConnection retains `Variant` as a type alias. Model-specific discovery, package name, reverse media ports, wake probe, heartbeat and pull pacing remain identical. The pure `pullMode(fordPlain:)` preserves explicit Ford plain bounded pacing, Voge/UFR 64-bounded pacing, every-pull and coalescing. Socket, lock, condition, authentication, failure, heartbeat timing and wire-command ownership stay in PxcConnection. No Ford/authentication merge. Historical profile/menu IDs remain unchanged.
+
+## Actual evidence
+
+- CarLife baseline fails with old input rebound to the new callback bundle; fixed actual resource lifecycle fixture passes. Actual CarLink host state/pairing fixture passes, including delayed end and idempotent cleanup. Three actual host input bindings pass multi-touch/release/legacy ID fallback and run isolation. NativeReceiver and CarLife/PXC Swift frontend parse passes; recording fixtures are not Apple Network/GUI/hardware tests.
+- AutomotiveEasyConn Release 19/19 (new all-14-variant test, both Ford modes), six native PXC TCP loopbacks, 16 automotive/Ford TCP invocations (one repeated). The first concurrent Ford run hit the shared TCP port; the preserved conflict log is environment/test scheduling evidence, not a protocol regression. Serial rerun passes. Existing profile/parser/media/canvas and historical menu snapshot checks pass.
+- Core Release 72/72; SDK 7/7; ReceiverSupport 5/5; Ninebot portable 7/7. Actual host media/BMS fixture and Browser PCM/secondary-display retirement fixture pass. Three-mode native graph, CI candidate routing, Core/ownership, upstream snapshot/provider lock checks pass. No real Apple build or device acceptance.
+- Standalone candidate and regular architecture CI gain an independent resource retirement fixture. Remote CI is not executed here.
+- Reviewed changed declaration targets against the exact baseline source and retained line anchors; affected bodies only change scoped callback ownership/delivery and pure variant policy selection. Rebound adapted path destinations and appended this evidence; upstream origin hashes, prior evidence and pins retained. The new strict audit and tool tests are recorded in accompanying logs.
+
+Remaining: complete coarse output/provider resource composition only where justified, PXC local state and actual device paths, media/engine performance, Apple native H264/JPEG, actual independently linked absent-engine App launch, real provider replacement/rollback, physical vehicles/BLE, Windows and signing. No whole A–L line accepted; portable evidence cannot substitute for full product/device gates.

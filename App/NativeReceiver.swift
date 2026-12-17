@@ -88,6 +88,7 @@ final class NativeReceiver {
     var onCarLinkState: ((String) -> Void)?
     var onCarLinkPairing: ((CarLinkDirect.PairingRequest, UUID) -> Void)?
     var onCarLinkPairingEnded: (() -> Void)?
+    private var carLinkPairingRun: UUID? // main queue only
     /// Main thread: the primary browser's screen changed.
     var onBrowserDisplay: ((BrowserDisplay?, UUID?) -> Void)?
     /// Main thread: a browser keeps hitching.
@@ -337,6 +338,25 @@ final class NativeReceiver {
             outputs: ReceiverOutputResources(queue: ownerQueue).makeLifecycle())
     }
 
+    private func makeOutputStateCallback<Value>(run: UUID, deliver: @escaping (NativeReceiver, Value) -> Void) -> (Value) -> Void {
+        { [weak self] value in
+            let delivery = { [weak self] in
+                guard let self, self.runtime.isCurrent(run) else { return }
+                deliver(self, value)
+            }
+            if Thread.isMainThread { delivery() }
+            else { DispatchQueue.main.async { delivery() } }
+        }
+    }
+
+    private func retireCarLinkPairing(run: UUID) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.carLinkPairingRun == run else { return }
+            self.carLinkPairingRun = nil
+            self.onCarLinkPairingEnded?()
+        }
+    }
+
     /// Installed on the browser server's owner queue after the previous server
     /// has stopped. Old callbacks retain their original run, even across queues.
     private func configureBrowserCallbacks(_ output: VideoOutputServer, run: UUID) {
@@ -388,7 +408,7 @@ final class NativeReceiver {
     private func makeOutputInputCallbacks(source: String, run: UUID)
         -> (touches: ([TouchPoint]) -> Void, control: (CarPlayControl) -> Void) {
         (
-            touches: { [weak self] points in self?.touches(source: source, points, expectedGeneration: run) },
+            touches: makeProjectionTouchBridge(source: source, generation: run),
             control: { [weak self] control in self?.press(control, expectedGeneration: run) }
         )
     }
@@ -426,7 +446,7 @@ final class NativeReceiver {
                         model: phone.model, systemVersion: phone.systemVersion, width: phone.width, height: phone.height, rotation: phone.rotation)
                     self.zeeho62.start(localAddress: configuration.address,
                         targetAddress: configuration.zeehoAutomaticAddress ? "" : target, phone: legacyPhone,
-                        onState: { [weak self] in self?.onZeehoState?($0) },
+                        onState: self.makeOutputStateCallback(run: outputRun) { $0.onZeehoState?($1) },
                         onLog: { [weak self] in self?.log($0) },
                         requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: "极核 6.2 寸解码恢复", expectedGeneration: outputRun) },
                         onReconnected: { [weak self] address in self?.watchVideoAfterReconnect(.zeeho62, address: address, run: run) },
@@ -440,7 +460,7 @@ final class NativeReceiver {
                         encodeProfile: configuration.zeehoEncodeProfile,
                         videoMode: configuration.zeehoVideoMode,
                         sourceSize: InstrumentFrameSize(width: configuration.width, height: configuration.height), phone: phone,
-                        onState: { [weak self] in self?.onZeehoState?($0) },
+                        onState: self.makeOutputStateCallback(run: outputRun) { $0.onZeehoState?($1) },
                         onLog: { [weak self] in self?.log($0) },
                         onInput: configuration.zeehoHandlebarInput ? { [weak self, token = self.generation] event in
                             self?.handleZeehoInput(event, generation: token)
@@ -458,7 +478,7 @@ final class NativeReceiver {
                     model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
                     width: configuration.width, height: configuration.height, rotation: 1)
                 output.start(localAddress: configuration.address, targetAddress: target, phone: phone, profile: profile,
-                             onState: { [weak self] in self?.onCfmotoState?($0) },
+                             onState: self.makeOutputStateCallback(run: outputRun) { $0.onCfmotoState?($1) },
                              onLog: { [weak self] in self?.log($0) },
                              requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: "春风解码恢复", expectedGeneration: outputRun) },
                              onGiveUp: { [weak self] in self?.expireInstrumentRecovery(.cfmoto, run: run) },
@@ -468,7 +488,7 @@ final class NativeReceiver {
         providers[.motorcycle] = {
             if let profile = configuration.motorcycleProfile {
                 let address = configuration.motorcycleAddress ?? ""
-                let state: (String) -> Void = { [weak self] in self?.onMotorcycleState?($0) }
+                let state: (String) -> Void = self.makeOutputStateCallback(run: outputRun) { $0.onMotorcycleState?($1) }
                 let log: (String) -> Void = { [weak self] in self?.log($0) }
                 let keyframe: () -> Void = { [weak self] in self?.requestExternalKeyFrame(reason: "摩托车仪表解码恢复", expectedGeneration: outputRun) }
                 if profile.transport == .kove800XEY {
@@ -539,7 +559,7 @@ final class NativeReceiver {
                                     self.activeInput?.sendPlayback(action)
                                 }
                             }
-                        }, onAutomotiveState: self.onAutomotiveState, onNegotiatedCanvas: onNegotiatedCanvas)
+                        }, onAutomotiveState: self.makeOutputStateCallback(run: outputRun) { $0.onAutomotiveState?($1) }, onNegotiatedCanvas: onNegotiatedCanvas)
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
                     let token = self.koveVideoSource.currentRevision
@@ -563,7 +583,7 @@ final class NativeReceiver {
                 let target = configuration.eylinkAddress.flatMap({ $0.isEmpty ? nil : $0 })
                     ?? PxcConnection.gateway(for: configuration.address) ?? "192.168.43.1"
                 self.eylink.start(localAddress: configuration.address, targetAddress: target, profile: profile,
-                                  onState: { [weak self] in self?.onEylinkState?($0) },
+                                  onState: self.makeOutputStateCallback(run: outputRun) { $0.onEylinkState?($1) },
                                   onLog: { [weak self] in self?.log($0) },
                                   requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: "ZXMOTO 解码恢复", expectedGeneration: outputRun) })
             }
@@ -572,7 +592,7 @@ final class NativeReceiver {
             if let target = configuration.ninebotAddress {
                 let run = self.generation
                 self.ninebot.start(localAddress: configuration.address, targetAddress: target, mode: configuration.ninebotMode,
-                    onState: { [weak self] in self?.onNinebotState?($0) },
+                    onState: self.makeOutputStateCallback(run: outputRun) { $0.onNinebotState?($1) },
                     onLog: { [weak self] in self?.log($0) },
                     requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("九号解码恢复"), expectedGeneration: outputRun) },
                     currentWiFiAddress: ReceiverConfiguration.wifiIPv4Address,
@@ -589,25 +609,23 @@ final class NativeReceiver {
         providers[.declaredJPEG] = {
             if let preset = configuration.declaredProtocolOutput, preset.engine == .declaredJPEGV1 {
                 self.declaredJPEG.start(local: configuration.address, preset: preset,
-                    state: { [weak self] message in
-                        self?.log(message)
-                        self?.onTailingState?(message)
+                    state: self.makeOutputStateCallback(run: outputRun) { receiver, message in
+                        receiver.log(message)
+                        receiver.onTailingState?(message)
                     },
                     keyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("自定义仪表协议"), expectedGeneration: outputRun) })
             }
         }
         providers[.tailingSeven] = {
             if let target = configuration.tailingSevenAddress {
-                self.tailingSeven.start(local: configuration.address, instrument: target, state: { [weak self] message in
-                    DispatchQueue.main.async { [weak self] in self?.onTailingState?(message) }
-                }, log: { [weak self] in self?.log($0) },
+                self.tailingSeven.start(local: configuration.address, instrument: target, state: self.makeOutputStateCallback(run: outputRun) { $0.onTailingState?($1) }, log: { [weak self] in self?.log($0) },
                 requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: "台铃 7 寸视频连接", expectedGeneration: outputRun) })
             }
         }
         providers[.tailing] = {
             if let target = configuration.tailingAddress {
                 self.tailing.onLog = { [weak self] in self?.log($0) }
-                self.tailing.onState = { [weak self] in self?.onTailingState?($0) }
+                self.tailing.onState = self.makeOutputStateCallback(run: outputRun) { $0.onTailingState?($1) }
                 self.tailing.onKeyframeRequest = { [weak self] in self?.requestExternalKeyFrame(reason: CWL("台铃解码恢复"), expectedGeneration: outputRun) }
                 let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
                     versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
@@ -621,37 +639,40 @@ final class NativeReceiver {
                 self.zxmoto.start(localAddress: configuration.address, targetAddress: target,
                     port: configuration.zxmotoPort, sourceWidth: configuration.width,
                     sourceHeight: configuration.height,
-                    onState: { [weak self] in self?.onZxMotoState?($0) },
+                    onState: self.makeOutputStateCallback(run: outputRun) { $0.onZxMotoState?($1) },
                     onLog: { [weak self] in self?.log($0) },
                     requestKeyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("ZxMoto 解码恢复"), expectedGeneration: outputRun) })
             }
         }
         providers[.carLife] = {
             if configuration.carLifeEnabled {
-                self.carLife.onLog = { [weak self] in self?.log($0) }
-                self.carLife.onState = { [weak self] in self?.onCarLifeState?($0) }
                 let input = self.makeOutputInputCallbacks(source: "carlife", run: outputRun)
-                self.carLife.onTouches = input.touches
-                self.carLife.onControl = input.control
-                self.carLife.onKeyframeRequest = { [weak self] in self?.requestExternalKeyFrame(reason: $0, expectedGeneration: outputRun) }
                 self.carLife.start(targetAddress: configuration.carLifeAddress, width: configuration.width,
-                                   height: configuration.height, fps: configuration.maxFPS)
+                    height: configuration.height, fps: configuration.maxFPS, callbacks: .init(
+                        onLog: { [weak self] in self?.log($0) },
+                        onState: self.makeOutputStateCallback(run: outputRun) { $0.onCarLifeState?($1) },
+                        onTouches: input.touches, onControl: input.control,
+                        onKeyframeRequest: { [weak self] in self?.requestExternalKeyFrame(reason: $0, expectedGeneration: outputRun) }))
             }
         }
         providers[.carLinkDirect] = {
             if let address = configuration.carLinkHeadUnitAddress, let localIP = ReceiverConfiguration.wifiIPv4Address() {
                 self.carLinkDirect.onState = { [weak self] status in
                     self?.log(status)
-                    DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(status) }
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.runtime.isCurrent(outputRun) else { return }
+                        self.onCarLinkState?(status)
+                    }
                 }
                 self.carLinkDirect.onPairing = { [weak self] request, id in
                     DispatchQueue.main.async { [weak self] in
                         guard let self, self.runtime.isCurrent(outputRun) else { return }
+                        self.carLinkPairingRun = outputRun
                         self.onCarLinkPairing?(request, id)
                     }
                 }
                 self.carLinkDirect.onPairingEnded = { [weak self] in
-                    DispatchQueue.main.async { [weak self] in self?.onCarLinkPairingEnded?() }
+                    self?.retireCarLinkPairing(run: outputRun)
                 }
                 let input = self.makeOutputInputCallbacks(source: "carlink-direct", run: outputRun)
                 self.carLinkDirect.onTouches = input.touches
@@ -659,14 +680,19 @@ final class NativeReceiver {
                 self.carLinkDirect.onKeyframe = { [weak self] in self?.requestExternalKeyFrame(reason: CWL("CarLink 直连"), expectedGeneration: outputRun) }
                 self.carLinkDirect.start(headUnit: address, localIP: localIP, fps: configuration.maxFPS)
             } else if configuration.carLinkHeadUnitAddress != nil {
-                DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(CWL("请先加入 CarLink 车机可访问的 Wi-Fi。")) }
+                self.makeOutputStateCallback(run: outputRun) { (receiver: NativeReceiver, status: String) in
+                    receiver.onCarLinkState?(status)
+                }(CWL("请先加入 CarLink 车机可访问的 Wi-Fi。"))
             }
         }
         providers[.carLinkRelay] = {
             if let address = configuration.carLinkRelayAddress {
                 self.carLink.onState = { [weak self] status in
                     self?.log(status)
-                    DispatchQueue.main.async { [weak self] in self?.onCarLinkState?(status) }
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.runtime.isCurrent(outputRun) else { return }
+                        self.onCarLinkState?(status)
+                    }
                 }
                 let input = self.makeOutputInputCallbacks(source: "carlink-relay", run: outputRun)
                 self.carLink.onTouches = input.touches
@@ -857,9 +883,11 @@ final class NativeReceiver {
     }
     private func stopOnQueue() {
         zeehoConfirmHeld = false
+        let retiringRun = generation
         runtime.stop(cancelListener: { $0.stop() }, resetBeforeOutputs: {
             instrumentRecovery.reset()
             receivedBrowserVideo = false
+            retireCarLinkPairing(run: retiringRun)
         }, resetAfterOutputs: {
             #if DEBUG
             diagnosticStarted = ProcessInfo.processInfo.systemUptime

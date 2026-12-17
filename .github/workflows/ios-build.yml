@@ -261,6 +261,12 @@ jobs:
           set -o pipefail
           mkdir -p build/candidate-standalone
           python3 Tools/test_output_input_retirement.py 2>&1 | tee build/candidate-standalone/output-input.log
+      - name: Output resource retirement regression
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          python3 Tools/test_output_resource_retirement.py 2>&1 | tee build/candidate-standalone/output-resource.log
       - name: Automotive PXC state regression
         if: ${{ !cancelled() && matrix.mode == 'standalone' }}
         run: |

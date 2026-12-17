@@ -26,6 +26,9 @@ for branch, candidate in [('develop', False), ('main', False), ('candidate/indep
     for job in ('baseline', 'architecture', 'upstream-candidate'):
         assert condition(job, branch) == (not candidate), (branch, job)
 assert 'mode: [bundled, absent, standalone, prebuilt]' in workflow
+resource_gate = workflow.split('      - name: Output resource retirement regression\n', 1)[1].split('      - name:', 1)[0]
+assert "!cancelled() && matrix.mode == 'standalone'" in resource_gate
+assert 'python3 Tools/test_output_resource_retirement.py' in resource_gate
 core_gate = workflow.split('      - name: Core lifecycle and media regression suite\n', 1)[1].split('      - name:', 1)[0]
 assert "!cancelled() && matrix.mode == 'standalone'" in core_gate
 assert 'swift test --package-path Modules/DerPlayCore -c release' in core_gate

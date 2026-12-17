@@ -34,17 +34,22 @@ final class CarLifeOutput {
     private var discoveryErrorLogged = false
     private var timer: DispatchSourceTimer?
 
-    var onLog: ((String) -> Void)?
-    var onState: ((String) -> Void)?
-    /// Every finger the head unit holds, normalized 0…1; an empty list releases them.
-    var onTouches: (([TouchPoint]) -> Void)?
-    var onControl: ((CarPlayControl) -> Void)?
-    var onKeyframeRequest: ((String) -> Void)?
+    // A callback bundle belongs to one output run. Install it on the owner
+    // queue only after the previous run's release callbacks have completed.
+    struct Callbacks {
+        var onLog: ((String) -> Void)? = nil
+        var onState: ((String) -> Void)? = nil
+        var onTouches: (([TouchPoint]) -> Void)? = nil
+        var onControl: ((CarPlayControl) -> Void)? = nil
+        var onKeyframeRequest: ((String) -> Void)? = nil
+    }
+    private var callbacks = Callbacks()
 
-    func start(targetAddress: String?, width: Int, height: Int, fps: Int) {
+    func start(targetAddress: String?, width: Int, height: Int, fps: Int, callbacks: Callbacks = .init()) {
         queue.async { [weak self] in
             guard let self else { return }
             self.stopOnQueue()
+            self.callbacks = callbacks
             self.running = true
             self.targetAddress = targetAddress.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
             self.videoWidth = width; self.videoHeight = height; self.maxFPS = max(1, min(60, fps))
@@ -132,9 +137,9 @@ final class CarLifeOutput {
         let session = Session(peer: peer, width: videoWidth, height: videoHeight, maxFPS: maxFPS)
         session.log = { [weak self] in self?.log("CarLife \($0)") }
         session.onState = { [weak self] in self?.state($0) }
-        session.onTouches = { [weak self] in self?.onTouches?($0) }
-        session.onControl = { [weak self] in self?.onControl?($0) }
-        session.onKeyframeRequest = { [weak self] in self?.onKeyframeRequest?("CarLife：\($0)") }
+        session.onTouches = { [weak self] in self?.callbacks.onTouches?($0) }
+        session.onControl = { [weak self] in self?.callbacks.onControl?($0) }
+        session.onKeyframeRequest = { [weak self] in self?.callbacks.onKeyframeRequest?("CarLife：\($0)") }
         return session
     }
 
@@ -333,12 +338,17 @@ final class CarLifeOutput {
         discoveryErrorLogged = false
         if querySocket >= 0 { close(querySocket); querySocket = -1 }
         queryReplies = 0
+        callbacks = Callbacks()
     }
 
-    private func log(_ message: String) { onLog?(message) }
+    private func log(_ message: String) { callbacks.onLog?(message) }
     private func state(_ message: String) {
-        onLog?(message)
-        DispatchQueue.main.async { [weak self] in self?.onState?(message) }
+        callbacks.onLog?(message)
+        let callback = callbacks.onState
+        DispatchQueue.main.async { [weak self] in
+            guard self != nil else { return }
+            callback?(message)
+        }
     }
 
     deinit {

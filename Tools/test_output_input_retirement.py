@@ -16,13 +16,18 @@ def section(start, end):
 factory = (section('    private func makeOutputInputCallbacks(', '    private func startOutputs(')
            if 'private func makeOutputInputCallbacks(' in receiver else '')
 touches = section('    func touches(source:', '    private func makeProjectionTouchBridge(')
+bridge = section('    private func makeProjectionTouchBridge(', '    private var zeehoConfirmHeld')
 press = section('    func press(_ control:', '    /// Day/night appearance')
 # Compile the real provider bindings, not a copy of the desired generation guard.
 bindings = []
 for obj, provider in [('carLife','carLife'), ('carLinkDirect','carLinkDirect'), ('carLink','carLinkRelay')]:
     block = receiver.split(f'        providers[.{provider}] = {{',1)[1].split('        providers[.',1)[0]
     selected = [line.strip() for line in block.splitlines() if 'let input = self.makeOutputInputCallbacks' in line or f'self.{obj}.onTouches =' in line or f'self.{obj}.onControl =' in line]
-    assert len(selected) in (2,3), (obj,selected)
+    if obj == 'carLife' and 'callbacks: .init(' in block:
+        call = block[block.index('self.carLife.start('):block.index('\n            }')]
+        selected.append(call)
+    else:
+        assert len(selected) in (2,3), (obj,selected)
     bindings.append(f'    func bind{obj}(outputRun: UUID) {{\n'+'\n'.join(selected)+'\n    }')
 if factory:
     assert 'onControl: self.makeOutputInputCallbacks(source: "kove24", run: outputRun).control' in receiver
@@ -51,7 +56,16 @@ final class Listener: DerPlayProvider {
     func stop() {}
 }
 final class Resource {}
+struct Configuration { let carLifeAddress: String? = nil; let width=800, height=480, maxFPS=30 }
 final class Output {
+    struct Callbacks {
+        var onLog: ((String)->Void)?; var onState: ((String)->Void)?
+        var onTouches: (([TouchPoint])->Void)?; var onControl: ((CarPlayControl)->Void)?
+        var onKeyframeRequest: ((String)->Void)?
+    }
+    func start(targetAddress: String?, width: Int, height: Int, fps: Int, callbacks: Callbacks) {
+        onTouches=callbacks.onTouches; onControl=callbacks.onControl
+    }
     var onTouches: (([TouchPoint]) -> Void)?
     var onControl: ((CarPlayControl) -> Void)?
 }
@@ -64,13 +78,17 @@ final class Host {
     var activeInput: ProjectionInputEndpoint? { sessionManager.sessionValues.first?.media }
     var inputState = ProjectionInputState(contactCount: 5)
     let carLife = Output(), carLinkDirect = Output(), carLink = Output()
+    let configuration = Configuration()
+    var onCarLifeState: ((String)->Void)?
+    func makeOutputStateCallback<Value>(run: UUID, deliver: @escaping (Host, Value)->Void) -> (Value)->Void { { _ in } }
+    func requestExternalKeyFrame(reason: String, expectedGeneration: UUID) {}
     func log(_ message: String) {}
     func admit(_ recorder: Recorder) {
         inputState.configure(width:800,height:480)
         precondition(sessionManager.admit(id:UUID(),connection:Connection(),session:Session(recorder)))
     }
     func stop() { runtime.stop(cancelListener:{_ in},resetBeforeOutputs:{self.inputState.resetRun()},resetAfterOutputs:{},cancelConnection:{_ in},stopSession:{_ in}) }
-'''+factory+touches+press+'\n'.join(bindings)+r'''
+'''+factory+touches+bridge+press+'\n'.join(bindings)+r'''
     func exercise(_ name: String, output: Output, bind: (UUID)->Void) {
         let old = Recorder(), fresh = Recorder()
         queue.sync {
@@ -87,8 +105,17 @@ final class Host {
             precondition(old.controls.isEmpty && old.reports.isEmpty)
             precondition(fresh.controls == [.select], "\(name) stale control: \(fresh.controls)")
             precondition(fresh.reports.count == 1 && fresh.reports[0].contains(where:{$0.down && $0.x > 500}), "\(name) stale touch/release")
-            stop()
         }
+        // Verify the live multi-contact snapshot route and release, including a
+        // negative legacy ID which must take the pre-existing fallback path.
+        output.onTouches!([TouchPoint(id:2,x:0.7,y:0.5),TouchPoint(id:3,x:0.2,y:0.3)])
+        queue.sync { precondition(fresh.reports.last!.filter(\.down).count == 2) }
+        output.onTouches!([TouchPoint(id:3,x:0.3,y:0.4)])
+        queue.sync { precondition(fresh.reports.last!.contains { !$0.down } && fresh.reports.last!.filter(\.down).count == 1) }
+        output.onTouches!([TouchPoint(id:-1,x:0.5,y:0.5)])
+        queue.sync { precondition(fresh.reports.last!.filter(\.down).count == 1) }
+        output.onTouches!([])
+        queue.sync { precondition(fresh.reports.last!.allSatisfy { !$0.down }); stop() }
         print("PASS actual \(name) input bindings reject retired callbacks at delivery")
     }
 }

@@ -8,7 +8,7 @@ root=Path(__file__).resolve().parents[1]
 r=(root/'App/NativeReceiver.swift').read_text(); v=(root/'App/VideoOutputServer.swift').read_text()
 def part(s,a,b):
     i=s.index(a); return s[i:s.index(b,i)]
-callbacks=part(r,'    private func configureBrowserCallbacks(', '    private func startOutputs(').replace('private func configureBrowserCallbacks','func configureBrowserCallbacks',1)
+callbacks=part(r,'    private func configureBrowserCallbacks(', '    /// Bind external input').replace('private func configureBrowserCallbacks','func configureBrowserCallbacks',1)
 press=part(r,'    func press(_ control:', '    private func pressOnQueue(')
 key=part(r,'    func requestKeyFrame(reason:', '    private func requestKeyFrameOnQueue(').replace('private func requestExternalKeyFrame(reason:', 'func requestExternalKeyFrame(reason:', 1)
 output_start=part(r,'    private func startOutputs(', '    func requestHondaMirrorPage(')
