@@ -112,6 +112,9 @@ final class VideoOutputServer {
     private var performance: BrowserPerformance = .auto
     private var showTouches = false
     private var browserAudio = false
+    /// Last observed source format per stream; diagnostics are emitted only on transitions.
+    /// Access is confined to `queue`, like the client and listener state.
+    private var lastAudioFormatByStream: [Int: String] = [:]
     private var hls: CarPlayHLS?
     private var hlsKeyframeTimer: DispatchSourceTimer?
     private var airPlayRequestDiagnostics = Set<String>()
@@ -224,8 +227,22 @@ final class VideoOutputServer {
             }
         }
         let wire = packet
+        let commonFormat: String
+        switch buffer.format.commonFormat {
+        case .pcmFormatFloat32: commonFormat = "float32"
+        case .pcmFormatFloat64: commonFormat = "float64"
+        case .pcmFormatInt16: commonFormat = "int16"
+        case .pcmFormatInt32: commonFormat = "int32"
+        case .otherFormat: commonFormat = "other"
+        @unknown default: commonFormat = "unknown"
+        }
+        let formatDiagnostic = "\(commonFormat)/\(Int(rate))Hz/\(channels)ch/\(interleaved ? "interleaved" : "planar")/stride=\(stride)"
         queue.async { [weak self] in
             guard let self, self.browserAudio, isCurrent() else { return }
+            if self.lastAudioFormatByStream[stream] != formatDiagnostic {
+                self.lastAudioFormatByStream[stream] = formatDiagnostic
+                self.onLog?("浏览器音频流 \(stream) 格式：\(formatDiagnostic)；当前帧 \(frames) samples")
+            }
             // Video can wait for the next keyframe while the same connection still has
             // capacity for audio. Only the actual socket backlog limits audio writes.
             for client in Array(self.clients.values) where client.wantsAudio && client.streamStarted
@@ -867,6 +884,7 @@ final class VideoOutputServer {
         generation = UUID(); listener?.cancel(); listener = nil
         secureListener?.cancel(); secureListener = nil; securePort = nil
         httpsRoot = nil; hls = nil; browserAudio = false; mapEnabled = false
+        lastAudioFormatByStream.removeAll(keepingCapacity: false)
         airPlayRequestDiagnostics.removeAll()
         for client in Array(clients.values) {
             if client.touching { onTouches?(client.id.uuidString, []) }
