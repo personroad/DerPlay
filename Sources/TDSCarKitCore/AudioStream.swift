@@ -44,8 +44,8 @@ public final class AudioStream {
     }
     /// Accepts authenticated, possibly reordered packets within a 64-packet replay window.
     public func receive(_ data: Data) throws -> Packet {
-        guard (36...65507).contains(data.count), data.byte(0) == 0x80 else {
-            throw ProtocolError.malformed("audio RTP header")
+        guard (37...65507).contains(data.count), data.byte(0) == 0x80 else {
+            throw ProtocolError.malformed("audio RTP header/payload")
         }
         let shortNonce = Data(data.suffix(8))
         let nonce = (0..<8).reduce(UInt64(0)) { $0 | (UInt64(shortNonce.byte($1)) << ($1 * 8)) }

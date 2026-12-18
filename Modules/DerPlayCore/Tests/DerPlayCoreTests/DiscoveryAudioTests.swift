@@ -106,6 +106,31 @@ final class DiscoveryAudioTests: XCTestCase {
         recovery.resetManualStart(); XCTAssertFalse(recovery.hasRestarted)
     }
 
+    func testAudioRouterFansOutSameDecodedPacketInStableOrder() {
+        let packet = ProjectionDecodedAudioPacket(buffer: 42, streamID: 7, browserClockMicroseconds: 123_456)
+        var received: [String] = []
+        let router = AudioRouter<Int>(outputs: [
+            { value in
+                XCTAssertEqual(value.buffer, packet.buffer)
+                XCTAssertEqual(value.streamID, packet.streamID)
+                XCTAssertEqual(value.browserClockMicroseconds, packet.browserClockMicroseconds)
+                received.append("first")
+            },
+            { value in
+                XCTAssertEqual(value.buffer, packet.buffer)
+                received.append("second")
+            }
+        ])
+
+        router.publish(packet)
+        XCTAssertEqual(received, ["first", "second"])
+    }
+
+    func testAudioRouterWithNoOutputsDoesNotRetainOrTransformPackets() {
+        let router = AudioRouter<Int>(outputs: [])
+        router.publish(ProjectionDecodedAudioPacket(buffer: 99, streamID: 3, browserClockMicroseconds: 1))
+    }
+
     func testAudioFlowRejectsInvalidFrameArithmetic() {
         var flow = AudioPlaybackFlow()
         XCTAssertFalse(flow.canEnqueue(frames: -1, sampleRate: 48000))

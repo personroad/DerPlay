@@ -22,6 +22,18 @@ final class AudioStreamTests: XCTestCase {
         _ = try receiver.receive(packet(key, nonce: 80, payload: pcm))
         XCTAssertThrowsError(try receiver.receive(packet(key, nonce: 3, payload: pcm)))
     }
+    func testAuthenticatedEmptyAudioPayloadIsRejected() throws {
+        let secret = SymmetricKey(size: .bits256)
+        let key = PairVerify.derive(secret, salt: "DataStream-Salt7", info: "DataStream-Output-Encryption-Key")
+        let receiver = AudioStream(secret: secret, connectionID: 7)
+        let empty = try packet(key, nonce: 1, payload: Data())
+        XCTAssertEqual(empty.count, 36)
+        XCTAssertThrowsError(try receiver.receive(empty))
+        // Rejecting an empty datagram must not consume its nonce or poison the next packet.
+        let valid = try packet(key, nonce: 1, payload: Data([0x12]))
+        XCTAssertEqual(try receiver.receive(valid).samples, Data([0x12]))
+    }
+
     func testBadTagDoesNotAdvanceReplayWindow() throws {
         let secret = SymmetricKey(size: .bits256)
         let key = PairVerify.derive(secret, salt: "DataStream-Salt1", info: "DataStream-Output-Encryption-Key")
