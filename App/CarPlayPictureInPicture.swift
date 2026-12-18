@@ -12,6 +12,7 @@ final class CarPlayPictureInPicture: NSObject {
     private var audioGeneration = UUID()
     private var audioReady = false
     private var audioPreparing = false
+    private var audioTicket: AuxiliaryAudioActivationTicket?
     static var holdsAudioSession: Bool {
         audioLeaseLock.lock(); defer { audioLeaseLock.unlock() }
         return audioLeaseCount > 0
@@ -23,6 +24,8 @@ final class CarPlayPictureInPicture: NSObject {
         Self.audioLeaseCount += 1
     }
     private func releaseAudioLease() {
+        audioTicket?.cancel()
+        audioTicket = nil
         audioGeneration = UUID()
         audioReady = false
         audioPreparing = false
@@ -211,12 +214,17 @@ final class CarPlayPictureInPicture: NSObject {
         acquireAudioLease()
         audioPreparing = true
         let generation = audioGeneration
+        let ticket = AuxiliaryAudioActivationTicket()
+        audioTicket = ticket
         ProjectionAudioSession.renderQueue.async { [weak self] in
+            guard ticket.claim() else { return }
             let result = Result<Void, Error> {
                 try ProjectionAudioSession.activateAuxiliaryPlayback(ensureMixing: false)
             }
             DispatchQueue.main.async { [weak self] in
-                guard let self, self.audioGeneration == generation else { return }
+                guard let self, self.audioGeneration == generation,
+                      self.audioTicket === ticket else { return }
+                self.audioTicket = nil
                 self.audioPreparing = false
                 switch result {
                 case .success:

@@ -71,11 +71,14 @@ final class CarPlayAudio {
             packets += 1
             if let lastTimestamp, Int32(bitPattern: packet.timestamp &- lastTimestamp) <= 0 { latePackets += 1; return }
             lastTimestamp = packet.timestamp
-            guard let buffer = try decoder.decode(packet.samples) else { return }
             if let onBrowserAudio {
+                // Only the already-admitted browser route can keep raw PCM16 in integer
+                // form. Native playback still uses the existing Float32 graph.
+                guard let buffer = try decoder.decodeForBrowser(packet.samples) else { return }
                 onBrowserAudio(buffer, browserTimestamp(packet.timestamp, arrival: arrival))
                 return
             }
+            guard let buffer = try decoder.decode(packet.samples) else { return }
             let frames = Int(buffer.frameLength)
             guard playbackFlow.canEnqueue(frames: frames, sampleRate: format.sampleRate) else { overflowPackets += 1; return }
             if !playing {
@@ -199,6 +202,11 @@ final class NativeAudioDecoder {
     private let format: ReceiverAudioFormat
     private var converter: AVAudioConverter?
     private var compressed: AVAudioFormat?
+    // Lazily created on the render queue only for an admitted browser PCM16 stream.
+    // AVAudioFormat supplies native-endian samples; network byte order is decoded below.
+    private lazy var browserPCM16Format: AVAudioFormat? = AVAudioFormat(
+        commonFormat: .pcmFormatInt16, sampleRate: Double(format.sampleRate),
+        channels: AVAudioChannelCount(format.channels), interleaved: true)
     init(format: ReceiverAudioFormat) throws {
         self.format = format
         output = AVAudioFormat(standardFormatWithSampleRate: Double(format.sampleRate), channels: AVAudioChannelCount(format.channels))!
@@ -215,7 +223,7 @@ final class NativeAudioDecoder {
         }
     }
     func decode(_ payload: Data) throws -> AVAudioPCMBuffer? {
-        guard !payload.isEmpty, payload.count <= 65507 else { throw ProtocolError.malformed(CWL("音频载荷大小")) }
+        try validatePayloadSize(payload)
         if let converter, let compressed {
             let input = AVAudioCompressedBuffer(format: compressed, packetCapacity: 1, maximumPacketSize: payload.count)
             input.packetCount = 1; input.byteLength = UInt32(payload.count)
@@ -230,11 +238,8 @@ final class NativeAudioDecoder {
             if status == .error { throw error ?? NSError(domain: "TDSAudio", code: 1) }
             return pcm.frameLength > 0 ? pcm : nil
         }
-        let frameBytes = format.channels * 2
-        guard payload.count % frameBytes == 0 else { throw ProtocolError.malformed(CWL("PCM 帧大小")) }
-        let frames = payload.count / frameBytes
-        guard frames <= format.sampleRate / 4,
-              let buffer = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: AVAudioFrameCount(frames)), let planes = buffer.floatChannelData else {
+        let frames = try pcmFrameCount(payload)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: AVAudioFrameCount(frames)), let planes = buffer.floatChannelData else {
             throw ProtocolError.malformed(CWL("PCM 输出缓冲区"))
         }
         buffer.frameLength = AVAudioFrameCount(frames)
@@ -249,6 +254,62 @@ final class NativeAudioDecoder {
             }
         }
         return buffer
+    }
+
+    /// The browser wire already supports PCM16. For negotiated raw PCM only, avoid
+    /// normalization into Float32 and subsequent browser re-quantization. Compressed
+    /// AAC/Opus must still be decoded with the same stateful converter as native playback.
+    func decodeForBrowser(_ payload: Data) throws -> AVAudioPCMBuffer? {
+        if format.isAAC || format.isOpus { return try decode(payload) }
+        try validatePayloadSize(payload)
+        let frames = try pcmFrameCount(payload)
+        guard let browserFormat = browserPCM16Format,
+              let buffer = AVAudioPCMBuffer(pcmFormat: browserFormat, frameCapacity: AVAudioFrameCount(frames)) else {
+            return try decode(payload)
+        }
+        buffer.frameLength = AVAudioFrameCount(frames)
+        // Check the actual AVFoundation layout before using a contiguous sample view.
+        // Fall back to the previous Float32 path if that layout is unavailable.
+        guard buffer.format.commonFormat == .pcmFormatInt16,
+              buffer.format.sampleRate == Double(format.sampleRate),
+              buffer.format.channelCount == AVAudioChannelCount(format.channels),
+              buffer.format.isInterleaved || format.channels == 1,
+              buffer.stride == format.channels,
+              let planes = buffer.int16ChannelData else { return try decode(payload) }
+        let samples = UnsafeMutableBufferPointer(start: planes[0], count: frames * format.channels)
+        guard BrowserPCM16Payload.copyBigEndian(payload, into: samples) else {
+            throw ProtocolError.malformed(CWL("PCM 帧大小"))
+        }
+        return buffer
+    }
+
+    private func validatePayloadSize(_ payload: Data) throws {
+        guard !payload.isEmpty, payload.count <= 65507 else { throw ProtocolError.malformed(CWL("音频载荷大小")) }
+    }
+
+    private func pcmFrameCount(_ payload: Data) throws -> Int {
+        let frameBytes = format.channels * 2
+        guard payload.count % frameBytes == 0 else { throw ProtocolError.malformed(CWL("PCM 帧大小")) }
+        let frames = payload.count / frameBytes
+        guard frames <= format.sampleRate / 4 else { throw ProtocolError.malformed(CWL("PCM 输出缓冲区")) }
+        return frames
+    }
+}
+
+/// Copies interleaved network-order signed PCM16 into an equally sized native
+/// Int16 sample buffer. This is byte-order normalization, not a codec, resampler
+/// or channel conversion. A mismatched destination is never written.
+private enum BrowserPCM16Payload {
+    static func copyBigEndian(_ payload: Data, into samples: UnsafeMutableBufferPointer<Int16>) -> Bool {
+        guard !payload.isEmpty, payload.count % 2 == 0, payload.count / 2 == samples.count else { return false }
+        payload.withUnsafeBytes { raw in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            for index in samples.indices {
+                let offset = index * 2
+                samples[index] = Int16(bitPattern: UInt16(bytes[offset]) << 8 | UInt16(bytes[offset + 1]))
+            }
+        }
+        return true
     }
 }
 

@@ -25,10 +25,10 @@ final class CarPlayMediaSession {
             eventAccepted = true
             return true
         }
-        func checkScreenID(_ id: UInt64) throws {
-            guard !screenIDs.contains(id) else { throw Refusal.reusedID }
+        func checkScreenID(_ id: UInt64, reserving pending: Set<UInt64> = []) throws {
+            guard !screenIDs.contains(id), !pending.contains(id) else { throw Refusal.reusedID }
             // Bound storage per verified control session without evicting retired IDs.
-            guard screenIDs.count < 4096 else { throw Refusal.exhausted }
+            guard screenIDs.count + pending.count < 4096 else { throw Refusal.exhausted }
         }
         func rememberScreenID(_ id: UInt64) { screenIDs.insert(id) }
     }
@@ -93,24 +93,72 @@ final class CarPlayMediaSession {
         })
         onResumeBrowserMain = resumeMain
     }
+    private enum StreamRequest {
+        case audio(type: NSNumber, connectionID: NSNumber, format: ReceiverAudioFormat, fields: [String: Any])
+        case screen(type: Int, id: UInt64)
+    }
+
+    private func integer(_ value: Any?) -> NSNumber? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID(),
+              !CFNumberIsFloatType(number) else { return nil }
+        return number
+    }
+
+    /// Validate the whole request before changing any live stream or claiming a new cipher ID.
+    /// A malformed/unsupported member still fails the entire SETUP, not a partial-success reply.
+    private func preflightStreams(_ streams: [[String: Any]]) throws -> [StreamRequest] {
+        var requests: [StreamRequest] = []
+        var pendingIDs: Set<UInt64> = []
+        var mainID = videoListener == nil ? nil : screenConnectionID
+        var secondaryID = mapListener == nil ? nil : mapID
+        for stream in streams {
+            guard let type = integer(stream["type"]) else { throw ProtocolError.malformed(CWL("媒体流类型")) }
+            onLog?(CWL("已请求媒体流 {1}，音频格式 {2}", [String(describing: type), String(describing: (stream["audioFormat"] as? NSNumber)?.stringValue ?? CWL("无"))]))
+            if [100, 101, 102].contains(type.intValue), audioEnabled {
+                guard eventListener != nil, let connectionID = integer(stream["streamConnectionID"]),
+                      let bits = integer(stream["audioFormat"]) else { throw ProtocolError.malformed(CWL("音频 SETUP 字段")) }
+                let format = try ReceiverAudioFormat(bits: bits.uint64Value)
+                requests.append(.audio(type: type, connectionID: connectionID, format: format, fields: stream))
+                continue
+            }
+            guard type.intValue == 110 || (type.intValue == 111 && browserScreens != nil && verifiedStreams != nil),
+                  let connectionID = stream["streamConnectionID"] as? NSNumber,
+                  verifiedStreams == nil || integer(connectionID) != nil else {
+                throw ProtocolError.malformed(CWL("不支持的媒体流类型 {1}", [String(describing: type)]))
+            }
+            guard eventListener != nil else { throw ProtocolError.malformed(CWL("初始 SETUP 前请求了屏幕流")) }
+            let id = connectionID.uint64Value
+            if let verifiedStreams {
+                // Mirror SETUP's live same-screen idempotence; a second screen may not
+                // reuse this ID, and a replacement retires its previous ID even in one batch.
+                let currentID = type.intValue == 111 ? secondaryID : mainID
+                if currentID != id {
+                    try verifiedStreams.checkScreenID(id, reserving: pendingIDs)
+                    pendingIDs.insert(id)
+                    if type.intValue == 111 { secondaryID = id } else { mainID = id }
+                }
+            }
+            requests.append(.screen(type: type.intValue, id: id))
+        }
+        return requests
+    }
+
     func setup(_ data: Data) throws -> Data {
         guard let values = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
             throw ProtocolError.malformed(CWL("SETUP 属性列表"))
         }
         onLog?(CWL("SETUP 字段：{1}", [String(describing: values.keys.sorted().joined(separator: ", "))]))
         var response: [String: Any] = [:]
-        if let streams = values["streams"] as? [[String: Any]] {
+        if let rawStreams = values["streams"] {
+            guard let streams = rawStreams as? [[String: Any]] else { throw ProtocolError.malformed(CWL("SETUP 属性列表")) }
+            let requests = try preflightStreams(streams)
             var replies: [[String: Any]] = []
-            for stream in streams {
-                guard let type = stream["type"] as? NSNumber else { throw ProtocolError.malformed(CWL("媒体流类型")) }
-                onLog?(CWL("已请求媒体流 {1}，音频格式 {2}", [String(describing: type), String(describing: (stream["audioFormat"] as? NSNumber)?.stringValue ?? CWL("无"))]))
-                if [100, 101, 102].contains(type.intValue), audioEnabled {
-                    guard eventListener != nil, let connectionID = stream["streamConnectionID"] as? NSNumber,
-                          let bits = stream["audioFormat"] as? NSNumber else { throw ProtocolError.malformed(CWL("音频 SETUP 字段")) }
-                    let format = try ReceiverAudioFormat(bits: bits.uint64Value)
+            for request in requests {
+                switch request {
+                case let .audio(type, connectionID, format, fields):
                     let microphone = audioPolicy.microphone(streamType: type.intValue,
-                        audioType: stream["audioType"] as? String ?? "", inputRequested: (stream["input"] as? Bool) == true,
-                        dataPort: (stream["dataPort"] as? NSNumber)?.intValue, isAAC: format.isAAC, channels: Int(format.channels))
+                        audioType: fields["audioType"] as? String ?? "", inputRequested: (fields["input"] as? Bool) == true,
+                        dataPort: (fields["dataPort"] as? NSNumber)?.intValue, isAAC: format.isAAC, channels: Int(format.channels))
                     audio.removeValue(forKey: type.intValue)?.stop()
                     let output = try CarPlayAudio(secret: secret, peerAddress: peerAddress,
                         connectionID: connectionID.uint64Value, format: format, microphonePort: microphone.capturePort,
@@ -128,26 +176,28 @@ final class CarPlayMediaSession {
                     hadAudio = true
                     replies.append(["type": type, "dataPort": output.dataPort, "controlPort": output.controlPort,
                                     "streamConnectionID": connectionID])
-                    onLog?(CWL("音频流 {1} 已就绪：{2} {3} Hz / {4} 声道", [String(describing: type), String(describing: format.name), String(describing: format.sampleRate), String(describing: format.channels)]))
-                    continue
+                    // Describe the negotiated wire format, not the local render layout.
+                    let negotiatedFormatName = format.isAAC || format.isOpus ? format.name : "PCM16 BE"
+                    onLog?(CWL("音频流 {1} 已就绪：{2} {3} Hz / {4} 声道", [String(describing: type), negotiatedFormatName, String(describing: format.sampleRate), String(describing: format.channels)]))
+                case let .screen(type, id):
+                    if type == 111 {
+                        replies.append(["type": 111, "dataPort": try setupMap(id)])
+                    } else {
+                        replies.append(["type": 110, "dataPort": try setupScreen(id)])
+                        onStartupMilestone?(.screenSetup)
+                    }
                 }
-                guard type.intValue == 110 || (type.intValue == 111 && browserScreens != nil && verifiedStreams != nil), let connectionID = stream["streamConnectionID"] as? NSNumber,
-                      verifiedStreams == nil || (CFGetTypeID(connectionID) == CFNumberGetTypeID() && !CFNumberIsFloatType(connectionID)) else {
-                    throw ProtocolError.malformed(CWL("不支持的媒体流类型 {1}", [String(describing: type)]))
-                }
-                guard eventListener != nil else { throw ProtocolError.malformed(CWL("初始 SETUP 前请求了屏幕流")) }
-                if type.intValue == 111 {
-                    replies.append(["type": 111, "dataPort": try setupMap(connectionID.uint64Value)])
-                    continue
-                }
-                replies.append(["type": 110, "dataPort": try setupScreen(connectionID.uint64Value)])
-                onStartupMilestone?(.screenSetup)
             }
             response["streams"] = replies
         } else {
             guard eventListener == nil else { throw ProtocolError.malformed(CWL("重复的初始 SETUP")) }
-            let timingPort = (values["timingPort"] as? NSNumber)?.intValue ?? 0
-            guard (0...65535).contains(timingPort) else { throw ProtocolError.malformed(CWL("时钟同步端口")) }
+            let timingPort: Int
+            if let rawTimingPort = values["timingPort"] {
+                guard let port = integer(rawTimingPort), (0...65535).contains(port.intValue) else {
+                    throw ProtocolError.malformed(CWL("时钟同步端口"))
+                }
+                timingPort = port.intValue
+            } else { timingPort = 0 }
             timing = try MediaTiming(queue: queue, peerAddress: peerAddress, peerPort: UInt16(timingPort), useUptimeClock: useUptimeClock,
                 malformedPeer: { ProtocolError.malformed(CWL("时钟同步对端地址")) })
             if useUptimeClock {
@@ -431,7 +481,10 @@ final class CarPlayMediaSession {
         guard verifiedStreams == nil || eventListener != nil || timing != nil else { return }
         stopMap(resume: false)
         audio.values.forEach { $0.stop() }; audio.removeAll()
-        if verifiedStreams == nil || hadAudio { hadAudio = false; ProjectionAudioSession.endMediaSession(holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() }) }
+        // A video-only session never created an audio stream. Its teardown must not
+        // release the shared system audio session; keep cleanup for any session that
+        // negotiated audio, including streams retired before this full TEARDOWN.
+        if hadAudio { hadAudio = false; ProjectionAudioSession.endMediaSession(holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() }) }
         stopVideoSource()
         eventListener?.stop(); event?.stop(); timing?.stop()
         eventListener = nil; videoListener = nil; event = nil; video = nil; timing = nil; screen = nil; eventCipher = nil

@@ -16,7 +16,14 @@ public struct DerPlayAudioPolicy: ProjectionAudioPolicy {
         let type = audioType.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         // Explicit input is private even for an unknown or unsupported stream type.
         let privateType = ["telephony", "speechrecognition"].contains(type)
-        let privatePlayback = inputRequested || privateType
+        // /info declares input formats for type-100 "compatibility", but
+        // the legacy capture policy intentionally does not open its microphone.
+        // A positive peer audio port on this bidirectional profile is ambiguous:
+        // keep playback local rather than risk forwarding a conversation to LAN.
+        // The type-101 compatibility and media/alert profiles are output-only.
+        let ambiguousCompatibilityInput = streamType == 100 && type == "compatibility"
+            && (dataPort ?? 0) > 0
+        let privatePlayback = inputRequested || privateType || ambiguousCompatibilityInput
         let requested = streamType == 100 && (privateType || type == "default")
             && (inputRequested || (dataPort ?? 0) > 0)
         let port = requested && !isAAC && channels == 1

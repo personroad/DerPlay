@@ -114,11 +114,12 @@ private final class PictureProbe {
         // cannot be attributed to an invalid format or missing connection ID.
         // This directly exercises the media object's gate, not the RTSP
         // wrapper's separate policy for terminating malformed control sessions.
-        func refuseAudio(_ type: Int, _ bits: Int, _ audioType: String) throws {
+        func refuseAudio(_ type: Int, _ bits: Int, _ audioType: String,
+                         alongside screens: [[String: Any]] = [], audioFirst: Bool = false) throws {
             let stream: [String: Any] = ["type": type, "audioFormat": bits,
                 "audioType": audioType, "streamConnectionID": 7, "input": false]
             do {
-                _ = try setup(["streams": [stream]])
+                _ = try setup(["streams": audioFirst ? [stream] + screens : screens + [stream]])
                 throw Failure(message: "disabled audio type \(type) accepted")
             } catch let error as ProtocolError {
                 try expect(error == .malformed(CWL("不支持的媒体流类型 {1}", [String(describing: type)])),
@@ -138,7 +139,8 @@ private final class PictureProbe {
         try expect(try port(111, 9) == alt, "duplicate SETUP replaced listener")
         do { _ = try port(110, 9); throw Failure(message: "duplicate screen ID") }
         catch CarPlayMediaSession.VerifiedMediaStreams.Refusal.reusedID {}
-        let map = try connect(alt), main = try connect(port(110, 10))
+        let primary = try port(110, 10)
+        let map = try connect(alt), main = try connect(primary)
         defer { main.close(); map.close() }
         let a = try ScreenPictures(phase: 0), b = try ScreenPictures(phase: 2)
         try map.write(b.config)
@@ -146,7 +148,28 @@ private final class PictureProbe {
         try expect(picture.wait(timeout: .now() + 3) == .success && queue.sync { output == [0] }, "no primary fallback")
         try map.write(sealed(b.first, secret: secret, id: 9, counter: 0))
         try expect(picture.wait(timeout: .now() + 3) == .success && queue.sync { output == [0,102] }, "no map")
+        let owners = queue.sync { (media.videoSourceID, media.externalVideoSourceID) }
         try refuseAudio(102, 0x800000, "media")
+        let proposedMain: [String: Any] = ["type": 110, "streamConnectionID": 12]
+        let proposedMap: [String: Any] = ["type": 111, "streamConnectionID": 13]
+        // Reject both audio-first and video-first mixed batches without replacing
+        // the already connected/decrypted screens or reserving their proposed IDs.
+        try refuseAudio(100, 0x8000, "media", alongside: [proposedMain, proposedMap])
+        try refuseAudio(101, 0x8000, "default", alongside: [proposedMap, proposedMain], audioFirst: true)
+        try refuseAudio(102, 0x400000, "media", alongside: [proposedMap, proposedMain])
+        do {
+            _ = try setup(["streams": [proposedMain, ["type": 111, "streamConnectionID": 12]]])
+            throw Failure(message: "mixed screen IDs admitted twice")
+        } catch CarPlayMediaSession.VerifiedMediaStreams.Refusal.reusedID {}
+        // Retiring a current ID in a batch cannot make the old ID available again.
+        do {
+            _ = try setup(["streams": [proposedMap, ["type": 111, "streamConnectionID": 9]]])
+            throw Failure(message: "retired ID reused within SETUP batch")
+        } catch CarPlayMediaSession.VerifiedMediaStreams.Refusal.reusedID {}
+        try expect(try port(110, 10) == primary && port(111, 9) == alt, "rejected SETUP replaced live listeners")
+        try expect(queue.sync { media.videoSourceID == owners.0 && media.externalVideoSourceID == owners.1
+            && media.showingExternalMap && resumeRequests == 0 }, "rejected SETUP retired a live screen")
+        try expect(try queue.sync { try media.feedback() } == nil, "disabled audio unexpectedly created a stream")
         try main.write(sealed(a.second, secret: secret, id: 10, counter: 1))
         for _ in 0..<100 where queue.sync(execute: { mainFrames < 3 }) { usleep(10000) }
         try expect(queue.sync { mainFrames >= 3 && media.browserScreens?.showingMap == true }, "main stream lost")
@@ -154,12 +177,90 @@ private final class PictureProbe {
         try expect(queue.sync { resumeRequests == 1 }, "missing fallback keyframe request")
         try main.write(sealed(a.first, secret: secret, id: 10, counter: 2))
         try expect(picture.wait(timeout: .now() + 3) == .success && queue.sync { output == [0,102,0] }, "no main after map ended")
-        print("PASS: disabled audio SETUP admission rejects types 100/101/102; primary and secondary video stay usable at the media layer")
+        // Both fresh IDs announced earlier only in failed requests must still be usable,
+        // in order, with a duplicate live screen request remaining idempotent.
+        let reply = try setup(["streams": [proposedMain, proposedMap, proposedMain]])
+        let admitted = reply["streams"] as? [[String: Any]] ?? []
+        try expect(admitted.count == 3 && (admitted[0]["type"] as? Int) == 110
+            && (admitted[1]["type"] as? Int) == 111 && (admitted[2]["type"] as? Int) == 110,
+            "valid batch reply order changed")
+        try expect((admitted[0]["dataPort"] as? NSNumber) == (admitted[2]["dataPort"] as? NSNumber),
+            "duplicate same-screen request changed port in one batch")
+        print("PASS: disabled audio SETUP admission rejects types 100/101/102; mixed failed batches preserve both video owners, ID history and reply order at the media layer")
         print("PASS: independent 111-first and 110 streams, decoded main/map/main, isolated teardown")
+    }
+
+    static func testStreamPreflight() throws {
+        let queue = DispatchQueue(label: "test.media.preflight")
+        let secret = SymmetricKey(size: .bits256)
+        let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: "127.0.0.1",
+            audioEnabled: true, hevc: false, audioPolicy: DerPlayAudioPolicy(), verifiedStreams: .init())
+        defer { queue.sync { media.stop() } }
+        func setup(_ request: [String: Any]) throws -> [String: Any] {
+            try queue.sync { try dictionary(media.setup(plist(request))) }
+        }
+        func malformed(_ request: [String: Any]) throws {
+            do { _ = try setup(request); throw Failure(message: "malformed SETUP admitted") }
+            catch ProtocolError.malformed {}
+        }
+        // A malformed streams member cannot become an initial SETUP. Nor can a
+        // boolean/real/non-number timing port be coerced into a new event session.
+        try malformed(["streams": "not an array"])
+        try malformed(["streams": ["not a dictionary"]])
+        for bad in [true, 1.5, "7", -1, 65536] as [Any] {
+            try malformed(["timingPort": bad])
+        }
+        let initial = try setup(["timingPort": 0])
+        try expect(initial["eventPort"] != nil, "invalid initial SETUP reserved an event listener")
+        let screen: [String: Any] = ["type": 110, "streamConnectionID": 90]
+        let proposedScreen: [String: Any] = ["type": 110, "streamConnectionID": 91]
+        let first = try setup(["streams": [screen]])
+        let validAudio: [String: Any] = ["type": 100, "audioFormat": 0x8000,
+            "audioType": "media", "streamConnectionID": -7]
+        // With audio enabled, validate malformed trailing members before even
+        // allocating a valid earlier audio stream or changing video ownership.
+        for (field, values) in [
+            ("type", [true, 100.75] as [Any]),
+            ("streamConnectionID", [true, 17.5] as [Any]),
+            ("audioFormat", [true, 32768.5, 3] as [Any])
+        ] {
+            for bad in values {
+                var invalid = validAudio; invalid[field] = bad
+                try malformed(["streams": [proposedScreen, validAudio, invalid]])
+                try expect(try queue.sync { try media.feedback() } == nil, "failed SETUP allocated valid audio")
+                let repeated = try setup(["streams": [screen]])
+                let expectedPort = (first["streams"] as? [[String: Any]])?.first?["dataPort"] as? NSNumber
+                let currentPort = (repeated["streams"] as? [[String: Any]])?.first?["dataPort"] as? NSNumber
+                try expect(currentPort != nil && currentPort == expectedPort, "invalid audio displaced video")
+            }
+        }
+        let replacement = try setup(["streams": [proposedScreen]])
+        try expect((replacement["streams"] as? [[String: Any]])?.count == 1, "failed SETUP consumed proposed video ID")
+        // A valid signed wire ID still carries its identical 64-bit pattern through
+        // the normal audio reply. No audio packet/render or device route is simulated.
+        let audioReply = try setup(["streams": [validAudio]])
+        let acceptedAudio = (audioReply["streams"] as? [[String: Any]])?.first
+        try expect((acceptedAudio?["streamConnectionID"] as? NSNumber)?.uint64Value == UInt64(bitPattern: -7)
+            && (acceptedAudio?["type"] as? Int) == 100 && acceptedAudio?["dataPort"] != nil
+            && acceptedAudio?["controlPort"] != nil, "valid signed audio ID/reply changed")
+        try expect(try queue.sync { try media.feedback() } != nil, "valid audio did not register for feedback")
+        _ = try queue.sync { try media.teardown(plist(["streams": [["type": 100]]])) }
+        try expect(try queue.sync { try media.feedback() } == nil, "audio-specific teardown failed")
+        // Direct history fixture covers the same capacity bound without 4096 sockets.
+        let history = CarPlayMediaSession.VerifiedMediaStreams()
+        for id in UInt64(0)..<4095 { history.rememberScreenID(id) }
+        try history.checkScreenID(4095)
+        do {
+            try history.checkScreenID(4096, reserving: [4095])
+            throw Failure(message: "batch reservations exceeded history bound")
+        } catch CarPlayMediaSession.VerifiedMediaStreams.Refusal.exhausted {}
+        try history.checkScreenID(4095) // reservation did not mutate history
+        print("PASS: malformed SETUP shape/number/format and batch history capacity preflight, no earlier stream mutation")
     }
 
     static func main() throws {
         try testBrowserMap()
+        try testStreamPreflight()
         let queue = DispatchQueue(label: "test.carplay.video")
         let secret = SymmetricKey(size: .bits256)
         let history = CarPlayMediaSession.VerifiedMediaStreams(), lease = ProjectionSourceLease()

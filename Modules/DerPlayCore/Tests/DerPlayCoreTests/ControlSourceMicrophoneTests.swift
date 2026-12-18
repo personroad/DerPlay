@@ -142,14 +142,49 @@ final class ControlSourceMicrophoneTests: XCTestCase {
         let ended = try XCTUnwrap(lease.end(b)); XCTAssertNil(lease.currentSource); XCTAssertFalse(lease.accepts(b)); XCTAssertTrue(lease.isCurrent(ended))
         lease.invalidate(); XCTAssertFalse(lease.isCurrent(ended))
     }
-    func testMicrophoneDecisionMatchesLegacyRequestCaptureAndPrivacyAcrossInputs() {
+    func testCompatibilityPlaybackPrivacyDoesNotExpandCaptureOrChangeOutputOnlyProfiles() {
+        let policy = DerPlayAudioPolicy()
+        for port in [nil, 0, -1, 1, 65535, 65536] as [Int?] {
+            let privatePort = (port ?? 0) > 0
+            for name in ["compatibility", " COMPATIBILITY "] {
+                let primary = policy.microphone(streamType: 100, audioType: name,
+                    inputRequested: false, dataPort: port, isAAC: false, channels: 1)
+                XCTAssertFalse(primary.requested)
+                XCTAssertNil(primary.capturePort)
+                XCTAssertEqual(primary.privatePlayback, privatePort)
+                XCTAssertEqual(policy.route(browserAvailable: true, privatePlayback: primary.privatePlayback,
+                    microphoneRequested: primary.requested), privatePort ? .local : .browser)
+                let alternate = policy.microphone(streamType: 101, audioType: name,
+                    inputRequested: false, dataPort: port, isAAC: false, channels: 1)
+                XCTAssertFalse(alternate.requested)
+                XCTAssertNil(alternate.capturePort)
+                XCTAssertFalse(alternate.privatePlayback)
+                XCTAssertEqual(policy.route(browserAvailable: true, privatePlayback: alternate.privatePlayback,
+                    microphoneRequested: alternate.requested), .browser)
+            }
+            for name in ["media", "alert"] {
+                let output = policy.microphone(streamType: 100, audioType: name,
+                    inputRequested: false, dataPort: port, isAAC: false, channels: 2)
+                XCTAssertFalse(output.requested)
+                XCTAssertNil(output.capturePort)
+                XCTAssertFalse(output.privatePlayback)
+                XCTAssertEqual(policy.route(browserAvailable: true, privatePlayback: output.privatePlayback,
+                    microphoneRequested: output.requested), .browser)
+                XCTAssertEqual(policy.route(browserAvailable: false, privatePlayback: output.privatePlayback,
+                    microphoneRequested: false), .local)
+            }
+        }
+    }
+
+    func testMicrophoneDecisionPreservesLegacyCaptureAndProtectsPrivatePlaybackAcrossInputs() {
         let policy: any ProjectionAudioPolicy = DerPlayAudioPolicy()
-        for stream in [100, 101, 102, 110] { for name in ["telephony", "SpeechRecognition", "default", "media", "", " TELEPHONY ", "unknown"] {
+        for stream in [100, 101, 102, 110] { for name in ["telephony", "SpeechRecognition", "default", "media", "alert", "compatibility", " COMPATIBILITY ", "", " TELEPHONY ", "unknown"] {
             for input in [false, true] { for port in [nil, -1, 0, 1, 65535, 65536] as [Int?] { for aac in [false, true] { for channels in [1, 2] {
                 let normalized = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 let requested = stream == 100 && ["telephony", "speechrecognition", "default"].contains(normalized) && (input || (port ?? 0) > 0)
                 let expectedPort = requested && !aac && channels == 1 ? port.flatMap { UInt16(exactly: $0) }.flatMap { $0 > 0 ? $0 : nil } : nil
                 let privatePlayback = input || ["telephony", "speechrecognition"].contains(normalized)
+                    || (stream == 100 && normalized == "compatibility" && (port ?? 0) > 0)
                 let result = policy.microphone(streamType: stream, audioType: name, inputRequested: input, dataPort: port, isAAC: aac, channels: channels)
                 XCTAssertEqual(result, .init(requested: requested, privatePlayback: privatePlayback, capturePort: expectedPort))
                 XCTAssertEqual(policy.route(browserAvailable: true, privatePlayback: result.privatePlayback, microphoneRequested: result.requested), requested || privatePlayback ? .local : .browser)

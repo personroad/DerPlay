@@ -1,5 +1,26 @@
 import AVFoundation
 
+/// Host-only one-shot permission for queued auxiliary activation. Canceling before
+/// the native queue claims the ticket skips the AVAudioSession call entirely.
+/// Once claimed, the call may finish; the owner must still validate completion
+/// and release its lease on the shared queue. Never hold this lock across an API call.
+final class AuxiliaryAudioActivationTicket {
+    private let lock = NSLock()
+    private var pending = true
+
+    func claim() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard pending else { return false }
+        pending = false
+        return true
+    }
+
+    func cancel() {
+        lock.lock(); defer { lock.unlock() }
+        pending = false
+    }
+}
+
 /// Silent playback is auxiliary work, not media that can ignore the system's resume decision.
 /// A denial remains latched until a new interruption explicitly permits resumption or a new
 /// keep-alive request is created; watchdog and route notifications cannot defeat it.
@@ -44,6 +65,7 @@ final class BackgroundKeepAlive {
     private var restarts = 0
     private var resumeGate = BackgroundAudioResumeGate()
     private var observerGeneration = UUID()
+    private var recoveryTicket: AuxiliaryAudioActivationTicket?
     /// The owner has requested keep-alive. Does not imply iOS is actually playing during
     /// an interruption; keep the request alive so lifecycle retries cannot bypass the gate.
     private(set) var isRunning = false
@@ -96,6 +118,7 @@ final class BackgroundKeepAlive {
                           let self, self.isRunning else { return }
                     if type == .began {
                         self.resumeGate.began()
+                        self.cancelRecovery()
                         return
                     }
                     guard type == .ended else { return }
@@ -119,6 +142,7 @@ final class BackgroundKeepAlive {
                 DispatchQueue.main.async { [weak self] in
                     guard self?.observerGeneration == generation else { return }
                     // Every player is invalid after a media services reset; build a new one.
+                    self?.cancelRecovery()
                     self?.player = nil
                     self?.revive(reason: CWL("系统媒体服务重置"))
                 }
@@ -162,6 +186,7 @@ final class BackgroundKeepAlive {
     private func retireRequest() {
         isRunning = false
         observerGeneration = UUID()
+        cancelRecovery()
         resumeGate = BackgroundAudioResumeGate()
         watchdog?.invalidate(); watchdog = nil
         observers.forEach(NotificationCenter.default.removeObserver)
@@ -172,13 +197,55 @@ final class BackgroundKeepAlive {
         releaseAudioLease()
     }
 
+    private func cancelRecovery() {
+        recoveryTicket?.cancel()
+        recoveryTicket = nil
+    }
+
     private func revive(reason: String) {
-        guard isRunning, resumeGate.mayRevive, player?.isPlaying != true else { return }
+        guard isRunning, resumeGate.mayRevive, player?.isPlaying != true,
+              recoveryTicket == nil else { return }
+        acquireAudioLease()
         restarts += 1
-        let ok = play(reason: reason)
-        // Log the first few and then every 10th so a flapping session cannot flood the log.
-        if restarts <= 3 || restarts % 10 == 0 {
-            onLog?(ok ? CWL("后台保持已恢复（{1}，第 {2} 次）", [String(describing: reason), String(describing: restarts)]) : CWL("后台保持恢复失败（{1}）", [String(describing: reason)]))
+        let generation = observerGeneration
+        let ticket = AuxiliaryAudioActivationTicket()
+        recoveryTicket = ticket
+        // Watchdog, route and reset callbacks run on main. Coalesce their recovery
+        // requests and never wait on engine teardown from these lifecycle callbacks.
+        ProjectionAudioSession.renderQueue.async { [weak self] in
+            guard ticket.claim() else { return }
+            let result = Result<Void, Error> {
+                try ProjectionAudioSession.activateAuxiliaryPlayback(ensureMixing: true)
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.observerGeneration == generation,
+                      self.recoveryTicket === ticket else { return }
+                self.recoveryTicket = nil
+                guard self.isRunning, self.resumeGate.mayRevive else { return }
+                let ok: Bool
+                do {
+                    // The system may have resumed the player while activation was queued.
+                    if self.player?.isPlaying == true {
+                        ok = true
+                    } else {
+                        try result.get()
+                        ok = try self.startPlayer(reason: reason)
+                    }
+                } catch {
+                    ok = false
+                }
+                if !ok {
+                    // A failed retry is not active playback. Keep the request, not a
+                    // stranded session lease; the next permitted retry will reacquire it.
+                    self.player?.stop()
+                    self.player = nil
+                    self.releaseAudioLease()
+                }
+                // Log the first few and then every 10th so a flapping session cannot flood the log.
+                if self.restarts <= 3 || self.restarts % 10 == 0 {
+                    self.onLog?(ok ? CWL("后台保持已恢复（{1}，第 {2} 次）", [String(describing: reason), String(describing: self.restarts)]) : CWL("后台保持恢复失败（{1}）", [String(describing: reason)]))
+                }
+            }
         }
     }
 
@@ -188,26 +255,32 @@ final class BackgroundKeepAlive {
             if reason == nil {
                 onLog?(CWL("后台保持准备：类别 {1}，模式 {2}，选项 {3}，路由 {4}", [String(describing: session.category.rawValue), String(describing: session.mode.rawValue), String(describing: session.categoryOptions.rawValue), String(describing: session.currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ","))]))
             }
-            // Serialize category and activation with engine teardown on the shared native queue.
+            // Initial start must attest actual playback before callers select a
+            // projection route or decide whether background continuation is possible.
             try ProjectionAudioSession.renderQueue.sync {
                 try ProjectionAudioSession.activateAuxiliaryPlayback(ensureMixing: true)
             }
-            let player = try player ?? AVAudioPlayer(data: Self.silentWAV)
-            player.numberOfLoops = -1
-            player.volume = 0
-            self.player = player
-            guard player.play() else {
-                self.player = nil
-                if reason == nil {
-                    onLog?(CWL("后台保持开启失败：系统拒绝播放（类别 {1}，模式 {2}，选项 {3}，路由 {4}）", [String(describing: session.category.rawValue), String(describing: session.mode.rawValue), String(describing: session.categoryOptions.rawValue), String(describing: session.currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ","))]))
-                }
-                return false
-            }
-            return true
+            return try startPlayer(reason: reason)
         } catch {
             if reason == nil { onLog?(CWL("后台保持开启失败：{1}", [String(describing: error.localizedDescription)])) }
             return false
         }
+    }
+
+    private func startPlayer(reason: String?) throws -> Bool {
+        let player = try player ?? AVAudioPlayer(data: Self.silentWAV)
+        player.numberOfLoops = -1
+        player.volume = 0
+        self.player = player
+        guard player.play() else {
+            self.player = nil
+            if reason == nil {
+                let session = AVAudioSession.sharedInstance()
+                onLog?(CWL("后台保持开启失败：系统拒绝播放（类别 {1}，模式 {2}，选项 {3}，路由 {4}）", [String(describing: session.category.rawValue), String(describing: session.mode.rawValue), String(describing: session.categoryOptions.rawValue), String(describing: session.currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ","))]))
+            }
+            return false
+        }
+        return true
     }
 
     /// One second of 8 kHz mono 16-bit silence.

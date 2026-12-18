@@ -31,6 +31,9 @@ run_gate browser-pcm-wire python3 Tools/test_browser_run_retirement.py
 run_gate browser-audio-receive python3 Tools/test_browser_audio_receive.py
 run_gate handlebar-volume python3 Tools/test_handlebar_volume_context.py
 run_gate capability-admission python3 Tools/test_audio_capability_admission.py
+run_gate media-preflight python3 Tools/test_media_setup_preflight.py
+run_gate browser-native-pcm python3 Tools/test_browser_native_pcm_path.py
+run_gate audio-privacy python3 Tools/test_audio_policy_privacy.py
 run_gate negotiated-info bash Tools/test_derplay_dock.sh
 if [[ "$mode" == --apple ]]; then
   run_gate apple-audio-boundary python3 Tools/test_audio_session_dispatch.py --apple-cross-module

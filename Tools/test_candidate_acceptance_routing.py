@@ -70,7 +70,8 @@ aggregate = (root / 'Tools/test_f04_regressions.sh').read_text()
 for cmd in ('verify_projection_audio_policy.py', 'test_audio_session_dispatch.py',
             'test_pip_audio_lease.py', 'test_browser_pcm_precision.py',
             'test_browser_run_retirement.py', 'test_browser_audio_receive.py',
-            'test_handlebar_volume_context.py', 'test_audio_capability_admission.py', 'test_derplay_dock.sh',
+            'test_handlebar_volume_context.py', 'test_audio_capability_admission.py', 'test_audio_policy_privacy.py',
+            'test_media_setup_preflight.py', 'test_browser_native_pcm_path.py', 'test_derplay_dock.sh',
             '--apple-cross-module', 'test_audio.sh', 'test_kove450rr_source.sh'):
     assert cmd in aggregate, cmd
 assert 'results.tsv' in aggregate and 'exit failed?1:0' in aggregate

@@ -40,6 +40,7 @@ for name in ("BackgroundKeepAlive", "CarPlayPictureInPicture"):
     if name == "CarPlayPictureInPicture":
         assert "renderQueue.sync" not in s
         assert "self.audioGeneration == generation" in s
+        assert "self.audioTicket === ticket" in s
         assert "guard waitingForReadiness, audioReady" in s
     expected = "true" if name == "BackgroundKeepAlive" else "false"
     assert s.index(f"activateAuxiliaryPlayback(ensureMixing: {expected})", start) > start
@@ -55,6 +56,23 @@ assert "guard let self, self.observerGeneration == generation, self.isRunning" i
 assert s.index("observers = [") < s.index("guard play(reason: nil)")
 assert "AVAudioSessionInterruptionOptionKey" in s and "options.contains(.shouldResume)" in s
 assert "guard isRunning, resumeGate.mayRevive, player?.isPlaying != true" in s
+revive = s[s.index("    private func revive("):s.index("    private func play(")]
+initial = s[s.index("    private func play("):s.index("    private func startPlayer(")]
+assert s.count("ProjectionAudioSession.renderQueue.sync") == 1
+assert "ProjectionAudioSession.renderQueue.sync" in initial
+assert "recoveryTicket == nil" in revive
+assert "renderQueue.sync" not in revive
+assert revive.index("acquireAudioLease()") < revive.index("renderQueue.async")
+assert revive.index("guard ticket.claim()") < revive.index("activateAuxiliaryPlayback(")
+assert revive.index("self.recoveryTicket === ticket") < revive.index("self.startPlayer(")
+assert revive.index("self.observerGeneration == generation") < revive.index("self.startPlayer(")
+assert revive.index("self.resumeGate.mayRevive") < revive.index("self.startPlayer(")
+failure = revive[revive.index("if !ok {"):]
+assert failure.index("self.player?.stop()") < failure.index("self.releaseAudioLease()")
+began = s[s.index("if type == .began"):s.index("guard type == .ended")]
+assert "self.cancelRecovery()" in began
+reset = s[s.index("center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification"):s.index("center.addObserver(forName: AVAudioSession.routeChangeNotification")]
+assert reset.index("self?.cancelRecovery()") < reset.index("self?.player = nil") < reset.index("self?.revive(")
 resume = s[s.index("case .resume:"):s.index("case .suspend:")]
 suspend = s[s.index("case .suspend:"):s.index("center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification")]
 assert resume.index("self.acquireAudioLease()") < resume.index("self.revive(")
@@ -65,21 +83,23 @@ assert "ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSessi
 assert "releaseSpeakerOverride: true" not in s
 retire = s[s.index("    private func retireRequest()"):s.index("    private func revive(")]
 assert retire.index("observerGeneration = UUID()") < retire.index("observers.forEach(")
+assert retire.index("cancelRecovery()") < retire.index("releaseAudioLease()")
 assert retire.index("player?.stop()") < retire.index("releaseAudioLease()")
 assert "retireRequest()" in s[s.index("guard play(reason: nil)"):s.index("// Catches every other")]
-print("PASS: shared public API, queue, interruption, generation, and release wiring (static)")
+print("PASS: shared public API, serialized initial start, async recovery, interruption, activation cancellation, generation, and release wiring (static)")
 
 if args.static_only:
-    print("NOT RUN: Swift queue/lease/resume tests and Apple cross-module compile")
+    print("NOT RUN: Swift queue/lease/resume/activation ticket tests and Apple cross-module compile")
     raise SystemExit(0)
 
-# Extract exactly the portable resume gate and lease implementation; no reimplemented
+# Extract exactly the portable activation ticket, resume gate and lease implementation; no reimplemented
 # production state model in Python. The real AVFoundation release branch is iOS-only.
 gate = s[s.index("private struct BackgroundAudioResumeGate"):s.index("/// Keeps CarWithin running")]
+ticket = s[s.index("final class AuxiliaryAudioActivationTicket"):s.index("/// Silent playback")]
 lease = s[s.index("    private static let lock"):s.index("    @discardableResult")]
 with tempfile.TemporaryDirectory() as tmp:
     p = Path(tmp) / "main.swift"
-    p.write_text("import Foundation\n" + gate + "\nfinal class TestLease {\n" + lease + """
+    p.write_text("import Foundation\n" + ticket + gate + "\nfinal class TestLease {\n" + lease + """
     func acquire() { acquireAudioLease() }
     func release() { releaseAudioLease() }
     deinit { releaseAudioLease() }
@@ -112,6 +132,40 @@ func testResumeGate() {
 }
 testResumeGate()
 print("PASS: actual resume gate permits paired shouldResume, latches denial and ignores duplicate/orphan end")
+
+let cancelled = AuxiliaryAudioActivationTicket()
+cancelled.cancel(); cancelled.cancel()
+precondition(!cancelled.claim())
+let claimed = AuxiliaryAudioActivationTicket()
+precondition(claimed.claim())
+claimed.cancel()
+precondition(!claimed.claim())
+let contested = AuxiliaryAudioActivationTicket()
+let claimLock = NSLock()
+var claimCount = 0
+DispatchQueue.concurrentPerform(iterations: 1000) { _ in
+    if contested.claim() {
+        claimLock.lock(); claimCount += 1; claimLock.unlock()
+    }
+}
+precondition(claimCount == 1)
+// Block the actual native queue and cancel pending work before it can claim
+// activation. A new generation may subsequently activate; the old cannot.
+let blocked = DispatchSemaphore(value: 0)
+let permit = DispatchSemaphore(value: 0)
+let queued = AuxiliaryAudioActivationTicket()
+let fresh = AuxiliaryAudioActivationTicket()
+let nativeQueue = ProjectionAudioSession.renderQueue
+nativeQueue.async { blocked.signal(); permit.wait() }
+blocked.wait()
+nativeQueue.async {
+    precondition(!queued.claim(), "retired request reached activation")
+    precondition(fresh.claim())
+}
+queued.cancel()
+permit.signal()
+nativeQueue.sync {}
+print("PASS: actual activation ticket skips canceled queued work, permits fresh work and grants only one claim")
 
 let a = TestLease()
 let b = TestLease()

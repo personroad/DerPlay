@@ -3,9 +3,40 @@ import AVFoundation
 
 @main
 struct AudioDecodeSmoke {
+    // Independent decoder instances receive identical compressed packets in the same
+    // order. Browser routing must not bypass decoding or change its output geometry.
+    static func checkCompressedBrowser(_ native: AVAudioPCMBuffer?, _ browser: AVAudioPCMBuffer?,
+                                       rate: Int, channelCount: Int) {
+        guard native?.frameLength == browser?.frameLength else {
+            fatalError("Browser compressed decode changed frame count")
+        }
+        guard let native, let browser else { return }
+        guard browser.format.commonFormat == .pcmFormatFloat32,
+              browser.format.sampleRate == Double(rate),
+              browser.format.channelCount == AVAudioChannelCount(channelCount),
+              let nativePlanes = native.floatChannelData, let browserPlanes = browser.floatChannelData else {
+            fatalError("Browser compressed decode changed PCM format")
+        }
+        for channel in 0..<channelCount {
+            for frame in 0..<Int(native.frameLength) {
+                // Independently instantiated codec implementations can differ by tiny
+                // floating point rounding. Detect a genuine output or channel change.
+                guard abs(nativePlanes[channel][frame] - browserPlanes[channel][frame]) <= 0.00001 else {
+                    fatalError("Browser compressed decode changed sample values")
+                }
+            }
+        }
+    }
+
+    static func checkReject(_ decoder: NativeAudioDecoder, _ raw: Data) {
+        do { _ = try decoder.decode(raw); fatalError("Native accepted malformed PCM payload") } catch {}
+        do { _ = try decoder.decodeForBrowser(raw); fatalError("Browser accepted malformed PCM payload") } catch {}
+    }
+
     static func main() throws {
         for (name, rate, bits) in [("44100", 44100, UInt64(0x400000)), ("48000", 48000, UInt64(0x800000))] {
             let decoder = try NativeAudioDecoder(format: ReceiverAudioFormat(bits: bits))
+            let browserDecoder = try NativeAudioDecoder(format: ReceiverAudioFormat(bits: bits))
             let wire = [UInt8](try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent(name + ".aac")))
             var offset = 0, frames = 0, energy = [Double](repeating: 0, count: 2)
             while offset + 7 <= wire.count {
@@ -13,7 +44,11 @@ struct AudioDecodeSmoke {
                 let length = (Int(wire[offset + 3] & 3) << 11) | (Int(wire[offset + 4]) << 3) | Int(wire[offset + 5] >> 5)
                 let header = wire[offset + 1] & 1 == 1 ? 7 : 9
                 guard length > header, offset + length <= wire.count else { fatalError("Truncated fixture") }
-                if let pcm = try decoder.decode(Data(wire[(offset + header)..<(offset + length)])), let channels = pcm.floatChannelData {
+                let payload = Data(wire[(offset + header)..<(offset + length)])
+                let decoded = try decoder.decode(payload)
+                let browserDecoded = try browserDecoder.decodeForBrowser(payload)
+                checkCompressedBrowser(decoded, browserDecoded, rate: rate, channelCount: 2)
+                if let pcm = decoded, let channels = pcm.floatChannelData {
                     for channel in 0..<2 {
                         for frame in 0..<Int(pcm.frameLength) { energy[channel] += pow(Double(channels[channel][frame]), 2) }
                     }
@@ -30,6 +65,7 @@ struct AudioDecodeSmoke {
         for (bits, rate) in [(UInt64(0x10000000), 16000), (UInt64(0x20000000), 24000), (UInt64(0x40000000), 48000)] {
             let encoder = try NativeOpusEncoder(rate: rate)
             let decoder = try NativeAudioDecoder(format: ReceiverAudioFormat(bits: bits))
+            let browserDecoder = try NativeAudioDecoder(format: ReceiverAudioFormat(bits: bits))
             var total = 0, energy = 0.0, packets = 0
             for packetIndex in 0..<50 {
                 var input = Data()
@@ -40,7 +76,10 @@ struct AudioDecodeSmoke {
                 }
                 if let payload = try encoder.encode(input) {
                     packets += 1
-                    if let decoded = try decoder.decode(payload) {
+                    let nativeDecoded = try decoder.decode(payload)
+                    let browserDecoded = try browserDecoder.decodeForBrowser(payload)
+                    checkCompressedBrowser(nativeDecoded, browserDecoded, rate: rate, channelCount: 1)
+                    if let decoded = nativeDecoded {
                         total += Int(decoded.frameLength)
                         for frame in 0..<Int(decoded.frameLength) { energy += pow(Double(decoded.floatChannelData![0][frame]), 2) }
                     }
@@ -53,7 +92,8 @@ struct AudioDecodeSmoke {
         }
         // Test the real decoder, not a copied PCM conversion. Every negotiated
         // PCM16 rate/channel pair retains its source geometry and all signed
-        // sample values exactly in Float32 (including -32768 and +32767).
+        // sample values exactly in native Float32 and browser Int16 (including
+        // -32768 and +32767). Browser routing must not quantize or mix them.
         let pcmFormats: [(UInt64, Int, Int)] = [
             (4, 8000, 1), (8, 8000, 2), (16, 16000, 1), (32, 16000, 2),
             (64, 24000, 1), (128, 24000, 2), (256, 32000, 1), (512, 32000, 2),
@@ -81,18 +121,35 @@ struct AudioDecodeSmoke {
                 }
                 guard let buffer = try decoder.decode(raw), buffer.frameLength == 512,
                       let planes = buffer.floatChannelData else { fatalError("Missing PCM frames") }
+                guard let browser = try decoder.decodeForBrowser(raw), browser.frameLength == 512,
+                      browser.format.sampleRate == Double(rate),
+                      browser.format.channelCount == AVAudioChannelCount(channelCount),
+                      browser.format.commonFormat == .pcmFormatInt16,
+                      browser.format.isInterleaved || channelCount == 1,
+                      browser.stride == channelCount,
+                      let browserPlanes = browser.int16ChannelData else { fatalError("Missing direct browser PCM16 frames") }
                 for frame in 0..<512 {
                     for channel in 0..<channelCount {
                         let index = offset + frame
-                        let expected = Float(channel == 0 ? index - 32768 : 32767 - index) / 32768
-                        guard planes[channel][frame] == expected else {
+                        let expected = channel == 0 ? index - 32768 : 32767 - index
+                        guard planes[channel][frame] == Float(expected) / 32768 else {
                             fatalError("PCM conversion changed a sample: \(rate)/\(channelCount), \(index), \(channel)")
+                        }
+                        guard browserPlanes[0][frame * browser.stride + channel] == Int16(expected) else {
+                            fatalError("Browser PCM16 changed a sample: \(rate)/\(channelCount), \(index), \(channel)")
                         }
                     }
                 }
             }
-            do { _ = try decoder.decode(Data([1])); fatalError("Accepted partial PCM frame") } catch {}
-            print("PASS: PCM16 \(rate) Hz / \(channelCount) channel(s), 65,536 exact samples per channel; partial frame rejected")
+            for invalid in [Data(), Data([1]), Data(count: 65508), Data(count: (rate / 4 + 1) * channelCount * 2)] {
+                checkReject(decoder, invalid)
+            }
+            let maximum = Data(count: rate / 4 * channelCount * 2)
+            guard try decoder.decode(maximum)?.frameLength == AVAudioFrameCount(rate / 4),
+                  try decoder.decodeForBrowser(maximum)?.frameLength == AVAudioFrameCount(rate / 4) else {
+                fatalError("Decoder lost the admitted maximum PCM frame count")
+            }
+            print("PASS: PCM16 \(rate) Hz / \(channelCount) channel(s), 65,536 exact samples per channel on both routes; malformed frames rejected")
         }
     }
 }
