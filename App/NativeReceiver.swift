@@ -209,7 +209,7 @@ final class NativeReceiver {
     }
     private func makeAudioPolicy() -> DerPlayAudioPolicy {
         #if os(iOS)
-        return DerPlayAudioPolicy(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession })
+        return DerPlayAudioPolicy(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession || CarPlayPictureInPicture.holdsAudioSession })
         #else
         return DerPlayAudioPolicy()
         #endif

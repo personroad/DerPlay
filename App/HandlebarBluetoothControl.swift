@@ -120,7 +120,6 @@ final class HandlebarBluetoothControl {
         }
         if volumeView == nil {
             let view = MPVolumeView(frame: CGRect(x: -300, y: -300, width: 120, height: 30))
-            view.showsRouteButton = false
             view.isUserInteractionEnabled = false
             view.accessibilityElementsHidden = true
             host.addSubview(view)
@@ -249,6 +248,7 @@ final class HandlebarBluetoothControl {
     }
 
     private func restore(to target: Float) {
+        guard hasCurrentRoute else { return }
         let current = audio.outputVolume
         guard abs(current - target) > 0.004 else { return }
         let write = VolumeWrite(from: current, target: target)
@@ -262,7 +262,7 @@ final class HandlebarBluetoothControl {
                 self.writeThroughVolumeView(target)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) { [weak self] in
-                guard let self, self.volumeWrite?.id == write.id else { return }
+                guard let self, self.hasCurrentRoute, self.volumeWrite?.id == write.id else { return }
                 self.volumeWrite = nil
                 if abs(self.audio.outputVolume - target) >= 0.022 {
                     self.onLog?("车把音量键：系统未应用音量拨回")
@@ -272,7 +272,7 @@ final class HandlebarBluetoothControl {
     }
 
     private func writeThroughVolumeView(_ target: Float) {
-        guard let volumeView, let slider = findSlider(in: volumeView) else { return }
+        guard hasCurrentRoute, let volumeView, let slider = findSlider(in: volumeView) else { return }
         slider.setValue(target, animated: false)
         slider.sendActions(for: .touchUpInside)
     }

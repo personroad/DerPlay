@@ -144,12 +144,12 @@ final class ControlSourceMicrophoneTests: XCTestCase {
     }
     func testMicrophoneDecisionMatchesLegacyRequestCaptureAndPrivacyAcrossInputs() {
         let policy: any ProjectionAudioPolicy = DerPlayAudioPolicy()
-        for stream in [100, 101, 102, 110] { for name in ["telephony", "SpeechRecognition", "default", "media", ""] {
+        for stream in [100, 101, 102, 110] { for name in ["telephony", "SpeechRecognition", "default", "media", "", " TELEPHONY ", "unknown"] {
             for input in [false, true] { for port in [nil, -1, 0, 1, 65535, 65536] as [Int?] { for aac in [false, true] { for channels in [1, 2] {
-                let normalized = name.lowercased()
+                let normalized = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 let requested = stream == 100 && ["telephony", "speechrecognition", "default"].contains(normalized) && (input || (port ?? 0) > 0)
                 let expectedPort = requested && !aac && channels == 1 ? port.flatMap { UInt16(exactly: $0) }.flatMap { $0 > 0 ? $0 : nil } : nil
-                let privatePlayback = ["telephony", "speechrecognition"].contains(normalized)
+                let privatePlayback = input || ["telephony", "speechrecognition"].contains(normalized)
                 let result = policy.microphone(streamType: stream, audioType: name, inputRequested: input, dataPort: port, isAAC: aac, channels: channels)
                 XCTAssertEqual(result, .init(requested: requested, privatePlayback: privatePlayback, capturePort: expectedPort))
                 XCTAssertEqual(policy.route(browserAvailable: true, privatePlayback: result.privatePlayback, microphoneRequested: result.requested), requested || privatePlayback ? .local : .browser)

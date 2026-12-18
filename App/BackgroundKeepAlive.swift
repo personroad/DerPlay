@@ -24,6 +24,8 @@ final class BackgroundKeepAlive {
     private var observers: [NSObjectProtocol] = []
     private var watchdog: Timer?
     private var restarts = 0
+    private var interrupted = false
+    private var observerGeneration = UUID()
     private(set) var isRunning = false
     var onLog: ((String) -> Void)?
 
@@ -40,24 +42,48 @@ final class BackgroundKeepAlive {
     func start() -> Bool {
         guard !isRunning else { return true }
         Self.setHolding(true)
-        guard play(reason: nil) else { Self.setHolding(false); return false }
-        isRunning = true; restarts = 0
+        guard play(reason: nil) else {
+            player?.stop(); player = nil
+            Self.setHolding(false)
+            ProjectionAudioSession.endMediaSession(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession || CarPlayPictureInPicture.holdsAudioSession })
+            return false
+        }
+        isRunning = true; restarts = 0; interrupted = false
+        observerGeneration = UUID()
+        let generation = observerGeneration
         let center = NotificationCenter.default
         observers = [
-            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
-                guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-                      AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
-                // Resume whether or not iOS sets shouldResume: staying silent means being suspended.
-                self?.revive(reason: CWL("音频中断结束"))
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
+                DispatchQueue.main.async { [weak self] in
+                    guard self?.observerGeneration == generation else { return }
+                    guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                          let type = AVAudioSession.InterruptionType(rawValue: raw),
+                          let self, self.isRunning else { return }
+                    if type == .began { self.interrupted = true; return }
+                    guard type == .ended else { return }
+                    self.interrupted = false
+                    // Resume whether or not iOS sets shouldResume: staying silent means being suspended.
+                    self.revive(reason: CWL("音频中断结束"))
+                }
             },
-            center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
-                // Every player is invalid after a media services reset; build a new one.
-                self?.player = nil
-                self?.revive(reason: CWL("系统媒体服务重置"))
+            center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { [weak self] _ in
+                DispatchQueue.main.async { [weak self] in
+                    guard self?.observerGeneration == generation else { return }
+                    // Every player is invalid after a media services reset; build a new one.
+                    self?.player = nil
+                    self?.revive(reason: CWL("系统媒体服务重置"))
+                }
             },
-            center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
-                guard let self, self.isRunning, self.player?.isPlaying != true else { return }
-                self.revive(reason: CWL("音频路由变化"))
+            center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] note in
+                DispatchQueue.main.async { [weak self] in
+                    guard self?.observerGeneration == generation else { return }
+                    guard let self, self.isRunning else { return }
+                    let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
+                    let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ",")
+                    self.onLog?("Audio route change: reason=\(reason), outputs=\(outputs)")
+                    guard self.player?.isPlaying != true else { return }
+                    self.revive(reason: CWL("音频路由变化"))
+                }
             }
         ]
         // Catches every other way the player can be stopped (session deactivated, category change).
@@ -73,19 +99,21 @@ final class BackgroundKeepAlive {
 
     func stop() {
         guard isRunning else { return }
-        isRunning = false
-        Self.setHolding(false)
+        isRunning = false; interrupted = false
+        observerGeneration = UUID()
         watchdog?.invalidate(); watchdog = nil
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
         player?.stop()
         player = nil
-        ProjectionAudioSession.endMediaSession(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession })
+        // Keep the lease until playback is actually stopped.
+        Self.setHolding(false)
+        ProjectionAudioSession.endMediaSession(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession || CarPlayPictureInPicture.holdsAudioSession })
         onLog?(CWL("后台保持已关闭"))
     }
 
     private func revive(reason: String) {
-        guard isRunning else { return }
+        guard isRunning, !interrupted else { return }
         restarts += 1
         let ok = play(reason: reason)
         // Log the first few and then every 10th so a flapping session cannot flood the log.
@@ -100,15 +128,10 @@ final class BackgroundKeepAlive {
             if reason == nil {
                 onLog?(CWL("后台保持准备：类别 {1}，模式 {2}，选项 {3}，路由 {4}", [String(describing: session.category.rawValue), String(describing: session.mode.rawValue), String(describing: session.categoryOptions.rawValue), String(describing: session.currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ","))]))
             }
-            if session.category != .playback && session.category != .playAndRecord {
-                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            } else if session.category == .playback && !session.categoryOptions.contains(.mixWithOthers) {
-                // CarPlay playback may have selected this category without mixing. Silent
-                // keep-alive must not request exclusive audio focus from the source iPhone.
-                try session.setCategory(.playback, mode: session.mode,
-                                        options: session.categoryOptions.union(.mixWithOthers))
+            // Serialize category and activation with engine teardown on the shared native queue.
+            try ProjectionAudioSession.renderQueue.sync {
+                try ProjectionAudioSession.activateAuxiliaryPlayback(ensureMixing: true)
             }
-            try session.setActive(true)
             let player = try player ?? AVAudioPlayer(data: Self.silentWAV)
             player.numberOfLoops = -1
             player.volume = 0

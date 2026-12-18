@@ -197,8 +197,11 @@ final class VideoOutputServer {
         let frames = Int(buffer.frameLength)
         let channels = Int(buffer.format.channelCount)
         let rate = buffer.format.sampleRate
+        let stride = buffer.stride
+        let interleaved = buffer.format.isInterleaved
         guard (1...4096).contains(frames), (1...2).contains(channels),
               rate.isFinite, rate >= 1, rate <= Double(UInt32.max),
+              stride == (interleaved ? channels : 1),
               let streamID = UInt8(exactly: stream), let planes = buffer.floatChannelData else { return }
         var packet = Data([BrowserPacket.audio.rawValue])
         // Fill the PCM payload in the final packet, avoiding the temporary
@@ -213,9 +216,7 @@ final class VideoOutputServer {
             var offset = payloadOffset
             for frame in 0..<frames {
                 for channel in 0..<channels {
-                    let value = planes[channel][frame]
-                    let bounded = value.isFinite ? min(1, max(-1, value)) : 0
-                    let sample = UInt16(bitPattern: Int16(bounded * 32767))
+                    let sample = UInt16(bitPattern: BrowserPCM16.quantize(BrowserPCM16.sample(planes, frame: frame, channel: channel, stride: stride, interleaved: interleaved)))
                     bytes[offset] = UInt8(truncatingIfNeeded: sample)
                     bytes[offset + 1] = UInt8(truncatingIfNeeded: sample >> 8)
                     offset += 2
@@ -925,5 +926,19 @@ final class VideoOutputServer {
             case .invalidTouch: CWL("触控坐标无效")
             }
         }
+    }
+}
+
+/// Browser PCM wire format: signed 16-bit little-endian, normalized by 32768.
+/// Every decoded Int16 sample is exactly representable in Float32 and round-trips.
+enum BrowserPCM16 {
+    @inline(__always) static func sample(_ planes: UnsafePointer<UnsafeMutablePointer<Float>>, frame: Int, channel: Int, stride: Int, interleaved: Bool) -> Float {
+        interleaved ? planes[0][frame * stride + channel] : planes[channel][frame * stride]
+    }
+
+    @inline(__always) static func quantize(_ value: Float) -> Int16 {
+        guard value.isFinite else { return 0 }
+        let bounded = min(1, max(-1, value))
+        return Int16(min(32767, (bounded * 32768).rounded(.toNearestOrAwayFromZero)))
     }
 }

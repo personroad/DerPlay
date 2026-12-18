@@ -13,9 +13,11 @@ public struct DerPlayAudioPolicy: ProjectionAudioPolicy {
     public func holdsBackgroundAudioSession() -> Bool { backgroundAudioSession() }
     public func microphone(streamType: Int, audioType: String, inputRequested: Bool,
                            dataPort: Int?, isAAC: Bool, channels: Int) -> ProjectionMicrophoneDecision {
-        let type = audioType.lowercased()
-        let privatePlayback = ["telephony", "speechrecognition"].contains(type)
-        let requested = streamType == 100 && (privatePlayback || type == "default")
+        let type = audioType.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // Explicit input is private even for an unknown or unsupported stream type.
+        let privateType = ["telephony", "speechrecognition"].contains(type)
+        let privatePlayback = inputRequested || privateType
+        let requested = streamType == 100 && (privateType || type == "default")
             && (inputRequested || (dataPort ?? 0) > 0)
         let port = requested && !isAAC && channels == 1
             ? dataPort.flatMap { UInt16(exactly: $0) }.flatMap { $0 > 0 ? $0 : nil } : nil
@@ -38,24 +40,35 @@ public struct AudioPlaybackFlow: ProjectionAudioPlaybackFlow {
     private var retryPlaybackAt = 0.0
     public init() {}
     public func canEnqueue(frames: Int, sampleRate: Int) -> Bool {
-        queuedFrames + frames <= sampleRate * 2
+        guard frames > 0, sampleRate > 0, sampleRate <= Int.max / 2 else { return false }
+        let limit = sampleRate * 2
+        return queuedFrames <= limit && frames <= limit - queuedFrames
     }
     public mutating func beginPlaybackAttempt(now: TimeInterval) -> Bool {
-        guard now >= retryPlaybackAt else { return false }
+        guard now.isFinite, now >= retryPlaybackAt else { return false }
         retryPlaybackAt = now + 0.5
         return true
     }
-    public mutating func scheduled(frames: Int) { queuedFrames += frames }
+    public mutating func scheduled(frames: Int) {
+        guard frames > 0, frames <= Int.max - queuedFrames else { return }
+        queuedFrames += frames
+    }
     /// True means pause the concrete player until sufficient audio is buffered again.
     public mutating func played(frames: Int) -> Bool {
-        queuedFrames = max(0, queuedFrames - frames)
+        guard frames > 0 else { return false }
+        queuedFrames -= min(queuedFrames, frames)
         guard queuedFrames == 0, !buffering else { return false }
         buffering = true; underruns += 1; return true
     }
     public mutating func readyToResume(sampleRate: Int, isAAC: Bool) -> Bool {
-        let prebuffer = sampleRate * (isAAC ? 180 : 40) / 1000
+        guard sampleRate > 0, sampleRate <= Int.max / 180 else { return false }
+        let prebuffer = max(1, sampleRate * (isAAC ? 180 : 40) / 1000)
         guard buffering, queuedFrames >= prebuffer else { return false }
         buffering = false; return true
     }
-    public mutating func clearQueue() { queuedFrames = 0 }
+    public mutating func clearQueue() {
+        queuedFrames = 0
+        buffering = true
+        retryPlaybackAt = 0
+    }
 }

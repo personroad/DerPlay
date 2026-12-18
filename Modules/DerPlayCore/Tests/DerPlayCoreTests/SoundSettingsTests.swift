@@ -53,4 +53,14 @@ final class SoundSettingsTests: XCTestCase {
         defaults.set(true, forKey: "carPlayAudioChannelEnabled")
         XCTAssertTrue(settings.carPlayAudioChannelEnabled)
     }
+    func testAudioCapabilityTruthTable() {
+        for user in [false, true] { for original in [false, true] {
+            for upstream in [false, true] { for required in [false, true] {
+                let expected = required ? true : (user ? (original || upstream) : false)
+                XCTAssertEqual(DerPlayAudioCapability.enabled(userEnabled: user,
+                    originalSupported: original, upstreamSupported: upstream, required: required), expected)
+            } }
+        } }
+    }
+
 }

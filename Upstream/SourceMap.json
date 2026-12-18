@@ -468,7 +468,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
               "line": 289
             }
@@ -483,7 +483,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func stopOnQueue() {",
               "line": 886
             },
@@ -504,7 +504,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func stopOnQueue() {",
               "line": 886
             },
@@ -525,13 +525,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -564,7 +564,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -624,13 +624,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -663,7 +663,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -724,13 +724,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "line": 309
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "line": 320
             }
           ],
@@ -772,13 +772,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "line": 309
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "line": 320
             }
           ],
@@ -969,7 +969,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 817
             }
@@ -984,7 +984,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 817
             }
@@ -1029,7 +1029,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {",
               "line": 738
             }
@@ -1044,7 +1044,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 817
             }
@@ -1059,7 +1059,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func sendLegacyKeyFrameRequest() {",
               "line": 861
             }
@@ -1074,7 +1074,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 123
             }
@@ -1089,13 +1089,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func configureExternalProjection(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID,",
               "line": 1166
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {",
               "line": 1029
             }
@@ -1200,7 +1200,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -1239,7 +1239,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "9cf4e52f94008c1894ed23a4caa5dfa59705640cbf3392b1a0dea02ed1a37a57",
+              "sha256": "4889d1f7facaccc9ba5260742a05c63f270d656d02a0fe99d720ff29ffa7ae32",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             }
@@ -1562,7 +1562,7 @@
           "targets": [
             {
               "path": "App/ProjectionAudioSession.swift",
-              "sha256": "64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f",
+              "sha256": "4c9aabf949177ddcae1e8fe40bcf8915ecafa79b377fc88da7112de0e2d71072",
               "declaration": "public static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {",
               "line": 21
             }
@@ -1577,9 +1577,9 @@
           "targets": [
             {
               "path": "App/ProjectionAudioSession.swift",
-              "sha256": "64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f",
+              "sha256": "4c9aabf949177ddcae1e8fe40bcf8915ecafa79b377fc88da7112de0e2d71072",
               "declaration": "public static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {",
-              "line": 29
+              "line": 42
             }
           ],
           "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
@@ -1592,7 +1592,7 @@
           "targets": [
             {
               "path": "App/ProjectionAudioSession.swift",
-              "sha256": "64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f",
+              "sha256": "4c9aabf949177ddcae1e8fe40bcf8915ecafa79b377fc88da7112de0e2d71072",
               "declaration": "public static func endMediaSession(holdsBackgroundAudioSession: @escaping () -> Bool) {",
               "line": 21
             }
@@ -1607,9 +1607,9 @@
           "targets": [
             {
               "path": "App/ProjectionAudioSession.swift",
-              "sha256": "64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f",
+              "sha256": "4c9aabf949177ddcae1e8fe40bcf8915ecafa79b377fc88da7112de0e2d71072",
               "declaration": "public static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {",
-              "line": 29
+              "line": 42
             }
           ],
           "reason": "Original audio cleanup uses same render queue and state; moved to shared Apple audio-session owner with existing live keepalive closure. See CARWITHIN-SOURCE-UNIT-114.md. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md."
@@ -3908,9 +3908,9 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "63d3fb36b1314bdd7a289e0037dd269f54e2cbaa93708cb06c58031bbd91d783",
+              "sha256": "30ceb4b598feefef51fb40da40942fcc8fea189f896b3a4d2d83a01d6ad4f5b5",
               "declaration": "func stop() {",
-              "line": 74
+              "line": 100
             }
           ],
           "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
@@ -3923,9 +3923,9 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "63d3fb36b1314bdd7a289e0037dd269f54e2cbaa93708cb06c58031bbd91d783",
+              "sha256": "30ceb4b598feefef51fb40da40942fcc8fea189f896b3a4d2d83a01d6ad4f5b5",
               "declaration": "func stop() {",
-              "line": 74
+              "line": 100
             }
           ],
           "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md."
@@ -3938,9 +3938,9 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "63d3fb36b1314bdd7a289e0037dd269f54e2cbaa93708cb06c58031bbd91d783",
+              "sha256": "30ceb4b598feefef51fb40da40942fcc8fea189f896b3a4d2d83a01d6ad4f5b5",
               "declaration": "func stop() {",
-              "line": 74
+              "line": 100
             }
           ],
           "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
@@ -5963,8 +5963,8 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
-              "line": 702
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
+              "line": 703
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -5983,8 +5983,8 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func send(_ data: Data, to client: Client) {",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
-              "line": 787
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
+              "line": 788
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -6008,8 +6008,8 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func handleText(_ text: String, client: Client) throws {",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
-              "line": 502
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
+              "line": 503
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -6028,8 +6028,8 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
-              "line": 702
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
+              "line": 703
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -6048,8 +6048,8 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func send(_ data: Data, to client: Client) {",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
-              "line": 787
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
+              "line": 788
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -6073,8 +6073,8 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func handleText(_ text: String, client: Client) throws {",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
-              "line": 502
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
+              "line": 503
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -6092,9 +6092,9 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "declaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {",
-              "line": 585
+              "line": 586
             }
           ],
           "reason": "Candidate range-based NAL path and HLS early return reviewed; full Apple runtime pending. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
@@ -6107,9 +6107,9 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "declaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {",
-              "line": 585
+              "line": 586
             }
           ],
           "reason": "Candidate range-based NAL path and HLS early return reviewed; full Apple runtime pending. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 131: reviewed browser picture retirement; see BUILD28-EXTERNAL-PICTURE-131.md."
@@ -6122,7 +6122,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "declaration": "init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {",
               "line": 55
             }
@@ -6137,7 +6137,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "declaration": "init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {",
               "line": 55
             }
@@ -6152,7 +6152,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "declaration": "func updateMapCard(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 139
             }
@@ -6167,7 +6167,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "declaration": "private func sendMapCard(to viewers: [Client]) {",
               "line": 149
             }
@@ -6182,7 +6182,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "declaration": "func switchBrowserScreen(codec: VideoCodec, map: Bool, sourceID: UUID?) {",
               "line": 165
             },
@@ -6203,7 +6203,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "declaration": "init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {",
               "line": 55
             }
@@ -6218,7 +6218,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "line": 187,
               "declaration": "func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {"
             }
@@ -6233,7 +6233,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "line": 187,
               "declaration": "func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {"
             }
@@ -6248,7 +6248,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "sha256": "82d6f6fe8b818f20108f361880af19fb441d84635b359cd15e648d81e0ea180e",
               "line": 187,
               "declaration": "func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {"
             }
@@ -9992,9 +9992,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 300
+              "line": 361
             }
           ],
           "reason": "PiP failedToStart delegate, identity guard and stop-pending branch."
@@ -10007,9 +10007,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 300
+              "line": 361
             }
           ],
           "reason": "PiP failedToStart delegate, identity guard and stop-pending branch."
@@ -10022,9 +10022,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 327
+              "line": 361
             }
           ],
           "reason": "PiP restoreUserInterface delegate, controller identity and completion handling."
@@ -10037,9 +10037,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 327
+              "line": 361
             }
           ],
           "reason": "PiP restoreUserInterface delegate, controller identity and completion handling."
@@ -10052,9 +10052,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 343
+              "line": 361
             }
           ],
           "reason": "PiP setPlaying callback, live stream is not independently pausable."
@@ -10067,9 +10067,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 343
+              "line": 361
             }
           ],
           "reason": "PiP setPlaying callback, live stream is not independently pausable."
@@ -10082,9 +10082,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 359
+              "line": 361
             }
           ],
           "reason": "PiP didTransitionToRenderSize no-op delegate."
@@ -10097,9 +10097,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 359
+              "line": 361
             }
           ],
           "reason": "PiP didTransitionToRenderSize no-op delegate."
@@ -10112,9 +10112,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 362
+              "line": 361
             }
           ],
           "reason": "PiP skipByInterval delegate completes immediately."
@@ -10127,9 +10127,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 362
+              "line": 361
             }
           ],
           "reason": "PiP skipByInterval delegate completes immediately."
@@ -10142,9 +10142,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 300
+              "line": 361
             }
           ],
           "reason": "PiP failedToStart delegate, identity guard and stop-pending branch. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
@@ -10157,9 +10157,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 327
+              "line": 361
             }
           ],
           "reason": "PiP restoreUserInterface delegate, controller identity and completion handling. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
@@ -10172,9 +10172,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 343
+              "line": 361
             }
           ],
           "reason": "PiP setPlaying callback, live stream is not independently pausable. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
@@ -10187,9 +10187,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 359
+              "line": 361
             }
           ],
           "reason": "PiP didTransitionToRenderSize no-op delegate. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
@@ -10202,9 +10202,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "e3e5fad9a64f545332e318101bc4fa974c71400b5ac0132e9d048b0e8686962f",
+              "sha256": "8efba502f93c92d2fc27a41b14d59d65afa341162ee532241ab9e51c29b388f7",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 362
+              "line": 361
             }
           ],
           "reason": "PiP skipByInterval delegate completes immediately. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."

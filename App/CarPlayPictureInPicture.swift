@@ -5,6 +5,40 @@ import UIKit
 /// Coordinates system Picture in Picture for the live CarPlay sample-buffer layer.
 /// PiP is intentionally view-only; UIKit cannot receive arbitrary touches inside the system PiP window.
 final class CarPlayPictureInPicture: NSObject {
+    // The engine reads this through the existing host audio-policy callback.
+    private static let audioLeaseLock = NSLock()
+    private static var audioLeaseCount = 0
+    private var ownsAudioLease = false
+    private var audioGeneration = UUID()
+    private var audioReady = false
+    private var audioPreparing = false
+    static var holdsAudioSession: Bool {
+        audioLeaseLock.lock(); defer { audioLeaseLock.unlock() }
+        return audioLeaseCount > 0
+    }
+    private func acquireAudioLease() {
+        Self.audioLeaseLock.lock(); defer { Self.audioLeaseLock.unlock() }
+        guard !ownsAudioLease else { return }
+        ownsAudioLease = true
+        Self.audioLeaseCount += 1
+    }
+    private func releaseAudioLease() {
+        audioGeneration = UUID()
+        audioReady = false
+        audioPreparing = false
+        Self.audioLeaseLock.lock()
+        guard ownsAudioLease else { Self.audioLeaseLock.unlock(); return }
+        ownsAudioLease = false
+        Self.audioLeaseCount -= 1
+        Self.audioLeaseLock.unlock()
+        #if os(iOS)
+        ProjectionAudioSession.renderQueue.async {
+            ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: {
+                BackgroundKeepAlive.holdsAudioSession || CarPlayPictureInPicture.holdsAudioSession
+            })
+        }
+        #endif
+    }
     private let surface: H264Surface
     private var controller: AVPictureInPictureController?
     private var possibleObservation: NSKeyValueObservation?
@@ -46,6 +80,7 @@ final class CarPlayPictureInPicture: NSObject {
         controller?.delegate = nil
         controller?.contentSource = nil
         controller = nil
+        releaseAudioLease()
     }
 
     @objc private func sourceReadinessChanged(_ note: Notification) {
@@ -74,7 +109,7 @@ final class CarPlayPictureInPicture: NSObject {
         let controller = AVPictureInPictureController(contentSource: source)
         controller.delegate = self
         controller.requiresLinearPlayback = true
-        controller.canStartPictureInPictureAutomaticallyFromInline = autoWanted
+        controller.canStartPictureInPictureAutomaticallyFromInline = autoWanted && audioReady
         possibleObservation = controller.observe(\.isPictureInPicturePossible, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
@@ -97,6 +132,7 @@ final class CarPlayPictureInPicture: NSObject {
 
     private func discardController() {
         possibleObservation = nil
+        defer { releaseAudioLease() }
         guard let controller else { return }
         controller.delegate = nil
         controller.contentSource = nil
@@ -108,10 +144,11 @@ final class CarPlayPictureInPicture: NSObject {
         if enabled && !stopPending { acceptsStarts = true }
         if enabled {
             guard !stopPending, let controller = ensureController() else { return }
+            controller.canStartPictureInPictureAutomaticallyFromInline = audioReady
             prepareAudioSession()
-            controller.canStartPictureInPictureAutomaticallyFromInline = true
         } else {
             controller?.canStartPictureInPictureAutomaticallyFromInline = false
+            if !isActive && !isStarting && !waitingForReadiness && !awaitingSystemStart && !stopPending { releaseAudioLease() }
         }
     }
 
@@ -129,6 +166,7 @@ final class CarPlayPictureInPicture: NSObject {
         guard awaitingSystemStart else { return }
         awaitingSystemStart = false
         cancelStartDeadline()
+        if !autoWanted && !isActive && !stopPending { releaseAudioLease() }
     }
 
     func cancelPendingStart() {
@@ -151,15 +189,15 @@ final class CarPlayPictureInPicture: NSObject {
         }
         onLog?(CWL("请求画中画：图层就绪={1}，系统允许={2}，App={3}", [String(describing: surface.isReadyForPictureInPicture), String(describing: controller.isPictureInPicturePossible), String(describing: UIApplication.shared.applicationState.rawValue)]))
         acceptsStarts = true
-        prepareAudioSession()
         waitingForReadiness = true
+        prepareAudioSession()
         setStartDeadline(after: 6, message: CWL("画中画未就绪：系统尚未允许启动或首帧未渲染"))
         sourceMayBeReady()
         return true
     }
 
     func sourceMayBeReady() {
-        guard waitingForReadiness, let controller, surface.isReadyForPictureInPicture,
+        guard waitingForReadiness, audioReady, let controller, surface.isReadyForPictureInPicture,
               controller.isPictureInPicturePossible, UIApplication.shared.applicationState == .active else { return }
         waitingForReadiness = false
         isStarting = true
@@ -169,14 +207,30 @@ final class CarPlayPictureInPicture: NSObject {
 
     private func prepareAudioSession() {
         #if os(iOS)
-        do {
-            let session = AVAudioSession.sharedInstance()
-            if session.category != .playback && session.category != .playAndRecord {
-                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        guard !audioReady, !audioPreparing else { return }
+        acquireAudioLease()
+        audioPreparing = true
+        let generation = audioGeneration
+        ProjectionAudioSession.renderQueue.async { [weak self] in
+            let result = Result<Void, Error> {
+                try ProjectionAudioSession.activateAuxiliaryPlayback(ensureMixing: false)
             }
-            try session.setActive(true)
-        } catch {
-            onLog?(CWL("画中画音频会话准备失败：{1}", [String(describing: error.localizedDescription)]))
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.audioGeneration == generation else { return }
+                self.audioPreparing = false
+                switch result {
+                case .success:
+                    self.audioReady = true
+                    self.controller?.canStartPictureInPictureAutomaticallyFromInline = self.autoWanted && !self.stopPending
+                    self.sourceMayBeReady()
+                case .failure(let error):
+                    let wasWaiting = self.waitingForReadiness || self.awaitingSystemStart
+                    self.clearStartState()
+                    self.releaseAudioLease()
+                    self.onLog?(CWL("画中画音频会话准备失败：{1}", [String(describing: error.localizedDescription)]))
+                    if wasWaiting { self.onFailure?() }
+                }
+            }
         }
         #endif
     }
@@ -207,6 +261,7 @@ final class CarPlayPictureInPicture: NSObject {
         awaitingSystemStart = false
         isStarting = false
         cancelStartDeadline()
+        if !autoWanted && !isActive && !stopPending { releaseAudioLease() }
     }
 
     func stop() {
@@ -226,13 +281,18 @@ final class CarPlayPictureInPicture: NSObject {
             return
         }
         let wasStarting = isStarting || awaitingSystemStart
+        // Preserve the lease until AVKit finishes an in-flight stop.
+        if isActive || wasStarting { stopPending = true }
         clearStartState()
         guard let controller else {
+            stopPending = false
+            releaseAudioLease()
             completion()
             return
         }
         controller.canStartPictureInPictureAutomaticallyFromInline = false
         guard controller.isPictureInPictureActive || wasStarting else {
+            stopPending = false
             discardController()
             completion()
             return
@@ -279,6 +339,7 @@ final class CarPlayPictureInPicture: NSObject {
 extension CarPlayPictureInPicture: AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerWillStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         guard controller === pictureInPictureController, acceptsStarts else { return }
+        acquireAudioLease()
         waitingForReadiness = false
         awaitingSystemStart = false
         isStarting = true

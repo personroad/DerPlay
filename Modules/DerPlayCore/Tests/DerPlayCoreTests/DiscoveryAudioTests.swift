@@ -106,6 +106,38 @@ final class DiscoveryAudioTests: XCTestCase {
         recovery.resetManualStart(); XCTAssertFalse(recovery.hasRestarted)
     }
 
+    func testAudioFlowRejectsInvalidFrameArithmetic() {
+        var flow = AudioPlaybackFlow()
+        XCTAssertFalse(flow.canEnqueue(frames: -1, sampleRate: 48000))
+        XCTAssertFalse(flow.canEnqueue(frames: Int.max, sampleRate: Int.max))
+        XCTAssertFalse(flow.beginPlaybackAttempt(now: .infinity))
+        XCTAssertTrue(flow.beginPlaybackAttempt(now: 1))
+        flow.scheduled(frames: 1920)
+        flow.scheduled(frames: -1)
+        flow.scheduled(frames: Int.max)
+        XCTAssertEqual(flow.queuedFrames, 1920)
+        XCTAssertFalse(flow.readyToResume(sampleRate: Int.max, isAAC: true))
+        XCTAssertTrue(flow.readyToResume(sampleRate: 48000, isAAC: false))
+        XCTAssertFalse(flow.played(frames: Int.min))
+        XCTAssertTrue(flow.played(frames: Int.max))
+        XCTAssertEqual(flow.queuedFrames, 0)
+    }
+
+    func testAudioQueueResetRestoresPrebufferAndRetryState() {
+        var flow = AudioPlaybackFlow()
+        XCTAssertTrue(flow.beginPlaybackAttempt(now: 10))
+        flow.scheduled(frames: 1920)
+        XCTAssertTrue(flow.readyToResume(sampleRate: 48000, isAAC: false))
+        flow.clearQueue()
+        XCTAssertEqual(flow.queuedFrames, 0)
+        XCTAssertTrue(flow.buffering)
+        XCTAssertTrue(flow.beginPlaybackAttempt(now: 10.1))
+        flow.scheduled(frames: 1919)
+        XCTAssertFalse(flow.readyToResume(sampleRate: 48000, isAAC: false))
+        flow.scheduled(frames: 1)
+        XCTAssertTrue(flow.readyToResume(sampleRate: 48000, isAAC: false))
+    }
+
     func testAudioPrivacyAndIndependentPlaybackFlows() {
         let policy: any ProjectionAudioPolicy = DerPlayAudioPolicy()
         for browser in [false, true] { for privacy in [false, true] { for microphone in [false, true] {

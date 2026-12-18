@@ -24,6 +24,19 @@ public enum ProjectionAudioSession {
         #endif
     }
     #if os(iOS)
+    /// Host-only activation policy. Preserve duplex sessions and never change their route.
+    static func activateAuxiliaryPlayback(ensureMixing: Bool) throws {
+        dispatchPrecondition(condition: .onQueue(renderQueue))
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playback && session.category != .playAndRecord {
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        } else if ensureMixing && session.category == .playback && !session.categoryOptions.contains(.mixWithOthers) {
+            try session.setCategory(.playback, mode: session.mode,
+                                    options: session.categoryOptions.union(.mixWithOthers))
+        }
+        try session.setActive(true)
+    }
+
     /// Releases the shared session after the last stream, unless the background keep-alive still
     /// plays in it: deactivating would stop that player too and iOS would suspend the app.
     public static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {

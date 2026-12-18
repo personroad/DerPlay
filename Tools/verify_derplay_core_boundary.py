@@ -192,7 +192,7 @@ print('PASS: concrete media TCP/UDP timing transport moved into independent pack
 
 assert 'BackgroundKeepAlive' not in audio and 'NWConnection' not in audio and 'Darwin.bind' not in audio
 assert 'MicrophoneDatagramTransport(address:' in audio and 'AudioDatagramPort(queue:' in audio
-assert 'holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession }' in receiver
+assert 'holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession || CarPlayPictureInPicture.holdsAudioSession }' in receiver
 assert 'audioPolicy.holdsBackgroundAudioSession()' in media
 assert 'BackgroundKeepAlive.holdsAudioSession' in (ROOT/'App/BackgroundKeepAlive.swift').read_text()
 print('PASS: actual audio UDP transport and live background-audio lease injected through SDK')
