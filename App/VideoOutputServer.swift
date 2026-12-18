@@ -112,6 +112,20 @@ final class VideoOutputServer {
     private var performance: BrowserPerformance = .auto
     private var showTouches = false
     private var browserAudio = false
+    // Only the server queue publishes demand; the audio render queue reads a
+    // short lock-protected snapshot without synchronously waiting on network I/O.
+    private let audioDemandLock = NSLock()
+    private var audioDemand = false
+    private func refreshAudioDemand() {
+        let needed = browserAudio && clients.values.contains {
+            $0.usesAudioClock && $0.wantsAudio && $0.streamStarted
+        }
+        audioDemandLock.lock(); audioDemand = needed; audioDemandLock.unlock()
+    }
+    private func hasAudioDemand() -> Bool {
+        audioDemandLock.lock(); defer { audioDemandLock.unlock() }
+        return audioDemand
+    }
     /// Last observed source format per stream; diagnostics are emitted only on transitions.
     /// Access is confined to `queue`, like the client and listener state.
     private var lastAudioFormatByStream: [Int: String] = [:]
@@ -196,16 +210,19 @@ final class VideoOutputServer {
     }
 
     func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, stamp: UInt64, isCurrent: @escaping () -> Bool) {
-        guard isCurrent() else { return }
+        guard isCurrent(), hasAudioDemand() else { return }
         let frames = Int(buffer.frameLength)
         let channels = Int(buffer.format.channelCount)
         let rate = buffer.format.sampleRate
         let stride = buffer.stride
         let interleaved = buffer.format.isInterleaved
         guard (1...4096).contains(frames), (1...2).contains(channels),
-              rate.isFinite, rate >= 1, rate <= Double(UInt32.max),
+              BrowserPCM16.supportsRate(rate),
               stride == (interleaved ? channels : 1),
-              let streamID = UInt8(exactly: stream), let planes = buffer.floatChannelData else { return }
+              let streamID = UInt8(exactly: stream) else { return }
+        let floatPlanes = buffer.floatChannelData
+        let int16Planes = buffer.int16ChannelData
+        guard floatPlanes != nil || int16Planes != nil else { return }
         var packet = Data([BrowserPacket.audio.rawValue])
         // Fill the PCM payload in the final packet, avoiding the temporary
         // interleaved sample array and its copy into the WebSocket packet.
@@ -219,7 +236,13 @@ final class VideoOutputServer {
             var offset = payloadOffset
             for frame in 0..<frames {
                 for channel in 0..<channels {
-                    let sample = UInt16(bitPattern: BrowserPCM16.quantize(BrowserPCM16.sample(planes, frame: frame, channel: channel, stride: stride, interleaved: interleaved)))
+                    let value: Int16
+                    if let planes = int16Planes {
+                        value = BrowserPCM16.sample(planes, frame: frame, channel: channel, stride: stride, interleaved: interleaved)
+                    } else if let planes = floatPlanes {
+                        value = BrowserPCM16.quantize(BrowserPCM16.sample(planes, frame: frame, channel: channel, stride: stride, interleaved: interleaved))
+                    } else { return }
+                    let sample = UInt16(bitPattern: value)
                     bytes[offset] = UInt8(truncatingIfNeeded: sample)
                     bytes[offset + 1] = UInt8(truncatingIfNeeded: sample >> 8)
                     offset += 2
@@ -245,7 +268,7 @@ final class VideoOutputServer {
             }
             // Video can wait for the next keyframe while the same connection still has
             // capacity for audio. Only the actual socket backlog limits audio writes.
-            for client in Array(self.clients.values) where client.wantsAudio && client.streamStarted
+            for client in Array(self.clients.values) where client.usesAudioClock && client.wantsAudio && client.streamStarted
                 && client.flow.acceptsAudio {
                 self.sendWebSocket(wire, opcode: 2, to: client)
             }
@@ -531,10 +554,13 @@ final class VideoOutputServer {
             }
             client.webCodecs = webCodecs
             client.usesAudioClock = browserAudio && object["audioClock"] as? Bool == true
+            if !client.usesAudioClock { client.wantsAudio = false }
+            refreshAudioDemand()
             sendJSON(["type": "status", "text": CWL("已连接 CarWithin，正在等待关键帧")], to: client)
             replayGOP(to: client)
         case "audio":
             client.wantsAudio = client.usesAudioClock && object["enabled"] as? Bool == true
+            refreshAudioDemand()
         case "keyframe":
             // Browser decoder recovery (stall, decode error, buffer trim). The receiver throttles.
             let reason = (object["reason"] as? String).map { String($0.prefix(60)) } ?? CWL("浏览器请求")
@@ -747,6 +773,7 @@ final class VideoOutputServer {
             if client.waitingForIDR {
                 guard keyframe else { return }
                 client.waitingForIDR = false; client.streamStarted = true
+                refreshAudioDemand()
                 client.fragmentSequence = 1; client.decodeTime = 0
                 var message: [String: Any] = ["type": "format", "codec": format.codecString, "name": parameters.codec.displayName,
                     "width": width, "height": height, "fps": fps, "viewers": viewerCount,
@@ -863,6 +890,7 @@ final class VideoOutputServer {
 
     private func remove(_ client: Client, reason: String?) {
         guard clients.removeValue(forKey: client.id) != nil else { return }
+        refreshAudioDemand()
         if client.mode == .webSocket { updatePrimaryDisplay() }
         if client.touching { onTouches?(client.id.uuidString, []); client.touching = false }
         if let reason { report(reason) }
@@ -891,6 +919,7 @@ final class VideoOutputServer {
             client.connection.cancel()
         }
         clients.removeAll()
+        refreshAudioDemand()
         primaryBrowser = nil; returningViewer = nil; nextBrowserOrder = 0
         parameters = VideoParameterSets(codec: .h264); format = nil; decoderRecord = nil; gop.removeAll(); gopBytes = 0
     }
@@ -950,7 +979,11 @@ final class VideoOutputServer {
 /// Browser PCM wire format: signed 16-bit little-endian, normalized by 32768.
 /// Every decoded Int16 sample is exactly representable in Float32 and round-trips.
 enum BrowserPCM16 {
-    @inline(__always) static func sample(_ planes: UnsafePointer<UnsafeMutablePointer<Float>>, frame: Int, channel: Int, stride: Int, interleaved: Bool) -> Float {
+    static func supportsRate(_ rate: Double) -> Bool {
+        rate.isFinite && (8000...48000).contains(rate) && rate.rounded(.towardZero) == rate
+    }
+
+    @inline(__always) static func sample<T>(_ planes: UnsafePointer<UnsafeMutablePointer<T>>, frame: Int, channel: Int, stride: Int, interleaved: Bool) -> T {
         interleaved ? planes[0][frame * stride + channel] : planes[channel][frame * stride]
     }
 

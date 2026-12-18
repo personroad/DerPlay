@@ -10,6 +10,21 @@ helper = source[source.index('enum BrowserPCM16 {'):]
 with tempfile.TemporaryDirectory() as tmp:
     p = Path(tmp) / 'main.swift'
     p.write_text(helper + '''
+for rate in [8000.0, 16000, 24000, 32000, 44100, 48000] {
+    precondition(BrowserPCM16.supportsRate(rate))
+}
+for rate in [Double.nan, .infinity, 7999, 48001, 44100.5] {
+    precondition(!BrowserPCM16.supportsRate(rate))
+}
+var native: [Int16] = [.min, .max, -1, 0]
+native.withUnsafeMutableBufferPointer { p in
+    let planes = [p.baseAddress!]
+    for frame in 0..<2 {
+        for channel in 0..<2 {
+            precondition(BrowserPCM16.sample(planes, frame: frame, channel: channel, stride: 2, interleaved: true) == p[frame * 2 + channel])
+        }
+    }
+}
 for raw in Int(Int16.min)...Int(Int16.max) {
     let sample = Int16(raw)
     precondition(BrowserPCM16.quantize(Float(sample) / 32768) == sample)
