@@ -947,7 +947,7 @@
           "beforeSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
           "afterSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
           "destinationHashes": {
-            "App/VideoOutputServer.swift": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+            "App/VideoOutputServer.swift": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
             "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "App/FragmentedMP4.swift": "894dce8b52ef4298f9533c3fd6bece12e7153a4f92646102b67c95607c8a79c5"
@@ -1427,7 +1427,7 @@
           "beforeSHA256": "99c96329b14f92cdc878837ff78ef74e30c98a2fe34c147f36d70bfbb442c2a4",
           "afterSHA256": "fca1c40ad6e15359c3663d537546c53917c84ebb25052257f9e9695c01edf66f",
           "destinationHashes": {
-            "App/Info.plist": "eeb0a9838513eeac3d9cbf8ccbd1c64ce7187cab07f3073f1d507d95e4e8ba8b"
+            "App/Info.plist": "e817280a155e20a31231e7077292db6447351a0e05934a368f1eb8928e1d7818"
           },
           "decision": "deferred",
           "reason": "Only upstream product version numbers changed; preserve DerPlay 0.0.1 Build65. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md.",
@@ -1635,7 +1635,7 @@
           "beforeSHA256": "f182544be0505a4385cd4d22d386230ea7e02164a6435b5140959b327d4f4473",
           "afterSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
           "destinationHashes": {
-            "App/CfmotoOutput.swift": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+            "App/CfmotoOutput.swift": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
             "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift": "4cb187c68f6285994bf7483eb51f6ad5a87912573c4bfdb50edd438b28ae6de4",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
@@ -1689,7 +1689,7 @@
           "afterSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
           "destinationHashes": {
             "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
-            "App/CfmotoOutput.swift": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+            "App/CfmotoOutput.swift": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
             "App/OpenCfMotoDashDiscovery.swift": "dde59ae8d48ae3d1e3ebd1d35efed1ac0c16aa01a68949fef420777f588bf489"
           },
           "decision": "adapted",
@@ -2176,7 +2176,7 @@
           "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
           "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "7699e3bbf1ab68172792359e8a76a236a933ab2b2d7c135d976f1d3bf99df971"
+            "TDSCarKit.xcodeproj/project.pbxproj": "c9a7869f2e0e65944ec1d9c419a322c2e0038bf6b1cf908f4c74916801dee9c8"
           },
           "decision": "adapted",
           "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline. Checkpoint 114: Actual generated source membership now includes complete optional source unit and shared host helpers; Build65 and upstream added sources retained. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md.",
@@ -2674,7 +2674,7 @@
           "beforeSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
           "afterSHA256": "9fd782b78834ca2660f11ac6077eb0acbf2159abf78d785d3f3ddc7300ce40cf",
           "destinationHashes": {
-            "App/CfmotoOutput.swift": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+            "App/CfmotoOutput.swift": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
             "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift": "4cb187c68f6285994bf7483eb51f6ad5a87912573c4bfdb50edd438b28ae6de4",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
@@ -2700,7 +2700,7 @@
           "beforeSHA256": "fca1c40ad6e15359c3663d537546c53917c84ebb25052257f9e9695c01edf66f",
           "afterSHA256": "bb41bab0691448a7509176afdc79ca424d20a73c5f8c4c4f763cc559797e1fbe",
           "destinationHashes": {
-            "App/Info.plist": "eeb0a9838513eeac3d9cbf8ccbd1c64ce7187cab07f3073f1d507d95e4e8ba8b"
+            "App/Info.plist": "e817280a155e20a31231e7077292db6447351a0e05934a368f1eb8928e1d7818"
           },
           "decision": "deferred",
           "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md.",
@@ -2954,7 +2954,7 @@
           "beforeSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "afterSHA256": "c012f60827ee94cd05182232b949cef4018adc49b6c5f8c2fe5063b464a34cda",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "7699e3bbf1ab68172792359e8a76a236a933ab2b2d7c135d976f1d3bf99df971"
+            "TDSCarKit.xcodeproj/project.pbxproj": "c9a7869f2e0e65944ec1d9c419a322c2e0038bf6b1cf908f4c74916801dee9c8"
           },
           "decision": "adapted",
           "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md.",
@@ -3388,7 +3388,7 @@
           "beforeSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
           "afterSHA256": "410756d8a444f4cacb98e7e2748ce3fb3181ed394dcae21a6cb61b2391d662b2",
           "destinationHashes": {
-            "App/VideoOutputServer.swift": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+            "App/VideoOutputServer.swift": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
             "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "App/FragmentedMP4.swift": "894dce8b52ef4298f9533c3fd6bece12e7153a4f92646102b67c95607c8a79c5"

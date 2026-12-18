@@ -21,3 +21,13 @@ assert re.search(r'case \.jpeg: return[^\n]*\n\s*@unknown default: return', rece
 surface = (root / 'App/H264Surface.swift').read_text()
 assert re.search(r'@unknown default:\s*throw ProtocolError.malformed', surface)
 print('PASS: unknown SDK and native codecs rejected; unknown control presentation does not map to a known action')
+
+for name, expected in (
+    ('CfmotoOutput', 'return (false, false, false, nil)'),
+    ('MotorcycleOutput', 'return (false, false, false, instrumentEpoch)'),
+    ('VideoOutputServer', 'return'),
+):
+    swift = (root / 'App' / (name + '.swift')).read_text()
+    admission = re.search(r'(?m)^( +)switch (?:inputFlow.admit|client.flow.admitVideo)\(isKeyFrame: keyframe\) \{(.*?)\n\1\}', swift, re.S)
+    assert admission and admission[2].strip().endswith('@unknown default: ' + expected), name
+print('PASS: unknown output admission drops the frame at all three app consumers')

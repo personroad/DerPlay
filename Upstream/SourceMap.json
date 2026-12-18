@@ -3968,8 +3968,8 @@
             {
               "path": "App/CfmotoOutput.swift",
               "declaration": "private func reportVideoSubmitted() {",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
-              "line": 1412
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "line": 1413
             }
           ],
           "reason": "Pinned status distinguishes queued frames from TCP writes; preserved non-MotoPlay status and original encoding path. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
@@ -3982,7 +3982,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 201
             }
@@ -3997,7 +3997,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 201
             }
@@ -4012,7 +4012,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
               "line": 208
             }
@@ -4027,7 +4027,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
               "line": 208
             }
@@ -4042,7 +4042,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
               "line": 318
             }
@@ -4057,7 +4057,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
               "line": 318
             }
@@ -4072,9 +4072,9 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "func close() {",
-              "line": 1427
+              "line": 1428
             }
           ],
           "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
@@ -4087,9 +4087,9 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "func close() {",
-              "line": 1427
+              "line": 1428
             }
           ],
           "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
@@ -4102,7 +4102,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 201
             }
@@ -4117,7 +4117,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
               "line": 208
             }
@@ -4132,7 +4132,7 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
               "line": 318
             }
@@ -4147,9 +4147,9 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d",
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
               "declaration": "func close() {",
-              "line": 1427
+              "line": 1428
             }
           ],
           "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
@@ -4164,7 +4164,7 @@
               "path": "App/CfmotoOutput.swift",
               "line": 233,
               "declaration": "func requestMirrorPage(completion: @escaping (Bool) -> Void) {",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d"
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617"
             }
           ],
           "reason": "Build28 outer Honda requestMirrorPage forwards the existing active session and reports false without a session. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence."
@@ -4179,7 +4179,7 @@
               "path": "App/CfmotoOutput.swift",
               "line": 850,
               "declaration": "func requestMirrorPage(completion: @escaping (Bool) -> Void) {",
-              "sha256": "ddd1a8bcecf690868930d46af1facc804531a5443ff6071e13c1b41d0b98e99d"
+              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617"
             }
           ],
           "reason": "Build28 worker sends manual mirror request using current connection identity, then resets keyframe pacing and reports completion on the owner queue; additional DerPlay cancellation checks retained. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence."
@@ -4202,7 +4202,7 @@
           "targets": [
             {
               "path": "App/MotorcycleOutput.swift",
-              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "sha256": "45e3e7507b1f28095403f9afa7d0f7cdcd5c6202fea4e8d82eee0e354feef063",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 14
             }
@@ -4217,7 +4217,7 @@
           "targets": [
             {
               "path": "App/MotorcycleOutput.swift",
-              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "sha256": "45e3e7507b1f28095403f9afa7d0f7cdcd5c6202fea4e8d82eee0e354feef063",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 14
             }
@@ -4232,7 +4232,7 @@
           "targets": [
             {
               "path": "App/MotorcycleOutput.swift",
-              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "sha256": "45e3e7507b1f28095403f9afa7d0f7cdcd5c6202fea4e8d82eee0e354feef063",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, device: UUID?,",
               "line": 91
             }
@@ -4247,7 +4247,7 @@
           "targets": [
             {
               "path": "App/MotorcycleOutput.swift",
-              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "sha256": "45e3e7507b1f28095403f9afa7d0f7cdcd5c6202fea4e8d82eee0e354feef063",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, device: UUID?,",
               "line": 91
             }
@@ -4262,7 +4262,7 @@
           "targets": [
             {
               "path": "App/MotorcycleOutput.swift",
-              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "sha256": "45e3e7507b1f28095403f9afa7d0f7cdcd5c6202fea4e8d82eee0e354feef063",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 14
             }
@@ -4277,7 +4277,7 @@
           "targets": [
             {
               "path": "App/MotorcycleOutput.swift",
-              "sha256": "98d5c9861e4ec81fb90ca6cafe5b18b8326dad6ea8fdc18f0bf55b06a4e2c469",
+              "sha256": "45e3e7507b1f28095403f9afa7d0f7cdcd5c6202fea4e8d82eee0e354feef063",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, device: UUID?,",
               "line": 91
             }
@@ -5963,7 +5963,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "line": 702
             },
             {
@@ -5983,8 +5983,8 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func send(_ data: Data, to client: Client) {",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
-              "line": 786
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "line": 787
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -6008,7 +6008,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func handleText(_ text: String, client: Client) throws {",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "line": 502
             },
             {
@@ -6028,7 +6028,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func deliver(_ frame: Frame, to client: Client) {",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "line": 702
             },
             {
@@ -6048,8 +6048,8 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func send(_ data: Data, to client: Client) {",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
-              "line": 786
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
+              "line": 787
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift",
@@ -6073,7 +6073,7 @@
             {
               "path": "App/VideoOutputServer.swift",
               "declaration": "private func handleText(_ text: String, client: Client) throws {",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "line": 502
             },
             {
@@ -6092,7 +6092,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "declaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {",
               "line": 585
             }
@@ -6107,7 +6107,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "declaration": "private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec) {",
               "line": 585
             }
@@ -6122,7 +6122,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "declaration": "init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {",
               "line": 55
             }
@@ -6137,7 +6137,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "declaration": "init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {",
               "line": 55
             }
@@ -6152,7 +6152,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "declaration": "func updateMapCard(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 139
             }
@@ -6167,7 +6167,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "declaration": "private func sendMapCard(to viewers: [Client]) {",
               "line": 149
             }
@@ -6182,7 +6182,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "declaration": "func switchBrowserScreen(codec: VideoCodec, map: Bool, sourceID: UUID?) {",
               "line": 165
             },
@@ -6203,7 +6203,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "declaration": "init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {",
               "line": 55
             }
@@ -6218,7 +6218,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "line": 187,
               "declaration": "func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {"
             }
@@ -6233,7 +6233,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "line": 187,
               "declaration": "func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {"
             }
@@ -6248,7 +6248,7 @@
           "targets": [
             {
               "path": "App/VideoOutputServer.swift",
-              "sha256": "4e214af431755b5c4ec908037921cac1ea882856b6975c1500cf56f75e226373",
+              "sha256": "0fb1d34f29f88e7786d71c0b4d0014b993cc8e4f90dbdd4db7b9e4a08c77d5cb",
               "line": 187,
               "declaration": "func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {"
             }

@@ -286,6 +286,7 @@ final class MotorcycleOutput {
                     return (true, false, false, instrumentEpoch)
                 case .skip: return (false, false, false, instrumentEpoch)
                 case .requestKeyFrame: return (false, false, true, instrumentEpoch)
+                @unknown default: return (false, false, false, instrumentEpoch)
                 }
             }
             if paused {

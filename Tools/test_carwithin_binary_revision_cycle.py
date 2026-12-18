@@ -55,6 +55,17 @@ def source_identities(root, older):
     return old, new
 
 
+def redirect_provider_sdk(text, older_root, current_root):
+    # stage() resolves checkout aliases before serializing SwiftPM paths.
+    def dependency(root):
+        path = root.resolve() / 'Modules/DerPlayIntegrationContracts'
+        return '.package(path: ' + json.dumps(str(path), ensure_ascii=False) + ')'
+    old = dependency(older_root)
+    if text.count(old) != 1:
+        raise ValueError('historical provider SDK dependency is not the expected exact path')
+    return text.replace(old, dependency(current_root))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('evidence', type=Path)
@@ -91,13 +102,8 @@ def main():
         if new.get('recompiledHistoricalProviderInEpoch'):
             # Use the identical current SDK path in both builds, plus identical
             # current native boundary manifest and byte-verified shared sources.
-            old_sdk = json.dumps(str(older_root / 'Modules/DerPlayIntegrationContracts'), ensure_ascii=False)
-            new_sdk = json.dumps(str(ROOT / 'Modules/DerPlayIntegrationContracts'), ensure_ascii=False)
             provider_manifest = old_stage / 'CarWithinNativeUnit/Package.swift'
-            text = provider_manifest.read_text()
-            if text.count(old_sdk) != 1:
-                raise ValueError('historical provider SDK dependency is not the expected exact path')
-            provider_manifest.write_text(text.replace(old_sdk, new_sdk))
+            provider_manifest.write_text(redirect_provider_sdk(provider_manifest.read_text(), older_root, ROOT))
             shutil.copy2(new_stage / 'DerPlayNativeBoundary/Package.swift', old_stage / 'DerPlayNativeBoundary/Package.swift')
             import hashlib
             effective = {}

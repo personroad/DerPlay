@@ -946,6 +946,7 @@ final class CfmotoOutput {
                 case .deliver: return (true, false, false, nil)
                 case .skip: return (false, false, false, nil)
                 case .requestKeyFrame: return (false, true, false, nil)
+                @unknown default: return (false, false, false, nil)
                 }
             }
             if firstFrame { onLog("\(profile.label) 已收到 CarPlay 视频帧（首帧 \(data.count) 字节，关键帧=\(keyframe)）") }

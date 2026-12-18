@@ -12,6 +12,27 @@ from pathlib import Path
 from carwithin_binary_cycle import digest, run_cycle
 
 
+class ManifestTests(unittest.TestCase):
+    def test_sdk_alias_and_strict_dependency(self):
+        from test_carwithin_binary_revision_cycle import redirect_provider_sdk
+        from prepare_carwithin_native_unit import stage, ROOT
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            alias = work / 'checkout alias'
+            alias.symlink_to(ROOT, target_is_directory=True)
+            stage(work / 'stage', alias)
+            text = (work / 'stage/CarWithinNativeUnit/Package.swift').read_text()
+            target = work / 'current'
+            target.mkdir()
+            sdk = '/Modules/DerPlayIntegrationContracts'
+            expected = text.replace(str(ROOT.resolve()) + sdk, str(target.resolve()) + sdk)
+            self.assertNotEqual(expected, text)
+            self.assertEqual(redirect_provider_sdk(text, alias, target), expected)
+            for bad in (text + text, text.replace(sdk, sdk + 'Other'), ''):
+                with self.assertRaisesRegex(ValueError, 'expected exact path'):
+                    redirect_provider_sdk(bad, alias, target)
+
+
 @unittest.skipUnless(shutil.which('cc'), 'native C compiler required')
 class BinaryCycleTests(unittest.TestCase):
     def setUp(self):

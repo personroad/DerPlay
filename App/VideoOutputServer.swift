@@ -713,6 +713,7 @@ final class VideoOutputServer {
                 onKeyframeRequest?(CWL("{1} 网络积压", [String(describing: client.peer)]))
                 return
             case .deliver: break
+            @unknown default: return
             }
         }
         switch client.mode {

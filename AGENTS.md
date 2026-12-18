@@ -1,5 +1,6 @@
 # DerPlay AI 开发接管入口（现行）
 
+Build144 当前候选，接续 Build143 Intel full #50188113682。修复历史 SDK 路径及三处输出枚举警告。下文 Build143 为前序记录，双架构 full 以新提交复验。
 Build143 基于已通过 Apple Silicon full 的 Build142 Fix2 `588bd1ee`（Run #50070175650，四模式、产品保护、独立 Provider 周期及未签名 IPA 通过）。当前候选启用 ABI epoch 1：SDK/NativeBoundary 生产 Library Evolution、不同源码/二进制 SDK 交叉验证、实际产物 ABI 硬门禁；历史 Provider 必须重新编译进入新 epoch，不能直接混用旧非 resilient 二进制。Build143 本地验证及真实 Apple 待验收状态见 Evidence 与 `docs/architecture/BUILD143-ABI-EPOCH.md`。 所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。 当前 CarWithin 集成 revision 为 `derplay-build142-abi-forward-compat`；provider unit SHA256 `b7635d4b658bb020eb800ec3912545d3ce63c223529458c7996b0e427fe4c4b8`，adapter unit SHA256 `c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f`。
 
 ## 必读顺序
