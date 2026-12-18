@@ -3944,6 +3944,69 @@
             }
           ],
           "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "e8ecc6998651bc6d82b466bc9efbbf45bcbc0aef44ada64bf17c08c3e958f71d",
+          "originLine": 37,
+          "originDeclaration": "private static func setHolding(_ value: Bool) { lock.lock(); holding = value; lock.unlock() }",
+          "targets": [
+            {
+              "path": "App/BackgroundKeepAlive.swift",
+              "sha256": "87b6a1a83b4edb43a597a5c7e61ad17bd6e48762d227d1db24689f00ce2d363c",
+              "declaration": "private func acquireAudioLease() {",
+              "line": 60
+            },
+            {
+              "path": "App/BackgroundKeepAlive.swift",
+              "sha256": "87b6a1a83b4edb43a597a5c7e61ad17bd6e48762d227d1db24689f00ce2d363c",
+              "declaration": "private func releaseAudioLease() {",
+              "line": 66
+            }
+          ],
+          "reason": "F04 previous single global holding flag setter split into guarded per-instance acquire/release count under the same lock, including auxiliary-only teardown after release. Exact reviewed replacement anchors; no claim iOS routing equivalence."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "e8ecc6998651bc6d82b466bc9efbbf45bcbc0aef44ada64bf17c08c3e958f71d",
+          "originLine": 37,
+          "originDeclaration": "private static func setHolding(_ value: Bool) { lock.lock(); holding = value; lock.unlock() }",
+          "targets": [
+            {
+              "path": "App/BackgroundKeepAlive.swift",
+              "sha256": "87b6a1a83b4edb43a597a5c7e61ad17bd6e48762d227d1db24689f00ce2d363c",
+              "declaration": "private func acquireAudioLease() {",
+              "line": 60
+            },
+            {
+              "path": "App/BackgroundKeepAlive.swift",
+              "sha256": "87b6a1a83b4edb43a597a5c7e61ad17bd6e48762d227d1db24689f00ce2d363c",
+              "declaration": "private func releaseAudioLease() {",
+              "line": 66
+            }
+          ],
+          "reason": "F04 previous single global holding flag setter split into guarded per-instance acquire/release count under the same lock, including auxiliary-only teardown after release. Exact reviewed replacement anchors; no claim iOS routing equivalence."
+        },
+        {
+          "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+          "originSHA256": "e8ecc6998651bc6d82b466bc9efbbf45bcbc0aef44ada64bf17c08c3e958f71d",
+          "originLine": 37,
+          "originDeclaration": "private static func setHolding(_ value: Bool) { lock.lock(); holding = value; lock.unlock() }",
+          "targets": [
+            {
+              "path": "App/BackgroundKeepAlive.swift",
+              "sha256": "87b6a1a83b4edb43a597a5c7e61ad17bd6e48762d227d1db24689f00ce2d363c",
+              "declaration": "private func acquireAudioLease() {",
+              "line": 60
+            },
+            {
+              "path": "App/BackgroundKeepAlive.swift",
+              "sha256": "87b6a1a83b4edb43a597a5c7e61ad17bd6e48762d227d1db24689f00ce2d363c",
+              "declaration": "private func releaseAudioLease() {",
+              "line": 66
+            }
+          ],
+          "reason": "F04 previous single global holding flag setter split into guarded per-instance acquire/release count under the same lock, including auxiliary-only teardown after release. Exact reviewed replacement anchors; no claim iOS routing equivalence."
         }
       ]
     },
@@ -11892,6 +11955,192 @@
             }
           ],
           "reason": "Actual encrypted dual-stream Apple smoke, not executed on Linux. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance."
+        }
+      ]
+    },
+    "Sources/TDSCarKitCore/AudioStream.swift": {
+      "destinations": [],
+      "reason": "Same-file audio RTP decoder and microphone packetizer; exact initializer locations disambiguate identical signatures after empty payload admission hardening. No change to codec/crypto identity.",
+      "reviewedSymbols": [
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 9,
+          "originDeclaration": "public init(bits: UInt64) throws {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(bits: UInt64) throws {",
+              "line": 9
+            }
+          ],
+          "reason": "F04 reviewed same PCMFormat initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 25,
+          "originDeclaration": "public init(bits: UInt64) throws {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(bits: UInt64) throws {",
+              "line": 25
+            }
+          ],
+          "reason": "F04 reviewed same ReceiverAudioFormat initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 42,
+          "originDeclaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+              "line": 42
+            }
+          ],
+          "reason": "F04 reviewed same AudioStream initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 76,
+          "originDeclaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+              "line": 76
+            }
+          ],
+          "reason": "F04 reviewed same MicrophonePacketizer initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 9,
+          "originDeclaration": "public init(bits: UInt64) throws {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(bits: UInt64) throws {",
+              "line": 9
+            }
+          ],
+          "reason": "F04 reviewed same PCMFormat initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 25,
+          "originDeclaration": "public init(bits: UInt64) throws {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(bits: UInt64) throws {",
+              "line": 25
+            }
+          ],
+          "reason": "F04 reviewed same ReceiverAudioFormat initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 42,
+          "originDeclaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+              "line": 42
+            }
+          ],
+          "reason": "F04 reviewed same AudioStream initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 76,
+          "originDeclaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+              "line": 76
+            }
+          ],
+          "reason": "F04 reviewed same MicrophonePacketizer initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 9,
+          "originDeclaration": "public init(bits: UInt64) throws {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(bits: UInt64) throws {",
+              "line": 9
+            }
+          ],
+          "reason": "F04 reviewed same PCMFormat initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 25,
+          "originDeclaration": "public init(bits: UInt64) throws {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(bits: UInt64) throws {",
+              "line": 25
+            }
+          ],
+          "reason": "F04 reviewed same ReceiverAudioFormat initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 42,
+          "originDeclaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+              "line": 42
+            }
+          ],
+          "reason": "F04 reviewed same AudioStream initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
+        },
+        {
+          "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+          "originSHA256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394",
+          "originLine": 76,
+          "originDeclaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+          "targets": [
+            {
+              "path": "Sources/TDSCarKitCore/AudioStream.swift",
+              "sha256": "fcb1e1bc06e341322a3f9a99cd7bcd29104639aa63a4dac8663ecca049ef3404",
+              "declaration": "public init(secret: SymmetricKey, connectionID: UInt64) {",
+              "line": 76
+            }
+          ],
+          "reason": "F04 reviewed same MicrophonePacketizer initializer; identical type body and declaration location; only separate AudioStream.receive admission guard differs. Explicitly bind exact file/line to disambiguate overloads; not Apple runtime assurance."
         }
       ]
     }

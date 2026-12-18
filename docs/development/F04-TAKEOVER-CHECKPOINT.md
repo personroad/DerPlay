@@ -20,3 +20,9 @@
 ## 接续
 
 先在授权 Apple Silicon full（Intel 备用）验证实际编译、公开符号、独立 provider 替换、四种链接和 IPA 候选门禁；核对每项诊断并补足 Swift/Apple 测试。再按同一设备、同一来源、同一设置做 Build144/当前候选/原生 CarPlay 对照；保护所有既有功能。未授权推送、发布、签名、安装，离线检查点不可直接部署。
+
+## 本轮提交与来源回归
+
+首轮源码集成提交 d990f4c016c1af4ac8aa076fcc38076f4831cd8b。该提交的来源文件 disposition 检查通过，但严格声明门禁暴露了前序 AudioStream.swift 内容修改后四个相同签名 initializer 的歧义，以及本轮 keep-alive setHolding 拆分后旧锚点未映射。依据三份固定上游 zip 和当前源码逐一精确定位 PCMFormat / ReceiverAudioFormat / AudioStream / MicrophonePacketizer 四个初始化器，及 setHolding → acquireAudioLease / releaseAudioLease 的实际拆分，新增 15 个带 origin/target hash 和声明行的链接（两个历史来源各五个，候选来源五个）。保留零歧义、零过期声明的门禁；历史 reviewed-link 数由 575 增加至 585。复验 13 个 provenance 单元测试通过，严格候选声明门禁和本轮最终证据单独随交付保存。
+
+当前 Linux 已实测生产中英文浏览器 Node 回归、三项宿主静态专项、投屏策略、来源快照/Provider 锁/活动 revision、所有权、synthetic ABI / interface 门禁、6 个 native artifact fixture 和引擎 revision fixture。未执行 Swift 运行时、四种真实 Apple link、IPA 签名/真机/真车；quick 与完整 F04 汇总按规定失败关闭（缺 Swift），生成工程图受 plutil 缺失阻塞。完整日志以实际提交的 Evidence 清单为准。
