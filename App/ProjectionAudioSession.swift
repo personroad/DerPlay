@@ -24,17 +24,35 @@ public enum ProjectionAudioSession {
         #endif
     }
     #if os(iOS)
-    /// Host-only activation policy. Preserve duplex sessions and never change their route.
-    static func activateAuxiliaryPlayback(ensureMixing: Bool) throws {
+    /// Result of preparing the projection playback route. The virtual CarAudio workaround is
+    /// deliberately narrow: it applies only when iOS reports the app's own CarAudio output.
+    enum ProjectionRoute: Equatable { case systemSelected, virtualCarPlayRedirectedToSpeaker }
+
+    /// All projection playback category/activation changes are serialized on renderQueue.
+    /// A normal system-selected route is never overridden or defaulted to the iPhone speaker.
+    static func prepareProjectionPlayback(needsMicrophone: Bool,
+                                          holdsBackgroundAudioSession: Bool) throws -> ProjectionRoute {
         dispatchPrecondition(condition: .onQueue(renderQueue))
         let session = AVAudioSession.sharedInstance()
-        if session.category != .playback && session.category != .playAndRecord {
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        } else if ensureMixing && session.category == .playback && !session.categoryOptions.contains(.mixWithOthers) {
-            try session.setCategory(.playback, mode: session.mode,
-                                    options: session.categoryOptions.union(.mixWithOthers))
+        var options: AVAudioSession.CategoryOptions = []
+        if holdsBackgroundAudioSession { options.insert(.mixWithOthers) }
+        let category: AVAudioSession.Category = needsMicrophone ? .playAndRecord : .playback
+        if session.category != category || session.mode != .default || session.categoryOptions != options {
+            try session.setCategory(category, mode: .default, options: options)
         }
         try session.setActive(true)
+
+        guard session.currentRoute.outputs.contains(where: { $0.portType == .carAudio }) else {
+            return .systemSelected
+        }
+        // Same-device CarAudio is the virtual receiver, not a physical vehicle output. Avoid
+        // feeding decoded audio back into that route. Do not apply this to Bluetooth/AirPlay.
+        if session.category != .playAndRecord {
+            try session.setCategory(.playAndRecord, mode: .default, options: options)
+        }
+        try session.overrideOutputAudioPort(.speaker)
+        hasSpeakerOverride = true
+        return .virtualCarPlayRedirectedToSpeaker
     }
 
     /// Releases the shared session after the last stream, unless the background keep-alive still
@@ -48,8 +66,9 @@ public enum ProjectionAudioSession {
             // output route through that replacement so iOS does not renegotiate again.
             guard releaseSpeakerOverride else { return }
             hasSpeakerOverride = false
+            // Remove only the temporary virtual-CarPlay override. Do not reset the category:
+            // doing so can overwrite a category/mixing policy selected by another host feature.
             try? session.overrideOutputAudioPort(.none)
-            try? session.setCategory(.playback, mode: .default, options: keepAlive ? [.mixWithOthers] : [])
         }
         guard !keepAlive else { return }
         try? session.setActive(false, options: .notifyOthersOnDeactivation)

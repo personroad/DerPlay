@@ -82,29 +82,11 @@ final class CarPlayAudio {
                 let now = ProcessInfo.processInfo.systemUptime
                 guard playbackFlow.beginPlaybackAttempt(now: now) else { return }
                 #if os(iOS)
-                let session = AVAudioSession.sharedInstance()
-                let needsDuplexCategory = microphone != nil || ProjectionAudioSession.hasSpeakerOverride
-                var options: AVAudioSession.CategoryOptions = needsDuplexCategory ? [.defaultToSpeaker] : []
-                if holdsBackgroundAudioSession() { options.insert(.mixWithOthers) }
-                let category: AVAudioSession.Category = needsDuplexCategory ? .playAndRecord : .playback
-                if session.category != category || session.mode != .default || session.categoryOptions != options {
-                    try session.setCategory(category, mode: .default, options: options)
-                }
-                try session.setActive(true)
-                if session.currentRoute.outputs.contains(where: { $0.portType == .carAudio }) {
-                    // In the same-device session CarAudio is our own virtual CarPlay receiver.
-                    // Feeding decoded audio back into that route leaves the physical speaker silent.
-                    if session.category != .playAndRecord {
-                        try session.setCategory(.playAndRecord, mode: .default, options: options.union(.defaultToSpeaker))
-                    }
-                    do {
-                        try session.overrideOutputAudioPort(.speaker)
-                        ProjectionAudioSession.markSpeakerOverride()
-                        onLog?(CWL("本机音频避开 CarPlay 路由，改用 iPhone 扬声器"))
-                    } catch {
-                        ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
-                        throw error
-                    }
+                let route = try ProjectionAudioSession.prepareProjectionPlayback(
+                    needsMicrophone: microphone != nil,
+                    holdsBackgroundAudioSession: holdsBackgroundAudioSession())
+                if route == .virtualCarPlayRedirectedToSpeaker {
+                    onLog?(CWL("本机音频避开虚拟 CarPlay 路由，改用 iPhone 扬声器"))
                 }
                 #endif
                 let engine: AVAudioEngine
