@@ -13,7 +13,10 @@ public enum ProjectionAudioSession {
     private static var playingStreams = 0
     // The same render queue owns these mutations in both source and native builds.
     public static func streamDidStart() { playingStreams += 1 }
-    public static func streamDidStop() { playingStreams -= 1 }
+    public static func streamDidStop() {
+        guard playingStreams > 0 else { return }
+        playingStreams -= 1
+    }
     #if os(iOS)
     public static func markSpeakerOverride() { hasSpeakerOverride = true }
     public private(set) static var hasSpeakerOverride = false
@@ -65,10 +68,15 @@ public enum ProjectionAudioSession {
             // A CarPlay audio format change tears down the old RTP stream. Keep the
             // output route through that replacement so iOS does not renegotiate again.
             guard releaseSpeakerOverride else { return }
-            hasSpeakerOverride = false
             // Remove only the temporary virtual-CarPlay override. Do not reset the category:
             // doing so can overwrite a category/mixing policy selected by another host feature.
-            try? session.overrideOutputAudioPort(.none)
+            do {
+                try session.overrideOutputAudioPort(.none)
+                hasSpeakerOverride = false
+            } catch {
+                // Retain ownership so a later teardown can retry the failed release.
+                return
+            }
         }
         guard !keepAlive else { return }
         try? session.setActive(false, options: .notifyOthersOnDeactivation)
