@@ -131,6 +131,22 @@ final class DiscoveryAudioTests: XCTestCase {
         router.publish(ProjectionDecodedAudioPacket(buffer: 99, streamID: 3, browserClockMicroseconds: 1))
     }
 
+    func testAudioRouterFansOutTheSameBufferReferenceWithoutCopying() {
+        final class Buffer {}
+        let source = Buffer()
+        var observed: [Buffer] = []
+        let router = AudioRouter<Buffer>(outputs: [
+            { observed.append($0.buffer) },
+            { observed.append($0.buffer) }
+        ])
+        router.publish(ProjectionDecodedAudioPacket(
+            buffer: source, streamID: 101, browserClockMicroseconds: 987_654
+        ))
+        XCTAssertEqual(observed.count, 2)
+        XCTAssertTrue(observed[0] === source)
+        XCTAssertTrue(observed[1] === source)
+    }
+
     func testAudioFlowRejectsInvalidFrameArithmetic() {
         var flow = AudioPlaybackFlow()
         XCTAssertFalse(flow.canEnqueue(frames: -1, sampleRate: 48000))
