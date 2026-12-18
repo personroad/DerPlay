@@ -266,5 +266,43 @@ struct ReceiverConfiguration {
         check(!P.isPictureNALType(nil, isHEVC: false), "missing AVC NAL type")
         check(!P.isPictureNALType(nil, isHEVC: true), "missing HEVC NAL type")
         print("PASS \(count - beforePictures) picture-bearing NAL classification assertions")
+
+        // F04: toggle only audio, independently of codec, geometry or map.
+        // Compare the actual serialized /info produced through the native
+        // declaration entry, not a reconstructed plist or feature-mask mock.
+        let beforeAudio = count
+        for hevc in [false, true] { for map in [false, true] {
+            var audioConfig = ReceiverConfiguration()
+            audioConfig.videoCodec = hevc ? .h265 : .h264
+            audioConfig.externalMapEnabled = map
+            audioConfig.audioEnabled = true
+            var enabledInfo = try decode(CarPlayInfoHostAdapter.build(audioConfig))
+            audioConfig.audioEnabled = false
+            let disabledInfo = try decode(CarPlayInfoHostAdapter.build(audioConfig))
+            let onFeatures = CarWithinInfoEntry.features(audio: true)
+            let offFeatures = CarWithinInfoEntry.features(audio: false)
+            check((enabledInfo["features"] as? NSNumber)?.uint64Value == onFeatures, "enabled /info equals advertised feature bits")
+            check((disabledInfo["features"] as? NSNumber)?.uint64Value == offFeatures, "disabled /info equals advertised feature bits")
+            check(onFeatures == 0x615653aee2 && offFeatures == 0x615603a4e2, "existing enabled/disabled protocol feature masks")
+            let formats = enabledInfo["audioFormats"] as? [[String: Any]] ?? []
+            let latencies = enabledInfo["audioLatencies"] as? [[String: Any]] ?? []
+            check(Set(formats.compactMap { $0["type"] as? Int }) == Set([100, 101, 102]), "enabled audio stream formats")
+            check(Set(latencies.filter { $0["audioType"] == nil }.compactMap { $0["type"] as? Int }) == Set([100, 101, 102]), "enabled type-only latency fallback")
+            check(disabledInfo["audioFormats"] == nil && disabledInfo["audioLatencies"] == nil, "disabled does not declare audio formats or latency")
+            var enabledModes = enabledInfo["modes"] as! [String: Any]
+            let enabledResources = enabledModes["resources"] as! [[String: Any]]
+            let disabledModes = disabledInfo["modes"] as! [String: Any]
+            let disabledResources = disabledModes["resources"] as! [[String: Any]]
+            check(enabledResources.compactMap { $0["resourceID"] as? Int } == [1, 2], "enabled screen and audio resources")
+            check(disabledResources.compactMap { $0["resourceID"] as? Int } == [1], "disabled still declares screen resource")
+            enabledModes["resources"] = enabledResources.filter { $0["resourceID"] as? Int != 2 }
+            enabledInfo["modes"] = enabledModes
+            enabledInfo["features"] = NSNumber(value: offFeatures)
+            enabledInfo.removeValue(forKey: "audioFormats")
+            enabledInfo.removeValue(forKey: "audioLatencies")
+            check(NSDictionary(dictionary: enabledInfo).isEqual(to: disabledInfo),
+                  "audio toggle preserves all other /info fields including displays, HID and app states")
+        } }
+        print("PASS \(count - beforeAudio) F04 audio declaration and video/HID independence assertions")
     }
 }

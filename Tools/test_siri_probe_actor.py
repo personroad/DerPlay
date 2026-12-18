@@ -18,13 +18,15 @@ fixture='''import Foundation
     var siriProbeDeadline: TimeInterval = 0
     var lastVolumeSample: Float?
     var lastAudioState: String?
+    var lastSiriVolumeContext: String?
     struct Audio { let outputVolume: Float = 0.5 }
     let audio = Audio()
     var samples=0
     var stops=0
     func logSiriAudioState() {}
+    func invalidateVolumeIntents(preserveWriteEcho: Bool = false) {}
     func sampleSiriVolume(source: String) { samples += 1 }
-    func stop() { endSiriProbe(); stops += 1 }
+    func resetVolumeTracking() { endSiriProbe(); stops += 1 }
 '''+methods+'''
     func verify() {
         siriRequested()

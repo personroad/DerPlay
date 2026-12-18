@@ -167,6 +167,9 @@ jobs:
       - name: Browser owner-queue and audio retirement fixture (recording endpoints)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_browser_run_retirement.py
+      - name: Independent F04 audio regressions and Apple boundary compile
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: bash Tools/test_f04_regressions.sh build/architecture/f04 --apple
       - name: Verify actual external picture retirement for browser and HLS
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 Tools/test_browser_external_picture.py

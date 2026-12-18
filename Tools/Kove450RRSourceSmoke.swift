@@ -109,6 +109,25 @@ private final class PictureProbe {
         media.onVideo = { _, _ in mainFrames += 1 }
         let initial = try setup(["timingPort": 0])
         try expect((initial["enabledFeatures"] as? [String])?.contains("altScreen") == true, "altScreen missing")
+        // F04: all three transport stream types must fail at admission when
+        // audio was disabled. Use real, supported formats/fields so a rejection
+        // cannot be attributed to an invalid format or missing connection ID.
+        // This directly exercises the media object's gate, not the RTSP
+        // wrapper's separate policy for terminating malformed control sessions.
+        func refuseAudio(_ type: Int, _ bits: Int, _ audioType: String) throws {
+            let stream: [String: Any] = ["type": type, "audioFormat": bits,
+                "audioType": audioType, "streamConnectionID": 7, "input": false]
+            do {
+                _ = try setup(["streams": [stream]])
+                throw Failure(message: "disabled audio type \(type) accepted")
+            } catch let error as ProtocolError {
+                try expect(error == .malformed(CWL("不支持的媒体流类型 {1}", [String(describing: type)])),
+                    "audio rejected for the wrong reason")
+            }
+        }
+        try refuseAudio(100, 0x8000, "media")
+        try refuseAudio(101, 0x8000, "default")
+        try refuseAudio(102, 0x400000, "media")
         func port(_ type: Int, _ id: Int) throws -> UInt16 {
             let reply = try setup(["streams": [["type": type, "streamConnectionID": id]]])
             guard let info = (reply["streams"] as? [[String: Any]])?.first, info["type"] as? Int == type,
@@ -127,6 +146,7 @@ private final class PictureProbe {
         try expect(picture.wait(timeout: .now() + 3) == .success && queue.sync { output == [0] }, "no primary fallback")
         try map.write(sealed(b.first, secret: secret, id: 9, counter: 0))
         try expect(picture.wait(timeout: .now() + 3) == .success && queue.sync { output == [0,102] }, "no map")
+        try refuseAudio(102, 0x800000, "media")
         try main.write(sealed(a.second, secret: secret, id: 10, counter: 1))
         for _ in 0..<100 where queue.sync(execute: { mainFrames < 3 }) { usleep(10000) }
         try expect(queue.sync { mainFrames >= 3 && media.browserScreens?.showingMap == true }, "main stream lost")
@@ -134,6 +154,7 @@ private final class PictureProbe {
         try expect(queue.sync { resumeRequests == 1 }, "missing fallback keyframe request")
         try main.write(sealed(a.first, secret: secret, id: 10, counter: 2))
         try expect(picture.wait(timeout: .now() + 3) == .success && queue.sync { output == [0,102,0] }, "no main after map ended")
+        print("PASS: disabled audio SETUP admission rejects types 100/101/102; primary and secondary video stay usable at the media layer")
         print("PASS: independent 111-first and 110 streams, decoded main/map/main, isolated teardown")
     }
 

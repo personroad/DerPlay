@@ -27,14 +27,28 @@ public enum ProjectionAudioSession {
         #endif
     }
     #if os(iOS)
-    /// Result of preparing the projection playback route. The virtual CarAudio workaround is
-    /// deliberately narrow: it applies only when iOS reports the app's own CarAudio output.
-    enum ProjectionRoute: Equatable { case systemSelected, virtualCarPlayRedirectedToSpeaker }
+    /// Host auxiliary playback shares the existing projection owner. Preserve duplex sessions
+    /// and their route; only background silent playback requests mixing when necessary.
+    public static func activateAuxiliaryPlayback(ensureMixing: Bool) throws {
+        dispatchPrecondition(condition: .onQueue(renderQueue))
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playback && session.category != .playAndRecord {
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        } else if ensureMixing && session.category == .playback && !session.categoryOptions.contains(.mixWithOthers) {
+            try session.setCategory(.playback, mode: session.mode,
+                                    options: session.categoryOptions.union(.mixWithOthers))
+        }
+        try session.setActive(true)
+    }
+
+    /// Result of preparing the projection playback route. This result crosses the shared
+    /// NativeBoundary into the independently built CarWithin provider.
+    public enum ProjectionRoute: Equatable { case systemSelected, virtualCarPlayRedirectedToSpeaker }
 
     /// All projection playback category/activation changes are serialized on renderQueue.
     /// A normal system-selected route is never overridden or defaulted to the iPhone speaker.
-    static func prepareProjectionPlayback(needsMicrophone: Bool,
-                                          holdsBackgroundAudioSession: Bool) throws -> ProjectionRoute {
+    public static func prepareProjectionPlayback(needsMicrophone: Bool,
+                                                 holdsBackgroundAudioSession: Bool) throws -> ProjectionRoute {
         dispatchPrecondition(condition: .onQueue(renderQueue))
         let session = AVAudioSession.sharedInstance()
         var options: AVAudioSession.CategoryOptions = []
@@ -48,8 +62,9 @@ public enum ProjectionAudioSession {
         guard session.currentRoute.outputs.contains(where: { $0.portType == .carAudio }) else {
             return .systemSelected
         }
-        // Same-device CarAudio is the virtual receiver, not a physical vehicle output. Avoid
-        // feeding decoded audio back into that route. Do not apply this to Bluetooth/AirPlay.
+        // Retain the existing same-device loop protection. The port type by itself does not
+        // establish whether this is a virtual or physical receiver; do not extend the
+        // workaround to Bluetooth/AirPlay without a validated route-identity signal.
         if session.category != .playAndRecord {
             try session.setCategory(.playAndRecord, mode: .default, options: options)
         }

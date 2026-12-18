@@ -19,10 +19,13 @@ assert 'self.requestExternalKeyFrameOnQueue(reason: \"KOVE450RR source recovery\
 touch=part(r,'    func touches(source:', '    private func makeProjectionTouchBridge(')
 video=part(v,'    func append(_ accessUnit:', '    func appendAudio(')
 audio=part(v,'    func appendAudio(', '    /// Snapshot only:')
+# Exercise the actual demand snapshot and quantizer as well as packet construction.
+audio_demand=part(v,'    private let audioDemandLock', '    /// Last observed source format').replace('private func refreshAudioDemand','func refreshAudioDemand',1)
+helper=v[v.index('enum BrowserPCM16 {'):]
 audio_setup=part(r,'        let run = generation\n        let isCurrent = ', '        inputState.applyAppearance(to: media)')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
 start=part(v,'    func start(port:', '    private var mapEnabled')
-start_impl=part(v,'    private func startOnQueue(', '        if let airPlayStreamID')+'        _ = run\n    }\n'
+start_impl=part(v,'    private func startOnQueue(', '        if let airPlayStreamID')+'        refreshAudioDemand() // fixture starts with an already subscribed viewer\n        _ = run\n    }\n'
 assert 'configureCallbacks(self)' in start_impl and start_impl.index('stopOnQueue()')<start_impl.index('configureCallbacks(self)')
 assert 'stamp: packet.browserClockMicroseconds, isCurrent: isCurrent' in r
 assert 'self.generation == run, self.hls != nil' in v
@@ -43,24 +46,75 @@ final class Map: ReceiverSecondaryDisplayMedia {
     var hasEventChannel=false; var showingExternalMap=true; var externalMapEnabled=true; var keys=0
     func requestMapKeyFrame(){keys+=1}
 }
-struct AudioConfiguration { let browserAudio = true }
+struct AudioConfiguration {
+    let audioEnabled: Bool
+    let browserAudio: Bool
+    let videoOutputPort: UInt16?
+    init(audioEnabled: Bool = true, browserAudio: Bool = true, videoOutputPort: UInt16? = 1234) {
+        self.audioEnabled = audioEnabled; self.browserAudio = browserAudio; self.videoOutputPort = videoOutputPort
+    }
+// EFFECTIVE_AUDIO_PROPERTY
+}
 final class AudioMedia { var onBrowserAudio: ((Int,AVAudioPCMBuffer,UInt64)->Void)? }
 enum CarPlayControl { case select }
 enum VideoCodec { case h264 }
 enum BrowserPerformance { case auto }
+// Own genuine, correctly typed channel pointers just as AVAudioPCMBuffer does
+// (the actual AVFoundation buffer remains an Apple-only runtime concern).
+final class TestPCMPlanes<T> {
+    let pointer: UnsafeMutablePointer<UnsafeMutablePointer<T>>
+    private let lengths: [Int]
+    init(_ planes: [[T]]) {
+        lengths = planes.map { $0.count }
+        pointer = .allocate(capacity: max(1, planes.count))
+        for (channel, values) in planes.enumerated() {
+            let samples = UnsafeMutablePointer<T>.allocate(capacity: max(1, values.count))
+            for (index, value) in values.enumerated() { samples.advanced(by:index).initialize(to:value) }
+            pointer.advanced(by:channel).initialize(to:samples)
+        }
+    }
+    deinit {
+        for (channel,count) in lengths.enumerated() {
+            _ = pointer[channel].deinitialize(count:count)
+            pointer[channel].deallocate()
+        }
+        _ = pointer.deinitialize(count:lengths.count)
+        pointer.deallocate()
+    }
+}
 final class AVAudioPCMBuffer {
+    enum CommonFormat { case pcmFormatFloat32, pcmFormatFloat64, pcmFormatInt16, pcmFormatInt32, otherFormat }
+    struct Format {
+        let channelCount: Int; let sampleRate: Double
+        let isInterleaved: Bool; let commonFormat: CommonFormat
+    }
     let frameLength: Int
-    struct Format { let channelCount: Int;let sampleRate: Double }
-    let format: Format;let floatChannelData: [[Float]]?
-    init(_ planes: [[Float]] = [[0.25,-0.25]], rate: Double = 48000) {
-        frameLength=planes.first?.count ?? 0
-        format=Format(channelCount:planes.count,sampleRate:rate)
-        floatChannelData=planes
+    let format: Format
+    let stride: Int
+    private let floatPlanes: TestPCMPlanes<Float>?
+    private let int16Planes: TestPCMPlanes<Int16>?
+    var floatChannelData: UnsafePointer<UnsafeMutablePointer<Float>>? { floatPlanes.map { UnsafePointer($0.pointer) } }
+    var int16ChannelData: UnsafePointer<UnsafeMutablePointer<Int16>>? { int16Planes.map { UnsafePointer($0.pointer) } }
+    init(_ planes: [[Float]] = [[0.25,-0.25]], rate: Double = 48000, channels: Int? = nil,
+         interleaved: Bool = false, invalidStride: Int? = nil) {
+        let count = channels ?? planes.count
+        frameLength = (planes.first?.count ?? 0) / (interleaved ? max(1,count) : 1)
+        format = Format(channelCount:count,sampleRate:rate,isInterleaved:interleaved,commonFormat:.pcmFormatFloat32)
+        stride = invalidStride ?? (interleaved ? count : 1)
+        floatPlanes = TestPCMPlanes(planes); int16Planes = nil
+    }
+    init(int16 planes: [[Int16]], rate: Double = 48000, channels: Int? = nil, interleaved: Bool = false) {
+        let count = channels ?? planes.count
+        frameLength = (planes.first?.count ?? 0) / (interleaved ? max(1,count) : 1)
+        format = Format(channelCount:count,sampleRate:rate,isInterleaved:interleaved,commonFormat:.pcmFormatInt16)
+        stride = interleaved ? count : 1
+        floatPlanes = nil; int16Planes = TestPCMPlanes(planes)
     }
 }
 // PACKET
 final class Client {
-    let wantsAudio=true,streamStarted=true
+    var wantsAudio=true
+    let streamStarted=true,usesAudioClock=true
     struct Flow {let acceptsAudio=true};let flow=Flow()
 }
 final class VideoOutputServer {
@@ -71,8 +125,10 @@ final class VideoOutputServer {
     var onAirPlayReady:((UUID)->Void)?,onDisplay:((BrowserDisplay?,UUID?)->Void)?,onStruggling:((String,String)->Void)?
     var onTouches:((String,[TouchPoint])->Void)?,onControl:((CarPlayControl)->Void)?
     let clients=["client":Client()];var wires:[Data]=[];var stopped=0; var pictures:[Data]=[]
+    private var lastAudioFormatByStream: [Int:String] = [:]
+// AUDIO_DEMAND
     func appendOnQueue(_ data:Data,codec:VideoCodec){pictures.append(data)}
-    func stopOnQueue(){onTouches?("old-release",[]);browserAudio=false;generation=UUID();stopped+=1}
+    func stopOnQueue(){onTouches?("old-release",[]);browserAudio=false;refreshAudioDemand();lastAudioFormatByStream.removeAll();generation=UUID();stopped+=1}
 // TIMESTAMP
     func sendWebSocket(_ data:Data,opcode:Int,to:Client){wires.append(data)}
 // SERVER
@@ -93,8 +149,7 @@ final class Host {
     struct Sessions {var sessionValues:[State]=[]};var sessionManager=Sessions()
     let browser=VideoOutputServer();var presses=0,keys=0,touchEvents=0
     var videoOutput: VideoOutputServer { browser }
-    func connectAudio(_ media: AudioMedia, id: UUID) {
-        let configuration = AudioConfiguration()
+    func connectAudio(_ media: AudioMedia, id: UUID, configuration: AudioConfiguration = AudioConfiguration()) {
         let delivery = runtime.sessions.deliveryLifetime(id:id)!
         // ACTUAL_AUDIO_SETUP
     }
@@ -165,11 +220,11 @@ final class Host {
         h.browser.queue.resume()
         h.browser.queue.sync { precondition(h.browser.wires.count==3); precondition(h.browser.pictures == [Data([1]),Data([4])], "retired queued video must not reach browser") }
         h.browser.queue.sync {
-            precondition(h.browser.wires[0] == Data([3,0,0,0,0,0,0,0,11,0,0,187,128,1,1,255,31,1,224]), "mono PCM wire bytes changed")
+            precondition(h.browser.wires[0] == Data([3,0,0,0,0,0,0,0,11,0,0,187,128,1,1,0,32,0,224]), "mono PCM wire bytes changed")
         }
         h.browser.appendAudio(AVAudioPCMBuffer([[1,-2,.nan],[2,-1,.infinity]],rate:44100),stream:100,stamp:16,isCurrent:{true})
         h.browser.queue.sync {
-            precondition(h.browser.wires.last == Data([3,0,0,0,0,0,0,0,16,0,0,172,68,2,100,255,127,255,127,1,128,1,128,0,0,0,0]), "stereo PCM interleaving/clipping changed")
+            precondition(h.browser.wires.last == Data([3,0,0,0,0,0,0,0,16,0,0,172,68,2,100,255,127,255,127,0,128,0,128,0,0,0,0]), "stereo PCM interleaving/clipping changed")
         }
         h.browser.appendAudio(AVAudioPCMBuffer(),stream:-1,stamp:17,isCurrent:{true})
         h.browser.appendAudio(AVAudioPCMBuffer(),stream:256,stamp:17,isCurrent:{true})
@@ -177,7 +232,27 @@ final class Host {
         h.browser.appendAudio(AVAudioPCMBuffer(rate:.infinity),stream:1,stamp:17,isCurrent:{true})
         h.browser.appendAudio(AVAudioPCMBuffer(rate:0),stream:1,stamp:17,isCurrent:{true})
         h.browser.queue.sync { precondition(h.browser.wires.count==4) }
-        print("PASS: exact mono/stereo PCM wire, clipping, nonfinite samples and malformed metadata")
+        // Exact signed PCM16 bits including the negative endpoint, with both
+        // planar and interleaved input, must survive browser packetization.
+        let expectedPCM = Data([3,0,0,0,0,0,0,0,18,0,0,125,0,2,2,0,128,255,127,255,255,0,0])
+        h.browser.appendAudio(AVAudioPCMBuffer(int16:[[.min,-1],[.max,0]],rate:32000),stream:2,stamp:18,isCurrent:{true})
+        h.browser.appendAudio(AVAudioPCMBuffer(int16:[[.min,.max,-1,0]],rate:32000,channels:2,interleaved:true),stream:2,stamp:18,isCurrent:{true})
+        h.browser.queue.sync { precondition(h.browser.wires.suffix(2).allSatisfy { $0 == expectedPCM }) }
+        h.browser.appendAudio(AVAudioPCMBuffer([[0.25,-0.25]],invalidStride:2),stream:2,stamp:18,isCurrent:{true})
+        // Demand is derived from the actual browser-side subscription state.
+        h.browser.queue.sync { h.browser.clients["client"]!.wantsAudio = false; h.browser.refreshAudioDemand() }
+        h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:18,isCurrent:{true})
+        h.browser.queue.sync { precondition(h.browser.wires.count == 6); h.browser.clients["client"]!.wantsAudio = true; h.browser.refreshAudioDemand() }
+        // The host must not install a browser audio callback for audio-disabled
+        // or missing-output configurations, even if browserAudio preference is on.
+        let disabled=AudioMedia(), noPort=AudioMedia(), optedOut=AudioMedia()
+        h.queue.sync {
+            h.connectAudio(disabled,id:newID,configuration:AudioConfiguration(audioEnabled:false))
+            h.connectAudio(noPort,id:newID,configuration:AudioConfiguration(videoOutputPort:nil))
+            h.connectAudio(optedOut,id:newID,configuration:AudioConfiguration(browserAudio:false))
+            precondition(disabled.onBrowserAudio == nil && noPort.onBrowserAudio == nil && optedOut.onBrowserAudio == nil)
+        }
+        print("PASS: exact PCM16 bits, mono/stereo rate/layout, clipping, nonfinite samples, malformed metadata and demand admission")
         print("PASS: browser video enqueue and actual host/browser PCM callback retain legacy EOF media but suppress retired-session media queued before terminal and emitted afterward")
         let map=Map(); h.queue.sync{h.sessionManager.sessionValues=[.init(media:map)]}
         h.browser.queue.sync{h.browser.onKeyframeRequest?("map");h.browser.onTouches?("external",[TouchPoint(id:3,x:0.5,y:0.5)])}
@@ -199,6 +274,8 @@ with tempfile.TemporaryDirectory() as tmp:
  for name,deps in [(sdk,[]),(core,['-I',tmp,'-L',tmp,'-l'+sdk])]:
   sources=sorted((root/'Modules'/name/'Sources'/name).glob('*.swift'))
   subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',name,'-emit-module-path',str(p/(name+'.swiftmodule')),'-o',str(p/f'lib{name}.{ext}'),*deps,*map(str,sources)],check=True)
- (p/'Test.swift').write_text(fixture.replace('// PACKET',next(line.strip().replace('private enum','enum',1) for line in v.splitlines() if 'private enum BrowserPacket:' in line)).replace('// TIMESTAMP',part(v,'    private static func appendTimestamp(', '    private func deliver(')).replace('// SERVER',start+start_impl+report+video+audio).replace('// HOST',callbacks+press+key+touch).replace('// ACTUAL_AUDIO_SETUP',audio_setup))
+ config=(root/'App/ReceiverConfiguration.swift').read_text()
+ effective_audio=next(line.strip() for line in config.splitlines() if 'var effectiveBrowserAudio:' in line)
+ (p/'Test.swift').write_text(fixture.replace('// EFFECTIVE_AUDIO_PROPERTY',effective_audio).replace('// AUDIO_DEMAND',audio_demand).replace('// PACKET',next(line.strip().replace('private enum','enum',1) for line in v.splitlines() if 'private enum BrowserPacket:' in line)).replace('// TIMESTAMP',part(v,'    private static func appendTimestamp(', '    private func deliver(')).replace('// SERVER',start+start_impl+report+video+audio).replace('// HOST',callbacks+press+key+touch).replace('// ACTUAL_AUDIO_SETUP',audio_setup)+helper)
  subprocess.run(['swiftc','-swift-version','5','-parse-as-library','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+sdk,'-l'+core,str(p/'Test.swift'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],env=dict(os.environ,LD_LIBRARY_PATH=tmp,DYLD_LIBRARY_PATH=tmp),check=True)

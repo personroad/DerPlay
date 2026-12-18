@@ -245,6 +245,9 @@ jobs:
           { uname -a; swift --version; } 2>&1 | tee build/quick-tests/environment.log
       - name: Run portable quick regressions
         run: bash Tools/test_quick_regressions.sh build/quick-tests
+      - name: Run independent F04 audio regressions
+        if: ${{ !cancelled() }}
+        run: bash Tools/test_f04_regressions.sh build/quick-tests/f04
       - name: Preserve quick regression evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -314,6 +317,12 @@ jobs:
           set -o pipefail
           mkdir -p build/candidate-standalone
           python3 Tools/test_browser_run_retirement.py 2>&1 | tee build/candidate-standalone/browser-media.log
+      - name: F04 audio regression and Apple boundary compile
+        if: ${{ !cancelled() && matrix.mode == 'standalone' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/candidate-standalone
+          bash Tools/test_f04_regressions.sh build/candidate-standalone/f04 --apple 2>&1 | tee build/candidate-standalone/f04.log
       - name: Autonomous host media route integration
         if: ${{ !cancelled() && matrix.mode == 'standalone' }}
         run: |

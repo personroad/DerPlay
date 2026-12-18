@@ -62,6 +62,20 @@ assert 'if: always()' in review and 'path: build/candidate-source-review/' in re
 assert review.count("!cancelled() && steps.checkout.outcome == 'success'") == 6
 print('PASS: candidate source review is independent of Apple builds and preserves strict path/declaration gates')
 print('PASS: stable and candidate/takeover dispatch are mutually exclusive; four candidate modes retained')
+quick_f04 = workflow.split('      - name: Run independent F04 audio regressions\n', 1)[1].split('      - name:', 1)[0]
+assert '!cancelled()' in quick_f04
+assert 'bash Tools/test_f04_regressions.sh build/quick-tests/f04' in quick_f04
+assert 'continue-on-error' not in quick_f04
+aggregate = (root / 'Tools/test_f04_regressions.sh').read_text()
+for cmd in ('verify_projection_audio_policy.py', 'test_audio_session_dispatch.py',
+            'test_pip_audio_lease.py', 'test_browser_pcm_precision.py',
+            'test_browser_run_retirement.py', 'test_browser_audio_receive.py',
+            'test_handlebar_volume_context.py', 'test_audio_capability_admission.py', 'test_derplay_dock.sh',
+            '--apple-cross-module', 'test_audio.sh', 'test_kove450rr_source.sh'):
+    assert cmd in aggregate, cmd
+assert 'results.tsv' in aggregate and 'exit failed?1:0' in aggregate
+print('PASS: quick and full F04 gates collect failures independently without bypassing candidate admission')
+
 
 script = root / 'Tools/build_native_link_candidate.sh'
 with tempfile.TemporaryDirectory(prefix='DerPlay evidence ') as tmp:
@@ -88,6 +102,7 @@ print('PASS: incomplete/blocked/hidden evidence rejects reuse before Apple tools
 for name, command, log in (
     ('Output input retirement regression', 'python3 Tools/test_output_input_retirement.py', 'output-input.log'),
     ('Browser media retirement and PCM wire regression', 'python3 Tools/test_browser_run_retirement.py', 'browser-media.log'),
+    ('F04 audio regression and Apple boundary compile', 'bash Tools/test_f04_regressions.sh build/candidate-standalone/f04 --apple', 'f04.log'),
     ('Autonomous host media route integration', 'python3 Tools/test_autonomous_runtime_integration.py', 'host-media.log'),
     ('Automotive PXC state regression', 'swift test --package-path Modules/DerPlayAutomotiveEasyConn -c release', 'pxc-state.log'),
     ('Native PXC pull and heartbeat regression', 'python3 Tools/test_pxc_pull_compatibility.py', 'pxc-pull.log'),

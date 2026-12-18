@@ -4,6 +4,37 @@ import AVFoundation
 import MediaPlayer
 import UIKit
 
+/// Volume can refer to a different audio domain even when a Bluetooth UID is unchanged
+/// (for example, media versus a duplex route). Never carry write/tap intent across domains.
+private struct HandlebarVolumeContext: Equatable, Sendable {
+    struct Port: Equatable, Sendable {
+        let uid: String
+        let type: String
+    }
+
+    let outputs: [Port]
+    let inputs: [Port]
+    let category: String
+    let mode: String
+    let categoryOptions: UInt
+
+    init(audio: AVAudioSession) {
+        let route = audio.currentRoute
+        outputs = route.outputs.map { Port(uid: $0.uid, type: $0.portType.rawValue) }
+        inputs = route.inputs.map { Port(uid: $0.uid, type: $0.portType.rawValue) }
+        category = audio.category.rawValue
+        mode = audio.mode.rawValue
+        categoryOptions = audio.categoryOptions.rawValue
+    }
+}
+
+/// NotificationCenter owns its block token until removal, even if the controller dies.
+private final class HandlebarInterruptionObservation {
+    let token: NSObjectProtocol
+    init(_ token: NSObjectProtocol) { self.token = token }
+    deinit { NotificationCenter.default.removeObserver(token) }
+}
+
 @MainActor
 final class HandlebarBluetoothControl {
     enum Mapping: Int, CaseIterable {
@@ -47,18 +78,28 @@ final class HandlebarBluetoothControl {
         let id = UUID()
         let from: Float
         let target: Float
+        let context: HandlebarVolumeContext
+        let echoDeadline = ProcessInfo.processInfo.systemUptime + 0.4
+
+        var isFresh: Bool { ProcessInfo.processInfo.systemUptime < echoDeadline }
 
         func matches(from old: Float, to new: Float) -> Bool {
-            (target > from) == (new > old) && abs(new - target) < 0.022
+            isFresh && (target > from) == (new > old) && abs(new - target) < 0.022
         }
     }
 
     private let audio = AVAudioSession.sharedInstance()
     private var routeID: String?
+    private var volumeContext: HandlebarVolumeContext?
     private var observationID = UUID()
+    private var interruptionObservation: HandlebarInterruptionObservation?
+    private var interruptionObservationID = UUID()
+    private var interrupted = false
     private var volumeView: MPVolumeView?
     private var anchor: Float?
+    private var waitForGestureBeforeRestore = false
     private var volumeWrite: VolumeWrite?
+    private var canceledVolumeEcho: VolumeWrite?
     private let boundaryStep: Float = 0.125
     private var volumeObservation: NSKeyValueObservation?
     private var siriProbe: Timer?
@@ -66,6 +107,7 @@ final class HandlebarBluetoothControl {
     private var siriProbeDeadline: TimeInterval = 0
     private var lastVolumeSample: Float?
     private var lastAudioState: String?
+    private var lastSiriVolumeContext: HandlebarVolumeContext?
     private var actions: Actions = .navigation
     private var pendingVolumeTap: (id: UUID, up: Bool, work: DispatchWorkItem)?
 
@@ -76,44 +118,31 @@ final class HandlebarBluetoothControl {
             self.actions = actions
         }
         guard volume else { stop(); return }
+        observeInterruptionIfNeeded()
         let outputs = audio.currentRoute.outputs
         let route = outputs.first { $0.portType == .bluetoothA2DP || $0.portType == .bluetoothHFP }
+        let context = HandlebarVolumeContext(audio: audio)
         if route == nil, siriProbe != nil {
             clearVolumeRestore()
+            invalidateVolumeIntents()
+            volumeContext = nil
             logSiriAudioState()
             return
         }
-        if routeID != route?.uid {
+        if routeID != route?.uid || volumeContext != context {
             if siriProbe != nil {
                 clearVolumeRestore()
-                pendingVolumeTap?.work.cancel()
-                pendingVolumeTap = nil
+                invalidateVolumeIntents()
                 lastVolumeSample = audio.outputVolume
             } else {
-                stop()
+                resetVolumeTracking()
             }
             routeID = route?.uid
+            volumeContext = context
         }
         guard routeID != nil else { return }
 
-        if volumeObservation == nil {
-            let observationID = UUID()
-            self.observationID = observationID
-            volumeObservation = audio.observe(\.outputVolume, options: [.old, .new]) { [weak self] _, change in
-                guard let old = change.oldValue, let new = change.newValue, abs(new - old) > 0.004 else { return }
-                DispatchQueue.main.async {
-                    guard let self, self.observationID == observationID,
-                          self.hasCurrentRoute || self.siriProbe != nil else { return }
-                    if self.siriProbe != nil {
-                        // Polling and KVO can report the same change. Sample the live value once.
-                        self.logSiriAudioState()
-                        self.sampleSiriVolume(source: "KVO")
-                    } else {
-                        self.volumeChanged(from: old, to: new)
-                    }
-                }
-            }
-        }
+        observeVolumeIfNeeded()
         guard restoreVolume else {
             clearVolumeRestore()
             return
@@ -125,16 +154,71 @@ final class HandlebarBluetoothControl {
             host.addSubview(view)
             volumeView = view
         }
-        if anchor == nil {
+        if anchor == nil, canRestoreVolume, !waitForGestureBeforeRestore {
             let current = audio.outputVolume
             anchor = interiorVolume(current)
             if let anchor, anchor != current { restore(to: anchor) }
         }
     }
 
+    private func observeVolumeIfNeeded() {
+        if volumeObservation == nil {
+            let observationID = UUID()
+            self.observationID = observationID
+            volumeObservation = audio.observe(\.outputVolume, options: [.old, .new]) { [weak self] session, change in
+                guard let old = change.oldValue, let new = change.newValue, abs(new - old) > 0.004 else { return }
+                let eventContext = HandlebarVolumeContext(audio: session)
+                DispatchQueue.main.async {
+                    guard let self, self.observationID == observationID,
+                          self.hasCurrentRoute || self.siriProbe != nil else { return }
+                    if self.siriProbe != nil {
+                        // Polling and KVO can report the same change. Sample the live value once.
+                        self.logSiriAudioState()
+                        self.sampleSiriVolume(source: "KVO")
+                    } else {
+                        guard !self.interrupted, self.volumeContext == eventContext,
+                              self.hasCurrentVolumeContext else { return }
+                        self.volumeChanged(from: old, to: new)
+                    }
+                }
+            }
+        }
+    }
+
+    private func observeInterruptionIfNeeded() {
+        guard interruptionObservation == nil else { return }
+        let generation = UUID()
+        interruptionObservationID = generation
+        let token = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
+                                                            object: nil, queue: nil) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.interruptionObservationID == generation else { return }
+                self.handleInterruption(type)
+            }
+        }
+        interruptionObservation = HandlebarInterruptionObservation(token)
+    }
+
+    private func handleInterruption(_ type: AVAudioSession.InterruptionType) {
+        switch type {
+        case .began: interrupted = true
+        case .ended: interrupted = false
+        @unknown default: return
+        }
+        // Never resume a pre-interruption write. Re-establish an anchor from the
+        // next admitted gesture instead of changing phone/Siri's current volume.
+        invalidateVolumeIntents(preserveWriteEcho: true)
+        invalidateVolumeObservation()
+        lastVolumeSample = audio.outputVolume
+        if routeID != nil { observeVolumeIfNeeded() }
+    }
+
     /// Retain the already-enabled Bluetooth listener through Siri's temporary audio changes.
     func siriRequested() {
         guard volumeObservation != nil, hasCurrentRoute else { return }
+        invalidateVolumeIntents(preserveWriteEcho: true)
         siriProbeDeadline = ProcessInfo.processInfo.systemUptime + 15
         lastVolumeSample = audio.outputVolume
         lastAudioState = nil
@@ -159,7 +243,7 @@ final class HandlebarBluetoothControl {
     private func pollSiriVolume() {
         guard ProcessInfo.processInfo.systemUptime < siriProbeDeadline else {
             endSiriProbe()
-            if !hasCurrentRoute { stop() }
+            if !hasCurrentRoute { resetVolumeTracking() }
             return
         }
         logSiriAudioState()
@@ -172,9 +256,17 @@ final class HandlebarBluetoothControl {
         siriProbe = nil
         lastAudioState = nil
         lastVolumeSample = nil
+        lastSiriVolumeContext = nil
     }
 
     private func logSiriAudioState() {
+        let context = HandlebarVolumeContext(audio: audio)
+        if lastSiriVolumeContext != context {
+            // A new device may expose the same category/port types but a different volume.
+            // That new domain's initial sample is not a vehicle button press.
+            lastSiriVolumeContext = context
+            lastVolumeSample = audio.outputVolume
+        }
         let route = audio.currentRoute
         let output = route.outputs.map { $0.portType.rawValue }.joined(separator: ",")
         let input = route.inputs.map { $0.portType.rawValue }.joined(separator: ",")
@@ -191,8 +283,9 @@ final class HandlebarBluetoothControl {
         guard let old = lastVolumeSample else { lastVolumeSample = current; return }
         guard abs(current - old) > 0.004 else { return }
         lastVolumeSample = current
+        if consumeCanceledVolumeEcho(from: old, to: current) { return }
         // On the transient route, don't rewrite Siri's volume or dispatch unrelated controls.
-        if !hasCurrentRoute {
+        if !hasCurrentVolumeContext {
             onLog?("Siri 车把音量变化（\(source)）：\(volumePercent(old))% → \(volumePercent(current))%，临时路由")
             let control = actions.values[current > old ? .up : .down]
             if control == .home || control == .back, let control { onControl?(control) }
@@ -209,12 +302,39 @@ final class HandlebarBluetoothControl {
     }
 
     func stop() {
+        resetVolumeTracking()
+        interruptionObservationID = UUID()
+        interruptionObservation = nil
+        interrupted = false
+        waitForGestureBeforeRestore = false
+    }
+
+    private func resetVolumeTracking() {
         endSiriProbe()
         routeID = nil
-        observationID = UUID()
+        volumeContext = nil
         clearVolumeRestore()
+        invalidateVolumeObservation()
+        invalidateVolumeIntents()
+    }
+
+    private func invalidateVolumeObservation() {
+        observationID = UUID()
         volumeObservation?.invalidate()
         volumeObservation = nil
+    }
+
+    private func invalidateVolumeIntents(preserveWriteEcho: Bool = false) {
+        anchor = nil
+        if preserveWriteEcho {
+            waitForGestureBeforeRestore = true
+            // A write already submitted to iOS may still echo back after Siri or a phone
+            // interruption starts. Suppress only its matching, short-lived same-domain echo.
+            if let volumeWrite { canceledVolumeEcho = volumeWrite }
+        } else {
+            canceledVolumeEcho = nil
+        }
+        volumeWrite = nil
         pendingVolumeTap?.work.cancel()
         pendingVolumeTap = nil
     }
@@ -224,9 +344,25 @@ final class HandlebarBluetoothControl {
         return audio.currentRoute.outputs.contains { $0.uid == routeID }
     }
 
+    private var hasCurrentVolumeContext: Bool {
+        hasCurrentRoute && volumeContext == HandlebarVolumeContext(audio: audio)
+    }
+
+    private var canRestoreVolume: Bool {
+        volumeView != nil && !interrupted && siriProbe == nil && hasCurrentVolumeContext
+    }
+
+    private var canHandleVolumeGesture: Bool {
+        // An explicit Siri probe is also how a user exits Siri with the existing
+        // mapped controls. Preserve those controls on the current domain without
+        // permitting any volume write; ordinary interruptions admit no gestures.
+        hasCurrentVolumeContext && (!interrupted || siriProbe != nil)
+    }
+
     private func clearVolumeRestore() {
         anchor = nil
         volumeWrite = nil
+        canceledVolumeEcho = nil
         volumeView?.removeFromSuperview()
         volumeView = nil
     }
@@ -238,32 +374,43 @@ final class HandlebarBluetoothControl {
     }
 
     private func volumeChanged(from old: Float, to new: Float) {
+        guard canHandleVolumeGesture else { return }
+        if consumeCanceledVolumeEcho(from: old, to: new) { return }
         if let write = volumeWrite, write.matches(from: old, to: new) {
             anchor = new
             volumeWrite = nil
             return
         }
-        if let anchor { restore(to: anchor) }
+        if canRestoreVolume {
+            waitForGestureBeforeRestore = false
+            if anchor == nil { anchor = interiorVolume(old) }
+            if let anchor { restore(to: anchor) }
+        }
         handleVolumeTap(up: new > old)
     }
 
     private func restore(to target: Float) {
-        guard hasCurrentRoute else { return }
+        guard canRestoreVolume, let context = volumeContext else { return }
         let current = audio.outputVolume
         guard abs(current - target) > 0.004 else { return }
-        let write = VolumeWrite(from: current, target: target)
+        let write = VolumeWrite(from: current, target: target, context: context)
         volumeWrite = write
         if !tds_set_system_volume(target) {
             writeThroughVolumeView(target)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { [weak self] in
-            guard let self, self.hasCurrentRoute, self.volumeWrite?.id == write.id else { return }
+            guard let self, self.volumeWrite?.id == write.id else { return }
+            guard self.canRestoreVolume, self.volumeContext == write.context, write.isFresh else {
+                self.volumeWrite = nil
+                return
+            }
             if abs(self.audio.outputVolume - target) >= 0.022 {
                 self.writeThroughVolumeView(target)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) { [weak self] in
-                guard let self, self.hasCurrentRoute, self.volumeWrite?.id == write.id else { return }
+                guard let self, self.volumeWrite?.id == write.id else { return }
                 self.volumeWrite = nil
+                guard self.canRestoreVolume, self.volumeContext == write.context else { return }
                 if abs(self.audio.outputVolume - target) >= 0.022 {
                     self.onLog?("车把音量键：系统未应用音量拨回")
                 }
@@ -271,8 +418,20 @@ final class HandlebarBluetoothControl {
         }
     }
 
+    private func consumeCanceledVolumeEcho(from old: Float, to new: Float) -> Bool {
+        guard let echo = canceledVolumeEcho else { return false }
+        guard hasCurrentVolumeContext, echo.context == volumeContext,
+              echo.isFresh else {
+            canceledVolumeEcho = nil
+            return false
+        }
+        guard echo.matches(from: old, to: new) else { return false }
+        canceledVolumeEcho = nil
+        return true
+    }
+
     private func writeThroughVolumeView(_ target: Float) {
-        guard hasCurrentRoute, let volumeView, let slider = findSlider(in: volumeView) else { return }
+        guard canRestoreVolume, let volumeView, let slider = findSlider(in: volumeView) else { return }
         slider.setValue(target, animated: false)
         slider.sendActions(for: .touchUpInside)
     }
@@ -301,7 +460,7 @@ final class HandlebarBluetoothControl {
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.pendingVolumeTap?.id == id else { return }
             self.pendingVolumeTap = nil
-            if self.hasCurrentRoute, let single { self.onControl?(single) }
+            if self.canHandleVolumeGesture, let single { self.onControl?(single) }
         }
         pendingVolumeTap = (id, up, work)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28, execute: work)

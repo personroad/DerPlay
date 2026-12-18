@@ -17,6 +17,10 @@ struct ReceiverConfiguration {
     var wifiChannel: UInt8 = 36
     var audioEnabled = true
     var browserAudio = false
+    /// The browser may advertise/receive audio only when the session declares
+    /// CarPlay audio capability and a browser output exists. Keep the requested preference
+    /// separate from effective admission at the host boundary.
+    var effectiveBrowserAudio: Bool { audioEnabled && browserAudio && videoOutputPort != nil }
     var externalMapEnabled = false
     var tracksLocalOpeningPicture = false
     var airPlayStreamID: UUID?

@@ -4,6 +4,10 @@
 
 Build142 Fix2 `588bd1ee` 的 Apple Silicon full Run #50070175650 成功：四模式、产品保护、独立 Provider 周期、Siri、Ninebot、KCP 和 IPA 均通过。生产 ABI audit 有 14 条 warning（10 条 evolution、其余 4 条），SDK/NativeBoundary 缺 public interface 证据；历史 SDK 试验 binary hashes 相同。Build143 开启 epoch 1 生产配置并强化证据，SDK 不同源码/二进制同 Linux 工具链 4/4 通过。本候选 Apple 未执行，不能沿用 Build142 结论。两 Runner、设备、性能、跨工具链及 legacy ABI 均须另行验收。
 
+## 接管新增 F04 门禁
+
+bash Tools/test_f04_regressions.sh OUTPUT_DIR [--apple] 独立运行宿主接线、音频生命周期、PiP、浏览器、车把、协议 /info 测试；Apple 模式额外执行实际 iPhoneOS 跨模块编译、macOS codec 与媒体 SETUP 验证。独立记录 exit code，任何失败不放行。不代替四模式、生产 ABI 或设备实测。详见 [设备验收表](F04-DEVICE-ACCEPTANCE.md)。
+
 ## 可执行门禁
 
 | 类别 | 入口 | 通过条件 |

@@ -51,10 +51,48 @@ struct AudioDecodeSmoke {
                   (0.30...0.39).contains(rms) else { fatalError("Opus \(rate) failed: \(packets) packets, \(total) frames, RMS \(rms)") }
             print("PASS: Opus \(rate) Hz mono: \(packets) raw packets, \(total) decoded frames; RMS \(rms)")
         }
-        let pcm = try NativeAudioDecoder(format: ReceiverAudioFormat(bits: 0x8000))
-        let buffer = try pcm.decode(Data([0x7f,0xff,0x80,0x00]))!
-        guard buffer.frameLength == 1, buffer.floatChannelData![0][0] > 0.99, buffer.floatChannelData![1][0] == -1 else { fatalError("PCM endianness/channel regression") }
-        do { _ = try pcm.decode(Data([1])); fatalError("Accepted partial PCM frame") } catch {}
-        print("PASS: PCM byte order, stereo channels and partial-frame rejection")
+        // Test the real decoder, not a copied PCM conversion. Every negotiated
+        // PCM16 rate/channel pair retains its source geometry and all signed
+        // sample values exactly in Float32 (including -32768 and +32767).
+        let pcmFormats: [(UInt64, Int, Int)] = [
+            (4, 8000, 1), (8, 8000, 2), (16, 16000, 1), (32, 16000, 2),
+            (64, 24000, 1), (128, 24000, 2), (256, 32000, 1), (512, 32000, 2),
+            (1024, 44100, 1), (2048, 44100, 2), (16384, 48000, 1), (32768, 48000, 2)
+        ]
+        for (bits, rate, channelCount) in pcmFormats {
+            let decoder = try NativeAudioDecoder(format: ReceiverAudioFormat(bits: bits))
+            guard decoder.output.sampleRate == Double(rate),
+                  decoder.output.channelCount == AVAudioChannelCount(channelCount),
+                  decoder.output.commonFormat == .pcmFormatFloat32 else {
+                fatalError("Wrong PCM format: \(rate) Hz / \(channelCount)")
+            }
+            // 512 frames stay within the decoder's rate-specific admission limit.
+            // Right channel reverses the sample order to expose channel swaps.
+            for offset in stride(from: 0, to: 65536, by: 512) {
+                var raw = Data()
+                for frame in 0..<512 {
+                    for channel in 0..<channelCount {
+                        let index = offset + frame
+                        let sample = Int16(channel == 0 ? index - 32768 : 32767 - index)
+                        let word = UInt16(bitPattern: sample)
+                        raw.append(UInt8(truncatingIfNeeded: word >> 8))
+                        raw.append(UInt8(truncatingIfNeeded: word))
+                    }
+                }
+                guard let buffer = try decoder.decode(raw), buffer.frameLength == 512,
+                      let planes = buffer.floatChannelData else { fatalError("Missing PCM frames") }
+                for frame in 0..<512 {
+                    for channel in 0..<channelCount {
+                        let index = offset + frame
+                        let expected = Float(channel == 0 ? index - 32768 : 32767 - index) / 32768
+                        guard planes[channel][frame] == expected else {
+                            fatalError("PCM conversion changed a sample: \(rate)/\(channelCount), \(index), \(channel)")
+                        }
+                    }
+                }
+            }
+            do { _ = try decoder.decode(Data([1])); fatalError("Accepted partial PCM frame") } catch {}
+            print("PASS: PCM16 \(rate) Hz / \(channelCount) channel(s), 65,536 exact samples per channel; partial frame rejected")
+        }
     }
 }

@@ -709,7 +709,7 @@ final class NativeReceiver {
                 self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
                                        width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
                                        performance: configuration.browserPerformance, showTouches: configuration.showTouches,
-                                       preferredViewer: preferredViewer, browserAudio: configuration.browserAudio, mapEnabled: configuration.externalMapEnabled,
+                                       preferredViewer: preferredViewer, browserAudio: configuration.effectiveBrowserAudio, mapEnabled: configuration.externalMapEnabled,
                                        airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address,
                                        configureCallbacks: { [weak self] output in self?.configureBrowserCallbacks(output, run: run) })
             }
@@ -1084,7 +1084,7 @@ final class NativeReceiver {
         }
         let run = generation
         let isCurrent = { [weak self] in self?.runtime.isCurrent(run) == true && delivery.isMediaCurrent }
-        if configuration.browserAudio {
+        if configuration.effectiveBrowserAudio {
             // Audio renders on a separate owner queue. The same run check is
             // evaluated again after the browser queue receives the wire packet.
             let audioRouter = AudioRouter<AVAudioPCMBuffer>(outputs: [{ [weak self] packet in

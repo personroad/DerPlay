@@ -97,14 +97,20 @@ let audioGestureTimer=0;
 function audioPlaying(){return audioOffered&&audioContext&&audioContext.state==='running'}
 function canStartAudio(){return audioOffered&&shown&&(useWebCodecs||!video.paused)&&!document.hidden}
 let audioDropped=0;
-function requestAudio(){if(receiverReady)send({type:'audio',enabled:canStartAudio()&&audioPlaying()})}
-function clearAudio(){
- audioPackets=[];audioSchedule.clear();audioDropped=0;videoStamp=null;mseAudioClock.clear();
+function requestAudio(){if(receiverReady)send({type:'audio',enabled:!!(canStartAudio()&&audioPlaying())})}
+function clearAudioPlaybackQueue(){
+ audioPackets=[];audioSchedule.clear();
  for(const source of activeAudio){try{source.stop()}catch(e){}}
  activeAudio.clear();
 }
+function clearAudio(){
+ clearAudioPlaybackQueue();audioDropped=0;videoStamp=null;mseAudioClock.clear();
+}
 function audioStateChanged(){
  clearTimeout(audioGestureTimer);audioGestureTimer=0;
+ // Never replay pre-interruption audio on resume. Keep the video clock
+ // available for alignment of the next fresh audio packet.
+ if(!canStartAudio()||!audioPlaying())clearAudioPlaybackQueue();
  requestAudio();
  if(!canStartAudio()||!audioContext||audioPlaying()){
   enableAudio.hidden=true;
@@ -136,8 +142,15 @@ function packetTimestamp(u){
  return time.getUint32(0)*4294967296+time.getUint32(4);
 }
 function onAudioPacket(u){
- if(!audioPlaying()||u.length<17||document.hidden)return;
- audioPackets.push({u,stamp:packetTimestamp(u),arrival:performance.now()/1000});
+ if(!canStartAudio()||!audioPlaying())return;
+ // Validate before filling the pending queue (and before trusting timestamps
+ // for backlog eviction). Keep the wire/source rate and channel layout.
+ if(u.length<17||u.length>15+4096*4||u[0]!==3){audioDropped++;return}
+ const wire=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ const stamp=packetTimestamp(u),rate=wire.getUint32(9),channels=u[13],stream=u[14],frames=(u.length-15)/(2*channels);
+ if(!Number.isSafeInteger(stamp)||rate<8000||rate>48000||channels<1||channels>2||
+    !Number.isInteger(frames)||frames<1||frames>4096){audioDropped++;return}
+ audioPackets.push({wire,stamp,rate,channels,stream,frames,arrival:performance.now()/1000});
  if(audioPackets.length>180){audioPackets.shift();audioDropped++}
 }
 function videoClock(){
@@ -169,16 +182,15 @@ function adjustAudioBuffer(state,packet,previous,underrun){
  }
 }
 function drainAudio(){
- if(!audioPlaying()||document.hidden)return;
- const clock=videoClock(),current=audioContext.currentTime;
+ if(!canStartAudio()||!audioPlaying())return;
+ const clock=videoClock(),current=audioContext.currentTime,now=performance.now()/1000;
  const pending=audioPackets;audioPackets=[];
  const deferred=new Set(),newest=new Map();
- for(const packet of pending)newest.set(packet.u[14],packet.stamp);
+ for(const packet of pending)newest.set(packet.stream,packet.stamp);
  for(const packet of pending){
-  const u=packet.u,wire=new DataView(u.buffer,u.byteOffset,u.byteLength);
-  const rate=wire.getUint32(9),channels=u[13],stream=u[14],frames=(u.length-15)/(2*channels);
-  if(rate<8000||rate>48000||channels<1||channels>2||!Number.isInteger(frames)||frames<1||frames>4096){audioDropped++;continue}
-  if(newest.get(stream)-packet.stamp>audioBacklogLimit*1e6){audioDropped++;continue}
+  const {wire,rate,channels,stream,frames}=packet;
+  // Source timestamp age alone cannot catch a late drain of a solitary packet.
+  if(now-packet.arrival>audioBacklogLimit||newest.get(stream)-packet.stamp>audioBacklogLimit*1e6){audioDropped++;continue}
   if(deferred.has(stream)){audioPackets.push(packet);continue}
   const duration=frames/rate;
   let state=audioSchedule.get(stream);
@@ -526,6 +538,7 @@ function afterUpdate(){
 }
 video.addEventListener('loadeddata',firstFrame);
 video.addEventListener('playing',()=>{startPlayback.hidden=true;firstFrame();ensureAudioPlayback()});
+video.addEventListener('pause',()=>{if(!useWebCodecs)audioStateChanged()});
 video.addEventListener('error',()=>{
  if(useWebCodecs||!media)return;
  const e=video.error,codec=fmt?fmt.name:'Video';
