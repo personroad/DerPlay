@@ -80,7 +80,7 @@ Build144 为已恢复源码基线；Build145 开发检查点从 7169f21 接续�
 | ID | 优先 | 任务 | 状态 |
 |---|---|---|---|
 | F03 | P0 | 系统旋转及 Fluid Zoom | 排期：底层通过后按 PRODUCT 真实验收 |
-| F04 | P0 | 统一原生音频管理 | 接管后并行增量：宿主准入、会话/保活、浏览器数据路径、车把及 CI；见 [54项检查点](F04-CHECKPOINT.md)、[接管说明](F04-TAKEOVER-CHECKPOINT.md)；未完成验收 |
+| F04 | P0 | 统一原生音频管理 | 接管后并行增量：宿主准入、会话/保活、浏览器数据路径、车把及 CI；见 [54项检查点](F04-CHECKPOINT.md)、[接管说明](F04-TAKEOVER-CHECKPOINT.md)、[第二次增量](F04-TAKEOVER-INCREMENT2.md)；未完成验收 |
 | F05 | P2 | 无线亿连通用直连 | 排期：真实握手和直连验收 |
 | F06 | P2 | ICCOA Carlink 通用直连 | 排期：真实握手和直连验收 |
 

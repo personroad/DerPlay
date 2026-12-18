@@ -196,11 +196,11 @@ private final class PictureProbe {
         let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: "127.0.0.1",
             audioEnabled: true, hevc: false, audioPolicy: DerPlayAudioPolicy(), verifiedStreams: .init())
         defer { queue.sync { media.stop() } }
-        func setup(_ request: [String: Any]) throws -> [String: Any] {
+        func submitSetup(_ request: [String: Any]) throws -> [String: Any] {
             try queue.sync { try dictionary(media.setup(plist(request))) }
         }
         func malformed(_ request: [String: Any]) throws {
-            do { _ = try setup(request); throw Failure(message: "malformed SETUP admitted") }
+            do { _ = try submitSetup(request); throw Failure(message: "malformed SETUP admitted") }
             catch ProtocolError.malformed {}
         }
         // A malformed streams member cannot become an initial SETUP. Nor can a
@@ -210,11 +210,11 @@ private final class PictureProbe {
         for bad in [true, 1.5, "7", -1, 65536] as [Any] {
             try malformed(["timingPort": bad])
         }
-        let initial = try setup(["timingPort": 0])
+        let initial = try submitSetup(["timingPort": 0])
         try expect(initial["eventPort"] != nil, "invalid initial SETUP reserved an event listener")
         let screen: [String: Any] = ["type": 110, "streamConnectionID": 90]
         let proposedScreen: [String: Any] = ["type": 110, "streamConnectionID": 91]
-        let first = try setup(["streams": [screen]])
+        let first = try submitSetup(["streams": [screen]])
         let validAudio: [String: Any] = ["type": 100, "audioFormat": 0x8000,
             "audioType": "media", "streamConnectionID": -7]
         // With audio enabled, validate malformed trailing members before even
@@ -228,17 +228,17 @@ private final class PictureProbe {
                 var invalid = validAudio; invalid[field] = bad
                 try malformed(["streams": [proposedScreen, validAudio, invalid]])
                 try expect(try queue.sync { try media.feedback() } == nil, "failed SETUP allocated valid audio")
-                let repeated = try setup(["streams": [screen]])
+                let repeated = try submitSetup(["streams": [screen]])
                 let expectedPort = (first["streams"] as? [[String: Any]])?.first?["dataPort"] as? NSNumber
                 let currentPort = (repeated["streams"] as? [[String: Any]])?.first?["dataPort"] as? NSNumber
                 try expect(currentPort != nil && currentPort == expectedPort, "invalid audio displaced video")
             }
         }
-        let replacement = try setup(["streams": [proposedScreen]])
+        let replacement = try submitSetup(["streams": [proposedScreen]])
         try expect((replacement["streams"] as? [[String: Any]])?.count == 1, "failed SETUP consumed proposed video ID")
         // A valid signed wire ID still carries its identical 64-bit pattern through
         // the normal audio reply. No audio packet/render or device route is simulated.
-        let audioReply = try setup(["streams": [validAudio]])
+        let audioReply = try submitSetup(["streams": [validAudio]])
         let acceptedAudio = (audioReply["streams"] as? [[String: Any]])?.first
         try expect((acceptedAudio?["streamConnectionID"] as? NSNumber)?.uint64Value == UInt64(bitPattern: -7)
             && (acceptedAudio?["type"] as? Int) == 100 && acceptedAudio?["dataPort"] != nil
