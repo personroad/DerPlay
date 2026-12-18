@@ -73,4 +73,27 @@ final class AudioStreamTests: XCTestCase {
         XCTAssertThrowsError(try PCMFormat(bits: 0x400000))
         XCTAssertThrowsError(try PCMFormat(bits: 0))
     }
+
+    func testEveryAdvertisedPCMFormatHasAnExactRateAndChannelLayout() throws {
+        let cases: [(UInt64, Int, Int)] = [
+            (4, 8000, 1), (8, 8000, 2),
+            (16, 16000, 1), (32, 16000, 2),
+            (64, 24000, 1), (128, 24000, 2),
+            (256, 32000, 1), (512, 32000, 2),
+            (1024, 44100, 1), (2048, 44100, 2),
+            (16384, 48000, 1), (32768, 48000, 2)
+        ]
+        for (bits, rate, channels) in cases {
+            let format = try PCMFormat(bits: bits)
+            XCTAssertEqual(format.sampleRate, rate, "PCM bits=\(bits)")
+            XCTAssertEqual(format.channels, channels, "PCM bits=\(bits)")
+        }
+    }
+
+    func testReceiverRejectsUnknownAndAmbiguousFormatDeclarations() {
+        for bits: UInt64 in [0, 1, 3, 0x400001, 0x7fffff, 0x800001,
+                             0x10000001, 0x20000001, 0x40000001, UInt64.max] {
+            XCTAssertThrowsError(try ReceiverAudioFormat(bits: bits), "bits=\(bits)")
+        }
+    }
 }
