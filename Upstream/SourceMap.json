@@ -1954,7 +1954,7 @@
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
               "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
-              "line": 568,
+              "line": 569,
               "declaration": "init(output: @escaping Output, sourceState: @escaping (UUID, Bool) -> Void = { _, _ in }) {"
             }
           ],
