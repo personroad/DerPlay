@@ -118,7 +118,9 @@ final class CarPlayAudio {
                     self?.queue.async { [weak self] in
                         guard let self, self.active else { return }
                         self.logAudioRouteSnapshot(event: "route-change/\(reason)")
-                        if self.onBrowserAudio == nil { _ = self.suppressLocalCarAudioReplay() }
+                        if self.onBrowserAudio == nil, !self.suppressLocalCarAudioReplay() {
+                            self.recoverStoppedPlaybackGraph()
+                        }
                     }
                 }
                 self.logAudioRouteSnapshot(event: onBrowserAudio == nil ? "native-route-observer-installed" : "browser-forwarding-route-observer-installed")
@@ -175,6 +177,12 @@ final class CarPlayAudio {
             guard let buffer = try decoder.decode(packet.samples) else { return }
             #if os(iOS)
             guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay() else { return }
+            #endif
+            // AVAudioEngine may stop on a hardware format change without an interruption.
+            // Retire its queued buffers before admission so a full stale queue cannot
+            // prevent the next packet from rebuilding the graph.
+            #if os(iOS)
+            recoverStoppedPlaybackGraph()
             #endif
             let frames = Int(buffer.frameLength)
             guard playbackFlow.canEnqueue(frames: frames, sampleRate: format.sampleRate) else { overflowPackets += 1; return }
@@ -272,6 +280,11 @@ final class CarPlayAudio {
         }
         return false
     }
+    private func recoverStoppedPlaybackGraph() {
+        guard playing, engine?.isRunning != true else { return }
+        onLog?("F04 playback graph stopped by system; rebuilding on next admitted packet")
+        retirePlaybackGraph()
+    }
     private func retirePlaybackGraph() {
         guard engine != nil || playing else { return }
         playbackGeneration &+= 1
@@ -334,6 +347,8 @@ final class CarPlayAudio {
         if let microphone { microphone.cancelPendingActivation(); DispatchQueue.main.async { microphone.stop() } }; microphone = nil
         data.stop(); control.stop(); player?.stop(); engine?.stop(); playbackFlow.clearQueue()
         playing = false
+        firstTimestamp = nil
+        feedbackLock.lock(); renderedSampleTime = nil; feedbackLock.unlock()
         if sessionLease {
             sessionLease = false
             ProjectionAudioSession.streamDidStop()
@@ -576,6 +591,13 @@ private final class NativeMicrophone {
     }
     private func send(_ input: AVAudioPCMBuffer) {
         guard let converter else { return }
+        // A hardware route change can invalidate the capture converter's input format.
+        // Never feed mismatched buffers into AVAudioConverter or send stale partial PCM.
+        guard input.format.isEqual(converter.inputFormat) else {
+            onLog?("F04 microphone input format changed; retiring capture for renegotiation")
+            stop()
+            return
+        }
         do {
             let capacity = AVAudioFrameCount(ceil(Double(input.frameLength) * Double(rate) / input.format.sampleRate)) + 32
             guard let output = AVAudioPCMBuffer(pcmFormat: converter.outputFormat, frameCapacity: capacity) else { return }

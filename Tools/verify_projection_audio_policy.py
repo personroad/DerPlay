@@ -122,3 +122,8 @@ with tempfile.TemporaryDirectory() as tmp:
     source.write_text('import Foundation\n' + gate + '\nlet gate = MediaAudioInterruptionGate()\nprecondition(gate.allowsActivation)\ngate.update(began: true, mayResume: false)\nprecondition(!gate.allowsActivation)\nlet replacement = gate\ngate.update(began: false, mayResume: false)\nprecondition(!replacement.allowsActivation)\ngate.update(began: false, mayResume: true)\nprecondition(!replacement.allowsActivation)\ngate.update(began: true, mayResume: false)\ngate.update(began: false, mayResume: true)\nprecondition(replacement.allowsActivation)\n')
     subprocess.run(['swift', str(source)], check=True)
 print('PASS: actual Swift interruption gate transitions')
+
+require(engine.index('recoverStoppedPlaybackGraph()\n            #endif') < engine.index('playbackFlow.canEnqueue'), 'stopped hardware graph is retired before queue admission')
+require('guard playing, engine?.isRunning != true' in engine, 'healthy graph is not retired on ordinary route notifications')
+require('renderedSampleTime = nil' in stop, 'retired stream does not report stale rendered feedback')
+require('input.format.isEqual(converter.inputFormat)' in engine, 'capture format mismatch retires capture instead of converting invalid input')
