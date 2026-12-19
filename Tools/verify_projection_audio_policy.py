@@ -64,7 +64,7 @@ require('AVAudioSessionRouteChangeReasonKey' in engine and 'logAudioRouteSnapsho
         'route changes log reason, category/options, current ports and available input port types')
 require('port.portName' not in engine and 'port.uid' not in engine and 'type=\\(port.portType.rawValue)' in engine,
         'route telemetry omits endpoint names and persistent UIDs')
-require('self.playbackGeneration == generation' in engine and engine.count('playbackGeneration &+= 1') == 2,
+require('self.playbackGeneration == generation' in engine and engine.count('playbackGeneration &+= 1') == 3,
         'stale player completions cannot consume a replacement queue')
 require('player = nil; engine = nil' in engine,
         'route recovery rebuilds the native playback graph')
@@ -143,3 +143,29 @@ require(engine.index('recoverStoppedPlaybackGraph()\n            #endif') < engi
 require('guard playing, engine?.isRunning != true' in engine, 'healthy graph is not retired on ordinary route notifications')
 require('renderedSampleTime = nil' in stop, 'retired stream does not report stale rendered feedback')
 require('input.format.isEqual(converter.inputFormat)' in engine, 'capture format mismatch retires capture instead of converting invalid input')
+
+require('completionCallbackType: .dataRendered' in receive, 'queue accounting follows rendering rather than device playback latency')
+recovery = receive[receive.index('if playing, let player, renderBacklog.shouldRecover'):receive.index('guard playbackFlow.canEnqueue')]
+require(recovery.index('playbackGeneration &+= 1') < recovery.index('player.stop()') < recovery.index('playbackFlow.clearQueue()'), 'backlog reset invalidates old callbacks before stopping and rebuffering')
+require('renderedSampleTime = nil' in recovery and 'firstTimestamp = packet.timestamp' in recovery, 'backlog reset reanchors RTP feedback')
+require('guard active, !isRetiring' in receive and 'retirementRequested = true' in engine, 'retiring stream rejects queued packets before teardown')
+with tempfile.TemporaryDirectory() as tmp:
+    source = Path(tmp) / 'main.swift'
+    helpers = engine[engine.index('struct NativeRenderBacklog'):engine.index('final class CarPlayAudio')]
+    source.write_text('import Foundation\n' + helpers + r"""
+for rate in [8000, 16000, 24000, 32000, 44100, 48000] {
+    var backlog = NativeRenderBacklog()
+    let limit = rate * 3 / 4
+    let packet = rate / 50
+    precondition(!backlog.shouldRecover(queuedFrames: limit - packet, incomingFrames: packet, sampleRate: rate, now: 1))
+    precondition(backlog.shouldRecover(queuedFrames: limit - packet + 1, incomingFrames: packet, sampleRate: rate, now: 1))
+    precondition(!backlog.shouldRecover(queuedFrames: limit, incomingFrames: packet, sampleRate: rate, now: 1.5))
+    precondition(backlog.shouldRecover(queuedFrames: limit, incomingFrames: packet, sampleRate: rate, now: 2))
+    precondition(!backlog.shouldRecover(queuedFrames: limit, incomingFrames: 0, sampleRate: rate, now: 3))
+}
+var signal = NativeSignalWindow()
+for value: Float in [0, 0.00001, -0.5, 0.25, .nan, .infinity] { signal.observe(value) }
+precondition(signal.samples == 6 && signal.nonSilent == 2 && signal.invalid == 2 && signal.peak == 0.5)
+print("PASS: actual Swift backlog recovery at six sample rates and signal aggregation")
+""")
+    subprocess.run(['swift', str(source)], check=True)

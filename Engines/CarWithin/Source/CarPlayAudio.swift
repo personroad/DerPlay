@@ -40,6 +40,34 @@ final class MediaAudioInterruptionGate {
     }
 }
 
+// Local render backlog, not hardware output latency. No route identity inference.
+struct NativeRenderBacklog {
+    private var lastRecovery = -Double.infinity
+    mutating func shouldRecover(queuedFrames: Int, incomingFrames: Int, sampleRate: Int, now: Double) -> Bool {
+        guard sampleRate > 0, sampleRate <= Int.max / 3, incomingFrames > 0,
+              incomingFrames <= sampleRate * 3 / 4, queuedFrames >= 0,
+              queuedFrames > sampleRate * 3 / 4 - incomingFrames,
+              now.isFinite, now - lastRecovery >= 1 else { return false }
+        lastRecovery = now
+        return true
+    }
+}
+
+// Aggregate signal evidence only: never retain or log audio samples.
+struct NativeSignalWindow {
+    private(set) var peak: Float = 0
+    private(set) var samples = 0
+    private(set) var nonSilent = 0
+    private(set) var invalid = 0
+    mutating func observe(_ value: Float) {
+        samples += 1
+        guard value.isFinite else { invalid += 1; return }
+        let magnitude = abs(value)
+        peak = max(peak, magnitude)
+        if magnitude > 0.0001 { nonSilent += 1 }
+    }
+}
+
 final class CarPlayAudio {
     let dataPort: UInt16
     let controlPort: UInt16
@@ -60,6 +88,16 @@ final class CarPlayAudio {
     private let interruptionGate: MediaAudioInterruptionGate
     private let holdsBackgroundAudioSession: () -> Bool
     private var active = true
+    private let retirementLock = NSLock()
+    private var retirementRequested = false
+    private var isRetiring: Bool {
+        retirementLock.lock(); defer { retirementLock.unlock() }
+        return retirementRequested
+    }
+    private var renderBacklog = NativeRenderBacklog()
+    private var signalWindow = NativeSignalWindow()
+    private var renderedFrames: UInt64 = 0
+    private var backlogRecoveries = 0
     private var playing = false
     private var playbackGeneration: UInt64 = 0
     #if os(iOS)
@@ -104,7 +142,7 @@ final class CarPlayAudio {
     /// Arm the datagram receiver only after SETUP has committed its routing decision.
     func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?) {
         queue.async {
-            guard self.active else { return }
+            guard self.active, !self.isRetiring else { return }
             self.onBrowserAudio = onBrowserAudio
             if onBrowserAudio == nil, !self.sessionLease {
                 self.sessionLease = true
@@ -165,7 +203,7 @@ final class CarPlayAudio {
         }
     }
     private func receive(_ wire: Data) {
-        guard active else { return }
+        guard active, !isRetiring else { return }
         do {
             let packet = try cipher.receive(wire)
             let arrival = DispatchTime.now().uptimeNanoseconds / 1000
@@ -187,7 +225,10 @@ final class CarPlayAudio {
             if let microphone, !microphoneStartRequested, interruptionGate.allowsActivation {
                 microphoneStartRequested = true
                 microphone.onLog = onLog
-                DispatchQueue.main.async { microphone.start() }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, !self.isRetiring else { return }
+                    microphone.start()
+                }
             }
             guard let buffer = try decoder.decode(packet.samples) else { return }
             #if os(iOS)
@@ -200,9 +241,27 @@ final class CarPlayAudio {
             recoverStoppedPlaybackGraph()
             #endif
             let frames = Int(buffer.frameLength)
+            let now = ProcessInfo.processInfo.systemUptime
+            if let channels = buffer.floatChannelData {
+                for channel in 0..<Int(buffer.format.channelCount) {
+                    for frame in 0..<frames { signalWindow.observe(channels[channel][frame]) }
+                }
+            }
+            defer { logNativeStatistics(now: now) }
+            // Recover to fresh audio instead of indefinitely rejecting new packets behind
+            // stale buffers. Keep the decoder, engine and session; invalidate old callbacks.
+            if playing, let player, renderBacklog.shouldRecover(queuedFrames: playbackFlow.queuedFrames,
+                incomingFrames: frames, sampleRate: format.sampleRate, now: now) {
+                playbackGeneration &+= 1
+                player.stop()
+                playbackFlow.clearQueue()
+                firstTimestamp = packet.timestamp
+                feedbackLock.lock(); renderedSampleTime = nil; feedbackLock.unlock()
+                backlogRecoveries += 1
+                onLog?("F04 native render backlog recovered; rebuffering fresh audio")
+            }
             guard playbackFlow.canEnqueue(frames: frames, sampleRate: format.sampleRate) else { overflowPackets += 1; return }
             if !playing {
-                let now = ProcessInfo.processInfo.systemUptime
                 guard playbackFlow.beginPlaybackAttempt(now: now) else { return }
                 #if os(iOS)
                 _ = try ProjectionAudioSession.prepareProjectionPlayback(
@@ -238,9 +297,10 @@ final class CarPlayAudio {
             guard let player else { return }
             playbackFlow.scheduled(frames: frames)
             let generation = playbackGeneration
-            player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            player.scheduleBuffer(buffer, completionCallbackType: .dataRendered) { [weak self] _ in
                 self?.queue.async { [weak self] in
-                    guard let self, self.active, self.playbackGeneration == generation else { return }
+                    guard let self, self.active, !self.isRetiring, self.playbackGeneration == generation else { return }
+                    self.renderedFrames &+= UInt64(frames)
                     if self.playbackFlow.played(frames: frames) { self.player?.pause() }
                 }
             }
@@ -248,16 +308,21 @@ final class CarPlayAudio {
                 player.play()
             }
             updateFeedback()
-            let now = ProcessInfo.processInfo.systemUptime
-            if now >= nextStatistics {
-                nextStatistics = now + 5
-                onLog?(CWL("音频状态：数据包={1}，队列={2}ms，欠载={3}，延迟={4}，溢出={5}，拒绝={6}", [String(describing: packets), String(describing: playbackFlow.queuedFrames * 1000 / format.sampleRate), String(describing: playbackFlow.underruns), String(describing: latePackets), String(describing: overflowPackets), String(describing: rejected)]))
-            }
+
 
         } catch {
             rejected += 1
             if rejected <= 3 { onLog?(CWL("音频数据包被拒绝：{1}", [String(describing: error.localizedDescription)])) }
         }
+    }
+    private func logNativeStatistics(now: Double) {
+    if now >= nextStatistics {
+        nextStatistics = now + 5
+        let position = player?.lastRenderTime.flatMap { player?.playerTime(forNodeTime: $0) }?.sampleTime
+        onLog?("F04 native render: decodedSamples=\(signalWindow.samples) nonSilent=\(signalWindow.nonSilent) invalid=\(signalWindow.invalid) peak=\(signalWindow.peak) renderedFrames=\(renderedFrames) playerSampleTime=\(String(describing: position)) engineRunning=\(engine?.isRunning == true) playerPlaying=\(player?.isPlaying == true) recoveries=\(backlogRecoveries)")
+        signalWindow = NativeSignalWindow()
+        onLog?(CWL("音频状态：数据包={1}，队列={2}ms，欠载={3}，延迟={4}，溢出={5}，拒绝={6}", [String(describing: packets), String(describing: playbackFlow.queuedFrames * 1000 / format.sampleRate), String(describing: playbackFlow.underruns), String(describing: latePackets), String(describing: overflowPackets), String(describing: rejected)]))
+    }
     }
     #if os(iOS)
     private func logAudioRouteSnapshot(event: String) {
@@ -329,6 +394,7 @@ final class CarPlayAudio {
     func stop() {
         // Keep this stream alive until its queued teardown completes; a replacement stream may
         // negotiate immediately, but the render queue always observes the old stop first.
+        retirementLock.lock(); retirementRequested = true; retirementLock.unlock()
         queue.async { self.stopOnQueue() }
     }
     private func stopOnQueue() {
