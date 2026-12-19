@@ -1635,7 +1635,7 @@
           "beforeSHA256": "f182544be0505a4385cd4d22d386230ea7e02164a6435b5140959b327d4f4473",
           "afterSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
           "destinationHashes": {
-            "App/CfmotoOutput.swift": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+            "App/CfmotoOutput.swift": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
             "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift": "4cb187c68f6285994bf7483eb51f6ad5a87912573c4bfdb50edd438b28ae6de4",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
@@ -1645,7 +1645,7 @@
             "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8"
           },
           "decision": "adapted",
-          "reason": "Pinned negotiated format, profile and staged status integrated in actual output worker; fallback is not learned; current flow and encoder retained. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md.",
+          "reason": "Pinned negotiated format, profile and staged status integrated in actual output worker; fallback is not learned; current flow and encoder retained. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1658,6 +1658,10 @@
             {
               "path": "docs/BUILD140-PARALLEL-DEVELOPMENT.md",
               "sha256": "d77aa527edd2c8eae273784549f4ab093e11c0c88e12ed54837448196bd756e3"
+            },
+            {
+              "path": "docs/development/F04-PROVIDER-REVIEW-INCREMENT20.md",
+              "sha256": "56e0a00051feb98f07f40f786ea671071acffe400436d3307d0ce9067ea92835"
             }
           ]
         },
@@ -1689,11 +1693,11 @@
           "afterSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
           "destinationHashes": {
             "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8",
-            "App/CfmotoOutput.swift": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+            "App/CfmotoOutput.swift": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
             "App/OpenCfMotoDashDiscovery.swift": "dde59ae8d48ae3d1e3ebd1d35efed1ac0c16aa01a68949fef420777f588bf489"
           },
           "decision": "adapted",
-          "reason": "Current unified OpenCfMoto adapter implements pinned capture/profile/write-stat functionality; old duplicate bridge stays retired; current identity/discovery/reconnect policies retained. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md.",
+          "reason": "Current unified OpenCfMoto adapter implements pinned capture/profile/write-stat functionality; old duplicate bridge stays retired; current identity/discovery/reconnect policies retained. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1706,6 +1710,10 @@
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
               "sha256": "d10817d9e708821b7ad8817cdb19a63b871cc0f23aa3c3af7a8649f1190ec831"
+            },
+            {
+              "path": "docs/development/F04-PROVIDER-REVIEW-INCREMENT20.md",
+              "sha256": "56e0a00051feb98f07f40f786ea671071acffe400436d3307d0ce9067ea92835"
             }
           ]
         },
@@ -2674,7 +2682,7 @@
           "beforeSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
           "afterSHA256": "9fd782b78834ca2660f11ac6077eb0acbf2159abf78d785d3f3ddc7300ce40cf",
           "destinationHashes": {
-            "App/CfmotoOutput.swift": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+            "App/CfmotoOutput.swift": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
             "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift": "4cb187c68f6285994bf7483eb51f6ad5a87912573c4bfdb50edd438b28ae6de4",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
@@ -2684,7 +2692,7 @@
             "App/OpenCfMotoPxcBridge.swift": "ca190c72b155121edc08c5bc786f38b03511bb70ae67018446c2b665834b65e8"
           },
           "decision": "adapted",
-          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md.",
+          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
@@ -2693,6 +2701,10 @@
             {
               "path": "docs/BUILD140-PARALLEL-DEVELOPMENT.md",
               "sha256": "d77aa527edd2c8eae273784549f4ab093e11c0c88e12ed54837448196bd756e3"
+            },
+            {
+              "path": "docs/development/F04-PROVIDER-REVIEW-INCREMENT20.md",
+              "sha256": "56e0a00051feb98f07f40f786ea671071acffe400436d3307d0ce9067ea92835"
             }
           ]
         },

@@ -4031,11 +4031,11 @@
             {
               "path": "App/CfmotoOutput.swift",
               "declaration": "private func reportVideoSubmitted() {",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
-              "line": 1413
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
+              "line": 1423
             }
           ],
-          "reason": "Pinned status distinguishes queued frames from TCP writes; preserved non-MotoPlay status and original encoding path. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Pinned status distinguishes queued frames from TCP writes; preserved non-MotoPlay status and original encoding path. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -4045,12 +4045,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 201
             }
           ],
-          "reason": "Outer output queue initializer, injected flow. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Outer output queue initializer, injected flow. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -4060,12 +4060,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 201
             }
           ],
-          "reason": "Outer output queue initializer, injected flow. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Outer output queue initializer, injected flow. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -4075,12 +4075,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
               "line": 208
             }
           ],
-          "reason": "Outer start, added SSID and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Outer start, added SSID and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -4090,12 +4090,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
               "line": 208
             }
           ],
-          "reason": "Outer start, added SSID and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Outer start, added SSID and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -4105,12 +4105,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
-              "line": 318
+              "line": 327
             }
           ],
-          "reason": "Inner protocol session initializer, flow and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Inner protocol session initializer, flow and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -4120,12 +4120,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
-              "line": 318
+              "line": 327
             }
           ],
-          "reason": "Inner protocol session initializer, flow and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Inner protocol session initializer, flow and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
@@ -4135,12 +4135,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "func close() {",
-              "line": 1428
+              "line": 1438
             }
           ],
-          "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
@@ -4150,12 +4150,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "func close() {",
-              "line": 1428
+              "line": 1438
             }
           ],
-          "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md."
+          "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -4165,12 +4165,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "init(name: String = \"cfmoto\", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {",
               "line": 201
             }
           ],
-          "reason": "Outer output queue initializer, injected flow. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Outer output queue initializer, injected flow. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -4180,12 +4180,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,",
               "line": 208
             }
           ],
-          "reason": "Outer start, added SSID and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Outer start, added SSID and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -4195,12 +4195,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,",
-              "line": 318
+              "line": 327
             }
           ],
-          "reason": "Inner protocol session initializer, flow and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Inner protocol session initializer, flow and options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -4210,12 +4210,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617",
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f",
               "declaration": "func close() {",
-              "line": 1428
+              "line": 1438
             }
           ],
-          "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
+          "reason": "Inner close, frame admission and cleanup including automotive touch. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -4225,12 +4225,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "line": 233,
+              "line": 240,
               "declaration": "func requestMirrorPage(completion: @escaping (Bool) -> Void) {",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617"
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f"
             }
           ],
-          "reason": "Build28 outer Honda requestMirrorPage forwards the existing active session and reports false without a session. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence."
+          "reason": "Build28 outer Honda requestMirrorPage forwards the existing active session and reports false without a session. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         },
         {
           "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
@@ -4240,12 +4240,12 @@
           "targets": [
             {
               "path": "App/CfmotoOutput.swift",
-              "line": 850,
+              "line": 859,
               "declaration": "func requestMirrorPage(completion: @escaping (Bool) -> Void) {",
-              "sha256": "4b4250255008a7d25429881cd15113f44ec9dd4a5710d390dc16d6422dd51617"
+              "sha256": "b634693ca0b05635fd9b9c7407b8d51d3de22a7ad3702e713185c2caf3303a1f"
             }
           ],
-          "reason": "Build28 worker sends manual mirror request using current connection identity, then resets keyframe pacing and reports completion on the owner queue; additional DerPlay cancellation checks retained. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence."
+          "reason": "Build28 worker sends manual mirror request using current connection identity, then resets keyframe pacing and reports completion on the owner queue; additional DerPlay cancellation checks retained. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Increment20: exact unchanged declaration anchor rechecked after locked readiness snapshot addition; see F04-PROVIDER-REVIEW-INCREMENT20.md."
         }
       ]
     },
