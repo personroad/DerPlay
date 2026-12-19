@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "revisionID": "derplay-build146-native-protocol-audio",
+  "revisionID": "derplay-build146-vehicle-voice",
   "kind": "local-integrated",
   "status": "active",
-  "sourceCommit": "7a44e589824011e351e35f99f302cb9984bb878d",
-  "derivedFromRevisionID": "derplay-f04-audio-route-build146-fix4",
+  "sourceCommit": "7eccaeadd08625ace15121df251a76eac1d8f9fc",
+  "derivedFromRevisionID": "derplay-build146-native-protocol-audio",
   "activeUpstreamCommit": null,
   "upstreamRepository": "https://github.com/xmz28/CarWithin.git",
-  "providerUnitSHA256": "6294f900190ab7db2068071f65efeec8d6c761d9d19bfaba81f4c20a35a78992",
+  "providerUnitSHA256": "89379383ae96a20f6dafd61c34502c93aa7c4363688d72ae8ccd1d45be41b389",
   "adapterUnitSHA256": "b7489469cbe9312377605377a34a8f1669a8ab3de8ff905cca5ed585070b7cc9"
 }
