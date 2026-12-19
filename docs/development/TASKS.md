@@ -146,3 +146,9 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 - C05/D01/F04: retire stopped native playback graph before queue admission; rebuild on next admitted packet; clear retired feedback.
 - E03/F04: retire microphone capture on converter input format mismatch; fresh negotiation required.
 - Source commit: 2ddd302395bbfdfe260cee8d1933697587e94ddf。CarAudio suppression remains; physical/virtual identity and actual output unresolved. Apple Full and device acceptance NOT RUN.
+
+### Build146 Increment12 — revised F04 direction
+- B01/B02 (revised task IDs): local-only same-device startup no longer advertises audio. External selection remains startup intent, not connected readiness.
+- C01–C04: retain global preference; imported vehicle preset ID supports separate persisted audio override, read before negotiation. Other device identities and live readiness/re-negotiation remain open.
+- D07/D08: replace physical/virtual identification goal with source/sink isolation; existing suppression remains, silence not resolved.
+- Preserve required instrument exceptions pending device evidence; Apple Full and device tests not run.

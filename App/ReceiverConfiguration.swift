@@ -3,6 +3,26 @@ import Darwin
 import Security
 import DerPlayCore
 
+/// Host-only policy: the selected target is not proof of a connected sink.
+/// Existing instrument exceptions are retained only for an external target.
+struct ProjectionAudioAdmission {
+    static func enabled(global: Bool, device: Bool?, externalRequested: Bool,
+                        required: Bool, supported: Bool) -> Bool {
+        externalRequested && supported && (required || (global && (device ?? true)))
+    }
+
+    static func devicePreference(_ id: String?, defaults: UserDefaults) -> Bool? {
+        guard let id else { return nil }
+        return defaults.dictionary(forKey: "projectionAudioDevicePreferences.v1")?[id] as? Bool
+    }
+
+    static func saveDevicePreference(_ enabled: Bool, id: String, defaults: UserDefaults) {
+        var values = defaults.dictionary(forKey: "projectionAudioDevicePreferences.v1") ?? [:]
+        values[id] = enabled
+        defaults.set(values, forKey: "projectionAudioDevicePreferences.v1")
+    }
+}
+
 struct ReceiverConfiguration {
     var name = "CarWithin"
     static let discoveryType = "_tds-carkit._tcp."

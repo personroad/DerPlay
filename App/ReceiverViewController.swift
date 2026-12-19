@@ -86,26 +86,35 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             receivesRemoteAudio: receivesAudioFromAnotherDevice, videoOutputEnabled: videoOutputSwitch.isOn)
     }
     private var carPlayAudioChannelEnabled: Bool { soundSettings.carPlayAudioChannelEnabled }
-    private func carPlayAudioChannelSwitch() -> UISwitch {
+    // Imported vehicle presets have a persistent ID. Do not use IP/name as identity.
+    private var audioDevicePreferenceID: String? { importedVehicle.map { "preset:" + $0.id } }
+    private func carPlayAudioChannelSwitch(deviceScoped: Bool = false) -> UISwitch {
         let toggle = UISwitch()
-        toggle.isOn = audioRequiredForInstrument || carPlayAudioChannelEnabled
-        toggle.isEnabled = connectionSettingsEditable && !audioRequiredForInstrument
+        let id = deviceScoped ? audioDevicePreferenceID : nil
+        toggle.isOn = audioRequiredForInstrument || (id.map { ProjectionAudioAdmission.devicePreference($0, defaults: .standard) ?? true } ?? carPlayAudioChannelEnabled)
+        toggle.isEnabled = connectionSettingsEditable && !audioRequiredForInstrument && (!deviceScoped || id != nil)
         toggle.addAction(UIAction { [weak self, weak toggle] _ in
             guard let self, let toggle else { return }
-            guard self.connectionSettingsEditable, !self.audioRequiredForInstrument else {
-                toggle.isOn = self.audioRequiredForInstrument || self.carPlayAudioChannelEnabled; return
+            guard self.connectionSettingsEditable, !self.audioRequiredForInstrument, !deviceScoped || id == self.audioDevicePreferenceID else {
+                toggle.isOn = id.map { ProjectionAudioAdmission.devicePreference($0, defaults: .standard) ?? true } ?? self.carPlayAudioChannelEnabled
+                return
             }
-            self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn
+            if let id {
+                ProjectionAudioAdmission.saveDevicePreference(toggle.isOn, id: id, defaults: .standard)
+            } else {
+                self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn
+            }
         }, for: .valueChanged)
         return toggle
     }
     private func supportsCarPlayAudio(outputPort: UInt16?) -> Bool {
-        // The local receiver implements audio negotiation independently of the
-        // preferred playback destination. Phone output must not hide CarAudio.
-        let enabled = DerPlayAudioCapability.enabled(userEnabled: carPlayAudioChannelEnabled,
-            originalSupported: true, upstreamSupported: soundOutput != .phone,
-            required: audioRequiredForInstrument)
-        log("F04 audio admission: mode=\(outputMode) requested=\(carPlayAudioChannelEnabled) required=\(audioRequiredForInstrument) output=\(soundOutput) browserPort=\(String(describing: outputPort)) advertised=\(enabled)")
+        // A local-only CarPlay display has no external audio sink. For now external
+        // startup remains a pre-negotiation snapshot, not a live readiness signal.
+        let externalRequested = modeControl.selectedSegmentIndex == 0 || outputMode != .browser || outputPort != nil
+        let enabled = ProjectionAudioAdmission.enabled(global: carPlayAudioChannelEnabled,
+            device: ProjectionAudioAdmission.devicePreference(audioDevicePreferenceID, defaults: .standard),
+            externalRequested: externalRequested, required: audioRequiredForInstrument, supported: true)
+        log("F04 audio admission: mode=\(outputMode) externalRequested=\(externalRequested) required=\(audioRequiredForInstrument) advertised=\(enabled)")
         return enabled
     }
     private let videoOutputSwitch = UISwitch()
@@ -5239,6 +5248,9 @@ extension ReceiverViewController {
                     }) { [unowned self] in self.dockPositionPage() },
                     .control(CWL("图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)
                 ]
+                if audioDevicePreferenceID != nil {
+                    carPlayRows.insert(.control(CWL("当前设备音频通道"), icon: ("speaker.wave.2", .systemBlue), self.carPlayAudioChannelSwitch(deviceScoped: true)), at: 1)
+                }
                 if !outputMode.usesInstrumentWiFi {
                     carPlayRows.append(.control(CWL("画面比例"), icon: ("aspectratio", .systemBlue), self.originalPictureRatioMenu()))
                     carPlayRows.append(.control(CWL("默认分辨率"), icon: ("arrow.up.left.and.arrow.down.right", .systemBlue), resolutionControl))

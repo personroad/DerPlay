@@ -27,3 +27,6 @@ Build143 基于已通过 Apple Silicon full 的 Build142 Fix2 `588bd1ee`（Run #
 ## Build146 Increment9（当前接续）
 
 当前活动分支在 Increment8 上完成 HFP 准入所有权清理。阅读 `docs/development/F04-TAKEOVER-INCREMENT9.md`。投屏会话只移除自己先前加入的 HFP option，不清理其他宿主既有选项；A2DP 输出准入保留。已通过本地音频策略、会话/中断、能力、隐私、PiP、浏览器 PCM、车把、配置、引擎来源和 portable native-link 回归。Apple Full 与设备矩阵仍未运行。CarAudio 虚拟/物理身份不可靠、虚拟路由无声问题继续阻塞；不得将本次状态修复表述为 CarPlay 声音已恢复。
+
+### F04 Increment12 direction
+Use connection lifecycle and persisted target preferences, not physical/virtual CarAudio identity, for capability admission. Preserve instrument compatibility exceptions until validated. External startup intent is not connected readiness; do not claim dynamic declaration or route acceptance until verified.

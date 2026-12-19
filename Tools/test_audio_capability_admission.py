@@ -39,7 +39,8 @@ for required_model in (".sundiroNS125LA", ".zongshenRT150E", ".ufr150vvl", ".eas
     assert required_model in required, required_model
 assert "required: audioRequiredForInstrument" in controller
 local = controller[controller.index("private func supportsCarPlayAudio"):controller.index("private let videoOutputSwitch")]
-assert "originalSupported: true" in local and "F04 audio admission:" in local
+assert "ProjectionAudioAdmission.enabled" in local and "F04 audio admission:" in local
+assert "outputMode != .browser || outputPort != nil" in local
 assert "audioEnabled: false, videoOutputPort: nil, deviceID: target.deviceID" in controller
 assert "audioEnabled: configuration.audioEnabled" in factory
 assert "features: CarWithinInfoEntry.features(audio: audioEnabled), audioEnabled: audioEnabled" in provider
@@ -93,7 +94,32 @@ print("PASS: \\(count) integrated capability/admission combinations and contradi
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)
         main = path / "main.swift"
-        main.write_text(source)
+        admission = configuration[configuration.index("struct ProjectionAudioAdmission"):configuration.index("struct ReceiverConfiguration")]
+        main.write_text(source + "\n" + admission + """
+var checks = 0
+for global in [false, true] {
+ for device in [nil, false, true] as [Bool?] {
+  for external in [false, true] {
+   for required in [false, true] {
+    for supported in [false, true] {
+     precondition(ProjectionAudioAdmission.enabled(global: global, device: device, externalRequested: external, required: required, supported: supported) == (external && supported && (required || (global && (device ?? true)))))
+     checks += 1
+    }
+   }
+  }
+ }
+}
+let suite = "derplay.audio.test." + UUID().uuidString
+let defaults = UserDefaults(suiteName: suite)!
+precondition(ProjectionAudioAdmission.devicePreference("preset:a", defaults: defaults) == nil)
+ProjectionAudioAdmission.saveDevicePreference(false, id: "preset:a", defaults: defaults)
+ProjectionAudioAdmission.saveDevicePreference(true, id: "preset:b", defaults: defaults)
+precondition(ProjectionAudioAdmission.devicePreference("preset:a", defaults: defaults) == false)
+precondition(ProjectionAudioAdmission.devicePreference("preset:b", defaults: defaults) == true)
+precondition(ProjectionAudioAdmission.devicePreference(nil, defaults: defaults) == nil)
+defaults.removePersistentDomain(forName: suite)
+print("PASS: \\(checks) host admission combinations and isolated preset persistence")
+""")
         policy = ROOT / "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift"
         subprocess.run(["swiftc", "-swift-version", "5", "-warnings-as-errors", str(policy),
                         str(main), "-o", str(path / "admission")], check=True)
