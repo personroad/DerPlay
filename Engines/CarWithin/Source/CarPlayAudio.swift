@@ -122,7 +122,11 @@ final class CarPlayAudio {
                 firstTimestamp = packet.timestamp
                 onLog?(CWL("原生 {1} 播放已开始：{2} Hz，{3} 声道", [String(describing: format.name), String(describing: format.sampleRate), String(describing: format.channels)]))
                 #if os(iOS)
-                onLog?(CWL("音频输出路由：{1}", [String(describing: AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ", "))]))
+                let session = AVAudioSession.sharedInstance()
+                let mixer = engine.mainMixerNode.outputFormat(forBus: 0)
+                let ports = session.currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ", ")
+                onLog?(CWL("音频输出路由：{1}", [ports]))
+                onLog?("CarPlay audio: mixer \(mixer.sampleRate) Hz / \(mixer.channelCount) ch; iOS session \(session.sampleRate) Hz / \(session.outputNumberOfChannels) ch")
                 #endif
             }
             guard let player else { return }
