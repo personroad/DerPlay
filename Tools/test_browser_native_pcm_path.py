@@ -24,7 +24,7 @@ assert receive.index("cipher.receive(wire)") < receive.index("lastTimestamp = pa
 assert receive.index("lastTimestamp = packet.timestamp") < receive.index("if let onBrowserAudio")
 assert receive.count("decodeForBrowser(packet.samples)") == 1
 assert receive.index("if let onBrowserAudio") < receive.index("decodeForBrowser(packet.samples)") < receive.index("onBrowserAudio(buffer,")
-assert receive.index("onBrowserAudio(buffer,") < receive.index("return\n            }\n            guard let buffer = try decoder.decode(packet.samples)")
+assert receive.index("onBrowserAudio(buffer,") < receive.index("return\n            }\n            // A negotiated private input") < receive.index("guard let buffer = try decoder.decode(packet.samples)")
 assert receive.index("decoder.decode(packet.samples)") < receive.index("scheduleBuffer(buffer")
 privacy_gate = session[session.index("// Keep calls and Siri"):session.index("let negotiatedFormatName")]
 assert "privatePlayback: microphone.privatePlayback" in privacy_gate
