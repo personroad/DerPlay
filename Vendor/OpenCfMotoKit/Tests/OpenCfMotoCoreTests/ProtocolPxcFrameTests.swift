@@ -46,6 +46,16 @@ final class ProtocolPxcFrameTests: XCTestCase {
         }
     }
 
+    func testEasyConnAudioAckEchoesTokenInFourthHeaderWord() throws {
+        let bytes = linkHex("91 00 02 00 10 00 00 00 81 00 02 00 78 56 34 12")
+        let expected = PxcFrame(cmd: 0x20091, token: 0x12345678)
+        XCTAssertEqual(expected.encoded(), bytes)
+        XCTAssertEqual(try PxcFrame.decode(bytes)?.frame, expected)
+        var decoder = PxcFrameDecoder()
+        decoder.append(bytes)
+        XCTAssertEqual(try decoder.next(), expected)
+    }
+
     func testProbeFrameIs86BytesWithMagic0x70000046() {
         let bytes = PxcProbe.frameBytes
         XCTAssertEqual(bytes.count, 86)

@@ -1106,16 +1106,44 @@ final class NativeReceiver {
             (media as? any ReceiverSecondaryDisplayMedia)?.onExternalVideoSourceState = outputState
         }
         let run = generation
-        let isCurrent = { [weak self] in self?.runtime.isCurrent(run) == true && delivery.isMediaCurrent }
-        if configuration.effectiveBrowserAudio {
+        let isCurrent: @Sendable () -> Bool = { [weak self] in self?.runtime.isCurrent(run) == true && delivery.isMediaCurrent }
+        let pxcAudio = configuration.audioEnabled && configuration.motorcycleProfile?.isExperimentalEasyConn == true
+            ? motorcyclePXC.wifiAudioOutput(isCurrent: isCurrent) : nil
+        let sendsCarLifeAudio = configuration.audioEnabled && configuration.carLifeEnabled
+        if configuration.effectiveBrowserAudio || sendsCarLifeAudio || pxcAudio != nil {
             // Audio renders on a separate owner queue. The same run check is
             // evaluated again after the browser queue receives the wire packet.
             let audioRouter = AudioRouter<AVAudioPCMBuffer>(outputs: [{ [weak self] packet in
-                self?.videoOutput.appendAudio(packet.buffer, stream: packet.streamID,
-                    stamp: packet.browserClockMicroseconds, isCurrent: isCurrent)
+                if sendsCarLifeAudio {
+                    self?.carLife.appendAudio(packet.buffer, stream: packet.streamID, run: run, isCurrent: isCurrent)
+                } else if let pxcAudio {
+                    // Buffered CarPlay music only; the provider's privacy policy still applies.
+                    if packet.streamID == 102 { pxcAudio(packet.buffer) }
+                } else {
+                    self?.videoOutput.appendAudio(packet.buffer, stream: packet.streamID,
+                        stamp: packet.browserClockMicroseconds, isCurrent: isCurrent)
+                }
             }])
             media.onBrowserAudio = { stream, buffer, stamp in
                 audioRouter.publish(ProjectionDecodedAudioPacket(buffer: buffer, streamID: stream, browserClockMicroseconds: stamp))
+            }
+        }
+        if configuration.audioEnabled, configuration.usesCarLinkAAC,
+           let source = media as? any ReceiverAACMediaSession {
+            let relay = configuration.carLinkRelayAddress != nil
+            let slots = DispatchSemaphore(value: 8)
+            source.onMediaAAC48 = { [weak self] bytes, stamp in
+                guard let self, isCurrent(), !bytes.isEmpty, bytes.count <= 8184,
+                      slots.wait(timeout: .now()) == .success else { return }
+                self.queue.async { [weak self] in
+                    defer { slots.signal() }
+                    guard let self, isCurrent() else { return }
+                    if relay {
+                        self.carLink.appendAAC(bytes, pts: stamp)
+                    } else {
+                        self.carLinkDirect.appendAAC(bytes, pts: stamp)
+                    }
+                }
             }
         }
         inputState.applyAppearance(to: media)

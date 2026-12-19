@@ -669,6 +669,9 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     // MARK: - 控制面
 
     private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {
+        if request.command == PxcCmd.mediaFeatureConfig {
+            log("亿连音频能力（0x10020）：\(PxcCmd.mediaFeatureSummary(request.payload))")
+        }
         if usesFordPlain { try fordControl(socket, request); return }
         switch request.command {
         case Command.channelControl:
@@ -1228,6 +1231,12 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             }
             return true
         }
+    }
+
+    func offerWiFiAudio(_ pcm: Data, sampleRate: Int, channels: Int, source: UUID, isCurrent: @escaping @Sendable () -> Bool) {
+        #if canImport(OpenCfMotoCore)
+        openCfMoto?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source, isCurrent: isCurrent)
+        #endif
     }
 
     func sendH264(_ accessUnit: Data, keyframe: Bool = false) throws {

@@ -28,11 +28,18 @@ enum CarPlayInfoHostAdapter {
         }
         view["safeArea"] = safe
         if let edge = config.dockPosition.edge { view["viewAreaStatusBarEdge"] = edge }
-        return CarWithinInfoEntry.build(width: config.width, height: config.height,
+        var info = CarWithinInfoEntry.build(width: config.width, height: config.height,
             widthPhysicalMM: config.widthPhysicalMM, maxFPS: config.maxFPS,
             audioEnabled: config.audioEnabled, deviceID: config.deviceID, name: config.name,
             rightHandDrive: config.dockPosition.driverSide(legacy: config.rightHandDrive),
             hevc: config.videoCodec == .h265, oemIconPNG: config.oemIconPNG,
             oemIconLabel: config.oemIconLabel, view: view, externalMapEnabled: config.externalMapEnabled)
+        // The pinned CarLink muxer accepts only 48 kHz stereo AAC-LC for media.
+        if config.usesCarLinkAAC, var profiles = info["audioFormats"] as? [[String: Any]],
+           let music = profiles.firstIndex(where: { $0["type"] as? Int == 102 }) {
+            profiles[music]["audioOutputFormats"] = 0x800000
+            info["audioFormats"] = profiles
+        }
+        return info
     }
 }

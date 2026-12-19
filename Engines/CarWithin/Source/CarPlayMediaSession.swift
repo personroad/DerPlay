@@ -69,6 +69,7 @@ final class CarPlayMediaSession {
     private(set) var videoSourceID: UUID?
     private(set) var videoSourceActive = false
     var onLog: ((String) -> Void)?
+    var onMediaAAC48: ((Data, UInt64) -> Void)?
     var onBrowserAudio: ((Int, AVAudioPCMBuffer, UInt64) -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
     /// Queue-confined source lifecycle. No timer: a quiet TCP stream can be a static page.
@@ -216,13 +217,18 @@ final class CarPlayMediaSession {
                     microphoneRequested: microphone.requested) == .browser {
                     browser = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }
                 } else { browser = nil }
+                let mediaAAC = streamType == 102 && format.isAAC && format.sampleRate == 48000 && format.channels == 2 &&
+                    !microphone.privatePlayback && !microphone.requested ? onMediaAAC48 : nil
+                if streamType == 102, onMediaAAC48 != nil, mediaAAC == nil {
+                    onLog?("CarLink AAC passthrough unavailable for negotiated stream 102 format")
+                }
                 replies.append(["type": type, "dataPort": output.dataPort, "controlPort": output.controlPort,
                                 "streamConnectionID": connectionID])
                 install.append {
                     output.onLog = { [weak self] in self?.onLog?($0) }
                     self.audio.updateValue(output, forKey: streamType)?.stop()
                     self.hadAudio = true
-                    output.start(onBrowserAudio: browser)
+                    output.start(onBrowserAudio: browser, onMediaAAC: mediaAAC)
                     let negotiatedFormatName = format.isAAC || format.isOpus ? format.name : "PCM16 BE"
                     self.onLog?(CWL("音频流 {1} 已就绪：{2} {3} Hz / {4} 声道", [String(describing: type), negotiatedFormatName, String(describing: format.sampleRate), String(describing: format.channels)]))
                 }

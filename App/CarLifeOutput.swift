@@ -3,6 +3,7 @@
 // Swift port of OpenXPlay-Stream kotlin/carlife (CarlifeFraming, Proto, CarlifeCrypto, CarlifeInput,
 // CarlifeSession, CarlifeOutput, ReceiverProfile). Experimental; see THIRD_PARTY_NOTICES.txt.
 import Foundation
+import AVFoundation
 import Network
 import CryptoKit
 import CommonCrypto
@@ -13,8 +14,8 @@ import Darwin
 ///
 /// Wire roles follow the OpenXPlay relay: CarWithin listens on seven TCP ports (one per CarLife
 /// channel), announces itself with a one-byte UDP datagram to port 7999, and the head unit
-/// connects in. Video is H.264 Annex-B on channel 2. CarLife carries no audio: sound stays on the
-/// iPhone and reaches the car over its Bluetooth link.
+/// connects in. Video is H.264 Annex-B on channel 2. When enabled, decoded media and
+/// navigation audio are sent on their separate CarLife channels.
 final class CarLifeOutput {
     static let ports: [UInt16] = [7240, 8240, 9240, 9241, 9242, 9340, 9440]
     static let discoveryPort: UInt16 = 7999
@@ -33,9 +34,11 @@ final class CarLifeOutput {
     private var queryReplies = 0
     private var discoveryErrorLogged = false
     private var timer: DispatchSourceTimer?
+    private let audioQueueSlots = DispatchSemaphore(value: 8)
     private let readinessLock = NSLock()
     private var readinessRun: UUID?
     private var projectionReady = false
+    private var readySessionID: UUID?
 
     func currentProjectionReady(run: UUID) -> Bool {
         readinessLock.lock(); defer { readinessLock.unlock() }
@@ -46,6 +49,7 @@ final class CarLifeOutput {
         readinessLock.lock()
         let changed = projectionReady != ready
         projectionReady = ready
+        readySessionID = ready ? session?.id : nil
         readinessLock.unlock()
         if changed { callbacks.onProjectionReadiness?() }
     }
@@ -98,6 +102,22 @@ final class CarLifeOutput {
         queue.async { [weak self] in self?.appendOnQueue(accessUnit, codec: codec) }
     }
 
+    func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, run: UUID, isCurrent: @escaping () -> Bool) {
+        guard isCurrent() else { return }
+        readinessLock.lock()
+        let sessionID = readinessRun == run ? readySessionID : nil
+        readinessLock.unlock()
+        guard let sessionID, audioQueueSlots.wait(timeout: .now()) == .success else { return }
+        let slots = audioQueueSlots
+        let queuedAt = DispatchTime.now().uptimeNanoseconds
+        queue.async { [weak self] in
+            defer { slots.signal() }
+            guard let self, self.session?.id == sessionID, isCurrent(),
+                  DispatchTime.now().uptimeNanoseconds - queuedAt <= 250_000_000 else { return }
+            self.session?.audio(buffer, stream: stream)
+        }
+    }
+
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
 
     // MARK: Listeners
@@ -123,7 +143,8 @@ final class CarLifeOutput {
     }
 
     private func accept(_ connection: NWConnection, channel: Int) {
-        let peer: String
+        let id = UUID()
+    let peer: String
         if case .hostPort(let host, _) = connection.endpoint { peer = "\(host)".split(separator: "%").first.map(String.init) ?? "\(host)" }
         else { peer = CWL("车机") }
         if let existing = session, existing.peer != peer {
@@ -359,7 +380,7 @@ final class CarLifeOutput {
         timer?.cancel(); timer = nil
         listeners.forEach { $0.cancel() }; listeners.removeAll()
         session?.close(reason: CWL("CarPlay 已停止")); session = nil
-        readinessLock.lock(); readinessRun = nil; projectionReady = false; readinessLock.unlock()
+        readinessLock.lock(); readinessRun = nil; projectionReady = false; readySessionID = nil; readinessLock.unlock()
         parameters = VideoParameterSets(codec: .h264); warnedCodec = false
         if discoverySocket >= 0 { close(discoverySocket); discoverySocket = -1 }
         discoveryErrorLogged = false
@@ -647,6 +668,16 @@ private final class Session {
     private var lastSent = DispatchTime.now()
     private var lastKeyframeRequest = DispatchTime(uptimeNanoseconds: 0)
     private let createdAt = DispatchTime.now()
+    private struct AudioFormat: Equatable {
+        let rate: Int
+        let channels: Int
+
+        var declaration: Data {
+            CarLifeProtoWriter().number(1, Int64(rate)).number(2, Int64(channels)).number(3, 16).data
+        }
+    }
+    private var audioFormats: [Int: AudioFormat] = [:]
+    private var lastBufferedMedia: UInt64?
     private var framesSent = 0
     private var waitingForKeyframe = true
     private var parameterSetsSent = false
@@ -667,6 +698,8 @@ private final class Session {
     }
 
     func attach(_ link: Link) {
+        audioFormats.removeValue(forKey: link.channel)
+        if link.channel == 3 { lastBufferedMedia = nil }
         channels.updateValue(link, forKey: link.channel)?.connection.cancel()
         if link.channel == 1 { log?(CWL("车机 {1} 已连接", [String(describing: peer)])) }
     }
@@ -748,6 +781,10 @@ private final class Session {
             requestKeyframe(CWL("车机请求画面"))
         case 98314:
             streaming = false
+            if audioFormats[3] != nil { send(3, 0x00030002) }
+            if audioFormats[4] != nil { send(4, 0x00040002) }
+            audioFormats.removeAll()
+            lastBufferedMedia = nil
             releaseTouches()
             onState?(CWL("CarLife：车机暂停了画面"))
         case 98389:
@@ -775,6 +812,69 @@ private final class Session {
         send(1, 65540, CarLifeProtoWriter().text(1, "Android").text(4, Self.brand).text(14, Self.model)
             .text(20, Self.sdk).text(24, "4.0.0").data)
         deviceSent = true
+    }
+
+    // MARK: Audio
+
+    func audio(_ buffer: AVAudioPCMBuffer, stream: Int) {
+        guard projectionReady, streaming else { return }
+        let channel: Int
+        switch stream {
+        case 100, 102: channel = 3
+        case 101: channel = 4
+        default: return
+        }
+        let now = DispatchTime.now().uptimeNanoseconds
+        // The buffered stream takes precedence if the source also opens legacy main audio.
+        if stream == 100, let lastBufferedMedia, now - lastBufferedMedia < 500_000_000 { return }
+
+        guard let link = channels[channel], link.ready else { return }
+        let pcmFormat = buffer.format
+        let channels = Int(pcmFormat.channelCount)
+        let frames = Int(buffer.frameLength)
+        let rate = pcmFormat.sampleRate
+        let interleaved = pcmFormat.isInterleaved
+        let stride = buffer.stride
+        guard (1...2).contains(channels), (1...4096).contains(frames),
+              BrowserPCM16.supportsRate(rate), stride == (interleaved ? channels : 1),
+              link.pendingBytes < Int(rate) * channels / 2 else { return }
+        let ints = buffer.int16ChannelData
+        let floats = buffer.floatChannelData
+        guard ints != nil || floats != nil else { return }
+
+        let format = AudioFormat(rate: Int(rate), channels: channels)
+        let navigation = channel == 4
+        if audioFormats[channel] != format {
+            if audioFormats[channel] != nil {
+                guard send(channel, navigation ? 0x00040002 : 0x00030002) else { return }
+                audioFormats.removeValue(forKey: channel)
+            }
+            guard send(channel, navigation ? 0x00040001 : 0x00030001, format.declaration) else { return }
+            audioFormats[channel] = format
+            log?("Audio channel \(channel) configured: \(format.rate) Hz / \(format.channels) ch PCM16")
+        }
+
+        var payload = Data(count: frames * channels * 2)
+        payload.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
+            var offset = 0
+            for frame in 0..<frames {
+                for channel in 0..<channels {
+                    let sample: Int16
+                    if let ints {
+                        sample = BrowserPCM16.sample(ints, frame: frame, channel: channel, stride: stride, interleaved: interleaved)
+                    } else if let floats {
+                        sample = BrowserPCM16.quantize(BrowserPCM16.sample(floats, frame: frame, channel: channel, stride: stride, interleaved: interleaved))
+                    } else { return }
+                    let bits = UInt16(bitPattern: sample)
+                    bytes[offset] = UInt8(truncatingIfNeeded: bits)
+                    bytes[offset + 1] = UInt8(truncatingIfNeeded: bits >> 8)
+                    offset += 2
+                }
+            }
+        }
+        if send(channel, navigation ? 0x00040003 : 0x00030006, payload), stream == 102 {
+            lastBufferedMedia = now
+        }
     }
 
     // MARK: Video

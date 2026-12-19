@@ -96,6 +96,12 @@ public final class ControlChannelHandler: @unchecked Sendable {
             let channel = context.clientInfo?.channel.trimmingCharacters(in: .whitespaces) ?? ""
             Log.i("LINK", "[\(tag)] HU_QUERY_TIME (0x10450) len=\(frame.payload.count) channel=\(channel.isEmpty ? "-" : channel) → 0x10451 empty")
             return ControlChannelResponse(replies: [HuQueryTime.replyFrame()])
+        case PxcCmd.mediaFeatureConfig:
+            let flags = PxcCmd.mediaFeatureSummary(frame.payload)
+            Log.i("LINK", "[\(tag)] EasyConn audio capabilities (0x10020): \(flags)")
+            return ControlChannelResponse(
+                replies: [PxcFrame(cmd: PxcCmd.reply(to: frame.cmd))],
+                events: [.acked(request: frame.cmd)])
         default:
             return ackUnknown(frame)
         }

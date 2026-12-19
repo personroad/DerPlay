@@ -33,7 +33,17 @@ struct ReceiverConfiguration {
     /// The browser may advertise/receive audio only when the session declares
     /// CarPlay audio capability and a browser output exists. Keep the requested preference
     /// separate from effective admission at the host boundary.
-    var effectiveBrowserAudio: Bool { audioEnabled && browserAudio && videoOutputPort != nil }
+    var effectiveBrowserAudio: Bool {
+        audioEnabled && browserAudio && videoOutputPort != nil && !carLifeEnabled &&
+            motorcycleProfile?.isExperimentalEasyConn != true && !usesCarLinkAAC
+    }
+    var usesCarLinkAAC: Bool {
+        #if CARLINK_DIRECT
+        carLinkHeadUnitAddress != nil || carLinkRelayAddress != nil
+        #else
+        carLinkRelayAddress != nil
+        #endif
+    }
     var externalMapEnabled = false
     var tracksLocalOpeningPicture = false
     var airPlayStreamID: UUID?

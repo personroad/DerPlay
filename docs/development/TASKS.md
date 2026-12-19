@@ -217,3 +217,17 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - P0: synchronous retirement request rejects queued packets and pending main-thread microphone starts before queued teardown; in-flight operations still finish on their owning queue.
 - P0 car speaker silence, same-device loopback, auxiliary keepalive conflict and route freedom remain open; no physical/virtual classification or forced routing. Fix3 switch/defaults unchanged. Browser/private routing unchanged. P1/P2 remain as previously tracked; no new format capability advertised.
 - Portable F04 16/16, additional output retirement, Swift parse, provider lock and both strict provenance checks pass. Initial candidate audit detected stale anchors after provider edit; 12 exact declaration references rebound using unchanged diff lines; final stale=0. Apple Full/IPA/device and Windows execution unavailable. No remote push.
+
+### Build146 Fix4 base — experimental EasyConn PXC Wi-Fi music
+- With CarPlay audio enabled on the experimental EasyConn modes using OpenCfMoto, offer decoded stream 102 as PCM16. Start independently of 0x10020 flags, require an explicit 0x20091 reply before sending 0x60000030, and bound pending PCM and writes by the live socket/session. Existing capability reporting remains diagnostic.
+- Static observations of the reference binary support the command IDs, the six start fields and raw 20 ms PCM chunks. The cache-time offer, receiver response variants, socket choice and device playback require device verification. Ford plain and instrument-specific transport variants are outside this candidate.
+
+### Build146 Fix4 — EasyConn 6.7 compatibility candidate
+- Base commit `b3d0adc7a23e448d87bc04709c6b1588edd63785`, with the previous experimental PXC audio candidate applied. No version increment.
+- Match EasyConn 6.7's four-field music start request and associate the acknowledgment with the originating socket and echoed header token. Report system-key packets from the mirror control channel for device verification.
+- Confirm the live receiver's control-channel selection, then verify the start, matched acknowledgment, first PCM write and audible output. Check next/previous key logs on the target head unit before mapping them to CarPlay input. Apple build and device gates are pending.
+
+### Build146 Fix4 — CarLife PCM and CarLink AAC candidate
+- Merged CarLife media/navigation PCM into the EasyConn 6.7 candidate. Browser forwarding is disabled for the protocol output modes.
+- Direct and relay CarLink paths forward authenticated AAC-LC access units from stream 102 before decoding. The pinned CarLink muxer requires 48 kHz stereo, advertised only for this CarLink music stream. An incompatible stream stays on the existing local route with a diagnostic. Private audio stays local.
+- Build the current native provider and CarLink library together. The macOS/iOS and receiver playback gates remain open.

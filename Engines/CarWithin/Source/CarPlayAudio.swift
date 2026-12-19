@@ -120,6 +120,7 @@ final class CarPlayAudio {
     private var renderedSampleTime: UInt32?
     private var browserClock: (rtp: UInt32, host: UInt64)?
     var onLog: ((String) -> Void)?
+    private var onMediaAAC: ((Data, UInt64) -> Void)?
     private var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
     init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, interruptionGate: MediaAudioInterruptionGate, holdsBackgroundAudioSession: @escaping () -> Bool) throws {
         self.queue = ProjectionAudioSession.renderQueue; self.connectionID = connectionID; self.format = format
@@ -141,9 +142,18 @@ final class CarPlayAudio {
 
     /// Arm the datagram receiver only after SETUP has committed its routing decision.
     func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?) {
+        start(onBrowserAudio: onBrowserAudio, onMediaAAC: nil)
+    }
+
+    func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?, onMediaAAC: ((Data, UInt64) -> Void)?) {
         queue.async {
             guard self.active, !self.isRetiring else { return }
+            self.onMediaAAC = onMediaAAC
             self.onBrowserAudio = onBrowserAudio
+            guard onMediaAAC == nil else {
+                self.data.onPacket = { [weak self] in self?.receive($0) }
+                return
+            }
             if onBrowserAudio == nil, !self.sessionLease {
                 self.sessionLease = true
                 ProjectionAudioSession.streamDidStart()
@@ -211,6 +221,10 @@ final class CarPlayAudio {
             packets += 1
             if let lastTimestamp, Int32(bitPattern: packet.timestamp &- lastTimestamp) <= 0 { latePackets += 1; return }
             lastTimestamp = packet.timestamp
+            if let onMediaAAC {
+                onMediaAAC(packet.samples, browserTimestamp(packet.timestamp, arrival: arrival))
+                return
+            }
             if let onBrowserAudio {
                 // Only the already-admitted browser route can keep raw PCM16 in integer
                 // form. Native playback still uses the existing Float32 graph.

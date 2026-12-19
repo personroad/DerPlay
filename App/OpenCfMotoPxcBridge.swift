@@ -285,6 +285,13 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
         }
         frames.push(EncodedFrame(accessUnit: data, isKeyframe: keyframe))
     }
+    func offerWiFiAudio(_ pcm: Data, sampleRate: Int, channels: Int, source: UUID, isCurrent: @escaping @Sendable () -> Bool) {
+        condition.lock()
+        let current = closed ? nil : link
+        condition.unlock()
+        current?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source, isCurrent: isCurrent)
+    }
+
     func checkHealth() throws {
         condition.lock(); defer { condition.unlock() }; try checkLocked()
     }

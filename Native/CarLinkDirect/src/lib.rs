@@ -3,7 +3,7 @@ use oxp_clink::{
     Result, StaticClinkLink, TrustStore,
 };
 use oxp_core::model::{
-    ControlEvent, Origin, OutputCapabilities, OutputSink, OutputStats, SessionPhase, SessionState,
+    AudioCodec, AudioFormat, AudioPacket, AudioRole, ControlEvent, Origin, OutputCapabilities, OutputSink, OutputStats, SessionPhase, SessionState,
     VideoCodec, VideoFormat, VideoFrame,
 };
 use serde_json::{json, Value};
@@ -262,6 +262,36 @@ unsafe extern "C" fn cw_clink_video(
         pts_us: pts,
         key_frame: key,
         received_at_nanos: oxp_core::monotonic_nanos(),
+    });
+}
+
+#[no_mangle]
+extern "C" fn cw_clink_aac_format(session: &Session) {
+    session.output.on_audio_format(0, Some(Arc::new(AudioFormat {
+        stream: 0,
+        role: AudioRole::Media,
+        codec: AudioCodec::AacLc,
+        sample_rate: 48_000,
+        channels: 2,
+        config: Some(Arc::from([0x11, 0x90])),
+    })));
+}
+
+#[no_mangle]
+unsafe extern "C" fn cw_clink_aac(
+    session: &Session,
+    bytes: *const u8,
+    length: usize,
+    pts: i64,
+) {
+    if bytes.is_null() || !(1..=8184).contains(&length) {
+        return;
+    }
+    session.output.on_audio_packet(AudioPacket {
+        stream: 0,
+        session: SESSION_ID,
+        pts_us: pts,
+        data: Arc::from(slice::from_raw_parts(bytes, length)),
     });
 }
 

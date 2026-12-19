@@ -8,7 +8,7 @@
 //   0       4     cmd        (UInt32 LE)
 //   4       4     totalLen   (= 16 + payload.count)
 //   8       4     magic      (= cmd XOR totalLen)
-//   12      4     reserved   (written as 0, ignored on read)
+//   12      4     token      (usually 0, echoed by the audio start acknowledgment)
 //   16      n     payload    (JSON UTF-8, binary or empty)
 
 import Foundation
@@ -23,15 +23,25 @@ public struct PxcFrame: Sendable, Equatable, CustomStringConvertible {
 
     public var cmd: UInt32
     public var payload: Data
+    public var token: UInt32
 
     public init(cmd: UInt32, payload: Data = Data()) {
+        self.init(cmd: cmd, payload: payload, token: 0)
+    }
+
+    public init(cmd: UInt32, payload: Data = Data(), token: UInt32) {
         self.cmd = cmd
         self.payload = payload
+        self.token = token
     }
 
     /// Frame with a UTF-8 text payload (JSON bodies).
     public init(cmd: UInt32, text: String) {
-        self.init(cmd: cmd, payload: Data(text.utf8))
+        self.init(cmd: cmd, text: text, token: 0)
+    }
+
+    public init(cmd: UInt32, text: String, token: UInt32) {
+        self.init(cmd: cmd, payload: Data(text.utf8), token: token)
     }
 
     /// `totalLen` header field (16 + payload length).
@@ -46,7 +56,7 @@ public struct PxcFrame: Sendable, Equatable, CustomStringConvertible {
         w.u32le(cmd)
         w.u32le(totalLength)
         w.u32le(magic)
-        w.u32le(0)
+        w.u32le(token)
         w.append(payload)
         return w.data
     }
@@ -68,6 +78,7 @@ public struct PxcFrame: Sendable, Equatable, CustomStringConvertible {
         public var cmd: UInt32
         public var totalLength: UInt32
         public var magic: UInt32
+        public var token: UInt32
         /// `max(Int32(totalLen) - 16, 0)` — a `totalLen < 16` with a matching magic is accepted as an
         /// empty frame, exactly like Android.
         public var payloadLength: Int
@@ -91,7 +102,7 @@ public struct PxcFrame: Sendable, Equatable, CustomStringConvertible {
         guard payloadLength <= maxPayloadSize else {
             throw PxcFrameError.payloadTooLarge(payloadLength)
         }
-        return Header(cmd: cmd, totalLength: total, magic: magic, payloadLength: payloadLength)
+        return Header(cmd: cmd, totalLength: total, magic: magic, token: UInt32(bitPattern: r.peekI32le(at: 12)!), payloadLength: payloadLength)
     }
 
     /// Decodes exactly one complete frame from the start of `data`.
@@ -103,7 +114,7 @@ public struct PxcFrame: Sendable, Equatable, CustomStringConvertible {
         let header = try parseHeader(Array(bytes[0 ..< headerSize]), maxPayloadSize: maxPayloadSize)
         let end = headerSize + header.payloadLength
         guard bytes.count >= end else { return nil }
-        return (PxcFrame(cmd: header.cmd, payload: Data(bytes[headerSize ..< end])), end)
+        return (PxcFrame(cmd: header.cmd, payload: Data(bytes[headerSize ..< end]), token: header.token), end)
     }
 
     // MARK: - Stream reading
@@ -116,10 +127,10 @@ public struct PxcFrame: Sendable, Equatable, CustomStringConvertible {
     public static func read(from stream: any ByteStream, maxPayloadSize: Int = PxcFrame.maxPayloadSize) async throws -> PxcFrame {
         let headerBytes = try await stream.read(exactly: headerSize)
         let header = try parseHeader([UInt8](headerBytes), maxPayloadSize: maxPayloadSize)
-        guard header.payloadLength > 0 else { return PxcFrame(cmd: header.cmd) }
+        guard header.payloadLength > 0 else { return PxcFrame(cmd: header.cmd, token: header.token) }
         do {
             let payload = try await stream.read(exactly: header.payloadLength)
-            return PxcFrame(cmd: header.cmd, payload: payload)
+            return PxcFrame(cmd: header.cmd, payload: payload, token: header.token)
         } catch TransportError.closed {
             throw PxcFrameError.shortPayload(expected: header.payloadLength)
         }
@@ -196,7 +207,7 @@ public struct PxcFrameDecoder {
         readIndex += header.payloadLength
         pendingHeader = nil
         compactIfNeeded()
-        return PxcFrame(cmd: header.cmd, payload: payload)
+        return PxcFrame(cmd: header.cmd, payload: payload, token: header.token)
     }
 
     /// Drains every complete frame currently buffered.

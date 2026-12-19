@@ -44,6 +44,27 @@ public enum PxcCmd {
     public static let otaFtpInfo: UInt32 = 0x0001_03A0
     /// `{music,talkie,tts,vr,autoChangeToBT}` feature flags.
     public static let mediaFeatureConfig: UInt32 = 0x0001_0020
+    public static let wifiAudioStart: UInt32 = 0x0002_0090
+    public static let wifiAudioStartAck: UInt32 = 0x0002_0091
+    public static let wifiAudioPCM: UInt32 = 0x6000_0030
+
+    /// Report only known flags. A capability announcement is not an audio transport confirmation.
+    public static func mediaFeatureSummary(_ payload: Data) -> String {
+        guard payload.count <= 4096, let info = BikeClientInfo.parse(payload) else {
+            return "mediaFeatureConfig=unrecognized"
+        }
+        func value(_ key: String) -> String {
+            switch info.json[key] {
+            case .int(0): return "false"
+            case .int(1): return "true"
+            default:
+                guard let flag = PxcOrgJSON.bool(info.json[key]) else { return "unknown" }
+                return flag ? "true" : "false"
+            }
+        }
+        return ["music", "tts", "talkie", "vr", "autoChangeToBT"]
+            .map { "\($0)=\(value($0))" }.joined(separator: " ")
+    }
     /// `{maxNaviIcon:161,supportFunction:0}` (unnamed in the SDK).
     public static let naviFeatureNotify: UInt32 = 0x0001_0040
     /// Empty, repeats periodically (unnamed).

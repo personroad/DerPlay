@@ -137,6 +137,16 @@ final class LinkControlHandlerTests: XCTestCase {
         XCTAssertEqual(bytes(h.handle(PxcFrame(cmd: 0x10450))), [linkHex("51 04 01 00 10 00 00 00 41 04 01 00 00 00 00 00")])
     }
 
+    func testMediaCapabilitySummaryDistinguishesDisabledAndUnknown() {
+        func summary(_ json: String) -> String { PxcCmd.mediaFeatureSummary(Data(json.utf8)) }
+        XCTAssertEqual(summary(#"{"music":false,"tts":0,"talkie":1,"vr":"true","autoChangeToBT":true,"other":"ignored"}"#),
+                       "music=false tts=false talkie=true vr=true autoChangeToBT=true")
+        XCTAssertEqual(summary(#"{"music":2,"tts":true}"#),
+                       "music=unknown tts=true talkie=unknown vr=unknown autoChangeToBT=unknown")
+        XCTAssertEqual(summary(""), "mediaFeatureConfig=unrecognized")
+        XCTAssertEqual(PxcCmd.mediaFeatureSummary(Data(count: 4097)), "mediaFeatureConfig=unrecognized")
+    }
+
     func testEveryOtherFrameIsAckedCmdPlusOneEmpty() {
         let h = ControlChannelHandler(context: context())
         let burst: [(UInt32, String)] = [

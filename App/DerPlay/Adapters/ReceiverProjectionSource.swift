@@ -19,6 +19,11 @@ public protocol ReceiverMediaSession: ProjectionInputEndpoint {
     func requestKeyFrame() -> Bool
 }
 
+/// Optional access to the negotiated, authenticated media AAC access units.
+public protocol ReceiverAACMediaSession: ReceiverMediaSession {
+    var onMediaAAC48: ((Data, UInt64) -> Void)? { get set }
+}
+
 /// Optional native secondary-display capability; existing replacement engines need not implement it.
 public protocol ReceiverSecondaryDisplayMedia: ReceiverMediaSession {
     var showingExternalMap: Bool { get }

@@ -26,10 +26,10 @@ info = (ROOT / "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift").read_te
 engine = (ROOT / "Engines/CarWithin/Source/CarWithinEngine.swift").read_text()
 media = (ROOT / "Engines/CarWithin/Source/CarPlayMediaSession.swift").read_text()
 
-predicate, = re.findall(r"^    var effectiveBrowserAudio: Bool \{[^\n]+\}$", configuration, re.M)
+predicate, = re.findall(r"^    var effectiveBrowserAudio: Bool \{.*?^    \}", configuration, re.M | re.S)
 # Declaration uses the persisted switch, with original instrument defaults.
 assert "browserAudio: configuration.effectiveBrowserAudio" in receiver
-assert "if configuration.effectiveBrowserAudio {" in receiver
+assert "if configuration.effectiveBrowserAudio || sendsCarLifeAudio || pxcAudio != nil {" in receiver
 assert controller.count("audioEnabled: carPlayAudioChannelEnabled") == 3
 assert "self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn" in controller
 assert "toggle.isOn = carPlayAudioChannelEnabled" in controller
@@ -57,6 +57,10 @@ struct Configuration {
     var audioEnabled: Bool
     var browserAudio: Bool
     var videoOutputPort: UInt16?
+    var carLifeEnabled = false
+    struct Profile { var isExperimentalEasyConn: Bool }
+    var motorcycleProfile: Profile? = nil
+    var usesCarLinkAAC = false
     // ACTUAL_PREDICATE
 }
 var count = 0
@@ -106,6 +110,17 @@ config.audioEnabled = true
 config.videoOutputPort = nil
 precondition(!config.effectiveBrowserAudio)
 precondition(config.browserAudio)
+config.videoOutputPort = 1234
+config.carLifeEnabled = true
+precondition(!config.effectiveBrowserAudio)
+config.carLifeEnabled = false
+config.motorcycleProfile = .init(isExperimentalEasyConn: true)
+precondition(!config.effectiveBrowserAudio)
+config.motorcycleProfile = nil
+config.usesCarLinkAAC = true
+precondition(!config.effectiveBrowserAudio)
+config.usesCarLinkAAC = false
+precondition(config.effectiveBrowserAudio)
 print("PASS: \\(count) integrated capability/admission combinations and contradictory configuration transitions")
 """.replace("    // ACTUAL_PREDICATE", predicate).replace("// INSTRUMENT_POLICY", configuration[configuration.index("enum InstrumentAudioPreference"):configuration.index("struct ReceiverConfiguration")])
     with tempfile.TemporaryDirectory() as directory:

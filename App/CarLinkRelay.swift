@@ -11,6 +11,8 @@ final class CarLinkRelay {
     private var ready = false
     private var waitingForKeyframe = true
     private var sentFormat = false
+    private var sentAACFormat = false
+    private var audioSequence: UInt32 = 0
     private var pendingBytes = 0
     private var sequence: UInt32 = 0
     private var parameterSets = VideoParameterSets(codec: .h264)
@@ -95,6 +97,25 @@ final class CarLinkRelay {
         send(payload)
     }
 
+    func appendAAC(_ data: Data, pts: UInt64) {
+        guard ready, sentFormat, !waitingForKeyframe,
+              pendingBytes + data.count + 28 <= maximumQueuedBytes else { return }
+        if !sentAACFormat {
+            sendJSON(["type": "audio-format", "stream": 0, "format": [
+                "role": "MEDIA", "codec": "AAC_LC", "sampleRate": 48000,
+                "channels": 2, "config": Data([0x11, 0x90]).base64EncodedString()
+            ]])
+            sentAACFormat = true
+        }
+        var payload = Data([2, 0, 0, 0])
+        appendLE(audioSequence, to: &payload)
+        appendLE(pts, to: &payload)
+        appendLE(DispatchTime.now().uptimeNanoseconds / 1000, to: &payload)
+        payload.append(data)
+        audioSequence &+= 1
+        send(payload)
+    }
+
     private func displayDimensions() -> CGSize? {
         let units = parameterSets.ordered.map { $0 as NSData }
         let pointers = units.map { $0.bytes.assumingMemoryBound(to: UInt8.self) }
@@ -117,6 +138,8 @@ final class CarLinkRelay {
         input.removeAll()
         ready = false; waitingForKeyframe = true; sentFormat = false
         pendingBytes = 0; sequence = 0
+        audioSequence = 0
+        sentAACFormat = false
         parameterSets = VideoParameterSets(codec: .h264)
     }
 

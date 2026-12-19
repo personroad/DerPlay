@@ -29,6 +29,7 @@ final class CarLinkDirect {
     private var pairingID: UUID?
     private var parameterSets = VideoParameterSets(codec: .h264)
     private var sentFormat = false
+    private var sentAACFormat = false
     private var waitingForKeyframe = true
     private var failed = false
     private var openingPairingChannel = true
@@ -84,6 +85,7 @@ final class CarLinkDirect {
         parameterSets = VideoParameterSets(codec: .h264)
         waitingForKeyframe = true
         sentFormat = false
+        sentAACFormat = false
         failed = false
         openingPairingChannel = true
         headUnitAddress = ""
@@ -128,6 +130,19 @@ final class CarLinkDirect {
             cw_clink_video(session, data.bindMemory(to: UInt8.self).baseAddress, data.count, pts, keyframe)
         }
         waitingForKeyframe = false
+        #endif
+    }
+
+    func appendAAC(_ data: Data, pts: UInt64) {
+        #if CARLINK_DIRECT
+        guard let session, !failed, sentFormat, !waitingForKeyframe else { return }
+        if !sentAACFormat {
+            cw_clink_aac_format(session)
+            sentAACFormat = true
+        }
+        data.withUnsafeBytes { bytes in
+            cw_clink_aac(session, bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count, Int64(pts))
+        }
         #endif
     }
 
