@@ -855,7 +855,7 @@
             "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkOptions.swift": "beb0e0182d5490932178738262d776587d90301fc08fdba3b7a99c7b445dcd7f"
           },
           "decision": "direct-sync",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -863,7 +863,11 @@
             },
             {
               "path": "Tools/test_sound_restart_upstream_port.py",
-              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+              "sha256": "bdc67e6afb588bdd0d4497c1e93932f8f9bd21673ae09c8f26d7c6e7daa6fdb0"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -874,7 +878,7 @@
             "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": "18b590b56397d8769ca9bed51f65dbdc4dffd514200b4869a6214e81062e4d27"
           },
           "decision": "direct-sync",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -882,7 +886,11 @@
             },
             {
               "path": "Tools/test_sound_restart_upstream_port.py",
-              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+              "sha256": "bdc67e6afb588bdd0d4497c1e93932f8f9bd21673ae09c8f26d7c6e7daa6fdb0"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -893,7 +901,7 @@
             "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/MediaChannelHandler.swift": "19231c60ba65690a91cef1a3de2c918ba28e0c1e29526627fc4c865edfc67718"
           },
           "decision": "direct-sync",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -901,7 +909,11 @@
             },
             {
               "path": "Tools/test_sound_restart_upstream_port.py",
-              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+              "sha256": "bdc67e6afb588bdd0d4497c1e93932f8f9bd21673ae09c8f26d7c6e7daa6fdb0"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -912,7 +924,7 @@
             "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/VideoTypes.swift": "b2e1719d0b5573d622dc11d48ac4022b6c7a5d958627f5f6f85226b086b264f7"
           },
           "decision": "direct-sync",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -920,7 +932,11 @@
             },
             {
               "path": "Tools/test_sound_restart_upstream_port.py",
-              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+              "sha256": "bdc67e6afb588bdd0d4497c1e93932f8f9bd21673ae09c8f26d7c6e7daa6fdb0"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -931,7 +947,7 @@
             "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkHandlerTests.swift": "5d7acd9dc841f649ba79fb75dd22712977c7f9d82f5f9f3be588ba19d2ddd456"
           },
           "decision": "direct-sync",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -939,7 +955,11 @@
             },
             {
               "path": "Tools/test_sound_restart_upstream_port.py",
-              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+              "sha256": "bdc67e6afb588bdd0d4497c1e93932f8f9bd21673ae09c8f26d7c6e7daa6fdb0"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -947,13 +967,13 @@
           "beforeSHA256": "2d96c0a0f1a509d8db4663efd775814ba79da8c357808d0a213fa85811fa7228",
           "afterSHA256": "077c17c516bf83bbb05846202e9b5c98cca93d123365c3d58942406ebbbe3877",
           "destinationHashes": {
-            "App/VideoOutputServer.swift": "a37c873c8d7d66c0c25399b830156bcebb95ed327cb938c8ff84cacbb1675b18",
+            "App/VideoOutputServer.swift": "6d119440d921bb486fb6a3d724102147eadf10c09ca3d80fc42edf2102030dd6",
             "Modules/DerPlayCore/Sources/DerPlayCore/ViewerOutputFlow.swift": "d6162b51d616f2bedc20899e7276ce77f1649e42243d773c22e2c08609f6d3cf",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "App/FragmentedMP4.swift": "894dce8b52ef4298f9533c3fd6bece12e7153a4f92646102b67c95607c8a79c5"
           },
           "decision": "adapted",
-          "reason": "Reviewed all three upstream low-copy method changes; HLS return now precedes Annex B generation, delivery framing retained with Core viewer flow.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 131: reviewed external picture retirement; rebind current destination bytes, preserve historical scope; see BUILD28-EXTERNAL-PICTURE-131.md. Reviewed Build135 browser media/PXC touch maintenance; retained prior scope and acceptance limitations. F04 takeover: reviewed inherited browser-only demand gating, PCM16 sample packing and format diagnostic changes already in 7169f21; rebound exact current destination without changing historical upstream decisions. Apple/device acceptance pending.",
+          "reason": "Reviewed all three upstream low-copy method changes; HLS return now precedes Annex B generation, delivery framing retained with Core viewer flow.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 131: reviewed external picture retirement; rebind current destination bytes, preserve historical scope; see BUILD28-EXTERNAL-PICTURE-131.md. Reviewed Build135 browser media/PXC touch maintenance; retained prior scope and acceptance limitations. F04 takeover: reviewed inherited browser-only demand gating, PCM16 sample packing and format diagnostic changes already in 7169f21; rebound exact current destination without changing historical upstream decisions. Apple/device acceptance pending. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -961,7 +981,7 @@
             },
             {
               "path": "Tools/test_sound_restart_upstream_port.py",
-              "sha256": "9971003ff7438934624b3b1b12495e03d87741b0bc48ed3d034188e161d92099"
+              "sha256": "bdc67e6afb588bdd0d4497c1e93932f8f9bd21673ae09c8f26d7c6e7daa6fdb0"
             },
             {
               "path": "docs/architecture/COARSE-BROWSER-AND-LAUNCH.md",
@@ -978,6 +998,10 @@
             {
               "path": "docs/architecture/BUILD135-BROWSER-MEDIA-PXC-TOUCH-MAINTENANCE.md",
               "sha256": "b127eb212db4de83323ef9966b453654b8de1ac921e324b46a4f55283aac15eb"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -1129,7 +1153,7 @@
           "beforeSHA256": "5704a047187991ad7ef3a9ed9165816da70d75f6c8e4adba773d2ba654ead79a",
           "afterSHA256": "9f21b8d1b3cee6fd33c125c25fe16d27a918ad9e87112fc5375fc05459abbeaf",
           "destinationHashes": {
-            "App/ReceiverConfiguration.swift": "7001bde010db8085cc7a514f5045ee8f536ec4ee8c4d637b685949b78b92e188",
+            "App/ReceiverConfiguration.swift": "b59394f7e649d2574a9ee0262d97fea8525fbabe016e68adfc6ed719e6feabc5",
             "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/DerPlayVehicleProfileCatalog.swift": "a2ada929663befe74ccd077567dc7b4c7a4f2f5be3a11d46448fce039ac67f9e",
             "Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift": "332ceb3bfd5bb616e3de359a4f94a37fda49a2a6b4604de40d6442c5ef46b389",
             "App/DerPlay/Adapters/DerPlayProjectionModeAdapter.swift": "21f5c7296be07520df50fa59f3108967604d54609d1993ee87411d981a72319a",
@@ -1138,7 +1162,7 @@
             "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift": "541231d7cb78f4c69f358b4ce6a86fd7b9e6288d996f0c2094c812fb8c730b5f"
           },
           "decision": "adapted",
-          "reason": "Opening-picture tracking flag added; host selects same applicable local legacy path. Checkpoint 114: Same width constant through host-neutral compatibility file; startup evidence path updated. Source review only; Apple acceptance pending. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance.",
+          "reason": "Opening-picture tracking flag added; host selects same applicable local legacy path. Checkpoint 114: Same width constant through host-neutral compatibility file; startup evidence path updated. Source review only; Apple acceptance pending. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
@@ -1163,6 +1187,10 @@
             {
               "path": "docs/BUILD140-PARALLEL-DEVELOPMENT.md",
               "sha256": "d77aa527edd2c8eae273784549f4ab093e11c0c88e12ed54837448196bd756e3"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -1179,11 +1207,11 @@
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
             "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "e6b22114515817d6f035d3e72ff3324c6bc20c85798929df4eb4d42aac1add0f",
-            "Engines/CarWithin/Source/CarPlayMediaSession.swift": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
-            "App/ProjectionAudioSession.swift": "ba4636ddc32c6bd24c236264dc85afc3c92c51b9ec0f00226327b953d34dfe53"
+            "Engines/CarWithin/Source/CarPlayMediaSession.swift": "d280591788b148eb1124a2c8e8a3884fd0eb30091623445d89376a52a2388024",
+            "App/ProjectionAudioSession.swift": "a0ab110b40a69636c6f15f064bc65449fd470153c4c30408dcbfe263e4d4d57b"
           },
           "decision": "adapted",
-          "reason": "Actual screen setup/video TCP milestones and initial picture recovery integrated with existing media and Core SDK. Checkpoint 114: Actual implementation moved intact except shared platform audio cleanup and renamed shared media adapter; startup evidence path updated. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership and KOVE route; rebind current destination bytes, preserve historical scope; see BUILD28-INTEGRATION-129.md. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build142 ABI forward-compatibility maintenance: exact destination bytes rebound after adding @unknown default to ignore future ProjectionControlCommand cases; known command mappings unchanged; unknown commands emit no HID/Siri action. See docs/architecture/BUILD142-ABI-FORWARD-COMPAT.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: reviewed local SETUP admission, compatibility privacy and corresponding media regression; no upstream release or device approval claimed. F04 increment 3: exact reviewed destination bytes rebound for media SETUP, auxiliary lease, browser playback, Build145 metadata or associated regression changes. See docs/development/F04-TAKEOVER-INCREMENT3.md.",
+          "reason": "Actual screen setup/video TCP milestones and initial picture recovery integrated with existing media and Core SDK. Checkpoint 114: Actual implementation moved intact except shared platform audio cleanup and renamed shared media adapter; startup evidence path updated. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership and KOVE route; rebind current destination bytes, preserve historical scope; see BUILD28-INTEGRATION-129.md. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build142 ABI forward-compatibility maintenance: exact destination bytes rebound after adding @unknown default to ignore future ProjectionControlCommand cases; known command mappings unchanged; unknown commands emit no HID/Siri action. See docs/architecture/BUILD142-ABI-FORWARD-COMPAT.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: reviewed local SETUP admission, compatibility privacy and corresponding media regression; no upstream release or device approval claimed. F04 increment 3: exact reviewed destination bytes rebound for media SETUP, auxiliary lease, browser playback, Build145 metadata or associated regression changes. See docs/development/F04-TAKEOVER-INCREMENT3.md. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-ZEEHO-STARTUP-75D6B348-PORT.md",
@@ -1240,6 +1268,10 @@
             {
               "path": "docs/architecture/BUILD142-ABI-FORWARD-COMPAT.md",
               "sha256": "e460af2d251d03906d0141a56a477280ae3b72dcb8c0aa57c542650409aec849"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -1427,10 +1459,10 @@
           "beforeSHA256": "99c96329b14f92cdc878837ff78ef74e30c98a2fe34c147f36d70bfbb442c2a4",
           "afterSHA256": "fca1c40ad6e15359c3663d537546c53917c84ebb25052257f9e9695c01edf66f",
           "destinationHashes": {
-            "App/Info.plist": "6c8bd23b1de67052b3c71a8f2c52ecb4891c42df7b0e1f2c120fdcc96bc7462c"
+            "App/Info.plist": "f8e48e5ff907a41a1eebd051d396477a2a6bcb322768c8fa8f12bb618f44e67c"
           },
           "decision": "deferred",
-          "reason": "Only upstream product version numbers changed; preserve DerPlay 0.0.1 Build65. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md. F04 increment 3: exact reviewed destination bytes rebound for media SETUP, auxiliary lease, browser playback, Build145 metadata or associated regression changes. See docs/development/F04-TAKEOVER-INCREMENT3.md.",
+          "reason": "Only upstream product version numbers changed; preserve DerPlay 0.0.1 Build65. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md. F04 increment 3: exact reviewed destination bytes rebound for media SETUP, auxiliary lease, browser playback, Build145 metadata or associated regression changes. See docs/development/F04-TAKEOVER-INCREMENT3.md. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-RUNTIME-PXC-PROFILES-75D6B348-PORT.md",
@@ -1479,6 +1511,10 @@
             {
               "path": "docs/architecture/BUILD143-ABI-EPOCH.md",
               "sha256": "aa3f4bd8a682d9c864f6b2ca3d58a9101ff81b8db210000d98c41af99406d82a"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -1721,10 +1757,10 @@
           "beforeSHA256": "be054aadd4c21c505ed6b0b61b5bcf20a6ec1e6be30db0e5ab58c018996d658f",
           "afterSHA256": "4075bf01c233823880367b79a3f8b8c20dfc28d8f0b43dd27ffbca9e4ff5a7f1",
           "destinationHashes": {
-            "App/Localization/Localizable.xcstrings": "b60a63a9d4313dbe3a14182dcdbfd8360837fd92bda6fc60266a5d1ebb1df178"
+            "App/Localization/Localizable.xcstrings": "5cb8420755fb8044c058864c0df39942a5d1c693641fa36ad096e7056299fb2b"
           },
           "decision": "adapted",
-          "reason": "All seven changed candidate entries equal current records; additional named-mode translations integrated without replacing existing DerPlay entries. This is a source disposition only, not Apple or device acceptance. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md.",
+          "reason": "All seven changed candidate entries equal current records; additional named-mode translations integrated without replacing existing DerPlay entries. This is a source disposition only, not Apple or device acceptance. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1741,6 +1777,10 @@
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
               "sha256": "d10817d9e708821b7ad8817cdb19a63b871cc0f23aa3c3af7a8649f1190ec831"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -1766,7 +1806,7 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
+            "App/NativeReceiver.swift": "641af3c8f28521ee914fa2310bf367ef06aefa6e327c67d34f9ac13d8e8928a4",
             "Engines/CarWithin/Source/CarWithinControlSession.swift": "e3ba712b1f5203d5b6d2a5bff06654f1b5caa6bd9eb9152a69176dd79278490b",
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
@@ -1799,7 +1839,7 @@
             "Engines/CarWithin/Adapter/CarWithinInfoEntry.swift": "5239868840590dcd4e79e3ea74c56619f78e56be4bffba096944b40171a9fc2e"
           },
           "decision": "adapted",
-          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.; Retired provider transport predicates and EOF/terminal callbacks now require the captured generation during ordered shutdown.; Core single-session EOF/terminal ownership now retires before external callbacks, preserving legacy two-phase lifecycle.; Same-run video admission now validates both Core ticket and current media identity, preserving legacy two-phase lifecycle. Whole-runtime teardown ownership and source admission re-reviewed at checkpoint 110; original shutdown order preserved. Checkpoint 111: generation-bound output traversal and source start guard plus teardown-wide admission suspension; original protocol and cleanup order retained. Checkpoint 112: reviewed factory admission retirement and unadmitted session cleanup; no wire protocol changes. Checkpoint 114: Provider factory and wire geometry adapter now optional unit; shared video adapter rename and host touch default seam; explicit replacement fixture passes source exclusion. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 117: reviewed changed composition and UI availability branches; original projection-enabled behavior and pinned protocol/geometry implementation retained, absent-source startup/certificate prompts and probe timers gated; BMS settings stay available. Existing declarations preserved; exact target hashes updated. Apple acceptance remains pending. Checkpoint 120: reviewed the single ZXMoto route correction forwarding the existing keyframe flag; strict recording fixture reproduces the Apple compile failure and passes after repair. No new protocol or upstream pin change. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: scoped external display recovery and LuXing diagnostic review; rebind current destination bytes, preserve historical scope; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership and KOVE route; rebind current destination bytes, preserve historical scope; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed external picture retirement; rebind current destination bytes, preserve historical scope; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md. Build135 maintenance: moved the pure provider activation selection into ReceiverOutputRegistry.Selection and added validated Core selected startup; the complete shutdown order and concrete AppHost resources remain unchanged. See BUILD135-OUTPUT-SELECTION-MAINTENANCE.md. Build135 output/PXC maintenance: reviewed scoped callback binding, pull-state extraction or smoke source-list addition. See BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: scoped lifecycle and variant-policy review; existing socket/protocol and source ownership retained; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md. Reviewed Build135 browser media/PXC touch maintenance; retained prior scope and acceptance limitations. Build135 correction: Core activation transaction and exact same-handle retirement reviewed; prior scope preserved. Build142 ABI forward-compatibility maintenance: exact destination bytes rebound after adding @unknown default to ignore future ProjectionControlCommand cases; known command mappings unchanged; unknown commands emit no HID/Siri action. See docs/architecture/BUILD142-ABI-FORWARD-COMPAT.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 3: exact reviewed destination bytes rebound for media SETUP, auxiliary lease, browser playback, Build145 metadata or associated regression changes. See docs/development/F04-TAKEOVER-INCREMENT3.md.",
+          "reason": "Prior startup/memory changes retained; actual source-specific negotiated format callback is run-guarded and persists original model/SSID; unverified MotoPlay touch disabled. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Rejected source candidates are explicitly stopped before output startup. Control-ready, media-configuration, command and verification callbacks are bound to the active runtime generation and receiving-session ticket, so callbacks after EOF or source replacement cannot affect a later run.; Retired provider transport predicates and EOF/terminal callbacks now require the captured generation during ordered shutdown.; Core single-session EOF/terminal ownership now retires before external callbacks, preserving legacy two-phase lifecycle.; Same-run video admission now validates both Core ticket and current media identity, preserving legacy two-phase lifecycle. Whole-runtime teardown ownership and source admission re-reviewed at checkpoint 110; original shutdown order preserved. Checkpoint 111: generation-bound output traversal and source start guard plus teardown-wide admission suspension; original protocol and cleanup order retained. Checkpoint 112: reviewed factory admission retirement and unadmitted session cleanup; no wire protocol changes. Checkpoint 114: Provider factory and wire geometry adapter now optional unit; shared video adapter rename and host touch default seam; explicit replacement fixture passes source exclusion. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 117: reviewed changed composition and UI availability branches; original projection-enabled behavior and pinned protocol/geometry implementation retained, absent-source startup/certificate prompts and probe timers gated; BMS settings stay available. Existing declarations preserved; exact target hashes updated. Apple acceptance remains pending. Checkpoint 120: reviewed the single ZXMoto route correction forwarding the existing keyframe flag; strict recording fixture reproduces the Apple compile failure and passes after repair. No new protocol or upstream pin change. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: scoped external display recovery and LuXing diagnostic review; rebind current destination bytes, preserve historical scope; see UPSTREAM-2B17CAB-PORT-128.md. Checkpoint 129: reviewed external picture ownership and KOVE route; rebind current destination bytes, preserve historical scope; see BUILD28-INTEGRATION-129.md. Checkpoint 131: reviewed external picture retirement; rebind current destination bytes, preserve historical scope; see BUILD28-EXTERNAL-PICTURE-131.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build135 maintenance: reviewed two-phase retirement of all media routes before releasing provider callbacks; host stop and origin anchors unchanged. See BUILD135-MULTIROUTE-RETIREMENT-MAINTENANCE.md. Build135 maintenance follow-up: reviewed isolated MediaRouter.unregister closure lifetime; mapped runtime stop and origin anchors unchanged. See BUILD135-PROVIDER-UNREGISTER-MAINTENANCE.md. Build135 session delivery maintenance: re-reviewed control EOF/terminal delivery lifetime and native verification, preview and browser audio gating; original declarations and evidence retained. See BUILD135-SESSION-DELIVERY-MAINTENANCE.md. Build135 maintenance: moved the pure provider activation selection into ReceiverOutputRegistry.Selection and added validated Core selected startup; the complete shutdown order and concrete AppHost resources remain unchanged. See BUILD135-OUTPUT-SELECTION-MAINTENANCE.md. Build135 output/PXC maintenance: reviewed scoped callback binding, pull-state extraction or smoke source-list addition. See BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: scoped lifecycle and variant-policy review; existing socket/protocol and source ownership retained; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md. Reviewed Build135 browser media/PXC touch maintenance; retained prior scope and acceptance limitations. Build135 correction: Core activation transaction and exact same-handle retirement reviewed; prior scope preserved. Build142 ABI forward-compatibility maintenance: exact destination bytes rebound after adding @unknown default to ignore future ProjectionControlCommand cases; known command mappings unchanged; unknown commands emit no HID/Siri action. See docs/architecture/BUILD142-ABI-FORWARD-COMPAT.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 3: exact reviewed destination bytes rebound for media SETUP, auxiliary lease, browser playback, Build145 metadata or associated regression changes. See docs/development/F04-TAKEOVER-INCREMENT3.md. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1924,6 +1964,10 @@
             {
               "path": "docs/architecture/BUILD143-ABI-EPOCH.md",
               "sha256": "aa3f4bd8a682d9c864f6b2ca3d58a9101ff81b8db210000d98c41af99406d82a"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -1976,7 +2020,7 @@
           "beforeSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "afterSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "destinationHashes": {
-            "App/ReceiverViewController.swift": "bf44d2b89f8bd8893b1f7575ff42dc2a9d30508dc5a658bda8a9e7b9c6190079",
+            "App/ReceiverViewController.swift": "17731555aab38a48b1c4dddc3332405726b8d1bbee07ad4c10da4196036a36e7",
             "Modules/DerPlayCore/Sources/DerPlayCore/DeviceAutoStart.swift": "02da9cf9de108976a77434de149461b04ec1418215cb94c103807f2643dd362e",
             "Modules/DerPlayCore/Sources/DerPlayCore/NetworkStartupRecovery.swift": "d4bcc4eff0db17e91fadf8075b2d9df843f9f0f788e88ebe90817989c1e72ca9",
             "Modules/DerPlayCore/Sources/DerPlayCore/RuntimePolicies.swift": "0704914a113e5f6af1ef0ee90841a7dc90861c6b70443d1ada5fc7976d11ec1d",
@@ -2014,7 +2058,7 @@
             "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift": "680cc802ce9389f04ad27ead028569235d1abd10dec92753ad9dabd0b9c7544d"
           },
           "decision": "adapted",
-          "reason": "Pinned menu/profile, source canvas, area scopes, diagnostic export plus prior startup/memory/discovery changes; preserve R518 UI and original menu ordering. This is a source disposition only, not Apple or device acceptance.; Actual interconnect page CFMOTO group now matches existing quick selector for the four experimental profiles; original IDs and order unchanged. Checkpoint 114: Same PNG validation and physical-width default at new host-neutral location; 146 complete wire declarations compared to 113. Source review only; Apple acceptance pending. Checkpoint 117: reviewed changed composition and UI availability branches; original projection-enabled behavior and pinned protocol/geometry implementation retained, absent-source startup/certificate prompts and probe timers gated; BMS settings stay available. Existing declarations preserved; exact target hashes updated. Apple acceptance remains pending. Checkpoint 121: replaced five invalid ReconnectingInstrument.name call sites with the existing displayName property; all 43 reviewed destination declarations remain exact at their anchored lines, both reviewed-retired helpers remain absent. Refreshed this file's destination hash only. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md.",
+          "reason": "Pinned menu/profile, source canvas, area scopes, diagnostic export plus prior startup/memory/discovery changes; preserve R518 UI and original menu ordering. This is a source disposition only, not Apple or device acceptance.; Actual interconnect page CFMOTO group now matches existing quick selector for the four experimental profiles; original IDs and order unchanged. Checkpoint 114: Same PNG validation and physical-width default at new host-neutral location; 146 complete wire declarations compared to 113. Source review only; Apple acceptance pending. Checkpoint 117: reviewed changed composition and UI availability branches; original projection-enabled behavior and pinned protocol/geometry implementation retained, absent-source startup/certificate prompts and probe timers gated; BMS settings stay available. Existing declarations preserved; exact target hashes updated. Apple acceptance remains pending. Checkpoint 121: replaced five invalid ReconnectingInstrument.name call sites with the existing displayName property; all 43 reviewed destination declarations remain exact at their anchored lines, both reviewed-retired helpers remain absent. Refreshed this file's destination hash only. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: rebound destination bytes after scoped secondary-display, host and regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -2055,6 +2099,10 @@
             {
               "path": "docs/BUILD140-PARALLEL-DEVELOPMENT.md",
               "sha256": "d77aa527edd2c8eae273784549f4ab093e11c0c88e12ed54837448196bd756e3"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
@@ -2184,10 +2232,10 @@
           "beforeSHA256": "a1c2bf7441e7f4688967c9c4adc00c2ba6bd9f83a81b8e2f9578a705a2d40153",
           "afterSHA256": "3da0f245b4230525040eb74d3bded8431e92fb8045031727cc748cd0a7534e12",
           "destinationHashes": {
-            "TDSCarKit.xcodeproj/project.pbxproj": "404f5924ea1303d956a1ffa11d55003f90b5ffd50bb285e3f40999ffae5770b9"
+            "TDSCarKit.xcodeproj/project.pbxproj": "463411246cd5b57ebfa5eefb78cd688cdbf9faa01b3ef1017828c2d11f74cb1c"
           },
           "decision": "adapted",
-          "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline. Checkpoint 114: Actual generated source membership now includes complete optional source unit and shared host helpers; Build65 and upstream added sources retained. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md. F04 increment 3: exact reviewed destination bytes rebound for media SETUP, auxiliary lease, browser playback, Build145 metadata or associated regression changes. See docs/development/F04-TAKEOVER-INCREMENT3.md.",
+          "reason": "All four added upstream files already wired into real source build phase; upstream widget version change intentionally excluded by existing DerPlay version discipline. Checkpoint 114: Actual generated source membership now includes complete optional source unit and shared host helpers; Build65 and upstream added sources retained. Source review only; Apple acceptance pending. Checkpoint 116: reviewed native entry delegation/public host-port visibility and generated project membership; original provider implementation byte-identical. Checkpoint 125: reviewed Build28 successor and host adaptation; original historical scope retained or superseded by exact successor, as detailed in UPSTREAM-2B17CAB-PORT-125.md. Not a complete candidate or device acceptance. Checkpoint 132: owner-authorized downstream build numbering/documentation only; original upstream disposition retained. Build133 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-133.md. Build134 candidate: reviewed provider-specific authentication, native composition and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-134.md. Build135 candidate: reviewed native boundary and version changes; rebind current destination bytes, preserve historical scope; see NATIVE-LINK-CANDIDATE-135.md. Build136 candidate: downstream build-number increment and generated candidate embedding review only; original disposition retained; see BUILD136-NATIVE-ACCEPTANCE.md. Build137 candidate: downstream version metadata increment and actual Apple symbol-gate evidence; original disposition retained; see BUILD137-NATIVE-ACCEPTANCE.md. Build139: verified Build137 to Build139 version-only changes; retain upstream disposition and bind current bytes (BUILD139-DELIVERY.md). Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Build141 candidate: downstream build-number increment and CI runner/quick-regression routing only; original upstream disposition retained, no upstream source synchronization or runtime acceptance claimed. See docs/BUILD141-CI-OPTIMIZATION.md. Build143 epoch migration: reviewed build metadata or fail-closed unknown-codec handling only; known behavior and upstream disposition unchanged. See docs/architecture/BUILD143-ABI-EPOCH.md. F04 increment 3: exact reviewed destination bytes rebound for media SETUP, auxiliary lease, browser playback, Build145 metadata or associated regression changes. See docs/development/F04-TAKEOVER-INCREMENT3.md. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -2260,6 +2308,10 @@
             {
               "path": "docs/architecture/BUILD143-ABI-EPOCH.md",
               "sha256": "aa3f4bd8a682d9c864f6b2ca3d58a9101ff81b8db210000d98c41af99406d82a"
+            },
+            {
+              "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
+              "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
             }
           ]
         },
