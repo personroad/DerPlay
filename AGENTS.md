@@ -48,3 +48,5 @@ Build146 Fix1: deployment recovery after CI 50441298677. Historical provenance s
 Build146 Fix2: owner supersedes readiness-based declaration policy. All host CarPlay declarations use the existing persisted audio-channel switch alone (default on). No forced instrument or device overrides, no audio readiness waits or automatic audio renegotiation restarts. Output selection and transport lifecycle remain independent. See TASKS. Apple Full and device route acceptance pending.
 
 Build146 Fix3: owner clarification supersedes Fix2 instrument defaults. Two-wheel/instrument switches start at original CarWithin 2b17cab declaration state, then persist explicit user changes per output mode. Ordinary modes retain Fix2 policy. See TASKS.
+
+Build146 Fix4: local provider revision `derplay-f04-audio-route-build146-fix4`; see TASKS and F04-PROVIDER-REVIEW-FIX4.md. Native render accounting and backlog recovery, early retirement, aggregate signal evidence; Fix3 declaration policy unchanged. CarAudio silence/loopback and Apple/device gates remain open.
