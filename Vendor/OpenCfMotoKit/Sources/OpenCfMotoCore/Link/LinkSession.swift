@@ -1306,7 +1306,7 @@ final class LinkSession: @unchecked Sendable {
                     noFirstFrame = true
                 }
                 if case let .failed(f) = state,
-                   f == .lostLink || f == .dashNotFound || f == .localNetworkDenied || f == .localNetworkBlocked,
+                   f == .lostLink || f == .dashNotFound || f == .localNetworkDenied || f == .localNetworkBlocked || f.isTransientNetwork,
                    let interval = timings.errorRearmInterval, now - lastRecoveryAt > interval, connections.isEmpty {
                     lastRecoveryAt = now
                     rearm = true

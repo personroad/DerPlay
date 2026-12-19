@@ -113,6 +113,15 @@ public enum LinkFailure: Error, Sendable, Equatable, CustomStringConvertible {
     case lostLink
     case other(String)
 
+    /// Audio-route changes and HFP handoff can briefly reset a TCP socket while
+    /// the dashboard link remains recoverable.
+    public var isTransientNetwork: Bool {
+        guard case let .other(message) = self else { return false }
+        let value = message.lowercased()
+        return ["defunctconnection", "econnreset", "enotconn", "epipe", "network is down",
+                "connection reset", "connection aborted", "broken pipe"].contains { value.contains($0) }
+    }
+
     public var description: String {
         switch self {
         case let .portInUse(p): return "port \(p) is in use — close the official CFMoto / Carbit app"

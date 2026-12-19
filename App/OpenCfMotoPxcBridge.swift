@@ -196,8 +196,12 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
                     if linkOptions.timings.errorRearmInterval == nil {
                         failure = TailingError.protocolFailure(error.description)
                     }
-                case .portInUse, .noWifiAddress, .other(_):
+                case .portInUse, .noWifiAddress:
                     failure = TailingError.protocolFailure(error.description)
+                case .other(_) where !error.isTransientNetwork:
+                    failure = TailingError.protocolFailure(error.description)
+                case .other(_):
+                    log("[OpenCfMoto] 临时网络错误，保留亿连会话并等待自动重连：\(error.description)")
                 }
                 touchState.reset()
                 if let canvas { touchUpdate = ([], canvas) }
