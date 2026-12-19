@@ -85,19 +85,33 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         soundSettings.effectiveOutput(requiresPhone: outputMode == .carLife || outputMode == .carLinkDirect || outputMode == .airPlay || outputMode.usesInstrumentWiFi,
             receivesRemoteAudio: receivesAudioFromAnotherDevice, videoOutputEnabled: videoOutputSwitch.isOn)
     }
-    private var carPlayAudioChannelEnabled: Bool { soundSettings.carPlayAudioChannelEnabled }
-    // The existing persisted user switch is the sole declaration authority.
+    // Automotive EasyConn shares instrument transport but is not a two-wheel preset.
+    private var instrumentAudioPreferenceMode: Int? {
+        outputMode.usesInstrumentWiFi && outputMode != .automotiveEasyConn ? outputMode.rawValue : nil
+    }
+    private var originalInstrumentAudioEnabled: Bool {
+        outputMode == .sundiroNS125LA || outputMode == .zongshenRT150E || outputMode == .ufr150vvl || outputMode.motorcycleProfile?.pxcProfile.pxcVariant == .easyConnLegacy
+    }
+    private var carPlayAudioChannelEnabled: Bool {
+        InstrumentAudioPreference.enabled(mode: instrumentAudioPreferenceMode, original: originalInstrumentAudioEnabled,
+            global: soundSettings.carPlayAudioChannelEnabled, defaults: .standard)
+    }
     private func carPlayAudioChannelSwitch() -> UISwitch {
         let toggle = UISwitch()
+        let mode = instrumentAudioPreferenceMode
         toggle.isOn = carPlayAudioChannelEnabled
         toggle.isEnabled = connectionSettingsEditable
         toggle.addAction(UIAction { [weak self, weak toggle] _ in
             guard let self, let toggle else { return }
-            guard self.connectionSettingsEditable else {
+            guard self.connectionSettingsEditable, mode == self.instrumentAudioPreferenceMode else {
                 toggle.isOn = self.carPlayAudioChannelEnabled
                 return
             }
-            self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn
+            if let mode {
+                InstrumentAudioPreference.save(toggle.isOn, mode: mode, defaults: .standard)
+            } else {
+                self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn
+            }
         }, for: .valueChanged)
         return toggle
     }
@@ -5307,7 +5321,9 @@ extension ReceiverViewController {
                     }) { [unowned self] in self.soundPage() },
                     .page(CWL("车辆名称与按钮"), icon: ("car.fill", .systemTeal)) { [unowned self] in self.vehiclePage() }
                 ]
-                let audioPreferenceFooter = CWL("CarPlay音频通道由用户开关决定，默认开启；设置自动保存，下次连接时生效。")
+                let audioPreferenceFooter = instrumentAudioPreferenceMode != nil
+                    ? CWL("仪表音频通道默认沿用 CarWithin 原版状态；修改按车型保存，下次连接时生效。")
+                    : CWL("CarPlay音频通道由用户开关决定，默认开启；设置自动保存，下次连接时生效。")
                 let carPlayFooter = [editingLockedFooter, audioPreferenceFooter].compactMap { $0 }.joined(separator: "\n")
                 var sections = [SettingsSection(networkRows), SettingsSection(CWL("CarPlay 设置"), footer: carPlayFooter, carPlayRows),
                     SettingsSection("CarWithin · 连接与输出", upstreamNetwork),

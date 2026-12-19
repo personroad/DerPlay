@@ -46,3 +46,5 @@ F04 Increment20: active local-integrated provider revision `derplay-f04-audio-ro
 Build146 Fix1: deployment recovery after CI 50441298677. Historical provenance strict gate repaired by exact source/anchor review; CarLife retirement fixture generation-bound. See docs/development/BUILD146-FIX1-PROVENANCE.md and TASKS. No runtime audio changes; Apple CI and device acceptance pending.
 
 Build146 Fix2: owner supersedes readiness-based declaration policy. All host CarPlay declarations use the existing persisted audio-channel switch alone (default on). No forced instrument or device overrides, no audio readiness waits or automatic audio renegotiation restarts. Output selection and transport lifecycle remain independent. See TASKS. Apple Full and device route acceptance pending.
+
+Build146 Fix3: owner clarification supersedes Fix2 instrument defaults. Two-wheel/instrument switches start at original CarWithin 2b17cab declaration state, then persist explicit user changes per output mode. Ordinary modes retain Fix2 policy. See TASKS.

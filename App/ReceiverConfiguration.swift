@@ -3,6 +3,19 @@ import Darwin
 import Security
 import DerPlayCore
 
+// Separate instrument defaults from the ordinary persisted CarPlay switch.
+// No live connection or route identity participates in declaration.
+enum InstrumentAudioPreference {
+    static func enabled(mode: Int?, original: Bool, global: Bool, defaults: UserDefaults) -> Bool {
+        guard let mode else { return global }
+        return defaults.object(forKey: "carPlayInstrumentAudioChannel.\(mode)") as? Bool ?? original
+    }
+
+    static func save(_ enabled: Bool, mode: Int, defaults: UserDefaults) {
+        defaults.set(enabled, forKey: "carPlayInstrumentAudioChannel.\(mode)")
+    }
+}
+
 struct ReceiverConfiguration {
     var name = "CarWithin"
     static let discoveryType = "_tds-carkit._tcp."

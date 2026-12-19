@@ -2914,9 +2914,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func saveDisplaySettings() {",
-              "line": 1624
+              "line": 1638
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2934,9 +2934,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "fileprivate func configureSettingsControls() {",
-              "line": 4431
+              "line": 4445
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2959,9 +2959,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func saveDisplaySettings() {",
-              "line": 1624
+              "line": 1638
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -2979,9 +2979,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "fileprivate func configureSettingsControls() {",
-              "line": 4431
+              "line": 4445
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift",
@@ -3004,9 +3004,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func logInstrumentFootprint() {",
-              "line": 3910
+              "line": 3924
             }
           ],
           "reason": "Exact selected upstream memory diagnostics method retained. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3019,9 +3019,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func didReceiveMemoryWarning() {",
-              "line": 3915
+              "line": 3929
             }
           ],
           "reason": "Exact selected upstream warning method; current receiver adapter delegates on owner queue. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3048,9 +3048,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3220
+              "line": 3234
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -3068,9 +3068,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
-              "line": 5741
+              "line": 5757
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -3093,9 +3093,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
-              "line": 4268
+              "line": 4282
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3113,9 +3113,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func requestRestart(reason: String) {",
-              "line": 4273
+              "line": 4287
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3133,9 +3133,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false,",
-              "line": 4284
+              "line": 4298
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3172,9 +3172,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3220
+              "line": 3234
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -3192,9 +3192,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "fileprivate func soundPage() -> SettingsPageController {",
-              "line": 5741
+              "line": 5757
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift",
@@ -3217,9 +3217,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func browserStruggling(peer: String, reason: String) {",
-              "line": 4268
+              "line": 4282
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3237,9 +3237,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func requestRestart(reason: String) {",
-              "line": 4273
+              "line": 4287
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3257,9 +3257,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func restartCarPlay(reason: String, forPerformance: Bool = false,",
-              "line": 4284
+              "line": 4298
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionRestartCoordinator.swift",
@@ -3282,9 +3282,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func scanZeehoDashes() {",
-              "line": 5034
+              "line": 5048
             }
           ],
           "reason": "Exact upstream manual scan presentation added to original DerPlay settings, with stale presenter/network/mode guards and original persisted address. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3298,8 +3298,8 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func exportOrShareSessionLogs() {",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
-              "line": 7290
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
+              "line": 7306
             }
           ],
           "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3313,8 +3313,8 @@
             {
               "path": "App/ReceiverViewController.swift",
               "declaration": "private func shareExportedSessionLogs() {",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
-              "line": 7299
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
+              "line": 7315
             }
           ],
           "reason": "Pinned MotoPlay diagnostic export, adapted to existing log completion and export path. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3355,15 +3355,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6078
+              "line": 6094
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3220
+              "line": 3234
             }
           ],
           "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3390,15 +3390,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 6027
+              "line": 6043
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6078
+              "line": 6094
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3411,15 +3411,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6078
+              "line": 6094
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3220
+              "line": 3234
             }
           ],
           "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3446,15 +3446,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 6027
+              "line": 6043
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6078
+              "line": 6094
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3467,9 +3467,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 899
+              "line": 913
             }
           ],
           "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3482,9 +3482,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 899
+              "line": 913
             }
           ],
           "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3497,9 +3497,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidLoad() {",
-              "line": 950
+              "line": 964
             }
           ],
           "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3512,9 +3512,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidLoad() {",
-              "line": 950
+              "line": 964
             }
           ],
           "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3527,9 +3527,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "deinit {",
-              "line": 1586
+              "line": 1600
             }
           ],
           "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3542,9 +3542,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "deinit {",
-              "line": 1586
+              "line": 1600
             }
           ],
           "reason": "Primary controller deinit timer/Wi-Fi cancellation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3557,9 +3557,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2093
+              "line": 2107
             }
           ],
           "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3572,9 +3572,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2093
+              "line": 2107
             }
           ],
           "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3587,9 +3587,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7683
+              "line": 7699
             }
           ],
           "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3602,9 +3602,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7683
+              "line": 7699
             }
           ],
           "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3617,9 +3617,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidLoad() {",
-              "line": 7685
+              "line": 7701
             }
           ],
           "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3632,9 +3632,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidLoad() {",
-              "line": 7685
+              "line": 7701
             }
           ],
           "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3647,9 +3647,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7702
+              "line": 7718
             }
           ],
           "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3662,9 +3662,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7702
+              "line": 7718
             }
           ],
           "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3677,9 +3677,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7709
+              "line": 7725
             }
           ],
           "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3692,9 +3692,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7709
+              "line": 7725
             }
           ],
           "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -3721,9 +3721,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 899
+              "line": 913
             }
           ],
           "reason": "Primary controller appearance and startup. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3736,9 +3736,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidLoad() {",
-              "line": 950
+              "line": 964
             }
           ],
           "reason": "Primary controller view load, DerPlay shell adaptation. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3751,15 +3751,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6078
+              "line": 6094
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func saveSettings(_ config: ReceiverConfiguration) -> Bool {",
-              "line": 3220
+              "line": 3234
             }
           ],
           "reason": "Current validated editor and save flow retain original stores; draft and commit separated. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3772,9 +3772,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {",
-              "line": 2093
+              "line": 2107
             }
           ],
           "reason": "Primary controller trait change and appearance. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3801,15 +3801,15 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiListPage() -> SettingsPageController {",
-              "line": 6027
+              "line": 6043
             },
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "private func wifiEditorPage(preset: WiFiPreset?) -> SettingsPageController {",
-              "line": 6078
+              "line": 6094
             }
           ],
           "reason": "Current list and explicit Wi-Fi draft editor replace old combined form. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3822,9 +3822,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "required init?(coder: NSCoder) { return nil }",
-              "line": 7683
+              "line": 7699
             }
           ],
           "reason": "Code scanner unsupported coder init. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3837,9 +3837,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidLoad() {",
-              "line": 7685
+              "line": 7701
             }
           ],
           "reason": "Code scanner view load. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3852,9 +3852,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewDidAppear(_ animated: Bool) {",
-              "line": 7702
+              "line": 7718
             }
           ],
           "reason": "Code scanner appearance starts capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3867,9 +3867,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "override func viewWillDisappear(_ animated: Bool) {",
-              "line": 7709
+              "line": 7725
             }
           ],
           "reason": "Code scanner disappearance stops capture. Checkpoint 125: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-125.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3889,7 +3889,7 @@
               "path": "App/ReceiverViewController.swift",
               "line": 27,
               "declaration": "private extension ProjectionSoundOutput {",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0"
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94"
             }
           ],
           "reason": "Persisted sound IDs 0/1/2 remain in Core; actual host extension preserves title and explanation. Adjacent newly added map setting is separate and not part of sound enum. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3902,9 +3902,9 @@
           "targets": [
             {
               "path": "App/ReceiverViewController.swift",
-              "sha256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+              "sha256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
               "declaration": "deinit {",
-              "line": 1586
+              "line": 1600
             }
           ],
           "reason": "Primary controller deinit invalidates Build28 AE6 monitor as well as prior update/startup/Wi-Fi resources and DerPlay-specific timers. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Build134 candidate: reviewed provider-specific auth composition and unchanged retained declarations; see NATIVE-LINK-CANDIDATE-134.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -3916,7 +3916,7 @@
           "originSHA256": "d2773580e7b6c54de949180baf6ef8fb9cc751fb3ef89ed9c630cab9f3482c15",
           "originLine": 3541,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+          "reviewedFileSHA256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
         },
         {
@@ -3924,7 +3924,7 @@
           "originSHA256": "b809c1d853b1ab4317f61440edc3cb496fda207f2c8ab9e8a1b9107c2324755e",
           "originLine": 3573,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+          "reviewedFileSHA256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
         },
         {
@@ -3932,7 +3932,7 @@
           "originSHA256": "d50acd56be4993ab676725aca329ac95a7032ab19dc183b5571447ab5c0ddd35",
           "originLine": 3628,
           "originDeclaration": "private func onOff(_ toggle: UISwitch) -> () -> String? { { toggle.isOn ? CWL(\"开\") : CWL(\"关\") } }",
-          "reviewedFileSHA256": "cfd9df8f67d34b783fa272f95d9e828bc06e23f07efc24ad2479ce42d2db58e0",
+          "reviewedFileSHA256": "9d4a94416471572387f8ddcf8a09e57260aed62a2ce8fc7e6e6375fe5f108b94",
           "reason": "Unused private onOff closure helper: only declaration occurs in its defining upstream file; absent in current defining file, no active call sites. Retired helper, no setting or functionality inferred equivalent. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
         }
       ]
@@ -5232,9 +5232,9 @@
             },
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "7001bde010db8085cc7a514f5045ee8f536ec4ee8c4d637b685949b78b92e188",
+              "sha256": "ff9701ce4f726ebb59267ac5a834357ab52fe594ec305df62987a5a374dad9ba",
               "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {",
-              "line": 112
+              "line": 125
             }
           ],
           "reason": "Existing pixel-budget formula moved intact, compatibility call retained. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -5247,9 +5247,9 @@
           "targets": [
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "7001bde010db8085cc7a514f5045ee8f536ec4ee8c4d637b685949b78b92e188",
+              "sha256": "ff9701ce4f726ebb59267ac5a834357ab52fe594ec305df62987a5a374dad9ba",
               "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {",
-              "line": 180
+              "line": 193
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",
@@ -5277,9 +5277,9 @@
             },
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "7001bde010db8085cc7a514f5045ee8f536ec4ee8c4d637b685949b78b92e188",
+              "sha256": "ff9701ce4f726ebb59267ac5a834357ab52fe594ec305df62987a5a374dad9ba",
               "declaration": "static func fixedDisplaySize(area: Int, ratio: AspectRatio, maxWidth: Int, maxHeight: Int) -> (Int, Int) {",
-              "line": 112
+              "line": 125
             }
           ],
           "reason": "Existing pixel-budget formula moved intact, compatibility call retained. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -5292,9 +5292,9 @@
           "targets": [
             {
               "path": "App/ReceiverConfiguration.swift",
-              "sha256": "7001bde010db8085cc7a514f5045ee8f536ec4ee8c4d637b685949b78b92e188",
+              "sha256": "ff9701ce4f726ebb59267ac5a834357ab52fe594ec305df62987a5a374dad9ba",
               "declaration": "func validate(requiresLocalAddress: Bool = true, requiresWiFiCredentials: Bool = true) throws {",
-              "line": 180
+              "line": 193
             },
             {
               "path": "Modules/DerPlayCore/Sources/DerPlayCore/ProjectionConfigurationPolicy.swift",

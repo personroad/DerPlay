@@ -27,13 +27,17 @@ engine = (ROOT / "Engines/CarWithin/Source/CarWithinEngine.swift").read_text()
 media = (ROOT / "Engines/CarWithin/Source/CarPlayMediaSession.swift").read_text()
 
 predicate, = re.findall(r"^    var effectiveBrowserAudio: Bool \{[^\n]+\}$", configuration, re.M)
-# Declaration is exactly the persisted user switch; output routing is separate.
+# Declaration uses the persisted switch, with original instrument defaults.
 assert "browserAudio: configuration.effectiveBrowserAudio" in receiver
 assert "if configuration.effectiveBrowserAudio {" in receiver
 assert controller.count("audioEnabled: carPlayAudioChannelEnabled") == 3
 assert "self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn" in controller
 assert "toggle.isOn = carPlayAudioChannelEnabled" in controller
 assert "ProjectionAudioAdmission" not in controller
+assert "mode == self.instrumentAudioPreferenceMode" in controller
+assert "outputMode.usesInstrumentWiFi && outputMode != .automotiveEasyConn" in controller
+assert "InstrumentAudioPreference.save(toggle.isOn, mode: mode, defaults: .standard)" in controller
+assert "InstrumentAudioPreference.enabled(mode: instrumentAudioPreferenceMode, original: originalInstrumentAudioEnabled," in controller
 assert "audioRequiredForInstrument" not in controller
 assert "launch(configuration)" in receiver
 assert "admitted.audioEnabled" not in receiver
@@ -42,12 +46,13 @@ assert "features: CarWithinInfoEntry.features(audio: audioEnabled), audioEnabled
 assert "audioEnabled: config.audioEnabled" in info
 assert "audioEnabled: configuration.audioEnabled" in engine
 assert "if [100, 101, 102].contains(type.intValue), audioEnabled {" in media
-print("PASS: user-only declaration wiring and disabled media admission")
+print("PASS: user switch declaration wiring, original instrument defaults and disabled media admission")
 
 if args.static_only:
     print("NOT RUN: Swift predicate regression (--static-only)")
 else:
     source = """import Foundation
+// INSTRUMENT_POLICY
 struct Configuration {
     var audioEnabled: Bool
     var browserAudio: Bool
@@ -60,6 +65,19 @@ let defaults = UserDefaults(suiteName: suite)!
 defer { defaults.removePersistentDomain(forName: suite) }
 let settings = SoundSettingsStore(defaults: defaults, receivesOnPad: false)
 precondition(settings.carPlayAudioChannelEnabled)
+for global in [false, true] {
+    for original in [false, true] {
+        precondition(InstrumentAudioPreference.enabled(mode: nil, original: original, global: global, defaults: defaults) == global)
+        precondition(InstrumentAudioPreference.enabled(mode: 100, original: original, global: global, defaults: defaults) == original)
+    }
+}
+InstrumentAudioPreference.save(false, mode: 100, defaults: defaults)
+InstrumentAudioPreference.save(true, mode: 101, defaults: defaults)
+let reopened = UserDefaults(suiteName: suite)!
+precondition(!InstrumentAudioPreference.enabled(mode: 100, original: true, global: true, defaults: reopened))
+precondition(InstrumentAudioPreference.enabled(mode: 101, original: false, global: false, defaults: reopened))
+precondition(!InstrumentAudioPreference.enabled(mode: 102, original: false, global: true, defaults: reopened))
+print("PASS: original instrument defaults, independent persisted overrides and ordinary switch isolation")
 for requested in [false, true] {
     settings.carPlayAudioChannelEnabled = requested
     for pad in [false, true] {
@@ -89,7 +107,7 @@ config.videoOutputPort = nil
 precondition(!config.effectiveBrowserAudio)
 precondition(config.browserAudio)
 print("PASS: \\(count) integrated capability/admission combinations and contradictory configuration transitions")
-""".replace("    // ACTUAL_PREDICATE", predicate)
+""".replace("    // ACTUAL_PREDICATE", predicate).replace("// INSTRUMENT_POLICY", configuration[configuration.index("enum InstrumentAudioPreference"):configuration.index("struct ReceiverConfiguration")])
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)
         main = path / "main.swift"
