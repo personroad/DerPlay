@@ -31,6 +31,14 @@ struct ProjectionAudioAdmission {
         externalRequested && supported && (required || (global && (device ?? true)))
     }
 
+    // The global switch stores a preference for every target, not the forced
+    // effective state of the currently selected instrument.
+    static func preferenceSwitch(global: Bool, device: Bool?, deviceScoped: Bool,
+                                 hasDevice: Bool, required: Bool, editable: Bool) -> (on: Bool, enabled: Bool) {
+        if !deviceScoped { return (global, editable) }
+        return (required || (device ?? true), editable && hasDevice && !required)
+    }
+
     static func deviceID(presetID: String?, bluetoothID: UUID?) -> String? {
         if let presetID, !presetID.isEmpty { return "preset:" + presetID }
         if let bluetoothID { return "ble:" + bluetoothID.uuidString.lowercased() }

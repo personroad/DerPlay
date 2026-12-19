@@ -86,3 +86,6 @@ Same-device audio admission now requires the implemented browser audio sink sele
 - N03/N04/K06: bound pending browser PCM work to 32 packets before network queue dispatch; discard after 250 ms queue age; release reservations even on retired subscriptions/media. Actual extracted Swift fixture tests saturation, expiry and recovery.
 - J/privacy: remove persistent route UID and port name from provider diagnostics, retain port type and channel count. Provider source revision and lock updated.
 - Eight local regression scripts passed. No live declaration/withdrawal, Apple Full or physical device acceptance; queue thresholds require real device tuning. No claim of silence resolution.
+
+### Build146 Increment17
+See TASKS: global/device preference UI separation (96 Swift combinations), independent browser viewer admission epochs and per-stream browser format/clock retirement. Ten local regression scripts pass; Swift parse and provider lock pass. Live LAN smoke needs a running receiver; invocation without host exited 2. No live protocol declaration/withdrawal, Apple Full, device acceptance or claim of silence resolution.

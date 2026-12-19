@@ -115,15 +115,15 @@ final class VideoOutputServer {
     // Only the server queue publishes demand; the audio render queue reads a
     // short lock-protected snapshot without synchronously waiting on network I/O.
     private let audioDemandLock = NSLock()
-    private var audioSubscribers = Set<UUID>()
+    private var audioSubscribers: [UUID: UInt64] = [:]
     private var audioDemandEpoch: UInt64 = 0
     // Bound work before it reaches the network queue, independently of socket backlog.
     private var pendingAudioPackets = 0
-    private func reserveAudioPacket() -> UInt64? {
+    private func reserveAudioPacket() -> [UUID: UInt64]? {
         audioDemandLock.lock(); defer { audioDemandLock.unlock() }
         guard !audioSubscribers.isEmpty, pendingAudioPackets < 32 else { return nil }
         pendingAudioPackets += 1
-        return audioDemandEpoch
+        return audioSubscribers
     }
     private func releaseAudioPacket() {
         audioDemandLock.lock(); defer { audioDemandLock.unlock() }
@@ -134,14 +134,19 @@ final class VideoOutputServer {
             browserAudio && $0.usesAudioClock && $0.wantsAudio && $0.streamStarted
         }.map(\.id))
         audioDemandLock.lock(); defer { audioDemandLock.unlock() }
-        if subscribers != audioSubscribers {
-            audioSubscribers = subscribers
+        // Retire only changed subscriptions. An unrelated viewer joining or
+        // leaving must not discard audio already queued for a stable viewer.
+        for id in Array(audioSubscribers.keys) where !subscribers.contains(id) {
+            audioSubscribers.removeValue(forKey: id)
+        }
+        for id in subscribers where audioSubscribers[id] == nil {
             audioDemandEpoch &+= 1
+            audioSubscribers[id] = audioDemandEpoch
         }
     }
-    private func audioDemandTicket() -> UInt64? {
+    private func currentAudioSubscribers() -> [UUID: UInt64] {
         audioDemandLock.lock(); defer { audioDemandLock.unlock() }
-        return audioSubscribers.isEmpty ? nil : audioDemandEpoch
+        return audioSubscribers
     }
     /// Last observed source format per stream; diagnostics are emitted only on transitions.
     /// Access is confined to `queue`, like the client and listener state.
@@ -281,8 +286,10 @@ final class VideoOutputServer {
         queue.async { [weak self] in
             guard let self else { return }
             defer { self.releaseAudioPacket() }
-            guard self.browserAudio, isCurrent(), self.audioDemandTicket() == ticket,
+            guard self.browserAudio, isCurrent(),
                   DispatchTime.now().uptimeNanoseconds - enqueuedAt <= 250_000_000 else { return }
+            let current = self.currentAudioSubscribers()
+            guard ticket.contains(where: { current[$0.key] == $0.value }) else { return }
             if self.lastAudioFormatByStream[stream] != formatDiagnostic {
                 self.lastAudioFormatByStream[stream] = formatDiagnostic
                 self.onLog?("浏览器音频流 \(stream) 格式：\(formatDiagnostic)；当前帧 \(frames) samples")
@@ -290,7 +297,7 @@ final class VideoOutputServer {
             // Video can wait for the next keyframe while the same connection still has
             // capacity for audio. Only the actual socket backlog limits audio writes.
             for client in Array(self.clients.values) where client.usesAudioClock && client.wantsAudio && client.streamStarted
-                && client.flow.acceptsAudio {
+                && client.flow.acceptsAudio && ticket[client.id] != nil && ticket[client.id] == current[client.id] {
                 self.sendWebSocket(wire, opcode: 2, to: client)
             }
         }

@@ -28913,6 +28913,57 @@
         }
       }
     },
+    "当前仪表协议要求音频通道；全局设置仍会保存并应用于其他设备。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前仪表协议要求音频通道；全局设置仍会保存并应用于其他设备。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This instrument protocol requires the audio channel. The global preference is still saved and applies to other devices."
+          }
+        }
+      }
+    },
+    "全局音频通道关闭时，设备音频设置不会启用通道。设置在下次连接时生效。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局音频通道关闭时，设备音频设置不会启用通道。设置在下次连接时生效。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the global audio channel is off, device preferences cannot enable it. Changes apply on the next connection."
+          }
+        }
+      }
+    },
+    "当前设备音频通道": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前设备音频通道"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current device audio channel"
+          }
+        }
+      }
+    },
     "CarPlay音频通道": {
       "extractionState": "manual",
       "localizations": {

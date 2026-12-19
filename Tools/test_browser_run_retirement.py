@@ -125,13 +125,13 @@ final class VideoOutputServer {
     var onLog:((String)->Void)?,onState:((String)->Void)?,onKeyframeRequest:((String)->Void)?,onStaleBrowserSource:(()->Void)?
     var onAirPlayReady:((UUID)->Void)?,onDisplay:((BrowserDisplay?,UUID?)->Void)?,onStruggling:((String,String)->Void)?
     var onTouches:((String,[TouchPoint])->Void)?,onControl:((CarPlayControl)->Void)?
-    let clients=["client":Client()];var wires:[Data]=[];var stopped=0; var pictures:[Data]=[]
+    var clients=["client":Client()];var wireRecipients:[UUID]=[];var wires:[Data]=[];var stopped=0; var pictures:[Data]=[]
     private var lastAudioFormatByStream: [Int:String] = [:]
 // AUDIO_DEMAND
     func appendOnQueue(_ data:Data,codec:VideoCodec){pictures.append(data)}
     func stopOnQueue(){onTouches?("old-release",[]);browserAudio=false;refreshAudioDemand();lastAudioFormatByStream.removeAll();generation=UUID();stopped+=1}
 // TIMESTAMP
-    func sendWebSocket(_ data:Data,opcode:Int,to:Client){wires.append(data)}
+    func sendWebSocket(_ data:Data,opcode:Int,to:Client){wires.append(data);wireRecipients.append(to.id)}
 // SERVER
 }
 final class Input:ProjectionInputEndpoint {
@@ -255,6 +255,31 @@ final class Host {
         h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:20,isCurrent:{true})
         h.browser.queue.sync { precondition(h.browser.wires.count == 7) }
         print("PASS: queued PCM rejected across browser subscription retirement and re-admission")
+        // Joining or re-subscribing a different viewer must not interrupt
+        // a stable viewer or deliver the pre-join packet to the newcomer.
+        h.browser.queue.sync {
+            h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:20,isCurrent:{true})
+            h.browser.clients["new"] = Client(); h.browser.refreshAudioDemand()
+        }
+        h.browser.queue.sync {
+            precondition(h.browser.wires.count == 8)
+            precondition(h.browser.wireRecipients.last == h.browser.clients["client"]!.id)
+            h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:21,isCurrent:{true})
+            h.browser.clients["new"]!.wantsAudio = false; h.browser.refreshAudioDemand()
+            h.browser.clients["new"]!.wantsAudio = true; h.browser.refreshAudioDemand()
+        }
+        h.browser.queue.sync {
+            precondition(h.browser.wires.count == 9)
+            precondition(h.browser.wireRecipients.last == h.browser.clients["client"]!.id)
+            h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:22,isCurrent:{true})
+        }
+        h.browser.queue.sync {
+            precondition(h.browser.wires.count == 11)
+            precondition(Set(h.browser.wireRecipients.suffix(2)) == Set(h.browser.clients.values.map(\.id)))
+            h.browser.clients.removeValue(forKey:"new"); h.browser.refreshAudioDemand()
+            h.browser.wires.removeLast(4); h.browser.wireRecipients.removeLast(4)
+        }
+        print("PASS: independent viewer join, re-subscription and stable viewer continuity")
         // A stalled network queue must neither accumulate unlimited PCM nor replay old sound.
         h.browser.queue.sync {
             for _ in 0..<100 { h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:21,isCurrent:{true}) }

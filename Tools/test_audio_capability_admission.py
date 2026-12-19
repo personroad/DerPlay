@@ -135,6 +135,25 @@ for global in [false, true] {
   }
  }
 }
+var switchChecks = 0
+for global in [false, true] {
+ for device in [nil, false, true] as [Bool?] {
+  for scoped in [false, true] {
+   for hasDevice in [false, true] {
+    for required in [false, true] {
+     for editable in [false, true] {
+      let state = ProjectionAudioAdmission.preferenceSwitch(global: global, device: device, deviceScoped: scoped,
+          hasDevice: hasDevice, required: required, editable: editable)
+      precondition(state.on == (scoped ? required || (device ?? true) : global))
+      precondition(state.enabled == (editable && (!scoped || (hasDevice && !required))))
+      switchChecks += 1
+     }
+    }
+   }
+  }
+ }
+}
+print("PASS: \\(switchChecks) preference switch combinations")
 let ble = UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")!
 precondition(ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: ble) == "ble:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
 precondition(ProjectionAudioAdmission.deviceID(presetID: "a", bluetoothID: ble) == "preset:a")

@@ -143,6 +143,20 @@ assert.equal(audioContext.sources[1].at,1.3);
 video.dispatch('seeking');
 assert.equal(audioContext.sources[1].disconnected,true);
 assert.equal(audioSchedule.size,0);
+// A format change or sender clock reset must retire only that stream's
+// already scheduled audio, not leave old-format samples playing after restart.
+clean();
+onAudioPacket(packet(1000000,48000,1,7,[1,2]));
+onAudioPacket(packet(1000000,48000,1,8,[3,4]));drainAudio();
+const oldFormat=audioContext.sources[0],otherStream=audioContext.sources[1];
+onAudioPacket(packet(1000100,44100,2,7,[1,2]));drainAudio();
+assert.equal(oldFormat.stopped,true);assert.equal(oldFormat.disconnected,true);
+assert.equal(otherStream.stopped,undefined);assert.equal(audioSchedule.get(7).rate,44100);
+const oldClock=audioContext.sources[2];
+onAudioPacket(packet(700000,44100,2,7,[1,2]));drainAudio();
+assert.equal(oldClock.stopped,true);assert.equal(otherStream.stopped,undefined);
+assert.equal(audioSchedule.get(7).last.stamp,700000);
+assert.equal(activeAudio.size,2);
 // Exhaust every PCM16 sample at each source rate and layout. The first
 // buffer primes the timeline so fades cannot hide steady-state changes.
 for(const rate of [8000,16000,24000,32000,44100,48000]){

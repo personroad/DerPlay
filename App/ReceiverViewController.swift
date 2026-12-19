@@ -96,12 +96,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private func carPlayAudioChannelSwitch(deviceScoped: Bool = false) -> UISwitch {
         let toggle = UISwitch()
         let id = deviceScoped ? audioDevicePreferenceID : nil
-        toggle.isOn = audioRequiredForInstrument || (id.map { ProjectionAudioAdmission.devicePreference($0, defaults: .standard) ?? true } ?? carPlayAudioChannelEnabled)
-        toggle.isEnabled = connectionSettingsEditable && !audioRequiredForInstrument && (!deviceScoped || id != nil)
+        let state = ProjectionAudioAdmission.preferenceSwitch(global: carPlayAudioChannelEnabled,
+            device: ProjectionAudioAdmission.devicePreference(id, defaults: .standard), deviceScoped: deviceScoped,
+            hasDevice: id != nil, required: audioRequiredForInstrument, editable: connectionSettingsEditable)
+        toggle.isOn = state.on
+        toggle.isEnabled = state.enabled
         toggle.addAction(UIAction { [weak self, weak toggle] _ in
             guard let self, let toggle else { return }
-            guard self.connectionSettingsEditable, !self.audioRequiredForInstrument, !deviceScoped || id == self.audioDevicePreferenceID else {
-                toggle.isOn = id.map { ProjectionAudioAdmission.devicePreference($0, defaults: .standard) ?? true } ?? self.carPlayAudioChannelEnabled
+            let current = ProjectionAudioAdmission.preferenceSwitch(global: self.carPlayAudioChannelEnabled,
+                device: ProjectionAudioAdmission.devicePreference(id, defaults: .standard), deviceScoped: deviceScoped,
+                hasDevice: id != nil && id == self.audioDevicePreferenceID,
+                required: self.audioRequiredForInstrument, editable: self.connectionSettingsEditable)
+            guard current.enabled else {
+                toggle.isOn = current.on
                 return
             }
             if let id {
@@ -5331,7 +5338,11 @@ extension ReceiverViewController {
                     }) { [unowned self] in self.soundPage() },
                     .page(CWL("车辆名称与按钮"), icon: ("car.fill", .systemTeal)) { [unowned self] in self.vehiclePage() }
                 ]
-                var sections = [SettingsSection(networkRows), SettingsSection(CWL("CarPlay 设置"), footer: editingLockedFooter, carPlayRows),
+                let audioPreferenceFooter = audioRequiredForInstrument
+                    ? CWL("当前仪表协议要求音频通道；全局设置仍会保存并应用于其他设备。")
+                    : CWL("全局音频通道关闭时，设备音频设置不会启用通道。设置在下次连接时生效。")
+                let carPlayFooter = [editingLockedFooter, audioPreferenceFooter].compactMap { $0 }.joined(separator: "\n")
+                var sections = [SettingsSection(networkRows), SettingsSection(CWL("CarPlay 设置"), footer: carPlayFooter, carPlayRows),
                     SettingsSection("CarWithin · 连接与输出", upstreamNetwork),
                     SettingsSection("CarWithin · CarPlay", footer: "保留上游画面及声音选项。原版音频通道开关与上游声音路由共同生效；协议固定参数仍由上游决定。停止投屏后可切换副屏纯地图；只影响外接画面，等待副屏或断开时显示主屏，请在手机上操作。", upstreamCarPlay)]
                 if UIDevice.current.userInterfaceIdiom == .pad {

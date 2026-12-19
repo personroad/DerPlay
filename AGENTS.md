@@ -34,3 +34,5 @@ Use connection lifecycle and persisted target preferences, not physical/virtual 
 F04 Increment13: device audio preference identity may use an explicitly selected ThinkerRide BLE peripheral UUID (namespaced), not an IP or display name. Imported preset identity retains precedence. Do not infer actual sink readiness from selection.
 
 F04 Increment16: active provider revision `derplay-f04-audio-route-checkpoint16`, provider unit `31ce8ee0093914d42e9a45af7e350860b47c3816757ef733dfe83b45c360b283`; see TASKS for current queue bounds and privacy changes.
+
+F04 Increment17: global preference remains independently editable for required instrument targets before connection; browser subscription epochs are per viewer and browser scheduled audio retirement is per stream. Provider revision unchanged from Increment16. See TASKS for evidence and unresolved protocol/device gates.

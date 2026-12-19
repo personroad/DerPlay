@@ -91,21 +91,25 @@ function holdFrame(){try{if(!useWebCodecs&&video.readyState>=2&&video.videoWidth
 
 // ---------- optional CarPlay audio ----------
 const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-const mseAudioClock=new Map(),activeAudio=new Set(),audioSchedule=new Map();
+const mseAudioClock=new Map(),activeAudio=new Map(),audioSchedule=new Map();
 let audioContext=null,audioOffered=false,audioPackets=[],videoStamp=null,videoStampAt=0;
 let audioGestureTimer=0;
 function audioPlaying(){return audioOffered&&audioContext&&audioContext.state==='running'}
 function canStartAudio(){return audioOffered&&shown&&(useWebCodecs||(!video.paused&&!video.seeking))&&!document.hidden}
 let audioDropped=0;
 function requestAudio(){if(receiverReady)send({type:'audio',enabled:!!(canStartAudio()&&audioPlaying())})}
-function clearAudioPlaybackQueue(){
- audioPackets=[];audioSchedule.clear();
- for(const source of activeAudio){
+// A format/clock restart belongs to one stream, not to the other active streams.
+function retireAudioSources(stream){
+ for(const [source,id] of activeAudio){
+  if(stream!==undefined&&id!==stream)continue;
   source.onended=null;
   try{source.stop()}catch(e){}
-  source.disconnect();
+  source.disconnect();activeAudio.delete(source);
  }
- activeAudio.clear();
+}
+function clearAudioPlaybackQueue(){
+ audioPackets=[];audioSchedule.clear();
+ retireAudioSources();
 }
 function clearAudio(){
  clearAudioPlaybackQueue();audioDropped=0;videoStamp=null;mseAudioClock.clear();
@@ -201,9 +205,15 @@ function drainAudio(){
   const duration=frames/rate;
   let state=audioSchedule.get(stream);
   if(!state){state=newAudioStream(rate,channels);audioSchedule.set(stream,state)}
-  const previous=state.last,formatChanged=state.rate!==rate||state.channels!==channels;
+  const formatChanged=state.rate!==rate||state.channels!==channels;
+  const clockReset=state.last&&packet.stamp-state.last.stamp<=-250000;
+  if(formatChanged||clockReset){
+   retireAudioSources(stream);
+   state=newAudioStream(rate,channels);audioSchedule.set(stream,state);
+  }
+  const previous=state.last;
   const elapsed=previous?(packet.stamp-previous.stamp)/1e6:0;
-  if(previous&&!formatChanged&&elapsed<=0&&elapsed> -0.25){audioDropped++;continue}
+  if(previous&&elapsed<=0){audioDropped++;continue}
   let gap=previous?elapsed-previous.duration:0;
   if(Math.abs(gap)<0.012)gap=0;
   const follows=!!previous&&!formatChanged&&elapsed>0&&gap<0.25;
@@ -240,7 +250,7 @@ function drainAudio(){
   }
   const source=audioContext.createBufferSource();
   source.buffer=audio;source.playbackRate.value=speed;
-  source.connect(audioContext.destination);activeAudio.add(source);
+  source.connect(audioContext.destination);activeAudio.set(source,stream);
   source.onended=()=>{activeAudio.delete(source);source.disconnect()};
   source.start(at);
   state.rate=rate;state.channels=channels;
