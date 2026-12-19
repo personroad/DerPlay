@@ -308,21 +308,21 @@ final class CarPlayAudio {
                 player.play()
             }
             updateFeedback()
-
-
         } catch {
             rejected += 1
             if rejected <= 3 { onLog?(CWL("音频数据包被拒绝：{1}", [String(describing: error.localizedDescription)])) }
         }
     }
     private func logNativeStatistics(now: Double) {
-    if now >= nextStatistics {
-        nextStatistics = now + 5
-        let position = player?.lastRenderTime.flatMap { player?.playerTime(forNodeTime: $0) }?.sampleTime
-        onLog?("F04 native render: decodedSamples=\(signalWindow.samples) nonSilent=\(signalWindow.nonSilent) invalid=\(signalWindow.invalid) peak=\(signalWindow.peak) renderedFrames=\(renderedFrames) playerSampleTime=\(String(describing: position)) engineRunning=\(engine?.isRunning == true) playerPlaying=\(player?.isPlaying == true) recoveries=\(backlogRecoveries)")
-        signalWindow = NativeSignalWindow()
-        onLog?(CWL("音频状态：数据包={1}，队列={2}ms，欠载={3}，延迟={4}，溢出={5}，拒绝={6}", [String(describing: packets), String(describing: playbackFlow.queuedFrames * 1000 / format.sampleRate), String(describing: playbackFlow.underruns), String(describing: latePackets), String(describing: overflowPackets), String(describing: rejected)]))
-    }
+        if now >= nextStatistics {
+            nextStatistics = now + 5
+            let position: AVAudioFramePosition?
+            if let player, let time = player.lastRenderTime { position = player.playerTime(forNodeTime: time)?.sampleTime }
+            else { position = nil }
+            onLog?("F04 native render: decodedSamples=\(signalWindow.samples) nonSilent=\(signalWindow.nonSilent) invalid=\(signalWindow.invalid) peak=\(signalWindow.peak) renderedFrames=\(renderedFrames) playerSampleTime=\(String(describing: position)) engineRunning=\(engine?.isRunning == true) playerPlaying=\(player?.isPlaying == true) recoveries=\(backlogRecoveries)")
+            signalWindow = NativeSignalWindow()
+            onLog?(CWL("音频状态：数据包={1}，队列={2}ms，欠载={3}，延迟={4}，溢出={5}，拒绝={6}", [String(describing: packets), String(describing: playbackFlow.queuedFrames * 1000 / format.sampleRate), String(describing: playbackFlow.underruns), String(describing: latePackets), String(describing: overflowPackets), String(describing: rejected)]))
+        }
     }
     #if os(iOS)
     private func logAudioRouteSnapshot(event: String) {
