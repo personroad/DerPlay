@@ -61,11 +61,11 @@ final class CarPlayAudio {
     private let holdsBackgroundAudioSession: () -> Bool
     private var active = true
     private var playing = false
-    private var suppressedCarAudio = false
     private var playbackGeneration: UInt64 = 0
     #if os(iOS)
     private var routeObserver: NSObjectProtocol?
     private var interruptionObserver: NSObjectProtocol?
+    private var mediaResetObserver: NSObjectProtocol?
     private var playbackInterrupted = false
     private var resumeDenied = false
     #endif
@@ -118,12 +118,24 @@ final class CarPlayAudio {
                     self?.queue.async { [weak self] in
                         guard let self, self.active else { return }
                         self.logAudioRouteSnapshot(event: "route-change/\(reason)")
-                        if self.onBrowserAudio == nil, !self.suppressLocalCarAudioReplay() {
+                        if self.onBrowserAudio == nil {
                             self.recoverStoppedPlaybackGraph()
                         }
                     }
                 }
                 self.logAudioRouteSnapshot(event: onBrowserAudio == nil ? "native-route-observer-installed" : "browser-forwarding-route-observer-installed")
+            }
+            if onBrowserAudio == nil, self.mediaResetObserver == nil {
+                self.mediaResetObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { [weak self] _ in
+                    self?.queue.async { [weak self] in
+                        guard let self, self.active else { return }
+                        self.retirePlaybackGraph()
+                        if let microphone = self.microphone {
+                            microphone.cancelPendingActivation()
+                            DispatchQueue.main.async { microphone.stop() }
+                        }
+                    }
+                }
             }
             if onBrowserAudio == nil, self.interruptionObserver == nil {
                 self.interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
@@ -168,6 +180,9 @@ final class CarPlayAudio {
                 onBrowserAudio(buffer, browserTimestamp(packet.timestamp, arrival: arrival))
                 return
             }
+            // SETUP admits exactly one sink. Native playback follows the system route;
+            // the browser branch above never schedules the local player. A port type
+            // cannot establish that the selected endpoint is our own receiver.
             // A negotiated private input must not depend on local speaker playback.
             if let microphone, !microphoneStartRequested, interruptionGate.allowsActivation {
                 microphoneStartRequested = true
@@ -176,7 +191,7 @@ final class CarPlayAudio {
             }
             guard let buffer = try decoder.decode(packet.samples) else { return }
             #if os(iOS)
-            guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay() else { return }
+            guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied else { return }
             #endif
             // AVAudioEngine may stop on a hardware format change without an interruption.
             // Retire its queued buffers before admission so a full stale queue cannot
@@ -194,7 +209,6 @@ final class CarPlayAudio {
                     needsMicrophone: false,
                     holdsBackgroundAudioSession: holdsBackgroundAudioSession())
                 logAudioRouteSnapshot(event: "projection-playback-activated")
-                guard !suppressLocalCarAudioReplay() else { return }
                 #endif
                 let engine: AVAudioEngine
                 if let existing = self.engine { engine = existing }
@@ -260,24 +274,6 @@ final class CarPlayAudio {
         onLog?("F04 route snapshot [\(event)]: category=\(session.category.rawValue) mode=\(session.mode.rawValue) options=\(session.categoryOptions.rawValue) inputs=[\(inputs)] outputs=[\(outputs)] availableInputs=[\(available)] rate=\(session.sampleRate) inputChannels=\(session.inputNumberOfChannels) outputChannels=\(session.outputNumberOfChannels)")
     }
 
-    // Conservative loop guard: never replay received projection audio into CarAudio.
-    // Browser forwarding bypasses this guard because it does not use the local engine.
-    private func suppressLocalCarAudioReplay() -> Bool {
-        let carAudio = AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .carAudio }
-        if carAudio {
-            if !suppressedCarAudio {
-                suppressedCarAudio = true
-                onLog?("F04 route guard: CarAudio selected; local replay suppressed without route override")
-            }
-            retirePlaybackGraph()
-            return true
-        }
-        if suppressedCarAudio {
-            suppressedCarAudio = false
-            onLog?("F04 route guard: non-CarAudio route; local replay eligible")
-        }
-        return false
-    }
     private func recoverStoppedPlaybackGraph() {
         guard playing, engine?.isRunning != true else { return }
         onLog?("F04 playback graph stopped by system; rebuilding on next admitted packet")
@@ -341,6 +337,7 @@ final class CarPlayAudio {
         #if os(iOS)
         if let routeObserver { NotificationCenter.default.removeObserver(routeObserver); self.routeObserver = nil }
         if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver); self.interruptionObserver = nil }
+        if let mediaResetObserver { NotificationCenter.default.removeObserver(mediaResetObserver); self.mediaResetObserver = nil }
         #endif
         if let microphone { microphone.cancelPendingActivation(); DispatchQueue.main.async { microphone.stop() } }; microphone = nil
         data.stop(); control.stop(); player?.stop(); engine?.stop(); playbackFlow.clearQueue()

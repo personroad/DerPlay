@@ -46,9 +46,16 @@ ProjectionAudioSession.renderQueue.sync {
     precondition(s.calls == [true,true,false])
     _ = try! ProjectionAudioSession.prepareProjectionPlayback(needsMicrophone:false,holdsBackgroundAudioSession:false)
     precondition(!s.categoryOptions.contains(.allowBluetooth)) // HFP released after delayed auxiliary teardown
+    precondition(s.category == .playback) // owner-created duplex retired after the full session
     ProjectionAudioSession.deactivateSessionIfIdle(releaseSpeakerOverride:true,holdsBackgroundAudioSession:{false})
     ProjectionAudioSession.deactivateSessionIfIdle(releaseSpeakerOverride:true,holdsBackgroundAudioSession:{false})
     precondition(s.calls == [true,true,false,true,false]) // exactly one owned release
+    // An existing host duplex session is not projection-owned and must not be demoted.
+    s.category = .playAndRecord; s.categoryOptions = [.allowBluetooth]
+    _ = try! ProjectionAudioSession.prepareProjectionPlayback(needsMicrophone:true,holdsBackgroundAudioSession:false)
+    ProjectionAudioSession.deactivateSessionIfIdle(releaseSpeakerOverride:true,holdsBackgroundAudioSession:{false})
+    _ = try! ProjectionAudioSession.prepareProjectionPlayback(needsMicrophone:false,holdsBackgroundAudioSession:false)
+    precondition(s.category == .playAndRecord && s.categoryOptions.contains(.allowBluetooth))
 }
 print("PASS: actual session owner, browser-only/suppressed/failed activation, shared leases, delayed HFP retirement")
 '''

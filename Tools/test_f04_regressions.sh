@@ -48,6 +48,9 @@ run_gate browser-audio-receive python3 Tools/test_browser_audio_receive.py
 run_gate handlebar-volume python3 Tools/test_handlebar_volume_context.py
 run_gate capability-admission python3 Tools/test_audio_capability_admission.py
 run_gate browser-audio-restart-budget python3 Tools/test_browser_audio_restart_budget.py
+run_gate browser-audio-negotiation python3 Tools/test_browser_audio_negotiation.py
+run_gate carlife-audio-negotiation python3 Tools/test_carlife_audio_negotiation.py
+run_gate projection-session-ownership python3 Tools/test_projection_session_ownership.py
 run_gate media-preflight python3 Tools/test_media_setup_preflight.py
 run_gate browser-native-pcm python3 Tools/test_browser_native_pcm_path.py
 run_gate audio-privacy python3 Tools/test_audio_policy_privacy.py

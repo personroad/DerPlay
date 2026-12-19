@@ -230,6 +230,13 @@ final class CfmotoOutput {
         session?.append(data, keyframe: keyframe)
     }
 
+    // Receiver owner queue only; Session publishes the snapshot under its lock.
+    var projectionReady: Bool { session?.projectionReady == true }
+    func projectionReadinessCheck() -> () -> Bool {
+        let current = session
+        return { [weak current] in current?.projectionReady == true }
+    }
+
     func requestMirrorPage(completion: @escaping (Bool) -> Void) {
         guard let session else { completion(false); return }
         session.requestMirrorPage(completion: completion)
@@ -262,6 +269,8 @@ final class CfmotoOutput {
         private var automotiveSourceSize: (Int, Int)?
         private let lock = NSLock()
         private var cancelled = false
+        private var negotiatedProjection = false
+        var projectionReady: Bool { lock.withLock { !cancelled && negotiatedProjection } }
         private var acceptingFrames = true
         private var inputFlow: any ProjectionOutputFlow
         private var receivedFrames = 0
@@ -1404,6 +1413,7 @@ final class CfmotoOutput {
             guard (profile.automotiveAdapter != nil || profile.usesOpenCfMotoCore), active, state != lastAutomotiveState,
                   let callback = onAutomotiveState else { return }
             lastAutomotiveState = state
+            lock.withLock { negotiatedProjection = state == .negotiated || state == .transmitting }
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.active else { return }
                 callback(state)

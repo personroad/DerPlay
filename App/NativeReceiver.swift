@@ -96,6 +96,11 @@ final class NativeReceiver {
     private var browserAudioNegotiation = BrowserAudioNegotiation()
     private var pendingBrowserSource: ((ReceiverConfiguration) -> Void)?
     private var browserAudioChange = UUID()
+    private var externalAudioPreflightRun: UUID?
+    private var externalAudioNegotiation = BrowserAudioNegotiation()
+    private var pendingExternalAudioSource: ((ReceiverConfiguration) -> Void)?
+    private var externalAudioChange = UUID()
+    private var externalAudioUsesEasyConn = false
     /// Main thread: a browser keeps hitching.
     var onStaleBrowserSource: (() -> Void)?
     var onBrowserStruggling: ((String, String) -> Void)?
@@ -213,8 +218,10 @@ final class NativeReceiver {
                     self.fail("Projection source registration: \(error)")
                 }
             }
-            if configuration.requiresBrowserAudioReadiness && configuration.effectiveBrowserAudio {
+            if configuration.requiresBrowserAudioReadiness && configuration.audioEnabled {
                 self.startBrowserAudioPreflight(configuration: configuration, preferredViewer: preferredViewer, launch: launch)
+            } else if (configuration.requiresCarLifeAudioReadiness || configuration.requiresEasyConnAudioReadiness) && configuration.audioEnabled {
+                self.startExternalAudioPreflight(configuration: configuration, launch: launch)
             } else {
                 launch(configuration)
             }
@@ -236,7 +243,7 @@ final class NativeReceiver {
             preferredViewer: preferredViewer, browserAudio: false, mapEnabled: configuration.externalMapEnabled,
             configureCallbacks: { [weak self] output in
                 self?.configureBrowserCallbacks(output, run: run)
-                output.beginAudioReadiness(run: run)
+                output.beginAudioReadiness(run: run, requiresAudioCapability: configuration.browserAudio)
                 output.onAudioSinkReadiness = { [weak self] in
                     self?.queue.async { [weak self] in
                         guard let self, self.generation == run else { return }
@@ -257,7 +264,7 @@ final class NativeReceiver {
         pendingBrowserSource = nil
         var admitted = configuration
         admitted.audioEnabled = enabled
-        videoOutput.setInitialAudioAdmission(enabled)
+        videoOutput.setInitialAudioAdmission(enabled && configuration.browserAudio)
         log("F04: browser readiness frozen for source negotiation; audio=\(enabled)")
         launch(admitted)
     }
@@ -279,7 +286,145 @@ final class NativeReceiver {
         }
     }
     func recheckBrowserAudioAdmission() {
-        queue.async { [weak self] in self?.scheduleBrowserAudioRenegotiation() }
+        queue.async { [weak self] in
+            self?.scheduleBrowserAudioRenegotiation()
+            self?.scheduleExternalAudioRenegotiation()
+        }
+    }
+    private func startExternalAudioPreflight(configuration: ReceiverConfiguration,
+                                            launch: @escaping (ReceiverConfiguration) -> Void) {
+        let run = generation
+        externalAudioPreflightRun = run
+        pendingExternalAudioSource = launch
+        externalAudioUsesEasyConn = configuration.requiresEasyConnAudioReadiness
+        let onReadiness: () -> Void = { [weak self] in
+            self?.queue.async { [weak self] in
+                guard let self, self.generation == run else { return }
+                self.resolveExternalAudioPreflight(configuration: configuration, timedOut: false)
+                self.scheduleExternalAudioRenegotiation()
+            }
+        }
+        if externalAudioUsesEasyConn, let profile = configuration.motorcycleProfile, profile.isAutomotiveEasyConn {
+            startEasyConnOutput(configuration: configuration, profile: profile, outputRun: run, onReadiness: onReadiness)
+        } else if configuration.requiresCarLifeAudioReadiness {
+            startCarLifeOutput(configuration: configuration, run: run, onReadiness: onReadiness)
+        }
+        queue.asyncAfter(deadline: .now() + 8) { [weak self] in
+            guard let self, self.generation == run else { return }
+            self.resolveExternalAudioPreflight(configuration: configuration, timedOut: true)
+        }
+    }
+    private func currentExternalAudioSinkReady(run: UUID) -> Bool {
+        guard externalAudioPreflightRun == run else { return false }
+        return externalAudioUsesEasyConn ? motorcyclePXC.projectionReady : carLife.currentProjectionReady(run: run)
+    }
+    private func resolveExternalAudioPreflight(configuration: ReceiverConfiguration, timedOut: Bool) {
+        guard let launch = pendingExternalAudioSource,
+              let enabled = externalAudioNegotiation.resolve(ready: currentExternalAudioSinkReady(run: generation), timedOut: timedOut) else { return }
+        pendingExternalAudioSource = nil
+        var admitted = configuration
+        admitted.audioEnabled = enabled
+        log("F04: external projection readiness frozen for source negotiation; audio=\(enabled)")
+        launch(admitted)
+    }
+    private func scheduleExternalAudioRenegotiation() {
+        let change = UUID(); externalAudioChange = change
+        let run = generation
+        guard externalAudioPreflightRun == run,
+              externalAudioNegotiation.needsRenegotiation(ready: currentExternalAudioSinkReady(run: run)) else { return }
+        queue.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self, self.generation == run, self.externalAudioChange == change else { return }
+            let ready = self.currentExternalAudioSinkReady(run: run)
+            guard self.externalAudioNegotiation.needsRenegotiation(ready: ready) else { return }
+            let check: () -> Bool
+            if self.externalAudioUsesEasyConn { check = self.motorcyclePXC.projectionReadinessCheck() }
+            else { check = { [weak self] in self?.carLife.currentProjectionReady(run: run) == true } }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.generation == run, check() == ready else { return }
+                self.onBrowserAudioRenegotiationNeeded?(ready)
+            }
+        }
+    }
+    private func startEasyConnOutput(configuration: ReceiverConfiguration, profile: MotorcycleProfile,
+                                     outputRun: UUID, onReadiness: (() -> Void)? = nil) {
+        let address = configuration.motorcycleAddress ?? ""
+        let state: (String) -> Void = self.makeOutputStateCallback(run: outputRun) { $0.onMotorcycleState?($1) }
+        let log: (String) -> Void = { [weak self] in self?.log($0) }
+        let keyframe: () -> Void = { [weak self] in self?.requestExternalKeyFrame(reason: "摩托车仪表解码恢复", expectedGeneration: outputRun) }
+        let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+            versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
+            model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+            width: configuration.width, height: configuration.height, rotation: 1)
+        let generation = self.generation
+        let onGiveUp: (() -> Void)?
+        if profile.isExperimentalEasyConn {
+            onGiveUp = { [weak self] in
+                self?.queue.async { [weak self] in
+                    guard let self, self.generation == generation else { return }
+                    self.fail("亿连实验连接失败，已停止。请查看日志或手动切换协议档。")
+                }
+            }
+        } else if profile == .ns150la || profile.pxcProfile.pxcVariant == .easyConnLegacy {
+            onGiveUp = { [weak self] in
+                self?.queue.async { [weak self] in
+                    guard let self, self.generation == generation else { return }
+                    self.fail(profile.pxcProfile.pxcVariant == .easyConnLegacy
+                        ? "\(profile.title) 未能建立或恢复仪表视频连接，已停止 CarPlay，请查看前面的日志"
+                        : "NS150LA 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
+                }
+            }
+        } else if profile == .cfmoto800MTX {
+            onGiveUp = { [weak self] in
+                self?.queue.async { [weak self] in
+                    guard let self, self.generation == generation else { return }
+                    self.fail("春风 800MT-X 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
+                }
+            }
+        } else {
+            onGiveUp = nil
+        }
+        let onReconnected: ((String) -> Void)? = profile == .cfmoto800MTX
+            ? { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: generation) }
+            : nil
+        var pxc = profile.pxcProfile
+        if profile == .easyConnGeneric || profile.isAutomotiveEasyConn {
+            pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS
+        }
+        let automotiveTouchBridge = self.makeProjectionTouchBridge(source: "automotive-easyconn", generation: generation)
+        let easyConnTouchBridge = self.makeProjectionTouchBridge(source: "easyconn-pxc", generation: generation)
+        let onNegotiatedCanvas: ((ProjectionVideoFormat) -> Void)? = profile.motoplayInitialCanvas != nil ? { [weak self] size in
+            self?.queue.async { [weak self] in
+                guard let self, self.generation == generation else { return }
+                profile.rememberMotoplayCanvas(width: size.width, height: size.height, ssid: configuration.ssid)
+            }
+        } : nil
+        self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, ssid: configuration.ssid, phone: phone,
+            profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
+            onGiveUp: onGiveUp, onReconnected: onReconnected,
+            onAutomotiveTouches: automotiveTouchBridge,
+            onEasyConnTouches: profile.motoplayInitialCanvas == nil ? easyConnTouchBridge : nil,
+            onAutomotiveButton: { [weak self] action, isCurrent in
+                self?.queue.async { [weak self] in
+                    guard let self, self.generation == generation, isCurrent() else { return }
+                    if let control = CarPlayControl(rawValue: action) { self.pressOnQueue(control) }
+                    else if let action = ProjectionPlaybackAction(rawValue: action) {
+                        self.activeInput?.sendPlayback(action)
+                    }
+                }
+            }, onAutomotiveState: self.makeOutputStateCallback(run: outputRun) { receiver, state in
+                    receiver.onAutomotiveState?(state)
+                    onReadiness?()
+                }, onNegotiatedCanvas: onNegotiatedCanvas)
+    }
+    private func startCarLifeOutput(configuration: ReceiverConfiguration, run: UUID, onReadiness: (() -> Void)? = nil) {
+        let input = makeOutputInputCallbacks(source: "carlife", run: run)
+        carLife.start(targetAddress: configuration.carLifeAddress, width: configuration.width,
+            height: configuration.height, fps: configuration.maxFPS, readinessRun: run, callbacks: .init(
+                onLog: { [weak self] in self?.log($0) },
+                onState: makeOutputStateCallback(run: run) { $0.onCarLifeState?($1) },
+                onTouches: input.touches, onControl: input.control,
+                onKeyframeRequest: { [weak self] in self?.requestExternalKeyFrame(reason: $0, expectedGeneration: run) },
+                onProjectionReadiness: onReadiness))
     }
     private func makeAudioPolicy() -> DerPlayAudioPolicy {
         #if os(iOS)
@@ -575,67 +720,8 @@ final class NativeReceiver {
                         onState: state, onLog: log, onControl: self.makeOutputInputCallbacks(source: "kove24", run: outputRun).control,
                         requestKeyframe: keyframe)
                 } else if profile.transport == .easyConn {
-                    let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
-                        versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
-                        model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-                        width: configuration.width, height: configuration.height, rotation: 1)
-                    let generation = self.generation
-                    let onGiveUp: (() -> Void)?
-                    if profile.isExperimentalEasyConn {
-                        onGiveUp = { [weak self] in
-                            self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation else { return }
-                                self.fail("亿连实验连接失败，已停止。请查看日志或手动切换协议档。")
-                            }
-                        }
-                    } else if profile == .ns150la || profile.pxcProfile.pxcVariant == .easyConnLegacy {
-                        onGiveUp = { [weak self] in
-                            self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation else { return }
-                                self.fail(profile.pxcProfile.pxcVariant == .easyConnLegacy
-                                    ? "\(profile.title) 未能建立或恢复仪表视频连接，已停止 CarPlay，请查看前面的日志"
-                                    : "NS150LA 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
-                            }
-                        }
-                    } else if profile == .cfmoto800MTX {
-                        onGiveUp = { [weak self] in
-                            self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation else { return }
-                                self.fail("春风 800MT-X 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
-                            }
-                        }
-                    } else {
-                        onGiveUp = nil
-                    }
-                    let onReconnected: ((String) -> Void)? = profile == .cfmoto800MTX
-                        ? { [weak self] address in self?.watchVideoAfterReconnect(.cfmoto, address: address, run: generation) }
-                        : nil
-                    var pxc = profile.pxcProfile
-                    if profile == .easyConnGeneric || profile.isAutomotiveEasyConn {
-                        pxc.negotiatedFPSLimit = configuration.genericEasyConnMaxFPS
-                    }
-                    let automotiveTouchBridge = self.makeProjectionTouchBridge(source: "automotive-easyconn", generation: generation)
-                    let easyConnTouchBridge = self.makeProjectionTouchBridge(source: "easyconn-pxc", generation: generation)
-                    let onNegotiatedCanvas: ((ProjectionVideoFormat) -> Void)? = profile.motoplayInitialCanvas != nil ? { [weak self] size in
-                        self?.queue.async { [weak self] in
-                            guard let self, self.generation == generation else { return }
-                            profile.rememberMotoplayCanvas(width: size.width, height: size.height, ssid: configuration.ssid)
-                        }
-                    } : nil
-                    self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, ssid: configuration.ssid, phone: phone,
-                        profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
-                        onGiveUp: onGiveUp, onReconnected: onReconnected,
-                        onAutomotiveTouches: automotiveTouchBridge,
-                        onEasyConnTouches: profile.motoplayInitialCanvas == nil ? easyConnTouchBridge : nil,
-                        onAutomotiveButton: { [weak self] action, isCurrent in
-                            self?.queue.async { [weak self] in
-                                guard let self, self.generation == generation, isCurrent() else { return }
-                                if let control = CarPlayControl(rawValue: action) { self.pressOnQueue(control) }
-                                else if let action = ProjectionPlaybackAction(rawValue: action) {
-                                    self.activeInput?.sendPlayback(action)
-                                }
-                            }
-                        }, onAutomotiveState: self.makeOutputStateCallback(run: outputRun) { $0.onAutomotiveState?($1) }, onNegotiatedCanvas: onNegotiatedCanvas)
+                    guard self.externalAudioPreflightRun != self.generation || !self.externalAudioUsesEasyConn else { return }
+                    self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: outputRun)
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
                     let token = self.koveVideoSource.currentRevision
@@ -721,14 +807,9 @@ final class NativeReceiver {
             }
         }
         providers[.carLife] = {
+            guard self.externalAudioPreflightRun != self.generation else { return }
             if configuration.carLifeEnabled {
-                let input = self.makeOutputInputCallbacks(source: "carlife", run: outputRun)
-                self.carLife.start(targetAddress: configuration.carLifeAddress, width: configuration.width,
-                    height: configuration.height, fps: configuration.maxFPS, callbacks: .init(
-                        onLog: { [weak self] in self?.log($0) },
-                        onState: self.makeOutputStateCallback(run: outputRun) { $0.onCarLifeState?($1) },
-                        onTouches: input.touches, onControl: input.control,
-                        onKeyframeRequest: { [weak self] in self?.requestExternalKeyFrame(reason: $0, expectedGeneration: outputRun) }))
+                self.startCarLifeOutput(configuration: configuration, run: outputRun)
             }
         }
         providers[.carLinkDirect] = {
@@ -963,6 +1044,8 @@ final class NativeReceiver {
         let retiringRun = generation
         pendingBrowserSource = nil; browserPreflightRun = nil
         browserAudioNegotiation = BrowserAudioNegotiation(); browserAudioChange = UUID()
+        pendingExternalAudioSource = nil; externalAudioPreflightRun = nil
+        externalAudioNegotiation = BrowserAudioNegotiation(); externalAudioChange = UUID(); externalAudioUsesEasyConn = false
         runtime.stop(cancelListener: { $0.stop() }, resetBeforeOutputs: {
             instrumentRecovery.reset()
             receivedBrowserVideo = false

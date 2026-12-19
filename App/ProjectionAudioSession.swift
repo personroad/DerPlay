@@ -9,6 +9,7 @@ import AVFoundation
 struct ProjectionHFPAdmissionOwnership {
     enum Change: Equatable { case none, add, remove }
     private(set) var ownsAdmission = false
+    private var ownsDuplexCategory = false
     private var retired = false
 
     func proposedChange(needsMicrophone: Bool, optionAlreadyPresent: Bool) -> Change {
@@ -24,9 +25,12 @@ struct ProjectionHFPAdmissionOwnership {
         }
     }
 
+    // Only a category actually installed by this owner may be retired.
+    mutating func recordDuplexCategoryChange() { ownsDuplexCategory = true }
+    var mayRetireDuplexCategory: Bool { retired && ownsDuplexCategory }
     mutating func markRetired() { retired = true }
     mutating func markActive() { retired = false }
-    mutating func reset() { ownsAdmission = false; retired = false }
+    mutating func reset() { ownsAdmission = false; ownsDuplexCategory = false; retired = false }
 }
 
 /// Shared Apple audio-session owner for projection and background playback.
@@ -88,10 +92,11 @@ public enum ProjectionAudioSession {
         // paired stereo Bluetooth devices can disappear from the route picker or reject
         // a user route selection. HFP admission is retained across playback activations: a separate capture
         // may still be active. Release only at full media-session retirement.
-        let compatible = session.category == .playAndRecord ||
+        let retireOwnedDuplex = !needsMicrophone && session.category == .playAndRecord && bluetoothHFPAdmission.mayRetireDuplexCategory
+        let compatible = (session.category == .playAndRecord && !retireOwnedDuplex) ||
             (!needsMicrophone && session.category == .playback)
         let category: AVAudioSession.Category = needsMicrophone ? .playAndRecord :
-            (session.category == .playAndRecord ? .playAndRecord : .playback)
+            (session.category == .playAndRecord && !retireOwnedDuplex ? .playAndRecord : .playback)
         var options: AVAudioSession.CategoryOptions = compatible ? session.categoryOptions : []
         if holdsBackgroundAudioSession || session.categoryOptions.contains(.mixWithOthers) {
             options.insert(.mixWithOthers)
@@ -114,18 +119,20 @@ public enum ProjectionAudioSession {
             }
         }
         let mode = compatible ? session.mode : .default
+        let introducesDuplex = session.category != .playAndRecord && category == .playAndRecord
         if session.category != category || session.mode != mode || session.categoryOptions != options {
             try session.setCategory(category, mode: mode, options: options)
         }
+        if introducesDuplex { bluetoothHFPAdmission.recordDuplexCategoryChange() }
         if category == .playAndRecord { bluetoothHFPAdmission.commit(hfpChange) }
         else { bluetoothHFPAdmission.reset() }
         try session.setActive(true)
         projectionSessionActivated = true
         bluetoothHFPAdmission.markActive()
 
-        // CarAudio alone cannot distinguish a physical receiver from our virtual receiver.
-        // Never change the user's route to break a loop. The native renderer must instead
-        // suppress local replay while CarAudio is selected.
+        // The selected port type is not receiver identity. SETUP isolates browser
+        // and native sinks; local-only projection does not declare audio. Never
+        // force a route here. Device-level loopback still requires physical acceptance.
         return .systemSelected
     }
 
@@ -133,7 +140,7 @@ public enum ProjectionAudioSession {
     /// plays in it: deactivating would stop that player too and iOS would suspend the app.
     public static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {
         guard playingStreams == 0 else { return }
-        // Browser-only, suppressed and failed-activation streams must not
+        // Browser-only, idle and failed-activation streams must not
         // deactivate a system session that projection never activated.
         if releaseSpeakerOverride && !projectionSessionActivated && !hasSpeakerOverride {
             // setCategory may have succeeded before a failed setActive. Retire

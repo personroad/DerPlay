@@ -23,7 +23,11 @@ bindings = []
 for obj, provider in [('carLife','carLife'), ('carLinkDirect','carLinkDirect'), ('carLink','carLinkRelay')]:
     block = receiver.split(f'        providers[.{provider}] = {{',1)[1].split('        providers[.',1)[0]
     selected = [line.strip() for line in block.splitlines() if 'let input = self.makeOutputInputCallbacks' in line or f'self.{obj}.onTouches =' in line or f'self.{obj}.onControl =' in line]
-    if obj == 'carLife' and 'callbacks: .init(' in block:
+    if obj == 'carLife' and 'startCarLifeOutput(configuration:' in block:
+        helper = section('    private func startCarLifeOutput(', '    private func makeAudioPolicy()')
+        bindings.append(helper)
+        selected = ['startCarLifeOutput(configuration: configuration, run: outputRun)']
+    elif obj == 'carLife' and 'callbacks: .init(' in block:
         call = block[block.index('self.carLife.start('):block.index('\n            }')]
         selected.append(call)
     else:
@@ -56,14 +60,15 @@ final class Listener: DerPlayProvider {
     func stop() {}
 }
 final class Resource {}
-struct Configuration { let carLifeAddress: String? = nil; let width=800, height=480, maxFPS=30 }
+struct ReceiverConfiguration { let carLifeAddress: String? = nil; let width=800, height=480, maxFPS=30 }
 final class Output {
     struct Callbacks {
         var onLog: ((String)->Void)?; var onState: ((String)->Void)?
         var onTouches: (([TouchPoint])->Void)?; var onControl: ((CarPlayControl)->Void)?
         var onKeyframeRequest: ((String)->Void)?
+        var onProjectionReadiness: (() -> Void)? = nil
     }
-    func start(targetAddress: String?, width: Int, height: Int, fps: Int, callbacks: Callbacks) {
+    func start(targetAddress: String?, width: Int, height: Int, fps: Int, readinessRun: UUID? = nil, callbacks: Callbacks) {
         onTouches=callbacks.onTouches; onControl=callbacks.onControl
     }
     var onTouches: (([TouchPoint]) -> Void)?
@@ -78,7 +83,7 @@ final class Host {
     var activeInput: ProjectionInputEndpoint? { sessionManager.sessionValues.first?.media }
     var inputState = ProjectionInputState(contactCount: 5)
     let carLife = Output(), carLinkDirect = Output(), carLink = Output()
-    let configuration = Configuration()
+    let configuration = ReceiverConfiguration()
     var onCarLifeState: ((String)->Void)?
     func makeOutputStateCallback<Value>(run: UUID, deliver: @escaping (Host, Value)->Void) -> (Value)->Void { { _ in } }
     func requestExternalKeyFrame(reason: String, expectedGeneration: UUID) {}

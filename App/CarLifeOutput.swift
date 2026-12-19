@@ -33,6 +33,22 @@ final class CarLifeOutput {
     private var queryReplies = 0
     private var discoveryErrorLogged = false
     private var timer: DispatchSourceTimer?
+    private let readinessLock = NSLock()
+    private var readinessRun: UUID?
+    private var projectionReady = false
+
+    func currentProjectionReady(run: UUID) -> Bool {
+        readinessLock.lock(); defer { readinessLock.unlock() }
+        return readinessRun == run && projectionReady
+    }
+    private func refreshProjectionReadiness() {
+        let ready = session?.projectionReady == true
+        readinessLock.lock()
+        let changed = projectionReady != ready
+        projectionReady = ready
+        readinessLock.unlock()
+        if changed { callbacks.onProjectionReadiness?() }
+    }
 
     // A callback bundle belongs to one output run. Install it on the owner
     // queue only after the previous run's release callbacks have completed.
@@ -42,14 +58,16 @@ final class CarLifeOutput {
         var onTouches: (([TouchPoint]) -> Void)? = nil
         var onControl: ((CarPlayControl) -> Void)? = nil
         var onKeyframeRequest: ((String) -> Void)? = nil
+        var onProjectionReadiness: (() -> Void)? = nil
     }
     private var callbacks = Callbacks()
 
-    func start(targetAddress: String?, width: Int, height: Int, fps: Int, callbacks: Callbacks = .init()) {
+    func start(targetAddress: String?, width: Int, height: Int, fps: Int, readinessRun: UUID? = nil, callbacks: Callbacks = .init()) {
         queue.async { [weak self] in
             guard let self else { return }
             self.stopOnQueue()
             self.callbacks = callbacks
+            self.readinessLock.lock(); self.readinessRun = readinessRun; self.readinessLock.unlock()
             self.running = true
             self.targetAddress = targetAddress.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
             self.videoWidth = width; self.videoHeight = height; self.maxFPS = max(1, min(60, fps))
@@ -122,10 +140,15 @@ final class CarLifeOutput {
         }
         guard let session else { connection.cancel(); return }
         session.attach(link)
+        refreshProjectionReadiness()
         connection.stateUpdateHandler = { [weak self, weak session, weak link] state in
             guard let self, let session, let link else { return }
             switch state {
-            case .ready: self.receive(link, session: session)
+            case .ready:
+                guard self.session === session, session.owns(link) else { return }
+                link.ready = true
+                self.refreshProjectionReadiness()
+                self.receive(link, session: session)
             case .failed, .cancelled: self.ended(session, link: link, reason: CWL("连接已断开"))
             default: break
             }
@@ -151,6 +174,7 @@ final class CarLifeOutput {
                 while let message = try CarLifeFraming.take(from: &link.buffer, channel: link.channel) {
                     try session.receive(message)
                     guard self.session === session else { return }
+                    self.refreshProjectionReadiness()
                 }
             } catch {
                 session.close(reason: CWL("协议错误：{1}", [String(describing: error.localizedDescription)]))
@@ -166,6 +190,7 @@ final class CarLifeOutput {
         guard self.session === session, session.owns(link) || !session.active else { return }
         session.close(reason: reason ?? CWL("会话结束"))
         self.session = nil
+        refreshProjectionReadiness()
         parameters = VideoParameterSets(codec: .h264)
         if running { state(CWL("CarLife：已断开，正在等待车机重新连接")) }
     }
@@ -174,6 +199,7 @@ final class CarLifeOutput {
         guard let session, let failure = session.transportFailure() else { return }
         session.close(reason: failure)
         self.session = nil
+        refreshProjectionReadiness()
         state(CWL("CarLife：{1}，正在等待车机重新连接", [String(describing: failure)]))
     }
 
@@ -333,6 +359,7 @@ final class CarLifeOutput {
         timer?.cancel(); timer = nil
         listeners.forEach { $0.cancel() }; listeners.removeAll()
         session?.close(reason: CWL("CarPlay 已停止")); session = nil
+        readinessLock.lock(); readinessRun = nil; projectionReady = false; readinessLock.unlock()
         parameters = VideoParameterSets(codec: .h264); warnedCodec = false
         if discoverySocket >= 0 { close(discoverySocket); discoverySocket = -1 }
         discoveryErrorLogged = false
@@ -362,6 +389,7 @@ final class CarLifeOutput {
 private final class Link {
     let connection: NWConnection
     let channel: Int
+    var ready = false
     var buffer = Data()
     var pendingBytes = 0
     /// Last time a write completed (or the first write started); detects stalled sockets.
@@ -606,6 +634,12 @@ private final class Session {
     private var profile: Profile?
     private var deviceSent = false, authAnswered = false, authAccepted = false
     private var streaming = false
+    private var hasRequestedVideo = false
+    var projectionReady: Bool {
+        // A pause is not a disconnected receiver. Only the first video request
+        // establishes readiness; later pauses retain the authenticated lifetime.
+        active && authenticated && hasRequestedVideo && channels[1]?.ready == true && channels[2]?.ready == true
+    }
     private var encryptionRequested = false
     private let width: Int, height: Int, maxFPS: Int
     private var fps: Int
@@ -709,7 +743,7 @@ private final class Session {
             send(encoderChannel, 65544, CarLifeProtoWriter().number(1, Int64(width)).number(2, Int64(height)).number(3, Int64(fps)).data)
         case 98313:
             try require(authenticated, "unexpected_phase")
-            streaming = true; waitingForKeyframe = true
+            streaming = true; hasRequestedVideo = true; waitingForKeyframe = true
             onState?(CWL("CarLife：车机已请求画面，正在等待关键帧"))
             requestKeyframe(CWL("车机请求画面"))
         case 98314:

@@ -30,7 +30,9 @@ predicate, = re.findall(r"^    var effectiveBrowserAudio: Bool \{[^\n]+\}$", con
 # The same effective flag must configure browser advertisement and packet routing.
 assert "browserAudio: configuration.effectiveBrowserAudio" in receiver
 assert "if configuration.effectiveBrowserAudio {" in receiver
-assert "configuration.browserAudio" not in receiver
+assert receiver.count("configuration.browserAudio") == 2
+assert "requiresAudioCapability: configuration.browserAudio" in receiver
+assert "setInitialAudioAdmission(enabled && configuration.browserAudio)" in receiver
 # The product switch and forced instrument exceptions continue to supply the
 # shared declaration/session gate; preserve both local and regular receiver starts.
 assert controller.count("audioEnabled: supportsCarPlayAudio(outputPort: outputPort)") == 2

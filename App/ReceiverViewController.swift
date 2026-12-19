@@ -1479,9 +1479,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         receiver.onBrowserAudioRenegotiationNeeded = { [weak self] ready in
             guard let self, self.running, self.modeControl.selectedSegmentIndex == 1,
-                  self.outputMode == .browser else { return }
+                  (self.outputMode == .browser || self.outputMode == .carLife || self.outputMode == .automotiveEasyConn) else { return }
             let foreground = UIApplication.shared.applicationState == .active
-            let reason = ready ? CWL("浏览器音频接收端已就绪，重新协商音频通道") : CWL("浏览器音频接收端已断开，重新协商无音频通道")
+            let reason = ready ? CWL("投屏接收端已就绪，重新协商音频通道") : CWL("投屏接收端已断开，重新协商无音频通道")
             switch self.browserAudioRestartBudget.request(reason: reason, foreground: foreground) {
             case .restart:
                 self.restartCarPlay(reason: reason, forBrowserAudioNegotiation: true)
@@ -3584,7 +3584,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             // The HLS endpoint is session-scoped and exists only for the explicit
             // in-app AirPlay output mode. Browser and instrument modes stay unchanged.
             config.airPlayStreamID = outputMode == .airPlay ? UUID() : nil
-            config.requiresBrowserAudioReadiness = outputMode == .browser && config.audioEnabled && outputPort != nil && soundOutput == .browser
+            config.requiresBrowserAudioReadiness = outputMode == .browser && config.audioEnabled && outputPort != nil
+            config.requiresCarLifeAudioReadiness = outputMode == .carLife && config.audioEnabled
+            config.requiresEasyConnAudioReadiness = outputMode == .automotiveEasyConn && config.audioEnabled
             if !projectionRestart.isAutomatic {
                 projectionRestart.resetManualProjection(); browserAudioRestartBudget.reset()
                 reportedScreen = nil; primaryViewer = nil
@@ -4234,6 +4236,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         pictureInPicture.returnedToForeground()
         receiver.setLocalVideoEnabled(true)
+        // Re-evaluate the live sink rather than replay a stale background reason.
+        _ = browserAudioRestartBudget.takePendingReason()
         receiver.recheckBrowserAudioAdmission()
         if running { UIApplication.shared.isIdleTimerDisabled = true }
         resumeLocalVideo()
@@ -4245,8 +4249,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if instrumentRecoveryDeferred, let instrument = instrumentSourceRecovery {
             instrumentRecoveryDeferred = false
             restartCarPlay(reason: "\(instrument.displayName)仪表已回连，正在恢复 CarPlay 视频源", recoveringInstrument: instrument)
-        } else if outputMode == .browser, let reason = browserAudioRestartBudget.takePendingReason() {
-            restartCarPlay(reason: reason, forBrowserAudioNegotiation: true)
         } else if let reason = projectionRestart.takePending() {
             restartCarPlay(reason: reason, forPerformance: true)
         } else {

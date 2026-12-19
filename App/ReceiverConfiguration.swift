@@ -142,8 +142,10 @@ struct ReceiverConfiguration {
     var wifiChannel: UInt8 = 36
     var audioEnabled = true
     var browserAudio = false
-    // Only same-device browser audio needs pre-negotiation sink readiness.
+    // Local-source external sinks require pre-negotiation readiness where implemented.
     var requiresBrowserAudioReadiness = false
+    var requiresCarLifeAudioReadiness = false
+    var requiresEasyConnAudioReadiness = false
     /// The browser may advertise/receive audio only when the session declares
     /// CarPlay audio capability and a browser output exists. Keep the requested preference
     /// separate from effective admission at the host boundary.

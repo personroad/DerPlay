@@ -12,7 +12,7 @@ def part(s, a, b):
     i = s.index(a); return s[i:s.index(b,i)]
 state = part(c, 'struct BrowserAudioNegotiation', 'struct ReceiverConfiguration')
 server = part(v, '    private let audioReadinessLock', '    /// Last observed source format')
-preflight = part(r, '    private func startBrowserAudioPreflight(', '    private func makeAudioPolicy()').replace('private func ', 'func ')
+preflight = part(r, '    private func startBrowserAudioPreflight(', '    private func startExternalAudioPreflight(').replace('private func ', 'func ')
 assert 'admitted.audioEnabled = enabled' in preflight
 assert 'guard self.browserPreflightRun != self.generation else { return }' in r
 assert 'pendingBrowserSource = nil; browserPreflightRun = nil' in r
@@ -24,7 +24,7 @@ fixture = r'''
 import Foundation
 // STATE
 struct ReceiverConfiguration {
-    var audioEnabled=true, videoOutputPort: UInt16?=9888, secureVideoOutputPort: UInt16?=nil
+    var audioEnabled=true, browserAudio=true, videoOutputPort: UInt16?=9888, secureVideoOutputPort: UInt16?=nil
     var width=800,height=480,maxFPS=30,browserPerformance=0,showTouches=false,externalMapEnabled=false
 }
 final class Client {
@@ -54,8 +54,9 @@ final class Host {
     var onBrowserAudioRenegotiationNeeded:((Bool)->Void)?
     var launched:[Bool]=[]
     func log(_ s:String){}
+    func scheduleExternalAudioRenegotiation(){}
     func configureBrowserCallbacks(_ output:VideoOutputServer,run:UUID){}
-    func start(){queue.sync{startBrowserAudioPreflight(configuration:ReceiverConfiguration(),preferredViewer:nil,launch:{[weak self] in self?.launched.append($0.audioEnabled)})};videoOutput.queue.sync{}}
+    func start(browserAudio:Bool=true){queue.sync{startBrowserAudioPreflight(configuration:ReceiverConfiguration(browserAudio:browserAudio),preferredViewer:nil,launch:{[weak self] in self?.launched.append($0.audioEnabled)})};videoOutput.queue.sync{}}
     func flush(){queue.sync{};videoOutput.queue.sync{}}
     func timeout(){queue.sync{resolveBrowserAudioPreflight(configuration:ReceiverConfiguration(),timedOut:true)};flush()}
     func retire(){queue.sync{generation=UUID();pendingBrowserSource=nil;browserPreflightRun=nil;browserAudioNegotiation=BrowserAudioNegotiation();browserAudioChange=UUID()}}
@@ -83,6 +84,9 @@ let absent=Host();absent.start();absent.timeout();precondition(absent.launched =
 var late:[Bool]=[];absent.onBrowserAudioRenegotiationNeeded={late.append($0)}
 absent.videoOutput.update(Client(),id:UUID(),ready:true,capable:true);absent.flush()
 RunLoop.main.run(until:Date().addingTimeInterval(3.2));precondition(late == [true] && absent.launched == [false])
+let native=Host();native.start(browserAudio:false)
+native.videoOutput.update(Client(),id:UUID(),ready:true,capable:false);native.flush()
+precondition(native.launched == [true] && !native.videoOutput.browserAudio)
 let retired=Host();retired.start();let old=retired.generation;retired.retire()
 retired.videoOutput.update(Client(),id:UUID(),ready:true,capable:true);retired.flush();retired.timeout()
 precondition(retired.launched.isEmpty && !retired.videoOutput.currentAudioSinkReady(run:retired.generation))

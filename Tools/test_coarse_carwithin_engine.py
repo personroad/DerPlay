@@ -24,7 +24,7 @@ public final class NWConnection {
     var sent:[Data]=[]; var ready:(()->Void)?; var terminal:(()->Void)?; var read:((Data)->Void)?; var eof:(()->Void)? }
 struct ReceiverConfiguration {
     enum Codec { case h264, h265; var displayName:String { "fixture" } }
-    var requiresBrowserAudioReadiness=false; var effectiveBrowserAudio=false
+    var requiresBrowserAudioReadiness=false; var effectiveBrowserAudio=false; var requiresCarLifeAudioReadiness=false; var requiresEasyConnAudioReadiness=false
     var audioEnabled=true; var width=800; var height=480; var maxFPS=30; var videoCodec:Codec = .h265
     var deviceID="fixture-id"; var name="fixture-name"; var port:UInt16=12345
     struct MotorcycleProfile { enum Transport { case kove450RRH264 }; let transport: Transport }
@@ -68,6 +68,7 @@ final class NativeReceiver {
 // ACTUAL_SELECTION
     }
     func startBrowserAudioPreflight(configuration:ReceiverConfiguration,preferredViewer:UUID?,launch:@escaping (ReceiverConfiguration)->Void){ fatalError("not a browser fixture") }
+    func startExternalAudioPreflight(configuration:ReceiverConfiguration,launch:@escaping (ReceiverConfiguration)->Void){ fatalError("not a CarLife fixture") }
     func startOutputs(configuration:ReceiverConfiguration,preferredViewer:UUID?,requestNinebotNavigation:(()->Void)?) {
         runtime.startOutputs(actions:["output":{
             precondition(self.runtime.sourceDescriptor != nil, "output started without a Core-owned source")

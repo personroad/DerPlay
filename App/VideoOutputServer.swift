@@ -154,6 +154,7 @@ final class VideoOutputServer {
     private let audioReadinessLock = NSLock()
     private var audioSinkReady = false
     private var audioReadinessRun: UUID?
+    private var readinessRequiresAudioCapability = true
     var onAudioSinkReadiness: (() -> Void)?
     func currentAudioSinkReady(run: UUID) -> Bool {
         audioReadinessLock.lock(); defer { audioReadinessLock.unlock() }
@@ -161,12 +162,13 @@ final class VideoOutputServer {
     }
     // Owner queue only. A delayed listener startup must not expose a previous
     // run's readiness to the receiver's preflight timeout.
-    func beginAudioReadiness(run: UUID) {
+    func beginAudioReadiness(run: UUID, requiresAudioCapability: Bool = true) {
         audioReadinessLock.lock(); defer { audioReadinessLock.unlock() }
         audioReadinessRun = run; audioSinkReady = false
+        readinessRequiresAudioCapability = requiresAudioCapability
     }
     private func refreshAudioSinkReadiness() {
-        let ready = clients.values.contains { $0.mode == .webSocket && $0.browserReady && $0.audioCapable }
+        let ready = clients.values.contains { $0.mode == .webSocket && $0.browserReady && (!readinessRequiresAudioCapability || $0.audioCapable) }
         audioReadinessLock.lock()
         let changed = audioSinkReady != ready
         audioSinkReady = ready

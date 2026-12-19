@@ -19,17 +19,23 @@ require("setCategory(" not in engine and "setActive(" not in engine,
         "CarPlay stream does not mutate AVAudioSession category or activation directly")
 require('overrideOutputAudioPort(.speaker)' not in policy and '.defaultToSpeaker' not in policy,
         "shared owner never forces the speaker")
-require('portType == .carAudio' in engine and engine.count('!suppressLocalCarAudioReplay()') == 2,
-        "native replay is guarded before and after session preparation")
-require(engine.index('if let onBrowserAudio') < engine.index('!suppressLocalCarAudioReplay()'),
-        "browser forwarding is independent of local replay guard")
+require('portType == .carAudio' not in engine and 'suppressLocalCarAudioReplay' not in engine,
+        "native renderer does not reject a system-selected port type")
+receive = engine[engine.index('private func receive(_ wire: Data)'):engine.index('private func logAudioRouteSnapshot')]
+forward = receive[receive.index('if let onBrowserAudio'):receive.index('if let microphone, !microphoneStartRequested')]
+require('onBrowserAudio(buffer,' in forward and 'return' in forward and 'scheduleBuffer' not in forward and
+        'prepareProjectionPlayback' not in forward and receive.index('if let onBrowserAudio') < receive.index('prepareProjectionPlayback'),
+        "browser forwarding returns before native activation, microphone and scheduling")
+require('AVAudioSession.mediaServicesWereResetNotification' in engine and 'removeObserver(mediaResetObserver)' in engine and
+        'self.retirePlaybackGraph()' in engine[engine.index('AVAudioSession.mediaServicesWereResetNotification'):engine.index('if onBrowserAudio == nil, self.interruptionObserver')],
+        "native graph and pending capture are retired on media service reset")
 release = policy[policy.index("public static func deactivateSessionIfIdle"):]
 require("setCategory(" not in release,
         "teardown does not overwrite the active category selected by another feature")
 require("dispatchPrecondition(condition: .onQueue(renderQueue))" in policy,
         "shared session mutation asserts render-queue ownership")
 
-require("let compatible = session.category == .playAndRecord" in policy and
+require("let compatible = (session.category == .playAndRecord && !retireOwnedDuplex)" in policy and
         "(!needsMicrophone && session.category == .playback)" in policy and
         "let mode = compatible ? session.mode : .default" in policy,
         "compatible playback and duplex categories retain mode/options across stream gaps")
@@ -63,8 +69,8 @@ require('self.playbackGeneration == generation' in engine and engine.count('play
 require('player = nil; engine = nil' in engine,
         'route recovery rebuilds the native playback graph')
 
-require(engine.index('if let microphone, !microphoneStartRequested') < engine.index('!suppressLocalCarAudioReplay()'),
-        'private microphone request is independent of local replay suppression')
+require(engine.index('if let microphone, !microphoneStartRequested') < engine.index('guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied'),
+        'private microphone request is independent of native playback admission')
 require('needsMicrophone: false' in engine and engine.index('guard granted else') < engine.index('self.prepareCaptureSession()'),
         'ordinary playback does not request duplex before microphone permission')
 require('ticket.claim()' in engine and '!ticket.isCancelled' in engine and 'microphone.cancelPendingActivation()' in engine,
@@ -75,7 +81,7 @@ require('if sessionLease' in stop and 'deactivateSessionIfIdle' not in stop,
 
 require('AVAudioSession.interruptionNotification' in engine and 'removeObserver(interruptionObserver)' in engine,
         'native playback interruption observer is scoped to stream lifetime')
-require('guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay()' in engine and
+require('guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied' in engine and
         'self.resumeDenied = !options.contains(.shouldResume)' in engine and
         'self.retirePlaybackGraph()' in engine,
         'native playback retires queued audio and respects interruption resume denial')
@@ -95,7 +101,10 @@ with tempfile.TemporaryDirectory() as tmp:
         'precondition(owned.ownsAdmission)',
         'precondition(owned.proposedChange(needsMicrophone: true, optionAlreadyPresent: true) == .none)',
         'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
+        'owned.recordDuplexCategoryChange()',
+        'precondition(!owned.mayRetireDuplexCategory)',
         'owned.markRetired()',
+        'precondition(owned.mayRetireDuplexCategory)',
         'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .remove)',
         'owned.markActive()',
         'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
@@ -107,6 +116,7 @@ with tempfile.TemporaryDirectory() as tmp:
         'precondition(hostOwned.proposedChange(needsMicrophone: true, optionAlreadyPresent: true) == .none)',
         'precondition(!hostOwned.ownsAdmission)',
         'hostOwned.markRetired()',
+        'precondition(!hostOwned.mayRetireDuplexCategory)',
         'precondition(hostOwned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
         'precondition(!hostOwned.ownsAdmission)',
         'var failedApply = ProjectionHFPAdmissionOwnership()',
