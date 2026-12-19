@@ -34,6 +34,10 @@ final class CarPlayAudio {
     private var active = true
     private var playing = false
     private var suppressedCarAudio = false
+    private var playbackGeneration: UInt64 = 0
+    #if os(iOS)
+    private var routeObserver: NSObjectProtocol?
+    #endif
     private var microphoneStartRequested = false
     private var rejected = 0
     private var firstTimestamp: UInt32?
@@ -69,6 +73,16 @@ final class CarPlayAudio {
         queue.async {
             guard self.active else { return }
             self.onBrowserAudio = onBrowserAudio
+            #if os(iOS)
+            if onBrowserAudio == nil, self.routeObserver == nil {
+                self.routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] _ in
+                    self?.queue.async { [weak self] in
+                        guard let self, self.active else { return }
+                        _ = self.suppressLocalCarAudioReplay()
+                    }
+                }
+            }
+            #endif
             self.data.onPacket = { [weak self] in self?.receive($0) }
         }
     }
@@ -135,9 +149,10 @@ final class CarPlayAudio {
             }
             guard let player else { return }
             playbackFlow.scheduled(frames: frames)
+            let generation = playbackGeneration
             player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
                 self?.queue.async { [weak self] in
-                    guard let self, self.active else { return }
+                    guard let self, self.active, self.playbackGeneration == generation else { return }
                     if self.playbackFlow.played(frames: frames) { self.player?.pause() }
                 }
             }
@@ -167,7 +182,9 @@ final class CarPlayAudio {
                 onLog?("F04 route guard: CarAudio selected; local replay suppressed without route override")
             }
             if playing {
+                playbackGeneration &+= 1
                 player?.stop(); engine?.stop(); playbackFlow.clearQueue()
+                player = nil; engine = nil
                 playing = false; ProjectionAudioSession.streamDidStop()
                 firstTimestamp = nil
                 feedbackLock.lock(); renderedSampleTime = nil; feedbackLock.unlock()
@@ -225,6 +242,10 @@ final class CarPlayAudio {
     }
     private func stopOnQueue() {
         guard active else { return }; active = false
+        playbackGeneration &+= 1
+        #if os(iOS)
+        if let routeObserver { NotificationCenter.default.removeObserver(routeObserver); self.routeObserver = nil }
+        #endif
         if let microphone { DispatchQueue.main.async { microphone.stop() } }; microphone = nil
         data.stop(); control.stop(); player?.stop(); engine?.stop(); playbackFlow.clearQueue()
         if playing {

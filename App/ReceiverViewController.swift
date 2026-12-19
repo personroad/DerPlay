@@ -1578,7 +1578,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         NotificationCenter.default.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(foregrounded), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(backgrounded), name: UIApplication.didEnterBackgroundNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(airPlayAudioRouteChanged),
+        NotificationCenter.default.addObserver(self, selector: #selector(airPlayAudioRouteChanged(_:)),
             name: AVAudioSession.routeChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screenCaptureStateChanged(_:)),
             name: UIScreen.capturedDidChangeNotification, object: nil)
@@ -6876,9 +6876,12 @@ extension ReceiverViewController {
         refreshAirPlayPlaybackStatus()
     }
 
-    @objc private func airPlayAudioRouteChanged() {
+    @objc private func airPlayAudioRouteChanged(_ notification: Notification) {
+        let reason = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? NSNumber)?.uintValue
+        let previous = (notification.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription)?.outputs.map { $0.portType.rawValue }.joined(separator: ",") ?? "unknown"
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            self.log("F04 route change: reason=\(reason.map { String($0) } ?? "unknown") previous=\(previous)")
             self.logScreenCaptureDiagnostics("audioRouteChanged")
             self.refreshAirPlayPlaybackStatus()
             self.refreshHandlebarBluetooth()

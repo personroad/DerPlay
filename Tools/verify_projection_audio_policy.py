@@ -33,3 +33,9 @@ require("playingStreams > 0 && session.category == .playAndRecord" in policy,
         "music startup preserves a live duplex category")
 require("session.category == .playback && playingStreams == 0" in policy,
         "auxiliary mixing does not reconfigure active projection playback")
+require('AVAudioSession.routeChangeNotification' in engine and 'removeObserver(routeObserver)' in engine,
+        'native route observer is installed and retired with stream')
+require('self.playbackGeneration == generation' in engine and engine.count('playbackGeneration &+= 1') == 2,
+        'stale player completions cannot consume a replacement queue')
+require('player = nil; engine = nil' in engine,
+        'route recovery rebuilds the native playback graph')
