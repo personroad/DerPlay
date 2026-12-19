@@ -89,6 +89,17 @@ public final class CarWithinControlListener {
                         self.log(self.localize("端口 {1} 已被占用，正在申请可用端口", [String(describing: port)]))
                         candidate.cancel(); self.listener = nil
                         self.start(port: nil)
+                    } else if self.isRecoverableListenerFailure(error) {
+                        // iOS can invalidate the listening socket while HFP takes
+                        // ownership of the audio route. The already admitted CarPlay
+                        // control connection must remain alive, so this is a listener
+                        // recovery and must not call the host's fatal onFailure path.
+                        self.log(self.localize("CarPlay 监听器临时失效（{1}），保留当前会话并重启监听", [String(describing: error.localizedDescription)]))
+                        candidate.cancel(); self.listener = nil
+                        self.queue.asyncAfter(deadline: .now() + .milliseconds(300)) { [weak self] in
+                            guard let self, self.isCurrent(), self.listener == nil else { return }
+                            self.start(port: port)
+                        }
                     } else if String(describing: error).contains("NoAuth") || error.localizedDescription.contains("NoAuth") {
                         self.onFailure(self.localize("Bonjour 服务注册被 iOS 拒绝（NoAuth）。请检查 Info.plist 的 NSBonjourServices 是否包含 _airplay._tcp，并在 iPhone 设置 > 隐私与安全性 > 本地网络中允许 DerPlay。", []))
                     } else { self.onFailure(self.localize("监听器失败：{1}", [String(describing: error.localizedDescription)])) }
@@ -106,6 +117,12 @@ public final class CarWithinControlListener {
                 start(port: nil)
             } else { onFailure(localize("无法创建监听器：{1}", [String(describing: error.localizedDescription)])) }
         } catch { onFailure(localize("无法创建监听器：{1}", [String(describing: error)])) }
+    }
+
+    private func isRecoverableListenerFailure(_ error: NWError) -> Bool {
+        let description = String(describing: error)
+        let localized = error.localizedDescription
+        return description.contains("DefunctConnection") || localized.contains("DefunctConnection")
     }
 
     public func stop() {
