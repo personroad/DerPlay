@@ -30,3 +30,5 @@ Build143 基于已通过 Apple Silicon full 的 Build142 Fix2 `588bd1ee`（Run #
 
 ### F04 Increment12 direction
 Use connection lifecycle and persisted target preferences, not physical/virtual CarAudio identity, for capability admission. Preserve instrument compatibility exceptions until validated. External startup intent is not connected readiness; do not claim dynamic declaration or route acceptance until verified.
+
+F04 Increment13: device audio preference identity may use an explicitly selected ThinkerRide BLE peripheral UUID (namespaced), not an IP or display name. Imported preset identity retains precedence. Do not infer actual sink readiness from selection.

@@ -87,7 +87,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     private var carPlayAudioChannelEnabled: Bool { soundSettings.carPlayAudioChannelEnabled }
     // Imported vehicle presets have a persistent ID. Do not use IP/name as identity.
-    private var audioDevicePreferenceID: String? { importedVehicle.map { "preset:" + $0.id } }
+    private var audioDevicePreferenceID: String? {
+        guard modeControl.selectedSegmentIndex != 2 else { return nil }
+        let bluetoothID = outputMode.motorcycleProfile?.transport == .thinkerRide
+            ? UserDefaults.standard.string(forKey: motorcycleBluetoothKey).flatMap(UUID.init(uuidString:)) : nil
+        return ProjectionAudioAdmission.deviceID(presetID: importedVehicle?.id, bluetoothID: bluetoothID)
+    }
     private func carPlayAudioChannelSwitch(deviceScoped: Bool = false) -> UISwitch {
         let toggle = UISwitch()
         let id = deviceScoped ? audioDevicePreferenceID : nil
@@ -110,7 +115,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private func supportsCarPlayAudio(outputPort: UInt16?) -> Bool {
         // A local-only CarPlay display has no external audio sink. For now external
         // startup remains a pre-negotiation snapshot, not a live readiness signal.
-        let externalRequested = modeControl.selectedSegmentIndex == 0 || outputMode != .browser || outputPort != nil
+        let externalRequested = modeControl.selectedSegmentIndex == 0 || (modeControl.selectedSegmentIndex == 1 && (outputMode != .browser || outputPort != nil))
         let enabled = ProjectionAudioAdmission.enabled(global: carPlayAudioChannelEnabled,
             device: ProjectionAudioAdmission.devicePreference(audioDevicePreferenceID, defaults: .standard),
             externalRequested: externalRequested, required: audioRequiredForInstrument, supported: true)

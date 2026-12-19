@@ -152,3 +152,8 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 - C01–C04: retain global preference; imported vehicle preset ID supports separate persisted audio override, read before negotiation. Other device identities and live readiness/re-negotiation remain open.
 - D07/D08: replace physical/virtual identification goal with source/sink isolation; existing suppression remains, silence not resolved.
 - Preserve required instrument exceptions pending device evidence; Apple Full and device tests not run.
+
+### Build146 Increment13
+- C03–C07: extend pre-negotiation device preference to explicitly selected ThinkerRide BLE peripheral UUID; preserve imported preset namespace and precedence. No IP/name inference; other protocols still pending.
+- B01/B02: explicitly restrict local external-output admission to local source mode; retain remote-source receiving and dedicated iPad sender behavior.
+- Six independent regression scripts and Swift parse passed. Actual connected-sink readiness, dynamic renegotiation, CarAudio silence, Apple Full and physical device validation remain open.

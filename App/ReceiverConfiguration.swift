@@ -11,6 +11,12 @@ struct ProjectionAudioAdmission {
         externalRequested && supported && (required || (global && (device ?? true)))
     }
 
+    static func deviceID(presetID: String?, bluetoothID: UUID?) -> String? {
+        if let presetID, !presetID.isEmpty { return "preset:" + presetID }
+        if let bluetoothID { return "ble:" + bluetoothID.uuidString.lowercased() }
+        return nil
+    }
+
     static func devicePreference(_ id: String?, defaults: UserDefaults) -> Bool? {
         guard let id else { return nil }
         return defaults.dictionary(forKey: "projectionAudioDevicePreferences.v1")?[id] as? Bool
