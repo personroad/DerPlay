@@ -1163,6 +1163,13 @@ final class NativeReceiver {
                     }
                 }
             }
+            if sendsCarLifeAudio {
+                voiceSource.vehicleMicRequest = { [weak self] stream, rate, sink in
+                    guard stream == 100 else { return }
+                    self?.carLife.requestVoiceMic(run: run, owner: owner, rate: rate,
+                                                  sink: sink, isCurrent: isCurrent)
+                }
+            }
             let navigation = pxcAudio != nil ? motorcyclePXC.wifiNavigationOutput(isCurrent: isCurrent) : nil
             voiceSource.vehicleVoiceSink = { [weak self] stream, type in
                 let isCall = stream == 100 && type == "telephony"
@@ -1170,6 +1177,12 @@ final class NativeReceiver {
                     (stream == 100 && ["alert", "navigation", "speechrecognition"].contains(type))
                 guard isCall || isPrompt else { return nil }
                 if sendsCarLifeAudio {
+                    if stream == 100, type == "speechrecognition",
+                       let id = self?.carLife.voiceSessionID(run: run) {
+                        return { [weak self] buffer, _ in
+                            self?.carLife.forwardVoice(buffer, sessionID: id, owner: owner, isCurrent: isCurrent)
+                        }
+                    }
                     // Alternate stream 101 already uses the CarLife TTS channel via the
                     // decoded-output callback. Explicit main-stream prompts also belong
                     // on TTS, so they cannot reconfigure or interrupt the media channel.

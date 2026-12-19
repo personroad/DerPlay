@@ -276,3 +276,8 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - Based on the cp2cl session behavior, close the CarLife TTS player after 700 ms without successfully queued navigation PCM. Keep the media channel active and announce TTS format again for the next prompt.
 - Keep timer work bounded to one scheduled check per CarLife session. A later prompt moves the deadline; protocol/session teardown remains authoritative.
 - CarLife VR still requires a target-specific active capture and fallback trial. Bluetooth HFP remains the call path.
+
+### Build146 Fix4 — CarLife Siri VR candidate
+- Admit CarLife Siri voice only when the authenticated VR socket is ready. Start car microphone recording only after a CarPlay microphone request, use the cp2cl VR and command-module state sequence, and stop recording and playback on retirement.
+- Repacketize the vehicle's mono 16 kHz PCM into the negotiated CarPlay microphone format. A missing first microphone frame retires VR and disables it for subsequent Siri requests in that CarLife session; the current request must be retried.
+- CarLife telephony stays on iOS/Bluetooth HFP. Apple Full and the target 4.0.M2.4 Siri audio/recording/lifecycle test remain pending.

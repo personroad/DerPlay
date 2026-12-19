@@ -468,7 +468,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
               "line": 375
             }
@@ -483,7 +483,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func stopOnQueue() {",
               "line": 909
             },
@@ -504,7 +504,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func stopOnQueue() {",
               "line": 909
             },
@@ -525,13 +525,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -564,7 +564,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -624,13 +624,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -663,7 +663,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -969,7 +969,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 840
             }
@@ -984,7 +984,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 840
             }
@@ -1029,7 +1029,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {",
               "line": 761
             }
@@ -1044,7 +1044,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 840
             }
@@ -1059,7 +1059,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func sendLegacyKeyFrameRequest() {",
               "line": 884
             }
@@ -1074,7 +1074,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 123
             }
@@ -1089,13 +1089,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func configureExternalProjection(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID,",
-              "line": 1279
+              "line": 1292
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {",
               "line": 1052
             }
@@ -1200,7 +1200,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -1239,7 +1239,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             }

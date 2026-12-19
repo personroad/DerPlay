@@ -36,11 +36,13 @@ final class CarLifeOutput {
     private var timer: DispatchSourceTimer?
     private let audioQueueSlots = DispatchSemaphore(value: 8)
     private let navigationQueueSlots = DispatchSemaphore(value: 4)
+    private let voiceQueueSlots = DispatchSemaphore(value: 4)
     private let audioDiagnostics = CarLifeAudioDiagnostics()
     private let readinessLock = NSLock()
     private var readinessRun: UUID?
     private var projectionReady = false
     private var readySessionID: UUID?
+    private var readyVoiceSessionID: UUID?
 
     func currentProjectionReady(run: UUID) -> Bool {
         readinessLock.lock(); defer { readinessLock.unlock() }
@@ -52,6 +54,7 @@ final class CarLifeOutput {
         let changed = projectionReady != ready
         projectionReady = ready
         readySessionID = ready ? session?.id : nil
+        readyVoiceSessionID = ready && session?.voiceReady == true ? session?.id : nil
         readinessLock.unlock()
         if changed { callbacks.onProjectionReadiness?() }
     }
@@ -140,6 +143,45 @@ final class CarLifeOutput {
         }
     }
 
+    func voiceSessionID(run: UUID) -> UUID? {
+        readinessLock.lock(); defer { readinessLock.unlock() }
+        return readinessRun == run ? readyVoiceSessionID : nil
+    }
+
+    func requestVoiceMic(run: UUID, owner: UUID, rate: Int, sink: ((Data) -> Void)?,
+                         isCurrent: @escaping () -> Bool) {
+        let sessionID = voiceSessionID(run: run)
+        queue.async { [weak self] in
+            guard let self, let session = self.session else { return }
+            if let sink {
+                guard isCurrent(), session.id == sessionID else { return }
+                session.startVoiceMic(owner: owner, rate: rate, sink: { data in
+                    if isCurrent() { sink(data) }
+                }, on: self.queue) { [weak self] in self?.refreshProjectionReadiness() }
+            } else {
+                session.stopVoice(owner: owner)
+            }
+        }
+    }
+
+    func forwardVoice(_ buffer: AVAudioPCMBuffer?, sessionID: UUID, owner: UUID,
+                      isCurrent: @escaping () -> Bool) {
+        guard let buffer else {
+            queue.async { [weak self] in self?.session?.stopVoice(owner: owner) }
+            return
+        }
+        guard isCurrent(), voiceQueueSlots.wait(timeout: .now()) == .success else { return }
+        let slots = voiceQueueSlots
+        let offeredAt = DispatchTime.now().uptimeNanoseconds
+        queue.async { [weak self] in
+            defer { slots.signal() }
+            guard let session = self?.session, session.id == sessionID, isCurrent(),
+                  DispatchTime.now().uptimeNanoseconds - offeredAt <= 250_000_000,
+                  let pcm = VehiclePCM16(buffer) else { return }
+            session.playVoice(pcm, owner: owner)
+        }
+    }
+
     func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
 
     // MARK: Listeners
@@ -190,7 +232,7 @@ final class CarLifeOutput {
                 guard self.session === session, session.owns(link) else { return }
                 link.ready = true
                 self.refreshProjectionReadiness()
-                if link.channel == 5 { self.log("CarLife VR: channel 9242 ready; microphone remains on the iOS route") }
+                if link.channel == 5 { self.log("CarLife VR: channel 9242 connected; recording requires a negotiated Siri session") }
                 self.receive(link, session: session)
             case .failed, .cancelled: self.ended(session, link: link, reason: CWL("连接已断开"))
             default: break
@@ -402,7 +444,7 @@ final class CarLifeOutput {
         timer?.cancel(); timer = nil
         listeners.forEach { $0.cancel() }; listeners.removeAll()
         session?.close(reason: CWL("CarPlay 已停止")); session = nil
-        readinessLock.lock(); readinessRun = nil; projectionReady = false; readySessionID = nil; readinessLock.unlock()
+        readinessLock.lock(); readinessRun = nil; projectionReady = false; readySessionID = nil; readyVoiceSessionID = nil; readinessLock.unlock()
         parameters = VideoParameterSets(codec: .h264); warnedCodec = false
         if discoverySocket >= 0 { close(discoverySocket); discoverySocket = -1 }
         discoveryErrorLogged = false
@@ -772,6 +814,14 @@ private final class Session {
     }
     private var audioFormats: [Int: AudioFormat] = [:]
     private var reportedVRData = false
+    private var voiceDisabled = false
+    private var voiceOwner: UUID?
+    private var voiceFormat: AudioFormat?
+    private var micSink: ((Data) -> Void)?
+    private var micRate = 16_000
+    private var micAttempt: UUID?
+    private var micBuffer = Data()
+    var voiceReady: Bool { projectionReady && channels[5]?.ready == true && !voiceDisabled }
     private var navigationDeadline: DispatchTime?
     private var navigationExpiryScheduled = false
     private static let navigationIdle: DispatchTimeInterval = .milliseconds(700)
@@ -812,14 +862,10 @@ private final class Session {
         switch message.id {
         case 0x00010022, 0x00010023, 0x00010024:
             guard authenticated, message.channel == 1 else { return }
-            if message.id == 0x00010023 {
-                reportedVRData = false
-            }
             log?("VR control: id=0x\(String(message.id, radix: 16)) bytes=\(message.payload.count)")
         case 0x00058001:
-            guard authenticated, message.channel == 5, !reportedVRData else { return }
-            reportedVRData = true
-            log?("VR microphone first payload: bytes=\(message.payload.count); iOS route active")
+            guard authenticated, message.channel == 5 else { return }
+            receiveVoiceMic(message.payload)
         case 98305:
             try require(profile == nil, "unexpected_phase")
             let payload = try proto()
@@ -959,6 +1005,109 @@ private final class Session {
             }
         }
         return nil
+    }
+
+    func startVoiceMic(owner: UUID, rate: Int, sink: @escaping (Data) -> Void, on queue: DispatchQueue,
+                       onUnavailable: @escaping () -> Void) {
+        guard voiceReady, (8000...48000).contains(rate), rate.isMultiple(of: 50) else { return }
+        if let previous = voiceOwner, previous != owner { stopVoice(owner: previous) }
+        voiceOwner = owner
+        micRate = rate
+        micSink = sink
+        micBuffer.removeAll(keepingCapacity: true)
+        reportedVRData = false
+        let attempt = UUID()
+        micAttempt = attempt
+        if !send(1, 0x00010024) || !reportVoiceState(recording: true) {
+            stopVoice(owner: owner)
+            voiceDisabled = true
+            onUnavailable()
+            return
+        }
+        log?("VR Siri microphone requested; input=16000Hz mono, CarPlay=\(rate)Hz")
+        queue.asyncAfter(deadline: .now() + .milliseconds(1800)) { [weak self] in
+            guard let self, self.active, self.micAttempt == attempt,
+                  self.micSink != nil, !self.reportedVRData else { return }
+            self.stopVoice(owner: owner)
+            self.voiceDisabled = true
+            self.log?("VR microphone timed out; the next Siri session uses the iOS system route")
+            onUnavailable()
+        }
+    }
+
+    func playVoice(_ pcm: VehiclePCM16, owner: UUID) {
+        guard voiceReady, voiceOwner == nil || voiceOwner == owner,
+              let link = channels[5], link.pendingBytes < Int(pcm.sampleRate) * Int(pcm.channels) / 2 else { return }
+        voiceOwner = owner
+        let format = AudioFormat(rate: Int(pcm.sampleRate), channels: Int(pcm.channels))
+        if voiceFormat != format {
+            if voiceFormat != nil { send(5, 0x00050004); voiceFormat = nil }
+            guard send(5, 0x00050002, format.declaration) else { return }
+            voiceFormat = format
+        }
+        send(5, 0x00050003, pcm.data)
+    }
+
+    func stopVoice(owner: UUID) {
+        guard voiceOwner == owner else { return }
+        if voiceFormat != nil { send(5, 0x00050004) }
+        if micSink != nil {
+            send(1, 0x00010023)
+            _ = reportVoiceState(recording: false)
+        }
+        voiceOwner = nil
+        voiceFormat = nil
+        micSink = nil
+        micAttempt = nil
+        micBuffer.removeAll(keepingCapacity: true)
+    }
+
+    private func reportVoiceState(recording: Bool) -> Bool {
+        let state = CarLifeProtoWriter().number(1, 4).number(2, recording ? 1 : 0).data
+        let status = CarLifeProtoWriter().number(1, 1).bytes(2, state).data
+        let vrSent = send(5, 0x00050005, status)
+        let controlSent = send(1, 0x00010026, status)
+        return vrSent && controlSent
+    }
+
+    private func receiveVoiceMic(_ bytes: Data) {
+        guard let micSink, voiceOwner != nil, !bytes.isEmpty,
+              bytes.count <= 8192, bytes.count.isMultiple(of: 2) else { return }
+        micBuffer.append(bytes)
+        // CarPlay's external microphone consumes exactly 20 ms per callback.
+        // Keep one look-ahead sample for linear interpolation across packet boundaries.
+        let sourceBytes = 640
+        let needed = micRate > 16_000 ? sourceBytes + 2 : sourceBytes
+        while micBuffer.count >= needed {
+            if !reportedVRData {
+                reportedVRData = true
+                log?("VR microphone first PCM frame received")
+            }
+            if micRate == 16_000 {
+                micSink(Data(micBuffer.prefix(sourceBytes)))
+            } else {
+                let outputFrames = micRate / 50
+                let samples = [UInt8](micBuffer.prefix(needed))
+                var output = Data(capacity: outputFrames * 2)
+                for frame in 0..<outputFrames {
+                    let position = frame * 16_000
+                    let offset = (position / micRate) * 2
+                    let fraction = position % micRate
+                    let left = Int(Int16(bitPattern: UInt16(samples[offset]) | UInt16(samples[offset + 1]) << 8))
+                    let value: Int
+                    if fraction == 0 {
+                        value = left
+                    } else {
+                        let right = Int(Int16(bitPattern: UInt16(samples[offset + 2]) | UInt16(samples[offset + 3]) << 8))
+                        value = left + (right - left) * fraction / micRate
+                    }
+                    output.append(UInt8(truncatingIfNeeded: value))
+                    output.append(UInt8(truncatingIfNeeded: value >> 8))
+                }
+                micSink(output)
+            }
+            micBuffer.removeFirst(sourceBytes)
+        }
     }
 
     private func scheduleNavigationExpiry(on queue: DispatchQueue, at deadline: DispatchTime) {
@@ -1133,6 +1282,7 @@ private final class Session {
 
     func close(reason: String) {
         guard active else { return }
+        if let voiceOwner { stopVoice(owner: voiceOwner) }
         active = false
         log?(CWL("会话结束：{1}（已发送 {2} 帧）", [String(describing: reason), String(describing: framesSent)]))
         channels.values.forEach { $0.connection.cancel() }

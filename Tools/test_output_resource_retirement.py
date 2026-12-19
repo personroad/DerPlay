@@ -61,6 +61,7 @@ final class Session {
     var onControl: ((CarPlayControl)->Void)?, onKeyframeRequest: ((String)->Void)?
     var authenticated = false
     var projectionReady = false
+    var voiceReady = false
     init(peer: String, width: Int, height: Int, maxFPS: Int) {}
     func tick() {}
     func close(reason: String) { onTouches?([]); onState?(reason) }
