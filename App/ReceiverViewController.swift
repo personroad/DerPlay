@@ -130,7 +130,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             externalRequested: externalRequested, required: audioRequiredForInstrument,
             supported: ProjectionAudioAdmission.hasAudioSink(mode: modeControl.selectedSegmentIndex,
                 browserOutput: outputMode == .browser, hasOutputPort: outputPort != nil,
-                browserSound: soundOutput == .browser, required: audioRequiredForInstrument))
+                output: soundOutput, required: audioRequiredForInstrument))
         log("F04 audio admission: mode=\(outputMode) externalRequested=\(externalRequested) required=\(audioRequiredForInstrument) advertised=\(enabled)")
         return enabled
     }
@@ -193,6 +193,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var primaryViewer: UUID?
     private var screenAdaptation: DispatchWorkItem?
     private let projectionRestart = ProjectionRestartCoordinator()
+    // Capability renegotiation is a protocol restart, not a performance restart.
+    // It has its own bounded budget so picture-quality changes cannot starve it.
+    private var browserAudioRestartBudget = BrowserAudioRestartBudget()
     private var lightLevel: Int { projectionRestart.performance.lightLevel }
     private var instrumentSourceRecovery: NativeReceiver.ReconnectingInstrument?
     private var instrumentRecoveryDeferred = false
@@ -1476,8 +1479,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         receiver.onBrowserAudioRenegotiationNeeded = { [weak self] ready in
             guard let self, self.running, self.modeControl.selectedSegmentIndex == 1,
-                  self.outputMode == .browser, UIApplication.shared.applicationState == .active else { return }
-            self.requestRestart(reason: ready ? CWL("浏览器音频接收端已就绪，重新协商音频通道") : CWL("浏览器音频接收端已断开，重新协商无音频通道"))
+                  self.outputMode == .browser else { return }
+            let foreground = UIApplication.shared.applicationState == .active
+            let reason = ready ? CWL("浏览器音频接收端已就绪，重新协商音频通道") : CWL("浏览器音频接收端已断开，重新协商无音频通道")
+            switch self.browserAudioRestartBudget.request(reason: reason, foreground: foreground) {
+            case .restart:
+                self.restartCarPlay(reason: reason, forBrowserAudioNegotiation: true)
+            case .deferred:
+                self.log(CWL("音频能力重新协商已暂存，回到前台后执行"))
+            case .exhausted:
+                self.log(CWL("本次投屏的音频能力重新协商次数已达上限；当前协议会话保持不变"))
+            }
         }
         receiver.onBrowserDisplay = { [weak self] display, viewerID in self?.browserReportedDisplay(display, viewerID: viewerID) }
         receiver.onStaleBrowserSource = { [weak self] in
@@ -3574,7 +3586,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             config.airPlayStreamID = outputMode == .airPlay ? UUID() : nil
             config.requiresBrowserAudioReadiness = outputMode == .browser && config.audioEnabled && outputPort != nil && soundOutput == .browser
             if !projectionRestart.isAutomatic {
-                projectionRestart.resetManualProjection(); reportedScreen = nil; primaryViewer = nil
+                projectionRestart.resetManualProjection(); browserAudioRestartBudget.reset()
+                reportedScreen = nil; primaryViewer = nil
                 instrumentSourceRecovery = nil
             }
             configureDisplay(&config)
@@ -4232,6 +4245,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if instrumentRecoveryDeferred, let instrument = instrumentSourceRecovery {
             instrumentRecoveryDeferred = false
             restartCarPlay(reason: "\(instrument.displayName)仪表已回连，正在恢复 CarPlay 视频源", recoveringInstrument: instrument)
+        } else if outputMode == .browser, let reason = browserAudioRestartBudget.takePendingReason() {
+            restartCarPlay(reason: reason, forBrowserAudioNegotiation: true)
         } else if let reason = projectionRestart.takePending() {
             restartCarPlay(reason: reason, forPerformance: true)
         } else {
@@ -4319,9 +4334,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             restartCarPlay(reason: reason, forPerformance: true)
         }
     }
-    private func restartCarPlay(reason: String, forPerformance: Bool = false, preservingBackgroundAudio: Bool = false, recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {
+    private func restartCarPlay(reason: String, forPerformance: Bool = false,
+                                forBrowserAudioNegotiation: Bool = false,
+                                preservingBackgroundAudio: Bool = false,
+                                recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {
         guard running, modeControl.selectedSegmentIndex == 1 else { return }
         if forPerformance, !projectionRestart.admitPerformanceRestart() { return }
+        if forBrowserAudioNegotiation, !browserAudioRestartBudget.admitRestart() {
+            log(CWL("本次投屏的音频能力重新协商次数已达上限；保持当前连接"))
+            return
+        }
         log(CWL("自动重启 CarPlay：{1}", [String(describing: reason)]))
         let keepScreen = reportedScreen, keepViewer = primaryViewer, performance = projectionRestart.performance
         let recoveryOutput = outputMode

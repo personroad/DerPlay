@@ -15,15 +15,23 @@ struct ProjectionAudioAdmission {
         }
     }
 
-    // A same-device source must not send audio back into its own system route.
-    // Only the implemented browser audio transport (or a documented instrument
-    // negotiation exception) can justify local-source admission. Remote sources
-    // are independent devices and retain native receiver playback.
+    // Resolve the actual selected sink, not merely the output protocol. Browser
+    // playback requires its implemented WebSocket sink; phone playback uses the
+    // native AVAudioEngine/system-selected route and is valid for every external
+    // projection mode. Remote sources remain independent of local-output policy.
     static func hasAudioSink(mode: Int, browserOutput: Bool, hasOutputPort: Bool,
-                             browserSound: Bool, required: Bool) -> Bool {
+                             output: ProjectionSoundOutput, required: Bool) -> Bool {
         if mode == 0 { return true }
         guard mode == 1 else { return false }
-        return (browserOutput && hasOutputPort && browserSound) || (!browserOutput && required)
+        if required { return true }
+        switch output {
+        case .phone:
+            return true
+        case .browser:
+            return browserOutput && hasOutputPort
+        case .carWithin:
+            return false
+        }
     }
 
     static func enabled(global: Bool, device: Bool?, externalRequested: Bool,
@@ -69,6 +77,54 @@ struct BrowserAudioNegotiation {
     }
     func needsRenegotiation(ready: Bool) -> Bool {
         declared.map { $0 != ready } ?? false
+    }
+}
+
+/// Audio capability changes require a fresh CarPlay source session because the
+/// negotiated /info and SETUP framing is immutable for a live session. Keep
+/// these restarts independent from the two performance-degradation restarts:
+/// a resolution/FPS adjustment must not consume the ability to add or withdraw
+/// the audio capability. The budget is bounded per manual projection run.
+struct BrowserAudioRestartBudget {
+    enum Decision: Equatable { case exhausted, deferred, restart }
+    static let maximumRestarts = 4
+
+    private(set) var restartCount = 0
+    private var pendingReason: String?
+
+    mutating func request(reason: String, foreground: Bool) -> Decision {
+        guard restartCount < Self.maximumRestarts else {
+            pendingReason = nil
+            return .exhausted
+        }
+        guard foreground else {
+            pendingReason = reason
+            return .deferred
+        }
+        pendingReason = nil
+        return .restart
+    }
+
+    mutating func admitRestart() -> Bool {
+        guard restartCount < Self.maximumRestarts else { return false }
+        restartCount += 1
+        pendingReason = nil
+        return true
+    }
+
+    mutating func takePendingReason() -> String? {
+        guard restartCount < Self.maximumRestarts else {
+            pendingReason = nil
+            return nil
+        }
+        let reason = pendingReason
+        pendingReason = nil
+        return reason
+    }
+
+    mutating func reset() {
+        restartCount = 0
+        pendingReason = nil
     }
 }
 

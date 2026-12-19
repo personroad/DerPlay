@@ -24,3 +24,10 @@
 - 控制中心依次选择 Bluetooth A2DP、Bluetooth HFP、AirPlay（如有）及 CarPlay；每次记录系统 route-change reason、category/mode/options、currentRoute 输入/输出 port type、可用输入端口类型、采样率和声道数。确认选择后不自动跳回。
 - 对 `.carAudio` 路由单独记录音频是否被抑制、是否有真实外部扬声器输出。不要仅凭 `.carAudio` 标记认定它是物理或虚拟设备；不要为了通过测试重新启用 speaker override。
 - 对比普通 `.playback` 与 `.playAndRecord`，确认 A2DP 不因双工会话而从可选输出列表消失；检查同一设备支持 HFP/A2DP 时系统优先级变化及音质。
+
+## Increment19 新增验收（NOT RUN）
+
+- **原生系统输出准入**：对本机 CarPlay 的每个非浏览器外部输出模式（CarLife、亿连及各既有仪表输出）分别设置全局/设备音频开关开/关，确认 `.phone` 选择时使用原生 AVAudioEngine/系统当前路由；开关关闭时不声明音频能力且视频/触控仍正常。特殊强制车型单独记录兼容例外。
+- **浏览器与原生输出互斥**：浏览器输出模式分别选 `.browser` 和 `.phone`；前者必须等待可播放浏览器 WebSocket `ready` 握手并只转发到浏览器，后者走本机系统路由且浏览器不接收 PCM。通话/Siri/模糊兼容输入仍不得转发到 LAN。
+- **CarAudio 路由稳定性及回环**：控制中心选中 `.carAudio` 后确认 AVAudioSession 实际激活、输出不自动跳回、声音可听且无回声/循环；再切换 A2DP/HFP、AirPlay（如有）及扬声器。记录 route-change reason、category/mode/options、输入输出 port type、采样率及声道；不记录 UID/名称、不强制扬声器、不用端口类型区分物理/虚拟设备。
+- **音频重新协商预算隔离**：先消耗两次画面性能重启，再模拟浏览器最后一个音频接收端断开/重新连接；确认音频能力重新协商仍可执行，后台状态变化合并并在回前台执行，单次手动投屏最多四次音频协议重启，手动新投屏重置预算。

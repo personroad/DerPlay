@@ -70,9 +70,11 @@ RTP -> authenticate/decrypt -> decode to Float32 PCM
 
 对支持 Dolby Atmos 的选定曲目同时记录音乐设置、接收端模式和 AirPods 控制中心空间音频状态。验证连接、切换、退出投屏和中断后的状态。现有 CarPlay 接收能力仍为单/双声道 PCM16、AAC-LC 及单声道 Opus，因此 H01–H05 的实际无损、空间音频和高规格通过条件需要对应路由的设备证据。［[Apple Music 空间音频说明](https://support.apple.com/en-ie/109354)］
 
-### CarAudio route evidence (Increment10)
+### CarAudio route policy (Increment19)
 
-`AVAudioSessionPortDescription.portType == .carAudio` is not a physical-device identity. Route-change diagnostics now retain each current and available port's OS-reported `portName`, `uid`, type, and channel count alongside category, mode, options, sample rate, and channel totals. These values are evidence for device captures only; they are deliberately not used as a virtual-versus-physical classifier or to force a different output route. A physical CarPlay receiver and a virtual projection endpoint still require controlled device-side comparison before any routing policy can safely distinguish them.
+The previous `portType == .carAudio` guard suppressed every native playback stream on that route before `prepareProjectionPlayback()` could activate the shared session. That behavior could explain a route that appears in Control Center but returns to the previous output, and it certainly prevented native audio from reaching any system-selected `.carAudio` output. The guard has been removed; this is a source-level correction, not proof that the user's route-switch symptom is fully fixed.
+
+Loop prevention now relies on the existing exclusive data-path decision made during media SETUP: a permitted browser route receives the decoded buffer through `onBrowserAudio` and returns without scheduling the native player; otherwise the native AVAudioEngine path receives it. Private playback/capture remains local and is never forwarded to browser viewers. The app does not classify `.carAudio` as physical or virtual, does not override the user's route, and does not force the speaker. A real iPhone/CarPlay matrix must still verify that this exclusive path does not create a device-level loop and that Control Center selection remains stable.
 
 ### Increment16
 Route diagnostics no longer record port names or persistent UIDs; the earlier diagnostic description above is historical. Browser PCM admission bounds pending work to 32 packets and expires packets after 250 ms of host queue age. This is a conservative latency/memory limit, not measured device tuning.

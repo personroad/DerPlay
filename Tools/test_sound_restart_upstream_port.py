@@ -30,6 +30,14 @@ for name in ('private func appendOnQueue(', 'private func sendWebSocket(_ payloa
     assert normalized(body(a,name))==normalized(body(b,name)),name
 for text in (a,b):
     assert text.index('if let hls, let format {',text.index('private func appendOnQueue(')) < text.index('try AnnexB.annexB(picture, in: accessUnit)')
-assert normalized(body(a,'private func deliver(').split('switch client.mode',1)[1])==normalized(body(b,'private func deliver(').split('switch client.mode',1)[1])
+active_delivery = body(a,'private func deliver(').split('switch client.mode',1)[1]
+upstream_delivery = body(b,'private func deliver(').split('switch client.mode',1)[1]
+# F04's browser-audio subscription becomes eligible only after the viewer's
+# first decodable keyframe starts its stream. This one host-owned notification
+# is intentionally inserted into the pinned upstream delivery path; all other
+# normalized behavior must remain byte-for-byte equivalent.
+assert active_delivery.count('refreshAudioDemand()') == 1
+assert 'client.waitingForIDR = false; client.streamStarted = true\n                refreshAudioDemand()' in active_delivery
+assert normalized(active_delivery.replace('                refreshAudioDemand()\n', '', 1)) == normalized(upstream_delivery)
 assert 'client.flow.' in body(a,'private func deliver(')
 print('PASS: 5 exact vendor source paths, pinned low-copy media methods and SDK flow, sound/restart live wiring; Apple/device acceptance pending')

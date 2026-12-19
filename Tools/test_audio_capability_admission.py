@@ -42,7 +42,7 @@ local = controller[controller.index("private func supportsCarPlayAudio"):control
 assert "ProjectionAudioAdmission.enabled" in local and "F04 audio admission:" in local
 assert "ProjectionAudioAdmission.externalRequested" in local
 assert "ProjectionAudioAdmission.hasAudioSink" in local
-assert "browserSound: soundOutput == .browser" in local
+assert "output: soundOutput" in local
 assert "audioEnabled: false, videoOutputPort: nil, deviceID: target.deviceID" in controller
 assert "audioEnabled: configuration.audioEnabled" in factory
 assert "features: CarWithinInfoEntry.features(audio: audioEnabled), audioEnabled: audioEnabled" in provider
@@ -111,17 +111,28 @@ var sinkChecks = 0
 for mode in [-1, 0, 1, 2, 3] {
  for browser in [false, true] {
   for port in [false, true] {
-   for sound in [false, true] {
+   for output in ProjectionSoundOutput.allCases {
     for required in [false, true] {
-     let sink = ProjectionAudioAdmission.hasAudioSink(mode: mode, browserOutput: browser, hasOutputPort: port, browserSound: sound, required: required)
-     precondition(sink == (mode == 0 || (mode == 1 && ((browser && port && sound) || (!browser && required)))))
+     let sink = ProjectionAudioAdmission.hasAudioSink(mode: mode, browserOutput: browser, hasOutputPort: port, output: output, required: required)
+     let expected: Bool
+     if mode == 0 { expected = true }
+     else if mode != 1 { expected = false }
+     else if required { expected = true }
+     else {
+      switch output {
+      case .phone: expected = true
+      case .browser: expected = browser && port
+      case .carWithin: expected = false
+      }
+     }
+     precondition(sink == expected)
      sinkChecks += 1
     }
    }
   }
  }
 }
-print("PASS: 80 same-device/remote audio sink combinations")
+print("PASS: \\(sinkChecks) remote/local mode × browser transport × port × selected audio sink combinations")
 var checks = 0
 for global in [false, true] {
  for device in [nil, false, true] as [Bool?] {

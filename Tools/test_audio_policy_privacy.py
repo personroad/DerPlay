@@ -19,6 +19,7 @@ policy_path = root / "Modules/DerPlayCore/Sources/DerPlayCore/AudioPlaybackFlow.
 policy = policy_path.read_text()
 contract = root / "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift"
 media = (root / "Engines/CarWithin/Source/CarPlayMediaSession.swift").read_text()
+audio = (root / "Engines/CarWithin/Source/CarPlayAudio.swift").read_text()
 
 # Review the actual advertised format table, not an assumed meaning of the
 # compatibility category. Its primary profile is bidirectional while the
@@ -51,6 +52,9 @@ assert 'let privatePlayback = inputRequested || privateType || ambiguousCompatib
 # Admission to playback and capture are separate: no new mic permission.
 assert 'let requested = streamType == 100 && (privateType || type == "default")' in policy
 assert 'browserAvailable && !privatePlayback && !microphoneRequested ? .browser : .local' in policy
+assert 'if let onBrowserAudio' in audio and 'prepareProjectionPlayback' in audio
+assert 'portType == .carAudio' not in audio and 'suppressLocalCarAudioReplay' not in audio
+assert 'setActive(' not in audio and 'setCategory(' not in audio
 assert 'privatePlayback: microphone.privatePlayback' in media
 assert 'microphoneRequested: microphone.requested' in media
 print("PASS: actual advertised compatibility input capability and private playback wiring (static)")
