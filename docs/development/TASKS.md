@@ -157,3 +157,8 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 - C03–C07: extend pre-negotiation device preference to explicitly selected ThinkerRide BLE peripheral UUID; preserve imported preset namespace and precedence. No IP/name inference; other protocols still pending.
 - B01/B02: explicitly restrict local external-output admission to local source mode; retain remote-source receiving and dedicated iPad sender behavior.
 - Six independent regression scripts and Swift parse passed. Actual connected-sink readiness, dynamic renegotiation, CarAudio silence, Apple Full and physical device validation remain open.
+
+### Build146 Increment14
+- F04 C03/C04: playback activation no longer withdraws projection-owned HFP while a separate capture may be active. Only successful full-session deactivation permits removal on subsequent playback activation. Background lease can defer retirement; aggregate capture leases remain open.
+- F04 B01/B02: extract actual preflight mode/port decision into shared host policy; 20 Swift combinations tested. Listening port is not receiver readiness; dynamic declaration/withdrawal remain open.
+- Six parallel local regression scripts, Swift parse and provider source lock passed. Apple Full and device tests not run.

@@ -76,3 +76,5 @@
 - 现在通过平台无关的 Swift 状态机仅追踪本所有者实际新增的 HFP bit；状态变更在 setCategory 成功后提交，失败不会误删其他宿主后来加入的选项。后续无麦克风双工激活只移除自己新增的 HFP，保留 A2DP、现有 mode/options 及其他宿主原先拥有的 HFP。
 - 增加源码回归门禁；策略静态检查、Swift parse、共享队列/中断/票据、64 组能力、2304 组隐私路由、PiP、浏览器 PCM、车把、配置、引擎来源与 Linux portable link 全部通过。
 - Apple Full、iPhone、A2DP/HFP、物理 CarPlay 与虚拟 CarPlay 真机仍未运行；CarAudio 虚拟/物理识别及虚拟路由无声问题仍阻塞。详见 [Increment9](F04-TAKEOVER-INCREMENT9.md)。
+
+Increment14: conservative HFP lifetime across playback/capture overlap; retirement eligibility only after successful full-session deactivation. Host preflight mode/port policy tested independently. No live receiver readiness or dynamic capability negotiation implemented. CarAudio silence remains open.

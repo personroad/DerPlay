@@ -48,7 +48,7 @@ require("ProjectionHFPAdmissionOwnership" in policy and
 require("options.insert(.allowBluetoothA2DP)" in policy and
         "case .add: options.insert(hfpOption)" in policy and
         "case .remove: options.remove(hfpOption)" in policy,
-        "microphone-free reuse removes only owned HFP admission while preserving A2DP output")
+        "playback retains HFP admission until full session retirement")
 require("session.category == .playback && playingStreams == 0" in policy,
         "auxiliary mixing does not reconfigure active projection playback")
 require('AVAudioSession.routeChangeNotification' in engine and 'removeObserver(routeObserver)' in engine,
@@ -94,13 +94,19 @@ with tempfile.TemporaryDirectory() as tmp:
         'owned.commit(.add)',
         'precondition(owned.ownsAdmission)',
         'precondition(owned.proposedChange(needsMicrophone: true, optionAlreadyPresent: true) == .none)',
+        'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
+        'owned.markRetired()',
         'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .remove)',
+        'owned.markActive()',
+        'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
+        'owned.markRetired()',
         'owned.commit(.remove)',
         'precondition(!owned.ownsAdmission)',
         'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: false) == .none)',
         'var hostOwned = ProjectionHFPAdmissionOwnership()',
         'precondition(hostOwned.proposedChange(needsMicrophone: true, optionAlreadyPresent: true) == .none)',
         'precondition(!hostOwned.ownsAdmission)',
+        'hostOwned.markRetired()',
         'precondition(hostOwned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
         'precondition(!hostOwned.ownsAdmission)',
         'var failedApply = ProjectionHFPAdmissionOwnership()',

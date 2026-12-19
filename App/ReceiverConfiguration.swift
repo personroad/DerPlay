@@ -6,6 +6,15 @@ import DerPlayCore
 /// Host-only policy: the selected target is not proof of a connected sink.
 /// Existing instrument exceptions are retained only for an external target.
 struct ProjectionAudioAdmission {
+    // A listening browser port is only a requested sink, not a connected viewer.
+    static func externalRequested(mode: Int, browserOutput: Bool, hasOutputPort: Bool) -> Bool {
+        switch mode {
+        case 0: return true // receive from another device
+        case 1: return !browserOutput || hasOutputPort
+        default: return false // outgoing iPad mode has separate negotiation
+        }
+    }
+
     static func enabled(global: Bool, device: Bool?, externalRequested: Bool,
                         required: Bool, supported: Bool) -> Bool {
         externalRequested && supported && (required || (global && (device ?? true)))

@@ -9,10 +9,11 @@ import AVFoundation
 struct ProjectionHFPAdmissionOwnership {
     enum Change: Equatable { case none, add, remove }
     private(set) var ownsAdmission = false
+    private var retired = false
 
     func proposedChange(needsMicrophone: Bool, optionAlreadyPresent: Bool) -> Change {
         if needsMicrophone { return optionAlreadyPresent ? .none : .add }
-        return ownsAdmission ? .remove : .none
+        return retired && ownsAdmission ? .remove : .none
     }
 
     mutating func commit(_ change: Change) {
@@ -23,7 +24,9 @@ struct ProjectionHFPAdmissionOwnership {
         }
     }
 
-    mutating func reset() { ownsAdmission = false }
+    mutating func markRetired() { retired = true }
+    mutating func markActive() { retired = false }
+    mutating func reset() { ownsAdmission = false; retired = false }
 }
 
 /// Shared Apple audio-session owner for projection and background playback.
@@ -81,7 +84,8 @@ public enum ProjectionAudioSession {
         // Keep an existing duplex session when it is already serving a negotiated input
         // stream. A playAndRecord session must explicitly admit A2DP output; otherwise
         // paired stereo Bluetooth devices can disappear from the route picker or reject
-        // a user route selection. HFP is admitted only while this activation needs input.
+        // a user route selection. HFP admission is retained across playback activations: a separate capture
+        // may still be active. Release only at full media-session retirement.
         let compatible = session.category == .playAndRecord ||
             (!needsMicrophone && session.category == .playback)
         let category: AVAudioSession.Category = needsMicrophone ? .playAndRecord :
@@ -114,6 +118,7 @@ public enum ProjectionAudioSession {
         if category == .playAndRecord { bluetoothHFPAdmission.commit(hfpChange) }
         else { bluetoothHFPAdmission.reset() }
         try session.setActive(true)
+        bluetoothHFPAdmission.markActive()
 
         // CarAudio alone cannot distinguish a physical receiver from our virtual receiver.
         // Never change the user's route to break a loop. The native renderer must instead
@@ -142,7 +147,10 @@ public enum ProjectionAudioSession {
             }
         }
         guard !keepAlive else { return }
-        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        do {
+            try session.setActive(false, options: .notifyOthersOnDeactivation)
+            if releaseSpeakerOverride { bluetoothHFPAdmission.markRetired() }
+        } catch { /* Preserve ownership for a later retirement attempt. */ }
     }
     #endif
 }

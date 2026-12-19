@@ -115,7 +115,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private func supportsCarPlayAudio(outputPort: UInt16?) -> Bool {
         // A local-only CarPlay display has no external audio sink. For now external
         // startup remains a pre-negotiation snapshot, not a live readiness signal.
-        let externalRequested = modeControl.selectedSegmentIndex == 0 || (modeControl.selectedSegmentIndex == 1 && (outputMode != .browser || outputPort != nil))
+        let externalRequested = ProjectionAudioAdmission.externalRequested(mode: modeControl.selectedSegmentIndex,
+            browserOutput: outputMode == .browser, hasOutputPort: outputPort != nil)
         let enabled = ProjectionAudioAdmission.enabled(global: carPlayAudioChannelEnabled,
             device: ProjectionAudioAdmission.devicePreference(audioDevicePreferenceID, defaults: .standard),
             externalRequested: externalRequested, required: audioRequiredForInstrument, supported: true)
