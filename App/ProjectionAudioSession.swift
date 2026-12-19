@@ -34,7 +34,7 @@ public enum ProjectionAudioSession {
         let session = AVAudioSession.sharedInstance()
         if session.category != .playback && session.category != .playAndRecord {
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        } else if ensureMixing && session.category == .playback && !session.categoryOptions.contains(.mixWithOthers) {
+        } else if ensureMixing && session.category == .playback && playingStreams == 0 && !session.categoryOptions.contains(.mixWithOthers) {
             try session.setCategory(.playback, mode: session.mode,
                                     options: session.categoryOptions.union(.mixWithOthers))
         }
@@ -53,7 +53,12 @@ public enum ProjectionAudioSession {
         let session = AVAudioSession.sharedInstance()
         var options: AVAudioSession.CategoryOptions = []
         if holdsBackgroundAudioSession { options.insert(.mixWithOthers) }
-        let category: AVAudioSession.Category = needsMicrophone ? .playAndRecord : .playback
+        // Do not downgrade a live duplex stream when a music stream starts.
+        let preserveDuplex = playingStreams > 0 && session.category == .playAndRecord
+        let category: AVAudioSession.Category = (needsMicrophone || preserveDuplex) ? .playAndRecord : .playback
+        if session.category == category && playingStreams > 0 {
+            options = session.categoryOptions
+        }
         if session.category != category || session.mode != .default || session.categoryOptions != options {
             try session.setCategory(category, mode: .default, options: options)
         }

@@ -38,6 +38,9 @@ required, = re.findall(r"^    private var audioRequiredForInstrument: Bool \{[^\
 for required_model in (".sundiroNS125LA", ".zongshenRT150E", ".ufr150vvl", ".easyConnLegacy"):
     assert required_model in required, required_model
 assert "required: audioRequiredForInstrument" in controller
+local = controller[controller.index("private func supportsCarPlayAudio"):controller.index("private let videoOutputSwitch")]
+assert "originalSupported: true" in local and "F04 audio admission:" in local
+assert "audioEnabled: false, videoOutputPort: nil, deviceID: target.deviceID" in controller
 assert "audioEnabled: configuration.audioEnabled" in factory
 assert "features: CarWithinInfoEntry.features(audio: audioEnabled), audioEnabled: audioEnabled" in provider
 assert "audioEnabled: config.audioEnabled" in info

@@ -100,12 +100,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return toggle
     }
     private func supportsCarPlayAudio(outputPort: UInt16?) -> Bool {
-        let originalSupported = outputMode == .browser && (outputPort != nil ||
-            (modeControl.selectedSegmentIndex == 1 && !videoOutputSwitch.isOn) ||
-            (modeControl.selectedSegmentIndex == 0 && UIDevice.current.userInterfaceIdiom == .pad))
-        return DerPlayAudioCapability.enabled(userEnabled: carPlayAudioChannelEnabled,
-            originalSupported: originalSupported, upstreamSupported: soundOutput != .phone,
+        // The local receiver implements audio negotiation independently of the
+        // preferred playback destination. Phone output must not hide CarAudio.
+        let enabled = DerPlayAudioCapability.enabled(userEnabled: carPlayAudioChannelEnabled,
+            originalSupported: true, upstreamSupported: soundOutput != .phone,
             required: audioRequiredForInstrument)
+        log("F04 audio admission: mode=\(outputMode) requested=\(carPlayAudioChannelEnabled) required=\(audioRequiredForInstrument) output=\(soundOutput) browserPort=\(String(describing: outputPort)) advertised=\(enabled)")
+        return enabled
     }
     private let videoOutputSwitch = UISwitch()
     private let browserMapSwitch = UISwitch()

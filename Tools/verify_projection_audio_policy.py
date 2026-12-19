@@ -28,3 +28,8 @@ require("setCategory(" not in release,
         "teardown does not overwrite the active category selected by another feature")
 require("dispatchPrecondition(condition: .onQueue(renderQueue))" in policy,
         "shared session mutation asserts render-queue ownership")
+
+require("playingStreams > 0 && session.category == .playAndRecord" in policy,
+        "music startup preserves a live duplex category")
+require("session.category == .playback && playingStreams == 0" in policy,
+        "auxiliary mixing does not reconfigure active projection playback")
