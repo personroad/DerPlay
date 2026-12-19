@@ -32,7 +32,7 @@ assert vehicle_branch.index("decodeForBrowser(packet.samples)") < vehicle_branch
 assert vehicle_branch.index("onVehicleVoice(buffer,") < vehicle_branch.rindex("return")
 assert receive.index("// A negotiated private input") < receive.index("if let onVehicleVoice")
 assert receive.index("if let onVehicleVoice") < receive.index("decoder.decode(packet.samples)") < receive.index("scheduleBuffer(buffer")
-privacy_gate = session[session.index("if let onBrowserAudio, audioPolicy.route"):session.index("let negotiatedFormatName")]
+privacy_gate = session[session.index("if voice == nil, let onBrowserAudio, audioPolicy.route"):session.index("let negotiatedFormatName")]
 assert "privatePlayback: microphone.privatePlayback" in privacy_gate
 assert "microphoneRequested: microphone.requested) == .browser" in privacy_gate
 assert privacy_gate.index("== .browser") < privacy_gate.index("output.start(onBrowserAudio: browser,")

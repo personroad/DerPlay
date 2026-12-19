@@ -213,7 +213,8 @@ final class CarPlayMediaSession {
                     playbackFlow: audioPolicy.makePlaybackFlow(), interruptionGate: interruptionGate,
                     holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() })
                 let voiceType = (fields["audioType"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                let voice = vehicleVoiceSink?(streamType, voiceType)
+                let privateVehicleVoice = streamType == 100 && ["telephony", "speechrecognition"].contains(voiceType)
+                let voice = (!microphone.privatePlayback || privateVehicleVoice) ? vehicleVoiceSink?(streamType, voiceType) : nil
                 let mic: ((((Data) -> Void)?) -> Void)?
                 if voice != nil, streamType == 100, ["telephony", "speechrecognition"].contains(voiceType),
                    microphone.capturePort != nil, let request = vehicleMicRequest {
@@ -221,7 +222,7 @@ final class CarPlayMediaSession {
                 } else { mic = nil }
                 let browser: ((AVAudioPCMBuffer, UInt64) -> Void)?
                 // The browser path never receives private voice, even during vehicle forwarding.
-                if let onBrowserAudio, audioPolicy.route(browserAvailable: true,
+                if voice == nil, let onBrowserAudio, audioPolicy.route(browserAvailable: true,
                     privatePlayback: microphone.privatePlayback,
                     microphoneRequested: microphone.requested) == .browser {
                     browser = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }

@@ -468,7 +468,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
               "line": 375
             }
@@ -483,7 +483,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func stopOnQueue() {",
               "line": 909
             },
@@ -504,7 +504,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func stopOnQueue() {",
               "line": 909
             },
@@ -525,13 +525,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -564,7 +564,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -624,13 +624,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -663,7 +663,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -724,13 +724,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "line": 395
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "line": 406
             }
           ],
@@ -772,13 +772,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "line": 395
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "line": 406
             }
           ],
@@ -969,7 +969,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 840
             }
@@ -984,7 +984,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 840
             }
@@ -1029,7 +1029,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {",
               "line": 761
             }
@@ -1044,7 +1044,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 840
             }
@@ -1059,7 +1059,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func sendLegacyKeyFrameRequest() {",
               "line": 884
             }
@@ -1074,7 +1074,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 123
             }
@@ -1089,13 +1089,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func configureExternalProjection(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID,",
-              "line": 1269
+              "line": 1279
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {",
               "line": 1052
             }
@@ -1200,7 +1200,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 303
             },
@@ -1239,7 +1239,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             }
@@ -1774,9 +1774,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "deinit { stop() }",
-              "line": 555
+              "line": 556
             }
           ],
           "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -1789,9 +1789,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "deinit { stop() }",
-              "line": 555
+              "line": 556
             }
           ],
           "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-PROVENANCE.md. No behavioral equivalence asserted."
@@ -1804,7 +1804,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "func setup(_ data: Data) throws -> Data {",
               "line": 156
             }
@@ -1819,9 +1819,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "private func setupMap(_ id: UInt64, listener: MediaTCPListener) {",
-              "line": 275
+              "line": 276
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -1834,9 +1834,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "func requestMapKeyFrame() {",
-              "line": 310
+              "line": 311
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -1849,9 +1849,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "private func stopMap(resume: Bool = true) {",
-              "line": 318
+              "line": 319
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -1864,9 +1864,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "func teardown(_ body: Data) throws -> Bool {",
-              "line": 532
+              "line": 533
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -1879,9 +1879,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "final class BrowserScreenRouter {",
-              "line": 559
+              "line": 560
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -1894,9 +1894,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "func receive(_ unit: Data, codec: VideoCodec, map: Bool) {",
-              "line": 590
+              "line": 591
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -1909,9 +1909,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "func stop() {",
-              "line": 514
+              "line": 515
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -1938,9 +1938,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "declaration": "deinit { stop() }",
-              "line": 555
+              "line": 556
             }
           ],
           "reason": "Same media deinitializer calls stop, now stopping the added map listener before primary and shared event/timing resources; next declaration is the new BrowserScreenRouter. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md. Build146 Fix1: exact current declaration anchor reviewed against prior hash and F04 source delta; see BUILD146-FIX1-CANDIDATE-REVIEW.md. No behavioral equivalence asserted."
@@ -1953,7 +1953,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+              "sha256": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
               "line": 568,
               "declaration": "init(output: @escaping Output, sourceState: @escaping (UUID, Bool) -> Void = { _, _ in }) {"
             }

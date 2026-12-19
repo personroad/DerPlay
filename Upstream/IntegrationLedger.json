@@ -1207,7 +1207,7 @@
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
             "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "dba258c8379f4dc2da4282eb598c408e3b315217d7e21cc36f202cfde6d251bd",
-            "Engines/CarWithin/Source/CarPlayMediaSession.swift": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+            "Engines/CarWithin/Source/CarPlayMediaSession.swift": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
             "App/ProjectionAudioSession.swift": "a0ab110b40a69636c6f15f064bc65449fd470153c4c30408dcbfe263e4d4d57b"
           },
           "decision": "adapted",
@@ -1806,7 +1806,7 @@
           "beforeSHA256": "ec28a7a87ac854a861786b5a211fcca0d4a680bdf514fa0e474ad73907e2e3c4",
           "afterSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+            "App/NativeReceiver.swift": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
             "Engines/CarWithin/Source/CarWithinControlSession.swift": "ec7ad9ebb8563242d7057a23be44821e1e042324bb0243e77841189cb29de2df",
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
@@ -3229,7 +3229,7 @@
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionStartupMilestone.swift": "6bcd8dac89cb70e531d7618f6126c67889212cc7cf47c0a88d23a31580040fa2",
             "App/DerPlay/Adapters/ReceiverProjectionSource.swift": "dba258c8379f4dc2da4282eb598c408e3b315217d7e21cc36f202cfde6d251bd",
-            "Engines/CarWithin/Source/CarPlayMediaSession.swift": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+            "Engines/CarWithin/Source/CarPlayMediaSession.swift": "03b7e12147c1205f4b1c4005803ed892527100f30b1a8f7ad45155abb443aafb",
             "App/ProjectionAudioSession.swift": "a0ab110b40a69636c6f15f064bc65449fd470153c4c30408dcbfe263e4d4d57b"
           },
           "decision": "adapted",
@@ -3288,7 +3288,7 @@
           "beforeSHA256": "8f8337cbfe2e438d166157cff7999f8f32570d72f0d3ab9196c21dfe482d5a84",
           "afterSHA256": "e9a98b9c7dc34c95f762192ebc4e3a8318ead3bf293dd8a797a11ffaa11b9cc3",
           "destinationHashes": {
-            "App/NativeReceiver.swift": "ddaad52c604e90b33cccd8c24967920dd27ed016e28b3da4aba9dfe50a5d8c27",
+            "App/NativeReceiver.swift": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
             "Engines/CarWithin/Source/CarWithinControlSession.swift": "ec7ad9ebb8563242d7057a23be44821e1e042324bb0243e77841189cb29de2df",
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
