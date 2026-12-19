@@ -44,6 +44,7 @@ public enum PxcCmd {
     public static let otaFtpInfo: UInt32 = 0x0001_03A0
     /// `{music,talkie,tts,vr,autoChangeToBT}` feature flags.
     public static let mediaFeatureConfig: UInt32 = 0x0001_0020
+    public static let buttonEvent: UInt32 = 0x0001_0350
     public static let wifiAudioStart: UInt32 = 0x0002_0090
     public static let wifiAudioStartAck: UInt32 = 0x0002_0091
     public static let wifiAudioPCM: UInt32 = 0x6000_0030
@@ -141,6 +142,7 @@ public enum PxcCmd {
         case logReport: return "LOG_REPORT (CFDL26)"
         case logReportAck: return "LOG_REPORT_ACK (CFDL26)"
         case otaFtpInfo: return "OTA_FTP_INFO (CFDL26)"
+        case buttonEvent: return "BUTTON_EVENT"
         case mediaFeatureConfig: return "MEDIA_FEATURE_CFG (CFDL26)"
         case sockServerInfo: return "SOCK_SERVER_INFO"
         case sockServerInfoAck: return "SOCK_SERVER_INFO_ACK"

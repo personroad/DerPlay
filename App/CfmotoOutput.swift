@@ -494,6 +494,11 @@ final class CfmotoOutput {
                                                            self.automotiveSourceSize != nil, self.automotiveFrameIsCurrent else { return }
                                                      self.onAutomotiveButton?(action, { [weak self] in self?.isCurrentAutomotiveAttempt(attempt, revision: revision) == true })
                                                  }
+                                             }, onEasyConnSteering: { [weak self] action in
+                                                 self?.queue.async { [weak self] in
+                                                     guard let self, self.isCurrentConnection(attempt) else { return }
+                                                     self.onAutomotiveButton?(action, { [weak self] in self?.isCurrentConnection(attempt) == true })
+                                                 }
                                              }, log: onLog)
                     guard installConnection(conn, attempt: attempt) else { break }
                     do {

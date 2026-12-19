@@ -22,6 +22,7 @@ public enum MediaChannelEvent: Sendable, Equatable {
     case pullRefused
     /// A touch frame (cmd 32) was decoded and handed to the touch sink (never answered).
     case touch(PxcTouchFrame)
+    case steering(PxcSteeringAction)
     /// A cmd 32 body shorter than 8 bytes (dropped).
     case touchTooShort(Int)
     /// Unknown cmdType: logged, not answered.
@@ -99,10 +100,12 @@ public final class MediaChannelHandler: @unchecked Sendable {
                 Log.w("LINK", "[\(tag)] touch frame too short (\(message.body.count)b)")
                 return [.touchTooShort(message.body.count)]
             }
-            // EasyConn 6.7 sends system keys as action 4 with a LE key code at body offset 8.
-            if touch.rawAction == 4, message.body.count == 18, let key = touch.timestamp {
-                Log.i("LINK", "[\(tag)] EasyConn system key code=0x\(String(key & 0xffff, radix: 16))")
-                return []
+            // EasyConn system keys share command 32 with touch, with action 4 and a LE key at offset 8.
+            if touch.rawAction == 4 {
+                guard message.body.count == 18, let field = touch.timestamp else { return [] }
+                let key = UInt16(truncatingIfNeeded: field)
+                Log.i("LINK", "[\(tag)] EasyConn system key code=0x\(String(key, radix: 16))")
+                return PxcSteeringAction.systemKey(key).map { [.steering($0)] } ?? []
             }
             touchSink(touch)
             return [.touch(touch)]

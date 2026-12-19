@@ -24,6 +24,7 @@ final class LinkSession: @unchecked Sendable {
         var heartbeat: Task<Void, Never>?
         var controlChannel: PxcChannel?
         var audioPeerReady = false
+        var buttonSequence = PxcButtonSequence()
         init(id: Int, stream: any ByteStream, port: UInt16, isControl: Bool, peer: String) {
             self.id = id
             self.stream = stream
@@ -83,6 +84,8 @@ final class LinkSession: @unchecked Sendable {
         let channels: Int
         let started: UInt64
         let token: UInt32
+        let peer: String
+        let attemptedChannels: Set<String>
         var confirmed = false
         var pending = Data()
         var writing = false
@@ -511,28 +514,40 @@ final class LinkSession: @unchecked Sendable {
               !pcm.isEmpty, pcm.count <= 16_384, pcm.count.isMultiple(of: channels * 2) else { return }
         let now = DispatchTime.now().uptimeNanoseconds
         let job: (Connection, UInt64, PxcFrame)? = withLock {
-            guard alive, let control = connections.values.first(where: { $0.audioPeerReady }) else { return nil }
-            let conn = connections.values.first(where: { $0.peer == control.peer && $0.controlChannel == .carData }) ?? control
-            if wifiAudio?.connectionID != conn.id || wifiAudio?.source != source || wifiAudio?.sampleRate != sampleRate || wifiAudio?.channels != channels {
+            guard alive, let control = connections.values.filter({ $0.audioPeerReady }).min(by: { $0.id < $1.id }) else { return nil }
+            let sameFormat = wifiAudio?.source == source && wifiAudio?.sampleRate == sampleRate && wifiAudio?.channels == channels
+            if sameFormat, var audio = wifiAudio, !audio.failed, !audio.confirmed,
+               now >= audio.started, now - audio.started > 1_500_000_000 {
+                audio.failed = true
+                wifiAudio = audio
+                pendingLogs.append("EasyConn Wi-Fi PCM: no start confirmation (0x20091)")
+            }
+            if !sameFormat || wifiAudio?.failed == true {
                 guard wifiAudio?.writing != true else { return nil }
+                let attempted = sameFormat ? (wifiAudio?.attemptedChannels ?? []) : []
+                let peer = sameFormat ? (wifiAudio?.peer ?? control.peer) : control.peer
+                guard attempted.count < 2, !sameFormat || wifiAudio?.confirmed != true else { return nil }
+                let channelsForPeer = connections.values.filter {
+                    guard $0.peer == peer, let channel = $0.controlChannel else { return false }
+                    return !attempted.contains(channel.rawValue)
+                }.sorted { $0.id < $1.id }
+                let preferred = attempted.isEmpty ? channelsForPeer.first(where: { $0.controlChannel == .carData }) : nil
+                guard let conn = preferred ?? channelsForPeer.first, let selectedChannel = conn.controlChannel else { return nil }
+                if !attempted.isEmpty {
+                    pendingLogs.append("EasyConn Wi-Fi PCM: trying alternate PXC control connection")
+                }
                 wifiAudioToken &+= 1
                 if wifiAudioToken == 0 { wifiAudioToken = 1 }
                 let next = WiFiAudio(connectionID: conn.id, source: source, sampleRate: sampleRate,
-                                    channels: channels, started: now, token: wifiAudioToken, writing: true)
-                // EasyConn 6.7 reads these four fields. Type 4 is music, format 3 is signed PCM16 LE.
+                                    channels: channels, started: now, token: wifiAudioToken,
+                                    peer: peer, attemptedChannels: attempted.union([selectedChannel.rawValue]), writing: true)
+                // EasyConn 6.7 and 7.0.1 read these four fields. Type 4 is music, format 3 is signed PCM16 LE.
                 let offer = "{\"type\":4,\"sampleRate\":\(sampleRate),\"channel\":\(channels),\"format\":3}"
                 wifiAudio = next
                 return (conn, now, PxcFrame(cmd: PxcCmd.wifiAudioStart, text: offer, token: next.token))
             }
-            guard var audio = wifiAudio, !audio.failed else { return nil }
-            guard audio.confirmed else {
-                if now - audio.started > 1_500_000_000 {
-                    audio.failed = true
-                    wifiAudio = audio
-                    pendingLogs.append("EasyConn Wi-Fi PCM: no start confirmation (0x20091)")
-                }
-                return nil
-            }
+            guard var audio = wifiAudio, audio.confirmed,
+                  let conn = connections[audio.connectionID] else { return nil }
             // Retain at most three 20 ms packets while a socket write is in progress.
             guard audio.pending.count + pcm.count <= audio.chunkBytes * 3 else { return nil }
             audio.pending.append(pcm)
@@ -628,6 +643,12 @@ final class LinkSession: @unchecked Sendable {
                 acceptWiFiAudioAck(frame, from: conn)
                 continue
             }
+            if frame.cmd == PxcCmd.buttonEvent {
+                if acceptsSteering(conn), let action = conn.buttonSequence.consume(frame.payload, now: DispatchTime.now().uptimeNanoseconds) {
+                    deliverSteering(action)
+                }
+                continue
+            }
             let response = handler.handle(frame)
             // Publish first (profile / dash info are current by the time the dash reads the reply);
             // the heartbeat's first beat is one interval after the select, so it still follows the ack.
@@ -708,6 +729,8 @@ final class LinkSession: @unchecked Sendable {
                         firstUnansweredPullAt = nil
                         if state != .streaming { setStateLocked(.streaming) }
                     }
+                case .steering(let action):
+                    if acceptsSteering(conn) { deliverSteering(action) }
                 case .pullMissed:
                     let now = clock.now()
                     withLock { if firstUnansweredPullAt == nil { firstUnansweredPullAt = now } }
@@ -716,6 +739,18 @@ final class LinkSession: @unchecked Sendable {
                 }
             }
         }
+    }
+
+    private func acceptsSteering(_ conn: Connection) -> Bool {
+        withLock {
+            alive && state == .streaming && connections[conn.id] === conn &&
+                connections.values.contains { $0.peer == conn.peer && $0.audioPeerReady }
+        }
+    }
+
+    private func deliverSteering(_ action: PxcSteeringAction) {
+        Log.i("LINK", "EasyConn steering → \(action.rawValue)")
+        owner?.sessionEvent(.steering(action), generation: generation)
     }
 
     private func deliverTouch(_ touch: DashTouch) {

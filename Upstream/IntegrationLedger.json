@@ -875,10 +875,10 @@
           "beforeSHA256": "3d449f5d0501168f4d618414c2eddb328766880bf9f6b3f9123ede70048d4636",
           "afterSHA256": "18b590b56397d8769ca9bed51f65dbdc4dffd514200b4869a6214e81062e4d27",
           "destinationHashes": {
-            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": "f7b9fdcf43d7026cfde038240925b84c32bff1d040d22645791ef3165edc00e3"
+            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": "01c7a53b2af8f7c246ada10798d39504919dca638fc060752d883807714eae11"
           },
           "decision": "adapted",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. EasyConn 6.7 downstream compatibility: matched audio start token and logged system keys for device verification.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. EasyConn 6.7 downstream compatibility: matched audio start token and logged system keys for device verification. Reviewed EasyConn steering event routing and same-peer audio retry.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -898,10 +898,10 @@
           "beforeSHA256": "96b16f05b3dad542fa260fe70ed965e7cb73a3d0c503b7cc2c5c60e6853ee409",
           "afterSHA256": "19231c60ba65690a91cef1a3de2c918ba28e0c1e29526627fc4c865edfc67718",
           "destinationHashes": {
-            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/MediaChannelHandler.swift": "e69b8e95d49193a0f9de22b20a8c8025a46eb344cda2324352737958dc3b4a0d"
+            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/MediaChannelHandler.swift": "6b9f44b4461b0af8bb7c1cf8e5cb663753e3521e875d1f59aa0941a66bec2616"
           },
           "decision": "adapted",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. EasyConn 6.7 downstream compatibility: matched audio start token and logged system keys for device verification.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. EasyConn 6.7 downstream compatibility: matched audio start token and logged system keys for device verification. Reviewed EasyConn steering event routing and same-peer audio retry.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -944,10 +944,10 @@
           "beforeSHA256": "ec993e0569b4afc70b0489b652a218fb4277159a6ad8dfa2aecceca27cb1fce3",
           "afterSHA256": "5d7acd9dc841f649ba79fb75dd22712977c7f9d82f5f9f3be588ba19d2ddd456",
           "destinationHashes": {
-            "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkHandlerTests.swift": "c756c77fafe8d9e6bde533030014996982d5e37f3529de79b3150152981fe260"
+            "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkHandlerTests.swift": "f11526e2aebdc58db621001b226237f1fa006817dc7c676029d5fe7462ad1582"
           },
           "decision": "adapted",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. PXC audio capability diagnostics reviewed against the destination diff. Existing acknowledgement and routing semantics retained.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. PXC audio capability diagnostics reviewed against the destination diff. Existing acknowledgement and routing semantics retained. Reviewed EasyConn steering event routing and same-peer audio retry.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",
@@ -1671,17 +1671,17 @@
           "beforeSHA256": "f182544be0505a4385cd4d22d386230ea7e02164a6435b5140959b327d4f4473",
           "afterSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
           "destinationHashes": {
-            "App/CfmotoOutput.swift": "a3829890f1f25ce1ac6e26f2c5da43f4707349879aa7898b8458afba6fb3f0d7",
+            "App/CfmotoOutput.swift": "d81154f3172cef69aa8763097df30dbc142d13fceb0a9b11feb146960bc772a3",
             "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift": "4cb187c68f6285994bf7483eb51f6ad5a87912573c4bfdb50edd438b28ae6de4",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "App/DerPlay/AutomotiveEasyConn/AutomotiveH264Relay.swift": "9269eb801c081409bb422cdd0ccdb3db521a28b534d8bfc97c9f95739e548b4d",
-            "App/OpenCfMotoPxcBridge.swift": "0d0f38721f6b9b6fda9ffb745fd582edfc838209a9e6eeab715a672d5fc1693c"
+            "App/OpenCfMotoPxcBridge.swift": "63b0390b73bb7b5b7b2234ce3400db0dfb5d9094cab629830c6b4c00e86bc211"
           },
           "decision": "adapted",
-          "reason": "Pinned negotiated format, profile and staged status integrated in actual output worker; fallback is not learned; current flow and encoder retained. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified.",
+          "reason": "Pinned negotiated format, profile and staged status integrated in actual output worker; fallback is not learned; current flow and encoder retained. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. Reviewed EasyConn steering event routing and same-peer audio retry.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1728,12 +1728,12 @@
           "beforeSHA256": "6580d6c9d012fa8541c4cea4cb99af07ddcf104321a8c4c6c854854348d2429a",
           "afterSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
           "destinationHashes": {
-            "App/OpenCfMotoPxcBridge.swift": "0d0f38721f6b9b6fda9ffb745fd582edfc838209a9e6eeab715a672d5fc1693c",
-            "App/CfmotoOutput.swift": "a3829890f1f25ce1ac6e26f2c5da43f4707349879aa7898b8458afba6fb3f0d7",
+            "App/OpenCfMotoPxcBridge.swift": "63b0390b73bb7b5b7b2234ce3400db0dfb5d9094cab629830c6b4c00e86bc211",
+            "App/CfmotoOutput.swift": "d81154f3172cef69aa8763097df30dbc142d13fceb0a9b11feb146960bc772a3",
             "App/OpenCfMotoDashDiscovery.swift": "dde59ae8d48ae3d1e3ebd1d35efed1ac0c16aa01a68949fef420777f588bf489"
           },
           "decision": "adapted",
-          "reason": "Current unified OpenCfMoto adapter implements pinned capture/profile/write-stat functionality; old duplicate bridge stays retired; current identity/discovery/reconnect policies retained. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified.",
+          "reason": "Current unified OpenCfMoto adapter implements pinned capture/profile/write-stat functionality; old duplicate bridge stays retired; current identity/discovery/reconnect policies retained. This is a source disposition only, not Apple or device acceptance.; d8b94e9 follow-up re-reviewed actual browser generation/queue changes or explicit subnet provider route (see evidence). Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. Reviewed EasyConn steering event routing and same-peer audio retry.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -1975,16 +1975,16 @@
           "beforeSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
           "afterSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
           "destinationHashes": {
-            "App/PxcConnection.swift": "7a3fb6883681f84d2611032c191aa7d842f8f043ba4bbeea4f59e0cb1af8b634",
+            "App/PxcConnection.swift": "5069d71689a72725d94b35896f3981713b18cd62233473711685c00a2afaaef4",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift": "0122f9bf9f046373be22daae04ae545d0f2072d8e48c17b7c8ee1762acd90964",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
-            "App/OpenCfMotoPxcBridge.swift": "0d0f38721f6b9b6fda9ffb745fd582edfc838209a9e6eeab715a672d5fc1693c",
+            "App/OpenCfMotoPxcBridge.swift": "63b0390b73bb7b5b7b2234ce3400db0dfb5d9094cab629830c6b4c00e86bc211",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift": "d59b08d13e1220236a04b63e57536808a1b1b66ea9f376e57a70dd538e673698"
           },
           "decision": "adapted",
-          "reason": "Reviewed prior heartbeat/EOF/pull/align/close changes already present; named advanced profile and written-video state now wired to existing bridge, preserving Ford/auth isolation. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build135 maintenance: moved pure PXC lifecycle and explicit engine-route policies into DerPlayAutomotiveEasyConn; socket/condition ownership and protocol behavior remain in AppHost. See BUILD135-PXC-POLICY-EXTRACTION.md. Build135 output/PXC maintenance: reviewed scoped callback binding, pull-state extraction or smoke source-list addition. See BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: scoped lifecycle and variant-policy review; existing socket/protocol and source ownership retained; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md. Reviewed Build135 browser media/PXC touch maintenance; retained prior scope and acceptance limitations. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. PXC audio capability diagnostics reviewed against the destination diff. Existing acknowledgement and routing semantics retained. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified.",
+          "reason": "Reviewed prior heartbeat/EOF/pull/align/close changes already present; named advanced profile and written-video state now wired to existing bridge, preserving Ford/auth isolation. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build135 maintenance: moved pure PXC lifecycle and explicit engine-route policies into DerPlayAutomotiveEasyConn; socket/condition ownership and protocol behavior remain in AppHost. See BUILD135-PXC-POLICY-EXTRACTION.md. Build135 output/PXC maintenance: reviewed scoped callback binding, pull-state extraction or smoke source-list addition. See BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: scoped lifecycle and variant-policy review; existing socket/protocol and source ownership retained; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md. Reviewed Build135 browser media/PXC touch maintenance; retained prior scope and acceptance limitations. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. PXC audio capability diagnostics reviewed against the destination diff. Existing acknowledgement and routing semantics retained. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. Reviewed EasyConn steering event routing and same-peer audio retry.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-MOTOPLAY-COARSE-PORT.md",
@@ -2734,17 +2734,17 @@
           "beforeSHA256": "10e3764f149856a14d45b6fa81ccaa3d28ab893ad9f26422ae539f28f8114e9f",
           "afterSHA256": "9fd782b78834ca2660f11ac6077eb0acbf2159abf78d785d3f3ddc7300ce40cf",
           "destinationHashes": {
-            "App/CfmotoOutput.swift": "a3829890f1f25ce1ac6e26f2c5da43f4707349879aa7898b8458afba6fb3f0d7",
+            "App/CfmotoOutput.swift": "d81154f3172cef69aa8763097df30dbc142d13fceb0a9b11feb146960bc772a3",
             "Modules/DerPlayCore/Sources/DerPlayCore/VideoOutputFlow.swift": "4cb187c68f6285994bf7483eb51f6ad5a87912573c4bfdb50edd438b28ae6de4",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionOutputFlow.swift": "b7034614e4fa211be93a239d4881b2f545b9ab5080341331c8fa6a453f1b927b",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "App/DerPlay/AutomotiveEasyConn/AutomotiveH264Relay.swift": "9269eb801c081409bb422cdd0ccdb3db521a28b534d8bfc97c9f95739e548b4d",
-            "App/OpenCfMotoPxcBridge.swift": "0d0f38721f6b9b6fda9ffb745fd582edfc838209a9e6eeab715a672d5fc1693c"
+            "App/OpenCfMotoPxcBridge.swift": "63b0390b73bb7b5b7b2234ce3400db0dfb5d9094cab629830c6b4c00e86bc211"
           },
           "decision": "adapted",
-          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified.",
+          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. Reviewed EasyConn steering event routing and same-peer audio retry.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",
@@ -2861,16 +2861,16 @@
           "beforeSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
           "afterSHA256": "bdb1111843095276d70032e496157b03615ee54c2817fbaecfba77e8a94dbb79",
           "destinationHashes": {
-            "App/PxcConnection.swift": "7a3fb6883681f84d2611032c191aa7d842f8f043ba4bbeea4f59e0cb1af8b634",
+            "App/PxcConnection.swift": "5069d71689a72725d94b35896f3981713b18cd62233473711685c00a2afaaef4",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift": "0122f9bf9f046373be22daae04ae545d0f2072d8e48c17b7c8ee1762acd90964",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
-            "App/OpenCfMotoPxcBridge.swift": "0d0f38721f6b9b6fda9ffb745fd582edfc838209a9e6eeab715a672d5fc1693c",
+            "App/OpenCfMotoPxcBridge.swift": "63b0390b73bb7b5b7b2234ce3400db0dfb5d9094cab629830c6b4c00e86bc211",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift": "d59b08d13e1220236a04b63e57536808a1b1b66ea9f376e57a70dd538e673698"
           },
           "decision": "adapted",
-          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Build135 maintenance: moved pure PXC lifecycle and explicit engine-route policies into DerPlayAutomotiveEasyConn; socket/condition ownership and protocol behavior remain in AppHost. See BUILD135-PXC-POLICY-EXTRACTION.md. Build135 output/PXC maintenance: reviewed scoped callback binding, pull-state extraction or smoke source-list addition. See BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: scoped lifecycle and variant-policy review; existing socket/protocol and source ownership retained; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md. Reviewed Build135 browser media/PXC touch maintenance; retained prior scope and acceptance limitations. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. PXC audio capability diagnostics reviewed against the destination diff. Existing acknowledgement and routing semantics retained. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified.",
+          "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Build135 maintenance: moved pure PXC lifecycle and explicit engine-route policies into DerPlayAutomotiveEasyConn; socket/condition ownership and protocol behavior remain in AppHost. See BUILD135-PXC-POLICY-EXTRACTION.md. Build135 output/PXC maintenance: reviewed scoped callback binding, pull-state extraction or smoke source-list addition. See BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: scoped lifecycle and variant-policy review; existing socket/protocol and source ownership retained; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md. Reviewed Build135 browser media/PXC touch maintenance; retained prior scope and acceptance limitations. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. PXC audio capability diagnostics reviewed against the destination diff. Existing acknowledgement and routing semantics retained. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. Reviewed EasyConn steering event routing and same-peer audio retry.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-2B17CAB-PORT-126.md",

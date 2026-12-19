@@ -209,6 +209,7 @@ public enum LinkEvent: Sendable {
     /// REQ 112: the dash (re)started pulling video.
     case mediaStarted
     case touch(DashTouch)
+    case steering(PxcSteeringAction)
     case stats(LinkStats)
 }
 

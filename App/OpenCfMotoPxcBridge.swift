@@ -38,6 +38,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
     private let legacyCaptureCanvas: ProjectionCanvas?
     private let linkOptions: LinkOptions
     private let allowLoopbackForTesting: Bool
+    private let onSteering: ((PxcSteeringAction) -> Void)?
     private let onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)?
     private let log: (String) -> Void
     private var touchState = EasyConnTouchState()
@@ -57,6 +58,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
          usesAdvancedEasyConnProfile: Bool = false, remembersGenericCanvas: Bool = true,
          linkOptions: LinkOptions = LinkOptions(), allowLoopbackForTesting: Bool = false,
          onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
+         onSteering: ((PxcSteeringAction) -> Void)? = nil,
          log: @escaping (String) -> Void) {
         self.localIP = localIP; self.targetIP = targetIP; self.ssid = ssid
         self.phone = phone; self.automaticProfile = automaticProfile
@@ -64,7 +66,7 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
         self.usesAdvancedEasyConnProfile = usesAdvancedEasyConnProfile
         self.remembersGenericCanvas = remembersGenericCanvas
         self.linkOptions = linkOptions; self.allowLoopbackForTesting = allowLoopbackForTesting
-        self.onTouches = onTouches; self.log = log
+        self.onTouches = onTouches; self.onSteering = onSteering; self.log = log
     }
 
     var mediaSize: ProjectionVideoFormat {
@@ -210,6 +212,10 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
                 return
             }
             touchUpdate = (points, canvas)
+        case .steering(let action):
+            condition.unlock()
+            onSteering?(action)
+            return
         case .stats(let stats):
             sent = stats.framesSent
             message = "[OpenCfMoto PXC 发送统计] 已写入TCP=\(stats.framesSent)帧 / \(stats.bytesSent)字节，关键帧=\(stats.keyframesSent)，空拉帧=\(stats.missedPulls)；TCP写入不等于仪表已显示"

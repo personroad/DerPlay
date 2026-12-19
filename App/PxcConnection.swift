@@ -166,6 +166,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
          onEasyConnTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
          onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)? = nil,
          onAutomotiveButton: ((String, Int) -> Void)? = nil,
+         onEasyConnSteering: ((String) -> Void)? = nil,
          log: @escaping (String) -> Void) {
         self.heartbeatInterval = heartbeatInterval
         self.packageOverride = packageOverride
@@ -202,7 +203,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                 remembersGenericCanvas: remembersGenericCanvas,
                 onTouches: { [weak self] contacts, canvas in
                     self?.onEasyConnTouches?(contacts, canvas)
-                }, log: log)
+                }, onSteering: { action in onEasyConnSteering?(action.rawValue) }, log: log)
         }
         #endif
     }

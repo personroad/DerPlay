@@ -231,3 +231,8 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - Merged CarLife media/navigation PCM into the EasyConn 6.7 candidate. Browser forwarding is disabled for the protocol output modes.
 - Direct and relay CarLink paths forward authenticated AAC-LC access units from stream 102 before decoding. The pinned CarLink muxer requires 48 kHz stereo, advertised only for this CarLink music stream. An incompatible stream stays on the existing local route with a diagnostic. Private audio stays local.
 - Build the current native provider and CarLink library together. The macOS/iOS and receiver playback gates remain open.
+
+### Build146 Fix4 — EasyConn 6.7 and 7.0.1 compatibility candidate
+- The standard and Pgyer 7.0.1 APKs have identical ECSDK native libraries across every included ABI. Reuse the PXC video, negotiated touch and PCM protocols. Android hardware-to-app event delivery still depends on the head unit.
+- Route supported mirror system keys and PXC 0x10350 button events through the active CarPlay input. Reject stale output generations. After a music offer times out or is rejected, try the other selected channel on the same peer once, using a new token. Send PCM only on the acknowledged connection.
+- Strict source audits, provider lock, project wiring and static audio admission checks passed. Swift tests, iOS build and device playback/input remain pending.

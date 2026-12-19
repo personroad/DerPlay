@@ -350,6 +350,33 @@ final class LinkMediaHandlerTests: XCTestCase {
         XCTAssertTrue(w.all.isEmpty)
     }
 
+    func testSystemKeyFrameDoesNotBecomeATouch() async throws {
+        let touches = Locked<[PxcTouchFrame]>([])
+        let h = makeHandler(source: LinkFakeFrameSource(), touches: touches)
+        let w = Writes()
+        let next = linkHex("04 00 00 00 00 00 00 00 20 04 00 00 00 00 00 00 00 00")
+        let right = linkHex("04 00 00 00 00 00 00 00 29 04 00 00 00 00 00 00 00 00")
+        let first = try await send(h, 32, body: next, into: w)
+        let second = try await send(h, 32, body: right, into: w)
+        XCTAssertEqual(first, [.steering(.next)])
+        XCTAssertEqual(second, [.steering(.knobNext)])
+        XCTAssertTrue(touches.current.isEmpty)
+        XCTAssertTrue(w.all.isEmpty)
+    }
+
+    func testPxcButtonClickAndPairedReleaseDoNotDoubleFire() {
+        var sequence = PxcButtonSequence()
+        func button(_ type: Int) -> Data {
+            Data("{\"code\":4162,\"type\":\(type),\"channel\":0}".utf8)
+        }
+        XCTAssertNil(sequence.consume(button(0), now: 0))
+        XCTAssertNil(sequence.consume(button(1), now: 1))
+        XCTAssertEqual(sequence.consume(button(0), now: 2), .previous)
+        XCTAssertNil(sequence.consume(button(2), now: 3))
+        XCTAssertEqual(sequence.consume(button(2), now: 4), .previous)
+        XCTAssertNil(sequence.consume(Data("{\"code\":true,\"type\":2}".utf8), now: 5))
+    }
+
     func testUnknownCommandIsLoggedNotAnswered() async throws {
         let w = Writes()
         let ev = try await send(makeHandler(source: LinkFakeFrameSource()), 77, body: Data([1, 2, 3]), into: w)
