@@ -131,7 +131,7 @@ final class CarLifeOutput {
                 self.audioDiagnostics.drop("expired", frames: frames, stream: stream, run: run)
                 return
             }
-            if let reason = session.audio(buffer, stream: stream, onWrite: { [diagnostics = self.audioDiagnostics] success in
+            if let reason = session.audio(buffer, stream: stream, queue: self.queue, onWrite: { [diagnostics = self.audioDiagnostics] success in
                 if success { diagnostics.written(frames, stream: stream, run: run) }
                 else { diagnostics.drop("writeError", frames: frames, stream: stream, run: run) }
             }) {
@@ -772,6 +772,9 @@ private final class Session {
     }
     private var audioFormats: [Int: AudioFormat] = [:]
     private var reportedVRData = false
+    private var navigationDeadline: DispatchTime?
+    private var navigationExpiryScheduled = false
+    private static let navigationIdle: DispatchTimeInterval = .milliseconds(700)
     private var lastBufferedMedia: UInt64?
     private var framesSent = 0
     private var waitingForKeyframe = true
@@ -921,7 +924,7 @@ private final class Session {
 
     // MARK: Audio
 
-    func audio(_ buffer: AVAudioPCMBuffer, stream: Int, onWrite: @escaping (Bool) -> Void) -> String? {
+    func audio(_ buffer: AVAudioPCMBuffer, stream: Int, queue: DispatchQueue, onWrite: @escaping (Bool) -> Void) -> String? {
         guard projectionReady, streaming else { return "notStreaming" }
         let navigation = stream == 101
         let channel = navigation ? 4 : 3
@@ -948,7 +951,33 @@ private final class Session {
         }
         guard send(channel, navigation ? 0x00040003 : 0x00030006, pcm.data, onWrite: onWrite) else { return "packetSend" }
         if stream == 102 { lastBufferedMedia = now }
+        if navigation {
+            let deadline = DispatchTime.now() + Self.navigationIdle
+            navigationDeadline = deadline
+            if !navigationExpiryScheduled {
+                scheduleNavigationExpiry(on: queue, at: deadline)
+            }
+        }
         return nil
+    }
+
+    private func scheduleNavigationExpiry(on queue: DispatchQueue, at deadline: DispatchTime) {
+        navigationExpiryScheduled = true
+        queue.asyncAfter(deadline: deadline) { [weak self] in
+            guard let self else { return }
+            self.navigationExpiryScheduled = false
+            guard self.projectionReady, let current = self.navigationDeadline,
+                  self.audioFormats[4] != nil else { return }
+            if current > DispatchTime.now() {
+                self.scheduleNavigationExpiry(on: queue, at: current)
+                return
+            }
+            self.navigationDeadline = nil
+            self.audioFormats.removeValue(forKey: 4)
+            if self.send(4, 0x00040002) {
+                self.log?("TTS idle: stopped navigation channel; media channel stays active")
+            }
+        }
     }
 
     // MARK: Video

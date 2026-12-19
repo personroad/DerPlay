@@ -271,3 +271,8 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - Confirmed the uploaded 4.0.M2.4 vehicle APK records 16 kHz mono PCM16 and uses a CarLife VR upstream data message.
 - Log authenticated VR control metadata and the first VR frame size per observed capture; log the readiness of TCP channel 9242. Do not log or forward microphone samples. Keep the iOS system route for Siri and HFP calls.
 - Active CarLife VR capture and dynamic handoff still require matching the actual start/stop handshake. EasyConn Siri remains gated by evidence of the target PXC VR and CarMic session.
+
+### Build146 Fix4 — CarLife navigation prompt retirement
+- Based on the cp2cl session behavior, close the CarLife TTS player after 700 ms without successfully queued navigation PCM. Keep the media channel active and announce TTS format again for the next prompt.
+- Keep timer work bounded to one scheduled check per CarLife session. A later prompt moves the deadline; protocol/session teardown remains authoritative.
+- CarLife VR still requires a target-specific active capture and fallback trial. Bluetooth HFP remains the call path.
