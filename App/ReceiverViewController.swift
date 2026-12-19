@@ -119,7 +119,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             browserOutput: outputMode == .browser, hasOutputPort: outputPort != nil)
         let enabled = ProjectionAudioAdmission.enabled(global: carPlayAudioChannelEnabled,
             device: ProjectionAudioAdmission.devicePreference(audioDevicePreferenceID, defaults: .standard),
-            externalRequested: externalRequested, required: audioRequiredForInstrument, supported: true)
+            externalRequested: externalRequested, required: audioRequiredForInstrument,
+            supported: ProjectionAudioAdmission.hasAudioSink(mode: modeControl.selectedSegmentIndex,
+                browserOutput: outputMode == .browser, hasOutputPort: outputPort != nil,
+                browserSound: soundOutput == .browser, required: audioRequiredForInstrument))
         log("F04 audio admission: mode=\(outputMode) externalRequested=\(externalRequested) required=\(audioRequiredForInstrument) advertised=\(enabled)")
         return enabled
     }

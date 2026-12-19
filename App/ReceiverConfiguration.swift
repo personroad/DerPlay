@@ -15,6 +15,17 @@ struct ProjectionAudioAdmission {
         }
     }
 
+    // A same-device source must not send audio back into its own system route.
+    // Only the implemented browser audio transport (or a documented instrument
+    // negotiation exception) can justify local-source admission. Remote sources
+    // are independent devices and retain native receiver playback.
+    static func hasAudioSink(mode: Int, browserOutput: Bool, hasOutputPort: Bool,
+                             browserSound: Bool, required: Bool) -> Bool {
+        if mode == 0 { return true }
+        guard mode == 1 else { return false }
+        return (browserOutput && hasOutputPort && browserSound) || (!browserOutput && required)
+    }
+
     static func enabled(global: Bool, device: Bool?, externalRequested: Bool,
                         required: Bool, supported: Bool) -> Bool {
         externalRequested && supported && (required || (global && (device ?? true)))

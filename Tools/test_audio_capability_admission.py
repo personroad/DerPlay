@@ -41,6 +41,8 @@ assert "required: audioRequiredForInstrument" in controller
 local = controller[controller.index("private func supportsCarPlayAudio"):controller.index("private let videoOutputSwitch")]
 assert "ProjectionAudioAdmission.enabled" in local and "F04 audio admission:" in local
 assert "ProjectionAudioAdmission.externalRequested" in local
+assert "ProjectionAudioAdmission.hasAudioSink" in local
+assert "browserSound: soundOutput == .browser" in local
 assert "audioEnabled: false, videoOutputPort: nil, deviceID: target.deviceID" in controller
 assert "audioEnabled: configuration.audioEnabled" in factory
 assert "features: CarWithinInfoEntry.features(audio: audioEnabled), audioEnabled: audioEnabled" in provider
@@ -105,6 +107,21 @@ for mode in [-1, 0, 1, 2, 3] {
  }
 }
 print("PASS: 20 actual Swift preflight mode/port combinations; listening is not readiness")
+var sinkChecks = 0
+for mode in [-1, 0, 1, 2, 3] {
+ for browser in [false, true] {
+  for port in [false, true] {
+   for sound in [false, true] {
+    for required in [false, true] {
+     let sink = ProjectionAudioAdmission.hasAudioSink(mode: mode, browserOutput: browser, hasOutputPort: port, browserSound: sound, required: required)
+     precondition(sink == (mode == 0 || (mode == 1 && ((browser && port && sound) || (!browser && required)))))
+     sinkChecks += 1
+    }
+   }
+  }
+ }
+}
+print("PASS: 80 same-device/remote audio sink combinations")
 var checks = 0
 for global in [false, true] {
  for device in [nil, false, true] as [Bool?] {

@@ -115,16 +115,21 @@ final class VideoOutputServer {
     // Only the server queue publishes demand; the audio render queue reads a
     // short lock-protected snapshot without synchronously waiting on network I/O.
     private let audioDemandLock = NSLock()
-    private var audioDemand = false
+    private var audioSubscribers = Set<UUID>()
+    private var audioDemandEpoch: UInt64 = 0
     private func refreshAudioDemand() {
-        let needed = browserAudio && clients.values.contains {
-            $0.usesAudioClock && $0.wantsAudio && $0.streamStarted
-        }
-        audioDemandLock.lock(); audioDemand = needed; audioDemandLock.unlock()
-    }
-    private func hasAudioDemand() -> Bool {
+        let subscribers = Set(clients.values.filter {
+            browserAudio && $0.usesAudioClock && $0.wantsAudio && $0.streamStarted
+        }.map(\.id))
         audioDemandLock.lock(); defer { audioDemandLock.unlock() }
-        return audioDemand
+        if subscribers != audioSubscribers {
+            audioSubscribers = subscribers
+            audioDemandEpoch &+= 1
+        }
+    }
+    private func audioDemandTicket() -> UInt64? {
+        audioDemandLock.lock(); defer { audioDemandLock.unlock() }
+        return audioSubscribers.isEmpty ? nil : audioDemandEpoch
     }
     /// Last observed source format per stream; diagnostics are emitted only on transitions.
     /// Access is confined to `queue`, like the client and listener state.
@@ -210,7 +215,7 @@ final class VideoOutputServer {
     }
 
     func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, stamp: UInt64, isCurrent: @escaping () -> Bool) {
-        guard isCurrent(), hasAudioDemand() else { return }
+        guard isCurrent(), let ticket = audioDemandTicket() else { return }
         let frames = Int(buffer.frameLength)
         let channels = Int(buffer.format.channelCount)
         let rate = buffer.format.sampleRate
@@ -261,7 +266,7 @@ final class VideoOutputServer {
         }
         let formatDiagnostic = "\(commonFormat)/\(Int(rate))Hz/\(channels)ch/\(interleaved ? "interleaved" : "planar")/stride=\(stride)"
         queue.async { [weak self] in
-            guard let self, self.browserAudio, isCurrent() else { return }
+            guard let self, self.browserAudio, isCurrent(), self.audioDemandTicket() == ticket else { return }
             if self.lastAudioFormatByStream[stream] != formatDiagnostic {
                 self.lastAudioFormatByStream[stream] = formatDiagnostic
                 self.onLog?("浏览器音频流 \(stream) 格式：\(formatDiagnostic)；当前帧 \(frames) samples")

@@ -78,3 +78,6 @@
 - Apple Full、iPhone、A2DP/HFP、物理 CarPlay 与虚拟 CarPlay 真机仍未运行；CarAudio 虚拟/物理识别及虚拟路由无声问题仍阻塞。详见 [Increment9](F04-TAKEOVER-INCREMENT9.md)。
 
 Increment14: conservative HFP lifetime across playback/capture overlap; retirement eligibility only after successful full-session deactivation. Host preflight mode/port policy tested independently. No live receiver readiness or dynamic capability negotiation implemented. CarAudio silence remains open.
+
+### Increment15 evidence (revised F04 numbering in TASKS)
+Same-device audio admission now requires the implemented browser audio sink selected by the user, or an existing required instrument exception. Remote receiving is preserved. CarLife is documented as video-only; do not redirect received same-device audio to the local system route for video-only outputs. This is a preflight policy, not proof of actual connected readiness. Browser subscriber epoch invalidates pending PCM on subscription-set transitions; the existing run/media generation guards remain. Actual Apple route behavior and dynamic protocol capability changes are unverified.

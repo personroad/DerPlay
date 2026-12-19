@@ -113,6 +113,7 @@ final class AVAudioPCMBuffer {
 }
 // PACKET
 final class Client {
+    let id = UUID()
     var wantsAudio=true
     let streamStarted=true,usesAudioClock=true
     struct Flow {let acceptsAudio=true};let flow=Flow()
@@ -243,6 +244,17 @@ final class Host {
         h.browser.queue.sync { h.browser.clients["client"]!.wantsAudio = false; h.browser.refreshAudioDemand() }
         h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:18,isCurrent:{true})
         h.browser.queue.sync { precondition(h.browser.wires.count == 6); h.browser.clients["client"]!.wantsAudio = true; h.browser.refreshAudioDemand() }
+        // A queued packet from before a subscription retirement must not be
+        // delivered after the same viewer opts in again, even within one media run.
+        h.browser.queue.sync {
+            h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:19,isCurrent:{true})
+            h.browser.clients["client"]!.wantsAudio = false; h.browser.refreshAudioDemand()
+            h.browser.clients["client"]!.wantsAudio = true; h.browser.refreshAudioDemand()
+        }
+        h.browser.queue.sync { precondition(h.browser.wires.count == 6) }
+        h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:20,isCurrent:{true})
+        h.browser.queue.sync { precondition(h.browser.wires.count == 7) }
+        print("PASS: queued PCM rejected across browser subscription retirement and re-admission")
         // The host must not install a browser audio callback for audio-disabled
         // or missing-output configurations, even if browserAudio preference is on.
         let disabled=AudioMedia(), noPort=AudioMedia(), optedOut=AudioMedia()
