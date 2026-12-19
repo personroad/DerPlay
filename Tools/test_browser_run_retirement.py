@@ -22,7 +22,7 @@ audio=part(v,'    func appendAudio(', '    /// Snapshot only:')
 # Exercise the actual demand snapshot and quantizer as well as packet construction.
 audio_demand=part(v,'    private let audioDemandLock', '    // Readiness is independent').replace('private func refreshAudioDemand','func refreshAudioDemand',1)
 helper=v[v.index('enum BrowserPCM16 {'):]
-audio_setup=part(r,'        let run = generation\n        let isCurrent = ', '        inputState.applyAppearance(to: media)')
+audio_setup=part(r,'        let run = generation\n        let isCurrent: ', '        if configuration.audioEnabled, configuration.usesCarLinkAAC,')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
 start=part(v,'    func start(port:', '    private var mapEnabled')
 start_impl=part(v,'    private func startOnQueue(', '        if let airPlayStreamID')+'        refreshAudioDemand() // fixture starts with an already subscribed viewer\n        _ = run\n    }\n'
@@ -50,6 +50,10 @@ struct AudioConfiguration {
     let audioEnabled: Bool
     let browserAudio: Bool
     let videoOutputPort: UInt16?
+    var carLifeEnabled = false
+    var usesCarLinkAAC = false
+    struct Profile { let isExperimentalEasyConn: Bool }
+    var motorcycleProfile: Profile? = nil
     init(audioEnabled: Bool = true, browserAudio: Bool = true, videoOutputPort: UInt16? = 1234) {
         self.audioEnabled = audioEnabled; self.browserAudio = browserAudio; self.videoOutputPort = videoOutputPort
     }
@@ -149,6 +153,18 @@ final class Host {
     var generation:UUID{runtime.generation}
     struct State {var media:(any ReceiverMediaSession)?}
     struct Sessions {var sessionValues:[State]=[]};var sessionManager=Sessions()
+    struct CarLife {
+        func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, run: UUID, isCurrent: () -> Bool) {
+            preconditionFailure("Browser fixture must not send CarLife audio")
+        }
+    }
+    struct PXC {
+        func wifiAudioOutput(isCurrent: @escaping @Sendable () -> Bool) -> ((AVAudioPCMBuffer) -> Void)? {
+            preconditionFailure("Browser fixture must not send PXC audio")
+        }
+    }
+    let carLife = CarLife()
+    let motorcyclePXC = PXC()
     let browser=VideoOutputServer();var presses=0,keys=0,touchEvents=0
     var videoOutput: VideoOutputServer { browser }
     func connectAudio(_ media: AudioMedia, id: UUID, configuration: AudioConfiguration = AudioConfiguration()) {
@@ -327,7 +343,7 @@ with tempfile.TemporaryDirectory() as tmp:
   sources=sorted((root/'Modules'/name/'Sources'/name).glob('*.swift'))
   subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',name,'-emit-module-path',str(p/(name+'.swiftmodule')),'-o',str(p/f'lib{name}.{ext}'),*deps,*map(str,sources)],check=True)
  config=(root/'App/ReceiverConfiguration.swift').read_text()
- effective_audio=next(line.strip() for line in config.splitlines() if 'var effectiveBrowserAudio:' in line)
+ effective_audio=part(config,'    var effectiveBrowserAudio:', '    var usesCarLinkAAC:')
  (p/'Test.swift').write_text(fixture.replace('// EFFECTIVE_AUDIO_PROPERTY',effective_audio).replace('// AUDIO_DEMAND',audio_demand).replace('// PACKET',next(line.strip().replace('private enum','enum',1) for line in v.splitlines() if 'private enum BrowserPacket:' in line)).replace('// TIMESTAMP',part(v,'    private static func appendTimestamp(', '    private func deliver(')).replace('// SERVER',start+start_impl+report+video+audio).replace('// HOST',callbacks+press+key+touch).replace('// ACTUAL_AUDIO_SETUP',audio_setup)+helper)
  subprocess.run(['swiftc','-swift-version','5','-parse-as-library','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+sdk,'-l'+core,str(p/'Test.swift'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],env=dict(os.environ,LD_LIBRARY_PATH=tmp,DYLD_LIBRARY_PATH=tmp),check=True)
