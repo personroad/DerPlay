@@ -44,7 +44,7 @@ final class CarPlayAudio {
     private var renderedSampleTime: UInt32?
     private var browserClock: (rtp: UInt32, host: UInt64)?
     var onLog: ((String) -> Void)?
-    var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
+    private var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
     init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {
         self.queue = ProjectionAudioSession.renderQueue; self.connectionID = connectionID; self.format = format
         self.playbackFlow = playbackFlow
@@ -60,7 +60,15 @@ final class CarPlayAudio {
         if let microphonePort, !format.isAAC, format.channels == 1 {
             microphone = NativeMicrophone(secret: secret, connectionID: connectionID, address: peerAddress, port: microphonePort, format: format)
         }
-        data.onPacket = { [weak self] in self?.receive($0) }
+    }
+
+    /// Arm the datagram receiver only after SETUP has committed its routing decision.
+    func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?) {
+        queue.async {
+            guard self.active else { return }
+            self.onBrowserAudio = onBrowserAudio
+            self.data.onPacket = { [weak self] in self?.receive($0) }
+        }
     }
     private func receive(_ wire: Data) {
         guard active else { return }
@@ -316,7 +324,7 @@ private enum BrowserPCM16Payload {
 /// On-demand mono PCM/Opus capture for a negotiated voice uplink. All state is main-thread.
 /// Music streams never request microphone permission or activate recording.
 private final class NativeMicrophone {
-    private let engine = AVAudioEngine()
+    private var engine: AVAudioEngine?
     private let packetizer: MicrophonePacketizer
     private let connection: MicrophoneDatagramTransport
     private let rate: Int
@@ -351,11 +359,13 @@ private final class NativeMicrophone {
     private func beginCapture() {
         do {
             if format.isOpus { opusEncoder = try NativeOpusEncoder(rate: rate) }
+            let engine = AVAudioEngine()
             let input = engine.inputNode.outputFormat(forBus: 0)
             guard input.sampleRate > 0, input.channelCount > 0,
                   let output = AVAudioFormat(standardFormatWithSampleRate: Double(rate), channels: 1),
                   let converter = AVAudioConverter(from: input, to: output) else { throw ProtocolError.malformed(CWL("麦克风格式")) }
             self.converter = converter
+            self.engine = engine
             connection.start(queue: .main)
             let slots = self.slots
             engine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: input) { [weak self] buffer, _ in
@@ -416,8 +426,9 @@ private final class NativeMicrophone {
     }
     func stop() {
         guard active else { return }; active = false
-        if installedTap { engine.inputNode.removeTap(onBus: 0); installedTap = false }
-        engine.stop(); connection.stop(); converter = nil; pending.removeAll()
+        if installedTap { engine?.inputNode.removeTap(onBus: 0); installedTap = false }
+        engine?.stop(); engine = nil
+        connection.stop(); converter = nil; pending.removeAll()
     }
 }
 

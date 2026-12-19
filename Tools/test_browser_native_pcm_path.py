@@ -26,10 +26,13 @@ assert receive.count("decodeForBrowser(packet.samples)") == 1
 assert receive.index("if let onBrowserAudio") < receive.index("decodeForBrowser(packet.samples)") < receive.index("onBrowserAudio(buffer,")
 assert receive.index("onBrowserAudio(buffer,") < receive.index("return\n            }\n            guard let buffer = try decoder.decode(packet.samples)")
 assert receive.index("decoder.decode(packet.samples)") < receive.index("scheduleBuffer(buffer")
-privacy_gate = session[session.index("// Keep calls and Siri"):session.index("audio[type.intValue] = output")]
+privacy_gate = session[session.index("// Keep calls and Siri"):session.index("let negotiatedFormatName")]
 assert "privatePlayback: microphone.privatePlayback" in privacy_gate
 assert "microphoneRequested: microphone.requested) == .browser" in privacy_gate
-assert privacy_gate.index("== .browser") < privacy_gate.index("output.onBrowserAudio =")
+assert privacy_gate.index("== .browser") < privacy_gate.index("output.start(onBrowserAudio: browser)")
+start = source[source.index("func start(onBrowserAudio:"):source.index("private func receive(")]
+assert start.index("queue.async") < start.index("self.onBrowserAudio = onBrowserAudio") < start.index("self.data.onPacket =")
+assert source.index("data.onPacket =") > source.index("func start(onBrowserAudio:")
 
 decoder = source[source.index("final class NativeAudioDecoder"):source.index("private enum BrowserPCM16Payload")]
 native = decoder[decoder.index("func decode(_"):decoder.index("func decodeForBrowser(_")]

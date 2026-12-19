@@ -9,7 +9,7 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'Engines/CarWithin/Source/CarPlayMediaSession.swift').read_text()
 legacy=s[s.index('    private func setupLegacyScreen('):s.index('    private func acceptVideo(')].replace('private func setupLegacyScreen','func setupLegacyScreen',1)
 event=s[s.index('    private func acceptEvent('):s.index('    var hasEventChannel:')].replace('private func acceptEvent','func acceptEvent',1)
-assert 'guard let listener, self.eventListener === listener else { connection.stop(); return }' in s
+assert 'guard let self, let listener, self.eventListener === listener else { connection.stop(); return }' in s
 fixture=r'''
 import Foundation
 func CWL(_ text:String,_ args:[String]=[])->String{text}
@@ -39,16 +39,16 @@ final class Session {
  var video:MediaTCPConnection?,videoListener:MediaTCPListener?,event:MediaTCPConnection?,eventCipher:ControlCipher?,screen:ScreenStream?
  var videoPackets=0,videoBytes=0;let secret=0,tracksOpeningPicture=false,eventParser=Parser();var verifiedStreams:Verified?
  var onLog:((String)->Void)?,onStartupMilestone:((Milestone)->Void)?,onVideo:((Data,Codec)->Void)?
- func makeMediaListener()throws->MediaTCPListener{MediaTCPListener()};func armFirstVideoRecovery(){};func flushNightMode(){}
+ func armFirstVideoRecovery(){};func flushNightMode(){}
 '''+legacy+event+r'''
 }
 @main struct Main {
  static func main()throws{
    let session=Session();var seen:[Data]=[];session.onVideo={data,_ in seen.append(data)}
-   _=try session.setupLegacyScreen(1);let a=MediaTCPConnection(),oldListener=session.videoListener!.onConnection!
+   session.setupLegacyScreen(1, listener: MediaTCPListener());let a=MediaTCPConnection(),oldListener=session.videoListener!.onConnection!
    oldListener(a);precondition(session.video===a && a.started)
    let oldBytes=a.onBytes!, oldClose=a.onClose!
-   _=try session.setupLegacyScreen(2);let b=MediaTCPConnection(),nextListener=session.videoListener!.onConnection!
+   session.setupLegacyScreen(2, listener: MediaTCPListener());let b=MediaTCPConnection(),nextListener=session.videoListener!.onConnection!
    let stale=MediaTCPConnection();oldListener(stale);precondition(stale.stopped && session.video==nil)
    nextListener(b);precondition(session.video===b && b.started)
    try oldBytes(Data([1]));oldClose(0);precondition(session.video===b && seen.isEmpty)

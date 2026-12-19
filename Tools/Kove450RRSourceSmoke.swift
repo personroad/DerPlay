@@ -193,8 +193,18 @@ private final class PictureProbe {
     static func testStreamPreflight() throws {
         let queue = DispatchQueue(label: "test.media.preflight")
         let secret = SymmetricKey(size: .bits256)
+        var listenerFailureCountdown: Int?
         let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: "127.0.0.1",
-            audioEnabled: true, hevc: false, audioPolicy: DerPlayAudioPolicy(), verifiedStreams: .init())
+            audioEnabled: true, hevc: false, audioPolicy: DerPlayAudioPolicy(), verifiedStreams: .init(),
+            listenerFactory: {
+                if let countdown = listenerFailureCountdown {
+                    if countdown == 0 { throw POSIXError(.EMFILE) }
+                    listenerFailureCountdown = countdown - 1
+                }
+                return try MediaTCPListener(queue: queue, peerAddress: "127.0.0.1",
+                    malformedPeer: { Failure(message: "invalid loopback") },
+                    outputLimit: { Failure(message: "test event queue exceeded limit") })
+            })
         defer { queue.sync { media.stop() } }
         func submitSetup(_ request: [String: Any]) throws -> [String: Any] {
             try queue.sync { try dictionary(media.setup(plist(request))) }
@@ -203,6 +213,12 @@ private final class PictureProbe {
             do { _ = try submitSetup(request); throw Failure(message: "malformed SETUP admitted") }
             catch ProtocolError.malformed {}
         }
+        func failListener(_ request: [String: Any], after count: Int) throws {
+            queue.sync { listenerFailureCountdown = count }
+            defer { queue.sync { listenerFailureCountdown = nil } }
+            do { _ = try submitSetup(request); throw Failure(message: "failed listener construction committed SETUP") }
+            catch let error as POSIXError where error.code == .EMFILE {}
+        }
         // A malformed streams member cannot become an initial SETUP. Nor can a
         // boolean/real/non-number timing port be coerced into a new event session.
         try malformed(["streams": "not an array"])
@@ -210,6 +226,8 @@ private final class PictureProbe {
         for bad in [true, 1.5, "7", -1, 65536] as [Any] {
             try malformed(["timingPort": bad])
         }
+        try failListener(["timingPort": 0], after: 0)
+        queue.sync { media.enableExternalMap(output: { _, _, _, _ in }, resumeMain: {}) }
         let initial = try submitSetup(["timingPort": 0])
         try expect(initial["eventPort"] != nil, "invalid initial SETUP reserved an event listener")
         let screen: [String: Any] = ["type": 110, "streamConnectionID": 90]
@@ -244,6 +262,26 @@ private final class PictureProbe {
             && (acceptedAudio?["type"] as? Int) == 100 && acceptedAudio?["dataPort"] != nil
             && acceptedAudio?["controlPort"] != nil, "valid signed audio ID/reply changed")
         try expect(try queue.sync { try media.feedback() } != nil, "valid audio did not register for feedback")
+
+        let nextMain = ["type": 110, "streamConnectionID": 92]
+        let nextMap = ["type": 111, "streamConnectionID": 93]
+        var nextAudio = validAudio
+        nextAudio["audioFormat"] = 0x800
+        func audioRate() throws -> Int? {
+            guard let feedback = try queue.sync(execute: { try media.feedback() }) else { return nil }
+            return (try dictionary(feedback)["streams"] as? [[String: Any]])?.first?["sampleRate"] as? Int
+        }
+        let oldRate = try audioRate()
+        let mixed: [[String: Any]] = [nextMain, nextAudio, nextMap]
+        try failListener(["streams": mixed], after: 1)
+        let unchanged = try submitSetup(["streams": [proposedScreen]])
+        let unchangedPort = (unchanged["streams"] as? [[String: Any]])?.first?["dataPort"] as? NSNumber
+        let replacementPort = (replacement["streams"] as? [[String: Any]])?.first?["dataPort"] as? NSNumber
+        try expect(unchangedPort != nil && unchangedPort == replacementPort, "later bind failure retired the current main listener")
+        try expect(try audioRate() == oldRate && oldRate != nil, "later bind failure replaced the current audio stream")
+        let retried = try submitSetup(["streams": mixed])
+        try expect((retried["streams"] as? [[String: Any]])?.count == 3, "bind failure consumed staged stream IDs")
+        try expect(try audioRate() != oldRate, "successful retry did not replace audio")
         _ = try queue.sync { try media.teardown(plist(["streams": [["type": 100]]])) }
         try expect(try queue.sync { try media.feedback() } == nil, "audio-specific teardown failed")
         // Direct history fixture covers the same capacity bound without 4096 sockets.
@@ -256,6 +294,7 @@ private final class PictureProbe {
         } catch CarPlayMediaSession.VerifiedMediaStreams.Refusal.exhausted {}
         try history.checkScreenID(4095) // reservation did not mutate history
         print("PASS: malformed SETUP shape/number/format and batch history capacity preflight, no earlier stream mutation")
+        print("PASS: staged SETUP bind failure preserves main listener and audio format; successful retry installs all streams")
     }
 
     static func main() throws {

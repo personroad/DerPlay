@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native event/video session adapted from PlayPort's AirPlaySession and media engine.
 import Foundation
+import CoreFoundation
 #if canImport(DerPlayCarWithinTransport)
 #if DERPLAY_NATIVE_LINKED
 internal import DerPlayCarWithinTransport
@@ -38,6 +39,7 @@ final class CarPlayMediaSession {
     private let useUptimeClock: Bool
     private let secret: SymmetricKey
     private let peerAddress: String
+    private let listenerFactory: (() throws -> MediaTCPListener)?
     private var eventListener: MediaTCPListener?
     // Protocol reference: xmz28/DiPlay-Android 43963bb, CarPlayClusterDisplay.
     static let mapUUID = "b7e6c5a0-2222-4000-8000-000000000002"
@@ -73,9 +75,11 @@ final class CarPlayMediaSession {
     var onVideoSourceState: ((UUID, Bool) -> Void)?
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(queue: DispatchQueue, secret: SymmetricKey, peerAddress: String, audioEnabled: Bool, hevc: Bool,
-         audioPolicy: any ProjectionAudioPolicy, verifiedStreams: VerifiedMediaStreams? = nil, tracksOpeningPicture: Bool = false, useUptimeClock: Bool = false) {
+         audioPolicy: any ProjectionAudioPolicy, verifiedStreams: VerifiedMediaStreams? = nil, tracksOpeningPicture: Bool = false, useUptimeClock: Bool = false,
+         listenerFactory: (() throws -> MediaTCPListener)? = nil) {
         self.useUptimeClock = useUptimeClock
         self.queue = queue; self.secret = secret; self.peerAddress = peerAddress
+        self.listenerFactory = listenerFactory
         self.audioEnabled = audioEnabled; self.hevc = hevc; self.audioPolicy = audioPolicy
         self.verifiedStreams = verifiedStreams
         self.tracksOpeningPicture = verifiedStreams != nil || tracksOpeningPicture
@@ -99,9 +103,11 @@ final class CarPlayMediaSession {
     }
 
     private func integer(_ value: Any?) -> NSNumber? {
-        guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID(),
-              !CFNumberIsFloatType(number) else { return nil }
-        return number
+        guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID() else { return nil }
+        switch String(cString: number.objCType) {
+        case "c", "C", "s", "S", "i", "I", "l", "L", "q", "Q": return number
+        default: return nil
+        }
     }
 
     /// Validate the whole request before changing any live stream or claiming a new cipher ID.
@@ -148,91 +154,110 @@ final class CarPlayMediaSession {
             throw ProtocolError.malformed(CWL("SETUP 属性列表"))
         }
         onLog?(CWL("SETUP 字段：{1}", [String(describing: values.keys.sorted().joined(separator: ", "))]))
-        var response: [String: Any] = [:]
         if let rawStreams = values["streams"] {
             guard let streams = rawStreams as? [[String: Any]] else { throw ProtocolError.malformed(CWL("SETUP 属性列表")) }
-            let requests = try preflightStreams(streams)
-            var replies: [[String: Any]] = []
-            for request in requests {
-                switch request {
-                case let .audio(type, connectionID, format, fields):
-                    let microphone = audioPolicy.microphone(streamType: type.intValue,
-                        audioType: fields["audioType"] as? String ?? "", inputRequested: (fields["input"] as? Bool) == true,
-                        dataPort: (fields["dataPort"] as? NSNumber)?.intValue, isAAC: format.isAAC, channels: Int(format.channels))
-                    audio.removeValue(forKey: type.intValue)?.stop()
-                    let output = try CarPlayAudio(secret: secret, peerAddress: peerAddress,
-                        connectionID: connectionID.uint64Value, format: format, microphonePort: microphone.capturePort,
-                        playbackFlow: audioPolicy.makePlaybackFlow(),
-                        holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() })
-                    output.onLog = { [weak self] in self?.onLog?($0) }
-                    // Keep calls and Siri on the iPhone; only intended playback goes to LAN viewers.
-                    if let onBrowserAudio, audioPolicy.route(browserAvailable: true,
-                        privatePlayback: microphone.privatePlayback,
-                        microphoneRequested: microphone.requested) == .browser {
-                        let streamType = type.intValue
-                        output.onBrowserAudio = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }
-                    }
-                    audio[type.intValue] = output
-                    hadAudio = true
-                    replies.append(["type": type, "dataPort": output.dataPort, "controlPort": output.controlPort,
-                                    "streamConnectionID": connectionID])
-                    // Describe the negotiated wire format, not the local render layout.
-                    let negotiatedFormatName = format.isAAC || format.isOpus ? format.name : "PCM16 BE"
-                    onLog?(CWL("音频流 {1} 已就绪：{2} {3} Hz / {4} 声道", [String(describing: type), negotiatedFormatName, String(describing: format.sampleRate), String(describing: format.channels)]))
-                case let .screen(type, id):
-                    if type == 111 {
-                        replies.append(["type": 111, "dataPort": try setupMap(id)])
-                    } else {
-                        replies.append(["type": 110, "dataPort": try setupScreen(id)])
-                        onStartupMilestone?(.screenSetup)
-                    }
-                }
-            }
-            response["streams"] = replies
-        } else {
-            guard eventListener == nil else { throw ProtocolError.malformed(CWL("重复的初始 SETUP")) }
-            let timingPort: Int
-            if let rawTimingPort = values["timingPort"] {
-                guard let port = integer(rawTimingPort), (0...65535).contains(port.intValue) else {
-                    throw ProtocolError.malformed(CWL("时钟同步端口"))
-                }
-                timingPort = port.intValue
-            } else { timingPort = 0 }
-            timing = try MediaTiming(queue: queue, peerAddress: peerAddress, peerPort: UInt16(timingPort), useUptimeClock: useUptimeClock,
-                malformedPeer: { ProtocolError.malformed(CWL("时钟同步对端地址")) })
-            if useUptimeClock {
-                onLog?("本机 iOS 16 对时采用系统运行时间")
-                timing?.onClockMapped = { [weak self] in self?.onLog?("本机 iOS 16 已完成首次对时") }
-            }
-            let listener = try makeMediaListener(); eventListener = listener
-            listener.onConnection = { [weak self, weak listener] connection in
-                guard let self else { return }
-                guard let listener, self.eventListener === listener else { connection.stop(); return }
-                self.acceptEvent(connection)
-            }
-            if let proposed = values["features"] as? [String] {
-                onLog?(CWL("iPhone 提议的会话功能：{1}", [String(describing: proposed.joined(separator: ", "))]))
-            }
-            var features = hevc ? ["hevc", "viewAreas"] : ["viewAreas"]
-            if browserScreens != nil && verifiedStreams != nil { features.append("altScreen") }
-            response = ["eventPort": listener.port, "timingPort": timing!.port, "enabledFeatures": features]
-            onLog?(CWL("事件/时钟同步监听器已就绪：{1}/{2}", [String(describing: listener.port), String(describing: timing!.port)]))
+            return try setupStreams(preflightStreams(streams))
         }
-        return try PropertyListSerialization.data(fromPropertyList: response, format: .binary, options: 0)
+        guard eventListener == nil else { throw ProtocolError.malformed(CWL("重复的初始 SETUP")) }
+        let timingPort: Int
+        if let rawTimingPort = values["timingPort"] {
+            guard let port = integer(rawTimingPort), (0...65535).contains(port.intValue) else {
+                throw ProtocolError.malformed(CWL("时钟同步端口"))
+            }
+            timingPort = port.intValue
+        } else { timingPort = 0 }
+        let listener = try makeMediaListener()
+        let timing = try MediaTiming(queue: queue, peerAddress: peerAddress, peerPort: UInt16(timingPort), useUptimeClock: useUptimeClock,
+            malformedPeer: { ProtocolError.malformed(CWL("时钟同步对端地址")) })
+        var features = hevc ? ["hevc", "viewAreas"] : ["viewAreas"]
+        if browserScreens != nil && verifiedStreams != nil { features.append("altScreen") }
+        let response: [String: Any] = ["eventPort": listener.port, "timingPort": timing.port, "enabledFeatures": features]
+        let reply = try PropertyListSerialization.data(fromPropertyList: response, format: .binary, options: 0)
+        self.timing = timing
+        eventListener = listener
+        if useUptimeClock {
+            onLog?("本机 iOS 16 对时采用系统运行时间")
+            timing.onClockMapped = { [weak self] in self?.onLog?("本机 iOS 16 已完成首次对时") }
+        }
+        listener.onConnection = { [weak self, weak listener] connection in
+            guard let self, let listener, self.eventListener === listener else { connection.stop(); return }
+            self.acceptEvent(connection)
+        }
+        if let proposed = values["features"] as? [String] {
+            onLog?(CWL("iPhone 提议的会话功能：{1}", [String(describing: proposed.joined(separator: ", "))]))
+        }
+        onLog?(CWL("事件/时钟同步监听器已就绪：{1}/{2}", [String(describing: listener.port), String(describing: timing.port)]))
+        return reply
+    }
+
+    /// Stage the ports and reply before replacing streams. If a bind or codec
+    /// fails, staged sockets are released without claiming any live stream.
+    private func setupStreams(_ requests: [StreamRequest]) throws -> Data {
+        var replies: [[String: Any]] = []
+        var install: [() -> Void] = []
+        var main = (id: screenConnectionID, listener: videoListener)
+        var secondary = (id: mapID, listener: mapListener)
+        for request in requests {
+            switch request {
+            case let .audio(type, connectionID, format, fields):
+                let streamType = type.intValue
+                let microphone = audioPolicy.microphone(streamType: streamType,
+                    audioType: fields["audioType"] as? String ?? "", inputRequested: (fields["input"] as? Bool) == true,
+                    dataPort: (fields["dataPort"] as? NSNumber)?.intValue, isAAC: format.isAAC, channels: Int(format.channels))
+                let output = try CarPlayAudio(secret: secret, peerAddress: peerAddress,
+                    connectionID: connectionID.uint64Value, format: format, microphonePort: microphone.capturePort,
+                    playbackFlow: audioPolicy.makePlaybackFlow(),
+                    holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() })
+                let browser: ((AVAudioPCMBuffer, UInt64) -> Void)?
+                // Keep calls and Siri on the iPhone; only intended playback goes to LAN viewers.
+                if let onBrowserAudio, audioPolicy.route(browserAvailable: true,
+                    privatePlayback: microphone.privatePlayback,
+                    microphoneRequested: microphone.requested) == .browser {
+                    browser = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }
+                } else { browser = nil }
+                replies.append(["type": type, "dataPort": output.dataPort, "controlPort": output.controlPort,
+                                "streamConnectionID": connectionID])
+                install.append {
+                    output.onLog = { [weak self] in self?.onLog?($0) }
+                    self.audio.updateValue(output, forKey: streamType)?.stop()
+                    self.hadAudio = true
+                    output.start(onBrowserAudio: browser)
+                    let negotiatedFormatName = format.isAAC || format.isOpus ? format.name : "PCM16 BE"
+                    self.onLog?(CWL("音频流 {1} 已就绪：{2} {3} Hz / {4} 声道", [String(describing: type), negotiatedFormatName, String(describing: format.sampleRate), String(describing: format.channels)]))
+                }
+            case let .screen(type, id):
+                let current = type == 111 ? secondary : main
+                let listener: MediaTCPListener
+                if verifiedStreams != nil, current.id == id, let existing = current.listener {
+                    listener = existing
+                } else {
+                    listener = try makeMediaListener()
+                    if type == 111 {
+                        secondary = (id, listener)
+                        install.append { self.setupMap(id, listener: listener) }
+                    } else {
+                        main = (id, listener)
+                        install.append { self.setupScreen(id, listener: listener) }
+                    }
+                }
+                if type == 110 { install.append { self.onStartupMilestone?(.screenSetup) } }
+                replies.append(["type": type, "dataPort": listener.port])
+            }
+        }
+        let reply = try PropertyListSerialization.data(fromPropertyList: ["streams": replies], format: .binary, options: 0)
+        for activate in install { activate() }
+        return reply
     }
 
     private func makeMediaListener() throws -> MediaTCPListener {
-        try MediaTCPListener(queue: queue, peerAddress: peerAddress,
+        if let listenerFactory { return try listenerFactory() }
+        return try MediaTCPListener(queue: queue, peerAddress: peerAddress,
             malformedPeer: { ProtocolError.malformed(CWL("需要 IPv4 媒体对端地址")) },
             outputLimit: { ProtocolError.limitExceeded(CWL("事件输出队列")) })
     }
 
-    private func setupMap(_ id: UInt64) throws -> UInt16 {
-        guard let verifiedStreams else { throw ProtocolError.malformed("altScreen") }
-        if mapID == id, let mapListener { return mapListener.port }
-        try verifiedStreams.checkScreenID(id)
-        let listener = try makeMediaListener()
-        verifiedStreams.rememberScreenID(id)
+    private func setupMap(_ id: UInt64, listener: MediaTCPListener) {
+        verifiedStreams?.rememberScreenID(id)
         stopMap()
         mapID = id
         mapListener = listener
@@ -264,7 +289,6 @@ final class CarPlayMediaSession {
                 }
             }
         }
-        return listener.port
     }
 
     func requestMapKeyFrame() {
@@ -285,12 +309,8 @@ final class CarPlayMediaSession {
         }
     }
 
-    private func setupScreen(_ id: UInt64) throws -> UInt16 {
-        guard let verifiedStreams else { return try setupLegacyScreen(id) }
-        // A repeated SETUP for the live stream may reuse its reply, never a fresh cipher.
-        if screenConnectionID == id, let videoListener { return videoListener.port }
-        try verifiedStreams.checkScreenID(id)
-        let listener = try makeMediaListener()
+    private func setupScreen(_ id: UInt64, listener: MediaTCPListener) {
+        guard let verifiedStreams else { setupLegacyScreen(id, listener: listener); return }
         verifiedStreams.rememberScreenID(id)
         stopVideoSource()
         let sourceID = UUID()
@@ -300,15 +320,14 @@ final class CarPlayMediaSession {
             self.acceptVideo(connection, id: id, sourceID: sourceID)
         }
         onLog?(CWL("视频监听器已在端口 {1} 就绪", [String(describing: listener.port)]))
-        return listener.port
     }
 
-    private func setupLegacyScreen(_ id: UInt64) throws -> UInt16 {
+    private func setupLegacyScreen(_ id: UInt64, listener: MediaTCPListener) {
         video?.stop(); video = nil; videoListener?.stop()
         screen = ScreenStream(secret: secret, connectionID: id, tracksOpeningPicture: tracksOpeningPicture)
         videoPackets = 0
         videoBytes = 0
-        let listener = try makeMediaListener(); videoListener = listener
+        videoListener = listener
         listener.onConnection = { [weak self, weak listener] connection in
             guard let self, let listener, self.videoListener === listener, self.video == nil else { connection.stop(); return }
             self.videoBytes = 0
@@ -336,7 +355,6 @@ final class CarPlayMediaSession {
             self.armFirstVideoRecovery()
         }
         onLog?(CWL("视频监听器已在端口 {1} 就绪", [String(describing: listener.port)]))
-        return listener.port
     }
 
     private func acceptVideo(_ connection: MediaTCPConnection, id: UInt64, sourceID: UUID) {
