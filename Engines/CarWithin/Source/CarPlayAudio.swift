@@ -248,13 +248,11 @@ final class CarPlayAudio {
     #if os(iOS)
     private func logAudioRouteSnapshot(event: String) {
         let session = AVAudioSession.sharedInstance()
-        // Port type alone is not a physical-device identity: virtual projection
-        // endpoints and real vehicle receivers may both report carAudio. Preserve
-        // the OS-provided name and UID so device captures can be correlated without
-        // turning either field into an unverified routing heuristic.
+        // Record routing properties only; endpoint names and persistent IDs are
+        // unnecessary for source/sink isolation and may identify a user's device.
         func describe(_ port: AVAudioSessionPortDescription) -> String {
             let channels = port.channels?.count ?? 0
-            return "type=\(port.portType.rawValue);name=\(port.portName);uid=\(port.uid);channels=\(channels)"
+            return "type=\(port.portType.rawValue);channels=\(channels)"
         }
         let inputs = session.currentRoute.inputs.map(describe).joined(separator: " | ")
         let outputs = session.currentRoute.outputs.map(describe).joined(separator: " | ")

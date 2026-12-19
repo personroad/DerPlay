@@ -255,6 +255,19 @@ final class Host {
         h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:20,isCurrent:{true})
         h.browser.queue.sync { precondition(h.browser.wires.count == 7) }
         print("PASS: queued PCM rejected across browser subscription retirement and re-admission")
+        // A stalled network queue must neither accumulate unlimited PCM nor replay old sound.
+        h.browser.queue.sync {
+            for _ in 0..<100 { h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:21,isCurrent:{true}) }
+        }
+        h.browser.queue.sync { precondition(h.browser.wires.count == 39) }
+        h.browser.queue.sync {
+            for _ in 0..<32 { h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:22,isCurrent:{true}) }
+            Thread.sleep(forTimeInterval:0.30)
+        }
+        h.browser.queue.sync { precondition(h.browser.wires.count == 39) }
+        h.browser.appendAudio(AVAudioPCMBuffer(),stream:2,stamp:23,isCurrent:{true})
+        h.browser.queue.sync { precondition(h.browser.wires.count == 40) }
+        print("PASS: 32-packet pending bound, 250ms expiry and reservation recovery")
         // The host must not install a browser audio callback for audio-disabled
         // or missing-output configurations, even if browserAudio preference is on.
         let disabled=AudioMedia(), noPort=AudioMedia(), optedOut=AudioMedia()

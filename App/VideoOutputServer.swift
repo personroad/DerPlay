@@ -117,6 +117,18 @@ final class VideoOutputServer {
     private let audioDemandLock = NSLock()
     private var audioSubscribers = Set<UUID>()
     private var audioDemandEpoch: UInt64 = 0
+    // Bound work before it reaches the network queue, independently of socket backlog.
+    private var pendingAudioPackets = 0
+    private func reserveAudioPacket() -> UInt64? {
+        audioDemandLock.lock(); defer { audioDemandLock.unlock() }
+        guard !audioSubscribers.isEmpty, pendingAudioPackets < 32 else { return nil }
+        pendingAudioPackets += 1
+        return audioDemandEpoch
+    }
+    private func releaseAudioPacket() {
+        audioDemandLock.lock(); defer { audioDemandLock.unlock() }
+        pendingAudioPackets -= 1
+    }
     private func refreshAudioDemand() {
         let subscribers = Set(clients.values.filter {
             browserAudio && $0.usesAudioClock && $0.wantsAudio && $0.streamStarted
@@ -215,7 +227,8 @@ final class VideoOutputServer {
     }
 
     func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, stamp: UInt64, isCurrent: @escaping () -> Bool) {
-        guard isCurrent(), let ticket = audioDemandTicket() else { return }
+        guard isCurrent() else { return }
+        let enqueuedAt = DispatchTime.now().uptimeNanoseconds
         let frames = Int(buffer.frameLength)
         let channels = Int(buffer.format.channelCount)
         let rate = buffer.format.sampleRate
@@ -227,7 +240,7 @@ final class VideoOutputServer {
               let streamID = UInt8(exactly: stream) else { return }
         let floatPlanes = buffer.floatChannelData
         let int16Planes = buffer.int16ChannelData
-        guard floatPlanes != nil || int16Planes != nil else { return }
+        guard floatPlanes != nil || int16Planes != nil, let ticket = reserveAudioPacket() else { return }
         var packet = Data([BrowserPacket.audio.rawValue])
         // Fill the PCM payload in the final packet, avoiding the temporary
         // interleaved sample array and its copy into the WebSocket packet.
@@ -266,7 +279,10 @@ final class VideoOutputServer {
         }
         let formatDiagnostic = "\(commonFormat)/\(Int(rate))Hz/\(channels)ch/\(interleaved ? "interleaved" : "planar")/stride=\(stride)"
         queue.async { [weak self] in
-            guard let self, self.browserAudio, isCurrent(), self.audioDemandTicket() == ticket else { return }
+            guard let self else { return }
+            defer { self.releaseAudioPacket() }
+            guard self.browserAudio, isCurrent(), self.audioDemandTicket() == ticket,
+                  DispatchTime.now().uptimeNanoseconds - enqueuedAt <= 250_000_000 else { return }
             if self.lastAudioFormatByStream[stream] != formatDiagnostic {
                 self.lastAudioFormatByStream[stream] = formatDiagnostic
                 self.onLog?("浏览器音频流 \(stream) 格式：\(formatDiagnostic)；当前帧 \(frames) samples")
