@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(OpenCfMotoCore)
 import OpenCfMotoCore
+#endif
 #if canImport(DerPlayIntegrationContracts)
 import DerPlayIntegrationContracts
 #endif
@@ -670,9 +672,11 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     // MARK: - 控制面
 
     private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {
+        #if canImport(OpenCfMotoCore)
         if request.command == PxcCmd.mediaFeatureConfig {
             log("亿连音频能力（0x10020）：\(PxcCmd.mediaFeatureSummary(request.payload))")
         }
+        #endif
         if usesFordPlain { try fordControl(socket, request); return }
         switch request.command {
         case Command.channelControl:

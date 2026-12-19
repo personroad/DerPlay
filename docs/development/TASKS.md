@@ -250,3 +250,8 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - Run 50487915705 passed source review, product protection, and absent/bundled/prebuilt Apple builds. IPA delivery was skipped because standalone regression and the provider revision cycle failed.
 - Both standalone PXC fixtures now build against the real OpenCfMotoKit Swift package. The browser PCM regression verifies the browser and vehicle voice paths independently. The provider cycle permits the two reviewed shared source transitions by exact old/new hashes, while preserving the historical/current/rollback binary checks.
 - Local Python checks, static PCM route and provider cycle fixtures passed. Apple Full rerun and vehicle acceptance remain pending.
+
+### Build146 Fix4 — standalone PXC fixture dependency repair
+- Run 50490114192 passed bundled/absent/prebuilt, the provider revision cycle, source and product review, and the standalone F04 audio gate. Both standalone PXC transport fixtures failed because importing the full SDK also activated the app-only bridge.
+- Restore the standalone fixtures' native socket path. The optional OpenCfMotoCore capability diagnostic uses the same availability guard as the existing bridge; iOS behavior is unchanged. The fixtures compile the actual source without rewriting it.
+- A new Apple Full run is required for IPA delivery.

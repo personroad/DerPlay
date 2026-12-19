@@ -93,35 +93,8 @@ def build(work):
     phone=(APP/'TailingConnection.swift').read_text().split('struct TailingPorts')[0]
     (work/'Stubs.swift').write_text(STUBS+'\n'+phone)
     (work/'Driver.swift').write_text(DRIVER.replace('127.0.0.2', CAR))
-    sources = work/'Sources'
-    sources.mkdir()
-    for name in ('Socket.swift', 'Stubs.swift', 'Driver.swift'):
-        (work/name).rename(sources/name)
-    automotive = ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn'
-    for source_path in (
-        APP/'PxcConnection.swift', APP/'TailingProtocol.swift',
-        ROOT/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift',
-        automotive/'AutomotiveEasyConnAdapter.swift', automotive/'FordPlainProtocol.swift',
-        automotive/'PxcSessionPolicies.swift', ROOT/'Sources/TDSCarKitCore/Localization.swift',
-    ):
-        (sources/source_path.name).write_bytes(source_path.read_bytes())
-    core = json.dumps(str(ROOT/'Vendor/OpenCfMotoKit'))
-    (work/'Package.swift').write_text(f"""// swift-tools-version: 5.9
-import PackageDescription
-let package = Package(
-    name: "PxcRegression",
-    platforms: [.macOS(.v13)],
-    dependencies: [.package(path: {core})],
-    targets: [.executableTarget(name: "PxcRegression",
-        dependencies: [.product(name: "OpenCfMotoCore", package: "OpenCfMotoKit")],
-        path: "Sources")]
-)
-""")
-    # Do not name the driver main.swift: it defines its own @main entry point.
-    build = ['swift', 'build', '--package-path', str(work)]
-    subprocess.run(build + ['--product', 'PxcRegression'], check=True)
-    binary_dir = subprocess.check_output(build + ['--show-bin-path'], text=True).strip()
-    return pathlib.Path(binary_dir)/'PxcRegression'
+    subprocess.run(['swiftc','-swift-version','5',str(work/'Socket.swift'),str(work/'Stubs.swift'),str(work/'Driver.swift'),str(APP/'PxcConnection.swift'),str(ROOT/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift'),str(APP/'TailingProtocol.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift'),str(ROOT/'Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift'),str(ROOT/'Sources/TDSCarKitCore/Localization.swift'),'-o',str(work/'driver')],check=True)
+    return work/'driver'
 
 def exact(s,n):
     result=b''
