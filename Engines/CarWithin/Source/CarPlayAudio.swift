@@ -240,9 +240,17 @@ final class CarPlayAudio {
     #if os(iOS)
     private func logAudioRouteSnapshot(event: String) {
         let session = AVAudioSession.sharedInstance()
-        let inputs = session.currentRoute.inputs.map { "\($0.portType.rawValue):\($0.channels?.count ?? 0)ch" }.joined(separator: ",")
-        let outputs = session.currentRoute.outputs.map { "\($0.portType.rawValue):\($0.channels?.count ?? 0)ch" }.joined(separator: ",")
-        let available = (session.availableInputs ?? []).map { $0.portType.rawValue }.joined(separator: ",")
+        // Port type alone is not a physical-device identity: virtual projection
+        // endpoints and real vehicle receivers may both report carAudio. Preserve
+        // the OS-provided name and UID so device captures can be correlated without
+        // turning either field into an unverified routing heuristic.
+        func describe(_ port: AVAudioSessionPortDescription) -> String {
+            let channels = port.channels?.count ?? 0
+            return "type=\(port.portType.rawValue);name=\(port.portName);uid=\(port.uid);channels=\(channels)"
+        }
+        let inputs = session.currentRoute.inputs.map(describe).joined(separator: " | ")
+        let outputs = session.currentRoute.outputs.map(describe).joined(separator: " | ")
+        let available = (session.availableInputs ?? []).map(describe).joined(separator: " | ")
         onLog?("F04 route snapshot [\(event)]: category=\(session.category.rawValue) mode=\(session.mode.rawValue) options=\(session.categoryOptions.rawValue) inputs=[\(inputs)] outputs=[\(outputs)] availableInputs=[\(available)] rate=\(session.sampleRate) inputChannels=\(session.inputNumberOfChannels) outputChannels=\(session.outputNumberOfChannels)")
     }
 
