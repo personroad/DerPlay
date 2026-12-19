@@ -36,6 +36,7 @@ if not new_api:
         start(targetAddress:targetAddress,width:width,height:height,fps:fps)
     }
 '''
+readiness = part(car, '    private let readinessLock', '    // A callback bundle') if 'private let readinessLock' in car else ''
 start = part(car, '    func start(', '    func append(')
 stop = part(car, '    func stop()', '    // MARK: Listeners')
 make_session = part(car, '    private func makeSession(', '    private func receive(')
@@ -57,6 +58,7 @@ final class Session {
     var log: ((String)->Void)?, onState: ((String)->Void)?, onTouches: (([TouchPoint])->Void)?
     var onControl: ((CarPlayControl)->Void)?, onKeyframeRequest: ((String)->Void)?
     var authenticated = false
+    var projectionReady = false
     init(peer: String, width: Int, height: Int, maxFPS: Int) {}
     func tick() {}
     func close(reason: String) { onTouches?([]); onState?(reason) }
@@ -107,7 +109,7 @@ func runCarLifeFixture() {
     precondition(newReleases == 1)
     print("PASS: actual CarLife callback installation/stop order and queued state snapshot; old release and input retain old callback identity")
 }
-'''.replace('// ACTUAL',fields+start+stop+make_session+lifecycle)
+'''.replace('// ACTUAL',readiness+fields+start+stop+make_session+lifecycle)
 
 host_fixture = ''
 if not a.only_carlife:
@@ -115,7 +117,11 @@ if not a.only_carlife:
     block = receiver.split('        providers[.carLinkDirect] = {',1)[1].split('        providers[.',1)[0]
     pairing = part(block, '                self.carLinkDirect.onState =', '                let input =')
     assert 'retireCarLinkPairing(run: retiringRun)' in receiver and 'let retiringRun = generation' in receiver
-    assert 'onState: self.makeOutputStateCallback(run: outputRun) { $0.onCarLifeState?($1) }' in receiver
+    carlife_start = part(receiver, '    private func startCarLifeOutput(', '    private func makeAudioPolicy(')
+    assert 'onState: makeOutputStateCallback(run: run) { $0.onCarLifeState?($1) }' in carlife_start
+    assert 'readinessRun: run' in carlife_start
+    assert 'self.startCarLifeOutput(configuration: configuration, run: outputRun)' in receiver
+    assert 'startCarLifeOutput(configuration: configuration, run: run, onReadiness: onReadiness)' in receiver
     host_fixture = r'''
 final class Resource {}
 final class Source: DerPlayProvider {
