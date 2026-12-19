@@ -96,6 +96,30 @@ final class LinkSession: @unchecked Sendable {
         var sent = false
         var chunkBytes: Int { sampleRate / 50 * channels * 2 }
     }
+    private struct WiFiAudioWindow {
+        var started: UInt64
+        var lastInput: UInt64 = 0
+        var lastWrite: UInt64 = 0
+        var inputGap: UInt64 = 0
+        var writeGap: UInt64 = 0
+        var inputFrames = 0
+        var writtenFrames = 0
+        var peakPending = 0
+        var drops: [String: Int] = [:]
+
+        mutating func finishWrite(frames: Int, now: UInt64) {
+            if lastWrite != 0 { writeGap = max(writeGap, now - lastWrite) }
+            lastWrite = now
+            writtenFrames += frames
+        }
+
+        func summary(type: Int) -> String {
+            let reasons = drops.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
+            return "EasyConn PCM type=\(type) framesIn=\(inputFrames) tcpFrames=\(writtenFrames) inputGapMaxMs=\(inputGap / 1_000_000) tcpGapMaxMs=\(writeGap / 1_000_000) pendingMaxFrames=\(peakPending) dropFrames=[\(reasons)]"
+        }
+    }
+    // The format and source can change when CarPlay replaces its audio stream.
+    private var wifiAudioWindows: [Int: WiFiAudioWindow] = [:]
     private var wifiAudio: [Int: WiFiAudio] = [:]
     private var wifiAudioToken: UInt32 = 0
     private var auxStreams: [ObjectIdentifier: any ByteStream] = [:]
@@ -524,8 +548,29 @@ final class LinkSession: @unchecked Sendable {
               (1...2).contains(channels), pcm.count <= 16_384, pcm.count.isMultiple(of: channels * 2) else { return }
         let now = DispatchTime.now().uptimeNanoseconds
         let job: (Connection, UInt64, PxcFrame)? = withLock {
-            guard alive, let control = connections.values.filter({ $0.audioPeerReady }).min(by: { $0.id < $1.id }) else { return nil }
-            guard wifiAudio[type]?.retiring != true else { return nil }
+            guard alive else { return nil }
+            let frames = pcm.count / (channels * 2)
+            var window = wifiAudioWindows[type] ?? WiFiAudioWindow(started: now)
+            if !pcm.isEmpty {
+                if now >= window.started, now - window.started >= 2_000_000_000 {
+                    pendingLogs.append(window.summary(type: type))
+                    window = WiFiAudioWindow(started: now, lastInput: window.lastInput, lastWrite: window.lastWrite)
+                }
+                window.inputFrames += frames
+                if window.lastInput != 0, now >= window.lastInput {
+                    window.inputGap = max(window.inputGap, now - window.lastInput)
+                }
+                window.lastInput = now
+            }
+            defer { wifiAudioWindows[type] = window }
+            guard let control = connections.values.filter({ $0.audioPeerReady }).min(by: { $0.id < $1.id }) else {
+                window.drops["noChannel", default: 0] += frames
+                return nil
+            }
+            guard wifiAudio[type]?.retiring != true else {
+                window.drops["retiring", default: 0] += frames
+                return nil
+            }
             let sameFormat = wifiAudio[type]?.source == source && wifiAudio[type]?.sampleRate == sampleRate && wifiAudio[type]?.channels == channels
             if sameFormat, var audio = wifiAudio[type], !audio.failed, !audio.confirmed,
                now >= audio.started, now - audio.started > 1_500_000_000 {
@@ -534,16 +579,26 @@ final class LinkSession: @unchecked Sendable {
                 pendingLogs.append("EasyConn Wi-Fi PCM: no start confirmation (0x20091)")
             }
             if !sameFormat || wifiAudio[type]?.failed == true {
-                guard !pcm.isEmpty, wifiAudio[type]?.writing != true else { return nil }
+                guard !pcm.isEmpty else { return nil }
+                guard wifiAudio[type]?.writing != true else {
+                    window.drops["reconfiguring", default: 0] += frames
+                    return nil
+                }
                 let attempted = sameFormat ? (wifiAudio[type]?.attemptedChannels ?? []) : []
                 let peer = sameFormat ? (wifiAudio[type]?.peer ?? control.peer) : control.peer
-                guard attempted.count < 2, !sameFormat || wifiAudio[type]?.confirmed != true else { return nil }
+                guard attempted.count < 2, !sameFormat || wifiAudio[type]?.confirmed != true else {
+                    window.drops["noRetry", default: 0] += frames
+                    return nil
+                }
                 let channelsForPeer = connections.values.filter {
                     guard $0.peer == peer, let channel = $0.controlChannel else { return false }
                     return !attempted.contains(channel.rawValue)
                 }.sorted { $0.id < $1.id }
                 let preferred = attempted.isEmpty ? channelsForPeer.first(where: { $0.controlChannel == .carData }) : nil
-                guard let conn = preferred ?? channelsForPeer.first, let selectedChannel = conn.controlChannel else { return nil }
+                guard let conn = preferred ?? channelsForPeer.first, let selectedChannel = conn.controlChannel else {
+                    window.drops["noChannel", default: 0] += frames
+                    return nil
+                }
                 if !attempted.isEmpty {
                     pendingLogs.append("EasyConn Wi-Fi PCM: trying alternate PXC control connection")
                 }
@@ -553,7 +608,12 @@ final class LinkSession: @unchecked Sendable {
                                     channels: channels, started: now, token: wifiAudioToken,
                                     peer: peer, attemptedChannels: attempted.union([selectedChannel.rawValue]),
                                     isCurrent: isCurrent, lastPCM: now, writing: true)
-                if navigation, pcm.count <= next.chunkBytes * 8 { next.pending = pcm }
+                if navigation, pcm.count <= next.chunkBytes * 8 {
+                    next.pending = pcm
+                    window.peakPending = max(window.peakPending, frames)
+                } else {
+                    window.drops["awaitingStart", default: 0] += frames
+                }
                 // EasyConn 6.7 and 7.0.1 read these four fields. Type 4 is music, format 3 is signed PCM16 LE.
                 let offer = "{\"type\":\(type),\"sampleRate\":\(sampleRate),\"channel\":\(channels),\"format\":3}"
                 wifiAudio[type] = next
@@ -562,10 +622,19 @@ final class LinkSession: @unchecked Sendable {
             guard var audio = wifiAudio[type],
                   let conn = connections[audio.connectionID] else { return nil }
             // Voice can queue a short prompt while the receiver opens its AudioTrack.
-            guard audio.confirmed || navigation else { return nil }
-            let maxPending = audio.chunkBytes * (navigation ? 8 : 3)
-            guard audio.pending.count + pcm.count <= maxPending else { return nil }
+            guard audio.confirmed || navigation else {
+                window.drops["awaitingStart", default: 0] += frames
+                return nil
+            }
+            // Allow brief TCP stalls without discarding a whole decoded music frame.
+            // Keep the bound at 120 ms of music and 160 ms of navigation.
+            let maxPending = audio.chunkBytes * (navigation ? 8 : 6)
+            guard audio.pending.count + pcm.count <= maxPending else {
+                window.drops["queueFull", default: 0] += frames
+                return nil
+            }
             audio.pending.append(pcm)
+            window.peakPending = max(window.peakPending, audio.pending.count / (channels * 2))
             if !pcm.isEmpty { audio.lastPCM = now }
             guard audio.confirmed, !audio.writing, audio.pending.count >= audio.chunkBytes else {
                 wifiAudio[type] = audio
@@ -598,8 +667,13 @@ final class LinkSession: @unchecked Sendable {
                 nextFrame = self.withLock {
                     guard var audio = self.wifiAudio[type], audio.started == attempt else { return nil }
                     if !sent {
+                        let discarded = (frame.cmd == pcmCommand ? frame.payload.count : 0) + audio.pending.count
+                        self.wifiAudioWindows[type]?.drops["writeDiscard", default: 0] += discarded / (audio.channels * 2)
                         audio.failed = true
                         audio.pending.removeAll()
+                    } else if frame.cmd == pcmCommand {
+                        self.wifiAudioWindows[type]?.finishWrite(frames: frame.payload.count / (audio.channels * 2),
+                            now: DispatchTime.now().uptimeNanoseconds)
                     }
                     if sent && frame.cmd == PxcCmd.wifiAudioStart {
                         self.pendingLogs.append("EasyConn Wi-Fi PCM: start sent (0x20090) token=\(frame.token) channel=\(String(describing: conn.controlChannel))")
@@ -663,16 +737,16 @@ final class LinkSession: @unchecked Sendable {
     }
 
     private func stopWiFiAudio(type: Int, source: UUID, token expected: UInt32? = nil) {
-        let job: (Connection, UInt32, Data)? = withLock {
+        let job: (Connection, UInt32, Data, Int)? = withLock {
             guard var audio = wifiAudio[type], audio.source == source, !audio.retiring,
                   expected == nil || expected == audio.token,
                   let conn = connections[audio.connectionID] else { return nil }
             audio.retiring = true
             wifiAudio[type] = audio
             let tail = audio.confirmed && type == 1 ? audio.pending : Data()
-            return (conn, audio.token, tail)
+            return (conn, audio.token, tail, audio.channels)
         }
-        guard let (conn, token, tail) = job else { return }
+        guard let (conn, token, tail, channels) = job else { return }
         Task { [weak self] in
             guard let self else { return }
             await conn.writeLock.acquire()
@@ -681,13 +755,22 @@ final class LinkSession: @unchecked Sendable {
                 do {
                     if !tail.isEmpty {
                         try await conn.stream.write(PxcFrame(cmd: PxcCmd.wifiAudioTTS, payload: tail).encoded())
+                        self.withLock {
+                            self.wifiAudioWindows[type]?.finishWrite(frames: tail.count / (channels * 2),
+                                now: DispatchTime.now().uptimeNanoseconds)
+                        }
                     }
                     try await conn.stream.write(stop.encoded())
                 }
                 catch { Log.w("LINK", "EasyConn Wi-Fi PCM stop failed: \(error)") }
             }
             self.withLock {
-                if self.wifiAudio[type]?.token == token { self.wifiAudio[type] = nil }
+                if self.wifiAudio[type]?.token == token {
+                    self.wifiAudio[type] = nil
+                    if let window = self.wifiAudioWindows.removeValue(forKey: type) {
+                        self.pendingLogs.append(window.summary(type: type))
+                    }
+                }
             }
             await conn.writeLock.release()
         }

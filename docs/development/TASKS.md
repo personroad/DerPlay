@@ -255,3 +255,9 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - Run 50490114192 passed bundled/absent/prebuilt, the provider revision cycle, source and product review, and the standalone F04 audio gate. Both standalone PXC transport fixtures failed because importing the full SDK also activated the app-only bridge.
 - Restore the standalone fixtures' native socket path. The optional OpenCfMotoCore capability diagnostic uses the same availability guard as the existing bridge; iOS behavior is unchanged. The fixtures compile the actual source without rewriting it.
 - A new Apple Full run is required for IPA delivery.
+
+### Build146 Fix4 — CarLife and EasyConn PCM continuity
+- Apple Full #50495558865 passed on e44e356. The user confirmed music and navigation output for CarLife and EasyConn, with audible stutter.
+- CarLife logs per-stream decoded input, TCP completions, dispatch wait, gaps and drop reasons. Navigation has a separate dispatch reservation. CarLife and EasyConn share a PCM16 packer that directly copies contiguous integer samples on little-endian iOS and retains the negotiated sample rate and channel count.
+- EasyConn logs per-role PCM input, TCP writes, gaps, pending frames and drop reasons. The music backlog limit is 120 ms instead of 60 ms to cover brief write stalls. No audio codec or wire-format changes.
+- Target vehicle continuity and Apple Full rerun remain pending.

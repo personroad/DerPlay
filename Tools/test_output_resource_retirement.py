@@ -38,6 +38,7 @@ if not new_api:
 '''
 readiness = part(car, '    private let readinessLock', '    // A callback bundle') if 'private let readinessLock' in car else ''
 start = part(car, '    func start(', '    func append(')
+audio_diagnostics = part(car, 'private final class CarLifeAudioDiagnostics', '// MARK: - Transport link')
 stop = part(car, '    func stop()', '    // MARK: Listeners')
 make_session = part(car, '    private func makeSession(', '    private func receive(')
 lifecycle = part(car, '    private func stopOnQueue()', '    deinit {')
@@ -64,7 +65,9 @@ final class Session {
     func tick() {}
     func close(reason: String) { onTouches?([]); onState?(reason) }
 }
+// DIAGNOSTICS
 final class CarLifeOutput {
+    private let audioDiagnostics = CarLifeAudioDiagnostics()
     static let ports: [UInt16] = [7240]
     private let queue=DispatchQueue(label:"actual-carlife-lifecycle")
     private var generation=UUID(), running=false, targetAddress:String?
@@ -110,7 +113,7 @@ func runCarLifeFixture() {
     precondition(newReleases == 1)
     print("PASS: actual CarLife callback installation/stop order and queued state snapshot; old release and input retain old callback identity")
 }
-'''.replace('// ACTUAL',readiness+fields+start+stop+make_session+lifecycle)
+'''.replace('// DIAGNOSTICS',audio_diagnostics).replace('// ACTUAL',readiness+fields+start+stop+make_session+lifecycle)
 
 host_fixture = ''
 if not a.only_carlife:

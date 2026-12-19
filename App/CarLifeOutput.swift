@@ -35,6 +35,8 @@ final class CarLifeOutput {
     private var discoveryErrorLogged = false
     private var timer: DispatchSourceTimer?
     private let audioQueueSlots = DispatchSemaphore(value: 8)
+    private let navigationQueueSlots = DispatchSemaphore(value: 4)
+    private let audioDiagnostics = CarLifeAudioDiagnostics()
     private let readinessLock = NSLock()
     private var readinessRun: UUID?
     private var projectionReady = false
@@ -85,6 +87,7 @@ final class CarLifeOutput {
                 guard let self, self.generation == run else { return }
                 self.receiveDiscoveryQueries()
                 self.session?.tick()
+                self.audioDiagnostics.report().forEach(self.log)
                 self.checkSession()
                 if ticks == 15, self.session == nil {
                     self.log("CarLife: no TCP callback after 15 s; UDP 8999 ready replies: \(self.queryReplies). Verify receiver CarLife mode and hotspot connection.")
@@ -103,18 +106,37 @@ final class CarLifeOutput {
     }
 
     func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, run: UUID, isCurrent: @escaping () -> Bool) {
-        guard isCurrent() else { return }
+        guard isCurrent(), (100...102).contains(stream) else { return }
+        let frames = Int(buffer.frameLength)
+        let now = DispatchTime.now().uptimeNanoseconds
+        audioDiagnostics.receive(frames, stream: stream, run: run, now: now)
         readinessLock.lock()
         let sessionID = readinessRun == run ? readySessionID : nil
         readinessLock.unlock()
-        guard let sessionID, audioQueueSlots.wait(timeout: .now()) == .success else { return }
-        let slots = audioQueueSlots
-        let queuedAt = DispatchTime.now().uptimeNanoseconds
+        guard let sessionID else {
+            audioDiagnostics.drop("notReady", frames: frames, stream: stream, run: run)
+            return
+        }
+        let slots = stream == 101 ? navigationQueueSlots : audioQueueSlots
+        guard slots.wait(timeout: .now()) == .success else {
+            audioDiagnostics.drop("queueFull", frames: frames, stream: stream, run: run)
+            return
+        }
         queue.async { [weak self] in
             defer { slots.signal() }
-            guard let self, self.session?.id == sessionID, isCurrent(),
-                  DispatchTime.now().uptimeNanoseconds - queuedAt <= 250_000_000 else { return }
-            self.session?.audio(buffer, stream: stream)
+            guard let self, let session = self.session, session.id == sessionID, isCurrent() else { return }
+            let wait = DispatchTime.now().uptimeNanoseconds - now
+            self.audioDiagnostics.queued(wait, stream: stream, run: run)
+            guard wait <= 250_000_000 else {
+                self.audioDiagnostics.drop("expired", frames: frames, stream: stream, run: run)
+                return
+            }
+            if let reason = session.audio(buffer, stream: stream, onWrite: { [diagnostics = self.audioDiagnostics] success in
+                if success { diagnostics.written(frames, stream: stream, run: run) }
+                else { diagnostics.drop("writeError", frames: frames, stream: stream, run: run) }
+            }) {
+                self.audioDiagnostics.drop(reason, frames: frames, stream: stream, run: run)
+            }
         }
     }
 
@@ -404,6 +426,76 @@ final class CarLifeOutput {
     }
 }
 
+/// Counts source frames and TCP completions separately. Each window belongs to one output run.
+private final class CarLifeAudioDiagnostics {
+    private struct Window {
+        var started: UInt64
+        var lastInput: UInt64 = 0
+        var lastWrite: UInt64 = 0
+        var maxInputGap: UInt64 = 0
+        var maxWriteGap: UInt64 = 0
+        var maxQueueWait: UInt64 = 0
+        var input = 0
+        var written = 0
+        var drops: [String: Int] = [:]
+    }
+
+    private let lock = NSLock()
+    private var run: UUID?
+    private var windows: [Int: Window] = [:]
+
+    func receive(_ frames: Int, stream: Int, run: UUID, now: UInt64) {
+        lock.lock(); defer { lock.unlock() }
+        if self.run != run { self.run = run; windows.removeAll() }
+        var window = windows[stream] ?? Window(started: now)
+        window.input += frames
+        if window.lastInput != 0, now >= window.lastInput {
+            window.maxInputGap = max(window.maxInputGap, now - window.lastInput)
+        }
+        window.lastInput = now
+        windows[stream] = window
+    }
+
+    func report() -> [String] {
+        lock.lock(); defer { lock.unlock() }
+        let now = DispatchTime.now().uptimeNanoseconds
+        var messages: [String] = []
+        for stream in windows.keys.sorted() {
+            guard let window = windows[stream], now >= window.started,
+                  now - window.started >= 2_000_000_000,
+                  window.input > 0 || window.written > 0 || !window.drops.isEmpty else { continue }
+            let drops = window.drops.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
+            messages.append("CarLife PCM stream=\(stream) framesIn=\(window.input) tcpFrames=\(window.written) inputGapMaxMs=\(window.maxInputGap / 1_000_000) tcpGapMaxMs=\(window.maxWriteGap / 1_000_000) queueWaitMaxMs=\(window.maxQueueWait / 1_000_000) dropFrames=[\(drops)]")
+            windows[stream] = Window(started: now, lastInput: window.lastInput, lastWrite: window.lastWrite)
+        }
+        return messages
+    }
+
+    func drop(_ reason: String, frames: Int, stream: Int, run: UUID) {
+        lock.lock(); defer { lock.unlock() }
+        guard self.run == run else { return }
+        windows[stream]?.drops[reason, default: 0] += frames
+    }
+
+    func written(_ frames: Int, stream: Int, run: UUID) {
+        lock.lock(); defer { lock.unlock() }
+        guard self.run == run, var window = windows[stream] else { return }
+        let now = DispatchTime.now().uptimeNanoseconds
+        if window.lastWrite != 0 {
+            window.maxWriteGap = max(window.maxWriteGap, now - window.lastWrite)
+        }
+        window.lastWrite = now
+        window.written += frames
+        windows[stream] = window
+    }
+
+    func queued(_ wait: UInt64, stream: Int, run: UUID) {
+        lock.lock(); defer { lock.unlock() }
+        guard self.run == run, let peak = windows[stream]?.maxQueueWait else { return }
+        windows[stream]?.maxQueueWait = max(peak, wait)
+    }
+}
+
 // MARK: - Transport link
 
 private final class Link {
@@ -416,10 +508,11 @@ private final class Link {
     var progressAt = DispatchTime.now()
     init(connection: NWConnection, channel: Int) { self.connection = connection; self.channel = channel }
 
-    func write(_ data: Data) {
+    func write(_ data: Data, onWrite: ((Bool) -> Void)? = nil) {
         if pendingBytes == 0 { progressAt = .now() }
         pendingBytes += data.count
         connection.send(content: data, completion: .contentProcessed { [weak self] error in
+            onWrite?(error == nil)
             guard let self else { return }
             self.pendingBytes = max(0, self.pendingBytes - data.count)
             self.progressAt = .now()
@@ -816,65 +909,34 @@ private final class Session {
 
     // MARK: Audio
 
-    func audio(_ buffer: AVAudioPCMBuffer, stream: Int) {
-        guard projectionReady, streaming else { return }
-        let channel: Int
-        switch stream {
-        case 100, 102: channel = 3
-        case 101: channel = 4
-        default: return
-        }
+    func audio(_ buffer: AVAudioPCMBuffer, stream: Int, onWrite: @escaping (Bool) -> Void) -> String? {
+        guard projectionReady, streaming else { return "notStreaming" }
+        let navigation = stream == 101
+        let channel = navigation ? 4 : 3
         let now = DispatchTime.now().uptimeNanoseconds
         // The buffered stream takes precedence if the source also opens legacy main audio.
-        if stream == 100, let lastBufferedMedia, now - lastBufferedMedia < 500_000_000 { return }
+        if stream == 100, let lastBufferedMedia, now - lastBufferedMedia < 500_000_000 { return "duplicateMedia" }
 
-        guard let link = channels[channel], link.ready else { return }
-        let pcmFormat = buffer.format
-        let channels = Int(pcmFormat.channelCount)
-        let frames = Int(buffer.frameLength)
-        let rate = pcmFormat.sampleRate
-        let interleaved = pcmFormat.isInterleaved
-        let stride = buffer.stride
-        guard (1...2).contains(channels), (1...4096).contains(frames),
-              BrowserPCM16.supportsRate(rate), stride == (interleaved ? channels : 1),
-              link.pendingBytes < Int(rate) * channels / 2 else { return }
-        let ints = buffer.int16ChannelData
-        let floats = buffer.floatChannelData
-        guard ints != nil || floats != nil else { return }
+        guard let link = channels[channel], link.ready else { return "noSocket" }
+        let rate = buffer.format.sampleRate
+        let channels = Int(buffer.format.channelCount)
+        guard (1...2).contains(channels), BrowserPCM16.supportsRate(rate) else { return "format" }
+        guard link.pendingBytes < Int(rate) * channels / 2 else { return "socketBacklog" }
+        guard let pcm = VehiclePCM16(buffer) else { return "format" }
 
-        let format = AudioFormat(rate: Int(rate), channels: channels)
-        let navigation = channel == 4
+        let format = AudioFormat(rate: Int(pcm.sampleRate), channels: Int(pcm.channels))
         if audioFormats[channel] != format {
             if audioFormats[channel] != nil {
-                guard send(channel, navigation ? 0x00040002 : 0x00030002) else { return }
+                guard send(channel, navigation ? 0x00040002 : 0x00030002) else { return "formatSend" }
                 audioFormats.removeValue(forKey: channel)
             }
-            guard send(channel, navigation ? 0x00040001 : 0x00030001, format.declaration) else { return }
+            guard send(channel, navigation ? 0x00040001 : 0x00030001, format.declaration) else { return "formatSend" }
             audioFormats[channel] = format
             log?("Audio channel \(channel) configured: \(format.rate) Hz / \(format.channels) ch PCM16")
         }
-
-        var payload = Data(count: frames * channels * 2)
-        payload.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
-            var offset = 0
-            for frame in 0..<frames {
-                for channel in 0..<channels {
-                    let sample: Int16
-                    if let ints {
-                        sample = BrowserPCM16.sample(ints, frame: frame, channel: channel, stride: stride, interleaved: interleaved)
-                    } else if let floats {
-                        sample = BrowserPCM16.quantize(BrowserPCM16.sample(floats, frame: frame, channel: channel, stride: stride, interleaved: interleaved))
-                    } else { return }
-                    let bits = UInt16(bitPattern: sample)
-                    bytes[offset] = UInt8(truncatingIfNeeded: bits)
-                    bytes[offset + 1] = UInt8(truncatingIfNeeded: bits >> 8)
-                    offset += 2
-                }
-            }
-        }
-        if send(channel, navigation ? 0x00040003 : 0x00030006, payload), stream == 102 {
-            lastBufferedMedia = now
-        }
+        guard send(channel, navigation ? 0x00040003 : 0x00030006, pcm.data, onWrite: onWrite) else { return "packetSend" }
+        if stream == 102 { lastBufferedMedia = now }
+        return nil
     }
 
     // MARK: Video
@@ -934,11 +996,12 @@ private final class Session {
     }
 
     @discardableResult
-    private func send(_ channel: Int, _ id: Int, _ payload: Data = Data()) -> Bool {
+    private func send(_ channel: Int, _ id: Int, _ payload: Data = Data(),
+                      onWrite: ((Bool) -> Void)? = nil) -> Bool {
         guard active, let link = channels[channel] else { return false }
         do {
             let message = try crypto.transform(CarLifeMessage(channel: channel, id: id, payload: payload), encrypt: true)
-            link.write(try CarLifeFraming.encode(message))
+            link.write(try CarLifeFraming.encode(message), onWrite: onWrite)
             lastSent = .now()
             return true
         } catch {

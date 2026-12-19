@@ -875,10 +875,10 @@
           "beforeSHA256": "3d449f5d0501168f4d618414c2eddb328766880bf9f6b3f9123ede70048d4636",
           "afterSHA256": "18b590b56397d8769ca9bed51f65dbdc4dffd514200b4869a6214e81062e4d27",
           "destinationHashes": {
-            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": "47c537215d7d1fb3aa94c96e60818ca3b6d1b3fdd43c600faf4f5c3e1371aae0"
+            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": "93347391b2ee8d3047e2ad777aa6688920015b7ac9a93d5cefd5719aeaae56b3"
           },
           "decision": "adapted",
-          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. EasyConn 6.7 downstream compatibility: matched audio start token and logged system keys for device verification. Reviewed EasyConn steering event routing and same-peer audio retry. Reviewed the scope of the dedicated CarLink voice and EasyConn navigation routes.",
+          "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. EasyConn 6.7 downstream compatibility: matched audio start token and logged system keys for device verification. Reviewed EasyConn steering event routing and same-peer audio retry. Reviewed the scope of the dedicated CarLink voice and EasyConn navigation routes. Reviewed the PCM sender counters and bounded music backlog increase. Negotiation, sample format and frame encoding are unchanged.",
           "evidence": [
             {
               "path": "docs/architecture/UPSTREAM-OPENCFMOTO-75D6B348-PORT.md",

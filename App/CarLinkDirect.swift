@@ -17,21 +17,31 @@ struct VehiclePCM16 {
         guard BrowserPCM16.supportsRate(format.sampleRate), (1...2).contains(channels),
               (1...4096).contains(frames), stride == (interleaved ? channels : 1),
               ints != nil || floats != nil else { return nil }
-        var pcm = Data(capacity: frames * channels * 2)
-        for frame in 0..<frames {
-            for channel in 0..<channels {
-                let value: Int16
-                if let ints {
-                    value = BrowserPCM16.sample(ints, frame: frame, channel: channel, stride: stride, interleaved: interleaved)
-                } else if let floats {
-                    value = BrowserPCM16.quantize(BrowserPCM16.sample(floats, frame: frame, channel: channel, stride: stride, interleaved: interleaved))
-                } else { return nil }
-                let bits = UInt16(bitPattern: value)
-                pcm.append(UInt8(truncatingIfNeeded: bits))
-                pcm.append(UInt8(truncatingIfNeeded: bits >> 8))
+        let sampleCount = frames * channels
+        if let ints, interleaved || channels == 1 {
+            // iOS is little-endian. Contiguous PCM16 is already in wire order.
+            self.data = Data(bytes: ints[0], count: sampleCount * MemoryLayout<Int16>.size)
+        } else {
+            var pcm = Data(count: sampleCount * MemoryLayout<Int16>.size)
+            pcm.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
+                var offset = 0
+                for frame in 0..<frames {
+                    for channel in 0..<channels {
+                        let sample: Int16
+                        if let ints {
+                            sample = BrowserPCM16.sample(ints, frame: frame, channel: channel, stride: stride, interleaved: interleaved)
+                        } else if let floats {
+                            sample = BrowserPCM16.quantize(BrowserPCM16.sample(floats, frame: frame, channel: channel, stride: stride, interleaved: interleaved))
+                        } else { return }
+                        let bits = UInt16(bitPattern: sample)
+                        bytes[offset] = UInt8(truncatingIfNeeded: bits)
+                        bytes[offset + 1] = UInt8(truncatingIfNeeded: bits >> 8)
+                        offset += 2
+                    }
+                }
             }
+            self.data = pcm
         }
-        self.data = pcm
         self.sampleRate = UInt32(format.sampleRate)
         self.channels = UInt8(channels)
     }
