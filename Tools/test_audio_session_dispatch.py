@@ -3,8 +3,9 @@
 
 Default: fail-closed source checks plus actual portable Swift queue/lease/gate tests.
 --static-only: run source checks without claiming Swift runtime coverage.
---apple-cross-module: additionally type-check independent iPhoneOS consumers of the
-actual shared module (requires Xcode). No mode proves physical AVAudioSession behavior.
+--apple-cross-module: additionally type-check independent iPhoneOS consumers and
+actual host lifecycle sources against the shared module (requires Xcode).
+No mode proves physical AVAudioSession behavior.
 """
 import argparse
 from pathlib import Path
@@ -62,48 +63,43 @@ assert s.count("ProjectionAudioSession.renderQueue.sync") == 1
 assert "ProjectionAudioSession.renderQueue.sync" in initial
 assert "recoveryTicket == nil" in revive
 assert "renderQueue.sync" not in revive
-assert revive.index("acquireAudioLease()") < revive.index("renderQueue.async")
+assert revive.index("audioLease.acquire()") < revive.index("renderQueue.async")
 assert revive.index("guard ticket.claim()") < revive.index("activateAuxiliaryPlayback(")
 assert revive.index("self.recoveryTicket === ticket") < revive.index("self.startPlayer(")
 assert revive.index("self.observerGeneration == generation") < revive.index("self.startPlayer(")
 assert revive.index("self.resumeGate.mayRevive") < revive.index("self.startPlayer(")
 failure = revive[revive.index("if !ok {"):]
-assert failure.index("self.player?.stop()") < failure.index("self.releaseAudioLease()")
+assert failure.index("self.player?.stop()") < failure.index("self.audioLease.release()")
 began = s[s.index("if type == .began"):s.index("guard type == .ended")]
 assert "self.cancelRecovery()" in began
 reset = s[s.index("center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification"):s.index("center.addObserver(forName: AVAudioSession.routeChangeNotification")]
 assert reset.index("self?.cancelRecovery()") < reset.index("self?.player = nil") < reset.index("self?.revive(")
 resume = s[s.index("case .resume:"):s.index("case .suspend:")]
 suspend = s[s.index("case .suspend:"):s.index("center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification")]
-assert resume.index("self.acquireAudioLease()") < resume.index("self.revive(")
-assert suspend.index("self.player?.pause()") < suspend.index("self.releaseAudioLease()")
+assert resume.index("self.audioLease.acquire()") < resume.index("self.revive(")
+assert suspend.index("self.player?.pause()") < suspend.index("self.audioLease.release()")
 assert "self.revive(" not in suspend
 assert "ProjectionAudioSession.endMediaSession(" not in s
-assert "ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession:" in s
+assert "ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: { AuxiliaryAudioLease.isHeld })" in s
 assert "releaseSpeakerOverride: true" not in s
 retire = s[s.index("    private func retireRequest()"):s.index("    private func revive(")]
 assert retire.index("observerGeneration = UUID()") < retire.index("observers.forEach(")
-assert retire.index("cancelRecovery()") < retire.index("releaseAudioLease()")
-assert retire.index("player?.stop()") < retire.index("releaseAudioLease()")
+assert retire.index("cancelRecovery()") < retire.index("audioLease.release()")
+assert retire.index("player?.stop()") < retire.index("audioLease.release()")
 assert "retireRequest()" in s[s.index("guard play(reason: nil)"):s.index("// Catches every other")]
 print("PASS: shared public API, serialized initial start, async recovery, interruption, activation cancellation, generation, and release wiring (static)")
 
 if args.static_only:
-    print("NOT RUN: Swift queue/lease/resume/activation ticket tests and Apple cross-module compile")
+    print("NOT RUN: Swift queue/resume/activation ticket tests and Apple cross-module compile")
     raise SystemExit(0)
 
-# Extract exactly the portable activation ticket, resume gate and lease implementation; no reimplemented
-# production state model in Python. The real AVFoundation release branch is iOS-only.
+# Extract exactly the portable activation ticket and resume gate. The shared
+# lease is exercised independently by test_pip_audio_lease.py.
 gate = s[s.index("private struct BackgroundAudioResumeGate"):s.index("/// Keeps CarWithin running")]
-ticket = s[s.index("final class AuxiliaryAudioActivationTicket"):s.index("/// Silent playback")]
-lease = s[s.index("    private static let lock"):s.index("    @discardableResult")]
+ticket = s[s.index("final class AuxiliaryAudioActivationTicket"):s.index("/// PiP and the silent player")]
 with tempfile.TemporaryDirectory() as tmp:
     p = Path(tmp) / "main.swift"
-    p.write_text("import Foundation\n" + ticket + gate + "\nfinal class TestLease {\n" + lease + """
-    func acquire() { acquireAudioLease() }
-    func release() { releaseAudioLease() }
-    deinit { releaseAudioLease() }
-}
+    p.write_text("import Foundation\n" + ticket + gate + """
 func testResumeGate() {
     var gate = BackgroundAudioResumeGate()
     precondition(gate.mayRevive)
@@ -167,26 +163,6 @@ permit.signal()
 nativeQueue.sync {}
 print("PASS: actual activation ticket skips canceled queued work, permits fresh work and grants only one claim")
 
-let a = TestLease()
-let b = TestLease()
-precondition(!TestLease.holdsAudioSession)
-a.acquire(); a.acquire(); b.acquire()
-precondition(TestLease.holdsAudioSession)
-a.release(); a.release()
-precondition(TestLease.holdsAudioSession)
-b.release()
-precondition(!TestLease.holdsAudioSession)
-var c: TestLease? = TestLease()
-c?.acquire()
-precondition(TestLease.holdsAudioSession)
-c = nil
-precondition(!TestLease.holdsAudioSession)
-DispatchQueue.concurrentPerform(iterations: 1000) { _ in
-    let x = TestLease(); x.acquire(); x.release()
-}
-precondition(!TestLease.holdsAudioSession)
-print("PASS: actual keep-alive lease, duplicate operations, concurrent owners and deinit")
-
 let q = ProjectionAudioSession.renderQueue
 var total = 0
 DispatchQueue.concurrentPerform(iterations: 1000) { _ in
@@ -208,7 +184,7 @@ if args.apple_cross_module:
         subprocess.run(compiler + ["-emit-module", "-enable-library-evolution",
                                     "-module-name", "DerPlayNativeBoundary",
                                     "-emit-module-path", str(temp / "DerPlayNativeBoundary.swiftmodule"),
-                                    str(owner_path)], check=True)
+                                    str(owner_path), str(root / "Sources/TDSCarKitCore/Localization.swift")], check=True)
         for module, body in {
             "AuxiliaryHostConsumer": """
                 func activate() throws {
@@ -228,5 +204,26 @@ if args.apple_cross_module:
             consumer.write_text("import DerPlayNativeBoundary\n" + body)
             subprocess.run(compiler + ["-typecheck", "-I", tmp, "-module-name", module, str(consumer)], check=True)
         print("PASS: independent iPhoneOS App/provider consumers type-check the actual shared module")
+
+        # The real app uses the module-wide import below. Keep AVFoundation/AVKit and the
+        # lifecycle implementations real while substituting only the video surface boundary.
+        surface = temp / "PiPSurface.swift"
+        surface.write_text("""
+import AVFoundation
+final class H264Surface {
+    var pictureInPictureLayer: AVSampleBufferDisplayLayer { AVSampleBufferDisplayLayer() }
+    var existingPictureInPictureLayer: AVSampleBufferDisplayLayer? { nil }
+    var isReadyForPictureInPicture: Bool { false }
+    func replacePictureInPictureLayer() {}
+}
+""")
+        subprocess.run(compiler + [
+            "-typecheck", "-I", tmp, "-module-name", "AuxiliaryAudioLifecycleHost",
+            str(root / "Native/CarWithinSharedImports.swift"),
+            str(root / "App/BackgroundKeepAlive.swift"),
+            str(root / "App/CarPlayPictureInPicture.swift"),
+            str(surface),
+        ], check=True)
+        print("PASS: iPhoneOS host keep-alive and PiP sources type-check against the actual shared module")
 else:
     print("NOT RUN: Apple cross-module compile (requires --apple-cross-module and Xcode)")

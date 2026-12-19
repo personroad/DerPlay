@@ -21,7 +21,7 @@ import Foundation
 enum BrowserReceiverPage {
     /// Sent with hello/format. An open page from an older app build reloads itself,
     /// because its in-page reconnect would otherwise keep running the old script.
-    static var version: String { "1.0.6-" + (CarWithinLanguage.isEnglish ? "en" : "zh") }
+    static var version: String { "1.0.7-" + (CarWithinLanguage.isEnglish ? "en" : "zh") }
     static var html: Data {
         if CarWithinLanguage.isEnglish,
            let url = Bundle.main.url(forResource: "Receiver.en", withExtension: "html"),
@@ -128,12 +128,16 @@ const mseAudioClock=new Map(),activeAudio=new Set(),audioSchedule=new Map();
 let audioContext=null,audioOffered=false,audioPackets=[],videoStamp=null,videoStampAt=0;
 let audioGestureTimer=0;
 function audioPlaying(){return audioOffered&&audioContext&&audioContext.state==='running'}
-function canStartAudio(){return audioOffered&&shown&&(useWebCodecs||!video.paused)&&!document.hidden}
+function canStartAudio(){return audioOffered&&shown&&(useWebCodecs||(!video.paused&&!video.seeking))&&!document.hidden}
 let audioDropped=0;
 function requestAudio(){if(receiverReady)send({type:'audio',enabled:!!(canStartAudio()&&audioPlaying())})}
 function clearAudioPlaybackQueue(){
  audioPackets=[];audioSchedule.clear();
- for(const source of activeAudio){try{source.stop()}catch(e){}}
+ for(const source of activeAudio){
+  source.onended=null;
+  try{source.stop()}catch(e){}
+  source.disconnect();
+ }
  activeAudio.clear();
 }
 function clearAudio(){
@@ -219,7 +223,9 @@ function drainAudio(){
  const clock=videoClock(),current=audioContext.currentTime,now=performance.now()/1000;
  const pending=audioPackets;audioPackets=[];
  const deferred=new Set(),newest=new Map();
- for(const packet of pending)newest.set(packet.stream,packet.stamp);
+ for(const {stream,stamp} of pending){
+  newest.set(stream,Math.max(newest.get(stream)||0,stamp));
+ }
  for(const packet of pending){
   const {wire,rate,channels,stream,frames}=packet;
   // Source timestamp age alone cannot catch a late drain of a solitary packet.
@@ -254,11 +260,15 @@ function drainAudio(){
   const speed=Math.max(0.995,Math.min(1.005,1+(at-current-state.target)*0.04));
   const fadeFrames=!follows||underrun||gap>0?Math.min(frames,Math.ceil(rate*0.006)):0;
   const audio=audioContext.createBuffer(channels,frames,rate);
+  const frameStride=2*channels;
   for(let ch=0;ch<channels;ch++){
    const plane=audio.getChannelData(ch);
-   for(let i=0;i<frames;i++){
-    const gain=i<fadeFrames?i/fadeFrames:1;
-    plane[i]=wire.getInt16(15+2*(i*channels+ch),true)/32768*gain;
+   let offset=15+2*ch,frame=0;
+   for(;frame<fadeFrames;frame++,offset+=frameStride){
+    plane[frame]=wire.getInt16(offset,true)/32768*(frame/fadeFrames);
+   }
+   for(;frame<frames;frame++,offset+=frameStride){
+    plane[frame]=wire.getInt16(offset,true)/32768;
    }
   }
   const source=audioContext.createBufferSource();
@@ -572,6 +582,13 @@ function afterUpdate(){
 video.addEventListener('loadeddata',firstFrame);
 video.addEventListener('playing',()=>{startPlayback.hidden=true;firstFrame();ensureAudioPlayback()});
 video.addEventListener('pause',()=>{if(!useWebCodecs)audioStateChanged()});
+video.addEventListener('seeking',()=>{
+ if(useWebCodecs)return;
+ // Keyframe and catch-up seeks retire audio scheduled against the old playhead.
+ clearAudioPlaybackQueue();
+ audioStateChanged();
+});
+video.addEventListener('seeked',()=>{if(!useWebCodecs)ensureAudioPlayback()});
 video.addEventListener('error',()=>{
  if(useWebCodecs||!media)return;
  const e=video.error,codec=fmt?fmt.name:'视频';

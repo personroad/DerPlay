@@ -31,7 +31,12 @@ assert 'if self.canHandleVolumeGesture, let single' in source
 assert 'hasCurrentVolumeContext && (!interrupted || siriProbe != nil)' in source
 assert 'routeID != route?.uid || volumeContext != context' in source
 assert 'if anchor == nil, canRestoreVolume, !waitForGestureBeforeRestore' in source
-print('PASS: callback, delayed write/tap, interruption and restore admission wiring (static)')
+assert 'guard !interrupted else { return }' in source
+assert 'guard interrupted else { return }' in source
+assert 'echo.context == HandlebarVolumeContext(audio: audio)' in source
+assert 'abs(old - echo.from) < 0.022' in source
+assert 'guard gestureGeneration == generation, canHandleVolumeGesture else { return }' in source
+print('PASS: callback, delayed write/tap, interruption, echo and restore admission wiring (static)')
 if args.static_only:
     raise SystemExit(0)
 
@@ -129,6 +134,8 @@ extension HandlebarBluetoothControl {
         precondition(pendingVolumeTap != nil && volumeWrite != nil)
         let staleTap = pendingVolumeTap!.work
         let previousObservation = observationID
+        handleInterruption(.ended)
+        precondition(pendingVolumeTap != nil && volumeWrite != nil && observationID == previousObservation)
 
         // No route notification is needed for the immediate write guard to fail closed.
         // The Bluetooth UID itself is unchanged; the negotiated audio domain is different.
@@ -153,6 +160,9 @@ extension HandlebarBluetoothControl {
         handleInterruption(.began)
         precondition(interrupted && !canRestoreVolume && anchor == nil)
         precondition(volumeWrite == nil && pendingVolumeTap == nil)
+        let interruptedObservation = observationID
+        handleInterruption(.began)
+        precondition(observationID == interruptedObservation)
         audio.outputVolume = 0
         volumeChanged(from: 0.625, to: 0)
         update(volume: true, actions: .navigation, restoreVolume: true, host: host)
@@ -183,6 +193,16 @@ extension HandlebarBluetoothControl {
         precondition(controls == [.siri] && siriProbe != nil)
         precondition(!canRestoreVolume && volumeWrite == nil && canceledVolumeEcho != nil)
         precondition(submittedVolumeWrites == [0.5])
+
+        // Siri may leave Bluetooth before a queued system write echoes. Rebase the
+        // sample on each route, but retain the canceled write for its original domain.
+        let speaker = AVAudioSession.PortDescription(uid: "speaker", portType: .builtInSpeaker)
+        audio.currentRoute = .init(outputs: [speaker])
+        update(volume: true, actions: .siriHome, restoreVolume: true, host: host)
+        precondition(!consumeCanceledVolumeEcho(from: 0.625, to: 0.5) && canceledVolumeEcho != nil)
+        audio.currentRoute = .init(outputs: [media])
+        update(volume: true, actions: .siriHome, restoreVolume: true, host: host)
+        precondition(!consumeCanceledVolumeEcho(from: 0.75, to: 0.5) && canceledVolumeEcho != nil)
         audio.outputVolume = 0.5
         sampleSiriVolume(source: "fixture self echo")
         precondition(controls == [.siri] && canceledVolumeEcho == nil)
@@ -208,18 +228,40 @@ extension HandlebarBluetoothControl {
         precondition(controls == [.siri, .home, .home] && submittedVolumeWrites == [0.5])
         stop()
 
-        // Turning restoration off is not turning controls off.
+        // Turning restoration off retires the write without turning its echo into Back.
         audio.currentRoute = .init(outputs: [media])
         audio.outputVolume = 0.5
         submittedVolumeWrites = []
         controls = []
         onControl = { controls.append($0) }
-        update(volume: true, actions: .confirmBack, restoreVolume: false, host: host)
+        update(volume: true, actions: .confirmBack, restoreVolume: true, host: host)
         audio.outputVolume = 0.625
         volumeChanged(from: 0.5, to: 0.625)
-        precondition(controls == [.select] && submittedVolumeWrites.isEmpty)
+        precondition(controls == [.select] && submittedVolumeWrites == [0.5])
+        update(volume: true, actions: .confirmBack, restoreVolume: false, host: host)
+        audio.outputVolume = 0.5
+        volumeChanged(from: 0.625, to: 0.5)
+        precondition(controls == [.select] && canceledVolumeEcho == nil)
+        audio.outputVolume = 0.375
+        volumeChanged(from: 0.5, to: 0.375)
+        precondition(controls == [.select, .back] && submittedVolumeWrites == [0.5])
         stop()
-        print("PASS: actual controller logic; same-UID transition, stale tap/write, interruption, Siri echo/rebase/Home, restore-disabled controls")
+
+        // A previous custom single may synchronously enter Siri while a second tap
+        // is being classified. That second pre-Siri tap may not outlive the transition.
+        controls = []
+        onControl = { [weak self] control in
+            controls.append(control)
+            if control == .siri { self?.siriRequested() }
+        }
+        let custom = Actions(values: [.up: .siri, .doubleUp: .select, .down: .home, .doubleDown: .back])
+        update(volume: true, actions: custom, restoreVolume: false, host: host)
+        handleVolumeTap(up: true)
+        precondition(pendingVolumeTap != nil && controls.isEmpty)
+        handleVolumeTap(up: false)
+        precondition(siriProbe != nil && pendingVolumeTap == nil && controls == [.siri])
+        stop()
+        print("PASS: actual controller logic; same-UID transition, stale tap/write, paired interruption, Siri echo/rebase/Home, restore toggle and reentrant custom Siri")
     }
 }
 @main struct Main {

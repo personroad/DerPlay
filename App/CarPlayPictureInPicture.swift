@@ -5,42 +5,18 @@ import UIKit
 /// Coordinates system Picture in Picture for the live CarPlay sample-buffer layer.
 /// PiP is intentionally view-only; UIKit cannot receive arbitrary touches inside the system PiP window.
 final class CarPlayPictureInPicture: NSObject {
-    // The engine reads this through the existing host audio-policy callback.
-    private static let audioLeaseLock = NSLock()
-    private static var audioLeaseCount = 0
-    private var ownsAudioLease = false
+    private let audioLease = AuxiliaryAudioLease()
     private var audioGeneration = UUID()
     private var audioReady = false
     private var audioPreparing = false
     private var audioTicket: AuxiliaryAudioActivationTicket?
-    static var holdsAudioSession: Bool {
-        audioLeaseLock.lock(); defer { audioLeaseLock.unlock() }
-        return audioLeaseCount > 0
-    }
-    private func acquireAudioLease() {
-        Self.audioLeaseLock.lock(); defer { Self.audioLeaseLock.unlock() }
-        guard !ownsAudioLease else { return }
-        ownsAudioLease = true
-        Self.audioLeaseCount += 1
-    }
     private func releaseAudioLease() {
         audioTicket?.cancel()
         audioTicket = nil
         audioGeneration = UUID()
         audioReady = false
         audioPreparing = false
-        Self.audioLeaseLock.lock()
-        guard ownsAudioLease else { Self.audioLeaseLock.unlock(); return }
-        ownsAudioLease = false
-        Self.audioLeaseCount -= 1
-        Self.audioLeaseLock.unlock()
-        #if os(iOS)
-        ProjectionAudioSession.renderQueue.async {
-            ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: {
-                BackgroundKeepAlive.holdsAudioSession || CarPlayPictureInPicture.holdsAudioSession
-            })
-        }
-        #endif
+        audioLease.release()
     }
     private let surface: H264Surface
     private var controller: AVPictureInPictureController?
@@ -102,8 +78,7 @@ final class CarPlayPictureInPicture: NSObject {
         controller.invalidatePlaybackState()
     }
 
-    private func makeController() -> AVPictureInPictureController? {
-        guard AVPictureInPictureController.isPictureInPictureSupported() else { return nil }
+    private func makeController() -> AVPictureInPictureController {
         // The audio session must be active before AVKit creates the controller on several iOS
         // releases; creating it in viewDidLoad (before any playback) made PiP unreliable.
         let source = AVPictureInPictureController.ContentSource(
@@ -112,25 +87,29 @@ final class CarPlayPictureInPicture: NSObject {
         let controller = AVPictureInPictureController(contentSource: source)
         controller.delegate = self
         controller.requiresLinearPlayback = true
-        controller.canStartPictureInPictureAutomaticallyFromInline = autoWanted && audioReady
-        possibleObservation = controller.observe(\.isPictureInPicturePossible, options: [.new]) { [weak self] _, _ in
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                self.controller?.invalidatePlaybackState()
+        possibleObservation = controller.observe(\.isPictureInPicturePossible, options: [.new]) { [weak self] observedController, _ in
+            DispatchQueue.main.async { [weak self, weak observedController] in
+                guard let self, let observedController, self.controller === observedController else { return }
+                observedController.invalidatePlaybackState()
                 self.sourceMayBeReady()
             }
         }
         return controller
     }
 
-    private func ensureController() -> AVPictureInPictureController? {
-        if needsRebuild {
-            guard controller?.isPictureInPictureActive != true else { return controller }
+    private func prepareController() {
+        guard !stopPending else { return }
+        if needsRebuild && !isActive {
             discardController()
             needsRebuild = false
         }
+        guard audioReady else {
+            prepareAudioSession()
+            return
+        }
         if controller == nil { controller = makeController() }
-        return controller
+        controller?.canStartPictureInPictureAutomaticallyFromInline = autoWanted
+        sourceMayBeReady()
     }
 
     private func discardController() {
@@ -146,9 +125,8 @@ final class CarPlayPictureInPicture: NSObject {
         autoWanted = enabled
         if enabled && !stopPending { acceptsStarts = true }
         if enabled {
-            guard !stopPending, let controller = ensureController() else { return }
-            controller.canStartPictureInPictureAutomaticallyFromInline = audioReady
-            prepareAudioSession()
+            guard !stopPending, AVPictureInPictureController.isPictureInPictureSupported() else { return }
+            prepareController()
         } else {
             controller?.canStartPictureInPictureAutomaticallyFromInline = false
             if !isActive && !isStarting && !waitingForReadiness && !awaitingSystemStart && !stopPending { releaseAudioLease() }
@@ -158,7 +136,7 @@ final class CarPlayPictureInPicture: NSObject {
     /// iOS owns the Home gesture transition. Allow its delegate callbacks to arrive before
     /// deciding whether a session without silent audio can survive in the background.
     func awaitAutomaticStart() {
-        guard !stopPending, autoWanted, ensureController() != nil,
+        guard !stopPending, autoWanted, audioReady || audioPreparing,
               !isStarting, !isActive, !awaitingSystemStart else { return }
         waitingForReadiness = false
         awaitingSystemStart = true
@@ -182,7 +160,7 @@ final class CarPlayPictureInPicture: NSObject {
     @discardableResult
     func start() -> Bool {
         guard !stopPending else { return false }
-        guard let controller = ensureController() else {
+        guard AVPictureInPictureController.isPictureInPictureSupported() else {
             onLog?(CWL("当前设备不支持系统画中画"))
             return false
         }
@@ -190,12 +168,11 @@ final class CarPlayPictureInPicture: NSObject {
             onLog?(CWL("画中画启动被忽略：活动={1}，启动中={2}，等待就绪={3}，等待系统={4}", [String(describing: isActive), String(describing: isStarting), String(describing: waitingForReadiness), String(describing: awaitingSystemStart)]))
             return true
         }
-        onLog?(CWL("请求画中画：图层就绪={1}，系统允许={2}，App={3}", [String(describing: surface.isReadyForPictureInPicture), String(describing: controller.isPictureInPicturePossible), String(describing: UIApplication.shared.applicationState.rawValue)]))
+        onLog?(CWL("请求画中画：图层就绪={1}，系统允许={2}，App={3}", [String(describing: surface.isReadyForPictureInPicture), String(describing: controller?.isPictureInPicturePossible ?? false), String(describing: UIApplication.shared.applicationState.rawValue)]))
         acceptsStarts = true
         waitingForReadiness = true
-        prepareAudioSession()
         setStartDeadline(after: 6, message: CWL("画中画未就绪：系统尚未允许启动或首帧未渲染"))
-        sourceMayBeReady()
+        prepareController()
         return true
     }
 
@@ -211,7 +188,7 @@ final class CarPlayPictureInPicture: NSObject {
     private func prepareAudioSession() {
         #if os(iOS)
         guard !audioReady, !audioPreparing else { return }
-        acquireAudioLease()
+        audioLease.acquire()
         audioPreparing = true
         let generation = audioGeneration
         let ticket = AuxiliaryAudioActivationTicket()
@@ -229,8 +206,7 @@ final class CarPlayPictureInPicture: NSObject {
                 switch result {
                 case .success:
                     self.audioReady = true
-                    self.controller?.canStartPictureInPictureAutomaticallyFromInline = self.autoWanted && !self.stopPending
-                    self.sourceMayBeReady()
+                    self.prepareController()
                 case .failure(let error):
                     let wasWaiting = self.waitingForReadiness || self.awaitingSystemStart
                     self.clearStartState()
@@ -347,7 +323,7 @@ final class CarPlayPictureInPicture: NSObject {
 extension CarPlayPictureInPicture: AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerWillStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         guard controller === pictureInPictureController, acceptsStarts else { return }
-        acquireAudioLease()
+        audioLease.acquire()
         waitingForReadiness = false
         awaitingSystemStart = false
         isStarting = true
@@ -381,6 +357,7 @@ extension CarPlayPictureInPicture: AVPictureInPictureControllerDelegate {
     }
 
     func pictureInPictureControllerWillStopPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
+        guard controller === pictureInPictureController else { return }
         onLog?(CWL("系统画中画即将关闭：活动={1}，图层就绪={2}，App={3}，启动中={4}", [String(describing: pictureInPictureController.isPictureInPictureActive), String(describing: surface.isReadyForPictureInPicture), String(describing: UIApplication.shared.applicationState.rawValue), String(describing: isStarting)]))
     }
 

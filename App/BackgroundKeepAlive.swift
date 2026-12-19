@@ -21,6 +21,51 @@ final class AuxiliaryAudioActivationTicket {
     }
 }
 
+/// PiP and the silent player share one snapshot for the provider's idle check.
+/// Separate counters can both appear empty during an overlapping lease handoff.
+final class AuxiliaryAudioLease {
+    private static let lock = NSLock()
+    private static var count = 0
+    private var isOwned = false
+
+    static var isHeld: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return count > 0
+    }
+
+    func acquire() {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
+        guard !isOwned else { return }
+        isOwned = true
+        Self.count += 1
+    }
+
+    func release() {
+        Self.lock.lock()
+        guard isOwned else {
+            Self.lock.unlock()
+            return
+        }
+        isOwned = false
+        Self.count -= 1
+        let becameIdle = Self.count == 0
+        Self.lock.unlock()
+
+        guard becameIdle else { return }
+        #if os(iOS)
+        // Check again on the render queue in case another owner acquired a lease.
+        // Preserve the loopback override across projection stream replacements.
+        ProjectionAudioSession.renderQueue.async {
+            ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: { AuxiliaryAudioLease.isHeld })
+        }
+        #endif
+    }
+
+    deinit { release() }
+}
+
 /// Silent playback is auxiliary work, not media that can ignore the system's resume decision.
 /// A denial remains latched until a new interruption explicitly permits resumption or a new
 /// keep-alive request is created; watchdog and route notifications cannot defeat it.
@@ -56,7 +101,7 @@ private struct BackgroundAudioResumeGate {
 /// The shared audio session is the weak point: when the last CarPlay audio stream ends (a
 /// navigation prompt, paused music) `CarPlayAudio` used to deactivate the session, which also
 /// stopped this player, and the app was suspended ~10 s later. `CarPlayAudio` now checks
-/// `holdsAudioSession` before deactivating, and a watchdog restarts the player if anything
+/// the shared auxiliary lease before deactivating, and a watchdog restarts the player if anything
 /// else stops it.
 final class BackgroundKeepAlive {
     private var player: AVAudioPlayer?
@@ -66,46 +111,18 @@ final class BackgroundKeepAlive {
     private var resumeGate = BackgroundAudioResumeGate()
     private var observerGeneration = UUID()
     private var recoveryTicket: AuxiliaryAudioActivationTicket?
+    private let audioLease = AuxiliaryAudioLease()
     /// The owner has requested keep-alive. Does not imply iOS is actually playing during
     /// an interruption; keep the request alive so lifecycle retries cannot bypass the gate.
     private(set) var isRunning = false
     var onLog: ((String) -> Void)?
-
-    private static let lock = NSLock()
-    private static var audioLeaseCount = 0
-    private var ownsAudioLease = false
-    /// True while at least one keep-alive owns the shared audio session. Read from any queue.
-    static var holdsAudioSession: Bool {
-        lock.lock(); defer { lock.unlock() }
-        return audioLeaseCount > 0
-    }
-    private func acquireAudioLease() {
-        Self.lock.lock(); defer { Self.lock.unlock() }
-        guard !ownsAudioLease else { return }
-        ownsAudioLease = true
-        Self.audioLeaseCount += 1
-    }
-    private func releaseAudioLease() {
-        Self.lock.lock()
-        guard ownsAudioLease else { Self.lock.unlock(); return }
-        ownsAudioLease = false
-        Self.audioLeaseCount -= 1
-        Self.lock.unlock()
-        #if os(iOS)
-        // Releasing auxiliary playback is not the end of a projection media session:
-        // preserve the virtual loopback override across an RTP stream replacement.
-        ProjectionAudioSession.renderQueue.async {
-            ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: { BackgroundKeepAlive.holdsAudioSession || CarPlayPictureInPicture.holdsAudioSession })
-        }
-        #endif
-    }
 
     @discardableResult
     func start() -> Bool {
         guard !isRunning else { return true }
         isRunning = true; restarts = 0
         resumeGate = BackgroundAudioResumeGate()
-        acquireAudioLease()
+        audioLease.acquire()
         observerGeneration = UUID()
         let generation = observerGeneration
         let center = NotificationCenter.default
@@ -126,12 +143,12 @@ final class BackgroundKeepAlive {
                     switch self.resumeGate.ended(shouldResume: options.contains(.shouldResume)) {
                     case .ignore: break
                     case .resume:
-                        self.acquireAudioLease()
+                        self.audioLease.acquire()
                         self.revive(reason: CWL("音频中断结束"))
                     case .suspend:
                         // Do not restart auxiliary audio when iOS advises against resuming.
                         if self.player?.isPlaying == true { self.player?.pause() }
-                        self.releaseAudioLease()
+                        self.audioLease.release()
                         self.onLog?(CarWithinLanguage.isEnglish
                             ? "Background keep-alive suspended: iOS did not permit automatic audio resume."
                             : "后台保持已暂停：iOS 未允许自动恢复音频。")
@@ -194,7 +211,7 @@ final class BackgroundKeepAlive {
         player?.stop()
         player = nil
         // Keep the lease until playback is actually stopped.
-        releaseAudioLease()
+        audioLease.release()
     }
 
     private func cancelRecovery() {
@@ -205,7 +222,7 @@ final class BackgroundKeepAlive {
     private func revive(reason: String) {
         guard isRunning, resumeGate.mayRevive, player?.isPlaying != true,
               recoveryTicket == nil else { return }
-        acquireAudioLease()
+        audioLease.acquire()
         restarts += 1
         let generation = observerGeneration
         let ticket = AuxiliaryAudioActivationTicket()
@@ -239,7 +256,7 @@ final class BackgroundKeepAlive {
                     // stranded session lease; the next permitted retry will reacquire it.
                     self.player?.stop()
                     self.player = nil
-                    self.releaseAudioLease()
+                    self.audioLease.release()
                 }
                 // Log the first few and then every 10th so a flapping session cannot flood the log.
                 if self.restarts <= 3 || self.restarts % 10 == 0 {

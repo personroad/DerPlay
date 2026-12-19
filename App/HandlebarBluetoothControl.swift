@@ -109,12 +109,12 @@ final class HandlebarBluetoothControl {
     private var lastAudioState: String?
     private var lastSiriVolumeContext: HandlebarVolumeContext?
     private var actions: Actions = .navigation
+    private var gestureGeneration = UUID()
     private var pendingVolumeTap: (id: UUID, up: Bool, work: DispatchWorkItem)?
 
     func update(volume: Bool, actions: Actions, restoreVolume: Bool, host: UIView) {
         if self.actions != actions {
-            pendingVolumeTap?.work.cancel()
-            pendingVolumeTap = nil
+            invalidateVolumeGestures()
             self.actions = actions
         }
         guard volume else { stop(); return }
@@ -124,7 +124,7 @@ final class HandlebarBluetoothControl {
         let context = HandlebarVolumeContext(audio: audio)
         if route == nil, siriProbe != nil {
             clearVolumeRestore()
-            invalidateVolumeIntents()
+            invalidateVolumeIntents(preserveWriteEcho: true)
             volumeContext = nil
             logSiriAudioState()
             return
@@ -132,7 +132,7 @@ final class HandlebarBluetoothControl {
         if routeID != route?.uid || volumeContext != context {
             if siriProbe != nil {
                 clearVolumeRestore()
-                invalidateVolumeIntents()
+                invalidateVolumeIntents(preserveWriteEcho: true)
                 lastVolumeSample = audio.outputVolume
             } else {
                 resetVolumeTracking()
@@ -203,8 +203,12 @@ final class HandlebarBluetoothControl {
 
     private func handleInterruption(_ type: AVAudioSession.InterruptionType) {
         switch type {
-        case .began: interrupted = true
-        case .ended: interrupted = false
+        case .began:
+            guard !interrupted else { return }
+            interrupted = true
+        case .ended:
+            guard interrupted else { return }
+            interrupted = false
         @unknown default: return
         }
         // Never resume a pre-interruption write. Re-establish an anchor from the
@@ -335,6 +339,11 @@ final class HandlebarBluetoothControl {
             canceledVolumeEcho = nil
         }
         volumeWrite = nil
+        invalidateVolumeGestures()
+    }
+
+    private func invalidateVolumeGestures() {
+        gestureGeneration = UUID()
         pendingVolumeTap?.work.cancel()
         pendingVolumeTap = nil
     }
@@ -361,8 +370,8 @@ final class HandlebarBluetoothControl {
 
     private func clearVolumeRestore() {
         anchor = nil
+        if let volumeWrite { canceledVolumeEcho = volumeWrite }
         volumeWrite = nil
-        canceledVolumeEcho = nil
         volumeView?.removeFromSuperview()
         volumeView = nil
     }
@@ -420,12 +429,14 @@ final class HandlebarBluetoothControl {
 
     private func consumeCanceledVolumeEcho(from old: Float, to new: Float) -> Bool {
         guard let echo = canceledVolumeEcho else { return false }
-        guard hasCurrentVolumeContext, echo.context == volumeContext,
-              echo.isFresh else {
+        guard echo.isFresh else {
             canceledVolumeEcho = nil
             return false
         }
-        guard echo.matches(from: old, to: new) else { return false }
+        // A short Siri route detour must not discard an echo still due on the original
+        // domain. Check that both endpoints match before swallowing a user volume event.
+        guard echo.context == HandlebarVolumeContext(audio: audio),
+              abs(old - echo.from) < 0.022, echo.matches(from: old, to: new) else { return false }
         canceledVolumeEcho = nil
         return true
     }
@@ -450,7 +461,12 @@ final class HandlebarBluetoothControl {
                 onControl?(double)
                 return
             }
-            if let previousSingle = actions.values[previous.up ? .up : .down] { onControl?(previousSingle) }
+            if let previousSingle = actions.values[previous.up ? .up : .down] {
+                let generation = gestureGeneration
+                onControl?(previousSingle)
+                // The callback can enter Siri, stop the controller or change mappings.
+                guard gestureGeneration == generation, canHandleVolumeGesture else { return }
+            }
         }
         guard double != nil else {
             if let single { onControl?(single) }
