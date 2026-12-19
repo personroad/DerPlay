@@ -821,6 +821,9 @@ private final class Session {
     private var micRate = 16_000
     private var micAttempt: UUID?
     private var micBuffer = Data()
+    /// The phone owns the recording handshake. A VR start command arrives on
+    /// CMD before the CarPlay speech-recognition stream asks for the vehicle mic.
+    private var vehicleMicRequested = false
     var voiceReady: Bool { projectionReady && channels[5]?.ready == true && !voiceDisabled }
     private var navigationDeadline: DispatchTime?
     private var navigationExpiryScheduled = false
@@ -863,6 +866,14 @@ private final class Session {
         case 0x00010022, 0x00010023, 0x00010024:
             guard authenticated, message.channel == 1 else { return }
             log?("VR control: id=0x\(String(message.id, radix: 16)) bytes=\(message.payload.count)")
+            if message.id == 0x00010022 || message.id == 0x00010024 {
+                vehicleMicRequested = true
+                log?("CarLife VR microphone request accepted from phone")
+            } else {
+                vehicleMicRequested = false
+                if let voiceOwner { stopVoice(owner: voiceOwner) }
+                log?("CarLife VR microphone request ended by phone")
+            }
         case 0x00058001:
             guard authenticated, message.channel == 5 else { return }
             receiveVoiceMic(message.payload)
@@ -893,10 +904,14 @@ private final class Session {
         case 98380:
             try require(authAccepted, "unexpected_phase")
             established(reason: CWL("认证通过"))
-            let flags: [(String, Int64)] = [("AAC_SUPPORT", 0), ("CONTENT_ENCRYPTION", 0), ("CONNECT_TYPE", 5)]
-            var writer = CarLifeProtoWriter().number(1, Int64(flags.count))
-            for (key, value) in flags { writer = writer.bytes(2, CarLifeProtoWriter().text(1, key).number(2, value).data) }
-            send(1, 65617, writer.data)
+            // The phone asks for feature configuration with 0x10051. The
+            // head-unit response is 0x18052. Do not send the request in the
+            // opposite direction here. In particular, VOICE_MIC=0 selects the
+            // vehicle microphone and AUDIO_TRANSMISSION_MODE=0 keeps audio on
+            // the independent CarLife channels.
+        case 0x00010051:
+            try require(authenticated, "unexpected_phase")
+            sendFeatureConfig()
         case 98386:
             let wantsEncryption = try proto().messages(2).contains { $0.text(1) == "CONTENT_ENCRYPTION" && $0.number(2) == 1 }
             if wantsEncryption, !encryptionRequested, !crypto.active {
@@ -968,6 +983,29 @@ private final class Session {
         deviceSent = true
     }
 
+    private func sendFeatureConfig() {
+        let features: [(String, Int64)] = [
+            ("VOICE_WAKEUP", 1),
+            ("BLUETOOTH_AUTO_PAIR", 0),
+            ("BLUETOOTH_INTERNAL_UI", 0),
+            ("FOCUS_UI", 0),
+            ("VOICE_MIC", 0),
+            ("MEDIA_SAMPLE_RATE", 0),
+            ("AUDIO_TRANSMISSION_MODE", 0),
+            ("CONTENT_ENCRYPTION", 0),
+            ("ENGINE_TYPE", 0)
+        ]
+        var writer = CarLifeProtoWriter().number(1, Int64(features.count))
+        for (key, value) in features {
+            writer = writer.bytes(2, CarLifeProtoWriter().text(1, key).number(2, value).data)
+        }
+        guard send(1, 0x00018052, writer.data) else {
+            log?("CarLife feature configuration response could not be sent")
+            return
+        }
+        log?("CarLife feature configuration sent: VOICE_MIC=0, AUDIO_TRANSMISSION_MODE=0")
+    }
+
     // MARK: Audio
 
     func audio(_ buffer: AVAudioPCMBuffer, stream: Int, queue: DispatchQueue, onWrite: @escaping (Bool) -> Void) -> String? {
@@ -1010,6 +1048,10 @@ private final class Session {
     func startVoiceMic(owner: UUID, rate: Int, sink: @escaping (Data) -> Void, on queue: DispatchQueue,
                        onUnavailable: @escaping () -> Void) {
         guard voiceReady, (8000...48000).contains(rate), rate.isMultiple(of: 50) else { return }
+        guard vehicleMicRequested else {
+            log?("CarLife VR microphone waiting for phone recording request")
+            return
+        }
         if let previous = voiceOwner, previous != owner { stopVoice(owner: previous) }
         voiceOwner = owner
         micRate = rate
@@ -1018,12 +1060,10 @@ private final class Session {
         reportedVRData = false
         let attempt = UUID()
         micAttempt = attempt
-        if !send(1, 0x00010024) || !reportVoiceState(recording: true) {
-            stopVoice(owner: owner)
-            voiceDisabled = true
-            onUnavailable()
-            return
-        }
+        // CarLifePort documents 0x10024/0x10022 as phone-to-head-unit
+        // requests. The head unit must answer with VR PCM and must not send the
+        // request back to the phone. Sending the same command in reverse leaves
+        // real CarLife phones waiting without ever opening the vehicle mic.
         log?("VR Siri microphone requested; input=16000Hz mono, CarPlay=\(rate)Hz")
         queue.asyncAfter(deadline: .now() + .milliseconds(1800)) { [weak self] in
             guard let self, self.active, self.micAttempt == attempt,
@@ -1051,23 +1091,11 @@ private final class Session {
     func stopVoice(owner: UUID) {
         guard voiceOwner == owner else { return }
         if voiceFormat != nil { send(5, 0x00050004) }
-        if micSink != nil {
-            send(1, 0x00010023)
-            _ = reportVoiceState(recording: false)
-        }
         voiceOwner = nil
         voiceFormat = nil
         micSink = nil
         micAttempt = nil
         micBuffer.removeAll(keepingCapacity: true)
-    }
-
-    private func reportVoiceState(recording: Bool) -> Bool {
-        let state = CarLifeProtoWriter().number(1, 4).number(2, recording ? 1 : 0).data
-        let status = CarLifeProtoWriter().number(1, 1).bytes(2, state).data
-        let vrSent = send(5, 0x00050005, status)
-        let controlSent = send(1, 0x00010026, status)
-        return vrSent && controlSent
     }
 
     private func receiveVoiceMic(_ bytes: Data) {
@@ -1267,15 +1295,17 @@ private final class Session {
     /// Android key codes are the only mapping this transport supplies; unknown keys stay local.
     private static func control(forKey code: Int64) -> CarPlayControl? {
         switch code {
-        case 3: .home
-        case 4: .back
-        case 19, 21: .knobPrevious
-        case 20, 22: .knobNext
-        case 23, 66: .select
-        case 79, 85: .playPause
-        case 87: .next
-        case 88: .previous
-        case 219, 231: .siri
+        // CarLife CommonParams.KEYCODE_* values from table 10.6-1.
+        case 2, 3: .hookSwitch
+        case 14: .back
+        case 15: .previous
+        case 16: .next
+        case 20: .select
+        case 21, 23: .knobPrevious
+        case 22, 24: .knobNext
+        case 30: .home
+        case 31, 32: .playPause
+        case 33: .siri
         default: nil
         }
     }
