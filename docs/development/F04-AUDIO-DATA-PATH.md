@@ -73,3 +73,6 @@ RTP -> authenticate/decrypt -> decode to Float32 PCM
 ### CarAudio route evidence (Increment10)
 
 `AVAudioSessionPortDescription.portType == .carAudio` is not a physical-device identity. Route-change diagnostics now retain each current and available port's OS-reported `portName`, `uid`, type, and channel count alongside category, mode, options, sample rate, and channel totals. These values are evidence for device captures only; they are deliberately not used as a virtual-versus-physical classifier or to force a different output route. A physical CarPlay receiver and a virtual projection endpoint still require controlled device-side comparison before any routing policy can safely distinguish them.
+
+### Increment16
+Route diagnostics no longer record port names or persistent UIDs; the earlier diagnostic description above is historical. Browser PCM admission bounds pending work to 32 packets and expires packets after 250 ms of host queue age. This is a conservative latency/memory limit, not measured device tuning.

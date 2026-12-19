@@ -167,3 +167,8 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 - Revised F04 B02/B05/D07/G01/M01–M04: same-device source no longer declares audio merely because a video-only output is selected, or browser video is selected with phone sound. Remote-device receiving remains unchanged; documented forced instrument exceptions remain. Browser audio still uses pre-negotiation intent, not live readiness. Native iOS routing and control-center behavior require device verification.
 - K06/N03/M02: browser PCM delivery now captures a subscription epoch before packet construction and rejects queued packets if the subscriber set changes before send. This prevents old packets reaching a newly subscribed viewer or a viewer that opted out and back in. Conservative drop on any subscriber-set change.
 - O01/O03/O04: 80 actual Swift sink-policy combinations and actual browser packet queue retirement fixture added; seven local scripts passed, Swift syntax parse and provider source lock passed. Apple Full, real devices, live capability renegotiation and final silence resolution remain open.
+
+### Build146 Increment16
+- N03/N04/K06: bound pending browser PCM work to 32 packets before network queue dispatch; discard after 250 ms queue age; release reservations even on retired subscriptions/media. Actual extracted Swift fixture tests saturation, expiry and recovery.
+- J/privacy: remove persistent route UID and port name from provider diagnostics, retain port type and channel count. Provider source revision and lock updated.
+- Eight local regression scripts passed. No live declaration/withdrawal, Apple Full or physical device acceptance; queue thresholds require real device tuning. No claim of silence resolution.

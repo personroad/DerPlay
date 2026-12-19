@@ -81,3 +81,8 @@ Increment14: conservative HFP lifetime across playback/capture overlap; retireme
 
 ### Increment15 evidence (revised F04 numbering in TASKS)
 Same-device audio admission now requires the implemented browser audio sink selected by the user, or an existing required instrument exception. Remote receiving is preserved. CarLife is documented as video-only; do not redirect received same-device audio to the local system route for video-only outputs. This is a preflight policy, not proof of actual connected readiness. Browser subscriber epoch invalidates pending PCM on subscription-set transitions; the existing run/media generation guards remain. Actual Apple route behavior and dynamic protocol capability changes are unverified.
+
+### Build146 Increment16
+- N03/N04/K06: bound pending browser PCM work to 32 packets before network queue dispatch; discard after 250 ms queue age; release reservations even on retired subscriptions/media. Actual extracted Swift fixture tests saturation, expiry and recovery.
+- J/privacy: remove persistent route UID and port name from provider diagnostics, retain port type and channel count. Provider source revision and lock updated.
+- Eight local regression scripts passed. No live declaration/withdrawal, Apple Full or physical device acceptance; queue thresholds require real device tuning. No claim of silence resolution.
