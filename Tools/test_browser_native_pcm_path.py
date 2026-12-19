@@ -22,17 +22,20 @@ wire = (ROOT / "App/VideoOutputServer.swift").read_text()
 receive = source[source.index("private func receive("):source.index("private func browserTimestamp(")]
 assert receive.index("cipher.receive(wire)") < receive.index("lastTimestamp = packet.timestamp")
 assert receive.index("lastTimestamp = packet.timestamp") < receive.index("if let onBrowserAudio")
-assert receive.count("decodeForBrowser(packet.samples)") == 1
-assert receive.index("if let onBrowserAudio") < receive.index("decodeForBrowser(packet.samples)") < receive.index("onBrowserAudio(buffer,")
-browser_return = receive.index("return", receive.index("onBrowserAudio(buffer,"))
-native_input = receive.index("// A negotiated private input", browser_return)
-native_decode = receive.index("guard let buffer = try decoder.decode(packet.samples)")
-assert receive.index("onBrowserAudio(buffer,") < browser_return < native_input < native_decode
-assert receive.index("decoder.decode(packet.samples)") < receive.index("scheduleBuffer(buffer")
-privacy_gate = session[session.index("// Keep calls and Siri"):session.index("let negotiatedFormatName")]
+browser_branch = receive[receive.index("if let onBrowserAudio"):receive.index("// A negotiated private input")]
+assert browser_branch.count("decodeForBrowser(packet.samples)") == 1
+assert browser_branch.index("decodeForBrowser(packet.samples)") < browser_branch.index("onBrowserAudio(buffer,")
+assert browser_branch.index("onBrowserAudio(buffer,") < browser_branch.rindex("return")
+vehicle_branch = receive[receive.index("if let onVehicleVoice"):receive.index("// SETUP admits exactly one sink")]
+assert vehicle_branch.count("decodeForBrowser(packet.samples)") == 1
+assert vehicle_branch.index("decodeForBrowser(packet.samples)") < vehicle_branch.index("onVehicleVoice(buffer,")
+assert vehicle_branch.index("onVehicleVoice(buffer,") < vehicle_branch.rindex("return")
+assert receive.index("// A negotiated private input") < receive.index("if let onVehicleVoice")
+assert receive.index("if let onVehicleVoice") < receive.index("decoder.decode(packet.samples)") < receive.index("scheduleBuffer(buffer")
+privacy_gate = session[session.index("if let onBrowserAudio, audioPolicy.route"):session.index("let negotiatedFormatName")]
 assert "privatePlayback: microphone.privatePlayback" in privacy_gate
 assert "microphoneRequested: microphone.requested) == .browser" in privacy_gate
-assert privacy_gate.index("== .browser") < privacy_gate.index("output.start(onBrowserAudio: browser)")
+assert privacy_gate.index("== .browser") < privacy_gate.index("output.start(onBrowserAudio: browser,")
 start = source[source.index("func start(onBrowserAudio:"):source.index("private func receive(")]
 assert start.index("queue.async") < start.index("self.onBrowserAudio = onBrowserAudio") < start.index("self.data.onPacket =")
 assert source.index("data.onPacket =") > source.index("func start(onBrowserAudio:")

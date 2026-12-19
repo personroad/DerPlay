@@ -245,3 +245,8 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 ### Build146 Fix4 — vehicle audio Apple CI recovery
 - Apple Silicon Full run 50486140967 failed on candidate 827fdc2. CarLife now assigns the UUID to each Session, including the retirement fixture. The shared standalone PXC test driver compiles the production command catalogue.
 - Apple CI rerun and vehicle acceptance remain pending.
+
+### Build146 Fix4 — vehicle audio Full CI follow-up
+- Run 50487915705 passed source review, product protection, and absent/bundled/prebuilt Apple builds. IPA delivery was skipped because standalone regression and the provider revision cycle failed.
+- Both standalone PXC fixtures now build against the real OpenCfMotoKit Swift package. The browser PCM regression verifies the browser and vehicle voice paths independently. The provider cycle permits the two reviewed shared source transitions by exact old/new hashes, while preserving the historical/current/rollback binary checks.
+- Local Python checks, static PCM route and provider cycle fixtures passed. Apple Full rerun and vehicle acceptance remain pending.

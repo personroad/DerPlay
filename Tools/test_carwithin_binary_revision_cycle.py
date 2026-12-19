@@ -31,6 +31,10 @@ REVIEWED_SHARED_SWAPS = {
         '64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f',
         'a0ab110b40a69636c6f15f064bc65449fd470153c4c30408dcbfe263e4d4d57b',
     ),
+    'App/DerPlay/Adapters/ReceiverProjectionSource.swift': (
+        'e6b22114515817d6f035d3e72ff3324c6bc20c85798929df4eb4d42aac1add0f',
+        'dba258c8379f4dc2da4282eb598c408e3b315217d7e21cc36f202cfde6d251bd',
+    ),
 }
 
 
