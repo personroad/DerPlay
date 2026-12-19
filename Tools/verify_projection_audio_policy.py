@@ -31,12 +31,21 @@ require("dispatchPrecondition(condition: .onQueue(renderQueue))" in policy,
 
 require("let compatible = session.category == .playAndRecord" in policy and
         "(!needsMicrophone && session.category == .playback)" in policy and
-        "if !compatible {" in policy,
+        "let mode = compatible ? session.mode : .default" in policy,
         "compatible playback and duplex categories retain mode/options across stream gaps")
+require("options.insert(.allowBluetoothA2DP)" in policy and
+        "options.insert(.allowBluetoothHFP)" in policy and
+        "#if compiler(>=6.2)" in policy and "options.insert(.allowBluetooth)" in policy,
+        "duplex route admits A2DP output and conditionally admits HFP input using the active SDK spelling")
+require("session.categoryOptions != options" in policy,
+        "shared audio owner repairs missing route-admission options without resetting compatible session mode")
 require("session.category == .playback && playingStreams == 0" in policy,
         "auxiliary mixing does not reconfigure active projection playback")
 require('AVAudioSession.routeChangeNotification' in engine and 'removeObserver(routeObserver)' in engine,
         'native route observer is installed and retired with stream')
+require('AVAudioSessionRouteChangeReasonKey' in engine and 'logAudioRouteSnapshot(event: "route-change/' in engine and
+        'availableInputs' in engine and 'outputChannels=' in engine,
+        'route changes log reason, category/options, current ports and available input port types')
 require('self.playbackGeneration == generation' in engine and engine.count('playbackGeneration &+= 1') == 2,
         'stale player completions cannot consume a replacement queue')
 require('player = nil; engine = nil' in engine,

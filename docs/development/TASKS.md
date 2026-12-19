@@ -16,7 +16,7 @@ Build144 为已恢复源码基线；Build145 开发检查点以 7169f21 为祖�
 | T08 | P1 | KCP 整数及溢出 | Build142 Fix2 Apple 与 Build143 本地 Clang/UBSan 通过；本候选 Apple 与真仪表待验收 |
 | T09 | P1 | 内存泄漏 | 待办：反复启停、长时 RSS、Instruments/对象释放 |
 | T10 | P1 | 线程安全及资源生命周期 | 部分：generation/回调保护；竞态、清理全链路 |
-| T11 | P2 | 音频旧 API | 待办：评估 `showsRouteButton` 非等价替代，真机路由回归 |
+| T11 | P2 | 音频旧 API | 部分：已确认 `MPVolumeView.showsRouteButton` 已弃用，独立 `AVRoutePickerView` 已承担路由选择；`MPVolumeView` 仍是受支持的系统音量滑块，Apple 未提供等价的“仅隐藏其路由按钮”替代，暂保留属性并跟踪告警；真机回归待做 |
 | T12 | P2 | AppIntents 元数据 | 部分：审查非 AppIntents 框架告警，真实目标级证据 |
 | T13 | P3 | 未修改变量等警告 | 本地已改；Apple warning 核对 |
 | T14 | P1 | 编译警告基线 | Build143 已加入未知枚举分支与 production ABI 警告硬门禁；Apple 实际诊断待 CI |
@@ -135,3 +135,9 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 ### Build146 Increment7
 - Shared media-session interruption gate survives RTP replacement. Private capture is cancelled on interruption and requires a fresh negotiated stream; automatic microphone resume is intentionally not implemented. Browser forwarding remains independent.
 - CarAudio silence and physical/virtual identity remain unresolved; no Apple build or device acceptance claimed.
+
+### Build146 Increment8（当前开发分支）
+- C03/C05：双工 `playAndRecord` 会话现在显式允许 A2DP 输出；HFP 仅在本次激活需要麦克风时准入，兼容会话保留 mode/options。
+- A04/C05：新增系统路由变更原因、category/mode/options、当前 input/output port type、声道数、available input port types、sample rate 诊断；不记录 UID 或设备名称。
+- 本地回归：route policy、共享音频会话/中断状态、64 组能力组合、2304 组隐私与路由判定、PiP 租约、浏览器 PCM 全样本及便携 native-link smoke 通过。
+- 仍阻塞：CarAudio 的虚拟/物理身份无法仅凭公开端口类型可靠区分；原 UFR150 VVL 记录证明 `.playAndRecord` + speaker override 会导致媒体 102 被系统秒拆。CarAudio 静音不是本轮已修复项；Apple Full 与设备复验未执行。

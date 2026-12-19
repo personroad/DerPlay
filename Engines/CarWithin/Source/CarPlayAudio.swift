@@ -111,13 +111,17 @@ final class CarPlayAudio {
                 ProjectionAudioSession.streamDidStart()
             }
             #if os(iOS)
-            if onBrowserAudio == nil, self.routeObserver == nil {
-                self.routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] _ in
+            if self.routeObserver == nil {
+                self.routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] note in
+                    let rawReason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+                    let reason = rawReason.flatMap(AVAudioSession.RouteChangeReason.init(rawValue:)).map { String(describing: $0) } ?? "unknown"
                     self?.queue.async { [weak self] in
                         guard let self, self.active else { return }
-                        _ = self.suppressLocalCarAudioReplay()
+                        self.logAudioRouteSnapshot(event: "route-change/\(reason)")
+                        if self.onBrowserAudio == nil { _ = self.suppressLocalCarAudioReplay() }
                     }
                 }
+                self.logAudioRouteSnapshot(event: onBrowserAudio == nil ? "native-route-observer-installed" : "browser-forwarding-route-observer-installed")
             }
             if onBrowserAudio == nil, self.interruptionObserver == nil {
                 self.interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
@@ -181,6 +185,7 @@ final class CarPlayAudio {
                 _ = try ProjectionAudioSession.prepareProjectionPlayback(
                     needsMicrophone: false,
                     holdsBackgroundAudioSession: holdsBackgroundAudioSession())
+                logAudioRouteSnapshot(event: "projection-playback-activated")
                 guard !suppressLocalCarAudioReplay() else { return }
                 #endif
                 let engine: AVAudioEngine
@@ -233,6 +238,14 @@ final class CarPlayAudio {
         }
     }
     #if os(iOS)
+    private func logAudioRouteSnapshot(event: String) {
+        let session = AVAudioSession.sharedInstance()
+        let inputs = session.currentRoute.inputs.map { "\($0.portType.rawValue):\($0.channels?.count ?? 0)ch" }.joined(separator: ",")
+        let outputs = session.currentRoute.outputs.map { "\($0.portType.rawValue):\($0.channels?.count ?? 0)ch" }.joined(separator: ",")
+        let available = (session.availableInputs ?? []).map { $0.portType.rawValue }.joined(separator: ",")
+        onLog?("F04 route snapshot [\(event)]: category=\(session.category.rawValue) mode=\(session.mode.rawValue) options=\(session.categoryOptions.rawValue) inputs=[\(inputs)] outputs=[\(outputs)] availableInputs=[\(available)] rate=\(session.sampleRate) inputChannels=\(session.inputNumberOfChannels) outputChannels=\(session.outputNumberOfChannels)")
+    }
+
     // Conservative loop guard: never replay received projection audio into CarAudio.
     // Browser forwarding bypasses this guard because it does not use the local engine.
     private func suppressLocalCarAudioReplay() -> Bool {

@@ -51,17 +51,31 @@ public enum ProjectionAudioSession {
                                                  holdsBackgroundAudioSession: Bool) throws -> ProjectionRoute {
         dispatchPrecondition(condition: .onQueue(renderQueue))
         let session = AVAudioSession.sharedInstance()
-        // A compatible category already selected by the system/host is not a reason
-        // to reset its mode or options, even between consecutive RTP streams.
+        // Keep an existing duplex session when it is already serving a negotiated input
+        // stream. A playAndRecord session must explicitly admit A2DP output; otherwise
+        // paired stereo Bluetooth devices can disappear from the route picker or reject
+        // a user route selection. HFP is admitted only while this activation needs input.
         let compatible = session.category == .playAndRecord ||
             (!needsMicrophone && session.category == .playback)
-        if !compatible {
-            let category: AVAudioSession.Category = needsMicrophone ? .playAndRecord : .playback
-            var options: AVAudioSession.CategoryOptions = []
-            if holdsBackgroundAudioSession || session.categoryOptions.contains(.mixWithOthers) {
-                options.insert(.mixWithOthers)
+        let category: AVAudioSession.Category = needsMicrophone ? .playAndRecord :
+            (session.category == .playAndRecord ? .playAndRecord : .playback)
+        var options: AVAudioSession.CategoryOptions = compatible ? session.categoryOptions : []
+        if holdsBackgroundAudioSession || session.categoryOptions.contains(.mixWithOthers) {
+            options.insert(.mixWithOthers)
+        }
+        if category == .playAndRecord {
+            options.insert(.allowBluetoothA2DP)
+            if needsMicrophone {
+                #if compiler(>=6.2)
+                options.insert(.allowBluetoothHFP)
+                #else
+                options.insert(.allowBluetooth)
+                #endif
             }
-            try session.setCategory(category, mode: .default, options: options)
+        }
+        let mode = compatible ? session.mode : .default
+        if session.category != category || session.mode != mode || session.categoryOptions != options {
+            try session.setCategory(category, mode: mode, options: options)
         }
         try session.setActive(true)
 

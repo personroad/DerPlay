@@ -17,3 +17,10 @@
 | ABI 与安装 | Apple Silicon full（Intel 备用；依原总门禁双 runner 分别记录）；四种 native links、真实 descriptor、SDK common ABI、独立 Provider 生命周期、合法 IPA hash/签名、Windows 实际执行 | I05/V07–V16 | NOT RUN |
 
 每一失败须记录复现步骤、期望、实际、日志与下次复验接口；不因模拟成功或连接成功关闭对应项。高位深、多声道、无损/Atmos 只有实际协商与链路证据才可标 PASS。
+
+## Increment8 新增路由验收项（仍为 NOT RUN）
+
+- 在同一 iPhone/OS/车机组合下，分别启用/禁用麦克风协商；检查 `.playAndRecord` 的 `categoryOptions` 包含 A2DP 输出准入，且只有需要输入时启用 HFP。
+- 控制中心依次选择 Bluetooth A2DP、Bluetooth HFP、AirPlay（如有）及 CarPlay；每次记录系统 route-change reason、category/mode/options、currentRoute 输入/输出 port type、可用输入端口类型、采样率和声道数。确认选择后不自动跳回。
+- 对 `.carAudio` 路由单独记录音频是否被抑制、是否有真实外部扬声器输出。不要仅凭 `.carAudio` 标记认定它是物理或虚拟设备；不要为了通过测试重新启用 speaker override。
+- 对比普通 `.playback` 与 `.playAndRecord`，确认 A2DP 不因双工会话而从可选输出列表消失；检查同一设备支持 HFP/A2DP 时系统优先级变化及音质。
