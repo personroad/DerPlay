@@ -1975,7 +1975,7 @@
           "beforeSHA256": "a4831072e8de351d6e1399f16eaf1b835dba0588a8c68e8b702fa971becd937e",
           "afterSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
           "destinationHashes": {
-            "App/PxcConnection.swift": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+            "App/PxcConnection.swift": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift": "0122f9bf9f046373be22daae04ae545d0f2072d8e48c17b7c8ee1762acd90964",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
@@ -2861,7 +2861,7 @@
           "beforeSHA256": "206642e7d06d1abe5c9c48ec28884901867597cf8b6c26ef4ee9695f08640749",
           "afterSHA256": "bdb1111843095276d70032e496157b03615ee54c2817fbaecfba77e8a94dbb79",
           "destinationHashes": {
-            "App/PxcConnection.swift": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+            "App/PxcConnection.swift": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift": "0122f9bf9f046373be22daae04ae545d0f2072d8e48c17b7c8ee1762acd90964",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",

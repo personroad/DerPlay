@@ -4413,9 +4413,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {",
-              "line": 672
+              "line": 674
             }
           ],
           "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4428,9 +4428,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func waitForH264Request() throws -> Int {",
-              "line": 1205
+              "line": 1209
             },
             {
               "path": "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift",
@@ -4449,9 +4449,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {",
-              "line": 1379
+              "line": 1383
             }
           ],
           "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4464,9 +4464,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func close() {",
-              "line": 1421
+              "line": 1425
             }
           ],
           "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4479,9 +4479,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "private func control(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {",
-              "line": 672
+              "line": 674
             }
           ],
           "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4494,9 +4494,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func waitForH264Request() throws -> Int {",
-              "line": 1205
+              "line": 1209
             },
             {
               "path": "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift",
@@ -4515,9 +4515,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "private func stopHeartbeat(for socket: TailingSocket) {",
-              "line": 1379
+              "line": 1383
             }
           ],
           "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4530,9 +4530,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func close() {",
-              "line": 1421
+              "line": 1425
             }
           ],
           "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4545,9 +4545,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {",
-              "line": 269
+              "line": 271
             }
           ],
           "reason": "Native capture parser retained; candidate STORR alignment and heartbeat variants ported, automotive capture limits/reply remain separate. Partial mapping only. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4560,9 +4560,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {",
-              "line": 269
+              "line": 271
             }
           ],
           "reason": "Native capture parser retained; candidate STORR alignment and heartbeat variants ported, automotive capture limits/reply remain separate. Partial mapping only. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4603,9 +4603,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
-              "line": 151
+              "line": 153
             }
           ],
           "reason": "PXC session initializer, extended options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4618,9 +4618,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
-              "line": 151
+              "line": 153
             }
           ],
           "reason": "PXC session initializer, extended options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4633,9 +4633,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func start() throws {",
-              "line": 324
+              "line": 326
             }
           ],
           "reason": "Session start dispatches native or OpenCfMoto. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4648,9 +4648,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func start() throws {",
-              "line": 324
+              "line": 326
             }
           ],
           "reason": "Session start dispatches native or OpenCfMoto. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4663,9 +4663,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func checkHealth() throws {",
-              "line": 1387
+              "line": 1391
             }
           ],
           "reason": "Health checks delegate or lock native state. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4678,9 +4678,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func checkHealth() throws {",
-              "line": 1387
+              "line": 1391
             }
           ],
           "reason": "Health checks delegate or lock native state. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4693,9 +4693,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "private func checkLocked() throws {",
-              "line": 1396
+              "line": 1400
             }
           ],
           "reason": "Native locked failure/closed check. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4708,9 +4708,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "private func checkLocked() throws {",
-              "line": 1396
+              "line": 1400
             }
           ],
           "reason": "Native locked failure/closed check. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4737,9 +4737,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, dashboard: String,",
-              "line": 151
+              "line": 153
             }
           ],
           "reason": "PXC session initializer, extended options. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4752,9 +4752,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func start() throws {",
-              "line": 324
+              "line": 326
             }
           ],
           "reason": "Session start dispatches native or OpenCfMoto. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4767,9 +4767,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func checkHealth() throws {",
-              "line": 1387
+              "line": 1391
             }
           ],
           "reason": "Health checks delegate or lock native state. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4782,9 +4782,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "private func checkLocked() throws {",
-              "line": 1396
+              "line": 1400
             }
           ],
           "reason": "Native locked failure/closed check. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
@@ -4797,9 +4797,9 @@
           "targets": [
             {
               "path": "App/PxcConnection.swift",
-              "sha256": "dde3d704f86f059e7f58c0109c88370c582e866d27d24409208dc9701e35975c",
+              "sha256": "163592448c950f053cd7e621c939ae56e4c10359d81c72f8a6220233adcc98d6",
               "declaration": "func close() {",
-              "line": 1421
+              "line": 1425
             }
           ],
           "reason": "Reviewed existing concrete PXC implementation location; selected heartbeat/pull hunks adapted, other candidate changes pending. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build135 output input / PXC pull maintenance: reviewed retained declaration and scoped state extraction; see BUILD135-OUTPUT-INPUT-PXC-MAINTENANCE.md. Build135 output resource / PXC variant maintenance: retained exact declaration anchor and reviewed scoped callback ownership or pure variant policy; see BUILD135-OUTPUT-RESOURCE-PXC-VARIANT-MAINTENANCE.md."
