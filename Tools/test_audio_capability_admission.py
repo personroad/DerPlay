@@ -158,6 +158,9 @@ let ble = UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")!
 precondition(ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: ble) == "ble:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
 precondition(ProjectionAudioAdmission.deviceID(presetID: "a", bluetoothID: ble) == "preset:a")
 precondition(ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: nil) == nil)
+let ninebotKey = ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: nil, ninebotID: ble)!
+precondition(ninebotKey == "ninebot:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+precondition(ProjectionAudioAdmission.deviceID(presetID: "a", bluetoothID: nil, ninebotID: ble) == "preset:a")
 let suite = "derplay.audio.test." + UUID().uuidString
 let defaults = UserDefaults(suiteName: suite)!
 precondition(ProjectionAudioAdmission.devicePreference("preset:a", defaults: defaults) == nil)
@@ -170,6 +173,9 @@ let bleKey = ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: ble)!
 ProjectionAudioAdmission.saveDevicePreference(false, id: bleKey, defaults: defaults)
 precondition(ProjectionAudioAdmission.devicePreference(bleKey, defaults: defaults) == false)
 precondition(ProjectionAudioAdmission.devicePreference("preset:b", defaults: defaults) == true)
+ProjectionAudioAdmission.saveDevicePreference(true, id: ninebotKey, defaults: defaults)
+precondition(ProjectionAudioAdmission.devicePreference(ninebotKey, defaults: defaults) == true)
+precondition(ProjectionAudioAdmission.devicePreference(bleKey, defaults: defaults) == false)
 defaults.removePersistentDomain(forName: suite)
 print("PASS: \\(checks) host admission combinations and isolated preset persistence")
 """)

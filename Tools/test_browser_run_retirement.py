@@ -20,7 +20,7 @@ touch=part(r,'    func touches(source:', '    private func makeProjectionTouchBr
 video=part(v,'    func append(_ accessUnit:', '    func appendAudio(')
 audio=part(v,'    func appendAudio(', '    /// Snapshot only:')
 # Exercise the actual demand snapshot and quantizer as well as packet construction.
-audio_demand=part(v,'    private let audioDemandLock', '    /// Last observed source format').replace('private func refreshAudioDemand','func refreshAudioDemand',1)
+audio_demand=part(v,'    private let audioDemandLock', '    // Readiness is independent').replace('private func refreshAudioDemand','func refreshAudioDemand',1)
 helper=v[v.index('enum BrowserPCM16 {'):]
 audio_setup=part(r,'        let run = generation\n        let isCurrent = ', '        inputState.applyAppearance(to: media)')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
@@ -123,6 +123,7 @@ final class VideoOutputServer {
     var performance=BrowserPerformance.auto,showTouches=false,browserAudio=false,mapEnabled=false
     var generation=UUID()
     var onLog:((String)->Void)?,onState:((String)->Void)?,onKeyframeRequest:((String)->Void)?,onStaleBrowserSource:(()->Void)?
+    var onAudioSinkReadiness: (()->Void)?
     var onAirPlayReady:((UUID)->Void)?,onDisplay:((BrowserDisplay?,UUID?)->Void)?,onStruggling:((String,String)->Void)?
     var onTouches:((String,[TouchPoint])->Void)?,onControl:((CarPlayControl)->Void)?
     var clients=["client":Client()];var wireRecipients:[UUID]=[];var wires:[Data]=[];var stopped=0; var pictures:[Data]=[]
@@ -154,6 +155,7 @@ final class Host {
         let delivery = runtime.sessions.deliveryLifetime(id:id)!
         // ACTUAL_AUDIO_SETUP
     }
+    var onAudioSinkReadiness: (()->Void)?
     var onAirPlayReady:((UUID)->Void)?,onVideoOutputState:((String)->Void)?,onBrowserDisplay:((BrowserDisplay?,UUID?)->Void)?
     var onStaleBrowserSource:(()->Void)?,onBrowserStruggling:((String,String)->Void)?
     var inputState=ProjectionInputState(contactCount:10)

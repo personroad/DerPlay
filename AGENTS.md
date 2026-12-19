@@ -36,3 +36,5 @@ F04 Increment13: device audio preference identity may use an explicitly selected
 F04 Increment16: active provider revision `derplay-f04-audio-route-checkpoint16`, provider unit `31ce8ee0093914d42e9a45af7e350860b47c3816757ef733dfe83b45c360b283`; see TASKS for current queue bounds and privacy changes.
 
 F04 Increment17: global preference remains independently editable for required instrument targets before connection; browser subscription epochs are per viewer and browser scheduled audio retirement is per stream. Provider revision unchanged from Increment16. See TASKS for evidence and unresolved protocol/device gates.
+
+F04 Increment18: local browser audio requires actual capable viewer handshake before provider construction; bounded fallback and fresh foreground negotiation on stable sink changes. Actual system-session activation ownership protects unrelated routes on teardown. Ninebot paired ID added. See TASKS; Apple Full/device gates and pre-existing upstream exact-deliver comparison remain open.

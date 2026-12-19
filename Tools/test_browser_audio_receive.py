@@ -157,6 +157,12 @@ onAudioPacket(packet(700000,44100,2,7,[1,2]));drainAudio();
 assert.equal(oldClock.stopped,true);assert.equal(otherStream.stopped,undefined);
 assert.equal(audioSchedule.get(7).last.stamp,700000);
 assert.equal(activeAudio.size,2);
+// A server-side withdrawal clears scheduled samples and disables the subscription.
+clean();onAudioPacket(packet(1000000,48000,1,7,[1,2]));drainAudio();
+const withdrawn=audioContext.sources[0];setAudioOffer(false);
+assert.equal(withdrawn.stopped,true);assert.equal(activeAudio.size,0);
+assert.equal(sent.at(-1).enabled,false);
+onAudioPacket(packet(1000100,48000,1,7,[3,4]));assert.equal(audioPackets.length,0);
 // Exhaust every PCM16 sample at each source rate and layout. The first
 // buffer primes the timeline so fades cannot hide steady-state changes.
 for(const rate of [8000,16000,24000,32000,44100,48000]){

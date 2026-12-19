@@ -10,8 +10,11 @@ start=receiver.index('            DispatchQueue.main.async { [weak self] in\n   
 end=receiver.index('\n        }\n        source.connect',start)
 block=receiver[start:end]
 start=receiver.index('            self.stopOnQueue()',receiver.index('    func start(configuration:'))
-end=receiver.index('            self.usesKoveVideoLifecycle',start)
+end=receiver.index('                        self.usesKoveVideoLifecycle',start)
 selection=receiver[start:end]
+# The actual selection now runs in a deferred closure for browser preflight.
+# This fixture exercises the non-browser selection path synchronously.
+selection=selection.replace('            let launch: (ReceiverConfiguration) -> Void = { [weak self] configuration in\n                guard let self else { return }\n','')
 fixture=r'''
 import Foundation
 import DerPlayCore
@@ -48,7 +51,13 @@ final class SelectionHost {
     func reportFailure(_ message:String){failures+=1}
     func start(configuration:Int, identity: AccessoryIdentity? = nil) {
 '''+selection+r'''
-        runtime.startOutputs(actions:["output":{self.starts+=1}])
+        self.runtime.startOutputs(actions:["output":{self.starts+=1}])
+                    }, start: {})
+                } catch {
+                    engine.stop()
+                    guard self.generation == run else { return }
+                    self.fail("Projection source registration: \(error)")
+                }
     }
 }
 final class Host {

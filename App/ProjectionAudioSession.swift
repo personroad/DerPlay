@@ -37,6 +37,8 @@ public enum ProjectionAudioSession {
     // Compatible sessions may carry HFP options owned by another host feature; the
     // state machine removes only the bit this projection owner itself introduced.
     private static var bluetoothHFPAdmission = ProjectionHFPAdmissionOwnership()
+    // A negotiated or forwarded RTP stream is not ownership of AVAudioSession.
+    private static var projectionSessionActivated = false
     #endif
     // Audio decoding never blocks the video/RTSP queue. All streams share this queue.
     // Access only on renderQueue, including stream start and queued teardown.
@@ -118,6 +120,7 @@ public enum ProjectionAudioSession {
         if category == .playAndRecord { bluetoothHFPAdmission.commit(hfpChange) }
         else { bluetoothHFPAdmission.reset() }
         try session.setActive(true)
+        projectionSessionActivated = true
         bluetoothHFPAdmission.markActive()
 
         // CarAudio alone cannot distinguish a physical receiver from our virtual receiver.
@@ -130,6 +133,14 @@ public enum ProjectionAudioSession {
     /// plays in it: deactivating would stop that player too and iOS would suspend the app.
     public static func deactivateSessionIfIdle(releaseSpeakerOverride: Bool = false, holdsBackgroundAudioSession: () -> Bool) {
         guard playingStreams == 0 else { return }
+        // Browser-only, suppressed and failed-activation streams must not
+        // deactivate a system session that projection never activated.
+        if releaseSpeakerOverride && !projectionSessionActivated && !hasSpeakerOverride {
+            // setCategory may have succeeded before a failed setActive. Retire
+            // our HFP option for the next activation without touching the route now.
+            bluetoothHFPAdmission.markRetired()
+            return
+        }
         let session = AVAudioSession.sharedInstance()
         let keepAlive = holdsBackgroundAudioSession()
         if hasSpeakerOverride {
@@ -149,7 +160,8 @@ public enum ProjectionAudioSession {
         guard !keepAlive else { return }
         do {
             try session.setActive(false, options: .notifyOthersOnDeactivation)
-            if releaseSpeakerOverride { bluetoothHFPAdmission.markRetired() }
+            if projectionSessionActivated || releaseSpeakerOverride { bluetoothHFPAdmission.markRetired() }
+            projectionSessionActivated = false
         } catch { /* Preserve ownership for a later retirement attempt. */ }
     }
     #endif

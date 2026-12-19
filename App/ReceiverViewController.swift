@@ -91,7 +91,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard modeControl.selectedSegmentIndex != 2 else { return nil }
         let bluetoothID = outputMode.motorcycleProfile?.transport == .thinkerRide
             ? UserDefaults.standard.string(forKey: motorcycleBluetoothKey).flatMap(UUID.init(uuidString:)) : nil
-        return ProjectionAudioAdmission.deviceID(presetID: importedVehicle?.id, bluetoothID: bluetoothID)
+        return ProjectionAudioAdmission.deviceID(presetID: importedVehicle?.id, bluetoothID: bluetoothID,
+            ninebotID: supportsNinebotVehicle ? ninebotVehicle?.garage.selected?.id : nil)
     }
     private func carPlayAudioChannelSwitch(deviceScoped: Bool = false) -> UISwitch {
         let toggle = UISwitch()
@@ -1472,6 +1473,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onCarLifeState = { [weak self] message in
             guard let self, self.running, self.outputMode == .carLife else { return }
             self.updateCarLifeStatus(message)
+        }
+        receiver.onBrowserAudioRenegotiationNeeded = { [weak self] ready in
+            guard let self, self.running, self.modeControl.selectedSegmentIndex == 1,
+                  self.outputMode == .browser, UIApplication.shared.applicationState == .active else { return }
+            self.requestRestart(reason: ready ? CWL("浏览器音频接收端已就绪，重新协商音频通道") : CWL("浏览器音频接收端已断开，重新协商无音频通道"))
         }
         receiver.onBrowserDisplay = { [weak self] display, viewerID in self?.browserReportedDisplay(display, viewerID: viewerID) }
         receiver.onStaleBrowserSource = { [weak self] in
@@ -3566,6 +3572,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             // The HLS endpoint is session-scoped and exists only for the explicit
             // in-app AirPlay output mode. Browser and instrument modes stay unchanged.
             config.airPlayStreamID = outputMode == .airPlay ? UUID() : nil
+            config.requiresBrowserAudioReadiness = outputMode == .browser && config.audioEnabled && outputPort != nil && soundOutput == .browser
             if !projectionRestart.isAutomatic {
                 projectionRestart.resetManualProjection(); reportedScreen = nil; primaryViewer = nil
                 instrumentSourceRecovery = nil
@@ -4214,6 +4221,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         pictureInPicture.returnedToForeground()
         receiver.setLocalVideoEnabled(true)
+        receiver.recheckBrowserAudioAdmission()
         if running { UIApplication.shared.isIdleTimerDisabled = true }
         resumeLocalVideo()
         pictureInPicture.contentDidChange()
@@ -5500,7 +5508,7 @@ extension ReceiverViewController {
                     }
                 }
             }
-            let address = self.outputMode == .browser && self.videoOutputSwitch.isOn && self.running && self.displayedVideo
+            let address = self.outputMode == .browser && self.videoOutputSwitch.isOn && self.running
                 ? self.browserURL : nil
             return (lines, address, needsCertificate)
         }
@@ -5514,7 +5522,7 @@ extension ReceiverViewController {
             connection: { [weak self] in self?.openConnectionLayer() },
             importCertificate: { [weak self] in self?.revealSettings(certificate: true) },
             copyBrowserAddress: { [weak self] address in
-                guard let self, self.running, self.displayedVideo, self.outputMode == .browser,
+                guard let self, self.running, self.outputMode == .browser,
                       self.videoOutputSwitch.isOn, self.browserURL == address else { return }
                 self.derPlayShell.copyBrowserAccessAddress(address)
             }))

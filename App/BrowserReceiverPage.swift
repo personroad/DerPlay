@@ -21,7 +21,7 @@ import Foundation
 enum BrowserReceiverPage {
     /// Sent with hello/format. An open page from an older app build reloads itself,
     /// because its in-page reconnect would otherwise keep running the old script.
-    static var version: String { "1.0.7-" + (CarWithinLanguage.isEnglish ? "en" : "zh") }
+    static var version: String { "1.0.8-" + (CarWithinLanguage.isEnglish ? "en" : "zh") }
     static var html: Data {
         if CarWithinLanguage.isEnglish,
            let url = Bundle.main.url(forResource: "Receiver.en", withExtension: "html"),
@@ -177,6 +177,7 @@ function ensureAudioPlayback(fromGesture=false){
   audioOffered=false;audioStateChanged();
  }
 }
+function setAudioOffer(enabled){audioOffered=!!enabled;ensureAudioPlayback()}
 enableAudio.onclick=()=>ensureAudioPlayback(true);
 function packetTimestamp(u){
  const time=new DataView(u.buffer,u.byteOffset+1,8);
@@ -359,10 +360,11 @@ function onText(m){
   updateMapCard({});
   if(m.page!==PAGE_VERSION){location.reload();return}
   if(PERF[m.perf]){perfMode=m.perf;P=PERF[m.perf]}
-  showTouches=!!m.showTouches;audioOffered=!!m.audio;ensureAudioPlayback();
+  showTouches=!!m.showTouches;setAudioOffer(m.audio);
   // Plain HTTP cannot run WebCodecs; offer the HTTPS page when CarWithin serves one.
   if(!canWebCodecs&&location.protocol==='http:'&&m.securePort>0){fastLink.href='/https-setup';fastLink.hidden=false}
   return}
+ if(m.type==='audioAvailability'){setAudioOffer(m.audio);return}
  if(m.type==='pong'){
   if(typeof m.t0!=='number')return;
   const t3=nowUs(),rtt=t3-m.t0;

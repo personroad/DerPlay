@@ -51,6 +51,7 @@ final class VideoOutputServer {
         var webCodecs = false
         var wantsAudio = false
         var usesAudioClock = false
+        var audioCapable = false
         let secure: Bool
         init(connection: NWConnection, secure: Bool, flow: any ProjectionViewerFlow) {
             self.connection = connection; self.secure = secure; self.flow = flow
@@ -147,6 +148,44 @@ final class VideoOutputServer {
     private func currentAudioSubscribers() -> [UUID: UInt64] {
         audioDemandLock.lock(); defer { audioDemandLock.unlock() }
         return audioSubscribers
+    }
+    // Readiness is independent of the negotiated offer and of first video/audio
+    // playback, otherwise waiting for it would deadlock source startup.
+    private let audioReadinessLock = NSLock()
+    private var audioSinkReady = false
+    private var audioReadinessRun: UUID?
+    var onAudioSinkReadiness: (() -> Void)?
+    func currentAudioSinkReady(run: UUID) -> Bool {
+        audioReadinessLock.lock(); defer { audioReadinessLock.unlock() }
+        return audioReadinessRun == run && audioSinkReady
+    }
+    // Owner queue only. A delayed listener startup must not expose a previous
+    // run's readiness to the receiver's preflight timeout.
+    func beginAudioReadiness(run: UUID) {
+        audioReadinessLock.lock(); defer { audioReadinessLock.unlock() }
+        audioReadinessRun = run; audioSinkReady = false
+    }
+    private func refreshAudioSinkReadiness() {
+        let ready = clients.values.contains { $0.mode == .webSocket && $0.browserReady && $0.audioCapable }
+        audioReadinessLock.lock()
+        let changed = audioSinkReady != ready
+        audioSinkReady = ready
+        audioReadinessLock.unlock()
+        if changed { onAudioSinkReadiness?() }
+    }
+    // Called once before the source starts. Never change packet framing in a
+    // live media session; a changed declaration requires a fresh source run.
+    func setInitialAudioAdmission(_ enabled: Bool) {
+        queue.async { [weak self] in
+            guard let self, self.clients.values.allSatisfy({ !$0.streamStarted }) else { return }
+            self.browserAudio = enabled
+            for client in self.clients.values where client.mode == .webSocket {
+                client.usesAudioClock = enabled && client.audioCapable
+                if !client.usesAudioClock { client.wantsAudio = false }
+                self.sendJSON(["type": "audioAvailability", "audio": enabled], to: client)
+            }
+            self.refreshAudioDemand()
+        }
     }
     /// Last observed source format per stream; diagnostics are emitted only on transitions.
     /// Access is confined to `queue`, like the client and listener state.
@@ -329,6 +368,7 @@ final class VideoOutputServer {
         stopOnQueue()
         // Closing old clients can emit releases. They must use the old run's
         // callbacks, never callbacks installed for the replacement listener.
+        onAudioSinkReadiness = nil
         configureCallbacks(self)
         self.browserAudio = browserAudio
         self.mapEnabled = mapEnabled
@@ -581,9 +621,11 @@ final class VideoOutputServer {
                 onLog?(CWL("{1} 使用{2}解码", [String(describing: client.peer), String(describing: webCodecs ? CWL(" WebCodecs 低延迟") : CWL(" MSE 兼容"))]))
             }
             client.webCodecs = webCodecs
-            client.usesAudioClock = browserAudio && object["audioClock"] as? Bool == true
+            client.audioCapable = object["audioClock"] as? Bool == true
+            client.usesAudioClock = browserAudio && client.audioCapable
             if !client.usesAudioClock { client.wantsAudio = false }
             refreshAudioDemand()
+            refreshAudioSinkReadiness()
             sendJSON(["type": "status", "text": CWL("已连接 CarWithin，正在等待关键帧")], to: client)
             replayGOP(to: client)
         case "audio":
@@ -919,6 +961,7 @@ final class VideoOutputServer {
     private func remove(_ client: Client, reason: String?) {
         guard clients.removeValue(forKey: client.id) != nil else { return }
         refreshAudioDemand()
+        refreshAudioSinkReadiness()
         if client.mode == .webSocket { updatePrimaryDisplay() }
         if client.touching { onTouches?(client.id.uuidString, []); client.touching = false }
         if let reason { report(reason) }
@@ -948,6 +991,8 @@ final class VideoOutputServer {
         }
         clients.removeAll()
         refreshAudioDemand()
+        refreshAudioSinkReadiness()
+        audioReadinessLock.lock(); audioReadinessRun = nil; audioReadinessLock.unlock()
         primaryBrowser = nil; returningViewer = nil; nextBrowserOrder = 0
         parameters = VideoParameterSets(codec: .h264); format = nil; decoderRecord = nil; gop.removeAll(); gopBytes = 0
     }

@@ -89,3 +89,6 @@ Same-device audio admission now requires the implemented browser audio sink sele
 
 ### Build146 Increment17
 See TASKS: global/device preference UI separation (96 Swift combinations), independent browser viewer admission epochs and per-stream browser format/clock retirement. Ten local regression scripts pass; Swift parse and provider lock pass. Live LAN smoke needs a running receiver; invocation without host exited 2. No live protocol declaration/withdrawal, Apple Full, device acceptance or claim of silence resolution.
+
+### Build146 Increment18 — P0
+Browser audio preflight is now tied to an actual capable WebSocket handshake before provider construction. Timeout starts video-only; stable sink changes request a fresh source run using the existing bounded foreground restart path. No claim of in-session dynamic RTSP update or device acceptance. Added paired Ninebot preference identity and actual AVAudioSession activation ownership guard. See TASKS and evidence; provider revision and public ABI unchanged. Forced instrument exceptions, other device identities, background restart and real system-route behavior remain open.

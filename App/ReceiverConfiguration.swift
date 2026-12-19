@@ -39,9 +39,10 @@ struct ProjectionAudioAdmission {
         return (required || (device ?? true), editable && hasDevice && !required)
     }
 
-    static func deviceID(presetID: String?, bluetoothID: UUID?) -> String? {
+    static func deviceID(presetID: String?, bluetoothID: UUID?, ninebotID: UUID? = nil) -> String? {
         if let presetID, !presetID.isEmpty { return "preset:" + presetID }
         if let bluetoothID { return "ble:" + bluetoothID.uuidString.lowercased() }
+        if let ninebotID { return "ninebot:" + ninebotID.uuidString.lowercased() }
         return nil
     }
 
@@ -54,6 +55,20 @@ struct ProjectionAudioAdmission {
         var values = defaults.dictionary(forKey: "projectionAudioDevicePreferences.v1") ?? [:]
         values[id] = enabled
         defaults.set(values, forKey: "projectionAudioDevicePreferences.v1")
+    }
+}
+
+/// One immutable declaration per source run. A connected audio-capable browser
+/// is sufficient for negotiation; actual playback subscription is a later gate.
+struct BrowserAudioNegotiation {
+    private(set) var declared: Bool?
+    mutating func resolve(ready: Bool, timedOut: Bool) -> Bool? {
+        guard declared == nil, ready || timedOut else { return nil }
+        declared = ready
+        return ready
+    }
+    func needsRenegotiation(ready: Bool) -> Bool {
+        declared.map { $0 != ready } ?? false
     }
 }
 
@@ -71,6 +86,8 @@ struct ReceiverConfiguration {
     var wifiChannel: UInt8 = 36
     var audioEnabled = true
     var browserAudio = false
+    // Only same-device browser audio needs pre-negotiation sink readiness.
+    var requiresBrowserAudioReadiness = false
     /// The browser may advertise/receive audio only when the session declares
     /// CarPlay audio capability and a browser output exists. Keep the requested preference
     /// separate from effective admission at the host boundary.

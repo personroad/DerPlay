@@ -91,6 +91,11 @@ final class NativeReceiver {
     private var carLinkPairingRun: UUID? // main queue only
     /// Main thread: the primary browser's screen changed.
     var onBrowserDisplay: ((BrowserDisplay?, UUID?) -> Void)?
+    var onBrowserAudioRenegotiationNeeded: ((Bool) -> Void)?
+    private var browserPreflightRun: UUID?
+    private var browserAudioNegotiation = BrowserAudioNegotiation()
+    private var pendingBrowserSource: ((ReceiverConfiguration) -> Void)?
+    private var browserAudioChange = UUID()
     /// Main thread: a browser keeps hitching.
     var onStaleBrowserSource: (() -> Void)?
     var onBrowserStruggling: ((String, String) -> Void)?
@@ -178,34 +183,103 @@ final class NativeReceiver {
                 self.reportFailure(CWL("需要导入 MFi 证书"))
                 return
             }
-            let run = self.generation
-            let engine = sourceFactory(self.queue, configuration)
-            guard self.generation == run else { engine.stop(); return }
-            let actualRequirement = engine.implementation.requiresAccessoryIdentity
-            guard self.generation == run else { engine.stop(); return }
-            guard actualRequirement == self.requiresAccessoryIdentity else {
-                engine.stop()
-                guard self.generation == run else { return }
-                self.reportFailure("Projection source authentication requirement does not match composition")
-                return
+            let launch: (ReceiverConfiguration) -> Void = { [weak self] configuration in
+                guard let self else { return }
+                let run = self.generation
+                let engine = sourceFactory(self.queue, configuration)
+                guard self.generation == run else { engine.stop(); return }
+                let actualRequirement = engine.implementation.requiresAccessoryIdentity
+                guard self.generation == run else { engine.stop(); return }
+                guard actualRequirement == self.requiresAccessoryIdentity else {
+                    engine.stop()
+                    guard self.generation == run else { return }
+                    self.fail("Projection source authentication requirement does not match composition")
+                    return
+                }
+                do {
+                    try self.runtime.activateSource(engine, prepareOutputs: {
+                        self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
+                        self.inputState.configure(width: configuration.width, height: configuration.height)
+                        self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
+                                          requestNinebotNavigation: requestNinebotNavigation)
+                    }, start: {
+                        self.startCarWithin(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
+                    })
+                } catch {
+                    // Registration did not transfer ownership to Core. Retire the
+                    // rejected candidate explicitly; do not start any outputs.
+                    engine.stop()
+                    guard self.generation == run else { return }
+                    self.fail("Projection source registration: \(error)")
+                }
             }
-            do {
-                try self.runtime.activateSource(engine, prepareOutputs: {
-                    self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
-                    self.inputState.configure(width: configuration.width, height: configuration.height)
-                    self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
-                                      requestNinebotNavigation: requestNinebotNavigation)
-                }, start: {
-                    self.startCarWithin(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
-                })
-            } catch {
-                // Registration did not transfer ownership to Core. Retire the
-                // rejected candidate explicitly; do not start any outputs.
-                engine.stop()
-                guard self.generation == run else { return }
-                self.reportFailure("Projection source registration: \(error)")
+            if configuration.requiresBrowserAudioReadiness && configuration.effectiveBrowserAudio {
+                self.startBrowserAudioPreflight(configuration: configuration, preferredViewer: preferredViewer, launch: launch)
+            } else {
+                launch(configuration)
             }
         }
+    }
+    // Preflight opens only the browser handshake listener, not a source or a
+    // media route. Core still registers the real provider before media startup
+    // and unconditionally owns shutdown of this listener on failure/cancel.
+    private func startBrowserAudioPreflight(configuration: ReceiverConfiguration, preferredViewer: UUID?,
+                                            launch: @escaping (ReceiverConfiguration) -> Void) {
+        guard let port = configuration.videoOutputPort else { launch(configuration); return }
+        let run = generation
+        browserPreflightRun = run
+        pendingBrowserSource = launch
+        log("F04: waiting for an audio-capable browser before declaring CarPlay audio")
+        videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
+            width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
+            performance: configuration.browserPerformance, showTouches: configuration.showTouches,
+            preferredViewer: preferredViewer, browserAudio: false, mapEnabled: configuration.externalMapEnabled,
+            configureCallbacks: { [weak self] output in
+                self?.configureBrowserCallbacks(output, run: run)
+                output.beginAudioReadiness(run: run)
+                output.onAudioSinkReadiness = { [weak self] in
+                    self?.queue.async { [weak self] in
+                        guard let self, self.generation == run else { return }
+                        self.resolveBrowserAudioPreflight(configuration: configuration, timedOut: false)
+                        self.scheduleBrowserAudioRenegotiation()
+                    }
+                }
+            })
+        // No viewer must not prevent local video startup indefinitely.
+        queue.asyncAfter(deadline: .now() + 8) { [weak self] in
+            guard let self, self.generation == run else { return }
+            self.resolveBrowserAudioPreflight(configuration: configuration, timedOut: true)
+        }
+    }
+    private func resolveBrowserAudioPreflight(configuration: ReceiverConfiguration, timedOut: Bool) {
+        guard let launch = pendingBrowserSource,
+              let enabled = browserAudioNegotiation.resolve(ready: videoOutput.currentAudioSinkReady(run: generation), timedOut: timedOut) else { return }
+        pendingBrowserSource = nil
+        var admitted = configuration
+        admitted.audioEnabled = enabled
+        videoOutput.setInitialAudioAdmission(enabled)
+        log("F04: browser readiness frozen for source negotiation; audio=\(enabled)")
+        launch(admitted)
+    }
+    private func scheduleBrowserAudioRenegotiation() {
+        let change = UUID(); browserAudioChange = change
+        let run = generation
+        guard browserPreflightRun == run,
+              browserAudioNegotiation.needsRenegotiation(ready: videoOutput.currentAudioSinkReady(run: run)) else { return }
+        // Ignore brief page reloads and other viewers joining/leaving. Never
+        // mutate /info or SETUP admission in the existing control session.
+        queue.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self, self.generation == run, self.browserAudioChange == change else { return }
+            let ready = self.videoOutput.currentAudioSinkReady(run: run)
+            guard self.browserAudioNegotiation.needsRenegotiation(ready: ready) else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.generation == run, self.videoOutput.currentAudioSinkReady(run: run) == ready else { return }
+                self.onBrowserAudioRenegotiationNeeded?(ready)
+            }
+        }
+    }
+    func recheckBrowserAudioAdmission() {
+        queue.async { [weak self] in self?.scheduleBrowserAudioRenegotiation() }
     }
     private func makeAudioPolicy() -> DerPlayAudioPolicy {
         #if os(iOS)
@@ -704,6 +778,7 @@ final class NativeReceiver {
             }
         }
         providers[.browser] = {
+            guard self.browserPreflightRun != self.generation else { return }
             if let port = configuration.videoOutputPort {
                 let run = self.generation
                 self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
@@ -886,6 +961,8 @@ final class NativeReceiver {
     private func stopOnQueue() {
         zeehoConfirmHeld = false
         let retiringRun = generation
+        pendingBrowserSource = nil; browserPreflightRun = nil
+        browserAudioNegotiation = BrowserAudioNegotiation(); browserAudioChange = UUID()
         runtime.stop(cancelListener: { $0.stop() }, resetBeforeOutputs: {
             instrumentRecovery.reset()
             receivedBrowserVideo = false
