@@ -86,53 +86,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             receivesRemoteAudio: receivesAudioFromAnotherDevice, videoOutputEnabled: videoOutputSwitch.isOn)
     }
     private var carPlayAudioChannelEnabled: Bool { soundSettings.carPlayAudioChannelEnabled }
-    // Imported vehicle presets have a persistent ID. Do not use IP/name as identity.
-    private var audioDevicePreferenceID: String? {
-        guard modeControl.selectedSegmentIndex != 2 else { return nil }
-        let bluetoothID = outputMode.motorcycleProfile?.transport == .thinkerRide
-            ? UserDefaults.standard.string(forKey: motorcycleBluetoothKey).flatMap(UUID.init(uuidString:)) : nil
-        return ProjectionAudioAdmission.deviceID(presetID: importedVehicle?.id, bluetoothID: bluetoothID,
-            ninebotID: supportsNinebotVehicle ? ninebotVehicle?.garage.selected?.id : nil)
-    }
-    private func carPlayAudioChannelSwitch(deviceScoped: Bool = false) -> UISwitch {
+    // The existing persisted user switch is the sole declaration authority.
+    private func carPlayAudioChannelSwitch() -> UISwitch {
         let toggle = UISwitch()
-        let id = deviceScoped ? audioDevicePreferenceID : nil
-        let state = ProjectionAudioAdmission.preferenceSwitch(global: carPlayAudioChannelEnabled,
-            device: ProjectionAudioAdmission.devicePreference(id, defaults: .standard), deviceScoped: deviceScoped,
-            hasDevice: id != nil, required: audioRequiredForInstrument, editable: connectionSettingsEditable)
-        toggle.isOn = state.on
-        toggle.isEnabled = state.enabled
+        toggle.isOn = carPlayAudioChannelEnabled
+        toggle.isEnabled = connectionSettingsEditable
         toggle.addAction(UIAction { [weak self, weak toggle] _ in
             guard let self, let toggle else { return }
-            let current = ProjectionAudioAdmission.preferenceSwitch(global: self.carPlayAudioChannelEnabled,
-                device: ProjectionAudioAdmission.devicePreference(id, defaults: .standard), deviceScoped: deviceScoped,
-                hasDevice: id != nil && id == self.audioDevicePreferenceID,
-                required: self.audioRequiredForInstrument, editable: self.connectionSettingsEditable)
-            guard current.enabled else {
-                toggle.isOn = current.on
+            guard self.connectionSettingsEditable else {
+                toggle.isOn = self.carPlayAudioChannelEnabled
                 return
             }
-            if let id {
-                ProjectionAudioAdmission.saveDevicePreference(toggle.isOn, id: id, defaults: .standard)
-            } else {
-                self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn
-            }
+            self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn
         }, for: .valueChanged)
         return toggle
-    }
-    private func supportsCarPlayAudio(outputPort: UInt16?) -> Bool {
-        // A local-only CarPlay display has no external audio sink. For now external
-        // startup remains a pre-negotiation snapshot, not a live readiness signal.
-        let externalRequested = ProjectionAudioAdmission.externalRequested(mode: modeControl.selectedSegmentIndex,
-            browserOutput: outputMode == .browser, hasOutputPort: outputPort != nil)
-        let enabled = ProjectionAudioAdmission.enabled(global: carPlayAudioChannelEnabled,
-            device: ProjectionAudioAdmission.devicePreference(audioDevicePreferenceID, defaults: .standard),
-            externalRequested: externalRequested, required: audioRequiredForInstrument,
-            supported: ProjectionAudioAdmission.hasAudioSink(mode: modeControl.selectedSegmentIndex,
-                browserOutput: outputMode == .browser, hasOutputPort: outputPort != nil,
-                output: soundOutput, required: audioRequiredForInstrument))
-        log("F04 audio admission: mode=\(outputMode) externalRequested=\(externalRequested) required=\(audioRequiredForInstrument) advertised=\(enabled)")
-        return enabled
     }
     private let videoOutputSwitch = UISwitch()
     private let browserMapSwitch = UISwitch()
@@ -195,7 +162,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let projectionRestart = ProjectionRestartCoordinator()
     // Capability renegotiation is a protocol restart, not a performance restart.
     // It has its own bounded budget so picture-quality changes cannot starve it.
-    private var browserAudioRestartBudget = BrowserAudioRestartBudget()
     private var lightLevel: Int { projectionRestart.performance.lightLevel }
     private var instrumentSourceRecovery: NativeReceiver.ReconnectingInstrument?
     private var instrumentRecoveryDeferred = false
@@ -667,7 +633,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     /// 仪表自己出画面时，本机预览只是额外负担：离开 App 后暂停解码，也不再开画中画。
     private var pausesLocalPreviewWhenInactive: Bool { outputMode == .zeehoSEPlus || outputMode == .zeehoAE4i || outputMode == .zeehoAE5i || outputMode == .zeehoAE6 || outputMode == .zeehoAE3 }
     /// NS125LA 实车上，关闭音频能力时 iPhone 没有请求视频流。
-    private var audioRequiredForInstrument: Bool { outputMode == .sundiroNS125LA || outputMode == .zongshenRT150E || outputMode == .ufr150vvl || outputMode.motorcycleProfile?.pxcProfile.pxcVariant == .easyConnLegacy }
     private let carLinkHeadUnitAddressField = UITextField()
     private weak var carLinkPairingAlert: UIAlertController?
     private var manualCarLinkAddress: String {
@@ -1476,20 +1441,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onCarLifeState = { [weak self] message in
             guard let self, self.running, self.outputMode == .carLife else { return }
             self.updateCarLifeStatus(message)
-        }
-        receiver.onBrowserAudioRenegotiationNeeded = { [weak self] ready in
-            guard let self, self.running, self.modeControl.selectedSegmentIndex == 1,
-                  (self.outputMode == .browser || self.outputMode == .carLife || self.outputMode == .automotiveEasyConn) else { return }
-            let foreground = UIApplication.shared.applicationState == .active
-            let reason = ready ? CWL("投屏接收端已就绪，重新协商音频通道") : CWL("投屏接收端已断开，重新协商无音频通道")
-            switch self.browserAudioRestartBudget.request(reason: reason, foreground: foreground) {
-            case .restart:
-                self.restartCarPlay(reason: reason, forBrowserAudioNegotiation: true)
-            case .deferred:
-                self.log(CWL("音频能力重新协商已暂存，回到前台后执行"))
-            case .exhausted:
-                self.log(CWL("本次投屏的音频能力重新协商次数已达上限；当前协议会话保持不变"))
-            }
         }
         receiver.onBrowserDisplay = { [weak self] display, viewerID in self?.browserReportedDisplay(display, viewerID: viewerID) }
         receiver.onStaleBrowserSource = { [weak self] in
@@ -3553,7 +3504,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             let config = ReceiverConfiguration(name: target.name, address: target.address,
                 ssid: ssidField.text ?? "", password: password, port: target.port,
-                wifiChannel: channel, audioEnabled: false, videoOutputPort: nil, deviceID: target.deviceID)
+                wifiChannel: channel, audioEnabled: carPlayAudioChannelEnabled, videoOutputPort: nil, deviceID: target.deviceID)
             do { try config.validate(requiresLocalAddress: false) } catch {
                 revealSettings(connection: true); statusLabel.text = error.localizedDescription; return
             }
@@ -3578,17 +3529,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             if beginLocalCalibrationIfNeeded() { return }
             var config = ReceiverConfiguration(name: nameField.text ?? "DerPlay", address: address,
-                ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: supportsCarPlayAudio(outputPort: outputPort),
+                ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: carPlayAudioChannelEnabled,
                 videoOutputPort: outputPort, secureVideoOutputPort: httpsPort,
                 deviceID: ReceiverConfiguration.persistentDeviceID())
             // The HLS endpoint is session-scoped and exists only for the explicit
             // in-app AirPlay output mode. Browser and instrument modes stay unchanged.
             config.airPlayStreamID = outputMode == .airPlay ? UUID() : nil
-            config.requiresBrowserAudioReadiness = outputMode == .browser && config.audioEnabled && outputPort != nil
-            config.requiresCarLifeAudioReadiness = outputMode == .carLife && config.audioEnabled
-            config.requiresEasyConnAudioReadiness = outputMode == .automotiveEasyConn && config.audioEnabled
             if !projectionRestart.isAutomatic {
-                projectionRestart.resetManualProjection(); browserAudioRestartBudget.reset()
+                projectionRestart.resetManualProjection()
                 reportedScreen = nil; primaryViewer = nil
                 instrumentSourceRecovery = nil
             }
@@ -3670,7 +3618,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let addresses = ReceiverConfiguration.localIPv4Addresses()
         if !addresses.contains(ipField.text ?? "") { ipField.text = browserAddress ?? addresses.first }
         var config = ReceiverConfiguration(name: nameField.text ?? "DerPlay", address: ipField.text ?? "",
-            ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: supportsCarPlayAudio(outputPort: outputPort),
+            ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: carPlayAudioChannelEnabled,
             videoOutputPort: outputPort, secureVideoOutputPort: httpsPort,
             deviceID: ReceiverConfiguration.persistentDeviceID())
         configureDisplay(&config)
@@ -4236,9 +4184,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         pictureInPicture.returnedToForeground()
         receiver.setLocalVideoEnabled(true)
-        // Re-evaluate the live sink rather than replay a stale background reason.
-        _ = browserAudioRestartBudget.takePendingReason()
-        receiver.recheckBrowserAudioAdmission()
         if running { UIApplication.shared.isIdleTimerDisabled = true }
         resumeLocalVideo()
         pictureInPicture.contentDidChange()
@@ -4337,15 +4282,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
     }
     private func restartCarPlay(reason: String, forPerformance: Bool = false,
-                                forBrowserAudioNegotiation: Bool = false,
                                 preservingBackgroundAudio: Bool = false,
                                 recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {
         guard running, modeControl.selectedSegmentIndex == 1 else { return }
         if forPerformance, !projectionRestart.admitPerformanceRestart() { return }
-        if forBrowserAudioNegotiation, !browserAudioRestartBudget.admitRestart() {
-            log(CWL("本次投屏的音频能力重新协商次数已达上限；保持当前连接"))
-            return
-        }
         log(CWL("自动重启 CarPlay：{1}", [String(describing: reason)]))
         let keepScreen = reportedScreen, keepViewer = primaryViewer, performance = projectionRestart.performance
         let recoveryOutput = outputMode
@@ -5296,9 +5236,6 @@ extension ReceiverViewController {
                     }) { [unowned self] in self.dockPositionPage() },
                     .control(CWL("图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)
                 ]
-                if audioDevicePreferenceID != nil {
-                    carPlayRows.insert(.control(CWL("当前设备音频通道"), icon: ("speaker.wave.2", .systemBlue), self.carPlayAudioChannelSwitch(deviceScoped: true)), at: 1)
-                }
                 if !outputMode.usesInstrumentWiFi {
                     carPlayRows.append(.control(CWL("画面比例"), icon: ("aspectratio", .systemBlue), self.originalPictureRatioMenu()))
                     carPlayRows.append(.control(CWL("默认分辨率"), icon: ("arrow.up.left.and.arrow.down.right", .systemBlue), resolutionControl))
@@ -5370,13 +5307,11 @@ extension ReceiverViewController {
                     }) { [unowned self] in self.soundPage() },
                     .page(CWL("车辆名称与按钮"), icon: ("car.fill", .systemTeal)) { [unowned self] in self.vehiclePage() }
                 ]
-                let audioPreferenceFooter = audioRequiredForInstrument
-                    ? CWL("当前仪表协议要求音频通道；全局设置仍会保存并应用于其他设备。")
-                    : CWL("全局音频通道关闭时，设备音频设置不会启用通道。设置在下次连接时生效。")
+                let audioPreferenceFooter = CWL("CarPlay音频通道由用户开关决定，默认开启；设置自动保存，下次连接时生效。")
                 let carPlayFooter = [editingLockedFooter, audioPreferenceFooter].compactMap { $0 }.joined(separator: "\n")
                 var sections = [SettingsSection(networkRows), SettingsSection(CWL("CarPlay 设置"), footer: carPlayFooter, carPlayRows),
                     SettingsSection("CarWithin · 连接与输出", upstreamNetwork),
-                    SettingsSection("CarWithin · CarPlay", footer: "保留上游画面及声音选项。原版音频通道开关与上游声音路由共同生效；协议固定参数仍由上游决定。停止投屏后可切换副屏纯地图；只影响外接画面，等待副屏或断开时显示主屏，请在手机上操作。", upstreamCarPlay)]
+                    SettingsSection("CarWithin · CarPlay", footer: "保留上游画面及声音选项。音频通道开关独立控制 CarPlay 音频声明；声音输出设置仅选择播放通路。停止投屏后可切换副屏纯地图；只影响外接画面，等待副屏或断开时显示主屏，请在手机上操作。", upstreamCarPlay)]
                 if UIDevice.current.userInterfaceIdiom == .pad {
                     var padRows: [SettingsRow] = [.view(modeControl)]
                     if modeControl.selectedSegmentIndex == 0 {

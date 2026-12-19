@@ -121,7 +121,7 @@ if not a.only_carlife:
     assert 'onState: makeOutputStateCallback(run: run) { $0.onCarLifeState?($1) }' in carlife_start
     assert 'readinessRun: run' in carlife_start
     assert 'self.startCarLifeOutput(configuration: configuration, run: outputRun)' in receiver
-    assert 'startCarLifeOutput(configuration: configuration, run: run, onReadiness: onReadiness)' in receiver
+    assert 'startExternalAudioPreflight' not in receiver
     host_fixture = r'''
 final class Resource {}
 final class Source: DerPlayProvider {

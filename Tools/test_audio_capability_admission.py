@@ -27,31 +27,22 @@ engine = (ROOT / "Engines/CarWithin/Source/CarWithinEngine.swift").read_text()
 media = (ROOT / "Engines/CarWithin/Source/CarPlayMediaSession.swift").read_text()
 
 predicate, = re.findall(r"^    var effectiveBrowserAudio: Bool \{[^\n]+\}$", configuration, re.M)
-# The same effective flag must configure browser advertisement and packet routing.
+# Declaration is exactly the persisted user switch; output routing is separate.
 assert "browserAudio: configuration.effectiveBrowserAudio" in receiver
 assert "if configuration.effectiveBrowserAudio {" in receiver
-assert receiver.count("configuration.browserAudio") == 2
-assert "requiresAudioCapability: configuration.browserAudio" in receiver
-assert "setInitialAudioAdmission(enabled && configuration.browserAudio)" in receiver
-# The product switch and forced instrument exceptions continue to supply the
-# shared declaration/session gate; preserve both local and regular receiver starts.
-assert controller.count("audioEnabled: supportsCarPlayAudio(outputPort: outputPort)") == 2
-required, = re.findall(r"^    private var audioRequiredForInstrument: Bool \{[^\n]+\}$", controller, re.M)
-for required_model in (".sundiroNS125LA", ".zongshenRT150E", ".ufr150vvl", ".easyConnLegacy"):
-    assert required_model in required, required_model
-assert "required: audioRequiredForInstrument" in controller
-local = controller[controller.index("private func supportsCarPlayAudio"):controller.index("private let videoOutputSwitch")]
-assert "ProjectionAudioAdmission.enabled" in local and "F04 audio admission:" in local
-assert "ProjectionAudioAdmission.externalRequested" in local
-assert "ProjectionAudioAdmission.hasAudioSink" in local
-assert "output: soundOutput" in local
-assert "audioEnabled: false, videoOutputPort: nil, deviceID: target.deviceID" in controller
+assert controller.count("audioEnabled: carPlayAudioChannelEnabled") == 3
+assert "self.soundSettings.carPlayAudioChannelEnabled = toggle.isOn" in controller
+assert "toggle.isOn = carPlayAudioChannelEnabled" in controller
+assert "ProjectionAudioAdmission" not in controller
+assert "audioRequiredForInstrument" not in controller
+assert "launch(configuration)" in receiver
+assert "admitted.audioEnabled" not in receiver
 assert "audioEnabled: configuration.audioEnabled" in factory
 assert "features: CarWithinInfoEntry.features(audio: audioEnabled), audioEnabled: audioEnabled" in provider
 assert "audioEnabled: config.audioEnabled" in info
 assert "audioEnabled: configuration.audioEnabled" in engine
 assert "if [100, 101, 102].contains(type.intValue), audioEnabled {" in media
-print("PASS: F04 host/browser capability wiring, forced exceptions and disabled media admission (static)")
+print("PASS: user-only declaration wiring and disabled media admission")
 
 if args.static_only:
     print("NOT RUN: Swift predicate regression (--static-only)")
@@ -64,20 +55,24 @@ struct Configuration {
     // ACTUAL_PREDICATE
 }
 var count = 0
+let suite = "derplay.audio.test." + UUID().uuidString
+let defaults = UserDefaults(suiteName: suite)!
+defer { defaults.removePersistentDomain(forName: suite) }
+let settings = SoundSettingsStore(defaults: defaults, receivesOnPad: false)
+precondition(settings.carPlayAudioChannelEnabled)
 for requested in [false, true] {
-    for original in [false, true] {
-        for upstream in [false, true] {
-            for required in [false, true] {
-                let negotiated = DerPlayAudioCapability.enabled(userEnabled: requested,
-                    originalSupported: original, upstreamSupported: upstream, required: required)
-                let expected = required || (requested && (original || upstream))
-                precondition(negotiated == expected)
-                for browser in [false, true] {
-                    for port in [nil, 1234] as [UInt16?] {
-                        let config = Configuration(audioEnabled: negotiated, browserAudio: browser, videoOutputPort: port)
-                        precondition(config.effectiveBrowserAudio == (expected && browser && port != nil))
-                        count += 1
-                    }
+    settings.carPlayAudioChannelEnabled = requested
+    for pad in [false, true] {
+        let restored = SoundSettingsStore(defaults: defaults, receivesOnPad: pad)
+        precondition(restored.carPlayAudioChannelEnabled == requested)
+        for output in ProjectionSoundOutput.allCases {
+            restored.select(output)
+            for browser in [false, true] {
+                for port in [nil, 1234] as [UInt16?] {
+                    let config = Configuration(audioEnabled: restored.carPlayAudioChannelEnabled, browserAudio: browser, videoOutputPort: port)
+                    precondition(config.audioEnabled == requested)
+                    precondition(config.effectiveBrowserAudio == (requested && browser && port != nil))
+                    count += 1
                 }
             }
         }
@@ -98,123 +93,6 @@ print("PASS: \\(count) integrated capability/admission combinations and contradi
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)
         main = path / "main.swift"
-        admission = configuration[configuration.index("struct ProjectionAudioAdmission"):configuration.index("struct ReceiverConfiguration")]
-        main.write_text(source + "\n" + admission + """
-for mode in [-1, 0, 1, 2, 3] {
- for browser in [false, true] {
-  for port in [false, true] {
-   let expected = mode == 0 || (mode == 1 && (!browser || port))
-   precondition(ProjectionAudioAdmission.externalRequested(mode: mode, browserOutput: browser, hasOutputPort: port) == expected)
-  }
- }
-}
-print("PASS: 20 actual Swift preflight mode/port combinations; listening is not readiness")
-var sinkChecks = 0
-for mode in [-1, 0, 1, 2, 3] {
- for browser in [false, true] {
-  for port in [false, true] {
-   for output in ProjectionSoundOutput.allCases {
-    for required in [false, true] {
-     let sink = ProjectionAudioAdmission.hasAudioSink(mode: mode, browserOutput: browser, hasOutputPort: port, output: output, required: required)
-     let expected: Bool
-     if mode == 0 { expected = true }
-     else if mode != 1 { expected = false }
-     else if required { expected = true }
-     else {
-      switch output {
-      case .phone: expected = true
-      case .browser: expected = browser && port
-      case .carWithin: expected = false
-      }
-     }
-     precondition(sink == expected)
-     sinkChecks += 1
-    }
-   }
-  }
- }
-}
-print("PASS: \\(sinkChecks) remote/local mode × browser transport × port × selected audio sink combinations")
-var integratedChecks = 0
-for mode in [-1, 0, 1, 2, 3] {
- for browser in [false, true] {
-  for port in [false, true] {
-   for output in ProjectionSoundOutput.allCases {
-    for required in [false, true] {
-     for global in [false, true] {
-      for device in [nil, false, true] as [Bool?] {
-       let external = ProjectionAudioAdmission.externalRequested(mode: mode, browserOutput: browser, hasOutputPort: port)
-       let sink = ProjectionAudioAdmission.hasAudioSink(mode: mode, browserOutput: browser, hasOutputPort: port, output: output, required: required)
-       let enabled = ProjectionAudioAdmission.enabled(global: global, device: device, externalRequested: external,
-           required: required, supported: sink)
-       precondition(enabled == (external && sink && (required || (global && (device ?? true)))))
-       integratedChecks += 1
-      }
-     }
-    }
-   }
-  }
- }
-}
-print("PASS: \\(integratedChecks) end-to-end admission combinations across modes, sinks and preferences")
-var checks = 0
-for global in [false, true] {
- for device in [nil, false, true] as [Bool?] {
-  for external in [false, true] {
-   for required in [false, true] {
-    for supported in [false, true] {
-     precondition(ProjectionAudioAdmission.enabled(global: global, device: device, externalRequested: external, required: required, supported: supported) == (external && supported && (required || (global && (device ?? true)))))
-     checks += 1
-    }
-   }
-  }
- }
-}
-var switchChecks = 0
-for global in [false, true] {
- for device in [nil, false, true] as [Bool?] {
-  for scoped in [false, true] {
-   for hasDevice in [false, true] {
-    for required in [false, true] {
-     for editable in [false, true] {
-      let state = ProjectionAudioAdmission.preferenceSwitch(global: global, device: device, deviceScoped: scoped,
-          hasDevice: hasDevice, required: required, editable: editable)
-      precondition(state.on == (scoped ? required || (device ?? true) : global))
-      precondition(state.enabled == (editable && (!scoped || (hasDevice && !required))))
-      switchChecks += 1
-     }
-    }
-   }
-  }
- }
-}
-print("PASS: \\(switchChecks) preference switch combinations")
-let ble = UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")!
-precondition(ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: ble) == "ble:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
-precondition(ProjectionAudioAdmission.deviceID(presetID: "a", bluetoothID: ble) == "preset:a")
-precondition(ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: nil) == nil)
-let ninebotKey = ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: nil, ninebotID: ble)!
-precondition(ninebotKey == "ninebot:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
-precondition(ProjectionAudioAdmission.deviceID(presetID: "a", bluetoothID: nil, ninebotID: ble) == "preset:a")
-let suite = "derplay.audio.test." + UUID().uuidString
-let defaults = UserDefaults(suiteName: suite)!
-precondition(ProjectionAudioAdmission.devicePreference("preset:a", defaults: defaults) == nil)
-ProjectionAudioAdmission.saveDevicePreference(false, id: "preset:a", defaults: defaults)
-ProjectionAudioAdmission.saveDevicePreference(true, id: "preset:b", defaults: defaults)
-precondition(ProjectionAudioAdmission.devicePreference("preset:a", defaults: defaults) == false)
-precondition(ProjectionAudioAdmission.devicePreference("preset:b", defaults: defaults) == true)
-precondition(ProjectionAudioAdmission.devicePreference(nil, defaults: defaults) == nil)
-let bleKey = ProjectionAudioAdmission.deviceID(presetID: nil, bluetoothID: ble)!
-ProjectionAudioAdmission.saveDevicePreference(false, id: bleKey, defaults: defaults)
-precondition(ProjectionAudioAdmission.devicePreference(bleKey, defaults: defaults) == false)
-precondition(ProjectionAudioAdmission.devicePreference("preset:b", defaults: defaults) == true)
-ProjectionAudioAdmission.saveDevicePreference(true, id: ninebotKey, defaults: defaults)
-precondition(ProjectionAudioAdmission.devicePreference(ninebotKey, defaults: defaults) == true)
-precondition(ProjectionAudioAdmission.devicePreference(bleKey, defaults: defaults) == false)
-defaults.removePersistentDomain(forName: suite)
-print("PASS: \\(checks) host admission combinations and isolated preset persistence")
-""")
-        policy = ROOT / "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift"
-        subprocess.run(["swiftc", "-swift-version", "5", "-warnings-as-errors", str(policy),
-                        str(main), "-o", str(path / "admission")], check=True)
-        subprocess.run([str(path / "admission")], check=True)
+        main.write_text(source)
+        subprocess.run(["swiftc", "-swift-version", "5", "-warnings-as-errors", str(ROOT / "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift"), str(main), "-o", str(path / "test")], check=True)
+        subprocess.run([str(path / "test")], check=True)

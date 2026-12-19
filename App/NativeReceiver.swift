@@ -91,16 +91,6 @@ final class NativeReceiver {
     private var carLinkPairingRun: UUID? // main queue only
     /// Main thread: the primary browser's screen changed.
     var onBrowserDisplay: ((BrowserDisplay?, UUID?) -> Void)?
-    var onBrowserAudioRenegotiationNeeded: ((Bool) -> Void)?
-    private var browserPreflightRun: UUID?
-    private var browserAudioNegotiation = BrowserAudioNegotiation()
-    private var pendingBrowserSource: ((ReceiverConfiguration) -> Void)?
-    private var browserAudioChange = UUID()
-    private var externalAudioPreflightRun: UUID?
-    private var externalAudioNegotiation = BrowserAudioNegotiation()
-    private var pendingExternalAudioSource: ((ReceiverConfiguration) -> Void)?
-    private var externalAudioChange = UUID()
-    private var externalAudioUsesEasyConn = false
     /// Main thread: a browser keeps hitching.
     var onStaleBrowserSource: (() -> Void)?
     var onBrowserStruggling: ((String, String) -> Void)?
@@ -218,131 +208,8 @@ final class NativeReceiver {
                     self.fail("Projection source registration: \(error)")
                 }
             }
-            if configuration.requiresBrowserAudioReadiness && configuration.audioEnabled {
-                self.startBrowserAudioPreflight(configuration: configuration, preferredViewer: preferredViewer, launch: launch)
-            } else if (configuration.requiresCarLifeAudioReadiness || configuration.requiresEasyConnAudioReadiness) && configuration.audioEnabled {
-                self.startExternalAudioPreflight(configuration: configuration, launch: launch)
-            } else {
-                launch(configuration)
-            }
-        }
-    }
-    // Preflight opens only the browser handshake listener, not a source or a
-    // media route. Core still registers the real provider before media startup
-    // and unconditionally owns shutdown of this listener on failure/cancel.
-    private func startBrowserAudioPreflight(configuration: ReceiverConfiguration, preferredViewer: UUID?,
-                                            launch: @escaping (ReceiverConfiguration) -> Void) {
-        guard let port = configuration.videoOutputPort else { launch(configuration); return }
-        let run = generation
-        browserPreflightRun = run
-        pendingBrowserSource = launch
-        log("F04: waiting for an audio-capable browser before declaring CarPlay audio")
-        videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
-            width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
-            performance: configuration.browserPerformance, showTouches: configuration.showTouches,
-            preferredViewer: preferredViewer, browserAudio: false, mapEnabled: configuration.externalMapEnabled,
-            configureCallbacks: { [weak self] output in
-                self?.configureBrowserCallbacks(output, run: run)
-                output.beginAudioReadiness(run: run, requiresAudioCapability: configuration.browserAudio)
-                output.onAudioSinkReadiness = { [weak self] in
-                    self?.queue.async { [weak self] in
-                        guard let self, self.generation == run else { return }
-                        self.resolveBrowserAudioPreflight(configuration: configuration, timedOut: false)
-                        self.scheduleBrowserAudioRenegotiation()
-                    }
-                }
-            })
-        // No viewer must not prevent local video startup indefinitely.
-        queue.asyncAfter(deadline: .now() + 8) { [weak self] in
-            guard let self, self.generation == run else { return }
-            self.resolveBrowserAudioPreflight(configuration: configuration, timedOut: true)
-        }
-    }
-    private func resolveBrowserAudioPreflight(configuration: ReceiverConfiguration, timedOut: Bool) {
-        guard let launch = pendingBrowserSource,
-              let enabled = browserAudioNegotiation.resolve(ready: videoOutput.currentAudioSinkReady(run: generation), timedOut: timedOut) else { return }
-        pendingBrowserSource = nil
-        var admitted = configuration
-        admitted.audioEnabled = enabled
-        videoOutput.setInitialAudioAdmission(enabled && configuration.browserAudio)
-        log("F04: browser readiness frozen for source negotiation; audio=\(enabled)")
-        launch(admitted)
-    }
-    private func scheduleBrowserAudioRenegotiation() {
-        let change = UUID(); browserAudioChange = change
-        let run = generation
-        guard browserPreflightRun == run,
-              browserAudioNegotiation.needsRenegotiation(ready: videoOutput.currentAudioSinkReady(run: run)) else { return }
-        // Ignore brief page reloads and other viewers joining/leaving. Never
-        // mutate /info or SETUP admission in the existing control session.
-        queue.asyncAfter(deadline: .now() + 3) { [weak self] in
-            guard let self, self.generation == run, self.browserAudioChange == change else { return }
-            let ready = self.videoOutput.currentAudioSinkReady(run: run)
-            guard self.browserAudioNegotiation.needsRenegotiation(ready: ready) else { return }
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.generation == run, self.videoOutput.currentAudioSinkReady(run: run) == ready else { return }
-                self.onBrowserAudioRenegotiationNeeded?(ready)
-            }
-        }
-    }
-    func recheckBrowserAudioAdmission() {
-        queue.async { [weak self] in
-            self?.scheduleBrowserAudioRenegotiation()
-            self?.scheduleExternalAudioRenegotiation()
-        }
-    }
-    private func startExternalAudioPreflight(configuration: ReceiverConfiguration,
-                                            launch: @escaping (ReceiverConfiguration) -> Void) {
-        let run = generation
-        externalAudioPreflightRun = run
-        pendingExternalAudioSource = launch
-        externalAudioUsesEasyConn = configuration.requiresEasyConnAudioReadiness
-        let onReadiness: () -> Void = { [weak self] in
-            self?.queue.async { [weak self] in
-                guard let self, self.generation == run else { return }
-                self.resolveExternalAudioPreflight(configuration: configuration, timedOut: false)
-                self.scheduleExternalAudioRenegotiation()
-            }
-        }
-        if externalAudioUsesEasyConn, let profile = configuration.motorcycleProfile, profile.isAutomotiveEasyConn {
-            startEasyConnOutput(configuration: configuration, profile: profile, outputRun: run, onReadiness: onReadiness)
-        } else if configuration.requiresCarLifeAudioReadiness {
-            startCarLifeOutput(configuration: configuration, run: run, onReadiness: onReadiness)
-        }
-        queue.asyncAfter(deadline: .now() + 8) { [weak self] in
-            guard let self, self.generation == run else { return }
-            self.resolveExternalAudioPreflight(configuration: configuration, timedOut: true)
-        }
-    }
-    private func currentExternalAudioSinkReady(run: UUID) -> Bool {
-        guard externalAudioPreflightRun == run else { return false }
-        return externalAudioUsesEasyConn ? motorcyclePXC.projectionReady : carLife.currentProjectionReady(run: run)
-    }
-    private func resolveExternalAudioPreflight(configuration: ReceiverConfiguration, timedOut: Bool) {
-        guard let launch = pendingExternalAudioSource,
-              let enabled = externalAudioNegotiation.resolve(ready: currentExternalAudioSinkReady(run: generation), timedOut: timedOut) else { return }
-        pendingExternalAudioSource = nil
-        var admitted = configuration
-        admitted.audioEnabled = enabled
-        log("F04: external projection readiness frozen for source negotiation; audio=\(enabled)")
-        launch(admitted)
-    }
-    private func scheduleExternalAudioRenegotiation() {
-        let change = UUID(); externalAudioChange = change
-        let run = generation
-        guard externalAudioPreflightRun == run,
-              externalAudioNegotiation.needsRenegotiation(ready: currentExternalAudioSinkReady(run: run)) else { return }
-        queue.asyncAfter(deadline: .now() + 3) { [weak self] in
-            guard let self, self.generation == run, self.externalAudioChange == change else { return }
-            let ready = self.currentExternalAudioSinkReady(run: run)
-            guard self.externalAudioNegotiation.needsRenegotiation(ready: ready) else { return }
-            let check: () -> Bool
-            if self.externalAudioUsesEasyConn { check = self.motorcyclePXC.projectionReadinessCheck() }
-            else { check = { [weak self] in self?.carLife.currentProjectionReady(run: run) == true } }
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.generation == run, check() == ready else { return }
-                self.onBrowserAudioRenegotiationNeeded?(ready)
-            }
+            // The user-selected capability is frozen for this source run.
+            launch(configuration)
         }
     }
     private func startEasyConnOutput(configuration: ReceiverConfiguration, profile: MotorcycleProfile,
@@ -720,7 +587,7 @@ final class NativeReceiver {
                         onState: state, onLog: log, onControl: self.makeOutputInputCallbacks(source: "kove24", run: outputRun).control,
                         requestKeyframe: keyframe)
                 } else if profile.transport == .easyConn {
-                    guard self.externalAudioPreflightRun != self.generation || !self.externalAudioUsesEasyConn else { return }
+
                     self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: outputRun)
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
@@ -807,7 +674,7 @@ final class NativeReceiver {
             }
         }
         providers[.carLife] = {
-            guard self.externalAudioPreflightRun != self.generation else { return }
+
             if configuration.carLifeEnabled {
                 self.startCarLifeOutput(configuration: configuration, run: outputRun)
             }
@@ -859,7 +726,7 @@ final class NativeReceiver {
             }
         }
         providers[.browser] = {
-            guard self.browserPreflightRun != self.generation else { return }
+
             if let port = configuration.videoOutputPort {
                 let run = self.generation
                 self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
@@ -1042,10 +909,6 @@ final class NativeReceiver {
     private func stopOnQueue() {
         zeehoConfirmHeld = false
         let retiringRun = generation
-        pendingBrowserSource = nil; browserPreflightRun = nil
-        browserAudioNegotiation = BrowserAudioNegotiation(); browserAudioChange = UUID()
-        pendingExternalAudioSource = nil; externalAudioPreflightRun = nil
-        externalAudioNegotiation = BrowserAudioNegotiation(); externalAudioChange = UUID(); externalAudioUsesEasyConn = false
         runtime.stop(cancelListener: { $0.stop() }, resetBeforeOutputs: {
             instrumentRecovery.reset()
             receivedBrowserVideo = false
