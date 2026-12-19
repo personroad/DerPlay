@@ -214,8 +214,9 @@ class ProvenanceTests(unittest.TestCase):
             self.assertTrue(all(r['disposition']=='deferred' for r in no_destination))
             self.assertEqual(data['summary']['ambiguousSwiftDeclarations'],0)
             # F04 adds 4 exact initializer anchors and one split keep-alive
-            # ownership anchor per pinned historical origin (10 total).
-            self.assertEqual(data['summary']['reviewedSwiftLinks'],585)
+            # ownership anchor per pinned historical origin (10 total), then
+            # maps both historical PiP ensureController declarations.
+            self.assertEqual(data['summary']['reviewedSwiftLinks'],587)
             self.assertEqual(data['summary']['staleSwiftLinks'],0)
             moved=next(r for r in data['provenance'] if r['originPath']=='App/MediaSockets.swift')
             self.assertTrue(any(d['path'].startswith('Modules/DerPlayCarWithinTransport/') for d in moved['destinations']))
