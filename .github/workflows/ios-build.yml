@@ -394,6 +394,9 @@ jobs:
             build/candidate-${{ matrix.mode }}/*.log
             build/candidate-${{ matrix.mode }}/*.sha256
             build/candidate-${{ matrix.mode }}/*.json
+            build/candidate-${{ matrix.mode }}/f04/*.log
+            build/candidate-${{ matrix.mode }}/f04/*.txt
+            build/candidate-${{ matrix.mode }}/f04/results.tsv
           if-no-files-found: warn
           retention-days: 14
 

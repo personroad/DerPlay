@@ -49,11 +49,28 @@ def parse_verified_interfaces(build_log):
     return {name: list(dict.fromkeys(paths)) for name, paths in result.items()}
 
 
+def argument_value(arguments, option):
+    if arguments.count(option) == 1:
+        index = arguments.index(option) + 1
+        if index < len(arguments):
+            return arguments[index]
+    return ''
+
+
 def has_evolution_compile(build_log, module):
     """Require the actual Swift compiler invocation for this module to carry the flag."""
     for line in build_log.splitlines():
-        if 'swiftc' in line and f'-module-name {module}' in line and '-enable-library-evolution' in line:
-            return True
+        if 'swiftc' not in line:
+            continue
+        try:
+            command = shlex.split(line)
+        except ValueError:
+            continue
+        for index, token in enumerate(command):
+            if Path(token).name == 'swiftc':
+                arguments = command[index + 1:]
+                if argument_value(arguments, '-module-name') == module and '-enable-library-evolution' in arguments:
+                    return True
     return False
 
 
@@ -62,11 +79,13 @@ def verify_interface(path, module, target=TARGET):
     flags = next((line for line in text.splitlines() if line.startswith('// swift-module-flags:')), '')
     if not flags:
         raise ValueError(f'missing swift-module-flags header: {module}: {path}')
-    if '-enable-library-evolution' not in flags:
+    arguments = shlex.split(flags.partition(':')[2])
+    if '-enable-library-evolution' not in arguments:
         raise ValueError(f'interface was not emitted with library evolution: {module}: {path}')
-    if target not in flags and target.rsplit('.', 1)[0] not in flags:
+    actual_target = argument_value(arguments, '-target')
+    if re.sub(r'(?:\.0)+$', '', actual_target) != re.sub(r'(?:\.0)+$', '', target):
         raise ValueError(f'interface target mismatch for {module}: expected {target}; got {flags}')
-    if f'-module-name {module}' not in flags:
+    if argument_value(arguments, '-module-name') != module:
         raise ValueError(f'interface module identity mismatch: expected {module}: {path}')
     return text
 
@@ -78,7 +97,10 @@ def public_interfaces_for(module, products, intermediates, verified):
     instead of copying it into PackageFrameworks. Native Xcode targets commonly expose
     both an intermediate and a framework-product copy.
     """
-    candidates = list(verified.get(module, []))
+    verified_paths = verified.get(module, [])
+    if not any(path.is_file() for path in verified_paths):
+        raise ValueError(f'Xcode did not verify an available public interface for {module}')
+    candidates = list(verified_paths)
     for relative, path in collect_public(module, products).items():
         if relative.endswith('.swiftinterface'):
             candidates.append(path)
@@ -96,8 +118,6 @@ def public_interfaces_for(module, products, intermediates, verified):
         if resolved.is_file() and resolved not in seen:
             seen.add(resolved)
             unique.append(resolved)
-    if not verified.get(module):
-        raise ValueError(f'Xcode did not verify a public interface for {module}')
     if not unique:
         raise ValueError(f'missing public interface for {module} in products and intermediates')
     for path in unique:

@@ -15,7 +15,23 @@ if [[ -n "$(ls -A "$out")" ]]; then
   exit 2
 fi
 cd "$root"
-git rev-parse HEAD > "$out/commit.txt"
+commit="$(git rev-parse HEAD)"
+if [[ -n "${GITHUB_SHA:-}" && "$commit" != "$GITHUB_SHA" ]]; then
+  printf 'F04 checkout mismatch (expected %s, got %s)\n' "$GITHUB_SHA" "$commit" >&2
+  exit 2
+fi
+printf '%s\n' "$commit" > "$out/commit.txt"
+profile="${mode#--}"
+{
+  printf 'profile=%s\n' "${profile:-portable}"
+  printf 'tree=%s\n' "$(git rev-parse "$commit^{tree}")"
+  printf 'host_os=%s\nhost_arch=%s\n' "$(uname -s)" "$(uname -m)"
+  if git diff --quiet "$commit" --; then
+    echo 'tracked_sources=clean'
+  else
+    echo 'tracked_sources=modified'
+  fi
+} > "$out/environment.txt"
 printf 'gate\texit_code\n' > "$out/results.tsv"
 run_gate() {
   local name="$1" rc=0; shift

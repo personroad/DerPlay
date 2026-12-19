@@ -5,10 +5,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $m = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'manifest.json') | ConvertFrom-Json
 $bundle = Join-Path $root $m.bundle
 $targetBranch = [string]$m.branch
-# Build144 follows the existing maintenance candidate ref by fast-forward; never accept develop/main/master.
+# Build145 follows the existing maintenance candidate ref by fast-forward; never accept develop/main/master.
 if ($m.candidateOnly -ne $true -or $m.release -ne $false -or $m.stableBranch -cne 'develop' -or
     $targetBranch -cne 'takeover/build135-maintenance' -or
-    $m.build -ne 144 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
+    $m.build -ne 145 -or $m.commit -cnotmatch '^[0-9a-f]{40}$' -or $m.tree -cnotmatch '^[0-9a-f]{40}$' -or
     $m.repository -cne 'personroad/DerPlay' -or
     $m.bundle -cne 'Source/derplay.bundle' -or @($m.workflows).Count -ne 1 -or $m.workflows[0] -cne 'ios-build.yml' -or
     @($m.resultWorkflows).Count -ne 1 -or $m.resultWorkflows[0] -cne 'ios-build.yml') { throw '候选清单不合法，禁止部署' }

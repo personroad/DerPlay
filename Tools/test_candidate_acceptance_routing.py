@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Check actual dispatch predicates and stale evidence rejection without Xcode."""
+import os
 from pathlib import Path
+import plistlib
 import re
 import shutil
 import subprocess
@@ -75,7 +77,48 @@ for cmd in ('verify_projection_audio_policy.py', 'test_audio_session_dispatch.py
             '--apple-cross-module', 'test_audio.sh', 'test_kove450rr_source.sh'):
     assert cmd in aggregate, cmd
 assert 'results.tsv' in aggregate and 'exit failed?1:0' in aggregate
-print('PASS: quick and full F04 gates collect failures independently without bypassing candidate admission')
+full_upload = workflow.split('      - name: Preserve native link and launch evidence', 1)[1].split('\n  native-provider-revision-cycle:', 1)[0]
+assert 'if: always()' in full_upload
+for path in ('*.log', '*.txt', 'results.tsv'):
+    assert 'build/candidate-${{ matrix.mode }}/f04/' + path in full_upload
+
+f04_runner = root / 'Tools/test_f04_regressions.sh'
+with tempfile.TemporaryDirectory(prefix='DerPlay F04 ') as tmp:
+    out = Path(tmp)
+    commit, tree = subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], cwd=root, text=True
+    ).splitlines()
+    result = subprocess.run(
+        ['bash', str(f04_runner), str(out / 'mismatch')],
+        capture_output=True, text=True, env=dict(os.environ, GITHUB_SHA='0' * len(commit)),
+    )
+    assert result.returncode == 2 and 'F04 checkout mismatch' in result.stderr, result
+    assert not list((out / 'mismatch').iterdir())
+
+    # Fixture only: don't compile Swift or invoke Apple SDK commands in this runner test.
+    # The real aggregate has to preserve every gate's status and fail for an early error.
+    fixture = out / 'fixture'
+    commands = fixture / 'bin'
+    commands.mkdir(parents=True)
+    for name in ('bash', 'python3'):
+        command = commands / name
+        command.write_text('#!/bin/sh\nprintf "fixture ran %s\\n" "$*"\n'
+                           'case "$1" in *test_audio_session_dispatch.py) exit 9 ;; esac\n')
+        command.chmod(0o755)
+    result = subprocess.run(
+        [shutil.which('bash'), str(f04_runner), str(fixture / 'evidence'), '--apple'],
+        capture_output=True, text=True,
+        env=dict(os.environ, GITHUB_SHA=commit, PATH=str(commands) + os.pathsep + os.environ['PATH']),
+    )
+    evidence = fixture / 'evidence'
+    assert result.returncode == 1, result
+    assert (evidence / 'commit.txt').read_text() == commit + '\n'
+    assert f'profile=apple\ntree={tree}\n' in (evidence / 'environment.txt').read_text()
+    rows = dict(line.split('\t') for line in (evidence / 'results.tsv').read_text().splitlines()[1:])
+    assert rows['session-dispatch'] == rows['apple-audio-boundary'] == '9', rows
+    assert rows['negotiated-info'] == rows['apple-media-setup'] == '0', rows
+    assert all((evidence / (name + '.log')).read_text().startswith('fixture ran ') for name in rows)
+print('PASS: quick and full F04 routing, checkout mismatch rejection, complete failure evidence and full artifact retention')
 
 
 script = root / 'Tools/build_native_link_candidate.sh'
@@ -121,7 +164,6 @@ for name, command, log in (
 # Exercise actual collector/standalone fresh-directory guards without Xcode.
 collector = root / 'Tools/collect_apple_acceptance.sh'
 standalone = root / 'Tools/build_carwithin_source_unit.sh'
-import os
 with tempfile.TemporaryDirectory(prefix='DerPlay collector ') as tmp:
     out = Path(tmp)
     for name in ('partial.log', '.interrupted'):
@@ -216,6 +258,9 @@ print('PASS: historical and Build28 strict provenance gates (including current v
 
 # Structural Windows/runner checks; these do not substitute for PowerShell or Apple execution.
 menu = (root / 'Tools/WindowsDelivery/DerPlay-Candidate-OneClick.ps1').read_text(encoding='utf-8-sig')
+with (root / 'App/Info.plist').open('rb') as app_plist:
+    build = plistlib.load(app_plist)['CFBundleVersion']
+assert f'$m.build -ne {int(build)} ' in menu
 for job in ('native-link-candidate', 'native-provider-revision-cycle', 'candidate-product-protection', 'candidate-ipa-delivery', 'candidate-quick-delivery'):
     block = re.search(rf'^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)', workflow, re.M | re.S)[1]
     assert "runs-on: ${{ inputs.runner || 'macos-26-intel' }}" in block
