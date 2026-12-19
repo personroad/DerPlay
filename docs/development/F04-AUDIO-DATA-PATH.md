@@ -78,3 +78,6 @@ The existing SETUP-time data-path decision is mutually exclusive: a permitted br
 
 ### Increment16
 Route diagnostics no longer record port names or persistent UIDs; the earlier diagnostic description above is historical. Browser PCM admission bounds pending work to 32 packets and expires packets after 250 ms of host queue age. This is a conservative latency/memory limit, not measured device tuning.
+
+### Increment20 local provider review (supersedes Increment19 route guard)
+The blanket `.carAudio` guard has been removed in local-integrated checkpoint20. The native graph follows the selected route; the browser branch still returns before local playback. Local-only projection remains audio-disabled. CarLife and automotive EasyConn now wait for real protocol readiness before freezing the source audio declaration; browser native output waits for video-ready handshake without enabling browser PCM. These are application-level data-path controls, not proof of absence of iOS loopback. The provider review and device gate explicitly require low-volume physical route/feedback testing. No codec/bit-depth/ABI expansion.

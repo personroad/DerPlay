@@ -31,3 +31,8 @@
 - **浏览器与原生输出互斥**：浏览器输出模式分别选 `.browser` 和 `.phone`；前者必须等待可播放浏览器 WebSocket `ready` 握手并只转发到浏览器，后者走本机系统路由且浏览器不接收 PCM。通话/Siri/模糊兼容输入仍不得转发到 LAN。
 - **CarAudio 路由稳定性及回环**：控制中心选中 `.carAudio` 后确认 AVAudioSession 实际激活、输出不自动跳回、声音可听且无回声/循环；再切换 A2DP/HFP、AirPlay（如有）及扬声器。记录 route-change reason、category/mode/options、输入输出 port type、采样率及声道；不记录 UID/名称、不强制扬声器、不用端口类型区分物理/虚拟设备。
 - **音频重新协商预算隔离**：先消耗两次画面性能重启，再模拟浏览器最后一个音频接收端断开/重新连接；确认音频能力重新协商仍可执行，后台状态变化合并并在回前台执行，单次手动投屏最多四次音频协议重启，手动新投屏重置预算。
+
+## Increment20 priority acceptance (NOT RUN)
+- Test parked at low volume. For native phone output on CarLife, automotive EasyConn and browser, start without a receiver, confirm no audio declaration after 8 s; connect receiver and confirm one fresh negotiation after 3 s stable readiness, then disconnect and confirm withdrawal. CarLife pause must not restart; short reconnect must not restart. Test global/device off, video/touch/BMS and manual restart after budget exhaustion.
+- On the original iPhone/car reproduction, compare local-only audio disabled, browser forwarding and native phone output. Select CarAudio in Control Center; verify actual audible output and no loop/echo or bounce. Stop immediately if feedback or repeated audio occurs; disable audio channel and reconnect. Do not mark C06 passed based on the absence of the old log message.
+- Verify microphone permission/phone/Siri, full media retirement, subsequent music-only activation (owned duplex -> playback), pre-existing duplex retention, A2DP/HFP switching, background/PiP and media-services reset. Capture actual category/mode/options and route types without identifiers.
