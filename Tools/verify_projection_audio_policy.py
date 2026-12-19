@@ -29,8 +29,10 @@ require("setCategory(" not in release,
 require("dispatchPrecondition(condition: .onQueue(renderQueue))" in policy,
         "shared session mutation asserts render-queue ownership")
 
-require("playingStreams > 0 && session.category == .playAndRecord" in policy,
-        "music startup preserves a live duplex category")
+require("let compatible = session.category == .playAndRecord" in policy and
+        "(!needsMicrophone && session.category == .playback)" in policy and
+        "if !compatible {" in policy,
+        "compatible playback and duplex categories retain mode/options across stream gaps")
 require("session.category == .playback && playingStreams == 0" in policy,
         "auxiliary mixing does not reconfigure active projection playback")
 require('AVAudioSession.routeChangeNotification' in engine and 'removeObserver(routeObserver)' in engine,

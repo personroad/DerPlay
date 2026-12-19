@@ -29,7 +29,7 @@ CONSUMER = 'CarWithinNativeConsumer'
 REVIEWED_SHARED_SWAPS = {
     'App/ProjectionAudioSession.swift': (
         '64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f',
-        '1ed785f82ff899ba2f71a66afb5d47182c651abfdb359eb7d1b9ca71be2051ae',
+        'a1db62ba69e3e77555a0bcddfb3a7bc2066740e5d7adebdda6fb577a6ab0cabb',
     ),
 }
 

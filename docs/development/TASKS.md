@@ -118,3 +118,7 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 ### Build146 Increment3
 - C05/C06 部分：监听路由变化，隔离旧播放回调，恢复时重建播放图；CarAudio 无声及物理/虚拟识别仍未解决。
 - I06/I07：四模式真机失败，待 Apple 编译及复验。
+
+### Build146 Increment4
+- C03/C04/C05：兼容的 playback/playAndRecord 会话跨 RTP 流间隙保留系统 mode/options；仅不兼容类别才重新配置。保留现有 CarAudio 回环保护和公开 ABI。此策略可能保留双工类别较久，需真机验证蓝牙、电话和恢复。
+- 本地：verify_projection_audio_policy、test_audio_session_dispatch（实际 Swift 队列/恢复门禁）、test_audio_capability_admission、source lock 通过；Apple Full、真机、历史 Provider 二进制周期未运行。C06 无声及物理/虚拟识别仍阻塞，T11 未改。

@@ -51,15 +51,16 @@ public enum ProjectionAudioSession {
                                                  holdsBackgroundAudioSession: Bool) throws -> ProjectionRoute {
         dispatchPrecondition(condition: .onQueue(renderQueue))
         let session = AVAudioSession.sharedInstance()
-        var options: AVAudioSession.CategoryOptions = []
-        if holdsBackgroundAudioSession { options.insert(.mixWithOthers) }
-        // Do not downgrade a live duplex stream when a music stream starts.
-        let preserveDuplex = playingStreams > 0 && session.category == .playAndRecord
-        let category: AVAudioSession.Category = (needsMicrophone || preserveDuplex) ? .playAndRecord : .playback
-        if session.category == category && playingStreams > 0 {
-            options = session.categoryOptions
-        }
-        if session.category != category || session.mode != .default || session.categoryOptions != options {
+        // A compatible category already selected by the system/host is not a reason
+        // to reset its mode or options, even between consecutive RTP streams.
+        let compatible = session.category == .playAndRecord ||
+            (!needsMicrophone && session.category == .playback)
+        if !compatible {
+            let category: AVAudioSession.Category = needsMicrophone ? .playAndRecord : .playback
+            var options: AVAudioSession.CategoryOptions = []
+            if holdsBackgroundAudioSession || session.categoryOptions.contains(.mixWithOthers) {
+                options.insert(.mixWithOthers)
+            }
             try session.setCategory(category, mode: .default, options: options)
         }
         try session.setActive(true)
