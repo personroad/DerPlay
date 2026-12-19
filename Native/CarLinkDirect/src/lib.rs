@@ -3,7 +3,7 @@ use oxp_clink::{
     Result, StaticClinkLink, TrustStore,
 };
 use oxp_core::model::{
-    AudioCodec, AudioFormat, AudioPacket, AudioRole, ControlEvent, Origin, OutputCapabilities, OutputSink, OutputStats, SessionPhase, SessionState,
+    AudioCodec, AudioFormat, AudioPacket, AudioRole, ControlEvent, MicRequest, Origin, OutputCapabilities, OutputSink, OutputStats, SessionPhase, SessionState,
     VideoCodec, VideoFormat, VideoFrame,
 };
 use serde_json::{json, Value};
@@ -121,6 +121,9 @@ impl OutputSink for Events {
                 code, down: true, ..
             } => {
                 self.emit(json!({"type": "key", "code": code.wire_code()}));
+            }
+            ControlEvent::MicPacket { stream, data, .. } if data.len() <= 1920 => {
+                self.emit(json!({"type": "mic", "stream": stream, "data": data.as_ref()}));
             }
             ControlEvent::KeyFrameRequest { screen: 0, .. } => {
                 self.emit(json!({"type": "keyframe"}));
@@ -293,6 +296,51 @@ unsafe extern "C" fn cw_clink_aac(
         pts_us: pts,
         data: Arc::from(slice::from_raw_parts(bytes, length)),
     });
+}
+
+#[no_mangle]
+extern "C" fn cw_clink_voice_format(
+    session: &Session, stream: u32, sample_rate: u32, channels: u8, telephony: bool,
+) {
+    let format = ((8_000..=48_000).contains(&sample_rate) && (1..=2).contains(&channels)).then(|| {
+        Arc::new(AudioFormat {
+            stream,
+            role: if telephony { AudioRole::Telephony } else { AudioRole::Voice },
+            codec: AudioCodec::PcmS16le,
+            sample_rate: sample_rate.into(),
+            channels: channels.into(),
+            config: None,
+        })
+    });
+    session.output.on_audio_format(stream, format);
+}
+
+#[no_mangle]
+unsafe extern "C" fn cw_clink_voice_packet(
+    session: &Session, stream: u32, bytes: *const u8, length: usize, pts: i64,
+) {
+    if bytes.is_null() || !(1..=16_384).contains(&length) {
+        return;
+    }
+    session.output.on_audio_packet(AudioPacket {
+        stream,
+        session: SESSION_ID,
+        pts_us: pts,
+        data: Arc::from(slice::from_raw_parts(bytes, length)),
+    });
+}
+
+#[no_mangle]
+extern "C" fn cw_clink_request_mic(session: &Session, stream: u32, sample_rate: u32) {
+    let request = ((8_000..=48_000).contains(&sample_rate) && sample_rate % 50 == 0)
+        .then_some(MicRequest {
+            stream,
+            codec: AudioCodec::PcmS16le,
+            sample_rate,
+            channels: 1,
+            frame_ms: 20,
+        });
+    session.output.on_microphone(stream, request);
 }
 
 #[no_mangle]

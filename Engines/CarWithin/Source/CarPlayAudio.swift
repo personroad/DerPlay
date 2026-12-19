@@ -120,6 +120,8 @@ final class CarPlayAudio {
     private var renderedSampleTime: UInt32?
     private var browserClock: (rtp: UInt32, host: UInt64)?
     var onLog: ((String) -> Void)?
+    private var vehicleMic: ((((Data) -> Void)?) -> Void)?
+    private var onVehicleVoice: ((AVAudioPCMBuffer?, UInt64) -> Void)?
     private var onMediaAAC: ((Data, UInt64) -> Void)?
     private var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
     init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, interruptionGate: MediaAudioInterruptionGate, holdsBackgroundAudioSession: @escaping () -> Bool) throws {
@@ -145,9 +147,27 @@ final class CarPlayAudio {
         start(onBrowserAudio: onBrowserAudio, onMediaAAC: nil)
     }
 
-    func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?, onMediaAAC: ((Data, UInt64) -> Void)?) {
+    func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?, onMediaAAC: ((Data, UInt64) -> Void)?, onVehicleVoice: ((AVAudioPCMBuffer?, UInt64) -> Void)? = nil,
+               vehicleMic: ((((Data) -> Void)?) -> Void)? = nil) {
         queue.async {
             guard self.active, !self.isRetiring else { return }
+            self.onVehicleVoice = onVehicleVoice
+            self.vehicleMic = vehicleMic
+            if let vehicleMic, let microphone = self.microphone {
+                self.microphoneStartRequested = true
+                microphone.onLog = self.onLog
+                let slots = DispatchSemaphore(value: 4)
+                DispatchQueue.main.async { [weak microphone] in
+                    microphone?.startExternal()
+                }
+                vehicleMic { [weak microphone] bytes in
+                    guard slots.wait(timeout: .now()) == .success else { return }
+                    DispatchQueue.main.async { [weak microphone] in
+                        defer { slots.signal() }
+                        microphone?.receiveExternal(bytes)
+                    }
+                }
+            }
             self.onMediaAAC = onMediaAAC
             self.onBrowserAudio = onBrowserAudio
             guard onMediaAAC == nil else {
@@ -178,6 +198,7 @@ final class CarPlayAudio {
                     self?.queue.async { [weak self] in
                         guard let self, self.active else { return }
                         self.retirePlaybackGraph()
+                        self.retireVehicleMic()
                         if let microphone = self.microphone {
                             microphone.cancelPendingActivation()
                             DispatchQueue.main.async { microphone.stop() }
@@ -195,6 +216,7 @@ final class CarPlayAudio {
                         if type == .began {
                             self.playbackInterrupted = true
                             self.retirePlaybackGraph()
+                            self.retireVehicleMic()
                             // Retire private capture on interruption; a fresh negotiated input
                             // stream is required before recording can restart.
                             if let microphone = self.microphone {
@@ -232,9 +254,6 @@ final class CarPlayAudio {
                 onBrowserAudio(buffer, browserTimestamp(packet.timestamp, arrival: arrival))
                 return
             }
-            // SETUP admits exactly one sink. Native playback follows the system route;
-            // the browser branch above never schedules the local player. A port type
-            // cannot establish that the selected endpoint is our own receiver.
             // A negotiated private input must not depend on local speaker playback.
             if let microphone, !microphoneStartRequested, interruptionGate.allowsActivation {
                 microphoneStartRequested = true
@@ -244,6 +263,14 @@ final class CarPlayAudio {
                     microphone.start()
                 }
             }
+            if let onVehicleVoice {
+                guard let buffer = try decoder.decodeForBrowser(packet.samples) else { return }
+                onVehicleVoice(buffer, browserTimestamp(packet.timestamp, arrival: arrival))
+                return
+            }
+            // SETUP admits exactly one sink. Native playback follows the system route;
+            // the browser branch above never schedules the local player. A port type
+            // cannot establish that the selected endpoint is our own receiver.
             guard let buffer = try decoder.decode(packet.samples) else { return }
             #if os(iOS)
             guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied else { return }
@@ -411,8 +438,16 @@ final class CarPlayAudio {
         retirementLock.lock(); retirementRequested = true; retirementLock.unlock()
         queue.async { self.stopOnQueue() }
     }
+    private func retireVehicleMic() {
+        vehicleMic?(nil)
+        vehicleMic = nil
+    }
+
     private func stopOnQueue() {
         guard active else { return }; active = false
+        retireVehicleMic()
+        onVehicleVoice?(nil, 0)
+        onVehicleVoice = nil
         playbackGeneration &+= 1
         #if os(iOS)
         if let routeObserver { NotificationCenter.default.removeObserver(routeObserver); self.routeObserver = nil }
@@ -584,6 +619,7 @@ private final class NativeMicrophone {
     private var installedTap = false
     private var permissionRequested = false
     private var pending = Data()
+    private var externalStarted = false
     private var failures = 0
     var onLog: ((String) -> Void)?
     init(secret: SymmetricKey, connectionID: UInt64, address: String, port: UInt16, format: ReceiverAudioFormat, interruptionGate: MediaAudioInterruptionGate) {
@@ -630,6 +666,45 @@ private final class NativeMicrophone {
         }
     }
     #endif
+    func startExternal() {
+        guard active, !externalStarted, !captureTicket.isCancelled, interruptionGate.allowsActivation else { return }
+        do {
+            if format.isOpus { opusEncoder = try NativeOpusEncoder(rate: rate) }
+            connection.start(queue: .main)
+            externalStarted = true
+        } catch {
+            stop()
+        }
+    }
+
+    func receiveExternal(_ bytes: Data) {
+        let frames = rate / 50
+        guard externalStarted, active, !captureTicket.isCancelled, interruptionGate.allowsActivation,
+              bytes.count == frames * 2 else { return }
+        var bigEndian = Data(capacity: bytes.count)
+        var index = bytes.startIndex
+        while index < bytes.endIndex {
+            bigEndian.append(bytes[index + 1])
+            bigEndian.append(bytes[index])
+            index += 2
+        }
+        do { try sendPCM(bigEndian, frames: frames) }
+        catch {
+            failures += 1
+            if failures <= 3 { onLog?("CarLink microphone packet could not be sent") }
+        }
+    }
+
+    private func sendPCM(_ pcm: Data, frames: Int) throws {
+        let payload: Data
+        if let opusEncoder {
+            guard let encoded = try opusEncoder.encode(pcm) else { return }
+            payload = encoded
+        } else { payload = pcm }
+        let wire = try packetizer.seal(payload, frames: UInt32(frames))
+        connection.send(wire, onError: { [weak self] in self?.stop() })
+    }
+
     private func beginCapture() {
         do {
             if format.isOpus { opusEncoder = try NativeOpusEncoder(rate: rate) }
@@ -692,13 +767,7 @@ private final class NativeMicrophone {
             while pending.count >= bytes {
                 let pcm = Data(pending.prefix(bytes))
                 pending.removeFirst(bytes)
-                let payload: Data
-                if let opusEncoder {
-                    guard let encoded = try opusEncoder.encode(pcm) else { continue }
-                    payload = encoded
-                } else { payload = pcm }
-                let wire = try packetizer.seal(payload, frames: UInt32(frames))
-                connection.send(wire, onError: { [weak self] in self?.stop() })
+                try sendPCM(pcm, frames: frames)
             }
         } catch {
             failures += 1

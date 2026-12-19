@@ -1234,9 +1234,9 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         }
     }
 
-    func offerWiFiAudio(_ pcm: Data, sampleRate: Int, channels: Int, source: UUID, isCurrent: @escaping @Sendable () -> Bool) {
+    func offerWiFiAudio(_ pcm: Data?, sampleRate: Int, channels: Int, source: UUID, navigation: Bool = false, isCurrent: @escaping @Sendable () -> Bool) {
         #if canImport(OpenCfMotoCore)
-        openCfMoto?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source, isCurrent: isCurrent)
+        openCfMoto?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source, navigation: navigation, isCurrent: isCurrent)
         #endif
     }
 

@@ -1146,6 +1146,58 @@ final class NativeReceiver {
                 }
             }
         }
+        if configuration.audioEnabled, let voiceSource = media as? any ReceiverVehicleVoiceSession {
+            let relay = configuration.carLinkRelayAddress != nil
+            let carLinkEnabled = configuration.usesCarLinkAAC
+            let owner = UUID()
+            if carLinkEnabled {
+                voiceSource.vehicleMicRequest = { [weak self] stream, rate, sink in
+                    guard let self, let streamID = UInt8(exactly: stream) else { return }
+                    self.queue.async { [weak self] in
+                        guard let self, self.runtime.isCurrent(run), sink == nil || isCurrent() else { return }
+                        let checkedSink: ((Data) -> Void)? = sink.map { receive in
+                            { bytes in if isCurrent() { receive(bytes) } }
+                        }
+                        if relay { self.carLink.requestMic(streamID, owner: owner, rate: rate, sink: checkedSink) }
+                        else { self.carLinkDirect.requestMic(streamID, owner: owner, rate: rate, sink: checkedSink) }
+                    }
+                }
+            }
+            let navigation = pxcAudio != nil ? motorcyclePXC.wifiNavigationOutput(isCurrent: isCurrent) : nil
+            voiceSource.vehicleVoiceSink = { [weak self] stream, type in
+                let isCall = stream == 100 && type == "telephony"
+                let isPrompt = (stream == 101 && ["", "default", "compatibility", "alert", "navigation"].contains(type)) ||
+                    (stream == 100 && ["alert", "navigation", "speechrecognition"].contains(type))
+                guard isCall || isPrompt else { return nil }
+                if !carLinkEnabled {
+                    return isPrompt && type != "speechrecognition" ? navigation : nil
+                }
+                guard let streamID = UInt8(exactly: stream) else { return nil }
+                let slots = DispatchSemaphore(value: 8)
+                return { [weak self] buffer, stamp in
+                    guard let self else { return }
+                    if let buffer {
+                        guard isCurrent() else { return }
+                        guard slots.wait(timeout: .now()) == .success else { return }
+                        self.queue.async { [weak self] in
+                            defer { slots.signal() }
+                            guard let self, isCurrent(), let pcm = VehiclePCM16(buffer) else { return }
+                            if relay {
+                                self.carLink.appendVoice(pcm, stream: streamID, owner: owner, telephony: isCall, pts: stamp)
+                            } else {
+                                self.carLinkDirect.appendVoice(pcm, stream: streamID, owner: owner, telephony: isCall, pts: stamp)
+                            }
+                        }
+                    } else {
+                        self.queue.async { [weak self] in
+                            guard let self, self.runtime.isCurrent(run) else { return }
+                            if relay { self.carLink.stopVoice(streamID, owner: owner) }
+                            else { self.carLinkDirect.stopVoice(streamID, owner: owner) }
+                        }
+                    }
+                }
+            }
+        }
         inputState.applyAppearance(to: media)
         let projectionFrames = makeProjectionRouter(configuration: configuration, media: media, isMediaCurrent: isCurrent)
         let previewRun = generation

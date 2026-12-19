@@ -47,6 +47,8 @@ public enum PxcCmd {
     public static let buttonEvent: UInt32 = 0x0001_0350
     public static let wifiAudioStart: UInt32 = 0x0002_0090
     public static let wifiAudioStartAck: UInt32 = 0x0002_0091
+    public static let wifiAudioStop: UInt32 = 0x0002_00D0
+    public static let wifiAudioTTS: UInt32 = 0x6000_0000
     public static let wifiAudioPCM: UInt32 = 0x6000_0030
 
     /// Report only known flags. A capability announcement is not an audio transport confirmation.

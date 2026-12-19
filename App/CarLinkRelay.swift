@@ -12,6 +12,8 @@ final class CarLinkRelay {
     private var waitingForKeyframe = true
     private var sentFormat = false
     private var sentAACFormat = false
+    private var microphone: (stream: UInt8, owner: UUID, rate: Int, sink: (Data) -> Void)?
+    private var voiceFormats: [UInt8: (owner: UUID, format: UInt32, telephony: Bool)] = [:]
     private var audioSequence: UInt32 = 0
     private var pendingBytes = 0
     private var sequence: UInt32 = 0
@@ -116,6 +118,48 @@ final class CarLinkRelay {
         send(payload)
     }
 
+    func appendVoice(_ pcm: VehiclePCM16, stream: UInt8, owner: UUID, telephony: Bool, pts: UInt64) {
+        guard ready, pendingBytes + pcm.data.count + 28 <= maximumQueuedBytes else { return }
+        if let voice = voiceFormats[stream], voice.owner != owner {
+            stopVoice(stream, owner: voice.owner)
+        }
+        if voiceFormats[stream]?.format != pcm.formatKey || voiceFormats[stream]?.telephony != telephony {
+            sendJSON(["type": "audio-format", "stream": stream, "format": [
+                "role": telephony ? "TELEPHONY" : "VOICE", "codec": "PCM_S16LE",
+                "sampleRate": pcm.sampleRate, "channels": pcm.channels
+            ]])
+            voiceFormats[stream] = (owner, pcm.formatKey, telephony)
+        }
+        var payload = Data([2, stream, 0, 0])
+        appendLE(audioSequence, to: &payload)
+        appendLE(pts, to: &payload)
+        appendLE(DispatchTime.now().uptimeNanoseconds / 1000, to: &payload)
+        payload.append(pcm.data)
+        audioSequence &+= 1
+        send(payload)
+    }
+
+    func stopVoice(_ stream: UInt8, owner: UUID) {
+        guard ready, voiceFormats[stream]?.owner == owner else { return }
+        voiceFormats.removeValue(forKey: stream)
+        sendJSON(["type": "audio-format", "stream": stream, "format": NSNull()])
+    }
+
+    func requestMic(_ stream: UInt8, owner: UUID, rate: Int, sink: ((Data) -> Void)?) {
+        guard (8000...48000).contains(rate), rate.isMultiple(of: 50) else { return }
+        guard sink != nil || microphone?.owner == owner else { return }
+        microphone = sink.map { (stream, owner, rate, $0) }
+        if ready { sendMicRequest(stream, rate: sink == nil ? nil : rate) }
+    }
+
+    private func sendMicRequest(_ stream: UInt8, rate: Int?) {
+        let request: Any
+        if let rate {
+            request = ["codec": "PCM_S16LE", "sampleRate": rate, "channels": 1, "frameMs": 20] as [String: Any]
+        } else { request = NSNull() }
+        sendJSON(["type": "mic", "stream": stream, "request": request])
+    }
+
     private func displayDimensions() -> CGSize? {
         let units = parameterSets.ordered.map { $0 as NSData }
         let pointers = units.map { $0.bytes.assumingMemoryBound(to: UInt8.self) }
@@ -139,6 +183,8 @@ final class CarLinkRelay {
         ready = false; waitingForKeyframe = true; sentFormat = false
         pendingBytes = 0; sequence = 0
         audioSequence = 0
+        voiceFormats.removeAll()
+        microphone = nil
         sentAACFormat = false
         parameterSets = VideoParameterSets(codec: .h264)
     }
@@ -176,6 +222,7 @@ final class CarLinkRelay {
                 }
                 ready = true
                 sendJSON(["type": "session", "session": ["id": "1", "phase": "ACTIVE"]])
+                if let microphone { sendMicRequest(microphone.stream, rate: microphone.rate) }
                 onState?(CWL("中继已连接，等待车机配对或投屏。"))
                 onKeyframe?()
             } else if type == "keyframe" || type == "restart" {
@@ -187,7 +234,14 @@ final class CarLinkRelay {
             }
             return
         }
-        guard ready, message.count >= 24, message[1] == 0, message[3] == 0 else { return }
+        guard ready, message.count >= 24, message[3] == 0 else { return }
+        if message[0] == 3 {
+            guard let microphone, message[1] == microphone.stream,
+                  message.count == 24 + microphone.rate / 50 * 2 else { return }
+            microphone.sink(Data(message.dropFirst(24)))
+            return
+        }
+        guard message[1] == 0 else { return }
         let payload = Array(message.dropFirst(24))
         switch message[0] {
         case 16:

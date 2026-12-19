@@ -239,6 +239,14 @@ final class CfmotoOutput {
         }
     }
 
+    func wifiNavigationOutput(isCurrent: @escaping @Sendable () -> Bool) -> ((AVAudioPCMBuffer?, UInt64) -> Void)? {
+        guard let session, session.supportsExperimentalWiFiAudio else { return nil }
+        let source = UUID()
+        return { [weak session] buffer, _ in
+            session?.offerWiFiAudio(buffer, source: source, navigation: true, isCurrent: isCurrent)
+        }
+    }
+
     // Receiver owner queue only; Session publishes the snapshot under its lock.
     var projectionReady: Bool { session?.projectionReady == true }
     func projectionReadinessCheck() -> () -> Bool {
@@ -1419,40 +1427,16 @@ final class CfmotoOutput {
 
         var supportsExperimentalWiFiAudio: Bool { profile.usesOpenCfMotoCore }
 
-        func offerWiFiAudio(_ buffer: AVAudioPCMBuffer, source: UUID, isCurrent: @escaping @Sendable () -> Bool) {
+        func offerWiFiAudio(_ buffer: AVAudioPCMBuffer?, source: UUID, navigation: Bool = false,
+                            isCurrent: @escaping @Sendable () -> Bool) {
             guard isCurrent(), let conn = lock.withLock({ cancelled ? nil : connection }) else { return }
-            let format = buffer.format
-            let frames = Int(buffer.frameLength)
-            let channels = Int(format.channelCount)
-            let rate = format.sampleRate
-            let interleaved = format.isInterleaved
-            let stride = buffer.stride
-            let ints = buffer.int16ChannelData
-            let floats = buffer.floatChannelData
-            guard (1...4096).contains(frames), (1...2).contains(channels), rate == 44100 || rate == 48000,
-                  stride == (interleaved ? channels : 1), ints != nil || floats != nil else { return }
-            var pcm = Data(count: frames * channels * 2)
-            pcm.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
-                var offset = 0
-                for frame in 0..<frames {
-                    for channel in 0..<channels {
-                        let sample: Int16
-                        if let ints {
-                            sample = BrowserPCM16.sample(ints, frame: frame, channel: channel, stride: stride, interleaved: interleaved)
-                        } else if let floats {
-                            sample = BrowserPCM16.quantize(BrowserPCM16.sample(floats, frame: frame, channel: channel, stride: stride, interleaved: interleaved))
-                        } else { return }
-                        let bits = UInt16(bitPattern: sample)
-                        bytes[offset] = UInt8(truncatingIfNeeded: bits)
-                        bytes[offset + 1] = UInt8(truncatingIfNeeded: bits >> 8)
-                        offset += 2
-                    }
-                }
-            }
-            conn.offerWiFiAudio(pcm, sampleRate: Int(rate), channels: channels, source: source, isCurrent: { [weak self, weak conn] in
-                guard let self, let conn, isCurrent() else { return false }
-                return self.lock.withLock { !self.cancelled && self.connection === conn }
-            })
+            let pcm = buffer.flatMap(VehiclePCM16.init)
+            guard buffer == nil || pcm != nil else { return }
+            conn.offerWiFiAudio(pcm?.data, sampleRate: Int(pcm?.sampleRate ?? 0),
+                channels: Int(pcm?.channels ?? 0), source: source, navigation: navigation, isCurrent: { [weak self, weak conn] in
+                    guard let self, let conn, isCurrent() else { return false }
+                    return self.lock.withLock { !self.cancelled && self.connection === conn }
+                })
         }
 
         private func logCodecFailure(_ stage: String, _ error: Error) {

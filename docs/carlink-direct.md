@@ -1,6 +1,6 @@
 # ICCOA CarLink 局域网直连
 
-CarWithin 在 iPhone 内运行 CarLink 发送端，从本机 CarPlay 输出 H.264 画面并接收触控。第一次配对时，在 CarWithin 输入车机显示的六位配对码。开启 CarPlay 音频后，音乐流 102 协商 48 kHz 双声道 AAC-LC，并将原始 AAC access unit 交给 CarLink 输出。直连和兼容版本的中继均由现有 CarLink 复用器添加 ADTS、MPEG-TS 和 RTP 封装。当前语音和导航保留本机音频路由。
+CarWithin 在 iPhone 内运行 CarLink 发送端，从本机 CarPlay 输出 H.264 画面并接收触控。第一次配对时，在 CarWithin 输入车机显示的六位配对码。开启 CarPlay 音频后，音乐流 102 协商 48 kHz 双声道 AAC-LC，并将原始 AAC access unit 交给 CarLink 输出。直连和兼容版本的中继均由现有 CarLink 复用器添加 ADTS、MPEG-TS 和 RTP 封装。导航、Siri 和通话下行通过 CarLink 独立的 PCM 语音通道播放。已协商输入的通话和 Siri 会话请求车机单声道麦克风，再按 CarPlay 实际协商规格回传。与现有中继一样，中继模式应连接用户信任的同一局域网中继。
 
 ## 连接步骤
 

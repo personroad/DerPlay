@@ -291,11 +291,11 @@ final class OpenCfMotoPxcBridge: VideoFrameSource, ProjectionGeometryPort, @unch
         }
         frames.push(EncodedFrame(accessUnit: data, isKeyframe: keyframe))
     }
-    func offerWiFiAudio(_ pcm: Data, sampleRate: Int, channels: Int, source: UUID, isCurrent: @escaping @Sendable () -> Bool) {
+    func offerWiFiAudio(_ pcm: Data?, sampleRate: Int, channels: Int, source: UUID, navigation: Bool = false, isCurrent: @escaping @Sendable () -> Bool) {
         condition.lock()
         let current = closed ? nil : link
         condition.unlock()
-        current?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source, isCurrent: isCurrent)
+        current?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source, navigation: navigation, isCurrent: isCurrent)
     }
 
     func checkHealth() throws {

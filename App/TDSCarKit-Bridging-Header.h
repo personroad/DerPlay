@@ -14,6 +14,9 @@ bool cw_clink_format(struct CWCarLinkSession *session, const uint8_t *data, size
 void cw_clink_video(struct CWCarLinkSession *session, const uint8_t *data, size_t length, int64_t pts, bool key);
 void cw_clink_aac_format(struct CWCarLinkSession *session);
 void cw_clink_aac(struct CWCarLinkSession *session, const uint8_t *data, size_t length, int64_t pts);
+void cw_clink_voice_format(struct CWCarLinkSession *session, uint32_t stream, uint32_t sample_rate, uint8_t channels, bool telephony);
+void cw_clink_voice_packet(struct CWCarLinkSession *session, uint32_t stream, const uint8_t *data, size_t length, int64_t pts);
+void cw_clink_request_mic(struct CWCarLinkSession *session, uint32_t stream, uint32_t sample_rate);
 size_t cw_clink_poll(struct CWCarLinkSession *session, uint8_t *target, size_t capacity);
 void cw_clink_reply(struct CWCarLinkSession *session, const char *value);
 void cw_clink_close(struct CWCarLinkSession *session);

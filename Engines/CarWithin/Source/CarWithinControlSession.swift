@@ -181,7 +181,7 @@ final class CarWithinControlSession: ReceiverControlSessionPort {
 }
 
 /// All CarPlay wire-level HID encoding stays inside the concrete provider.
-extension CarPlayMediaSession: ReceiverSecondaryDisplayMedia, ReceiverAACMediaSession {
+extension CarPlayMediaSession: ReceiverSecondaryDisplayMedia, ReceiverAACMediaSession, ReceiverVehicleVoiceSession {
     func sendPixelContacts(_ contacts: [ProjectionPixelContact]) {
         touch(contacts.map { CarPlayInfo.TouchContact(slot: $0.slot, x: $0.x, y: $0.y, down: $0.down) })
     }

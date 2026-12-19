@@ -69,6 +69,8 @@ final class CarPlayMediaSession {
     private(set) var videoSourceID: UUID?
     private(set) var videoSourceActive = false
     var onLog: ((String) -> Void)?
+    var vehicleMicRequest: ((Int, Int, ((Data) -> Void)?) -> Void)?
+    var vehicleVoiceSink: ((Int, String) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)?
     var onMediaAAC48: ((Data, UInt64) -> Void)?
     var onBrowserAudio: ((Int, AVAudioPCMBuffer, UInt64) -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
@@ -210,8 +212,15 @@ final class CarPlayMediaSession {
                     connectionID: connectionID.uint64Value, format: format, microphonePort: microphone.capturePort,
                     playbackFlow: audioPolicy.makePlaybackFlow(), interruptionGate: interruptionGate,
                     holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() })
+                let voiceType = (fields["audioType"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                let voice = vehicleVoiceSink?(streamType, voiceType)
+                let mic: ((((Data) -> Void)?) -> Void)?
+                if voice != nil, streamType == 100, ["telephony", "speechrecognition"].contains(voiceType),
+                   microphone.capturePort != nil, let request = vehicleMicRequest {
+                    mic = { sink in request(streamType, format.sampleRate, sink) }
+                } else { mic = nil }
                 let browser: ((AVAudioPCMBuffer, UInt64) -> Void)?
-                // Keep calls and Siri on the iPhone; only intended playback goes to LAN viewers.
+                // The browser path never receives private voice, even during vehicle forwarding.
                 if let onBrowserAudio, audioPolicy.route(browserAvailable: true,
                     privatePlayback: microphone.privatePlayback,
                     microphoneRequested: microphone.requested) == .browser {
@@ -228,7 +237,7 @@ final class CarPlayMediaSession {
                     output.onLog = { [weak self] in self?.onLog?($0) }
                     self.audio.updateValue(output, forKey: streamType)?.stop()
                     self.hadAudio = true
-                    output.start(onBrowserAudio: browser, onMediaAAC: mediaAAC)
+                    output.start(onBrowserAudio: browser, onMediaAAC: mediaAAC, onVehicleVoice: voice, vehicleMic: mic)
                     let negotiatedFormatName = format.isAAC || format.isOpus ? format.name : "PCM16 BE"
                     self.onLog?(CWL("音频流 {1} 已就绪：{2} {3} Hz / {4} 声道", [String(describing: type), negotiatedFormatName, String(describing: format.sampleRate), String(describing: format.channels)]))
                 }

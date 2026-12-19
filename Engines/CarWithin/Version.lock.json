@@ -4,13 +4,13 @@
   "manifestSHA256": "3eac3686a6377b0fc77d6496c2a225974ff30ac82b886740d5904255c86e2119",
   "providerSHA256": {
     "Engines/CarWithin/Source/AirPlayCredentials.swift": "8c25847190c8d1b1e40c663c137156f321a7eee0ab677b169504f49e06413185",
-    "Engines/CarWithin/Source/CarPlayAudio.swift": "4764e35571cc60db671f1f60bef697be232886e7cd7f8c4999bbe7a4805b156f",
+    "Engines/CarWithin/Source/CarPlayAudio.swift": "05038598c64736b0942650de1dce235b0e5935e6e1c38ddbd5f0ad5b983da939",
     "Engines/CarWithin/Source/CarPlayInfo.swift": "5b4355f994a1e37b0f636c79f0ad9c6ad49849dafba5d664c46129190fb702cd",
-    "Engines/CarWithin/Source/CarPlayMediaSession.swift": "57adcc8cfdbb1c88170a1a205ac44201b2c6b2f3bb99957d86dc6177953498b9",
-    "Engines/CarWithin/Source/CarWithinControlSession.swift": "8dec4744973c274c0a671ac917e3d536561a16146b171aadcc4e7d0d0e0a0489",
+    "Engines/CarWithin/Source/CarPlayMediaSession.swift": "c7ad2675f0748740053b2dd56e3aa69c8b06769ecbdd555794bfe6efdeea31ca",
+    "Engines/CarWithin/Source/CarWithinControlSession.swift": "ec7ad9ebb8563242d7057a23be44821e1e042324bb0243e77841189cb29de2df",
     "Engines/CarWithin/Source/CarWithinEngine.swift": "cae0d5f2a6e389a1c3310e84b4f1a3ab0f2346f25c7ddf7b57b2dd6e1da01d30"
   },
-  "providerUnitSHA256": "6294f900190ab7db2068071f65efeec8d6c761d9d19bfaba81f4c20a35a78992",
+  "providerUnitSHA256": "89379383ae96a20f6dafd61c34502c93aa7c4363688d72ae8ccd1d45be41b389",
   "adapterSHA256": {
     "Engines/CarWithin/Adapter/CarPlayInfoHostAdapter.swift": "43e5ae0d34199a53fddb6faa86831c723685507400ab2bebb1f3788e7d2b6253",
     "Engines/CarWithin/Adapter/CarWithinHostFactory.swift": "33714e6edf4a05f6fe9533790403e8193e5e7737a2af82fdd31d93c513329c5b",
@@ -18,5 +18,5 @@
     "Engines/CarWithin/Adapter/CarWithinProviderEntry.swift": "20ce9ad377e1bdfb3d805ffcba4670d4c1b7c3de9f990ea0d5aec93ae6e01120"
   },
   "adapterUnitSHA256": "b7489469cbe9312377605377a34a8f1669a8ab3de8ff905cca5ed585070b7cc9",
-  "sourceUnitSHA256": "49df30f2cbf8ff26d0bd400b5be22b16c75bd9b5c3062530828c1762194bea96"
+  "sourceUnitSHA256": "014574f79d8d48885851e26f3aa6cd731806ef7a8c469396c6f2c7b183c57149"
 }

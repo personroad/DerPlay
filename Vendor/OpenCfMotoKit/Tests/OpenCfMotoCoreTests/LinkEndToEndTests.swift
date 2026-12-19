@@ -86,6 +86,41 @@ final class LinkEndToEndTests: XCTestCase {
         XCTAssertEqual(Array(replyBody[4..<8]), [0x30, 0x04, 0x20, 0x09]) // 1072 × 2336, little-endian
     }
 
+    func testNavigationPromptBufferedUntilItsOwnAcknowledgment() async throws {
+        let h = makeHarness()
+        h.link.start()
+        defer { h.link.stop() }
+        await waitState(h) { $0 == .awaitingCallback }
+        let ctrl = try h.dash.openControl()
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.channelCarCtrl))
+        _ = try await ctrl.next()
+        try await ctrl.send(cmd: PxcCmd.clientInfo, json: LinkDashSamples.cfdl16ClientInfo)
+        _ = try await ctrl.next()
+        try await ctrl.send(cmd: PxcCmd.querySpeed, json: LinkDashSamples.querySpeed)
+        _ = try await ctrl.next()
+
+        let nav = UUID()
+        let music = UUID()
+        let voice = Data(repeating: 0x34, count: 640)
+        h.link.offerWiFiAudio(Data(repeating: 0, count: 3840), sampleRate: 48000, channels: 2,
+                              source: music, isCurrent: { true })
+        let musicStart = try await ctrl.next().frame
+        h.link.offerWiFiAudio(voice, sampleRate: 16000, channels: 1,
+                              source: nav, navigation: true, isCurrent: { true })
+        let navStart = try await ctrl.next().frame
+        XCTAssertEqual(navStart.cmd, PxcCmd.wifiAudioStart)
+        XCTAssertTrue(navStart.payloadText.contains("\"type\":1"))
+        XCTAssertNotEqual(musicStart.token, navStart.token)
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.wifiAudioStartAck, token: navStart.token))
+        let played = try await ctrl.next().frame
+        XCTAssertEqual(played.cmd, PxcCmd.wifiAudioTTS)
+        XCTAssertEqual(played.payload, voice)
+        h.link.offerWiFiAudio(nil, sampleRate: 0, channels: 0,
+                              source: nav, navigation: true, isCurrent: { true })
+        let stop = try await ctrl.next().frame
+        XCTAssertEqual(stop.cmd, PxcCmd.wifiAudioStop)
+    }
+
     func testCFDL16SessionThenTouchThenReconnect() async throws {
         let h = makeHarness()
         h.link.start()

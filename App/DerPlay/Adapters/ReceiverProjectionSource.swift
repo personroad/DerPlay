@@ -24,6 +24,12 @@ public protocol ReceiverAACMediaSession: ReceiverMediaSession {
     var onMediaAAC48: ((Data, UInt64) -> Void)? { get set }
 }
 
+/// Directed PCM voice output for a selected vehicle protocol.
+public protocol ReceiverVehicleVoiceSession: ReceiverMediaSession {
+    var vehicleMicRequest: ((Int, Int, ((Data) -> Void)?) -> Void)? { get set }
+    var vehicleVoiceSink: ((Int, String) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)? { get set }
+}
+
 /// Optional native secondary-display capability; existing replacement engines need not implement it.
 public protocol ReceiverSecondaryDisplayMedia: ReceiverMediaSession {
     var showingExternalMap: Bool { get }

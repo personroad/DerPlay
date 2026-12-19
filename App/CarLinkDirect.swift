@@ -1,4 +1,43 @@
 import Foundation
+import AVFoundation
+
+struct VehiclePCM16 {
+    let data: Data
+    let sampleRate: UInt32
+    let channels: UInt8
+
+    init?(_ buffer: AVAudioPCMBuffer) {
+        let format = buffer.format
+        let channels = Int(format.channelCount)
+        let frames = Int(buffer.frameLength)
+        let stride = buffer.stride
+        let interleaved = format.isInterleaved
+        let ints = buffer.int16ChannelData
+        let floats = buffer.floatChannelData
+        guard BrowserPCM16.supportsRate(format.sampleRate), (1...2).contains(channels),
+              (1...4096).contains(frames), stride == (interleaved ? channels : 1),
+              ints != nil || floats != nil else { return nil }
+        var pcm = Data(capacity: frames * channels * 2)
+        for frame in 0..<frames {
+            for channel in 0..<channels {
+                let value: Int16
+                if let ints {
+                    value = BrowserPCM16.sample(ints, frame: frame, channel: channel, stride: stride, interleaved: interleaved)
+                } else if let floats {
+                    value = BrowserPCM16.quantize(BrowserPCM16.sample(floats, frame: frame, channel: channel, stride: stride, interleaved: interleaved))
+                } else { return nil }
+                let bits = UInt16(bitPattern: value)
+                pcm.append(UInt8(truncatingIfNeeded: bits))
+                pcm.append(UInt8(truncatingIfNeeded: bits >> 8))
+            }
+        }
+        self.data = pcm
+        self.sampleRate = UInt32(format.sampleRate)
+        self.channels = UInt8(channels)
+    }
+
+    var formatKey: UInt32 { sampleRate << 8 | UInt32(channels) }
+}
 
 final class CarLinkDirect {
     static let isAvailable: Bool = {
@@ -25,11 +64,13 @@ final class CarLinkDirect {
     #if CARLINK_DIRECT
     private var session: OpaquePointer?
     private var timer: DispatchSourceTimer?
-    private var pollBuffer = [UInt8](repeating: 0, count: 4096)
+    private var pollBuffer = [UInt8](repeating: 0, count: 8192)
+    private var microphone: (stream: UInt8, owner: UUID, bytes: Int, sink: (Data) -> Void)?
     private var pairingID: UUID?
     private var parameterSets = VideoParameterSets(codec: .h264)
     private var sentFormat = false
     private var sentAACFormat = false
+    private var voiceFormats: [UInt8: (owner: UUID, format: UInt32, telephony: Bool)] = [:]
     private var waitingForKeyframe = true
     private var failed = false
     private var openingPairingChannel = true
@@ -81,11 +122,13 @@ final class CarLinkDirect {
             if pairingID != nil { onPairingEnded?() }
         }
         session = nil
+        microphone = nil
         pairingID = nil
         parameterSets = VideoParameterSets(codec: .h264)
         waitingForKeyframe = true
         sentFormat = false
         sentAACFormat = false
+        voiceFormats.removeAll()
         failed = false
         openingPairingChannel = true
         headUnitAddress = ""
@@ -146,6 +189,39 @@ final class CarLinkDirect {
         #endif
     }
 
+    func appendVoice(_ pcm: VehiclePCM16, stream: UInt8, owner: UUID, telephony: Bool, pts: UInt64) {
+        #if CARLINK_DIRECT
+        guard let session, !failed else { return }
+        if let voice = voiceFormats[stream], voice.owner != owner {
+            stopVoice(stream, owner: voice.owner)
+        }
+        if voiceFormats[stream]?.format != pcm.formatKey || voiceFormats[stream]?.telephony != telephony {
+            cw_clink_voice_format(session, UInt32(stream), pcm.sampleRate, pcm.channels, telephony)
+            voiceFormats[stream] = (owner, pcm.formatKey, telephony)
+        }
+        pcm.data.withUnsafeBytes { bytes in
+            cw_clink_voice_packet(session, UInt32(stream), bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count, Int64(pts))
+        }
+        #endif
+    }
+
+    func stopVoice(_ stream: UInt8, owner: UUID) {
+        #if CARLINK_DIRECT
+        guard let session, voiceFormats[stream]?.owner == owner else { return }
+        voiceFormats.removeValue(forKey: stream)
+        cw_clink_voice_format(session, UInt32(stream), 0, 0, false)
+        #endif
+    }
+
+    func requestMic(_ stream: UInt8, owner: UUID, rate: Int, sink: ((Data) -> Void)?) {
+        #if CARLINK_DIRECT
+        guard let session, (8000...48000).contains(rate), rate.isMultiple(of: 50) else { return }
+        guard sink != nil || microphone?.owner == owner else { return }
+        microphone = sink.map { (stream, owner, rate / 50 * 2, $0) }
+        cw_clink_request_mic(session, UInt32(stream), sink == nil ? 0 : UInt32(rate))
+        #endif
+    }
+
     #if CARLINK_DIRECT
     private func poll() {
         guard let session else { return }
@@ -163,6 +239,10 @@ final class CarLinkDirect {
 
     private func handle(_ event: [String: Any]) {
         switch event["type"] as? String {
+        case "mic":
+            guard let microphone, event["stream"] as? Int == Int(microphone.stream),
+                  let bytes = event["data"] as? [UInt8], bytes.count == microphone.bytes else { return }
+            microphone.sink(Data(bytes))
         case "keyframe":
             waitingForKeyframe = true
             onKeyframe?()

@@ -159,11 +159,11 @@ public final class EasyConnLink: @unchecked Sendable {
     }
 
     /// Offers decoded media PCM16, already interleaved little-endian.
-    public func offerWiFiAudio(_ pcm: Data, sampleRate: Int, channels: Int, source: UUID, isCurrent: @escaping @Sendable () -> Bool) {
+    public func offerWiFiAudio(_ pcm: Data?, sampleRate: Int, channels: Int, source: UUID, navigation: Bool = false, isCurrent: @escaping @Sendable () -> Bool) {
         lock.lock()
         let current = session
         lock.unlock()
-        current?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source, isCurrent: isCurrent)
+        current?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source, navigation: navigation, isCurrent: isCurrent)
     }
 
     /// Drops every live bike socket so the reconnect loop re-probes (app-level recovery).
