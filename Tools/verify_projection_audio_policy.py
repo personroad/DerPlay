@@ -41,3 +41,13 @@ require('self.playbackGeneration == generation' in engine and engine.count('play
         'stale player completions cannot consume a replacement queue')
 require('player = nil; engine = nil' in engine,
         'route recovery rebuilds the native playback graph')
+
+require(engine.index('if let microphone, !microphoneStartRequested') < engine.index('guard !suppressLocalCarAudioReplay()'),
+        'private microphone request is independent of local replay suppression')
+require('needsMicrophone: false' in engine and engine.index('guard granted else') < engine.index('self.prepareCaptureSession()'),
+        'ordinary playback does not request duplex before microphone permission')
+require('guard ticket.claim()' in engine and '!ticket.isCancelled' in engine and 'microphone.cancelPendingActivation()' in engine,
+        'retired microphone activation is cancelled before queued teardown')
+stop = engine[engine.index('private func stopOnQueue()'):engine.index('final class NativeAudioDecoder')]
+require('if sessionLease' in stop and 'deactivateSessionIfIdle' not in stop,
+        'RTP stream retirement releases lease without deactivating the full media session')

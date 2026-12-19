@@ -39,6 +39,7 @@ final class CarPlayAudio {
     private var routeObserver: NSObjectProtocol?
     #endif
     private var microphoneStartRequested = false
+    private var sessionLease = false
     private var rejected = 0
     private var firstTimestamp: UInt32?
     private var lastTimestamp: UInt32?
@@ -73,6 +74,10 @@ final class CarPlayAudio {
         queue.async {
             guard self.active else { return }
             self.onBrowserAudio = onBrowserAudio
+            if onBrowserAudio == nil, !self.sessionLease {
+                self.sessionLease = true
+                ProjectionAudioSession.streamDidStart()
+            }
             #if os(iOS)
             if onBrowserAudio == nil, self.routeObserver == nil {
                 self.routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] _ in
@@ -102,6 +107,12 @@ final class CarPlayAudio {
                 onBrowserAudio(buffer, browserTimestamp(packet.timestamp, arrival: arrival))
                 return
             }
+            // A negotiated private input must not depend on local speaker playback.
+            if let microphone, !microphoneStartRequested {
+                microphoneStartRequested = true
+                microphone.onLog = onLog
+                DispatchQueue.main.async { microphone.start() }
+            }
             guard let buffer = try decoder.decode(packet.samples) else { return }
             #if os(iOS)
             guard !suppressLocalCarAudioReplay() else { return }
@@ -113,7 +124,7 @@ final class CarPlayAudio {
                 guard playbackFlow.beginPlaybackAttempt(now: now) else { return }
                 #if os(iOS)
                 _ = try ProjectionAudioSession.prepareProjectionPlayback(
-                    needsMicrophone: microphone != nil,
+                    needsMicrophone: false,
                     holdsBackgroundAudioSession: holdsBackgroundAudioSession())
                 guard !suppressLocalCarAudioReplay() else { return }
                 #endif
@@ -131,12 +142,7 @@ final class CarPlayAudio {
                     #endif
                     throw error
                 }
-                playing = true; ProjectionAudioSession.streamDidStart()
-                if let microphone, !microphoneStartRequested {
-                    microphoneStartRequested = true
-                    microphone.onLog = onLog
-                    DispatchQueue.main.async { microphone.start() }
-                }
+                playing = true
                 firstTimestamp = packet.timestamp
                 onLog?(CWL("原生 {1} 播放已开始：{2} Hz，{3} 声道", [String(describing: format.name), String(describing: format.sampleRate), String(describing: format.channels)]))
                 #if os(iOS)
@@ -185,7 +191,7 @@ final class CarPlayAudio {
                 playbackGeneration &+= 1
                 player?.stop(); engine?.stop(); playbackFlow.clearQueue()
                 player = nil; engine = nil
-                playing = false; ProjectionAudioSession.streamDidStop()
+                playing = false
                 firstTimestamp = nil
                 feedbackLock.lock(); renderedSampleTime = nil; feedbackLock.unlock()
             }
@@ -246,13 +252,14 @@ final class CarPlayAudio {
         #if os(iOS)
         if let routeObserver { NotificationCenter.default.removeObserver(routeObserver); self.routeObserver = nil }
         #endif
-        if let microphone { DispatchQueue.main.async { microphone.stop() } }; microphone = nil
+        if let microphone { microphone.cancelPendingActivation(); DispatchQueue.main.async { microphone.stop() } }; microphone = nil
         data.stop(); control.stop(); player?.stop(); engine?.stop(); playbackFlow.clearQueue()
-        if playing {
-            playing = false; ProjectionAudioSession.streamDidStop()
-            #if os(iOS)
-            ProjectionAudioSession.deactivateSessionIfIdle(holdsBackgroundAudioSession: holdsBackgroundAudioSession)
-            #endif
+        playing = false
+        if sessionLease {
+            sessionLease = false
+            ProjectionAudioSession.streamDidStop()
+            // Full media teardown owns deactivation; individual RTP replacement must not
+            // deactivate the shared route between consecutive streams.
         }
     }
 
@@ -378,7 +385,23 @@ private enum BrowserPCM16Payload {
 
 /// On-demand mono PCM/Opus capture for a negotiated voice uplink. All state is main-thread.
 /// Music streams never request microphone permission or activate recording.
+// Cancellation is shared between the main permission callback and the render queue.
+private final class MicrophoneActivationTicket {
+    private let lock = NSLock()
+    private var pending = true
+    private var cancelled = false
+    var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+    func claim() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard pending else { return false }
+        pending = false; return true
+    }
+    func cancel() { lock.lock(); pending = false; cancelled = true; lock.unlock() }
+}
+
 private final class NativeMicrophone {
+    private let captureTicket = MicrophoneActivationTicket()
+    func cancelPendingActivation() { captureTicket.cancel() }
     private var engine: AVAudioEngine?
     private let packetizer: MicrophonePacketizer
     private let connection: MicrophoneDatagramTransport
@@ -389,6 +412,7 @@ private final class NativeMicrophone {
     private var converter: AVAudioConverter?
     private var active = true
     private var installedTap = false
+    private var permissionRequested = false
     private var pending = Data()
     private var failures = 0
     var onLog: ((String) -> Void)?
@@ -398,19 +422,43 @@ private final class NativeMicrophone {
         connection = MicrophoneDatagramTransport(address: address, port: port)
     }
     func start() {
-        guard active else { return }
+        guard active, !permissionRequested else { return }
+        permissionRequested = true
         #if os(iOS)
         AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
             DispatchQueue.main.async {
                 guard let self, self.active else { return }
-                if granted { self.beginCapture() }
-                else { self.onLog?(CWL("麦克风权限被拒绝，语音输入不可用")) }
+                guard granted else { self.onLog?(CWL("麦克风权限被拒绝，语音输入不可用")); return }
+                // Serialize activation with playback; permission alone does not authorize
+                // a retired stream to change the session.
+                self.prepareCaptureSession()
             }
         }
         #else
         onLog?(CWL("麦克风采集需要使用 iPhone/iPad 目标"))
         #endif
     }
+    #if os(iOS)
+    private func prepareCaptureSession() {
+        let ticket = captureTicket
+        ProjectionAudioSession.renderQueue.async { [weak self] in
+            guard ticket.claim() else { return }
+            do {
+                _ = try ProjectionAudioSession.prepareProjectionPlayback(needsMicrophone: true, holdsBackgroundAudioSession: false)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.active, !ticket.isCancelled else { return }
+                    self.beginCapture()
+                }
+            } catch {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.active else { return }
+                    self.onLog?("F04 microphone session preparation failed: \(error.localizedDescription)")
+                    self.stop()
+                }
+            }
+        }
+    }
+    #endif
     private func beginCapture() {
         do {
             if format.isOpus { opusEncoder = try NativeOpusEncoder(rate: rate) }
@@ -480,6 +528,7 @@ private final class NativeMicrophone {
         }
     }
     func stop() {
+        captureTicket.cancel()
         guard active else { return }; active = false
         if installedTap { engine?.inputNode.removeTap(onBus: 0); installedTap = false }
         engine?.stop(); engine = nil
