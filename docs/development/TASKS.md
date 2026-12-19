@@ -127,3 +127,7 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 - F04 C03/C04/F04: local RTP stream leases now survive playback suppression; individual stream retirement does not deactivate the full media session.
 - F04 E/F: authenticated private input requests microphone independently of local replay, duplex activation follows permission and is cancellable.
 - C05/C06/D01 remain blocked on virtual route output and device evidence; interruptions, T11 and Apple build remain open.
+
+### Build146 Increment6
+- Native local playback now retires its graph on interruption and honors shouldResume denial for the lifetime of the stream. Browser forwarding remains independent. Microphone interruption and cross-stream denial remain open; no claim of physical route recovery.
+- CarAudio silence, route identity, T11 and Apple/device acceptance remain blocked.
