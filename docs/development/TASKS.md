@@ -114,3 +114,7 @@ Build144 为已恢复源码基线；Build145 开发检查点以 7169f21 为祖�
 ### Build144 · T03 / T14 待 Apple 复验
 
 Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链接通过，历史 Provider SDK 路径精确检查失败，IPA 跳过。Build144 统一按 stage 解析后的根目录匹配唯一 SDK 依赖，新增别名和拒绝用例。三处 ProjectionOutputAdmission 未知值按 skip 处理。未改 ABI epoch 或引擎源码。按新 SHA 先 Intel full 后 Apple Silicon full，检查 Provider 周期、实际 ABI、IPA。音频及 AppIntents 警告仍待处理。交付清单及 Evidence 记录实际提交与本地验证。
+
+### Build146 Increment3
+- C05/C06 部分：监听路由变化，隔离旧播放回调，恢复时重建播放图；CarAudio 无声及物理/虚拟识别仍未解决。
+- I06/I07：四模式真机失败，待 Apple 编译及复验。
