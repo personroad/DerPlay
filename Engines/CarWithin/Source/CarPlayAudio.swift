@@ -13,6 +13,33 @@ import DerPlayCarWithinTransport
 #endif
 #endif
 
+// One interruption state per media session, including gaps between RTP streams.
+final class MediaAudioInterruptionGate {
+    private let lock = NSLock()
+    private var blocked = false
+    private var interrupted = false
+    #if os(iOS)
+    private var observer: NSObjectProtocol?
+    init() {
+        observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            let options = AVAudioSession.InterruptionOptions(rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            self?.update(began: type == .began, mayResume: options.contains(.shouldResume))
+        }
+    }
+    deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+    #endif
+    func update(began: Bool, mayResume: Bool) {
+        lock.lock(); defer { lock.unlock() }
+        if began { interrupted = true; blocked = true }
+        else if interrupted { interrupted = false; blocked = !mayResume }
+    }
+    var allowsActivation: Bool {
+        lock.lock(); defer { lock.unlock() }; return !blocked
+    }
+}
+
 final class CarPlayAudio {
     let dataPort: UInt16
     let controlPort: UInt16
@@ -30,6 +57,7 @@ final class CarPlayAudio {
     private let decoder: NativeAudioDecoder
     private var microphone: NativeMicrophone?
     private var playbackFlow: any ProjectionAudioPlaybackFlow
+    private let interruptionGate: MediaAudioInterruptionGate
     private let holdsBackgroundAudioSession: () -> Bool
     private var active = true
     private var playing = false
@@ -55,9 +83,10 @@ final class CarPlayAudio {
     private var browserClock: (rtp: UInt32, host: UInt64)?
     var onLog: ((String) -> Void)?
     private var onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?
-    init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {
+    init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, interruptionGate: MediaAudioInterruptionGate, holdsBackgroundAudioSession: @escaping () -> Bool) throws {
         self.queue = ProjectionAudioSession.renderQueue; self.connectionID = connectionID; self.format = format
         self.playbackFlow = playbackFlow
+        self.interruptionGate = interruptionGate
         self.holdsBackgroundAudioSession = holdsBackgroundAudioSession
         decoder = try NativeAudioDecoder(format: format)
         output = decoder.output
@@ -68,7 +97,7 @@ final class CarPlayAudio {
             malformedPeer: { ProtocolError.malformed(CWL("音频对端地址")) })
         dataPort = data.port; controlPort = control.port
         if let microphonePort, !format.isAAC, format.channels == 1 {
-            microphone = NativeMicrophone(secret: secret, connectionID: connectionID, address: peerAddress, port: microphonePort, format: format)
+            microphone = NativeMicrophone(secret: secret, connectionID: connectionID, address: peerAddress, port: microphonePort, format: format, interruptionGate: interruptionGate)
         }
     }
 
@@ -100,6 +129,12 @@ final class CarPlayAudio {
                         if type == .began {
                             self.playbackInterrupted = true
                             self.retirePlaybackGraph()
+                            // Retire private capture on interruption; a fresh negotiated input
+                            // stream is required before recording can restart.
+                            if let microphone = self.microphone {
+                                microphone.cancelPendingActivation()
+                                DispatchQueue.main.async { microphone.stop() }
+                            }
                         } else if type == .ended, self.playbackInterrupted {
                             self.playbackInterrupted = false
                             self.resumeDenied = !options.contains(.shouldResume)
@@ -128,14 +163,14 @@ final class CarPlayAudio {
                 return
             }
             // A negotiated private input must not depend on local speaker playback.
-            if let microphone, !microphoneStartRequested {
+            if let microphone, !microphoneStartRequested, interruptionGate.allowsActivation {
                 microphoneStartRequested = true
                 microphone.onLog = onLog
                 DispatchQueue.main.async { microphone.start() }
             }
             guard let buffer = try decoder.decode(packet.samples) else { return }
             #if os(iOS)
-            guard !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay() else { return }
+            guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay() else { return }
             #endif
             let frames = Int(buffer.frameLength)
             guard playbackFlow.canEnqueue(frames: frames, sampleRate: format.sampleRate) else { overflowPackets += 1; return }
@@ -424,6 +459,7 @@ private final class MicrophoneActivationTicket {
 
 private final class NativeMicrophone {
     private let captureTicket = MicrophoneActivationTicket()
+    private let interruptionGate: MediaAudioInterruptionGate
     func cancelPendingActivation() { captureTicket.cancel() }
     private var engine: AVAudioEngine?
     private let packetizer: MicrophonePacketizer
@@ -439,13 +475,14 @@ private final class NativeMicrophone {
     private var pending = Data()
     private var failures = 0
     var onLog: ((String) -> Void)?
-    init(secret: SymmetricKey, connectionID: UInt64, address: String, port: UInt16, format: ReceiverAudioFormat) {
+    init(secret: SymmetricKey, connectionID: UInt64, address: String, port: UInt16, format: ReceiverAudioFormat, interruptionGate: MediaAudioInterruptionGate) {
+        self.interruptionGate = interruptionGate
         self.rate = format.sampleRate; self.format = format
         packetizer = MicrophonePacketizer(secret: secret, connectionID: connectionID)
         connection = MicrophoneDatagramTransport(address: address, port: port)
     }
     func start() {
-        guard active, !permissionRequested else { return }
+        guard active, !permissionRequested, interruptionGate.allowsActivation else { return }
         permissionRequested = true
         #if os(iOS)
         AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
@@ -465,11 +502,11 @@ private final class NativeMicrophone {
     private func prepareCaptureSession() {
         let ticket = captureTicket
         ProjectionAudioSession.renderQueue.async { [weak self] in
-            guard ticket.claim() else { return }
+            guard let self, self.interruptionGate.allowsActivation, ticket.claim() else { return }
             do {
                 _ = try ProjectionAudioSession.prepareProjectionPlayback(needsMicrophone: true, holdsBackgroundAudioSession: false)
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, self.active, !ticket.isCancelled else { return }
+                    guard let self, self.active, !ticket.isCancelled, self.interruptionGate.allowsActivation else { return }
                     self.beginCapture()
                 }
             } catch {
@@ -507,7 +544,7 @@ private final class NativeMicrophone {
                 }
                 DispatchQueue.main.async { [weak self] in
                     defer { slots.signal() }
-                    guard let self, self.active else { return }
+                    guard let self, self.active, self.interruptionGate.allowsActivation, !self.captureTicket.isCancelled else { return }
                     self.send(copy)
                 }
             }

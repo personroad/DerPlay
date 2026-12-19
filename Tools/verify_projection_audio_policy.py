@@ -46,7 +46,7 @@ require(engine.index('if let microphone, !microphoneStartRequested') < engine.in
         'private microphone request is independent of local replay suppression')
 require('needsMicrophone: false' in engine and engine.index('guard granted else') < engine.index('self.prepareCaptureSession()'),
         'ordinary playback does not request duplex before microphone permission')
-require('guard ticket.claim()' in engine and '!ticket.isCancelled' in engine and 'microphone.cancelPendingActivation()' in engine,
+require('ticket.claim()' in engine and '!ticket.isCancelled' in engine and 'microphone.cancelPendingActivation()' in engine,
         'retired microphone activation is cancelled before queued teardown')
 stop = engine[engine.index('private func stopOnQueue()'):engine.index('final class NativeAudioDecoder')]
 require('if sessionLease' in stop and 'deactivateSessionIfIdle' not in stop,
@@ -54,7 +54,17 @@ require('if sessionLease' in stop and 'deactivateSessionIfIdle' not in stop,
 
 require('AVAudioSession.interruptionNotification' in engine and 'removeObserver(interruptionObserver)' in engine,
         'native playback interruption observer is scoped to stream lifetime')
-require('guard !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay()' in engine and
+require('guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay()' in engine and
         'self.resumeDenied = !options.contains(.shouldResume)' in engine and
         'self.retirePlaybackGraph()' in engine,
         'native playback retires queued audio and respects interruption resume denial')
+require('private let interruptionGate = MediaAudioInterruptionGate()' in (root / 'Engines/CarWithin/Source/CarPlayMediaSession.swift').read_text(), 'interruption gate survives RTP replacement')
+
+# Compile the actual platform-independent gate and exercise replacement/denial transitions.
+import subprocess, tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    source = Path(tmp) / 'main.swift'
+    gate = engine[engine.index('final class MediaAudioInterruptionGate'):engine.index('final class CarPlayAudio')]
+    source.write_text('import Foundation\n' + gate + '\nlet gate = MediaAudioInterruptionGate()\nprecondition(gate.allowsActivation)\ngate.update(began: true, mayResume: false)\nprecondition(!gate.allowsActivation)\nlet replacement = gate\ngate.update(began: false, mayResume: false)\nprecondition(!replacement.allowsActivation)\ngate.update(began: false, mayResume: true)\nprecondition(!replacement.allowsActivation)\ngate.update(began: true, mayResume: false)\ngate.update(began: false, mayResume: true)\nprecondition(replacement.allowsActivation)\n')
+    subprocess.run(['swift', str(source)], check=True)
+print('PASS: actual Swift interruption gate transitions')

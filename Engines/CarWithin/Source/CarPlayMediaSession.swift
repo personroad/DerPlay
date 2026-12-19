@@ -55,6 +55,7 @@ final class CarPlayMediaSession {
     private var timing: MediaTiming?
     private var audio: [Int: CarPlayAudio] = [:]
     private var hadAudio = false
+    private let interruptionGate = MediaAudioInterruptionGate()
     private let audioEnabled: Bool
     private let hevc: Bool
     private let audioPolicy: any ProjectionAudioPolicy
@@ -206,7 +207,7 @@ final class CarPlayMediaSession {
                     dataPort: (fields["dataPort"] as? NSNumber)?.intValue, isAAC: format.isAAC, channels: Int(format.channels))
                 let output = try CarPlayAudio(secret: secret, peerAddress: peerAddress,
                     connectionID: connectionID.uint64Value, format: format, microphonePort: microphone.capturePort,
-                    playbackFlow: audioPolicy.makePlaybackFlow(),
+                    playbackFlow: audioPolicy.makePlaybackFlow(), interruptionGate: interruptionGate,
                     holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() })
                 let browser: ((AVAudioPCMBuffer, UInt64) -> Void)?
                 // Keep calls and Siri on the iPhone; only intended playback goes to LAN viewers.
