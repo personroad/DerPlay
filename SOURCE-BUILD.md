@@ -1,6 +1,6 @@
 # DerPlay 源码构建
 
-当前候选 0.0.1 Build144（ABI epoch 1；Apple full 待验收）。详见 [工程指南](docs/development/ENGINEERING.md)；本文件是当前构建说明，不是任何其他产品的发布入口。
+当前开发检查点为 0.0.1 Build145。ABI Epoch 1，Apple Full 和设备验收待运行。详见 [工程指南](docs/development/ENGINEERING.md)；本文件是当前构建说明，不是任何其他产品的发布入口。
 
 ## Windows 一键部署
 

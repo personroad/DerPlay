@@ -468,7 +468,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func reportStartupMilestone(_ milestone: ProjectionStartupMilestone) {",
               "line": 289
             }
@@ -483,7 +483,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func stopOnQueue() {",
               "line": 886
             },
@@ -504,7 +504,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func stopOnQueue() {",
               "line": 886
             },
@@ -525,13 +525,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -564,7 +564,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -624,13 +624,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -663,7 +663,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -724,13 +724,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "line": 309
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "line": 320
             }
           ],
@@ -772,13 +772,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "line": 309
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "line": 320
             }
           ],
@@ -969,7 +969,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 817
             }
@@ -984,7 +984,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 817
             }
@@ -1029,7 +1029,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "func touches(source: String, _ points: [TouchPoint], expectedGeneration: UUID? = nil) {",
               "line": 738
             }
@@ -1044,7 +1044,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "func requestKeyFrame(reason: String, expectedGeneration: UUID? = nil) {",
               "line": 817
             }
@@ -1059,7 +1059,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func sendLegacyKeyFrameRequest() {",
               "line": 861
             }
@@ -1074,7 +1074,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {",
               "line": 123
             }
@@ -1089,13 +1089,13 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func configureExternalProjection(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID,",
               "line": 1166
             },
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func configureMedia(_ media: any ReceiverMediaSession, state: SessionState, sessionID: UUID, configuration: ReceiverConfiguration) {",
               "line": 1029
             }
@@ -1200,7 +1200,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "private func startCarWithin(engine: ReceiverProjectionSource, configuration: ReceiverConfiguration, identity: AccessoryIdentity?,",
               "line": 217
             },
@@ -1239,7 +1239,7 @@
           "targets": [
             {
               "path": "App/NativeReceiver.swift",
-              "sha256": "fc5281c0911ea495fb2b20dd804a9d36f173ab1d7ac161cbd5aa756b628a0d7c",
+              "sha256": "0622c30cd98035072e133f0aaebc6b468d64854bb5f55b7d0f199242e783bb8c",
               "declaration": "func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,",
               "line": 167
             }
@@ -1472,7 +1472,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
               "line": 48
             }
@@ -1487,7 +1487,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
               "line": 48
             }
@@ -1502,9 +1502,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "func stop() {",
-              "line": 179
+              "line": 191
             }
           ],
           "reason": "Native audio stream stop queues self.stopOnQueue on original render queue. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1517,9 +1517,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "func stop() {",
-              "line": 179
+              "line": 191
             }
           ],
           "reason": "Native audio stream stop queues self.stopOnQueue on original render queue. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1532,9 +1532,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "func stop() {",
-              "line": 417
+              "line": 431
             }
           ],
           "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1547,9 +1547,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "func stop() {",
-              "line": 417
+              "line": 431
             }
           ],
           "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1652,7 +1652,7 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "init(secret: SymmetricKey, peerAddress: String, connectionID: UInt64, format: ReceiverAudioFormat, microphonePort: UInt16? = nil, playbackFlow: any ProjectionAudioPlaybackFlow, holdsBackgroundAudioSession: @escaping () -> Bool) throws {",
               "line": 48
             }
@@ -1667,9 +1667,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "func stop() {",
-              "line": 179
+              "line": 191
             }
           ],
           "reason": "Native audio stream stop queues self.stopOnQueue on original render queue. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1682,9 +1682,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayAudio.swift",
-              "sha256": "3e2b451e3ee5b9867b33cc57b64c0426dcea541635c99c2994f245277756f0a7",
+              "sha256": "89c0001ce44058c9aa93ff1e1053326bd7b12e06bea8ed23e95a30f3c864444e",
               "declaration": "func stop() {",
-              "line": 417
+              "line": 431
             }
           ],
           "reason": "Native microphone stop removes input tap, stops engine and transport, clears converter and pending data. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. Build133 candidate: reviewed shared native ownership/access adaptation; see NATIVE-LINK-CANDIDATE-133.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1729,9 +1729,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "deinit { stop() }",
-              "line": 521
+              "line": 539
             }
           ],
           "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1744,9 +1744,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "deinit { stop() }",
-              "line": 521
+              "line": 539
             }
           ],
           "reason": "Media session deinitializer calls its own stop, not socket cleanup. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 126: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-126.md. Checkpoint 127: declaration location revalidated after reviewed Build28 successor changes; see UPSTREAM-2B17CAB-PORT-127.md. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1759,9 +1759,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "func setup(_ data: Data) throws -> Data {",
-              "line": 146
+              "line": 152
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1774,9 +1774,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
-              "declaration": "private func setupMap(_ id: UInt64) throws -> UInt16 {",
-              "line": 230
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
+              "declaration": "private func setupMap(_ id: UInt64, listener: MediaTCPListener) {",
+              "line": 259
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1789,9 +1789,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "func requestMapKeyFrame() {",
-              "line": 270
+              "line": 294
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1804,9 +1804,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "private func stopMap(resume: Bool = true) {",
-              "line": 278
+              "line": 302
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1819,9 +1819,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "func teardown(_ body: Data) throws -> Bool {",
-              "line": 498
+              "line": 516
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1834,9 +1834,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "final class BrowserScreenRouter {",
-              "line": 525
+              "line": 543
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1849,9 +1849,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "func receive(_ unit: Data, codec: VideoCodec, map: Bool) {",
-              "line": 556
+              "line": 574
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1864,9 +1864,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "func stop() {",
-              "line": 480
+              "line": 498
             }
           ],
           "reason": "Actual secondary-display provider path with shared verified stream registry and independent parameter sets. See UPSTREAM-2B17CAB-PORT-127.md; source ownership, not Apple/device acceptance. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1893,9 +1893,9 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
               "declaration": "deinit { stop() }",
-              "line": 521
+              "line": 539
             }
           ],
           "reason": "Same media deinitializer calls stop, now stopping the added map listener before primary and shared event/timing resources; next declaration is the new BrowserScreenRouter. Reviewed checkpoint 128: responsibility/anchor mapping, not Apple runtime or full behavioral equivalence. Checkpoint 129: reviewed external picture ownership change; see BUILD28-INTEGRATION-129.md. Build135 candidate: reviewed conditional private imports and runtime-owned route changes; see NATIVE-LINK-CANDIDATE-135.md. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -1908,8 +1908,8 @@
           "targets": [
             {
               "path": "Engines/CarWithin/Source/CarPlayMediaSession.swift",
-              "sha256": "194ad427f34cc1f468fae6647d8964a1fca728a3d1fb117aea5038e3ccebe71c",
-              "line": 534,
+              "sha256": "a95eb55979f693d6299df38e318e01eb42b9ae35f23f23e5468e7c9f060101ec",
+              "line": 552,
               "declaration": "init(output: @escaping Output, sourceState: @escaping (UUID, Bool) -> Void = { _, _ in }) {"
             }
           ],
@@ -3908,9 +3908,9 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
               "declaration": "func stop() {",
-              "line": 180
+              "line": 197
             }
           ],
           "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -3923,9 +3923,9 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
               "declaration": "func stop() {",
-              "line": 180
+              "line": 197
             }
           ],
           "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -3938,9 +3938,9 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
               "declaration": "func stop() {",
-              "line": 180
+              "line": 197
             }
           ],
           "reason": "Keepalive stop, with audio cleanup policy closure adaptation. See COARSE-PROVIDER-STOP-AND-LINE-PROVENANCE.md. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. F04 takeover from 7169f21: reviewed local audio admission, route/session ownership, browser queue retirement or corresponding regression changes; exact destination bytes/anchors rebound, historical upstream decisions retained. See docs/development/F04-TAKEOVER-CHECKPOINT.md. Not Apple/device acceptance. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -3953,15 +3953,15 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
-              "declaration": "private func acquireAudioLease() {",
-              "line": 82
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
+              "declaration": "func acquire() {",
+              "line": 37
             },
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
-              "declaration": "private func releaseAudioLease() {",
-              "line": 88
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
+              "declaration": "func release() {",
+              "line": 45
             }
           ],
           "reason": "F04 previous single global holding flag setter split into guarded per-instance acquire/release count under the same lock, including auxiliary-only teardown after release. Exact reviewed replacement anchors; no claim iOS routing equivalence. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -3974,15 +3974,15 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
-              "declaration": "private func acquireAudioLease() {",
-              "line": 82
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
+              "declaration": "func acquire() {",
+              "line": 37
             },
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
-              "declaration": "private func releaseAudioLease() {",
-              "line": 88
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
+              "declaration": "func release() {",
+              "line": 45
             }
           ],
           "reason": "F04 previous single global holding flag setter split into guarded per-instance acquire/release count under the same lock, including auxiliary-only teardown after release. Exact reviewed replacement anchors; no claim iOS routing equivalence. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -3995,15 +3995,15 @@
           "targets": [
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
-              "declaration": "private func acquireAudioLease() {",
-              "line": 82
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
+              "declaration": "func acquire() {",
+              "line": 37
             },
             {
               "path": "App/BackgroundKeepAlive.swift",
-              "sha256": "da68039287a24e6b3482eeca06e01f7e274cdb0700bb30e041bcd44368fdd209",
-              "declaration": "private func releaseAudioLease() {",
-              "line": 88
+              "sha256": "a091e38ebed1b016ca2b8744659eb92cd877a23b06bdb85d56a5ae1a769aa8da",
+              "declaration": "func release() {",
+              "line": 45
             }
           ],
           "reason": "F04 previous single global holding flag setter split into guarded per-instance acquire/release count under the same lock, including auxiliary-only teardown after release. Exact reviewed replacement anchors; no claim iOS routing equivalence. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10055,9 +10055,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 345
             }
           ],
           "reason": "PiP failedToStart delegate, identity guard and stop-pending branch. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10070,9 +10070,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 345
             }
           ],
           "reason": "PiP failedToStart delegate, identity guard and stop-pending branch. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10085,9 +10085,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 373
             }
           ],
           "reason": "PiP restoreUserInterface delegate, controller identity and completion handling. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10100,9 +10100,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 373
             }
           ],
           "reason": "PiP restoreUserInterface delegate, controller identity and completion handling. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10115,9 +10115,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 389
             }
           ],
           "reason": "PiP setPlaying callback, live stream is not independently pausable. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10130,9 +10130,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 389
             }
           ],
           "reason": "PiP setPlaying callback, live stream is not independently pausable. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10145,9 +10145,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 405
             }
           ],
           "reason": "PiP didTransitionToRenderSize no-op delegate. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10160,9 +10160,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 405
             }
           ],
           "reason": "PiP didTransitionToRenderSize no-op delegate. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10175,9 +10175,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 408
             }
           ],
           "reason": "PiP skipByInterval delegate completes immediately. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10190,9 +10190,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 408
             }
           ],
           "reason": "PiP skipByInterval delegate completes immediately. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10205,9 +10205,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 345
             }
           ],
           "reason": "PiP failedToStart delegate, identity guard and stop-pending branch. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10220,9 +10220,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 373
             }
           ],
           "reason": "PiP restoreUserInterface delegate, controller identity and completion handling. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10235,9 +10235,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 389
             }
           ],
           "reason": "PiP setPlaying callback, live stream is not independently pausable. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10250,9 +10250,9 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 405
             }
           ],
           "reason": "PiP didTransitionToRenderSize no-op delegate. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
@@ -10265,12 +10265,57 @@
           "targets": [
             {
               "path": "App/CarPlayPictureInPicture.swift",
-              "sha256": "76747a1b5906f98cc7ceb72027bbf85a1c052ea4fa20d096fff0b516c7219a7f",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
               "declaration": "func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,",
-              "line": 369
+              "line": 408
             }
           ],
           "reason": "PiP skipByInterval delegate completes immediately. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion. F04 increment 2: destination declaration and scope rechecked after locally reviewed source changes; see docs/development/F04-TAKEOVER-INCREMENT2.md."
+        },
+        {
+          "originCommit": "2b17cab402d4fd8b9a16480211a870d42e471d7f",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 87,
+          "originDeclaration": "private func ensureController() -> AVPictureInPictureController? {",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
+              "line": 100,
+              "declaration": "private func prepareController() {"
+            }
+          ],
+          "reason": "F04 increment 3: the former ensureController call is now prepareController, which waits for session activation before creating or rebuilding AVKit ownership."
+        },
+        {
+          "originCommit": "ffc00a1409a19f1339804aefcafa33602ce229ad",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 87,
+          "originDeclaration": "private func ensureController() -> AVPictureInPictureController? {",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
+              "line": 100,
+              "declaration": "private func prepareController() {"
+            }
+          ],
+          "reason": "F04 increment 3: the former ensureController call is now prepareController, which waits for session activation before creating or rebuilding AVKit ownership."
+        },
+        {
+          "originCommit": "75d6b348406041adefd43aeea2d4b73543571dc9",
+          "originSHA256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37",
+          "originLine": 87,
+          "originDeclaration": "private func ensureController() -> AVPictureInPictureController? {",
+          "targets": [
+            {
+              "path": "App/CarPlayPictureInPicture.swift",
+              "sha256": "7cd409a4ecd855c701a9dee935691afbcd5b0ac306b8cb1c3b4aec61508ea6ad",
+              "line": 100,
+              "declaration": "private func prepareController() {"
+            }
+          ],
+          "reason": "F04 increment 3: the former ensureController call is now prepareController, which waits for session activation before creating or rebuilding AVKit ownership."
         }
       ]
     },
@@ -11949,7 +11994,7 @@
           "targets": [
             {
               "path": "Tools/Kove450RRSourceSmoke.swift",
-              "sha256": "f77f2c8a89bf287d58c953dbee31e2d1fe6718db9089d0950e0dc876a445c85a",
+              "sha256": "4cf73723dfdb78596950c40d339be18b02be92e4958ad34b79414b419a0812b4",
               "declaration": "static func testBrowserMap() throws {",
               "line": 93
             }

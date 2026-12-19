@@ -61,3 +61,11 @@ RTP -> authenticate/decrypt -> decode to Float32 PCM
 - iPhone 端协商得到的 AAC/Opus 码流是否可被其他目标原样转发，取决于目标接收端协议及其是否接受相同 codec/configuration/时钟；当前车机输出并没有已验证的压缩码流 sink。
 - Apple Music 无损、Hi-Res、Dolby Atmos、AirPods 空间音频均不能从当前 PCM 播放路径推断为已支持。
 - 本文件是基于当前源码的路径审计，不代表端到端设备测量或产品验收。
+
+## Build145 音质取证
+
+上文为接管基线。当前 Provider 的浏览器 PCM16 分支将网络大端样本读入本机交错 Int16，并沿用浏览器 PCM16 小端线路。连续播放的中英文生产脚本已通过全部 Int16 值、六种采样率及单/双声道的 Node 对照。原生播放继续使用 AVAudioEngine，开启播放时记录协商格式、Mixer 格式和当时的 iOS 会话采样率及声道。Apple 平台的实际设备输出以端侧测量为准。Apple 提供 `AVAudioSession.sampleRate` 读取当前值。［[Apple AVAudioSession](https://developer.apple.com/documentation/avfaudio/avaudiosession/setpreferredsamplerate%28_%3A%29)］
+
+用同一台 iPhone、同一素材、同一输出和同一音量对照 Build144、Build145 音频开启、Build145 音频关闭、原生 CarPlay。对公开测试信号记录素材格式、协商格式、Mixer、系统会话及可读的数字接收端格式，分别核对声道与频率。只有真实数字输出可观测时才比较样本。Apple Music 的无损标记是素材和系统设置观察项，蓝牙链路按具体连接能力记录。［[Apple Music 无损说明](https://support.apple.com/en-us/118295)］
+
+对支持 Dolby Atmos 的选定曲目同时记录音乐设置、接收端模式和 AirPods 控制中心空间音频状态。验证连接、切换、退出投屏和中断后的状态。现有 CarPlay 接收能力仍为单/双声道 PCM16、AAC-LC 及单声道 Opus，因此 H01–H05 的实际无损、空间音频和高规格通过条件需要对应路由的设备证据。［[Apple Music 空间音频说明](https://support.apple.com/en-ie/109354)］
