@@ -42,6 +42,9 @@ if args.static_only:
 
 fixture = r'''
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 enum CarPlayControl: Equatable {
     case knobPrevious, knobNext, select, back, siri, home

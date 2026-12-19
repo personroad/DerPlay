@@ -9,6 +9,7 @@ Requires Apple SDK. This is not the iOS product or physical vehicle gate.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -25,6 +26,12 @@ DEFAULT_OLDER = '1bef236'
 PROVIDER = 'libCarWithinNativeUnit.dylib'
 SHARED = ('libDerPlayNativeBoundary.dylib', 'libDerPlayIntegrationContracts.dylib')
 CONSUMER = 'CarWithinNativeConsumer'
+REVIEWED_SHARED_SWAPS = {
+    'App/ProjectionAudioSession.swift': (
+        '64e9b954f6f605196cda92890a10c576b32ef00db71bc8008c8f766ff4a1aa1f',
+        'ba4636ddc32c6bd24c236264dc85afc3c92c51b9ec0f00226327b953d34dfe53',
+    ),
+}
 
 
 def command(args, cwd, log):
@@ -46,13 +53,33 @@ def source_identities(root, older):
                'Tools/prepare_carwithin_native_unit.py',
                'Modules/DerPlayIntegrationContracts/Package.swift',
                'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/IntegrationABIEpoch.swift'}
-    if changed and (changed != allowed or not (root / 'Architecture/NativeABIEpoch.json').is_file()):
+    reviewed_swaps = {path for path, pair in REVIEWED_SHARED_SWAPS.items()
+                      if (before.get(path), after.get(path)) == pair}
+    if changed and (changed - reviewed_swaps != allowed or not (root / 'Architecture/NativeABIEpoch.json').is_file()):
         raise ValueError('unreviewed SDK/native owner source context difference: ' + ', '.join(sorted(changed)))
     if changed:
         # Historical source is rebuilt into epoch 1, not a historical binary admission.
         new['recompiledHistoricalProviderInEpoch'] = 1
         new['reviewedContextChanges'] = sorted(changed)
+        new['reviewedSharedSwaps'] = sorted(reviewed_swaps)
     return old, new
+
+
+def align_shared_swift(old_stage, new_stage, before, after, approved):
+    if before.keys() != after.keys():
+        raise ValueError('actual shared native source membership differs')
+    changed = {path for path in before if before[path] != after[path]}
+    if changed != set(approved):
+        raise ValueError('staged shared Swift difference does not match the reviewed sources')
+    relative = Path('DerPlayNativeBoundary/Sources/DerPlayNativeBoundary')
+    for path in sorted(changed):
+        old_file, new_file = old_stage / relative / path, new_stage / relative / path
+        original, replacement = old_file.read_bytes(), new_file.read_bytes()
+        observed = tuple(hashlib.sha256(data).hexdigest() for data in (original, replacement))
+        if observed != (before[path], after[path]) or observed != REVIEWED_SHARED_SWAPS[path]:
+            raise ValueError('staged shared Swift source hash mismatch: ' + path)
+        old_file.write_bytes(replacement)
+    return {path: hashlib.sha256((old_stage / relative / path).read_bytes()).hexdigest() for path in before}
 
 
 def redirect_provider_sdk(text, older_root, current_root):
@@ -96,16 +123,18 @@ def main():
         new_membership = stage(new_stage, ROOT)
         for label, data in [('baseline', old_membership), ('upgrade', new_membership)]:
             (out / f'{label}-source-membership.json').write_text(json.dumps(data, indent=2) + '\n')
-        for key in ('sharedNativeFiles', 'nativeCryptoFiles'):
-            if old_membership[key] != new_membership[key]:
-                raise ValueError('actual shared native source membership differs: ' + key)
+        if old_membership['nativeCryptoFiles'] != new_membership['nativeCryptoFiles']:
+            raise ValueError('actual native source membership differs: nativeCryptoFiles')
+        effective_shared = align_shared_swift(old_stage, new_stage, old_membership['sharedNativeFiles'],
+                                             new_membership['sharedNativeFiles'], new.get('reviewedSharedSwaps', []))
+        if effective_shared != new_membership['sharedNativeFiles']:
+            raise ValueError('effective historical shared Swift sources differ from current sources')
         if new.get('recompiledHistoricalProviderInEpoch'):
             # Use the identical current SDK path in both builds, plus identical
             # current native boundary manifest and byte-verified shared sources.
             provider_manifest = old_stage / 'CarWithinNativeUnit/Package.swift'
             provider_manifest.write_text(redirect_provider_sdk(provider_manifest.read_text(), older_root, ROOT))
             shutil.copy2(new_stage / 'DerPlayNativeBoundary/Package.swift', old_stage / 'DerPlayNativeBoundary/Package.swift')
-            import hashlib
             effective = {}
             for name in ('CarWithinNativeUnit', 'DerPlayNativeBoundary'):
                 manifest = old_stage / name / 'Package.swift'
@@ -115,6 +144,7 @@ def main():
                 'epoch': 1, 'historicalProviderCommit': old['producerCommit'],
                 'sharedContextCommit': new['producerCommit'],
                 'sharedContextHashes': new['sharedSourceHashes'],
+                'effectiveHistoricalSharedSwiftHashes': effective_shared,
                 'effectiveHistoricalManifestSHA256': effective,
                 'legacyBinaryAdmission': False}, indent=2)+'\n')
         old_pkg, new_pkg = old_stage / 'CarWithinNativeUnit', new_stage / 'CarWithinNativeConsumer'

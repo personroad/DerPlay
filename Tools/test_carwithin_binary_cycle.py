@@ -33,6 +33,32 @@ class ManifestTests(unittest.TestCase):
                     redirect_provider_sdk(bad, alias, target)
 
 
+    def test_reviewed_projection_audio_owner_is_staged_for_both_providers(self):
+        from test_carwithin_binary_revision_cycle import (
+            DEFAULT_OLDER, REVIEWED_SHARED_SWAPS, ROOT, align_shared_swift,
+        )
+        path, (older_digest, current_digest) = next(iter(REVIEWED_SHARED_SWAPS.items()))
+        owner = Path('DerPlayNativeBoundary/Sources/DerPlayNativeBoundary') / path
+        before, after = {path: older_digest}, {path: current_digest}
+        with tempfile.TemporaryDirectory() as tmp:
+            historical, current = Path(tmp) / 'historical', Path(tmp) / 'current'
+            for stage in (historical, current):
+                (stage / owner).parent.mkdir(parents=True)
+            older_source = subprocess.check_output(['git', 'show', f'{DEFAULT_OLDER}:{path}'], cwd=ROOT)
+            current_source = (ROOT / path).read_bytes()
+            (historical / owner).write_bytes(older_source)
+            (current / owner).write_bytes(current_source)
+            with self.assertRaisesRegex(ValueError, 'does not match the reviewed'):
+                align_shared_swift(historical, current, before, after, [])
+            self.assertEqual((historical / owner).read_bytes(), older_source)
+            (current / owner).write_bytes(current_source + b'\n')
+            with self.assertRaisesRegex(ValueError, 'source hash mismatch'):
+                align_shared_swift(historical, current, before, after, [path])
+            (current / owner).write_bytes(current_source)
+            self.assertEqual(align_shared_swift(historical, current, before, after, [path]), after)
+            self.assertEqual((historical / owner).read_bytes(), current_source)
+
+
 @unittest.skipUnless(shutil.which('cc'), 'native C compiler required')
 class BinaryCycleTests(unittest.TestCase):
     def setUp(self):
