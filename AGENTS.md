@@ -1,7 +1,7 @@
 # DerPlay AI 开发接管入口（现行）
 
 原接管基线为 7169f21，已继承 20831a8 完整交接，当前处于 Build145 第三次开发检查点。先读 [第三次接管增量](docs/development/F04-TAKEOVER-INCREMENT3.md)、[第二次接管增量](docs/development/F04-TAKEOVER-INCREMENT2.md)、[接管检查点](docs/development/F04-TAKEOVER-CHECKPOINT.md)、[54项专项台账](docs/development/F04-CHECKPOINT.md) 及 [真机门禁](docs/development/F04-DEVICE-ACCEPTANCE.md)。前序 Build144 接续 Build143 Intel full #50188113682。修复历史 SDK 路径及三处输出枚举警告。下文 Build143 为前序记录，双架构 full 以新提交复验。
-Build143 基于已通过 Apple Silicon full 的 Build142 Fix2 `588bd1ee`（Run #50070175650，四模式、产品保护、独立 Provider 周期及未签名 IPA 通过）。当前候选启用 ABI epoch 1：SDK/NativeBoundary 生产 Library Evolution、不同源码/二进制 SDK 交叉验证、实际产物 ABI 硬门禁；历史 Provider 必须重新编译进入新 epoch，不能直接混用旧非 resilient 二进制。Build143 本地验证及真实 Apple 待验收状态见 Evidence 与 `docs/architecture/BUILD143-ABI-EPOCH.md`。 所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。 当前 CarWithin 集成 revision 为 `derplay-f04-audio-route-checkpoint3`；provider unit SHA256 `bead4f98a005552a39975db1af57a57f7bee7d0a714aaa19f84c6acffd01d91a`，adapter unit SHA256 `c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f`。
+Build143 基于已通过 Apple Silicon full 的 Build142 Fix2 `588bd1ee`（Run #50070175650，四模式、产品保护、独立 Provider 周期及未签名 IPA 通过）。当前候选启用 ABI epoch 1：SDK/NativeBoundary 生产 Library Evolution、不同源码/二进制 SDK 交叉验证、实际产物 ABI 硬门禁；历史 Provider 必须重新编译进入新 epoch，不能直接混用旧非 resilient 二进制。Build143 本地验证及真实 Apple 待验收状态见 Evidence 与 `docs/architecture/BUILD143-ABI-EPOCH.md`。 所有者确认 CarWithin 与 DerPlay 同属本人、不同 GitHub 账号；工程及许可边界仍保持。 当前 CarWithin 集成 revision 为 `derplay-f04-audio-route-checkpoint5`；provider unit SHA256 `bf302d9705edbb7dd48276aa9f647acaf24aad4e915ffbdb08d2cc624e8d1242`，adapter unit SHA256 `c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f`。
 
 ## 必读顺序
 
