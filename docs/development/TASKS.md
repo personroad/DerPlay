@@ -141,3 +141,8 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 - A04/C05：新增系统路由变更原因、category/mode/options、当前 input/output port type、声道数、available input port types、sample rate 诊断；不记录 UID 或设备名称。
 - 本地回归：route policy、共享音频会话/中断状态、64 组能力组合、2304 组隐私与路由判定、PiP 租约、浏览器 PCM 全样本及便携 native-link smoke 通过。
 - 仍阻塞：CarAudio 的虚拟/物理身份无法仅凭公开端口类型可靠区分；原 UFR150 VVL 记录证明 `.playAndRecord` + speaker override 会导致媒体 102 被系统秒拆。CarAudio 静音不是本轮已修复项；Apple Full 与设备复验未执行。
+
+### Build146 Increment11
+- C05/D01/F04: retire stopped native playback graph before queue admission; rebuild on next admitted packet; clear retired feedback.
+- E03/F04: retire microphone capture on converter input format mismatch; fresh negotiation required.
+- Source commit: 2ddd302395bbfdfe260cee8d1933697587e94ddf。CarAudio suppression remains; physical/virtual identity and actual output unresolved. Apple Full and device acceptance NOT RUN.
