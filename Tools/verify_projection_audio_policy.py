@@ -19,9 +19,9 @@ require("setCategory(" not in engine and "setActive(" not in engine,
         "CarPlay stream does not mutate AVAudioSession category or activation directly")
 require('overrideOutputAudioPort(.speaker)' not in policy and '.defaultToSpeaker' not in policy,
         "shared owner never forces the speaker")
-require('portType == .carAudio' in engine and engine.count('guard !suppressLocalCarAudioReplay()') == 2,
+require('portType == .carAudio' in engine and engine.count('!suppressLocalCarAudioReplay()') == 2,
         "native replay is guarded before and after session preparation")
-require(engine.index('if let onBrowserAudio') < engine.index('guard !suppressLocalCarAudioReplay()'),
+require(engine.index('if let onBrowserAudio') < engine.index('!suppressLocalCarAudioReplay()'),
         "browser forwarding is independent of local replay guard")
 release = policy[policy.index("public static func deactivateSessionIfIdle"):]
 require("setCategory(" not in release,
@@ -42,7 +42,7 @@ require('self.playbackGeneration == generation' in engine and engine.count('play
 require('player = nil; engine = nil' in engine,
         'route recovery rebuilds the native playback graph')
 
-require(engine.index('if let microphone, !microphoneStartRequested') < engine.index('guard !suppressLocalCarAudioReplay()'),
+require(engine.index('if let microphone, !microphoneStartRequested') < engine.index('!suppressLocalCarAudioReplay()'),
         'private microphone request is independent of local replay suppression')
 require('needsMicrophone: false' in engine and engine.index('guard granted else') < engine.index('self.prepareCaptureSession()'),
         'ordinary playback does not request duplex before microphone permission')
@@ -51,3 +51,10 @@ require('guard ticket.claim()' in engine and '!ticket.isCancelled' in engine and
 stop = engine[engine.index('private func stopOnQueue()'):engine.index('final class NativeAudioDecoder')]
 require('if sessionLease' in stop and 'deactivateSessionIfIdle' not in stop,
         'RTP stream retirement releases lease without deactivating the full media session')
+
+require('AVAudioSession.interruptionNotification' in engine and 'removeObserver(interruptionObserver)' in engine,
+        'native playback interruption observer is scoped to stream lifetime')
+require('guard !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay()' in engine and
+        'self.resumeDenied = !options.contains(.shouldResume)' in engine and
+        'self.retirePlaybackGraph()' in engine,
+        'native playback retires queued audio and respects interruption resume denial')

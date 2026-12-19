@@ -37,6 +37,9 @@ final class CarPlayAudio {
     private var playbackGeneration: UInt64 = 0
     #if os(iOS)
     private var routeObserver: NSObjectProtocol?
+    private var interruptionObserver: NSObjectProtocol?
+    private var playbackInterrupted = false
+    private var resumeDenied = false
     #endif
     private var microphoneStartRequested = false
     private var sessionLease = false
@@ -87,6 +90,23 @@ final class CarPlayAudio {
                     }
                 }
             }
+            if onBrowserAudio == nil, self.interruptionObserver == nil {
+                self.interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
+                    guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                          let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+                    let options = AVAudioSession.InterruptionOptions(rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+                    self?.queue.async { [weak self] in
+                        guard let self, self.active else { return }
+                        if type == .began {
+                            self.playbackInterrupted = true
+                            self.retirePlaybackGraph()
+                        } else if type == .ended, self.playbackInterrupted {
+                            self.playbackInterrupted = false
+                            self.resumeDenied = !options.contains(.shouldResume)
+                        }
+                    }
+                }
+            }
             #endif
             self.data.onPacket = { [weak self] in self?.receive($0) }
         }
@@ -115,7 +135,7 @@ final class CarPlayAudio {
             }
             guard let buffer = try decoder.decode(packet.samples) else { return }
             #if os(iOS)
-            guard !suppressLocalCarAudioReplay() else { return }
+            guard !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay() else { return }
             #endif
             let frames = Int(buffer.frameLength)
             guard playbackFlow.canEnqueue(frames: frames, sampleRate: format.sampleRate) else { overflowPackets += 1; return }
@@ -187,14 +207,7 @@ final class CarPlayAudio {
                 suppressedCarAudio = true
                 onLog?("F04 route guard: CarAudio selected; local replay suppressed without route override")
             }
-            if playing {
-                playbackGeneration &+= 1
-                player?.stop(); engine?.stop(); playbackFlow.clearQueue()
-                player = nil; engine = nil
-                playing = false
-                firstTimestamp = nil
-                feedbackLock.lock(); renderedSampleTime = nil; feedbackLock.unlock()
-            }
+            retirePlaybackGraph()
             return true
         }
         if suppressedCarAudio {
@@ -202,6 +215,15 @@ final class CarPlayAudio {
             onLog?("F04 route guard: non-CarAudio route; local replay eligible")
         }
         return false
+    }
+    private func retirePlaybackGraph() {
+        guard engine != nil || playing else { return }
+        playbackGeneration &+= 1
+        player?.stop(); engine?.stop(); playbackFlow.clearQueue()
+        player = nil; engine = nil
+        playing = false
+        firstTimestamp = nil
+        feedbackLock.lock(); renderedSampleTime = nil; feedbackLock.unlock()
     }
     #endif
 
@@ -251,6 +273,7 @@ final class CarPlayAudio {
         playbackGeneration &+= 1
         #if os(iOS)
         if let routeObserver { NotificationCenter.default.removeObserver(routeObserver); self.routeObserver = nil }
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver); self.interruptionObserver = nil }
         #endif
         if let microphone { microphone.cancelPendingActivation(); DispatchQueue.main.async { microphone.stop() } }; microphone = nil
         data.stop(); control.stop(); player?.stop(); engine?.stop(); playbackFlow.clearQueue()
