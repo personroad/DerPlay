@@ -11,6 +11,7 @@ struct ReceiverConfiguration {
     var width = 1920, height = 1080, maxFPS = 30, widthPhysicalMM = 200
     var audioEnabled = false, rightHandDrive = false
     var externalMapEnabled = false
+    var usesCarLinkAAC = false
     var dockPosition: DerPlayDockPosition = .automatic
     var localProtocolSafeArea: LocalProtocolSafeArea? = nil
     var protocolAreaOverride: DisplayViewArea.ProtocolOverride? = nil
@@ -22,6 +23,19 @@ struct ReceiverConfiguration {
 
 @main struct DerPlayDockSmoke {
     static func main() throws {
+        var carLinkAudio = ReceiverConfiguration()
+        carLinkAudio.audioEnabled = true
+        let originalFormats = CarPlayInfoHostAdapter.build(carLinkAudio)["audioFormats"] as! [[String: Any]]
+        carLinkAudio.usesCarLinkAAC = true
+        let carLinkFormats = CarPlayInfoHostAdapter.build(carLinkAudio)["audioFormats"] as! [[String: Any]]
+        precondition(originalFormats.count == carLinkFormats.count)
+        for (original, actual) in zip(originalFormats, carLinkFormats) {
+            var expected = original
+            if expected["type"] as? Int == 102 {
+                expected["audioOutputFormats"] = 0x800000
+            }
+            precondition(NSDictionary(dictionary: actual).isEqual(to: expected))
+        }
         var count = 0
         func check(_ pass: Bool, _ label: String) {
             precondition(pass, label); count += 1
