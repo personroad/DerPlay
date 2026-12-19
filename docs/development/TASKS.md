@@ -203,3 +203,4 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 
 ### Build146 Fix1 deployment recovery
 CI 50441298677 (edf4cc1) F04 Apple 19/19, product protection 5/5; IPA blocked by historical provenance and output retirement. ff0333b updates the CarLife generation-bound resource fixture; Fix1 revalidates historical source map and ledger against exact current source (13 pending, 80 stale, 2 ambiguous -> zero). See BUILD146-FIX1-PROVENANCE.md and delivery evidence. No audio runtime changes relative to deployed Increment20. Apple CI and device matrix remain pending on Fix1; user deploys the candidate, no remote push here.
+Fix1 explicit pinned 2b17cab candidate review also revalidated 10 pending dispositions, 37 stale anchors and one ambiguous initializer to zero; both historical and candidate strict gates are retained. See BUILD146-FIX1-CANDIDATE-REVIEW.md.
