@@ -724,13 +724,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "line": 395
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "line": 406
             }
           ],
@@ -772,13 +772,13 @@
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func fail(_ message: String) {",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "line": 395
             },
             {
               "path": "App/NativeReceiver.swift",
               "declaration": "private func notifyFailure() {",
-              "sha256": "53694988b04695c023c4e9e319a52855b4d367bafa51fc27ccd05d3a4f62bc45",
+              "sha256": "e36aba30db18aa42ffa3f4d942daf7c5ef134328fa1f5cc713137c6be868afab",
               "line": 406
             }
           ],
