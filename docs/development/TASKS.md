@@ -131,3 +131,7 @@ Build143 Intel full #50188113682（51a32417）来源、产品保护和四种链�
 ### Build146 Increment6
 - Native local playback now retires its graph on interruption and honors shouldResume denial for the lifetime of the stream. Browser forwarding remains independent. Microphone interruption and cross-stream denial remain open; no claim of physical route recovery.
 - CarAudio silence, route identity, T11 and Apple/device acceptance remain blocked.
+
+### Build146 Increment7
+- Shared media-session interruption gate survives RTP replacement. Private capture is cancelled on interruption and requires a fresh negotiated stream; automatic microphone resume is intentionally not implemented. Browser forwarding remains independent.
+- CarAudio silence and physical/virtual identity remain unresolved; no Apple build or device acceptance claimed.

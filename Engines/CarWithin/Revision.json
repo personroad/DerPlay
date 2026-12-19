@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "revisionID": "derplay-f04-audio-route-checkpoint6",
+  "revisionID": "derplay-f04-audio-route-checkpoint7",
   "kind": "local-integrated",
   "status": "active",
-  "sourceCommit": "c69f0b27d8b944d1292602ae65c5f769be72194b",
-  "derivedFromRevisionID": "derplay-f04-audio-route-checkpoint5",
+  "sourceCommit": "8efae967427d0225c0f890af69e8b282b2df550f",
+  "derivedFromRevisionID": "derplay-f04-audio-route-checkpoint6",
   "activeUpstreamCommit": null,
   "upstreamRepository": "https://github.com/xmz28/CarWithin.git",
-  "providerUnitSHA256": "a15dea91fd6d5983f956171007e8ab823eb4954d690509e0db9b46d04646afcd",
+  "providerUnitSHA256": "3a82d9c7721752ab7b5d63aa925fdb9c9f8dea3c731f2a5cd6ed6c6f614336fc",
   "adapterUnitSHA256": "c7743ed3d224dfa47f68a1b5927d7388a71e9cac5d83207f27be5d795688dd5f"
 }
