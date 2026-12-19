@@ -143,8 +143,7 @@ final class CarLifeOutput {
     }
 
     private func accept(_ connection: NWConnection, channel: Int) {
-        let id = UUID()
-    let peer: String
+        let peer: String
         if case .hostPort(let host, _) = connection.endpoint { peer = "\(host)".split(separator: "%").first.map(String.init) ?? "\(host)" }
         else { peer = CWL("车机") }
         if let existing = session, existing.peer != peer {
@@ -647,6 +646,7 @@ private final class Session {
     // Device information the auth hash is computed over; kept equal to the OpenXPlay relay.
     private static let brand = "OpenXPlay", model = "Relay", sdk = "1"
 
+    let id = UUID()
     let peer: String
     private(set) var active = true
     private(set) var authenticated = false

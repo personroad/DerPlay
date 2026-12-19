@@ -241,3 +241,7 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - CarLink direct and compatible relay receive navigation/Siri as PCM voice and calls as PCM telephony. A negotiated CarPlay microphone port requests the CarLink mono PCM input in 20 ms frames. Return to the source's negotiated PCM/Opus profile. The dedicated vehicle callback is independent of browser audio and is scoped to the active media and output.
 - EasyConn uses the SDK's separate TTS start/data/stop flow for navigation, independently of music. Short prompts queue within a bounded window before their own acknowledged token. The SDK's talkie role does not establish a CarPlay telephony route. EasyConn call playback and microphone routing are open pending a verified vehicle telephony trace or SDK interface.
 - Both static audio route checks, upstream review and exact source locks were checked. Swift/Rust/Xcode build, iPhone/receiver playback, navigation focus and two-way voice acceptance have not run.
+
+### Build146 Fix4 — vehicle audio Apple CI recovery
+- Apple Silicon Full run 50486140967 failed on candidate 827fdc2. CarLife now assigns the UUID to each Session, including the retirement fixture. The shared standalone PXC test driver compiles the production command catalogue.
+- Apple CI rerun and vehicle acceptance remain pending.

@@ -55,6 +55,7 @@ func CWL(_ text: String, _ args: [String] = []) -> String { text }
 final class FixtureListener { func cancel() {} }
 struct VideoParameterSets { enum Codec { case h264 }; init(codec: Codec) {} }
 final class Session {
+    let id = UUID()
     var log: ((String)->Void)?, onState: ((String)->Void)?, onTouches: (([TouchPoint])->Void)?
     var onControl: ((CarPlayControl)->Void)?, onKeyframeRequest: ((String)->Void)?
     var authenticated = false
