@@ -4,10 +4,37 @@ import Foundation
 import AVFoundation
 #endif
 
+/// Tracks only the Bluetooth HFP option introduced by projection. Kept platform-neutral
+/// so its ownership transitions can be exercised without an Apple SDK or audio hardware.
+struct ProjectionHFPAdmissionOwnership {
+    enum Change: Equatable { case none, add, remove }
+    private(set) var ownsAdmission = false
+
+    func proposedChange(needsMicrophone: Bool, optionAlreadyPresent: Bool) -> Change {
+        if needsMicrophone { return optionAlreadyPresent ? .none : .add }
+        return ownsAdmission ? .remove : .none
+    }
+
+    mutating func commit(_ change: Change) {
+        switch change {
+        case .add: ownsAdmission = true
+        case .remove: ownsAdmission = false
+        case .none: break
+        }
+    }
+
+    mutating func reset() { ownsAdmission = false }
+}
+
 /// Shared Apple audio-session owner for projection and background playback.
 /// The existing render queue and counters are retained, not duplicated.
 public enum ProjectionAudioSession {
     public static let renderQueue = DispatchQueue(label: "TDSCarKit.audio", qos: .userInteractive)
+    #if os(iOS)
+    // Compatible sessions may carry HFP options owned by another host feature; the
+    // state machine removes only the bit this projection owner itself introduced.
+    private static var bluetoothHFPAdmission = ProjectionHFPAdmissionOwnership()
+    #endif
     // Audio decoding never blocks the video/RTSP queue. All streams share this queue.
     // Access only on renderQueue, including stream start and queued teardown.
     private static var playingStreams = 0
@@ -63,20 +90,29 @@ public enum ProjectionAudioSession {
         if holdsBackgroundAudioSession || session.categoryOptions.contains(.mixWithOthers) {
             options.insert(.mixWithOthers)
         }
+        var hfpChange: ProjectionHFPAdmissionOwnership.Change = .none
         if category == .playAndRecord {
             options.insert(.allowBluetoothA2DP)
-            if needsMicrophone {
-                #if compiler(>=6.2)
-                options.insert(.allowBluetoothHFP)
-                #else
-                options.insert(.allowBluetooth)
-                #endif
+            #if compiler(>=6.2)
+            let hfpOption: AVAudioSession.CategoryOptions = .allowBluetoothHFP
+            #else
+            let hfpOption: AVAudioSession.CategoryOptions = .allowBluetooth
+            #endif
+            hfpChange = bluetoothHFPAdmission.proposedChange(
+                needsMicrophone: needsMicrophone,
+                optionAlreadyPresent: options.contains(hfpOption))
+            switch hfpChange {
+            case .add: options.insert(hfpOption)
+            case .remove: options.remove(hfpOption)
+            case .none: break
             }
         }
         let mode = compatible ? session.mode : .default
         if session.category != category || session.mode != mode || session.categoryOptions != options {
             try session.setCategory(category, mode: mode, options: options)
         }
+        if category == .playAndRecord { bluetoothHFPAdmission.commit(hfpChange) }
+        else { bluetoothHFPAdmission.reset() }
         try session.setActive(true)
 
         // CarAudio alone cannot distinguish a physical receiver from our virtual receiver.

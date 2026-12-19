@@ -22,3 +22,8 @@ Build143 基于已通过 Apple Silicon full 的 Build142 Fix2 `588bd1ee`（Run #
 优先执行 Build143 full（Apple Silicon 及 Intel）；核实新 epoch 三模块真实编译、警告、公开接口、ABI 描述、独立消费/Provider 周期、四种链接及产品保护。Linux SDK 四组合仅同工具链 common API 验证，历史非 resilient iOS 二进制、跨工具链、设备及性能仍未认证。音频旧 API、AppIntents、内存/线程/生命周期和预编译产物复用待处理；cache 接入已做、实际命中率未证明。原有功能保持。F03/F04/F05/F06 按底层验收后的既定顺序推进。
 
 每次交付更新 TASKS 状态、实际 commit/tree、实施内容、测试命令/结果、失败与阻塞、下一步。只保存当前有效证据，单 ZIP；文档变更不冒充新产品 Build。新 AI 不需要旧版本归档即可从这里开始。
+
+
+## Build146 Increment9（当前接续）
+
+当前活动分支在 Increment8 上完成 HFP 准入所有权清理。阅读 `docs/development/F04-TAKEOVER-INCREMENT9.md`。投屏会话只移除自己先前加入的 HFP option，不清理其他宿主既有选项；A2DP 输出准入保留。已通过本地音频策略、会话/中断、能力、隐私、PiP、浏览器 PCM、车把、配置、引擎来源和 portable native-link 回归。Apple Full 与设备矩阵仍未运行。CarAudio 虚拟/物理身份不可靠、虚拟路由无声问题继续阻塞；不得将本次状态修复表述为 CarPlay 声音已恢复。

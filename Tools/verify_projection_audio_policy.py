@@ -34,11 +34,21 @@ require("let compatible = session.category == .playAndRecord" in policy and
         "let mode = compatible ? session.mode : .default" in policy,
         "compatible playback and duplex categories retain mode/options across stream gaps")
 require("options.insert(.allowBluetoothA2DP)" in policy and
-        "options.insert(.allowBluetoothHFP)" in policy and
-        "#if compiler(>=6.2)" in policy and "options.insert(.allowBluetooth)" in policy,
+        "let hfpOption: AVAudioSession.CategoryOptions = .allowBluetoothHFP" in policy and
+        "let hfpOption: AVAudioSession.CategoryOptions = .allowBluetooth" in policy and
+        "#if compiler(>=6.2)" in policy,
         "duplex route admits A2DP output and conditionally admits HFP input using the active SDK spelling")
 require("session.categoryOptions != options" in policy,
         "shared audio owner repairs missing route-admission options without resetting compatible session mode")
+require("ProjectionHFPAdmissionOwnership" in policy and
+        "bluetoothHFPAdmission.proposedChange(" in policy and
+        "bluetoothHFPAdmission.commit(hfpChange)" in policy and
+        "bluetoothHFPAdmission.reset()" in policy,
+        "projection owner delegates HFP option lifetime to an explicit ownership state machine")
+require("options.insert(.allowBluetoothA2DP)" in policy and
+        "case .add: options.insert(hfpOption)" in policy and
+        "case .remove: options.remove(hfpOption)" in policy,
+        "microphone-free reuse removes only owned HFP admission while preserving A2DP output")
 require("session.category == .playback && playingStreams == 0" in policy,
         "auxiliary mixing does not reconfigure active projection playback")
 require('AVAudioSession.routeChangeNotification' in engine and 'removeObserver(routeObserver)' in engine,
@@ -69,8 +79,41 @@ require('guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeD
         'native playback retires queued audio and respects interruption resume denial')
 require('private let interruptionGate = MediaAudioInterruptionGate()' in (root / 'Engines/CarWithin/Source/CarPlayMediaSession.swift').read_text(), 'interruption gate survives RTP replacement')
 
-# Compile the actual platform-independent gate and exercise replacement/denial transitions.
+# Compile the actual platform-independent HFP ownership state machine and exercise
+# owner-added versus pre-existing host options across duplex-to-playback transitions.
 import subprocess, tempfile
+hfp = policy[policy.index("struct ProjectionHFPAdmissionOwnership"):policy.index("/// Shared Apple audio-session owner")]
+with tempfile.TemporaryDirectory() as tmp:
+    source = Path(tmp) / 'hfp.swift'
+    test = [
+        'import Foundation', hfp,
+        'var owned = ProjectionHFPAdmissionOwnership()',
+        'precondition(owned.proposedChange(needsMicrophone: true, optionAlreadyPresent: false) == .add)',
+        'owned.commit(.add)',
+        'precondition(owned.ownsAdmission)',
+        'precondition(owned.proposedChange(needsMicrophone: true, optionAlreadyPresent: true) == .none)',
+        'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .remove)',
+        'owned.commit(.remove)',
+        'precondition(!owned.ownsAdmission)',
+        'precondition(owned.proposedChange(needsMicrophone: false, optionAlreadyPresent: false) == .none)',
+        'var hostOwned = ProjectionHFPAdmissionOwnership()',
+        'precondition(hostOwned.proposedChange(needsMicrophone: true, optionAlreadyPresent: true) == .none)',
+        'precondition(!hostOwned.ownsAdmission)',
+        'precondition(hostOwned.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
+        'precondition(!hostOwned.ownsAdmission)',
+        'var failedApply = ProjectionHFPAdmissionOwnership()',
+        'precondition(failedApply.proposedChange(needsMicrophone: true, optionAlreadyPresent: false) == .add)',
+        'precondition(failedApply.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
+        'var reset = ProjectionHFPAdmissionOwnership()',
+        'precondition(reset.proposedChange(needsMicrophone: true, optionAlreadyPresent: false) == .add)',
+        'reset.reset()',
+        'precondition(reset.proposedChange(needsMicrophone: false, optionAlreadyPresent: true) == .none)',
+        'print("PASS: actual Swift HFP ownership adds/releases only projection-owned option; preserves pre-existing host option")',
+    ]
+    source.write_text('\n'.join(test) + '\n')
+    subprocess.run(['swift', str(source)], check=True)
+
+# Compile the actual platform-independent gate and exercise replacement/denial transitions.
 with tempfile.TemporaryDirectory() as tmp:
     source = Path(tmp) / 'main.swift'
     gate = engine[engine.index('final class MediaAudioInterruptionGate'):engine.index('final class CarPlayAudio')]

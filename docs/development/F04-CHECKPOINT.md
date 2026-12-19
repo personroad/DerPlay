@@ -69,3 +69,10 @@
 - A04/C05：路由变更日志增加系统变更原因、类别、mode/options、当前输入/输出端口类型及声道数、可用输入端口类型和采样率；不记录设备 UID/名称。
 - 自动化：路由策略静态门禁、共享会话状态测试、64 组能力准入、2304 组隐私/路由决策、PiP 租约、浏览器 PCM 全样本回归通过；便携 native link smoke 通过（Linux Foundation/边界 warnings 不作为 Apple ABI 证据）。
 - 未解决：CarAudio 仍不能从公开 `AVAudioSessionPortDescription.portType` 可靠区分虚拟与物理 CarPlay；本机虚拟 CarPlay 场景中音频回环与 iPhone 扬声器输出存在已记录的 iOS 会话冲突，不能宣称已修复。Apple Full、iPhone/车机真机验收未运行。
+
+
+### Build146 Increment9（HFP 准入所有权清理）
+- 修复 Increment8 的状态残留边界：兼容 `.playAndRecord` 会话保留旧 `categoryOptions` 时，之前由投屏所有者加入的 HFP 准入可能在后续无麦克风激活中残留。
+- 现在通过平台无关的 Swift 状态机仅追踪本所有者实际新增的 HFP bit；状态变更在 setCategory 成功后提交，失败不会误删其他宿主后来加入的选项。后续无麦克风双工激活只移除自己新增的 HFP，保留 A2DP、现有 mode/options 及其他宿主原先拥有的 HFP。
+- 增加源码回归门禁；策略静态检查、Swift parse、共享队列/中断/票据、64 组能力、2304 组隐私路由、PiP、浏览器 PCM、车把、配置、引擎来源与 Linux portable link 全部通过。
+- Apple Full、iPhone、A2DP/HFP、物理 CarPlay 与虚拟 CarPlay 真机仍未运行；CarAudio 虚拟/物理识别及虚拟路由无声问题仍阻塞。详见 [Increment9](F04-TAKEOVER-INCREMENT9.md)。
