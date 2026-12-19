@@ -133,6 +133,28 @@ for mode in [-1, 0, 1, 2, 3] {
  }
 }
 print("PASS: \\(sinkChecks) remote/local mode × browser transport × port × selected audio sink combinations")
+var integratedChecks = 0
+for mode in [-1, 0, 1, 2, 3] {
+ for browser in [false, true] {
+  for port in [false, true] {
+   for output in ProjectionSoundOutput.allCases {
+    for required in [false, true] {
+     for global in [false, true] {
+      for device in [nil, false, true] as [Bool?] {
+       let external = ProjectionAudioAdmission.externalRequested(mode: mode, browserOutput: browser, hasOutputPort: port)
+       let sink = ProjectionAudioAdmission.hasAudioSink(mode: mode, browserOutput: browser, hasOutputPort: port, output: output, required: required)
+       let enabled = ProjectionAudioAdmission.enabled(global: global, device: device, externalRequested: external,
+           required: required, supported: sink)
+       precondition(enabled == (external && sink && (required || (global && (device ?? true)))))
+       integratedChecks += 1
+      }
+     }
+    }
+   }
+  }
+ }
+}
+print("PASS: \\(integratedChecks) end-to-end admission combinations across modes, sinks and preferences")
 var checks = 0
 for global in [false, true] {
  for device in [nil, false, true] as [Bool?] {
