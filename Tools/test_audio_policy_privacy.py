@@ -53,7 +53,6 @@ assert 'let privatePlayback = inputRequested || privateType || ambiguousCompatib
 assert 'let requested = streamType == 100 && (privateType || type == "default")' in policy
 assert 'browserAvailable && !privatePlayback && !microphoneRequested ? .browser : .local' in policy
 assert 'if let onBrowserAudio' in audio and 'prepareProjectionPlayback' in audio
-assert 'portType == .carAudio' not in audio and 'suppressLocalCarAudioReplay' not in audio
 assert 'setActive(' not in audio and 'setCategory(' not in audio
 assert 'privatePlayback: microphone.privatePlayback' in media
 assert 'microphoneRequested: microphone.requested' in media

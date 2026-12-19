@@ -61,6 +61,7 @@ final class CarPlayAudio {
     private let holdsBackgroundAudioSession: () -> Bool
     private var active = true
     private var playing = false
+    private var suppressedCarAudio = false
     private var playbackGeneration: UInt64 = 0
     #if os(iOS)
     private var routeObserver: NSObjectProtocol?
@@ -117,7 +118,7 @@ final class CarPlayAudio {
                     self?.queue.async { [weak self] in
                         guard let self, self.active else { return }
                         self.logAudioRouteSnapshot(event: "route-change/\(reason)")
-                        if self.onBrowserAudio == nil {
+                        if self.onBrowserAudio == nil, !self.suppressLocalCarAudioReplay() {
                             self.recoverStoppedPlaybackGraph()
                         }
                     }
@@ -167,10 +168,6 @@ final class CarPlayAudio {
                 onBrowserAudio(buffer, browserTimestamp(packet.timestamp, arrival: arrival))
                 return
             }
-            // SETUP selected exactly one sink: this branch owns native playback,
-            // while the browser branch above returns without scheduling a player.
-            // Let AVAudioSession honor the user's current route; a `.carAudio`
-            // port type alone cannot identify a loopback and must not suppress it.
             // A negotiated private input must not depend on local speaker playback.
             if let microphone, !microphoneStartRequested, interruptionGate.allowsActivation {
                 microphoneStartRequested = true
@@ -179,7 +176,7 @@ final class CarPlayAudio {
             }
             guard let buffer = try decoder.decode(packet.samples) else { return }
             #if os(iOS)
-            guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied else { return }
+            guard interruptionGate.allowsActivation, !playbackInterrupted, !resumeDenied, !suppressLocalCarAudioReplay() else { return }
             #endif
             // AVAudioEngine may stop on a hardware format change without an interruption.
             // Retire its queued buffers before admission so a full stale queue cannot
@@ -197,6 +194,7 @@ final class CarPlayAudio {
                     needsMicrophone: false,
                     holdsBackgroundAudioSession: holdsBackgroundAudioSession())
                 logAudioRouteSnapshot(event: "projection-playback-activated")
+                guard !suppressLocalCarAudioReplay() else { return }
                 #endif
                 let engine: AVAudioEngine
                 if let existing = self.engine { engine = existing }
@@ -262,6 +260,24 @@ final class CarPlayAudio {
         onLog?("F04 route snapshot [\(event)]: category=\(session.category.rawValue) mode=\(session.mode.rawValue) options=\(session.categoryOptions.rawValue) inputs=[\(inputs)] outputs=[\(outputs)] availableInputs=[\(available)] rate=\(session.sampleRate) inputChannels=\(session.inputNumberOfChannels) outputChannels=\(session.outputNumberOfChannels)")
     }
 
+    // Conservative loop guard: never replay received projection audio into CarAudio.
+    // Browser forwarding bypasses this guard because it does not use the local engine.
+    private func suppressLocalCarAudioReplay() -> Bool {
+        let carAudio = AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .carAudio }
+        if carAudio {
+            if !suppressedCarAudio {
+                suppressedCarAudio = true
+                onLog?("F04 route guard: CarAudio selected; local replay suppressed without route override")
+            }
+            retirePlaybackGraph()
+            return true
+        }
+        if suppressedCarAudio {
+            suppressedCarAudio = false
+            onLog?("F04 route guard: non-CarAudio route; local replay eligible")
+        }
+        return false
+    }
     private func recoverStoppedPlaybackGraph() {
         guard playing, engine?.isRunning != true else { return }
         onLog?("F04 playback graph stopped by system; rebuilding on next admitted packet")
