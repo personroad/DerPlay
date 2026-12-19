@@ -17,8 +17,12 @@ require(".defaultToSpeaker" not in engine,
         "CarPlay stream does not request default-to-speaker for ordinary playback")
 require("setCategory(" not in engine and "setActive(" not in engine,
         "CarPlay stream does not mutate AVAudioSession category or activation directly")
-require('portType == .carAudio' in policy and 'overrideOutputAudioPort(.speaker)' in policy,
-        "speaker override remains limited to the virtual CarAudio route")
+require('overrideOutputAudioPort(.speaker)' not in policy and '.defaultToSpeaker' not in policy,
+        "shared owner never forces the speaker")
+require('portType == .carAudio' in engine and engine.count('guard !suppressLocalCarAudioReplay()') == 2,
+        "native replay is guarded before and after session preparation")
+require(engine.index('if let onBrowserAudio') < engine.index('guard !suppressLocalCarAudioReplay()'),
+        "browser forwarding is independent of local replay guard")
 release = policy[policy.index("public static func deactivateSessionIfIdle"):]
 require("setCategory(" not in release,
         "teardown does not overwrite the active category selected by another feature")

@@ -59,18 +59,10 @@ public enum ProjectionAudioSession {
         }
         try session.setActive(true)
 
-        guard session.currentRoute.outputs.contains(where: { $0.portType == .carAudio }) else {
-            return .systemSelected
-        }
-        // Retain the existing same-device loop protection. The port type by itself does not
-        // establish whether this is a virtual or physical receiver; do not extend the
-        // workaround to Bluetooth/AirPlay without a validated route-identity signal.
-        if session.category != .playAndRecord {
-            try session.setCategory(.playAndRecord, mode: .default, options: options)
-        }
-        try session.overrideOutputAudioPort(.speaker)
-        hasSpeakerOverride = true
-        return .virtualCarPlayRedirectedToSpeaker
+        // CarAudio alone cannot distinguish a physical receiver from our virtual receiver.
+        // Never change the user's route to break a loop. The native renderer must instead
+        // suppress local replay while CarAudio is selected.
+        return .systemSelected
     }
 
     /// Releases the shared session after the last stream, unless the background keep-alive still

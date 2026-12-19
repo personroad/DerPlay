@@ -33,6 +33,8 @@ final class CarPlayAudio {
     private let holdsBackgroundAudioSession: () -> Bool
     private var active = true
     private var playing = false
+    private var suppressedCarAudio = false
+    private var microphoneStartRequested = false
     private var rejected = 0
     private var firstTimestamp: UInt32?
     private var lastTimestamp: UInt32?
@@ -87,18 +89,19 @@ final class CarPlayAudio {
                 return
             }
             guard let buffer = try decoder.decode(packet.samples) else { return }
+            #if os(iOS)
+            guard !suppressLocalCarAudioReplay() else { return }
+            #endif
             let frames = Int(buffer.frameLength)
             guard playbackFlow.canEnqueue(frames: frames, sampleRate: format.sampleRate) else { overflowPackets += 1; return }
             if !playing {
                 let now = ProcessInfo.processInfo.systemUptime
                 guard playbackFlow.beginPlaybackAttempt(now: now) else { return }
                 #if os(iOS)
-                let route = try ProjectionAudioSession.prepareProjectionPlayback(
+                _ = try ProjectionAudioSession.prepareProjectionPlayback(
                     needsMicrophone: microphone != nil,
                     holdsBackgroundAudioSession: holdsBackgroundAudioSession())
-                if route == .virtualCarPlayRedirectedToSpeaker {
-                    onLog?(CWL("本机音频避开虚拟 CarPlay 路由，改用 iPhone 扬声器"))
-                }
+                guard !suppressLocalCarAudioReplay() else { return }
                 #endif
                 let engine: AVAudioEngine
                 if let existing = self.engine { engine = existing }
@@ -115,7 +118,8 @@ final class CarPlayAudio {
                     throw error
                 }
                 playing = true; ProjectionAudioSession.streamDidStart()
-                if let microphone {
+                if let microphone, !microphoneStartRequested {
+                    microphoneStartRequested = true
                     microphone.onLog = onLog
                     DispatchQueue.main.async { microphone.start() }
                 }
@@ -152,6 +156,32 @@ final class CarPlayAudio {
             if rejected <= 3 { onLog?(CWL("音频数据包被拒绝：{1}", [String(describing: error.localizedDescription)])) }
         }
     }
+    #if os(iOS)
+    // Conservative loop guard: never replay received projection audio into CarAudio.
+    // Browser forwarding bypasses this guard because it does not use the local engine.
+    private func suppressLocalCarAudioReplay() -> Bool {
+        let carAudio = AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .carAudio }
+        if carAudio {
+            if !suppressedCarAudio {
+                suppressedCarAudio = true
+                onLog?("F04 route guard: CarAudio selected; local replay suppressed without route override")
+            }
+            if playing {
+                player?.stop(); engine?.stop(); playbackFlow.clearQueue()
+                playing = false; ProjectionAudioSession.streamDidStop()
+                firstTimestamp = nil
+                feedbackLock.lock(); renderedSampleTime = nil; feedbackLock.unlock()
+            }
+            return true
+        }
+        if suppressedCarAudio {
+            suppressedCarAudio = false
+            onLog?("F04 route guard: non-CarAudio route; local replay eligible")
+        }
+        return false
+    }
+    #endif
+
     private func browserTimestamp(_ rtp: UInt32, arrival: UInt64) -> UInt64 {
         if let anchor = browserClock {
             let samples = Int64(Int32(bitPattern: rtp &- anchor.rtp))
