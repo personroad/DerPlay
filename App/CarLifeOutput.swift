@@ -190,6 +190,7 @@ final class CarLifeOutput {
                 guard self.session === session, session.owns(link) else { return }
                 link.ready = true
                 self.refreshProjectionReadiness()
+                if link.channel == 5 { self.log("CarLife VR: channel 9242 ready; microphone remains on the iOS route") }
                 self.receive(link, session: session)
             case .failed, .cancelled: self.ended(session, link: link, reason: CWL("连接已断开"))
             default: break
@@ -770,6 +771,7 @@ private final class Session {
         }
     }
     private var audioFormats: [Int: AudioFormat] = [:]
+    private var reportedVRData = false
     private var lastBufferedMedia: UInt64?
     private var framesSent = 0
     private var waitingForKeyframe = true
@@ -805,6 +807,16 @@ private final class Session {
         guard profile != nil || message.id == 98305 else { return }
         func proto() throws -> CarLifeProto { try CarLifeProto(parsing: message.payload) }
         switch message.id {
+        case 0x00010022, 0x00010023, 0x00010024:
+            guard authenticated, message.channel == 1 else { return }
+            if message.id == 0x00010023 {
+                reportedVRData = false
+            }
+            log?("VR control: id=0x\(String(message.id, radix: 16)) bytes=\(message.payload.count)")
+        case 0x00058001:
+            guard authenticated, message.channel == 5, !reportedVRData else { return }
+            reportedVRData = true
+            log?("VR microphone first payload: bytes=\(message.payload.count); iOS route active")
         case 98305:
             try require(profile == nil, "unexpected_phase")
             let payload = try proto()

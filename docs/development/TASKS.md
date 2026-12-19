@@ -266,3 +266,8 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - CarLife also routes explicitly typed CarPlay main-stream alerts and navigation to the TTS socket, without touching the media socket. Alternate audio already uses TTS. Telephony and Siri continue through the system route.
 - EasyConn uses separate PXC music and TTS sessions; telephony and Siri remain on iOS routing. CarLink keeps media AAC, prompt/Siri voice PCM and telephony voice PCM with negotiated vehicle microphone input.
 - Shared prompt channels carry the categories the target receiver exposes. Verify music continuity, navigation and alert interruption, call/Siri microphone and per-category volume on the actual receiver.
+
+### Build146 Fix4 — target CarLife VR diagnostics
+- Confirmed the uploaded 4.0.M2.4 vehicle APK records 16 kHz mono PCM16 and uses a CarLife VR upstream data message.
+- Log authenticated VR control metadata and the first VR frame size per observed capture; log the readiness of TCP channel 9242. Do not log or forward microphone samples. Keep the iOS system route for Siri and HFP calls.
+- Active CarLife VR capture and dynamic handoff still require matching the actual start/stop handshake. EasyConn Siri remains gated by evidence of the target PXC VR and CarMic session.
