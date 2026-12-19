@@ -261,3 +261,8 @@ Owner clarification: preserve the switch on two-wheel/instrument modes and resto
 - CarLife logs per-stream decoded input, TCP completions, dispatch wait, gaps and drop reasons. Navigation has a separate dispatch reservation. CarLife and EasyConn share a PCM16 packer that directly copies contiguous integer samples on little-endian iOS and retains the negotiated sample rate and channel count.
 - EasyConn logs per-role PCM input, TCP writes, gaps, pending frames and drop reasons. The music backlog limit is 120 ms instead of 60 ms to cover brief write stalls. No audio codec or wire-format changes.
 - Target vehicle continuity and Apple Full rerun remain pending.
+
+### Build146 Fix4 — per-protocol audio channel mapping
+- CarLife also routes explicitly typed CarPlay main-stream alerts and navigation to the TTS socket, without touching the media socket. Alternate audio already uses TTS. Telephony and Siri continue through the system route.
+- EasyConn uses separate PXC music and TTS sessions; telephony and Siri remain on iOS routing. CarLink keeps media AAC, prompt/Siri voice PCM and telephony voice PCM with negotiated vehicle microphone input.
+- Shared prompt channels carry the categories the target receiver exposes. Verify music continuity, navigation and alert interruption, call/Siri microphone and per-category volume on the actual receiver.

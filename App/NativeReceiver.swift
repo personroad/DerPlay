@@ -1169,6 +1169,16 @@ final class NativeReceiver {
                 let isPrompt = (stream == 101 && ["", "default", "compatibility", "alert", "navigation"].contains(type)) ||
                     (stream == 100 && ["alert", "navigation", "speechrecognition"].contains(type))
                 guard isCall || isPrompt else { return nil }
+                if sendsCarLifeAudio {
+                    // Alternate stream 101 already uses the CarLife TTS channel via the
+                    // decoded-output callback. Explicit main-stream prompts also belong
+                    // on TTS, so they cannot reconfigure or interrupt the media channel.
+                    guard stream == 100, type == "alert" || type == "navigation" else { return nil }
+                    return { [weak self] buffer, _ in
+                        guard let buffer else { return }
+                        self?.carLife.appendAudio(buffer, stream: 101, run: run, isCurrent: isCurrent)
+                    }
+                }
                 if !carLinkEnabled {
                     return isPrompt && type != "speechrecognition" ? navigation : nil
                 }
