@@ -5331,13 +5331,13 @@
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
               "declaration": "static func configureLegacyCapture(_ configured: ProjectionCanvas?, options: inout LinkOptions) -> VideoCanvas? {",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "line": 102
             },
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
               "declaration": "func start() throws {",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "line": 113
             }
           ],
@@ -5351,9 +5351,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "private final class LocalSubnetNetworkProvider: NetworkProvider, @unchecked Sendable {",
-              "line": 327
+              "line": 331
             },
             {
               "path": "App/OpenCfMotoDashDiscovery.swift",
@@ -5371,9 +5371,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "private final class LocalSubnetNetworkProvider: NetworkProvider, @unchecked Sendable {",
-              "line": 327
+              "line": 331
             },
             {
               "path": "App/OpenCfMotoDashDiscovery.swift",
@@ -5391,7 +5391,7 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,",
               "line": 56
             }
@@ -5406,7 +5406,7 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,",
               "line": 56
             }
@@ -5421,9 +5421,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "func close() {",
-              "line": 308
+              "line": 312
             }
           ],
           "reason": "Bridge close, engine/task/frames and subscription release."
@@ -5436,9 +5436,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "func close() {",
-              "line": 308
+              "line": 312
             }
           ],
           "reason": "Bridge close, engine/task/frames and subscription release."
@@ -5451,9 +5451,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "init(localIP: String, policy: EasyConnPeerPolicy, allowLoopbackForTesting: Bool) {",
-              "line": 331
+              "line": 335
             }
           ],
           "reason": "Nested network-provider initializer replacement; now explicit peer/subnet policy and engine-selected port, not original fixed-port semantics."
@@ -5466,9 +5466,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "init(localIP: String, policy: EasyConnPeerPolicy, allowLoopbackForTesting: Bool) {",
-              "line": 331
+              "line": 335
             }
           ],
           "reason": "Nested network-provider initializer replacement; now explicit peer/subnet policy and engine-selected port, not original fixed-port semantics."
@@ -5481,7 +5481,7 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,",
               "line": 56
             }
@@ -5496,9 +5496,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "func close() {",
-              "line": 308
+              "line": 312
             }
           ],
           "reason": "Bridge close, engine/task/frames and subscription release. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."
@@ -5511,9 +5511,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "private final class LocalSubnetNetworkProvider: NetworkProvider, @unchecked Sendable {",
-              "line": 327
+              "line": 331
             },
             {
               "path": "App/OpenCfMotoDashDiscovery.swift",
@@ -5531,9 +5531,9 @@
           "targets": [
             {
               "path": "App/OpenCfMotoPxcBridge.swift",
-              "sha256": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+              "sha256": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
               "declaration": "init(localIP: String, policy: EasyConnPeerPolicy, allowLoopbackForTesting: Bool) {",
-              "line": 331
+              "line": 335
             }
           ],
           "reason": "Nested network-provider initializer replacement; now explicit peer/subnet policy and engine-selected port, not original fixed-port semantics. Checkpoint 128: unchanged full lexical declaration span against reviewed 75d6b348; current target identity retained, not a behavioral equivalence assertion."

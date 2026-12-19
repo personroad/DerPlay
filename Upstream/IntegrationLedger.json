@@ -875,7 +875,7 @@
           "beforeSHA256": "3d449f5d0501168f4d618414c2eddb328766880bf9f6b3f9123ede70048d4636",
           "afterSHA256": "18b590b56397d8769ca9bed51f65dbdc4dffd514200b4869a6214e81062e4d27",
           "destinationHashes": {
-            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": "93347391b2ee8d3047e2ad777aa6688920015b7ac9a93d5cefd5719aeaae56b3"
+            "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": "dc1a26426cabebc4e66862d9ccc26fb14fb463febf9f76e52d043e030231f5c8"
           },
           "decision": "adapted",
           "reason": "Exact pinned candidate source imported after baseline byte comparison; optional override remains unset in host. Standalone protocol tests and source rollback, not device acceptance. Build146 Fix1: reviewed exact F04 downstream changes and unchanged pinned vendor bytes; existing disposition retained, no new upstream import or device acceptance. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. EasyConn 6.7 downstream compatibility: matched audio start token and logged system keys for device verification. Reviewed EasyConn steering event routing and same-peer audio retry. Reviewed the scope of the dedicated CarLink voice and EasyConn navigation routes. Reviewed the PCM sender counters and bounded music backlog increase. Negotiation, sample format and frame encoding are unchanged.",
@@ -891,6 +891,10 @@
             {
               "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
               "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
+            },
+            {
+              "path": "docs/development/BUILD146-CALL-RECOVERY-PROVENANCE.md",
+              "sha256": "b7abdcf3def33a31a006b0536fdf7321aefc01a2f345d286c000733f6990329b"
             }
           ]
         },
@@ -1678,7 +1682,7 @@
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "App/DerPlay/AutomotiveEasyConn/AutomotiveH264Relay.swift": "9269eb801c081409bb422cdd0ccdb3db521a28b534d8bfc97c9f95739e548b4d",
-            "App/OpenCfMotoPxcBridge.swift": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2"
+            "App/OpenCfMotoPxcBridge.swift": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f"
           },
           "decision": "adapted",
           "reason": "Pinned negotiated format, profile and staged status integrated in actual output worker; fallback is not learned; current flow and encoder retained. This is a source disposition only, not Apple or device acceptance. Checkpoint 126: rebound destination bytes after scoped clock, Honda, supporter or regression changes; historical scope only; see UPSTREAM-2B17CAB-PORT-126.md. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. Reviewed EasyConn steering event routing and same-peer audio retry. Reviewed the scope of the dedicated CarLink voice and EasyConn navigation routes.",
@@ -1698,6 +1702,10 @@
             {
               "path": "docs/development/F04-PROVIDER-REVIEW-INCREMENT20.md",
               "sha256": "56e0a00051feb98f07f40f786ea671071acffe400436d3307d0ce9067ea92835"
+            },
+            {
+              "path": "docs/development/BUILD146-CALL-RECOVERY-PROVENANCE.md",
+              "sha256": "b7abdcf3def33a31a006b0536fdf7321aefc01a2f345d286c000733f6990329b"
             }
           ]
         },
@@ -1728,7 +1736,7 @@
           "beforeSHA256": "6580d6c9d012fa8541c4cea4cb99af07ddcf104321a8c4c6c854854348d2429a",
           "afterSHA256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875",
           "destinationHashes": {
-            "App/OpenCfMotoPxcBridge.swift": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+            "App/OpenCfMotoPxcBridge.swift": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
             "App/CfmotoOutput.swift": "a8947e2faa7f7cd7ff76330211b5b7dc736034e28313219ce76aa335c540dad2",
             "App/OpenCfMotoDashDiscovery.swift": "dde59ae8d48ae3d1e3ebd1d35efed1ac0c16aa01a68949fef420777f588bf489"
           },
@@ -1750,6 +1758,10 @@
             {
               "path": "docs/development/F04-PROVIDER-REVIEW-INCREMENT20.md",
               "sha256": "56e0a00051feb98f07f40f786ea671071acffe400436d3307d0ce9067ea92835"
+            },
+            {
+              "path": "docs/development/BUILD146-CALL-RECOVERY-PROVENANCE.md",
+              "sha256": "b7abdcf3def33a31a006b0536fdf7321aefc01a2f345d286c000733f6990329b"
             }
           ]
         },
@@ -1810,7 +1822,7 @@
             "Engines/CarWithin/Source/CarWithinControlSession.swift": "ec7ad9ebb8563242d7057a23be44821e1e042324bb0243e77841189cb29de2df",
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
-            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "246b0ab159bdca17f7f2b1c0a586d976fb545b6dd0b40657480f3d028e5d7828",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "d5bf63bfd065cca9746676c6eecc6156ba69741e4583b435c0406043ac5824b4",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift": "4f84016b12de9f904184c22ce6c94a405a7787cb09a0ef24a44044c1f70f09d0",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift": "3468226e0c320ead6e3451cb61dc514b9e6ccf7fb9e89ca4ea779a97acdc312a",
@@ -1968,6 +1980,10 @@
             {
               "path": "docs/development/BUILD146-FIX1-PROVENANCE.md",
               "sha256": "c0d8dde2b077715d57ba048f00be043806a685f686a2d428196c3e0bc2aa41a2"
+            },
+            {
+              "path": "docs/development/BUILD146-CALL-RECOVERY-PROVENANCE.md",
+              "sha256": "b7abdcf3def33a31a006b0536fdf7321aefc01a2f345d286c000733f6990329b"
             }
           ]
         },
@@ -1980,7 +1996,7 @@
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
-            "App/OpenCfMotoPxcBridge.swift": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+            "App/OpenCfMotoPxcBridge.swift": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift": "d59b08d13e1220236a04b63e57536808a1b1b66ea9f376e57a70dd538e673698"
           },
           "decision": "adapted",
@@ -2013,6 +2029,10 @@
             {
               "path": "docs/BUILD140-PARALLEL-DEVELOPMENT.md",
               "sha256": "d77aa527edd2c8eae273784549f4ab093e11c0c88e12ed54837448196bd756e3"
+            },
+            {
+              "path": "docs/development/BUILD146-CALL-RECOVERY-PROVENANCE.md",
+              "sha256": "b7abdcf3def33a31a006b0536fdf7321aefc01a2f345d286c000733f6990329b"
             }
           ]
         },
@@ -2741,7 +2761,7 @@
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "App/DerPlay/AutomotiveEasyConn/AutomotiveH264Relay.swift": "9269eb801c081409bb422cdd0ccdb3db521a28b534d8bfc97c9f95739e548b4d",
-            "App/OpenCfMotoPxcBridge.swift": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2"
+            "App/OpenCfMotoPxcBridge.swift": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f"
           },
           "decision": "adapted",
           "reason": "Scoped Build28 review: see checkpoint 126 evidence for actual port or intentional product metadata/document disposition. Build140 local-only change: version increment, explicit automotive experimental canvas or geometry validation, and/or existing periodic memory observation as applicable; no upstream sync or vehicle acceptance claimed. See docs/BUILD140-PARALLEL-DEVELOPMENT.md. Increment20: PXC readiness-only snapshot reviewed; existing source disposition retained, Apple/device acceptance pending. Experimental PXC audio changes reviewed against the exact destination diff. Device interoperability remains unverified. Reviewed EasyConn steering event routing and same-peer audio retry. Reviewed the scope of the dedicated CarLink voice and EasyConn navigation routes.",
@@ -2757,6 +2777,10 @@
             {
               "path": "docs/development/F04-PROVIDER-REVIEW-INCREMENT20.md",
               "sha256": "56e0a00051feb98f07f40f786ea671071acffe400436d3307d0ce9067ea92835"
+            },
+            {
+              "path": "docs/development/BUILD146-CALL-RECOVERY-PROVENANCE.md",
+              "sha256": "b7abdcf3def33a31a006b0536fdf7321aefc01a2f345d286c000733f6990329b"
             }
           ]
         },
@@ -2866,7 +2890,7 @@
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift": "ddaf077aead4246a87ef3ab18692bafa2389f6615fe4b382b79894ccdcd22de7",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift": "b9b48744a84ca66cb2b7bff6f492e015e1358b529d038454f3942b3f7d5173e1",
             "Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionRuntimePorts.swift": "59773c88e19a174ab96e1b46bf53a53569319cb96c3a75454dd332ad53e462c4",
-            "App/OpenCfMotoPxcBridge.swift": "b6aafb82388baf7c839e7523ec75dedbe71e3ed186ed988221becdbc68fc6bf2",
+            "App/OpenCfMotoPxcBridge.swift": "7596f032b3e86097a0108b491192d6f62bf815f115b2ff639b21fe6842a5e57f",
             "Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift": "d59b08d13e1220236a04b63e57536808a1b1b66ea9f376e57a70dd538e673698"
           },
           "decision": "adapted",
@@ -2895,6 +2919,10 @@
             {
               "path": "docs/BUILD140-PARALLEL-DEVELOPMENT.md",
               "sha256": "d77aa527edd2c8eae273784549f4ab093e11c0c88e12ed54837448196bd756e3"
+            },
+            {
+              "path": "docs/development/BUILD146-CALL-RECOVERY-PROVENANCE.md",
+              "sha256": "b7abdcf3def33a31a006b0536fdf7321aefc01a2f345d286c000733f6990329b"
             }
           ]
         },
@@ -3292,7 +3320,7 @@
             "Engines/CarWithin/Source/CarWithinControlSession.swift": "ec7ad9ebb8563242d7057a23be44821e1e042324bb0243e77841189cb29de2df",
             "App/DerPlay/Adapters/ReceiverVideoSourceAdapter.swift": "65ce7caba4a3684ac9c838daa6e5d38db6627da6e773235cef543527bf48ecdd",
             "App/DerPlay/Adapters/DerPlayVideoOutputAdapter.swift": "147d98759a92592a9a6d101339fe272acb441e72a485b2e2be5ad38e1a9c02a3",
-            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "246b0ab159bdca17f7f2b1c0a586d976fb545b6dd0b40657480f3d028e5d7828",
+            "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlListener.swift": "d5bf63bfd065cca9746676c6eecc6156ba69741e4583b435c0406043ac5824b4",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/CarWithinControlConnection.swift": "6ee0eb554248028950f9ba425196c27ce7fcd4f4ecbe7d406cba43b629ac5cfb",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlConnectionIO.swift": "4f84016b12de9f904184c22ce6c94a405a7787cb09a0ef24a44044c1f70f09d0",
             "Modules/DerPlayCarWithinTransport/Sources/DerPlayCarWithinTransport/ControlMessagePump.swift": "3468226e0c320ead6e3451cb61dc514b9e6ccf7fb9e89ca4ea779a97acdc312a",
@@ -3390,6 +3418,10 @@
             {
               "path": "docs/development/BUILD146-FIX1-CANDIDATE-REVIEW.md",
               "sha256": "3b13c58efd2e41f3df3db66bc4884b79f898f1bfc890a11f91b649e78004feab"
+            },
+            {
+              "path": "docs/development/BUILD146-CALL-RECOVERY-PROVENANCE.md",
+              "sha256": "b7abdcf3def33a31a006b0536fdf7321aefc01a2f345d286c000733f6990329b"
             }
           ]
         },
