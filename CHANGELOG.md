@@ -1,3 +1,7 @@
+# 0.9.9 Build003
+
+- CarLife: distinguish unrestricted/absent FPS, report configured native FPS, forward decoder RESET to native keyframe recovery, recognize dynamic FPS requests without false acknowledgement, preserve raw media header timestamps. Native timing and live rate control remain unverified.
+
 # 0.9.9 Build002
 
 - Feed acknowledged EasyConn capture raster and raw FPS to native planning; no provisional report or stale FPS.

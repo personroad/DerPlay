@@ -1,6 +1,6 @@
 # DerPlay
 
-0.9.9 Build002 — native capability feedback.
+0.9.9 Build003 — transparent CarLife protocol feedback.
 
 DerPlay is a local CarPlay receiver with CarLife, EasyConn and CarLink output protocols. The four protocol folders under `App/Protocols` are peers. CarPlay connection, authentication, capabilities, media and transport sources compile directly into the single DerPlay app. Vehicle-specific configuration lives in `App/VehicleProfiles`.
 
@@ -10,11 +10,11 @@ On macOS with Xcode: run `python3 Tools/generate_project.py`, then build the Der
 
 ## Version
 
-`App/Info.plist` is the canonical version source: 0.9.9 / numeric build 2. UI and IPA names display Build002, then Build003, etc. Release tags use canonical numeric form `v0.9.9-build2`.
+`App/Info.plist` is the canonical version source: 0.9.9 / numeric build 3. UI and IPA names display Build003, then Build004, etc. Release tags use canonical numeric form `v0.9.9-build3`.
 
 ## Scope
 
-The app directly compiles its protocol implementations. Build002 separates acknowledged PXC canvas reports from provisional defaults and feeds current geometry and explicit FPS into the existing native planner. The supplied upstream archives are pinned in `Upstream/Build001-ProtocolSources.json`. Existing compatibility boundaries and media paths require device verification before changes. Apple build and real device acceptance are pending.
+The app directly compiles its protocol implementations. Build002 separates acknowledged PXC canvas reports from provisional defaults and feeds current geometry and explicit FPS into the existing native planner. The supplied upstream archives are pinned in `Upstream/Build001-ProtocolSources.json`. Build003 recognizes unrestricted and absent CarLife FPS separately, forwards decoder RESET to native keyframe recovery, and preserves media header timestamps. Live native FPS adjustment and source timestamps are not verified; no fabricated acknowledgements or clocks. Existing compatibility boundaries and media paths require device verification before changes. Apple build and real device acceptance are pending.
 
 ## License
 

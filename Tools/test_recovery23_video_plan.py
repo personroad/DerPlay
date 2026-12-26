@@ -122,6 +122,11 @@ let afterBad=car.planDisplay(for:nil);precondition(afterBad.width==2210 && after
 car.carLifeCurrentRequest=nil
 let cached=car.planDisplay(for:nil);precondition(cached.width==2210 && cached.height==1080 && cached.rawFPS==nil)
 precondition(car.record(1080,2210,60))
+precondition(car.record(2210,1080,-1))
+let absent=car.planDisplay(for:nil);precondition(absent.width==2210 && absent.height==1080 && absent.rawFPS==nil)
+car.carLifeCurrentRequest=nil
+let absentCached=car.planDisplay(for:nil);precondition(absentCached.rawFPS==nil)
+precondition(car.record(1080,2210,60))
 print("PASS: current orientation beats cache; invalid report cannot evict valid canvas; unknown FPS does not inherit previous report")
 car.lightLevel=2; let lighter=car.planDisplay(for:nil); precondition(lighter.width==1280 && lighter.height==720 && lighter.fps==30)
 car.lightLevel=0; car.followsCarScreen=false; car.resolution=(2560,1440)

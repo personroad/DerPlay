@@ -28,6 +28,10 @@ final class Harness {
 fixture+=part('    private enum Profile {','    // Device information')+'''    static let brand="fixture",model="fixture",sdk="fixture"
     var active=true,authenticated=false,deviceSent=false,authAnswered=false,authAccepted=false
     var streaming=false,hasRequestedVideo=false,videoRequiresStart=false
+    var parameterSetsSent=true, waitingForKeyframe=false, projectionReady=true
+    struct Link { var pendingBytes=0 }; var channels=[2:Link()]; var resets=0,requests=0
+    func skipVideo(reason:String,pendingBytes:Int){resets+=1}
+    func requestKeyframe(_ reason:String?){requests+=1}
     var encryptionRequested=false
     var pendingPeerFeatures:CarLifeProto?
     private var profile:Profile?
@@ -46,7 +50,7 @@ fixture+=part('    private enum Profile {','    // Device information')+'''    s
     static func control(forKey:Int64)->Int?{nil}
     // PRODUCTION
 }
-'''.replace('// PRODUCTION',part('    func receive(_ wire:', '    // MARK: Audio'))
+'''.replace('// PRODUCTION',part('    func receive(_ wire:', '    // MARK: Audio')+part('    private func resetVideoFromPeer()', '    private func startVideo('))
 fixture+=part('struct CarLifeMessage {','// MARK: - Crypto')+'''
 func message(_ id:Int,_ data:Data=Data(),channel:Int=1)->CarLifeMessage{.init(channel:channel,id:id,payload:data)}
 let version=CarLifeProtoWriter().number(1,4).number(2,1).data
@@ -71,8 +75,22 @@ try h.receive(message(98380))
 precondition(h.authenticated && h.capabilities == [true] && h.sent.filter{$0==65642}.count==1)
 try h.receive(message(98386,features(0,1)))
 precondition(h.capabilities == [true,false] && h.sent.filter{$0==65642}.count==1)
+var evidence=[String]();h.log={evidence.append($0)}
+var selectedFPS=[Int](),reportedFPS=[Int]();h.onVideoNegotiation={reportedFPS.append($0.fps);selectedFPS.append($1.fps)}
+try h.receive(message(98311,CarLifeProtoWriter().number(1,1920).number(2,1080).data))
+try h.receive(message(98311,CarLifeProtoWriter().number(1,1920).number(2,1080).number(3,0).data))
+try h.receive(message(98311,CarLifeProtoWriter().number(1,1920).number(2,1080).number(3,24).data))
+precondition(reportedFPS == [-1,0,24] && selectedFPS == [30,30,30])
+try h.receive(message(98313));try h.receive(message(0x1800B,channel:2));precondition(h.resets==0)
+try h.receive(message(0x1800B));precondition(h.resets==1 && h.requests==1 && h.waitingForKeyframe && !h.parameterSetsSent)
+try h.receive(message(0x1800C,CarLifeProtoWriter().number(1,24).data))
+precondition(!h.sent.contains(0x1000D) && evidence.contains{$0.contains("native frame-rate request: 24")})
+rejected{try h.receive(message(0x1800C))}
 let other=Harness();try other.receive(message(98305,version))
 precondition(other.capabilities.isEmpty && !other.sent.contains(65642))
+rejected{try other.receive(message(0x1800B))}
+rejected{try other.receive(message(0x1800C,CarLifeProtoWriter().number(1,24).data))}
+print("PASS: unrestricted/unknown/explicit FPS, native reset dispatch, no fabricated rate-change ACK")
 print("PASS: pre-auth feature report retained; latest report applied after challenge/result/acceptance; authentication, encryption request, channel and session isolation preserved")
 '''
 with tempfile.TemporaryDirectory() as d:

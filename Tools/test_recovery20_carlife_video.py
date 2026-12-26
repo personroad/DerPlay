@@ -30,6 +30,7 @@ final class Session {
  init(_ profile:Profile) {self.profile=profile}
  func checkCallMicTimeout(now:DispatchTime) {}
  func start(){startVideo(from:1)}
+ func reset(){resetVideoFromPeer()}
  // SESSION
  // SEND
  func packets()throws->[Data] {try channels[2]!.messages.map { bytes in
@@ -84,6 +85,22 @@ func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet(
    let beforeSlow=requests; session.tick(); precondition(requests==beforeSlow)
    session.channels[2]!.oldestVideoWrite = nil
    session.tick();precondition(requests==beforeSlow+(profile == .legacy ? 1 : 0), "current receiver must not inject periodic IDR into healthy playback")
+   // Media header preserves wire values; no clock is synthesized.
+   for ch in [1,2,3,4,5,6,7] {
+    let msg=CarLifeMessage(channel:ch,id:131073,payload:Data([1,2,3]),timestamp:0xFEDCBA98)
+    let encoded=try CarLifeFraming.encode(msg);var partial=Data(encoded.prefix(encoded.count-1))
+    let incomplete=try CarLifeFraming.take(from:&partial,channel:ch);precondition(incomplete==nil)
+    partial.append(encoded.last!);let decoded=try CarLifeFraming.take(from:&partial,channel:ch)!
+    precondition(decoded.payload==msg.payload && decoded.timestamp == ((ch==1 || ch==6) ? 0:msg.timestamp) && partial.isEmpty)
+   }
+   // Peer RESET must use a native keyframe and replay parameter sets, even for legacy.
+   let resetOut=Output(),resetSession=Session(profile);resetOut.session=resetSession
+   var resetRequests=0;resetSession.onKeyframeRequest={_ in resetRequests+=1};resetSession.start()
+   resetOut.append(annex(a[0]));let beforeReset=resetRequests;resetSession.reset()
+   precondition(resetRequests==beforeReset+1 && resetSession.waitingForKeyframe && resetSession.drainingVideo)
+   resetOut.append(annex(a[1]));precondition(resetSession.framesSent==1)
+   resetOut.append(annex(a[6]));let resetPackets=try resetSession.packets();precondition(resetPackets.count==2)
+   precondition(sets(try AnnexB.units(in:resetPackets[1])).count==2)
    // A format change with a keyframe cannot jump ahead of already submitted old TCP bytes.
    let drain=Output(),s2=Session(profile);drain.session=s2;s2.start();drain.append(annex(a[0]))
    s2.channels[2]!.pendingBytes=32;drain.append(annex(b[0]));precondition(s2.framesSent==1 && s2.waitingForKeyframe)
@@ -96,7 +113,7 @@ func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet(
  }
 }
 '''
-fixture=fixture.replace('// SESSION',part('    private func startVideo(', '    func retireStalledAuxiliaryChannels()')).replace('// SEND',part('    @discardableResult\n    private func send(', '    // MARK: Input')).replace('// INGRESS',part('    private func appendOnQueue(', '    // MARK: Discovery'))
+fixture=fixture.replace('// SESSION',part('    private func resetVideoFromPeer()', '    func retireStalledAuxiliaryChannels()')).replace('// SEND',part('    @discardableResult\n    private func send(', '    // MARK: Input')).replace('// INGRESS',part('    private func appendOnQueue(', '    // MARK: Discovery'))
 fixture+=part('struct CarLifeMessage {','// MARK: - Protobuf subset')
 def run(*args): return subprocess.check_output([str(x) for x in args],text=True)
 def hashes(p):return [x.rsplit(',',1)[-1].strip() for x in run('ffmpeg','-v','error','-i',p,'-f','framemd5','-').splitlines() if x and not x.startswith('#')]

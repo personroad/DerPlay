@@ -1066,7 +1066,11 @@ private final class Link {
 
 // MARK: - Framing
 
-struct CarLifeMessage { let channel: Int; let id: Int; var payload: Data }
+struct CarLifeMessage {
+    let channel: Int; let id: Int; var payload: Data
+    // Opaque media wire timestamp; zero is the existing fallback when absent.
+    var timestamp: UInt32 = 0
+}
 
 enum CarLifeError: LocalizedError {
     case protocolViolation(String)
@@ -1090,7 +1094,7 @@ enum CarLifeFraming {
             try require(message.payload.count <= 65535, "invalid_payload_length")
             data.appendBE(UInt16(message.payload.count)); data.appendBE(UInt16(0))
         } else {
-            data.appendBE(UInt32(message.payload.count)); data.appendBE(UInt32(0))
+            data.appendBE(UInt32(message.payload.count)); data.appendBE(message.timestamp)
         }
         data.appendBE(UInt32(truncatingIfNeeded: message.id))
         data.append(message.payload)
@@ -1103,10 +1107,13 @@ enum CarLifeFraming {
         guard buffer.count >= size else { return nil }
         let bytes = [UInt8](buffer.prefix(size))
         let length: Int, id: Int
+        let timestamp: UInt32
         if size == 8 {
+            timestamp = 0
             length = Int(bytes[0]) << 8 | Int(bytes[1])
             id = Int(UInt32(bytes[4]) << 24 | UInt32(bytes[5]) << 16 | UInt32(bytes[6]) << 8 | UInt32(bytes[7]))
         } else {
+            timestamp = UInt32(bytes[4]) << 24 | UInt32(bytes[5]) << 16 | UInt32(bytes[6]) << 8 | UInt32(bytes[7])
             length = Int(UInt32(bytes[0]) << 24 | UInt32(bytes[1]) << 16 | UInt32(bytes[2]) << 8 | UInt32(bytes[3]))
             id = Int(UInt32(bytes[8]) << 24 | UInt32(bytes[9]) << 16 | UInt32(bytes[10]) << 8 | UInt32(bytes[11]))
         }
@@ -1116,7 +1123,7 @@ enum CarLifeFraming {
         guard buffer.count >= size + length else { return nil }
         let payload = Data(buffer[(buffer.startIndex + size)..<(buffer.startIndex + size + length)])
         buffer.removeFirst(size + length)
-        return CarLifeMessage(channel: channel, id: id, payload: payload)
+        return CarLifeMessage(channel: channel, id: id, payload: payload, timestamp: timestamp)
     }
 }
 
@@ -1562,10 +1569,14 @@ private final class Session {
             }
             let codecEvidence = CarLifeCodecEvidence.videoExtensions(payload)
             log?("CarLife video init extension evidence: \(codecEvidence.isEmpty ? "none" : codecEvidence); H264/H265 capability unverified")
-            let requestedFPS = Int(payload.number(3) ?? 0)
-            fps = requestedFPS > 0 ? min(max(requestedFPS, 1), maxFPS) : maxFPS
+            // Explicit zero is unrestricted; absence is unknown (-1 in this local callback only).
+            let rawFPS = payload.number(3)
+            try require(rawFPS.map { $0 >= 0 && $0 <= Int64(Int32.max) } ?? true, "invalid_frame_rate")
+            let requestedFPS = Int(rawFPS ?? -1)
+            // Report the configured source rate, not an unapplied peer request.
+            fps = maxFPS
             encoderChannel = message.channel
-            log?(CWL("车机屏幕 {1}×{2}，请求 {3} FPS；发送 {4}×{5} @ {6} FPS H.264", [String(describing: rawWidth), String(describing: rawHeight), String(describing: requestedFPS), String(describing: width), String(describing: height), String(describing: fps)]))
+            log?(CWL("车机屏幕 {1}×{2}，请求 {3} FPS；发送 {4}×{5} @ {6} FPS H.264", [String(describing: rawWidth), String(describing: rawHeight), (requestedFPS == 0 ? "unrestricted" : requestedFPS < 0 ? "unknown" : String(requestedFPS)), String(describing: width), String(describing: height), String(describing: fps)]))
             if send(encoderChannel, 65544, CarLifeProtoWriter().number(1, Int64(width)).number(2, Int64(height)).number(3, Int64(fps)).data) {
                 // Report the peer request separately from our queued response; neither proves decoder throughput.
                 onVideoNegotiation?(ProjectionVideoFormat(width: Int(rawWidth), height: Int(rawHeight), fps: requestedFPS),
@@ -1588,6 +1599,18 @@ private final class Session {
             lastBufferedMedia = nil
             releaseTouches()
             onState?(CWL("CarLife：车机暂停了画面"))
+        case 0x0001800B:
+            try require(authenticated, "unexpected_phase")
+            guard message.channel == 1 else { return }
+            resetVideoFromPeer()
+        case 0x0001800C:
+            try require(authenticated, "unexpected_phase")
+            guard message.channel == 1 else { return }
+            guard let rate = try proto().number(1), rate >= 0, rate <= Int64(Int32.max) else {
+                throw CarLifeError.protocolViolation("invalid_frame_rate")
+            }
+            // No verified live native rate-change endpoint. Never synthesize success.
+            log?("CarLife native frame-rate request: \(rate); live native adjustment unavailable; no success reply")
         case 98389:
             if let code = try? proto().text(1) { log?(CWL("车机状态码 {1}", [String(describing: code.prefix(40))])) }
         case 425985, 425998:
@@ -1882,6 +1905,16 @@ private final class Session {
     }
 
     // MARK: Video
+
+    private func resetVideoFromPeer() {
+        // Reuse native keyframe recovery without a new encoder or source restart.
+        parameterSetsSent = false
+        waitingForKeyframe = true
+        if projectionReady, streaming {
+            skipVideo(reason: "peerDecoderReset", pendingBytes: channels[2]?.pendingBytes ?? 0)
+            requestKeyframe("CarLife peer decoder reset")
+        }
+    }
 
     private func startVideo(from channel: Int) {
         guard channel == 1 || channel == 2 else { return }

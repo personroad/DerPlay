@@ -1993,8 +1993,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         carLifeCurrentRequest = requested
         if let key = carLifeCanvasPreferenceKey {
             UserDefaults.standard.set([requested.width, requested.height], forKey: key)
-            // A zero report is unknown, not a stale positive frame-rate report.
-            UserDefaults.standard.set(max(0, requested.fps), forKey: key + ".fps")
+            // Explicit zero is unrestricted; missing is unknown. Both retire stale caps.
+            if requested.fps >= 0 { UserDefaults.standard.set(requested.fps, forKey: key + ".fps") }
+            else { UserDefaults.standard.removeObject(forKey: key + ".fps") }
         }
         return true
     }
@@ -4117,7 +4118,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             receiver.onCarLifeVideoNegotiation = { [weak self] requested, selected in
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode == .carLife else { return }
                 let accepted = self.acceptCarLifeRequest(requested)
-                self.log("CarLife capability: peer request \(requested.width)x\(requested.height) fps=\(requested.fps > 0 ? String(requested.fps) : "unknown"); queued response \(selected.width)x\(selected.height) @ \(selected.fps) FPS H.264; peer codec capabilities not reported by this negotiation")
+                self.log("CarLife capability: peer request \(requested.width)x\(requested.height) fps=\(requested.fps > 0 ? String(requested.fps) : requested.fps == 0 ? "unrestricted" : "unknown"); queued response \(selected.width)x\(selected.height) @ \(selected.fps) FPS H.264; peer codec capabilities not reported by this negotiation")
                 // The protocol report follows startup on some peers. Reuse the existing
                 // normal restart only once per manual attempt, never guess orientation.
                 guard accepted, !self.carLifeCorrectionAttempted, !self.isCallTransitionProtected,
