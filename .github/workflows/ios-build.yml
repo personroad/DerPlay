@@ -46,6 +46,9 @@ jobs:
       - name: 源码架构检查
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name architecture --timeout 120 --log build/ci/architecture.log -- python3 -u Tools/test_build001_architecture.py
+      - name: CarLink资源完整性预检
+        timeout-minutes: 2
+        run: python3 -u Tools/ci_run.py --name carlink-resources --timeout 60 --log build/ci/carlink-resources.log -- python3 -u Tools/test_carlink_resources.py
       - name: Bonjour及隐私配置
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name bonjour --timeout 120 --log build/ci/bonjour.log -- python3 -u Tools/test_bonjour_privacy_configuration.py
@@ -105,7 +108,7 @@ jobs:
         run: python3 -u Tools/ci_run.py --name carlink-build --timeout 1080 --log build/ci/carlink-build.log -- bash Tools/build_carlink_direct.sh
       - name: 验证并准备静态库
         timeout-minutes: 3
-        run: python3 -u Tools/ci_run.py --name carlink-stage --timeout 60 --log build/ci/carlink-stage.log -- bash -ec 'mkdir -p build/carlink-transfer; cp .local/carlink-direct/output.xcconfig build/carlink-transfer/; cp .local/carlink-direct/target/aarch64-apple-ios/release/libderplay_carlink.a build/carlink-transfer/; cd build/carlink-transfer; test -s libderplay_carlink.a; xcrun lipo -verify_arch arm64 libderplay_carlink.a; git rev-parse HEAD > commit.txt; shasum -a 256 output.xcconfig libderplay_carlink.a commit.txt > SHA256.txt'
+        run: python3 -u Tools/ci_run.py --name carlink-stage --timeout 60 --log build/ci/carlink-stage.log -- bash -ec 'mkdir -p build/carlink-transfer; cp .local/carlink-direct/output.xcconfig build/carlink-transfer/; cp .local/carlink-direct/target/aarch64-apple-ios/release/libderplay_carlink.a build/carlink-transfer/; cd build/carlink-transfer; test -s libderplay_carlink.a; xcrun lipo libderplay_carlink.a -verify_arch arm64; git rev-parse HEAD > commit.txt; shasum -a 256 output.xcconfig libderplay_carlink.a commit.txt > SHA256.txt'
       - name: Upload DerPlay-carlink-static
         if: ${{ success() }}
         timeout-minutes: 3
@@ -142,7 +145,7 @@ jobs:
       - name: 安装本次CarLink静态库
         if: ${{ inputs.carlink_native }}
         timeout-minutes: 3
-        run: python3 -u Tools/ci_run.py --name carlink-install --timeout 60 --log build/ci/carlink-install.log -- bash -ec 'cd build/carlink-transfer; shasum -a 256 -c SHA256.txt; test "$(cat commit.txt)" = "$GITHUB_SHA"; xcrun lipo -verify_arch arm64 libderplay_carlink.a; cd ../..; mkdir -p .local/carlink-direct/target/aarch64-apple-ios/release; cp build/carlink-transfer/output.xcconfig .local/carlink-direct/; cp build/carlink-transfer/libderplay_carlink.a .local/carlink-direct/target/aarch64-apple-ios/release/'
+        run: python3 -u Tools/ci_run.py --name carlink-install --timeout 60 --log build/ci/carlink-install.log -- bash -ec 'cd build/carlink-transfer; shasum -a 256 -c SHA256.txt; test "$(cat commit.txt)" = "$GITHUB_SHA"; xcrun lipo libderplay_carlink.a -verify_arch arm64; cd ../..; mkdir -p .local/carlink-direct/target/aarch64-apple-ios/release; cp build/carlink-transfer/output.xcconfig .local/carlink-direct/; cp build/carlink-transfer/libderplay_carlink.a .local/carlink-direct/target/aarch64-apple-ios/release/'
       - name: 生成工程与身份检查
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name project --timeout 120 --log build/ci/project.log -- bash -ec 'python3 -u Tools/generate_project.py; python3 -u Tools/verify_derplay_identity.py'
@@ -176,7 +179,7 @@ jobs:
         run: python3 -u Tools/ci_run.py --name xcodebuild --timeout 1500 --log build/ci/xcodebuild.log -- bash -ec 'mkdir -p build/compilation-cas; xcodebuild -project DerPlay.xcodeproj -scheme DerPlay -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$PWD/build/compilation-cas" -showBuildTimingSummary build'
       - name: 验证真实可执行文件及正式IPA打包
         timeout-minutes: 4
-        run: python3 -u Tools/ci_run.py --name ipa-package --timeout 120 --log build/ci/ipa-package.log -- bash -ec 'app=build/source/Build/Products/Release-iphoneos/DerPlay.app; test -s "$app/DerPlay"; xcrun lipo -verify_arch arm64 "$app/DerPlay"; bash Tools/package_unsigned_ipa.sh "$app" build/artifacts SHA256.txt'
+        run: python3 -u Tools/ci_run.py --name ipa-package --timeout 120 --log build/ci/ipa-package.log -- bash -ec 'app=build/source/Build/Products/Release-iphoneos/DerPlay.app; test -s "$app/DerPlay"; xcrun lipo "$app/DerPlay" -verify_arch arm64; bash Tools/package_unsigned_ipa.sh "$app" build/artifacts SHA256.txt'
       - name: Upload DerPlay-unsigned-ipa
         if: ${{ success() }}
         timeout-minutes: 3
@@ -206,6 +209,7 @@ jobs:
           - { gate: carlife-control, script: test_recovery26_carlife_feature_order.py }
           - { gate: deployment, script: test_build002_deploy.py }
           - { gate: ci-tools, script: test_build006_ci.py }
+          - { gate: build007-tools, script: test_build007_tools.py }
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:

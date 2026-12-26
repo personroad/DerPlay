@@ -47,7 +47,7 @@ fn adts_split_mux_validation_and_rejections() {
 
 #[test]
 fn normalized_aac_pes_on_video_transport_clock() {
-    let config = include_str!("../../../spec/vectors/avc-baseline-640x480.hex")
+    let config = include_str!("../../test-fixtures/vectors/avc-baseline-640x480.hex")
         .split_whitespace()
         .map(|v| u8::from_str_radix(v, 16).unwrap())
         .collect::<Vec<_>>();

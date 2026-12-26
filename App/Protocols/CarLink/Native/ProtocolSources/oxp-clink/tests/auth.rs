@@ -16,7 +16,7 @@ fn hex(s: &str) -> Vec<u8> {
         .collect()
 }
 fn vector(k: &str) -> Vec<u8> {
-    let s = include_str!("../../../kotlin/clink/src/test/resources/vectors/auth.properties");
+    let s = include_str!("../../test-fixtures/auth.properties");
     hex(s
         .lines()
         .filter_map(|l| l.split_once('='))

@@ -140,7 +140,7 @@ fn frame(id: i64) -> VideoFrame {
     }
 }
 fn format() -> Arc<VideoFormat> {
-    let bytes = include_str!("../../../spec/vectors/avc-baseline-640x480.hex")
+    let bytes = include_str!("../../test-fixtures/vectors/avc-baseline-640x480.hex")
         .split_whitespace()
         .map(|s| u8::from_str_radix(s, 16).unwrap())
         .collect::<Vec<_>>();

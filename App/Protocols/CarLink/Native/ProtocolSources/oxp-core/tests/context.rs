@@ -8,7 +8,7 @@ use std::{fs, path::Path};
 
 #[test]
 fn shared_topic_vectors() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../spec/vectors/plugins/topics");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../test-fixtures/vectors/plugins/topics");
     for name in ["valid", "invalid"] {
         let cases: Vec<Value> =
             serde_json::from_slice(&fs::read(root.join(format!("{name}.json"))).unwrap()).unwrap();
@@ -45,7 +45,7 @@ fn shared_topic_vectors() {
 
 #[test]
 fn registry_relay_vectors() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../spec/vectors/plugins");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../test-fixtures/vectors/plugins");
     let vectors: Value =
         serde_json::from_slice(&fs::read(root.join("provider-relay.json")).unwrap()).unwrap();
     for case in vectors["vectors"].as_array().unwrap() {

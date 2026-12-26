@@ -828,7 +828,7 @@ mod media_output {
                 let body = if request.line.starts_with("GET_PARAMETER ") {
                     format!(
                         "{}\r\n{}",
-                        include_str!("../../../kotlin/clink/src/test/resources/head-unit-wfd.txt"),
+                        include_str!("../../test-fixtures/head-unit-wfd.txt"),
                         if advertised {
                             "iccoa_support_hevc: supported\r\n"
                         } else {
@@ -948,7 +948,7 @@ mod media_output {
     }
     fn live_clip() -> (Arc<VideoFormat>, Arc<[u8]>) {
         let bytes =
-            include_bytes!("../../../kotlin/core/src/test/resources/media/baseline-640x360.h264");
+            include_bytes!("../../test-fixtures/baseline-640x360.h264");
         let units = nal::units(bytes, nal::Format::AnnexB).unwrap();
         let sps = units.iter().find(|n| n[0] & 31 == 7).unwrap();
         let pps = units.iter().find(|n| n[0] & 31 == 8).unwrap();

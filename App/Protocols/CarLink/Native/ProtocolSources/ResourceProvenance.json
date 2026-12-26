@@ -1,0 +1,116 @@
+{
+  "archive": "OpenXPlay-Stream-main.zip",
+  "archive_sha256": "28e24dd0ba00bf9e6cbebf0e4f9312e1d55a21b957ffee7c048c4aee3453dddb",
+  "archive_comment": "2ac406552fc1fc446599eebe17a94715999fb5b9",
+  "license": "AGPL-3.0-only; original LICENSE, NOTICE, THIRD-PARTY-LICENSES.md retained; original .license sidecars retained where supplied",
+  "resources": [
+    {
+      "upstream_path": "kotlin/clink/src/main/resources/placeholder-1280x720.h264",
+      "local_path": "oxp-clink/assets/placeholder-1280x720.h264",
+      "sha256": "38dfc54d2938df30b97b07958f25b0f65f446e61f425c07eec2ddaa170640f59",
+      "bytes": 3895
+    },
+    {
+      "upstream_path": "kotlin/clink/src/main/resources/placeholder-1280x720.h265",
+      "local_path": "oxp-clink/assets/placeholder-1280x720.h265",
+      "sha256": "dda5de8e1bbeb56ba12db5bf009e55c6c13f5a396f9251ebae746b295df709cb",
+      "bytes": 5029
+    },
+    {
+      "upstream_path": "kotlin/clink/src/test/resources/vectors/auth.properties",
+      "local_path": "test-fixtures/auth.properties",
+      "sha256": "dd2276046e5b7a4a831b1161161902149832ad77566998545d9554354d7cfda8",
+      "bytes": 2939
+    },
+    {
+      "upstream_path": "kotlin/clink/src/test/resources/head-unit-wfd.txt",
+      "local_path": "test-fixtures/head-unit-wfd.txt",
+      "sha256": "f7624f8a4cf6cf4a3ae7fdf42e1e5efa33c22c48a632b223d4a597d9385db28d",
+      "bytes": 356
+    },
+    {
+      "upstream_path": "kotlin/core/src/test/resources/media/baseline-640x360.h264",
+      "local_path": "test-fixtures/baseline-640x360.h264",
+      "sha256": "6d3b83f68325f65fce0ff4cb38d6bcccc185da081b3b3f7db74a533d455a2463",
+      "bytes": 88607
+    },
+    {
+      "upstream_path": "spec/vectors/avc-baseline-640x480.hex",
+      "local_path": "test-fixtures/vectors/avc-baseline-640x480.hex",
+      "sha256": "b21e0663cfec6b706bcdeea36ad06458d370611f23ef17dce3d44168585ab266",
+      "bytes": 72
+    },
+    {
+      "upstream_path": "spec/vectors/avc-high-1920x1080.hex",
+      "local_path": "test-fixtures/vectors/avc-high-1920x1080.hex",
+      "sha256": "d10937e926840ec0668266f1cfd10dee8e0d9ed67fdf2bfb390198ff2c28b808",
+      "bytes": 102
+    },
+    {
+      "upstream_path": "spec/vectors/hevc-main-1920x1080.hex",
+      "local_path": "test-fixtures/vectors/hevc-main-1920x1080.hex",
+      "sha256": "2e8e8c9af5b89f1f6206f91b604dd24990c2f9b646b1c53ad7512c87d1c1fd5b",
+      "bytes": 291
+    },
+    {
+      "upstream_path": "spec/vectors/plugins/provider-relay.json",
+      "local_path": "test-fixtures/vectors/plugins/provider-relay.json",
+      "sha256": "024b2afa2c277ab1b0aaed81fe6eefe36495db43e51027b72d59a7ef6f2672cf",
+      "bytes": 44968
+    },
+    {
+      "upstream_path": "spec/vectors/plugins/provider-relay.json.license",
+      "local_path": "test-fixtures/vectors/plugins/provider-relay.json.license",
+      "sha256": "2cb5afd26734bb49a8aa2631015c0cab07468bb11f0ab38a1ad4d0d949e971f9",
+      "bytes": 86
+    },
+    {
+      "upstream_path": "spec/vectors/plugins/topics/valid.json",
+      "local_path": "test-fixtures/vectors/plugins/topics/valid.json",
+      "sha256": "71be246d98d8a50a4816a29ba6dd119e26a9ddfc35494f38ff5042241db0bcfc",
+      "bytes": 6156
+    },
+    {
+      "upstream_path": "spec/vectors/plugins/topics/valid.json.license",
+      "local_path": "test-fixtures/vectors/plugins/topics/valid.json.license",
+      "sha256": "2a54f7a3e1679c196c85a3996893cf1a3cb3246b20d1bfa1d189985ffc05f183",
+      "bytes": 118
+    },
+    {
+      "upstream_path": "spec/vectors/plugins/topics/invalid.json",
+      "local_path": "test-fixtures/vectors/plugins/topics/invalid.json",
+      "sha256": "3a3b2d45288ac46e8de2780c79cd71ba03024d4ff19edaec131372c1176d2db6",
+      "bytes": 9850
+    },
+    {
+      "upstream_path": "spec/vectors/plugins/topics/invalid.json.license",
+      "local_path": "test-fixtures/vectors/plugins/topics/invalid.json.license",
+      "sha256": "2a54f7a3e1679c196c85a3996893cf1a3cb3246b20d1bfa1d189985ffc05f183",
+      "bytes": 118
+    },
+    {
+      "upstream_path": "rust/oxp-media/tests/assets/avc-aud-false.ts",
+      "local_path": "oxp-media/tests/assets/avc-aud-false.ts",
+      "sha256": "1138fbba74e5842cf585a38f2f8075041cd2c7c365698e1c21ff6fa250aa3273",
+      "bytes": 1316
+    },
+    {
+      "upstream_path": "rust/oxp-media/tests/assets/avc-aud-false.ts.license",
+      "local_path": "oxp-media/tests/assets/avc-aud-false.ts.license",
+      "sha256": "8d3779a9367d98d531b2634cdf5f65d9f531aa03c1170e9fce1853b9e922ef6d",
+      "bytes": 194
+    },
+    {
+      "upstream_path": "rust/oxp-media/tests/assets/avc-aud-true.ts",
+      "local_path": "oxp-media/tests/assets/avc-aud-true.ts",
+      "sha256": "8da7f360f168bc2f6110d7ad7afe835ec937194be6d59b9e435435e884e5a5e9",
+      "bytes": 1316
+    },
+    {
+      "upstream_path": "rust/oxp-media/tests/assets/avc-aud-true.ts.license",
+      "local_path": "oxp-media/tests/assets/avc-aud-true.ts.license",
+      "sha256": "8d3779a9367d98d531b2634cdf5f65d9f531aa03c1170e9fce1853b9e922ef6d",
+      "bytes": 194
+    }
+  ]
+}

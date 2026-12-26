@@ -4,6 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$root/.local/carlink-direct"
 manifest="$root/App/Protocols/CarLink/Native/Cargo.toml"
+python3 "$root/Tools/test_carlink_resources.py"
 mkdir -p "$work"
 # Protocol sources are part of this repository, with their original license.
 export CARGO_TARGET_DIR="$work/target"

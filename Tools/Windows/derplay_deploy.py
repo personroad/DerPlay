@@ -110,7 +110,7 @@ class Deploy:
         # A newly pushed default branch may take a short time to register its workflow.
         for attempt in range(6):
             try:
-                run(['gh','workflow','view',WORKFLOW,'--repo',self.repo,'--ref','main']); break
+                run(['gh','workflow','view',WORKFLOW,'--repo',self.repo,'--ref','main','--yaml']); break
             except subprocess.CalledProcessError:
                 if attempt==5: raise
                 time.sleep(5)
@@ -173,7 +173,8 @@ class Deploy:
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             (dest/'jobs-error.txt').write_text(str(exc),encoding='utf-8'); print(f'[警告] Job状态获取失败：{exc}')
         if info['status']!='completed':
-            print(f'任务尚未结束，已保存当前状态：{dest}。结束后选择菜单3下载。'); return dest
+            print(f'任务尚未结束，已保存当前状态：{dest}。结束后选择菜单3下载。')
+            self.archive_logs(dest, info, stamp); return dest
         print('[步骤 02/05] 下载已上传产物（独立于原始日志）')
         artifacts=[]
         try:
@@ -212,7 +213,9 @@ class Deploy:
         for ipa in (dest/'Artifacts').rglob('*.ipa'):
             try:
                 verify_ipa(ipa); ipas.append(str(ipa)); print(f'[通过] IPA校验 {ipa.name} | {ipa.stat().st_size:,} bytes | {ipa}')
-            except (ValueError,OSError,TypeError,plistlib.InvalidFileException,zipfile.BadZipFile) as exc: print(f'[警告] IPA不可用：{ipa}：{exc}')
+            except (ValueError,OSError,TypeError,plistlib.InvalidFileException,zipfile.BadZipFile) as exc:
+                print(f'[警告] IPA不可用：{ipa}：{exc}')
+                ipa.with_name(ipa.name+'.error.txt').write_text(str(exc),encoding='utf-8')
         summary={'run_id':rid,'conclusion':info['conclusion'],'artifact_downloads':artifacts,'raw_text':raw_text,'raw_zip':raw_zip,'jobs_saved':jobs is not None,'verified_ipas':ipas}
         (dest/'download-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
         print(f'最终工作流结果：{info["conclusion"]}；校验通过的IPA：{len(ipas)}；原始日志文本/ZIP：{raw_text}/{raw_zip}；Job状态：{jobs is not None}')
@@ -222,7 +225,41 @@ class Deploy:
         print(f'文件保存目录：{dest}\n文件清单：')
         for file in sorted(dest.rglob('*')):
             if file.is_file(): print(f'  {file.relative_to(dest)} | {file.stat().st_size:,} bytes')
+        self.archive_logs(dest, info, stamp)
         return dest
+
+    def archive_logs(self, dest, info, stamp):
+        """One verified log ZIP in the launcher directory; never include IPA/static library binaries."""
+        rid=str(info['databaseId'])
+        version=self.manifest.get('version','') if info.get('headSha')==self.manifest.get('sourceCommit') else ''
+        version=version.replace(' ','-') if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+ Build[0-9]+',version) else 'HistoricalRun'
+        m=re.match(r'^DerPlay \((quick|full), (macos-26(?:-intel)?)\)',info.get('displayTitle',''))
+        mode=('-'+('Intel' if m[2]=='macos-26-intel' else 'AppleSilicon')+'-'+m[1].capitalize()) if m else ''
+        target=self.root/f'DerPlay-{version}{mode}-{rid}-{stamp}-Logs.zip'
+        return archive_logs(dest,target)
+
+
+def archive_logs(dest,target):
+    # Keep originals and never replace an existing archive, including on repeat downloads.
+    files=[p for p in sorted(dest.rglob('*')) if p.is_file() and not p.is_symlink()
+           and p.suffix.lower() not in {'.ipa','.a','.dylib','.xcframework'}]
+    if not files: raise RuntimeError('没有可压缩的日志；保留下载目录')
+    names=[p.relative_to(dest).as_posix() for p in files]
+    if target.exists(): raise RuntimeError(f'日志ZIP已存在，拒绝覆盖：{target}')
+    temp=target.with_name(target.name+'.part')
+    try:
+        with zipfile.ZipFile(temp,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+            for p,n in zip(files,names): z.write(p,n)
+        with zipfile.ZipFile(temp) as z:
+            if z.namelist()!=names or z.testzip() is not None or any(z.getinfo(n).file_size!=p.stat().st_size for p,n in zip(files,names)):
+                raise RuntimeError('日志ZIP完整性校验失败')
+        temp.rename(target)
+    except (OSError,ValueError,RuntimeError,zipfile.BadZipFile) as exc:
+        if temp.exists(): temp.unlink()
+        raise RuntimeError(f'日志压缩失败，原始文件仍保存在 {dest}：{exc}') from exc
+    print(f'[通过] 日志已自动压缩并校验：{target.name} | {target.stat().st_size:,} bytes | {len(files)}个文件')
+    print(f'日志ZIP完整路径：{target}\n请直接上传此ZIP；IPA仍单独保存在下载目录。')
+    return target
 
 
 def duration(start,end):
@@ -289,7 +326,7 @@ def main():
     if a.verify: d.verify(); return
     print('请确保已安装 Python 3、Git、GitHub CLI；首次登录使用 gh auth login / gh auth setup-git。')
     while True:
-        print(f"\n{'='*64}\nDerPlay 一键编译与部署 | {d.manifest['version']} | {d.repo}\n{'='*64}\n[1] Intel 快速编译（正式IPA + 独立基础验证）\n[2] Apple Silicon 快速编译（正式IPA + 独立基础验证）\n[3] 查看编译进度 / 下载IPA、Artifacts、原始日志及Job状态\n[4] 校验交接Bundle完整性\n[5] 离线恢复源码（不上传）\n[6] Intel 完整编译（另含F04全组回归）\n[7] Apple Silicon 完整编译（另含F04全组回归）\n[0] 退出\n{'='*64}")
+        print(f"\n{'='*64}\nDerPlay 一键编译与部署 | {d.manifest['version']} | {d.repo}\n{'='*64}\n[1] Intel 快速编译（正式IPA + 独立基础验证）\n[2] Apple Silicon 快速编译（正式IPA + 独立基础验证）\n[3] 查看编译进度 / 下载IPA及自动打包日志到脚本目录\n[4] 校验交接Bundle完整性\n[5] 离线恢复源码（不上传）\n[6] Intel 完整编译（另含F04全组回归）\n[7] Apple Silicon 完整编译（另含F04全组回归）\n[0] 退出\n{'='*64}")
         try:
             choice=input('请输入操作编号：').strip()
             if choice=='0': break

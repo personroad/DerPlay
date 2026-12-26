@@ -60,6 +60,12 @@ else: raise SystemExit(3)
         for mode in ('missing','api-failure','ipa','running'):
             with patch.dict(os.environ,{'FIXTURE_GH_MODE':mode}): dest=dep.download('51951011780')
             assert (dest/'jobs.json').is_file() and (dest/'run-info.json').is_file()
+            archive=next(t.glob(f'DerPlay-*-{dest.name}-Logs.zip'))
+            with zipfile.ZipFile(archive) as packed:
+                assert packed.testzip() is None and {'jobs.json','run-info.json'}.issubset(packed.namelist())
+                assert not any(n.lower().endswith('.ipa') for n in packed.namelist())
+                if mode!='running': assert 'download-summary.json' in packed.namelist()
+                if mode=='missing': assert 'run-raw.zip.invalid' in packed.namelist()
             if mode=='running': assert not (dest/'download-summary.json').exists();continue
             summary=json.loads((dest/'download-summary.json').read_text());assert summary['conclusion']=='failure'
             if mode=='missing':

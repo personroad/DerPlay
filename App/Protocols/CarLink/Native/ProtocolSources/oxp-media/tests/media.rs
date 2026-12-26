@@ -16,7 +16,7 @@ fn hex(s: &str) -> Vec<u8> {
 }
 fn vector(name: &str) -> Vec<u8> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../spec/vectors")
+        .join("../test-fixtures/vectors")
         .join(format!("{name}.hex"));
     hex(&std::fs::read_to_string(path).unwrap())
 }
@@ -649,7 +649,7 @@ fn baseline_clip_all_frames_decode_with_ffprobe() {
         return;
     }
     let bytes =
-        include_bytes!("../../../kotlin/core/src/test/resources/media/baseline-640x360.h264");
+        include_bytes!("../../test-fixtures/baseline-640x360.h264");
     let units = nal::units(bytes, Format::AnnexB).unwrap();
     let sps = units.iter().find(|n| n[0] & 31 == 7).unwrap();
     let pps = units.iter().find(|n| n[0] & 31 == 8).unwrap();

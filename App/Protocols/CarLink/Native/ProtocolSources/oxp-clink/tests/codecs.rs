@@ -193,7 +193,7 @@ fn ble_reference_vectors_and_validation() {
 }
 #[test]
 fn rtsp_roundtrip_fragments_pipeline_feedback_and_duplicates() {
-    let fixture = include_str!("../../../kotlin/clink/src/test/resources/head-unit-wfd.txt");
+    let fixture = include_str!("../../test-fixtures/head-unit-wfd.txt");
     let request = RtspMessage {
         line: "GET_PARAMETER * RTSP/1.0".into(),
         headers: BTreeMap::from([("cseq".into(), "7".into())]),
@@ -237,7 +237,7 @@ fn real_wfd_capabilities_setup_play_idr_and_session_validation() {
         .handle(
             &response(
                 &get,
-                include_str!("../../../kotlin/clink/src/test/resources/head-unit-wfd.txt"),
+                include_str!("../../test-fixtures/head-unit-wfd.txt"),
             ),
             &d,
         )
@@ -721,7 +721,7 @@ fn placeholder_gate_and_queue_overflow_retains_shared_keyframe() {
 
 #[test]
 fn aac_negotiation_requires_lc_bit_and_complete_entry() {
-    let body = include_str!("../../../kotlin/clink/src/test/resources/head-unit-wfd.txt");
+    let body = include_str!("../../test-fixtures/head-unit-wfd.txt");
     let lines = body
         .lines()
         .filter(|l| !l.starts_with("wfd_audio_codecs:"))
@@ -758,7 +758,7 @@ fn aac_negotiation_requires_lc_bit_and_complete_entry() {
 #[test]
 fn m3_hevc_flag_and_mode_control_decoders_without_echoing_in_m4() {
     assert_eq!(ClinkHevcMode::default(), ClinkHevcMode::Auto);
-    let fixture = include_str!("../../../kotlin/clink/src/test/resources/head-unit-wfd.txt");
+    let fixture = include_str!("../../test-fixtures/head-unit-wfd.txt");
     for mode in [
         ClinkHevcMode::Auto,
         ClinkHevcMode::Off,

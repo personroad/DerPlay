@@ -1,3 +1,10 @@
+# 0.9.9 Build007
+
+- Restore exact upstream CarLink placeholder resources and test vectors; relocate only resource paths.
+- Correct all three Apple lipo verification argument orders; merge gh workflow view --yaml fix.
+- Automatically verify and compress diagnostic logs into a ZIP beside the launcher, keep IPA separate.
+- Build006 Intel Xcode succeeded with Rust disabled; no real Build007 Apple/Rust compile yet.
+
 # 0.9.9 Build006
 
 - CI: isolate preflight, optional Rust, real IPA build and post-build regressions; per-stage timeouts, streaming output, log checkpoints.

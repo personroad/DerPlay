@@ -21,7 +21,7 @@ impl BundledPlaceholderVideo {
     pub fn new() -> Result<Self> {
         let clip = include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../kotlin/clink/src/main/resources/placeholder-1280x720.h264"
+            "/assets/placeholder-1280x720.h264"
         ));
         let units = nal::units(clip, Format::AnnexB)?;
         let sps = units.iter().find(|n| n[0] & 31 == 7).ok_or("missing_sps")?;
@@ -70,7 +70,7 @@ impl BundledHevcPlaceholderVideo {
     pub fn new() -> Result<Self> {
         let clip = include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../kotlin/clink/src/main/resources/placeholder-1280x720.h265"
+            "/assets/placeholder-1280x720.h265"
         ));
         let units = nal::units(clip, Format::AnnexB)?;
         // Main level 3.1, compatibility 0x60000000, four-byte NAL lengths.
