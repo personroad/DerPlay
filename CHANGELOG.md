@@ -1,3 +1,9 @@
+# 0.9.9 Build006
+
+- CI: isolate preflight, optional Rust, real IPA build and post-build regressions; per-stage timeouts, streaming output, log checkpoints.
+- Windows: Chinese seven-menu deployment; independent artifact/raw log/API/job downloads; detect empty archives.
+- No media processing changes. Actual macOS/Windows verification pending.
+
 # 0.9.9 Build005
 
 - 删除CarLife PCM/AAC固定25毫秒启动/长间隔恢复等待；保留已有样本发送边界、队列限额及会话隔离。

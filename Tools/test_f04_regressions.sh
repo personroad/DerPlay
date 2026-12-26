@@ -23,7 +23,7 @@ fi
 printf '%s\n' "$commit" > "$out/commit.txt"
 profile="${mode#--}"
 {
-  printf 'profile=%s\n' "${profile:-portable}"
+  printf 'profile=%s\nshard=%s\n' "${profile:-portable}" "${DERPLAY_F04_SHARD:-1/1}"
   printf 'tree=%s\n' "$(git rev-parse "$commit^{tree}")"
   printf 'host_os=%s\nhost_arch=%s\n' "$(uname -s)" "$(uname -m)"
   if git diff --quiet "$commit" --; then
@@ -33,9 +33,17 @@ profile="${mode#--}"
   fi
 } > "$out/environment.txt"
 printf 'gate\texit_code\n' > "$out/results.tsv"
+shard="${DERPLAY_F04_SHARD:-1/1}"
+[[ "$shard" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || { echo 'invalid F04 shard' >&2; exit 2; }
+shard_index="${BASH_REMATCH[1]}"; shard_count="${BASH_REMATCH[2]}"
+(( shard_index <= shard_count && shard_count <= 4 )) || exit 2
+gate_index=0
 run_gate() {
-  local name="$1" rc=0; shift
-  "$@" > "$out/$name.log" 2>&1 || rc=$?
+  local name="$1" rc=0 limit=300; shift
+  gate_index=$((gate_index+1))
+  (( (gate_index-1)%shard_count+1 == shard_index )) || return 0
+  case "$name" in apple-codec-smoke|apple-media-setup|apple-pxc-session) limit=900;; esac
+  python3 -u Tools/ci_run.py --name "$name" --timeout "$limit" --log "$out/$name.log" -- "$@" || rc=$?
   printf '%s\t%s\n' "$name" "$rc" | tee -a "$out/results.tsv"
   if [[ "$rc" != 0 ]]; then tail -30 "$out/$name.log"; fi
 }

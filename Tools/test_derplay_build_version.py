@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory() as tmp:
         copy.write_text('#!/bin/sh\nexec cp -R "$1" "$2"\n'); copy.chmod(0o755)
         env['PATH']=str(shim)+os.pathsep+env['PATH']
     package=['bash',str(ROOT/'Tools/package_unsigned_ipa.sh'),str(built),str(t/'unsigned'),'SHA256.txt']
+    print('TEST FIXTURE ONLY: synthetic App/Widget metadata; following IPA is NOT an installable production build',flush=True)
     subprocess.run(package,env=env,check=True)
     name=f'DerPlay-{version}-Build{build:03d}-unsigned.ipa'; output=t/'unsigned'/name
     digest=hashlib.sha256(output.read_bytes()).hexdigest()
@@ -89,6 +90,8 @@ with tempfile.TemporaryDirectory() as tmp:
  }
 }
 ''')
+    print('TEST FIXTURE: compile Swift release/version policy',flush=True)
     subprocess.run(['swiftc','-swift-version','5',str(t/'Model.swift'),str(t/'Main.swift'),str(ROOT/'Sources/DerPlayProtocolCore/Localization.swift'),'-o',str(t/'test')],check=True)
+    print('TEST FIXTURE: execute Swift release/version policy',flush=True)
     subprocess.run([str(t/'test'),str(t/'ios-update.json')],check=True)
 print(f'PASS: App and both Widget configurations {version} Build{build}')

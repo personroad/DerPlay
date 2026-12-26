@@ -1,3 +1,9 @@
+# 0.9.9 Build006
+
+- CI: isolate preflight, optional Rust, real IPA build and post-build regressions; per-stage timeouts, streaming output, log checkpoints.
+- Windows: Chinese seven-menu deployment; independent artifact/raw log/API/job downloads; detect empty archives.
+- No media processing changes. Actual macOS/Windows verification pending.
+
 # 0.9.9 Build005
 
 - Remove the fixed 25 ms CarLife PCM/AAC startup/long-gap lead while preserving existing sample boundaries, bounded backpressure and session retirement.

@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Build002+ private handover deployment; no force push, no guessed run ID."""
-import argparse, hashlib, json, pathlib, re, subprocess, tempfile, time, uuid
+import argparse, datetime, hashlib, json, pathlib, plistlib, re, subprocess, sys, tempfile, time, uuid, zipfile
 
 WORKFLOW = 'ios-build.yml'
 MENUS = {'1': ('macos-26-intel', 'quick'), '2': ('macos-26', 'quick'),
          '6': ('macos-26-intel', 'full'), '7': ('macos-26', 'full')}
 
-def run(args, cwd=None, capture=True):
-    result = subprocess.run(args, cwd=cwd, check=True, text=True,
-                            stdout=subprocess.PIPE if capture else None)
-    return result.stdout.strip() if capture else ''
+def run(args, cwd=None, capture=True, timeout=180):
+    started=time.monotonic(); title=' '.join(str(x) for x in args[:3]); status='失败'
+    print(f'  [{datetime.datetime.now().strftime("%H:%M:%S")}] 执行 {title}',flush=True)
+    try:
+        result = subprocess.run(args, cwd=cwd, check=True, text=True, encoding='utf-8', errors='replace',
+                                stdout=subprocess.PIPE if capture else None, timeout=timeout)
+        status='通过'; return result.stdout.strip() if capture else ''
+    finally:
+        print(f'  [{status}] {title} | {time.monotonic()-started:.1f}s',flush=True)
 
 def sha256(path):
     h = hashlib.sha256()
@@ -36,6 +41,20 @@ class Deploy:
         self.state = self.root/'Windows/deployment-state.json'
 
     def verify(self):
+        sums=self.root/'SHA256SUMS.txt'
+        if sums.is_file():
+            started=time.monotonic(); count=0
+            for line in sums.read_text(encoding='utf-8').splitlines():
+                if not line.strip(): continue
+                digest, sep, name=line.partition('  ')
+                if not sep or not re.fullmatch(r'[0-9a-f]{64}',digest): raise RuntimeError('无效SHA256清单记录')
+                file=(self.root/name).resolve()
+                if self.root not in file.parents or not file.is_file() or sha256(file)!=digest:
+                    raise RuntimeError(f'SHA256校验失败或文件缺失：{name}')
+                count+=1
+            if count==0: raise RuntimeError('SHA256清单为空')
+            print(f'[通过] 交接包SHA256文件：{count}项 | {time.monotonic()-started:.1f}s')
+        else: print('[提示] 无完整包SHA256清单，继续校验Bundle及部署清单。')
         sha = self.manifest['sourceCommit']; branch = self.manifest['branch']
         if not re.fullmatch('[0-9a-f]{40}', sha) or not re.fullmatch(r'build[0-9]+', branch):
             raise RuntimeError('Invalid manifest branch or commit')
@@ -46,7 +65,7 @@ class Deploy:
             raise RuntimeError('Bundle does not contain expected deployment head')
         with tempfile.TemporaryDirectory() as d:
             run(['git','init','-q',d]); run(['git','-C',d,'bundle','verify',str(self.bundle)])
-        print(f'Verified {self.manifest["version"]} {sha} / {branch}')
+        print(f'[通过] {self.manifest["version"]} | Git提交 {sha} | Bundle分支 {branch}', flush=True)
         return sha, branch
 
     def restore(self):
@@ -64,12 +83,16 @@ class Deploy:
             run(['git','merge','--ff-only','FETCH_HEAD'],cwd=self.workspace)
         if run(['git','rev-parse','HEAD'],cwd=self.workspace) != sha:
             raise RuntimeError('Workspace HEAD does not match verified source commit')
-        print(f'Restored {self.workspace}')
+        print(f'[通过] 源码恢复路径：{self.workspace}', flush=True)
         return sha
 
     def dispatch(self, runner, profile, carlink):
+        started=time.monotonic()
+        print('[步骤 01/08] 校验交接包并恢复源码', flush=True)
         sha = self.restore()
+        print('[步骤 02/08] 检查GitHub认证（不显示明文令牌）', flush=True)
         run(['gh','auth','status'],capture=False)
+        print('[步骤 03/08] 检查远程仓库及origin', flush=True)
         remote=f'https://github.com/{self.repo}.git'
         remotes = run(['git','remote'],cwd=self.workspace).splitlines()
         if 'origin' not in remotes:
@@ -77,20 +100,34 @@ class Deploy:
         elif run(['git','remote','get-url','origin'],cwd=self.workspace) != remote:
             raise RuntimeError('Existing origin differs from chosen repository; refusing to push')
         # No force, no deletion, no replacement of a divergent remote history.
-        run(['git','push','origin','HEAD:refs/heads/main'],cwd=self.workspace,capture=False)
+        print('[步骤 04/08] 上传已验证源码（仅快进，不强制覆盖）', flush=True)
+        run(['git','push','origin','HEAD:refs/heads/main'],cwd=self.workspace,capture=False,timeout=600)
+        print('[步骤 05/08] 核对远端main与本地提交', flush=True)
         remote_head=run(['git','ls-remote','origin','refs/heads/main'],cwd=self.workspace).split()
         if not remote_head or remote_head[0]!=sha:
             raise RuntimeError('Remote head does not match verified source; dispatch cancelled')
+        print('[步骤 06/08] 检查工作流是否存在', flush=True)
+        # A newly pushed default branch may take a short time to register its workflow.
+        for attempt in range(6):
+            try:
+                run(['gh','workflow','view',WORKFLOW,'--repo',self.repo,'--ref','main']); break
+            except subprocess.CalledProcessError:
+                if attempt==5: raise
+                time.sleep(5)
         request_id=uuid.uuid4().hex
         state={'repo':self.repo,'sha':sha,'request_id':request_id,'runner':runner,'profile':profile,'carlink':carlink}
         self.state.write_text(json.dumps(state,indent=2),encoding='utf-8')
+        print('[步骤 07/08] 提交编译任务', flush=True)
         run(['gh','workflow','run',WORKFLOW,'--repo',self.repo,'--ref','main','-f',f'runner={runner}',
              '-f',f'profile={profile}','-f',f'carlink_native={str(carlink).lower()}','-f',f'request_id={request_id}'],capture=False)
+        print('[步骤 08/08] 匹配实际Run ID（提交+请求编号+Runner+模式）', flush=True)
         for _ in range(20):
             found=self.find_run(state)
-            if found: return
+            if found:
+                print(f'任务已提交 | {self.manifest["version"]} | {runner} | {profile} | CarLink Rust={carlink} | 提交耗时 {time.monotonic()-started:.1f}s')
+                print(f'https://github.com/{self.repo}/actions/runs/{found["databaseId"]}\n选择菜单3查看状态/下载；此处不是编译成功。'); return
             time.sleep(3)
-        print('Run not yet visible. Use menu 3 to resolve the exact request; no guessed ID was saved.')
+        print('尚未查询到实际Run ID；请求已保存，菜单3可继续匹配。不要重复触发。')
 
     def find_run(self, state):
         if state['repo']!=self.repo: raise RuntimeError('Saved request belongs to a different repository')
@@ -99,44 +136,178 @@ class Deploy:
         found=matching_run(runs,state['sha'],state['request_id'],state['runner'],state['profile'])
         if found:
             state['run_id']=found['databaseId']; self.state.write_text(json.dumps(state,indent=2),encoding='utf-8')
-            print(f"Run ID {state['run_id']}: {found['status']} {found.get('conclusion','')}")
+            print(f"Run ID {state['run_id']}：{found['status']} {found.get('conclusion','')}")
         return found
 
-    def download(self):
-        state=json.loads(self.state.read_text(encoding='utf-8'))
-        if state['repo']!=self.repo: raise RuntimeError('Saved request belongs to a different repository')
-        if 'run_id' not in state and not self.find_run(state):
-            print('Exact run not visible yet.'); return
-        rid=str(state['run_id']); info=json.loads(run(['gh','run','view',rid,'--repo',self.repo,
+    def download(self, requested_id=None):
+        # An explicit user-selected Run ID is verified against the selected repo,
+        # not forced to match the latest local deployment (can recover older runs).
+        state = None
+        if requested_id:
+            rid = str(requested_id).strip()
+            if not re.fullmatch(r'[1-9][0-9]{0,19}', rid): raise ValueError('Run ID必须为正整数')
+        else:
+            if not self.state.exists(): raise RuntimeError('没有本地编译记录；请输入指定Run ID')
+            state=json.loads(self.state.read_text(encoding='utf-8'))
+            if state['repo']!=self.repo: raise RuntimeError('Saved request belongs to a different repository')
+            if 'run_id' not in state and not self.find_run(state):
+                print('尚未找到精确匹配的Run ID，请稍后通过菜单3查询。'); return
+            rid=str(state['run_id'])
+        info=json.loads(run(['gh','run','view',rid,'--repo',self.repo,
                      '--json','displayTitle,headSha,status,conclusion,databaseId']))
-        if not matching_run([info],state['sha'],state['request_id'],state['runner'],state['profile']):
+        if str(info['databaseId'])!=rid or (state and not matching_run([info],state['sha'],state['request_id'],state['runner'],state['profile'])):
             raise RuntimeError('Run identity mismatch; refusing to download')
-        print(f"Run {rid}: {info['status']} {info['conclusion']}")
-        if info['status']!='completed': return
-        dest=self.root/'Downloads'/rid; dest.mkdir(parents=True,exist_ok=True)
-        # Logs can exist even if the build failed. Do not infer IPA success from a log download.
-        run(['gh','run','download',rid,'--repo',self.repo,'--dir',str(dest)],capture=False)
-        print(f'Downloaded actual artifacts to {dest}; conclusion={info["conclusion"]}')
+        print(f"Run ID：{rid} | 状态：{info['status']} / {info['conclusion']} | Git：{info['headSha']}\n{info['displayTitle']}\nhttps://github.com/{self.repo}/actions/runs/{rid}")
+        stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]
+        dest=self.root/'Downloads'/rid/stamp; dest.mkdir(parents=True,exist_ok=False)
+        (dest/'run-info.json').write_text(json.dumps(info,ensure_ascii=False,indent=2),encoding='utf-8')
+        print('[步骤 01/05] 获取真实Job及各阶段状态')
+        jobs=None
+        try:
+            jobs=json.loads(run(['gh','api',f'repos/{self.repo}/actions/runs/{rid}/jobs?per_page=100']))
+            (dest/'jobs.json').write_text(json.dumps(jobs,ensure_ascii=False,indent=2),encoding='utf-8')
+            if jobs.get('total_count',0)>len(jobs.get('jobs',[])): print('[警告] Job记录超过单页范围，仅保存了第一页。')
+            for job in jobs.get('jobs',[]):
+                print(f"  Job {job['id']} | {job['name']} | {job['status']} / {job.get('conclusion')} | {job.get('started_at')} → {job.get('completed_at')} | 耗时 {duration(job.get('started_at'),job.get('completed_at'))}")
+                for step in job.get('steps',[]): print(f"    {step['number']:02} {step['name']} | {step['status']} / {step.get('conclusion')} | {step.get('started_at')} → {step.get('completed_at')} | 耗时 {duration(step.get('started_at'),step.get('completed_at'))}")
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            (dest/'jobs-error.txt').write_text(str(exc),encoding='utf-8'); print(f'[警告] Job状态获取失败：{exc}')
+        if info['status']!='completed':
+            print(f'任务尚未结束，已保存当前状态：{dest}。结束后选择菜单3下载。'); return dest
+        print('[步骤 02/05] 下载已上传产物（独立于原始日志）')
+        artifacts=[]
+        try:
+            listing=json.loads(run(['gh','api',f'repos/{self.repo}/actions/runs/{rid}/artifacts?per_page=100']))
+            (dest/'artifacts.json').write_text(json.dumps(listing,indent=2),encoding='utf-8')
+            if listing.get('total_count',0)>len(listing.get('artifacts',[])): print('[警告] Artifacts超过单页范围。')
+            names=[x['name'] for x in listing.get('artifacts',[]) if not x.get('expired') and re.fullmatch(r'[A-Za-z0-9_.-]+',x.get('name','')) and x['name'] not in ('.','..','DerPlay-carlink-static')]
+            if not names: print('[提示] 无可下载IPA/日志产物，继续独立获取原始日志。')
+            for name in dict.fromkeys(names):
+                try:
+                    target=dest/'Artifacts'/name; target.mkdir(parents=True,exist_ok=True)
+                    run(['gh','run','download',rid,'--repo',self.repo,'--name',name,'--dir',str(target)],capture=False,timeout=600)
+                    artifacts.append(name); print(f'[通过] 产物 {name} → {target}')
+                except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+                    print(f'[警告] 产物 {name} 下载失败：{exc}')
+                    (dest/(f'artifact-{name}-error.txt')).write_text(str(exc),encoding='utf-8')
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            (dest/'artifacts-error.txt').write_text(str(exc),encoding='utf-8'); print(f'[警告] 无法列出产物：{exc}；尝试普通下载。')
+            try:
+                run(['gh','run','download',rid,'--repo',self.repo,'--dir',str(dest/'Artifacts')],capture=False,timeout=600)
+                artifacts.append('all (fallback)')
+            except (OSError, RuntimeError, subprocess.SubprocessError) as err:
+                (dest/'artifact-download-error.txt').write_text(str(err),encoding='utf-8'); print(f'[警告] 产物下载失败：{err}')
+        print('[步骤 03/05] 独立获取GitHub原始文本日志')
+        raw_text=download_stream(['gh','run','view',rid,'--repo',self.repo,'--log'],dest/'run-raw.log',valid_text)
+        print('[步骤 04/05] 独立获取GitHub API日志ZIP并校验非空')
+        raw_zip=download_stream(['gh','api',f'repos/{self.repo}/actions/runs/{rid}/logs'],dest/'run-raw.zip',valid_zip)
+        if not (raw_text or raw_zip):
+            print('[警告] Run级日志不可用，尝试已完成Job的独立日志接口；即使失败仍保留Job状态。')
+            for job in (jobs or {}).get('jobs',[]):
+                jid=str(job.get('id',''))
+                if re.fullmatch(r'[1-9][0-9]*',jid) and job.get('status')=='completed':
+                    download_stream(['gh','api',f'repos/{self.repo}/actions/jobs/{jid}/logs'],dest/f'job-{jid}.log',valid_text)
+        print('[步骤 05/05] 校验IPA并汇总实际下载结果')
+        ipas=[]
+        for ipa in (dest/'Artifacts').rglob('*.ipa'):
+            try:
+                verify_ipa(ipa); ipas.append(str(ipa)); print(f'[通过] IPA校验 {ipa.name} | {ipa.stat().st_size:,} bytes | {ipa}')
+            except (ValueError,OSError,TypeError,plistlib.InvalidFileException,zipfile.BadZipFile) as exc: print(f'[警告] IPA不可用：{ipa}：{exc}')
+        summary={'run_id':rid,'conclusion':info['conclusion'],'artifact_downloads':artifacts,'raw_text':raw_text,'raw_zip':raw_zip,'jobs_saved':jobs is not None,'verified_ipas':ipas}
+        (dest/'download-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
+        print(f'最终工作流结果：{info["conclusion"]}；校验通过的IPA：{len(ipas)}；原始日志文本/ZIP：{raw_text}/{raw_zip}；Job状态：{jobs is not None}')
+        if not ipas: print('未取得有效IPA。请将日志及Job状态交给开发者，不要视作编译成功。')
+        elif info['conclusion']!='success': print('存在正式IPA，但工作流未全部通过；仅供诊断，不代表完整验收。')
+        else: print('工作流成功且IPA校验通过；仍为未签名产物，尚不代表真机验收。')
+        print(f'文件保存目录：{dest}\n文件清单：')
+        for file in sorted(dest.rglob('*')):
+            if file.is_file(): print(f'  {file.relative_to(dest)} | {file.stat().st_size:,} bytes')
+        return dest
+
+
+def duration(start,end):
+    try:
+        return f'{(datetime.datetime.fromisoformat(end.replace("Z","+00:00"))-datetime.datetime.fromisoformat(start.replace("Z","+00:00"))).total_seconds():.0f}s'
+    except (AttributeError,ValueError,TypeError): return '未结束/未执行'
+
+
+def valid_text(path):
+    if not path.stat().st_size: return False
+    with path.open('rb') as f: head=f.read(4096).strip().lower()
+    return bool(head) and not head.startswith((b'log not found',b'gh: ',b'{"message":',b'<!doctype html',b'<html'))
+
+
+def valid_zip(path):
+    try:
+        with zipfile.ZipFile(path) as z: return any(not x.is_dir() and x.file_size>0 for x in z.infolist()) and z.testzip() is None
+    except (OSError,zipfile.BadZipFile,RuntimeError): return False
+
+
+def download_stream(args, path, validator):
+    """Keep binary stdout separate from diagnostics; never treat empty ZIP as success."""
+    temp=path.with_name(path.name+'.part'); err=path.with_name(path.name+'.stderr.txt')
+    try:
+        with temp.open('wb') as out,err.open('wb') as errors:
+            r=subprocess.run(args,stdout=out,stderr=errors,timeout=180,check=False)
+        if r.returncode!=0 or not validator(temp):
+            raise RuntimeError(f'退出码 {r.returncode}，或响应为空/无效')
+        temp.replace(path)
+        if err.stat().st_size==0: err.unlink()
+        print(f'[通过] {path.name} | {path.stat().st_size:,} bytes');return True
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+        if temp.exists(): temp.replace(path.with_name(path.name+'.invalid'))
+        print(f'[警告] {path.name}：{exc}')
+        path.with_name(path.name+'.error.txt').write_text(str(exc),encoding='utf-8')
+        return False
+
+
+def verify_ipa(path):
+    manifest=path.parent/'SHA256.txt'
+    if not manifest.is_file(): raise ValueError('缺少SHA256.txt')
+    pairs=[line.split(maxsplit=1) for line in manifest.read_text(encoding='utf-8').splitlines() if line.strip()]
+    expected=[row[0] for row in pairs if len(row)==2 and row[1].lstrip('*')==path.name]
+    if len(expected)!=1 or expected[0].lower()!=sha256(path): raise ValueError('SHA256不匹配')
+    with zipfile.ZipFile(path) as z:
+        main='Payload/DerPlay.app/'
+        widget=main+'PlugIns/ProjectionWidget.appex/Info.plist'
+        if z.testzip() is not None or not {main+'DerPlay',main+'Info.plist',widget}.issubset(z.namelist()):
+            raise ValueError('IPA损坏或缺少App/Widget成员')
+        with z.open(main+'DerPlay') as binary: magic=binary.read(4).hex()
+        if magic not in {'cffaedfe','feedfacf','cefaedfe','feedface','cafebabe','bebafeca','cafebabf','bfbafeca'}:
+            raise ValueError('主可执行文件不是Mach-O格式')
+        app=plistlib.loads(z.read(main+'Info.plist')); ext=plistlib.loads(z.read(widget))
+        version=app.get('CFBundleShortVersionString','');build=app.get('CFBundleVersion','')
+        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version) or not re.fullmatch(r'[1-9][0-9]*',build) or app.get('CFBundleIdentifier')!='com.derplay.app' or ext.get('CFBundleIdentifier')!='com.derplay.app.ProjectionWidget' or ext.get('CFBundleShortVersionString')!=version or ext.get('CFBundleVersion')!=build or path.name!=f'DerPlay-{version}-Build{int(build):03d}-unsigned.ipa':
+            raise ValueError('IPA名称、App/Widget身份或版本不匹配')
+
 
 def main():
+    for stream in (sys.stdout,sys.stderr):
+        if hasattr(stream,'reconfigure'): stream.reconfigure(errors='replace',line_buffering=True)
     p=argparse.ArgumentParser(); p.add_argument('--root',type=pathlib.Path,default=pathlib.Path(__file__).resolve().parents[1]); p.add_argument('--repo',default='personroad/DerPlay'); p.add_argument('--verify',action='store_true'); a=p.parse_args()
     d=Deploy(a.root,a.repo)
     if a.verify: d.verify(); return
+    print('请确保已安装 Python 3、Git、GitHub CLI；首次登录使用 gh auth login / gh auth setup-git。')
     while True:
-        print('\n1 Intel quick | 2 Apple Silicon quick | 3 Status/download | 4 Verify | 5 Offline restore | 6 Intel full | 7 Apple Silicon full | 0 Exit')
-        choice=input('> ').strip()
+        print(f"\n{'='*64}\nDerPlay 一键编译与部署 | {d.manifest['version']} | {d.repo}\n{'='*64}\n[1] Intel 快速编译（正式IPA + 独立基础验证）\n[2] Apple Silicon 快速编译（正式IPA + 独立基础验证）\n[3] 查看编译进度 / 下载IPA、Artifacts、原始日志及Job状态\n[4] 校验交接Bundle完整性\n[5] 离线恢复源码（不上传）\n[6] Intel 完整编译（另含F04全组回归）\n[7] Apple Silicon 完整编译（另含F04全组回归）\n[0] 退出\n{'='*64}")
         try:
+            choice=input('请输入操作编号：').strip()
             if choice=='0': break
+            if not choice: continue
             if choice=='4': d.verify()
             elif choice=='5': d.restore()
-            elif choice=='3': d.download()
+            elif choice=='3': d.download(input('请输入Run ID（直接回车使用本地最近一次编译）：').strip() or None)
             elif choice in MENUS:
                 runner,profile=MENUS[choice]
-                if input(f'Push verified source to {d.repo}/main and dispatch {profile} on {runner}? [y/N] ').lower()!='y': continue
+                print(f'目标：{d.repo}/main | Runner：{runner} | 模式：{profile}；不会删除或强推远端分支。')
+                if input('确认上传并触发编译？[y/N] ').strip().lower() not in ('y','yes'): continue
                 default=profile=='full'
-                answer=input(f'Compile native CarLink Rust? [{"Y/n" if default else "y/N"}] ').lower()
-                d.dispatch(runner,profile,default if not answer else answer=='y')
-            else: print('Unknown option')
-        except (OSError,ValueError,RuntimeError,subprocess.CalledProcessError) as e: print(f'ERROR: {e}')
+                answer=input(f'编译本地CarLink Rust（启用后增加独立静态库编译及链接步骤）？[{"Y/n" if default else "y/N"}] ').strip().lower()
+                if answer not in ('','y','yes','n','no'): print('输入无效，已取消本次提交。');continue
+                d.dispatch(runner,profile,default if not answer else answer in ('y','yes'))
+            else: print('[提示] 请输入菜单中的数字；CMD命令需退出菜单后执行。')
+        except (KeyboardInterrupt,EOFError): print('已结束当前工具。');break
+        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
+            print(f'[错误] {e}\n请检查工具安装、网络、gh登录或远端分支；保留本地状态，不自动重复提交。菜单3可输入Run ID恢复日志。')
 
 if __name__=='__main__': main()
