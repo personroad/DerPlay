@@ -208,19 +208,7 @@ private struct GenericEasyConnH264Relay {
     }
 
     private static func matchesCanvas(_ parameters: VideoParameterSets, width: Int, height: Int) -> Bool {
-        let units = parameters.ordered.map { $0 as NSData }
-        let pointers = units.map { $0.bytes.assumingMemoryBound(to: UInt8.self) }
-        var description: CMVideoFormatDescription?
-        let status = CMVideoFormatDescriptionCreateFromH264ParameterSets(
-            allocator: kCFAllocatorDefault,
-            parameterSetCount: pointers.count,
-            parameterSetPointers: pointers,
-            parameterSetSizes: units.map(\.length),
-            nalUnitHeaderLength: 4,
-            formatDescriptionOut: &description)
-        guard status == noErr, let description else { return false }
-        let size = CMVideoFormatDescriptionGetPresentationDimensions(description,
-            usePixelAspectRatio: false, useCleanAperture: true)
+        guard let size = parameters.h264PresentationDimensions() else { return false }
         return Int(size.width.rounded()) == width && Int(size.height.rounded()) == height
     }
 }

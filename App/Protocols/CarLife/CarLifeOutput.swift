@@ -4,6 +4,7 @@
 // CarlifeSession, CarlifeOutput, ReceiverProfile). Experimental; see THIRD_PARTY_NOTICES.txt.
 import Foundation
 import AVFoundation
+import CoreMedia
 import Network
 import CryptoKit
 import CommonCrypto
@@ -660,6 +661,12 @@ final class CarLifeOutput {
         // the parameter sets cached by legacy receivers. Drain old TCP writes
         // and resume with updated headers at a fresh IDR.
         if hadCompleteParameters, changed { session?.retireVideoIngressBacklog(reason: "parameterSetsChanged") }
+        #if canImport(CoreMedia)
+        if changed, parameters.isComplete {
+            // Read SPS/PPS only on a configuration change; do not decode or resize.
+            session?.observeVideoDimensions(parameters.h264PresentationDimensions())
+        }
+        #endif
         guard !picture.isEmpty else { return }
         guard let session, parameters.isComplete else { videoDiagnostics.drop(.waitingForReceiver); return }
         videoDiagnostics.record(.adaptation, seconds: Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1_000_000_000)
@@ -1066,6 +1073,38 @@ private final class Link {
 
 // MARK: - Framing
 
+/// Keep the configured source, native format observation, and the geometry
+/// actually announced to the current receiver separate. A late observation
+/// is evidence, not permission to send an unsolicited INIT_DONE or remap input.
+struct CarLifeVideoGeometry {
+    struct Raster: Equatable {
+        let width: Int
+        let height: Int
+    }
+    let configured: Raster
+    private(set) var observed: Raster?
+    private(set) var announced: Raster
+
+    init(width: Int, height: Int) {
+        configured = Raster(width: width, height: height)
+        announced = configured
+    }
+
+    mutating func observe(_ dimensions: CGSize?) {
+        if let dimensions, let width = UInt16(exactly: dimensions.width),
+           let height = UInt16(exactly: dimensions.height), width > 0, height > 0 {
+            observed = Raster(width: Int(width), height: Int(height))
+        } else {
+            observed = nil
+        }
+    }
+
+    var replyRaster: Raster { observed ?? configured }
+
+    /// Commit only after a normal negotiation reply was accepted for sending.
+    mutating func didAnnounce(_ raster: Raster) { announced = raster }
+}
+
 struct CarLifeMessage {
     let channel: Int; let id: Int; var payload: Data
     // Opaque media wire timestamp; zero is the existing fallback when absent.
@@ -1343,6 +1382,7 @@ private final class Session {
     private var encryptionRequested = false
     private var pendingPeerFeatures: CarLifeProto?
     private let width: Int, height: Int, maxFPS: Int
+    private var videoGeometry: CarLifeVideoGeometry
     private var fps: Int
     private var encoderChannel = 1
     private var lastSent = DispatchTime.now()
@@ -1410,6 +1450,7 @@ private final class Session {
 
     init(peer: String, width: Int, height: Int, maxFPS: Int) {
         self.peer = peer; self.width = width; self.height = height; self.maxFPS = maxFPS; fps = maxFPS
+        videoGeometry = CarLifeVideoGeometry(width: width, height: height)
     }
 
     func attach(_ link: Link) {
@@ -1576,11 +1617,16 @@ private final class Session {
             // Report the configured source rate, not an unapplied peer request.
             fps = maxFPS
             encoderChannel = message.channel
-            log?(CWL("车机屏幕 {1}×{2}，请求 {3} FPS；发送 {4}×{5} @ {6} FPS H.264", [String(describing: rawWidth), String(describing: rawHeight), (requestedFPS == 0 ? "unrestricted" : requestedFPS < 0 ? "unknown" : String(requestedFPS)), String(describing: width), String(describing: height), String(describing: fps)]))
-            if send(encoderChannel, 65544, CarLifeProtoWriter().number(1, Int64(width)).number(2, Int64(height)).number(3, Int64(fps)).data) {
+            let raster = videoGeometry.replyRaster
+            let geometryEvidence = videoGeometry.observed == nil ? "configured (SPS unobserved)" : "native encoded presentation"
+            log?("CarLife geometry reply: peer=\(rawWidth)x\(rawHeight), source=\(width)x\(height), reply=\(raster.width)x\(raster.height) (\(geometryEvidence))")
+            log?(CWL("车机屏幕 {1}×{2}，请求 {3} FPS；发送 {4}×{5} @ {6} FPS H.264", [String(describing: rawWidth), String(describing: rawHeight), (requestedFPS == 0 ? "unrestricted" : requestedFPS < 0 ? "unknown" : String(requestedFPS)), String(describing: raster.width), String(describing: raster.height), String(describing: fps)]))
+            if send(encoderChannel, 65544, CarLifeProtoWriter().number(1, Int64(raster.width)).number(2, Int64(raster.height)).number(3, Int64(fps)).data) {
+                if raster != videoGeometry.announced { releaseTouches() }
+                videoGeometry.didAnnounce(raster)
                 // Report the peer request separately from our queued response; neither proves decoder throughput.
                 onVideoNegotiation?(ProjectionVideoFormat(width: Int(rawWidth), height: Int(rawHeight), fps: requestedFPS),
-                                    ProjectionVideoFormat(width: width, height: height, fps: fps))
+                                    ProjectionVideoFormat(width: raster.width, height: raster.height, fps: fps))
             }
         case 98313:
             try require(authenticated, "unexpected_phase")
@@ -1906,6 +1952,20 @@ private final class Session {
 
     // MARK: Video
 
+    func observeVideoDimensions(_ dimensions: CGSize?) {
+        let previous = videoGeometry.observed
+        videoGeometry.observe(dimensions)
+        guard previous != videoGeometry.observed else { return }
+        if let raster = videoGeometry.observed {
+            let announced = videoGeometry.announced
+            log?("CarLife native SPS presentation: \(raster.width)x\(raster.height); configured=\(width)x\(height); announced=\(announced.width)x\(announced.height); match=\(raster == announced)")
+        } else {
+            log?("CarLife native SPS presentation unavailable; retaining announced input raster")
+        }
+        // The peer may not renegotiate on orientation change. Until a genuine
+        // INIT arrives, keep the last announced coordinate space, no fake reply.
+    }
+
     private func resetVideoFromPeer() {
         // Reuse native keyframe recovery without a new encoder or source restart.
         parameterSetsSent = false
@@ -2120,7 +2180,8 @@ private final class Session {
         let masked = action & 255
         try require([0, 1, 2, 3, 5, 6].contains(masked), "invalid_touch")
         func point(_ c: (id: Int, x: Int, y: Int)) -> TouchPoint {
-            TouchPoint(id: c.id, x: min(max(Double(c.x) / Double(width), 0), 1), y: min(max(Double(c.y) / Double(height), 0), 1))
+            let raster = videoGeometry.announced
+            return TouchPoint(id: c.id, x: min(max(Double(c.x) / Double(raster.width), 0), 1), y: min(max(Double(c.y) / Double(raster.height), 0), 1))
         }
         let valid = contacts.filter { (0...9).contains($0.id) }
         func merge(_ update: [(id: Int, x: Int, y: Int)]) {

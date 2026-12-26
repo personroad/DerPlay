@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreMedia)
+import CoreMedia
+#endif
 
 /// The two codecs CarPlay can send on the main screen stream.
 public enum VideoCodec: String, CaseIterable, Sendable {
@@ -65,6 +68,27 @@ public struct VideoParameterSets: Equatable, Sendable {
     public var ordered: [Data] {
         (codec == .h265 ? [vps, sps, pps] : [sps, pps]).compactMap { $0 }
     }
+
+    #if canImport(CoreMedia)
+    /// Read the encoded presentation raster from native format metadata, without
+    /// decoding a picture or constructing a new media clock. Clean aperture
+    /// excludes coded padding; pixel-aspect correction is intentionally disabled.
+    public func h264PresentationDimensions() -> CGSize? {
+        guard codec == .h264, isComplete else { return nil }
+        let units = ordered.map { $0 as NSData }
+        let pointers = units.map { $0.bytes.assumingMemoryBound(to: UInt8.self) }
+        var description: CMVideoFormatDescription?
+        let status = withExtendedLifetime(units) {
+            CMVideoFormatDescriptionCreateFromH264ParameterSets(
+                allocator: kCFAllocatorDefault, parameterSetCount: pointers.count,
+                parameterSetPointers: pointers, parameterSetSizes: units.map(\.length),
+                nalUnitHeaderLength: 4, formatDescriptionOut: &description)
+        }
+        guard status == noErr, let description else { return nil }
+        return CMVideoFormatDescriptionGetPresentationDimensions(description,
+            usePixelAspectRatio: false, useCleanAperture: true)
+    }
+    #endif
 
     /// Records a parameter-set NAL. Returns true when the stored value changed.
     @discardableResult

@@ -162,17 +162,7 @@ final class CarLinkRelay {
     }
 
     private func displayDimensions() -> CGSize? {
-        let units = parameterSets.ordered.map { $0 as NSData }
-        let pointers = units.map { $0.bytes.assumingMemoryBound(to: UInt8.self) }
-        var description: CMVideoFormatDescription?
-        let status = withExtendedLifetime(units) {
-            CMVideoFormatDescriptionCreateFromH264ParameterSets(
-                allocator: kCFAllocatorDefault, parameterSetCount: pointers.count,
-                parameterSetPointers: pointers, parameterSetSizes: units.map(\.length),
-                nalUnitHeaderLength: 4, formatDescriptionOut: &description)
-        }
-        guard status == noErr, let description else { return nil }
-        return CMVideoFormatDescriptionGetPresentationDimensions(description, usePixelAspectRatio: false, useCleanAperture: true)
+        parameterSets.h264PresentationDimensions()
     }
 
     func stop() {

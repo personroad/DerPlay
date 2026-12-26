@@ -1,3 +1,8 @@
+# 0.9.9 Build004
+
+- Read native H.264 presentation dimensions from CoreMedia parameter sets once per format change; use observed geometry in a genuine CarLife INIT reply and retain the announced touch coordinate space until a reply succeeds. No new decoder, clock or rate controller.
+- Share the native geometry reader with existing CarLink and automotive EasyConn paths. Real Apple builds and physical-device verification pending.
+
 # 0.9.9 Build003
 
 - CarLife: distinguish unrestricted/absent FPS, report configured native FPS, forward decoder RESET to native keyframe recovery, recognize dynamic FPS requests without false acknowledgement, preserve raw media header timestamps. Native timing and live rate control remain unverified.

@@ -104,10 +104,14 @@ public struct ConfigCaptureRequest: Sendable, Equatable, CustomStringConvertible
                            supportExtendProtocol: supportExtendProtocol).message
     }
 
-    /// Android log line `REQ_CONFIG_CAPTURE w=… h=… fps=… wantEncoder=… ext=… len=…`.
+    /// Diagnostic evidence: a short body is not a positive report of the
+    /// compatibility default. The response and canvas rules stay unchanged.
     public var description: String {
-        "REQ_CONFIG_CAPTURE w=\(deviceWidth) h=\(deviceHeight) fps=\(wantFps) wantEncoder=\(wantEncoder) " +
-            "ext=\(Int8(bitPattern: supportExtendProtocol)) len=\(bodyLength)"
+        let fps = bodyLength >= 8 ? String(wantFps) : "missing"
+        let encoder = bodyLength >= 12 ? String(wantEncoder) : "missing"
+        let ext = bodyLength >= 30 ? String(Int8(bitPattern: supportExtendProtocol)) : "missing"
+        return "REQ_CONFIG_CAPTURE w=\(deviceWidth) h=\(deviceHeight) fps=\(fps) wantEncoder=\(encoder) " +
+            "ext=\(ext) len=\(bodyLength)"
     }
 
     /// The fields Android ignores (for research logs).

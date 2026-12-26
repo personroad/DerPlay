@@ -75,15 +75,7 @@ struct AutomotiveH264Relay {
     #if canImport(CoreMedia)
     /// Same CoreMedia parameter-set validation already used by ZeehoOutput.appendRelay.
     static func validateDimensions(_ parameters: VideoParameterSets, _ width: Int, _ height: Int) -> Bool {
-        let units = parameters.ordered.map { $0 as NSData }
-        let pointers = units.map { $0.bytes.assumingMemoryBound(to: UInt8.self) }
-        var description: CMVideoFormatDescription?
-        let status = CMVideoFormatDescriptionCreateFromH264ParameterSets(allocator: kCFAllocatorDefault,
-            parameterSetCount: pointers.count, parameterSetPointers: pointers,
-            parameterSetSizes: units.map(\.length), nalUnitHeaderLength: 4, formatDescriptionOut: &description)
-        guard status == noErr, let description else { return false }
-        let dimensions = CMVideoFormatDescriptionGetPresentationDimensions(description,
-            usePixelAspectRatio: false, useCleanAperture: true)
+        guard let dimensions = parameters.h264PresentationDimensions() else { return false }
         return Int(dimensions.width.rounded()) == width && Int(dimensions.height.rounded()) == height
     }
     #endif

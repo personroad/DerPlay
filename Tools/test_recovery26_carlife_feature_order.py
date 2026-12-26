@@ -37,21 +37,22 @@ fixture+=part('    private enum Profile {','    // Device information')+'''    s
     private var profile:Profile?
     var crypto=CarLifeCrypto()
     let width=1920,height=1080,maxFPS=30,peer="fixture"
+    var videoGeometry=CarLifeVideoGeometry(width:1920,height:1080)
     var fps=30,encoderChannel=1,callPlaybackID:UUID?,audioFormats=[Int:Int](),navigationDeadline:Int?,lastBufferedMedia:Data?
     var log:((String)->Void)?,onState:((String)->Void)?,onAACCapability:((Bool?)->Void)?,onH264Request:(()->Void)?,onVideoNegotiation:((ProjectionVideoFormat,ProjectionVideoFormat)->Void)?
-    var sent=[Int](),capabilities=[Bool?]()
+    var sent=[Int](),capabilities=[Bool?](),replies=[Data](),releaseCount=0,failReply=false
     var onControl:((Int)->Void)?
     init(){onAACCapability={[weak self] in self?.capabilities.append($0)}}
-    @discardableResult func send(_ ch:Int,_ id:Int,_ data:Data=Data())->Bool{sent.append(id);return true}
+    @discardableResult func send(_ ch:Int,_ id:Int,_ data:Data=Data())->Bool{if id == 65544 {if failReply{return false};replies.append(data)};sent.append(id);return true}
     func receiveVoiceMic(_ data:Data){}
     func startVideo(from:Int){streaming=true;hasRequestedVideo=true}
-    func releaseTouches(){}
+    func releaseTouches(){releaseCount+=1}
     func touch(_ data:Data,raw:Bool)throws{}
     static func control(forKey:Int64)->Int?{nil}
     // PRODUCTION
 }
-'''.replace('// PRODUCTION',part('    func receive(_ wire:', '    // MARK: Audio')+part('    private func resetVideoFromPeer()', '    private func startVideo('))
-fixture+=part('struct CarLifeMessage {','// MARK: - Crypto')+'''
+'''.replace('// PRODUCTION',part('    func receive(_ wire:', '    // MARK: Audio')+part('    func observeVideoDimensions(', '    private func startVideo('))
+fixture+=part('struct CarLifeVideoGeometry {','// MARK: - Crypto')+'''
 func message(_ id:Int,_ data:Data=Data(),channel:Int=1)->CarLifeMessage{.init(channel:channel,id:id,payload:data)}
 let version=CarLifeProtoWriter().number(1,4).number(2,1).data
 func features(_ aac:Int64,_ encryption:Int64)->Data{
@@ -81,6 +82,23 @@ try h.receive(message(98311,CarLifeProtoWriter().number(1,1920).number(2,1080).d
 try h.receive(message(98311,CarLifeProtoWriter().number(1,1920).number(2,1080).number(3,0).data))
 try h.receive(message(98311,CarLifeProtoWriter().number(1,1920).number(2,1080).number(3,24).data))
 precondition(reportedFPS == [-1,0,24] && selectedFPS == [30,30,30])
+// Real receive branch, fake CoreMedia observation: no unsolicited response.
+let oldCount=h.replies.count
+h.observeVideoDimensions(CGSize(width:1080,height:2210))
+precondition(h.replies.count==oldCount && h.videoGeometry.announced.width==1920)
+precondition(evidence.contains{$0.contains("native SPS presentation: 1080x2210")})
+h.failReply=true
+try h.receive(message(98311,CarLifeProtoWriter().number(1,1080).number(2,2210).number(3,24).data))
+precondition(h.videoGeometry.announced.width==1920 && h.releaseCount==0)
+h.failReply=false
+try h.receive(message(98311,CarLifeProtoWriter().number(1,1080).number(2,2210).number(3,24).data))
+let reply=try CarLifeProto(parsing:h.replies.last!)
+precondition(reply.number(1)==1080 && reply.number(2)==2210 && reply.number(3)==30)
+precondition(h.videoGeometry.announced.width==1080 && h.videoGeometry.announced.height==2210 && h.releaseCount==1)
+h.observeVideoDimensions(nil)
+precondition(h.videoGeometry.observed==nil && h.videoGeometry.announced.width==1080)
+precondition(h.videoGeometry.replyRaster.width==1920)
+print("PASS: native geometry evidence, normal INIT reply, failed reply preserves coordinate space, missing metadata clears evidence")
 try h.receive(message(98313));try h.receive(message(0x1800B,channel:2));precondition(h.resets==0)
 try h.receive(message(0x1800B));precondition(h.resets==1 && h.requests==1 && h.waitingForKeyframe && !h.parameterSetsSent)
 try h.receive(message(0x1800C,CarLifeProtoWriter().number(1,24).data))

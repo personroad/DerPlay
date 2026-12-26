@@ -31,6 +31,7 @@ final class Session {
  func checkCallMicTimeout(now:DispatchTime) {}
  func start(){startVideo(from:1)}
  func reset(){resetVideoFromPeer()}
+ func observeVideoDimensions(_ dimensions:CGSize?){}
  // SESSION
  // SEND
  func packets()throws->[Data] {try channels[2]!.messages.map { bytes in

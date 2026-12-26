@@ -189,6 +189,19 @@ final class LinkMediaHandlerTests: XCTestCase {
         try await h.handle(MediaMessage(cmdType: cmd, token: token, body: body)) { d in w.data.withLock { $0.append(d) } }
     }
 
+    func testConfigCaptureMissingFieldsAreNotReportedDefaults() {
+        let short = ConfigCaptureRequest(body: Data([0x20, 0x03, 0x80, 0x01]))
+        XCTAssertTrue(short.description.contains("fps=missing wantEncoder=missing ext=missing"))
+        XCTAssertEqual(short.replyEncoder, 2)
+        XCTAssertNil(short.explicitlyRequestsH264)
+        var body = Data([0x20, 0x03, 0x80, 0x01, 0, 0, 0, 0, 0, 0, 0, 0])
+        body.append(Data(repeating: 0, count: 18))
+        let explicit = ConfigCaptureRequest(body: body)
+        XCTAssertTrue(explicit.description.contains("fps=0 wantEncoder=0 ext=0"))
+        XCTAssertNil(explicit.explicitlyRequestsH264)
+        XCTAssertEqual(explicit.replyEncoder, 2)
+    }
+
     func testConfigCaptureExplicitH264Evidence() {
         var body = Data(repeating: 0, count: 12)
         body[8] = 2

@@ -45,6 +45,8 @@ jobs:
           python3 Tools/test_build001_architecture.py | tee ios-validation/architecture.log
           python3 Tools/test_derplay_build_version.py | tee ios-validation/version.log
           python3 Tools/test_build002_peer_report.py | tee ios-validation/peer-report.log
+          python3 Tools/test_carlife_geometry.py | tee ios-validation/carlife-geometry.log
+          python3 Tools/test_recovery26_carlife_feature_order.py | tee ios-validation/carlife-control.log
           python3 Tools/test_build002_deploy.py | tee ios-validation/deployment-fixture.log
           python3 Tools/test_bonjour_privacy_configuration.py | tee ios-validation/bonjour.log
       - name: Full regressions
