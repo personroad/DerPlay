@@ -1,3 +1,8 @@
+# 0.9.9 Build005
+
+- Remove the fixed 25 ms CarLife PCM/AAC startup/long-gap lead while preserving existing sample boundaries, bounded backpressure and session retirement.
+- Apple/Rust builds and device acceptance remain unverified.
+
 # 0.9.9 Build004
 
 - Read native H.264 presentation dimensions from CoreMedia parameter sets once per format change; use observed geometry in a genuine CarLife INIT reply and retain the announced touch coordinate space until a reply succeeds. No new decoder, clock or rate controller.

@@ -1,6 +1,6 @@
 # DerPlay
 
-0.9.9 Build004 — native format geometry evidence.
+0.9.9 Build005 — remove the artificial CarLife audio startup delay.
 
 DerPlay is a local CarPlay receiver with CarLife, EasyConn and CarLink output protocols. The four protocol folders under `App/Protocols` are peers. CarPlay connection, authentication, capabilities, media and transport sources compile directly into the single DerPlay app. Vehicle-specific configuration lives in `App/VehicleProfiles`.
 
@@ -10,7 +10,7 @@ On macOS with Xcode: run `python3 Tools/generate_project.py`, then build the Der
 
 ## Version
 
-`App/Info.plist` is the canonical version source: 0.9.9 / numeric build 4. UI and IPA names display Build004, then Build005, etc. Release tags use canonical numeric form `v0.9.9-build4`.
+`App/Info.plist` is the canonical version source: 0.9.9 / numeric build 5. UI and IPA names display Build005, then Build006, etc. Release tags use canonical numeric form `v0.9.9-build5`.
 
 ## Scope
 

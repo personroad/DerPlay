@@ -1,3 +1,8 @@
+# 0.9.9 Build005
+
+- 删除CarLife PCM/AAC固定25毫秒启动/长间隔恢复等待；保留已有样本发送边界、队列限额及会话隔离。
+- Apple/Rust及真机仍待实际验收。
+
 # 0.9.9 Build004
 
 - Read native H.264 presentation dimensions from CoreMedia parameter sets once per format change; use observed geometry in a genuine CarLife INIT reply and retain the announced touch coordinate space until a reply succeeds. No new decoder, clock or rate controller.

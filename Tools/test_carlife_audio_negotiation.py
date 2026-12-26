@@ -19,7 +19,9 @@ def part(source, start, end):
     return source[index:source.index(end, index)]
 
 
-assert 'stream == 102 ? .milliseconds(25)' in output
+assert 'stream == 102 ? .milliseconds(25)' not in output
+assert 'resumeDeadline(worker: worker, now: .now())' in output
+assert 'lead:' not in output
 assert '("AAC_SUPPORT", 0)' in output
 aac_parser = part(output, '    static func aacSupport(', '    static func featureEntries(')
 assert 'entries.count == 1' in aac_parser and 'value == 0 || value == 1' in aac_parser
@@ -270,6 +272,7 @@ func runPCMQueueFixture() {
         }
     }
     let start = DispatchTime.now()
+    precondition(lane.resumeDeadline(worker: worker, now: start) == start, "no fixed startup delay")
     var now = start
     for index in 0..<18 {
         precondition(lane.head(worker: worker) == index, "PCM ordering")
@@ -286,8 +289,10 @@ func runPCMQueueFixture() {
     guard case let .start(resumed) = lane.offer(19, duration: duration) else {
         preconditionFailure("short underrun must start a new worker")
     }
+    // A burst arriving before the previous sample boundary must still wait for it.
+    precondition(lane.resumeDeadline(worker: resumed, now: now - .milliseconds(5)) == now)
     let shortGap = now + .milliseconds(40)
-    precondition(lane.resumeDeadline(worker: resumed, now: shortGap, lead: .milliseconds(25)) == shortGap)
+    precondition(lane.resumeDeadline(worker: resumed, now: shortGap) == shortGap)
     precondition(lane.removeHead(worker: resumed))
     let boundary = lane.nextWrite(worker: resumed, after: shortGap, duration: duration)!
     precondition(lane.head(worker: resumed) == nil)
@@ -296,13 +301,13 @@ func runPCMQueueFixture() {
         preconditionFailure("media duration limit")
     }
     let longGap = boundary + .milliseconds(101)
-    precondition(lane.resumeDeadline(worker: old, now: longGap, lead: .milliseconds(25)) == longGap + .milliseconds(25))
+    precondition(lane.resumeDeadline(worker: old, now: longGap) == longGap)
     precondition(lane.clear() == [20])
     guard case let .start(new) = lane.offer(22, duration: duration) else {
         preconditionFailure("queue must accept a fresh worker after retirement")
     }
-    precondition(lane.resumeDeadline(worker: old, now: now, lead: .milliseconds(25)) == nil)
-    precondition(lane.resumeDeadline(worker: new, now: now, lead: .milliseconds(25)) == now + .milliseconds(25))
+    precondition(lane.resumeDeadline(worker: old, now: now) == nil)
+    precondition(lane.resumeDeadline(worker: new, now: now) == now)
     precondition(lane.head(worker: old) == nil && lane.head(worker: new) == 22,
                  "retired worker consumed PCM from a fresh channel")
     precondition(!lane.removeHead(worker: old))
@@ -323,7 +328,7 @@ func runPCMQueueFixture() {
         preconditionFailure("navigation duration limit")
     }
     precondition(navigation.head(worker: promptWorker) == 0)
-    print("PASS: music/navigation bursts, PCM send clock, bounded backlog and stale worker isolation")
+    print("PASS: zero added startup/underrun lead, existing sample boundary, music/navigation bursts, bounded backlog and stale worker isolation")
 }
 func runFixture(on queue: DispatchQueue) {
     for active in [false, true] {

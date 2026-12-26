@@ -14,7 +14,7 @@ import DerPlayIntegrationContracts
 
 /// Sends the CarPlay picture to a head unit's CarLife app and takes its touches and keys back.
 ///
-/// Wire roles follow the OpenXPlay relay: CarWithin listens on seven TCP ports (one per CarLife
+/// The existing CarLife relay role listens on seven TCP ports (one per CarLife
 /// channel), announces itself with a one-byte UDP datagram to port 7999, and the head unit
 /// connects in. Video is H.264 Annex-B on channel 2. When enabled, decoded media and
 /// navigation audio are sent on their separate CarLife channels.
@@ -259,8 +259,9 @@ final class CarLifeOutput {
         case .queued:
             break
         case .start(let worker):
-            let lead: DispatchTimeInterval = stream == 102 ? .milliseconds(25) : .nanoseconds(0)
-            scheduleAudio(lane, worker: worker, at: lane.resumeDeadline(worker: worker, now: .now(), lead: lead) ?? .now())
+            if let deadline = lane.resumeDeadline(worker: worker, now: .now()) {
+                scheduleAudio(lane, worker: worker, at: deadline)
+            }
         }
     }
 
@@ -294,7 +295,9 @@ final class CarLifeOutput {
         case .full: audioDiagnostics.drop("queueFull", frames: 1024, stream: 102, run: run)
         case .queued: break
         case .start(let worker):
-            scheduleAudio(mediaQueue, worker: worker, at: mediaQueue.resumeDeadline(worker: worker, now: .now(), lead: .milliseconds(25)) ?? .now())
+            if let deadline = mediaQueue.resumeDeadline(worker: worker, now: .now()) {
+                scheduleAudio(mediaQueue, worker: worker, at: deadline)
+            }
         }
         return true
     }
@@ -893,16 +896,12 @@ private final class CarLifePCMQueue<Packet> {
         return nil
     }
 
-    // A short underrun must not introduce a fresh startup delay on every burst.
-    func resumeDeadline(worker token: UUID, now: DispatchTime, lead: DispatchTimeInterval) -> DispatchTime? {
+    // No artificial startup/underrun lead. Respect only an already scheduled
+    // sample-duration boundary; a retired worker must not schedule a new write.
+    func resumeDeadline(worker token: UUID, now: DispatchTime) -> DispatchTime? {
         lock.lock(); defer { lock.unlock() }
         guard worker == token else { return nil }
-        if let boundary = nextDeadline, now <= boundary + .milliseconds(100) {
-            let deadline = max(now, boundary)
-            nextDeadline = deadline
-            return deadline
-        }
-        let deadline = now + lead
+        let deadline = max(now, nextDeadline ?? now)
         nextDeadline = deadline
         return deadline
     }
