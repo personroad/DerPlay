@@ -603,9 +603,9 @@ final class CfmotoOutput {
                         if profile.usesEasyConnCore { publishAutomotiveState(.negotiated) }
                         let negotiated = conn.negotiatedVideoFormat
                         if let negotiated { onNegotiatedCanvas?(negotiated) }
-                        if let negotiated, isCurrentConnection(attempt) {
+                        if let report = conn.peerVideoReport, isCurrentConnection(attempt) {
                             onGenericH264Request?(conn.negotiatedH264Request, { [weak self] in self?.isCurrentConnection(attempt) == true })
-                            onGenericNegotiation?(negotiated, { [weak self] in self?.isCurrentConnection(attempt) == true })
+                            onGenericNegotiation?(report, { [weak self] in self?.isCurrentConnection(attempt) == true })
                         }
                         let size = negotiated ?? conn.mediaSize
                         let recovered = disconnectedSince != nil && (onReconnected != nil || isNWT150 || profile.usesExperimentalDiscovery)

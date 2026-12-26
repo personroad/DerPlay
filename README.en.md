@@ -1,6 +1,6 @@
 # DerPlay
 
-0.9.9 Build001 — new integrated source architecture.
+0.9.9 Build002 — native capability feedback.
 
 DerPlay is a local CarPlay receiver with CarLife, EasyConn and CarLink output protocols. The four protocol folders under `App/Protocols` are peers. CarPlay connection, authentication, capabilities, media and transport sources compile directly into the single DerPlay app. Vehicle-specific configuration lives in `App/VehicleProfiles`.
 
@@ -10,11 +10,11 @@ On macOS with Xcode: run `python3 Tools/generate_project.py`, then build the Der
 
 ## Version
 
-`App/Info.plist` is the canonical version source: 0.9.9 / numeric build 1. UI and IPA names display Build001, then Build002, Build003, etc. Release tags use canonical numeric form `v0.9.9-build1`.
+`App/Info.plist` is the canonical version source: 0.9.9 / numeric build 2. UI and IPA names display Build002, then Build003, etc. Release tags use canonical numeric form `v0.9.9-build2`.
 
 ## Scope
 
-This release retires the external-provider ABI and factory entry points; it integrates existing verified receiver code rather than claiming a clean-room implementation. The supplied upstream archives are pinned in `Upstream/Build001-ProtocolSources.json`. Existing compatibility boundaries and media paths require device verification before changes. Apple build and real device acceptance are pending.
+The app directly compiles its protocol implementations. Build002 separates acknowledged PXC canvas reports from provisional defaults and feeds current geometry and explicit FPS into the existing native planner. The supplied upstream archives are pinned in `Upstream/Build001-ProtocolSources.json`. Existing compatibility boundaries and media paths require device verification before changes. Apple build and real device acceptance are pending.
 
 ## License
 

@@ -10,7 +10,7 @@ receiver = (APP / "Protocols/CarPlay/Receiver/NativeReceiver.swift").read_text()
 output = (APP / "Protocols/EasyConn/EasyConnVideoOutput.swift").read_text()
 controller = (APP / "DerPlay/UI/ReceiverViewController.swift").read_text()
 bridge = (APP / "Protocols/EasyConn/EasyConnPxcBridge.swift").read_text()
-discovery = (APP / "EasyConnBonjourDiscovery.swift").read_text()
+discovery = (APP / "Protocols/EasyConn/EasyConnDiscoveryTransport.swift").read_text()
 plist = (APP / "Info.plist").read_text()
 
 pxc_start = profile.index("var pxcProfile: CfmotoProfile")

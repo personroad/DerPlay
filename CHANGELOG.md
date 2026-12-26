@@ -1,3 +1,10 @@
+# 0.9.9 Build002
+
+- Feed acknowledged EasyConn capture raster and raw FPS to native planning; no provisional report or stale FPS.
+- Reuse the bounded foreground correction only for a real mismatch.
+- Clarify current protocol descriptions and adapt fresh-repository deployment.
+- Apple/Rust/device acceptance remains pending.
+
 # 0.9.9 Build001
 
 - Reset development build sequence.

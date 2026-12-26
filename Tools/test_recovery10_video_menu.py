@@ -25,7 +25,9 @@ extension MotorcycleProfile {
  var isGenericEasyConn:Bool { [.easyConnGeneric,.easyConnGenericLegacy,.easyConnGenericAuto].contains(self) }
 }
 struct Field { var text:String? }
+struct ProjectionVideoFormat { let width:Int; let height:Int; let fps:Int }
 struct Host {
+ var easyConnCurrentRequest: ProjectionVideoFormat?
  var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas = .autoMatch
  var automotiveFPS=30
  var automotiveAutomaticFPS=false, genericEasyConnAutomaticFPS=false
@@ -101,6 +103,24 @@ EasyConnGenericCanvasMemory.save(width:65535,height:1,ssid:network,rawRequest:tr
 precondition(h.plan(.easyConnGeneric)!.width==800 && h.plan(.easyConnGeneric)!.rawFPS==nil)
 h.genericEasyConnCanvas = .hd
 precondition(h.plan(.easyConnGeneric)!.width==1280 && h.plan(.easyConnGeneric)!.height==720)
+h.genericEasyConnCanvas = .autoMatch; h.automotiveCanvas = .autoMatch
+h.automotiveAutomaticFPS=true; h.automotiveFPS=60
+h.genericEasyConnAutomaticFPS=true; h.genericEasyConnFPSLimit=60
+EasyConnGenericCanvasMemory.save(width:1080,height:2340,ssid:network,rawRequest:true)
+EasyConnGenericCanvasMemory.saveRequestedFPS(24,ssid:network)
+h.easyConnCurrentRequest = .init(width:2340,height:1080,fps:0)
+for mode in [MotorcycleProfile.automotiveEasyConn,.easyConnGeneric] {
+ let p=h.plan(mode)!; precondition(p.width==2340 && p.height==1080 && p.rawFPS==nil && p.fps==60)
+}
+h.easyConnCurrentRequest = .init(width:2340,height:1080,fps:25)
+for mode in [MotorcycleProfile.automotiveEasyConn,.easyConnGeneric] {
+ let p=h.plan(mode)!; precondition(p.width==2340 && p.height==1080 && p.rawFPS==25 && p.fps==25)
+}
+h.genericEasyConnCanvas = .hd; h.automotiveCanvas = .hd
+for mode in [MotorcycleProfile.automotiveEasyConn,.easyConnGeneric] {
+ let p=h.plan(mode)!; precondition(p.width==1280 && p.height==720 && p.fps==25)
+}
+print("PASS: current negotiated raster beats history; zero FPS never inherits stale report; manual raster retained")
 print("PASS: generic scope uses raw valid bounded raster, legacy/auto dedicated variants retain existing canvas")
 print("PASS: automotive actual auto/manual PXC-compatible raster branch, raw FPS/transport FPS separation, cache scope and media profile isolation")
 '''

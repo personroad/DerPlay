@@ -882,6 +882,7 @@ final class LinkEndToEndTests: XCTestCase {
         _ = try await mctl.reply()
         XCTAssertEqual(h.source.calls, [.prepare(VideoCanvas(width: 1280, height: 576), BikeProfile.cfdl26Landscape.encoderDefaults),
                                         .resynchronize])
+        XCTAssertNil(link.canvas, "REQ112 without REQ16 must not publish a peer-negotiated canvas")
         link.stop()
     }
 

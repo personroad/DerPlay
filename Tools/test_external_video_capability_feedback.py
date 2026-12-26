@@ -7,8 +7,9 @@ assert 'self.session === session else { return }' in c
 assert 'fps: requestedFPS)' in c and 'height: height, fps: fps))' in c
 assert 'if send(encoderChannel, 65544' in c
 assert 'let negotiated = conn.negotiatedVideoFormat' in e
-assert 'if let negotiated, isCurrentConnection(attempt)' in e
-assert 'onGenericNegotiation?(negotiated,' in e
+assert 'if let report = conn.peerVideoReport, isCurrentConnection(attempt)' in e
+assert 'onGenericNegotiation?(report,' in e
+assert 'self.easyConnCurrentRequest = format' in u and '!self.easyConnCorrectionAttempted' in u
 assert 'remembersGenericCanvas: onNegotiatedCanvas == nil' in e
 assert 'profile.usesGenericEasyConnMedia ? { [weak self] format, isCurrent in' in n
 assert 'self.runtime.isCurrent(outputRun), isCurrent()' in n

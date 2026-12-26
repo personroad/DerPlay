@@ -1,4 +1,4 @@
-# Build001 source build
+# DerPlay source build
 
 `python3 Tools/generate_project.py` generates the one DerPlay app and Widget project. Build with `xcodebuild -project DerPlay.xcodeproj -scheme DerPlay -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build`.
 

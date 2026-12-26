@@ -1,5 +1,5 @@
 name: DerPlay Build
-run-name: DerPlay (${{ inputs.profile }}, ${{ inputs.runner }})
+run-name: DerPlay (${{ inputs.profile }}, ${{ inputs.runner }}) [${{ inputs.request_id }}]
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +15,10 @@ on:
         type: choice
         default: quick
         options: [quick, full]
+      request_id:
+        description: Unique deployment request identifier (optional for manual builds)
+        type: string
+        default: manual
       carlink_native:
         description: Include optional local Rust CarLink direct implementation
         type: boolean
@@ -40,6 +44,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 Tools/test_build001_architecture.py | tee ios-validation/architecture.log
           python3 Tools/test_derplay_build_version.py | tee ios-validation/version.log
+          python3 Tools/test_build002_peer_report.py | tee ios-validation/peer-report.log
+          python3 Tools/test_build002_deploy.py | tee ios-validation/deployment-fixture.log
           python3 Tools/test_bonjour_privacy_configuration.py | tee ios-validation/bonjour.log
       - name: Full regressions
         if: ${{ inputs.profile == 'full' }}
@@ -51,6 +57,7 @@ jobs:
         if: ${{ inputs.carlink_native }}
         run: |
           set -eo pipefail
+          cargo check --locked --manifest-path App/Protocols/CarLink/Native/Cargo.toml 2>&1 | tee ios-validation/carlink-check.log
           rustup target add aarch64-apple-ios
           bash Tools/build_carlink_direct.sh 2>&1 | tee ios-validation/carlink.log
       - name: Generate and build source app

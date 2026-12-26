@@ -173,6 +173,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     // Fresh CarLife evidence is scoped to a manual connection and its single corrective restart.
     private var carLifeCurrentRequest: ProjectionVideoFormat?
     private var carLifeCorrectionAttempted = false
+    private var easyConnCurrentRequest: ProjectionVideoFormat?
+    private var easyConnCorrectionAttempted = false
     private var primaryViewer: UUID?
     private var screenAdaptation: DispatchWorkItem?
     private var screenAdaptationID: UUID?
@@ -2039,12 +2041,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 // negotiated raster where possible to avoid a known second scaling pass.
                 let raw = automotiveCanvas == .autoMatch
                     ? EasyConnGenericCanvasMemory.learned(ssid: ssidField.text, rawRequest: true) : nil
-                let matched = raw.flatMap { request in
-                    EasyConnGenericCanvasMemory.captureRaster(requestedWidth: request.width, requestedHeight: request.height)
-                }
+                let matched = automotiveCanvas == .autoMatch && easyConnCurrentRequest != nil
+                    ? easyConnCurrentRequest.map { (width: $0.width, height: $0.height) }
+                    : raw.flatMap { request in
+                        EasyConnGenericCanvasMemory.captureRaster(requestedWidth: request.width, requestedHeight: request.height)
+                    }
                 let size = matched ?? (raw == nil ? AutomotiveEasyConnAdapter.resolvedCanvas(automotiveCanvas) : automotiveCanvas.dimensions)
                 let rawFPS = (matched != nil || automotiveAutomaticFPS) && automotiveCanvas != .experimental4032
-                    ? EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text) : nil
+                    ? (easyConnCurrentRequest != nil ? easyConnCurrentRequest.flatMap { $0.fps > 0 ? $0.fps : nil }
+                       : EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text)) : nil
                 let fpsLimit = automotiveCanvas.sourceFPS(preferred: automotiveFPS)
                 let fps = min(fpsLimit, ProjectionConfigurationPolicy.preferredReportedFPS(rawFPS, fallback: fpsLimit))
                 return DisplayPlan(width: size.width, height: size.height, fps: fps, codec: genericNativeCodecDecision().codec, iconWidthMM: icon,
@@ -2053,12 +2058,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             if profile.isGenericEasyConn {
                 let raw = profile == .easyConnGeneric && genericEasyConnCanvas == .autoMatch
                     ? EasyConnGenericCanvasMemory.learned(ssid: ssidField.text, rawRequest: true) : nil
-                let matched = raw.flatMap { request in
-                    EasyConnGenericCanvasMemory.captureRaster(requestedWidth: request.width, requestedHeight: request.height)
-                }
+                let matched = profile == .easyConnGeneric && genericEasyConnCanvas == .autoMatch && easyConnCurrentRequest != nil
+                    ? easyConnCurrentRequest.map { (width: $0.width, height: $0.height) }
+                    : raw.flatMap { request in
+                        EasyConnGenericCanvasMemory.captureRaster(requestedWidth: request.width, requestedHeight: request.height)
+                    }
                 let size = matched ?? (profile == .easyConnGeneric ? genericEasyConnCanvas.dimensions : genericEasyConnCanvas.resolvedDimensions(ssid: ssidField.text))
                 let rawFPS = profile == .easyConnGeneric && (matched != nil || genericEasyConnAutomaticFPS)
-                    ? EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text) : nil
+                    ? (easyConnCurrentRequest != nil ? easyConnCurrentRequest.flatMap { $0.fps > 0 ? $0.fps : nil }
+                       : EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text)) : nil
                 let fpsLimit = profile == .easyConnGeneric ? genericEasyConnFPSLimit : 30
                 let fps = min(fpsLimit, ProjectionConfigurationPolicy.preferredReportedFPS(rawFPS, fallback: fpsLimit))
                 return DisplayPlan(width: size.width, height: size.height, fps: fps, codec: profile == .easyConnGeneric ? genericNativeCodecDecision().codec : .h264, iconWidthMM: icon,
@@ -3949,6 +3957,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             networkStartupRecovery.resetManualStart()
             carLifeCurrentRequest = nil
             carLifeCorrectionAttempted = false
+            easyConnCurrentRequest = nil
+            easyConnCorrectionAttempted = false
         }
         clearStartupHint()
         updateCheckTask?.cancel()
@@ -4121,7 +4131,22 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             receiver.onGenericEasyConnVideoNegotiation = { [weak self] format in
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true else { return }
-                self.log("Generic EasyConn capability: negotiated \(format.width)x\(format.height) @ \(format.fps) FPS; implemented transport H.264; peer H.264/H.265 capability mapping unverified")
+                // A successful REQ16 reply is the effective output raster, not the previous
+                // SSID hint. Zero FPS is unknown (including pull mode), never an explicit cap.
+                guard let raster = EasyConnGenericCanvasMemory.captureRaster(requestedWidth: format.width, requestedHeight: format.height),
+                      raster.width == format.width, raster.height == format.height else { return }
+                self.easyConnCurrentRequest = format
+                self.log("Generic EasyConn capability: acknowledged \(format.width)x\(format.height); peer FPS=\(format.fps > 0 ? String(format.fps) : "unknown"); H.264 transport, peer decoder capabilities unverified")
+                // Like CarLife, the peer may report only after source startup. Use the
+                // existing one-time foreground correction, never restart for unknown FPS.
+                guard !self.easyConnCorrectionAttempted, !self.isCallTransitionProtected,
+                      self.modeControl.selectedSegmentIndex == 1,
+                      UIApplication.shared.applicationState == .active,
+                      let live = self.liveDisplay else { return }
+                let wanted = self.planDisplay(for: self.targetScreen)
+                guard wanted.width != live.width || wanted.height != live.height || (format.fps > 0 && wanted.fps != live.fps) else { return }
+                self.easyConnCorrectionAttempted = true
+                self.restartCarPlay(reason: "EasyConn 当前协商与源画布不一致（\(live.width)×\(live.height)@\(live.fps) → \(wanted.width)×\(wanted.height)@\(wanted.fps)）", preservingBackgroundAudio: self.keepAlive.isRunning)
             }
             sourceVideoReadyForAutomation = false
             if outputMode == .automotiveEasyConn {

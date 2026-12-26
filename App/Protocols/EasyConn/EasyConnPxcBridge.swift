@@ -63,6 +63,8 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private let reportsH264Request: Bool
     private var failure: Error?
     private var canvas: VideoCanvas?
+    // Only the post-reply .canvas event proves that REQ 16 was accepted.
+    private var acknowledgedCanvas: VideoCanvas?
     private var started = false
     private var mediaRevision = 0
     private var requests: [UUID] = []
@@ -103,13 +105,21 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
 
     var negotiatedVideoFormat: ProjectionVideoFormat? {
         condition.lock(); defer { condition.unlock() }
-        guard !closed, let canvas else { return nil }
+        guard !closed, let canvas = rawGenericCanvas ? acknowledgedCanvas : canvas else { return nil }
         return .init(width: canvas.width, height: canvas.height, fps: max(1, min(60, canvas.requestedFps ?? 30)))
+    }
+    // Capture the effective raster and the raw requested rate together under one lock.
+    // The compatibility fallback format is not a peer capability report.
+    var peerVideoReport: ProjectionVideoFormat? {
+        condition.lock(); defer { condition.unlock() }
+        guard !closed, let acknowledgedCanvas else { return nil }
+        return .init(width: acknowledgedCanvas.width, height: acknowledgedCanvas.height,
+                     fps: acknowledgedCanvas.requestedFps ?? 0)
     }
     // A missing request is not the compatibility fallback FPS.
     var explicitlyRequestedFPS: Int? {
         condition.lock(); defer { condition.unlock() }
-        guard !closed, let fps = canvas?.requestedFps, fps > 0 else { return nil }
+        guard !closed, let fps = (rawGenericCanvas ? acknowledgedCanvas : canvas)?.requestedFps, fps > 0 else { return nil }
         return fps
     }
     var negotiatedH264Request: Bool? {
@@ -251,6 +261,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         switch event {
         case .state(let state):
             stateText = state.description
+            if rawGenericCanvas, case .reconnecting = state { acknowledgedCanvas = nil; requestedH264 = nil }
             message = "[EasyConn 阶段] \(state.description)"
             if case .failed(let error) = state {
                 // OpenCfMoto deliberately re-arms dashNotFound/lostLink/local-network failures
@@ -272,6 +283,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                 if let canvas { touchUpdate = ([], canvas) }
             }
         case .canvas(let value):
+            acknowledgedCanvas = value
             canvas = value
             learnedCanvas = value
         case .mediaStarted: started = true

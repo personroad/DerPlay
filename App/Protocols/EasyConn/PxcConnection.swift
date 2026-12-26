@@ -231,6 +231,13 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         #endif
         return condition.withLock { configured && !closed ? negotiated : nil }
     }
+    var peerVideoReport: ProjectionVideoFormat? {
+        #if canImport(DerPlayEasyConnCore)
+        return openCfMoto?.peerVideoReport
+        #else
+        return nil
+        #endif
+    }
     var explicitlyRequestedFPS: Int? {
         #if canImport(DerPlayEasyConnCore)
         return openCfMoto?.explicitlyRequestedFPS

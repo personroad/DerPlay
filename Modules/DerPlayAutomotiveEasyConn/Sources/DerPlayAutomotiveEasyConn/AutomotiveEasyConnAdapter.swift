@@ -405,8 +405,8 @@ public struct AutomotiveEasyConnAdapter: Equatable {
     }
 
     public static let title = "亿连"
-    public static let detail = "EasyConn / PXC · OpenCfMoto 连接引擎 · H.264 · 自动设备发现"
-    public static let instructions = "停车测试：打开车机无线亿连并退出官方手机投屏，加入车机 Wi-Fi，或让车机加入 iPhone 个人热点。仪表 IP 留空时自动发现；也可填写已确认的设备 IP。启动后由 OpenCfMoto 完成 Bonjour 发现、网关探测、同网段备用端口扫描、PXC 握手和设备配置识别。先可独立发送测试图案验证连接，无需启动 CarPlay；也可直接启动 CarPlay。视频优先使用兼容的 H.264 原码流，尺寸、编码或码率不兼容时自动回退转码。声音走 iPhone 或蓝牙；车机触控由 OpenCfMoto 解析后转入 CarPlay HID，实际能力取决于车机上报。未知设备不会自动降级到无认证握手。"
+    public static let detail = "EasyConn / PXC · H.264 · 自动设备发现"
+    public static let instructions = "停车测试：打开车机无线亿连并退出官方手机投屏，加入车机 Wi-Fi，或让车机加入 iPhone 个人热点。仪表 IP 留空时自动发现；也可填写已确认的设备 IP。启动后由本地 EasyConn 协议完成 Bonjour 发现、网关探测、同网段备用端口扫描、PXC 握手和设备配置识别。先可独立发送测试图案验证连接，无需启动 CarPlay；也可直接启动 CarPlay。视频优先使用兼容的 H.264 原码流，确认不兼容时才回退转换。音频取决于设备协议及系统路由；车机触控经 PXC 转入 CarPlay HID，实际能力取决于车机上报。未知设备不会自动降级到无认证握手。"
     public static let canvasKey = "derplay.automotiveEasyConn.canvas"
     public static let fpsKey = "derplay.automotiveEasyConn.maxFPS"
     private static let negotiatedWidthKey = "derplay.automotiveEasyConn.negotiatedWidth"
