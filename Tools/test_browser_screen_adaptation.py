@@ -15,6 +15,7 @@ for path in ("App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift", 
 const assert=require('node:assert/strict');
 let now=0,next=0,resizeTimer=0,timers=new Map(),reports=[],handlers={};
 let audioContext=null,aacOk=null;
+let initialRefreshPending=false;
 let receiverReady=true,ws={readyState:1},h264Ok=true,h265Ok=true,refreshHz=60,innerWidth=1600,innerHeight=900;
 const window={devicePixelRatio:1,addEventListener:(k,f)=>handlers[k]=f};
 const document={addEventListener:(k,f)=>handlers[k]=f};
@@ -49,7 +50,7 @@ console.log('PASS: settled drag, final dimensions, both fullscreen events, disco
     subprocess.run(["node", "-"], input=fixture+"function audioRouteReport(){"+send+events+checks, text=True, check=True)
     print(path, flush=True)
 
-assert '"1.0.18-"' in (root / "App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift").read_text()
+assert '"1.0.19-"' in (root / "App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift").read_text()
 host = (root / "App/DerPlay/UI/ReceiverViewController.swift").read_text()
 schedule = host.split("private func scheduleScreenAdaptation()",1)[1].split("private func adaptToPrimaryScreen()",1)[0]
 adapt = host.split("private func adaptToPrimaryScreen()",1)[1].split("private func browserStruggling(",1)[0]

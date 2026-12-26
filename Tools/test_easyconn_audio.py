@@ -29,7 +29,7 @@ assert "if !telephony, pcm.count <= maxPending" in link
 assert "guard audio.confirmed || !telephony else" in link
 assert "if accepted && !audio.telephony" in link
 assert 'drops["startBufferExpired"' in link
-assert "audio.nextWriteAt = now + (navigation ? 0 : 45_000_000)" in link
+assert "audio.nextWriteAt = now" in link and "45_000_000" not in link
 assert "writeStartedAt + packetDuration / 2" in link
 assert "lockWaitMaxMs=" in link and "tcpWriteMaxMs=" in link
 assert "func wifiCallOutput" in output

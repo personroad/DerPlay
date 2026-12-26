@@ -48,7 +48,6 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private let usesAdvancedEasyConnProfile: Bool
     private let remembersGenericCanvas: Bool
     private let rawGenericCanvas: Bool
-    private let onNativePullNeedsFrame: (() -> Void)?
     private let legacyCaptureCanvas: ProjectionCanvas?
     private let linkOptions: LinkOptions
     private let allowLoopbackForTesting: Bool
@@ -83,7 +82,6 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
          reportsH264Request: Bool = false,
          linkOptions: LinkOptions = LinkOptions(), allowLoopbackForTesting: Bool = false,
          startupPicture: (@Sendable (Int, Int) -> Data?)? = nil,
-         onNativePullNeedsFrame: (() -> Void)? = nil,
          onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
          onSteering: ((PxcSteeringAction) -> Void)? = nil,
          log: @escaping (String) -> Void) {
@@ -94,7 +92,6 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         self.usesAdvancedEasyConnProfile = usesAdvancedEasyConnProfile
         self.remembersGenericCanvas = remembersGenericCanvas
         self.rawGenericCanvas = rawGenericCanvas
-        self.onNativePullNeedsFrame = rawGenericCanvas ? onNativePullNeedsFrame : nil
         self.linkOptions = linkOptions; self.allowLoopbackForTesting = allowLoopbackForTesting
         self.startupPictureProvider = startupPicture
         self.onTouches = onTouches; self.onSteering = onSteering; self.log = log
@@ -402,7 +399,6 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
 
         let deadline = ProcessInfo.processInfo.systemUptime + timeout
         var remaining = timeout
-        var requestedNativeFrame = false
         while remaining > 0 {
             let canWait = condition.withLock { !closed && failure == nil && mediaRevision == revision }
             guard canWait else { return nil }
@@ -410,10 +406,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                 startupPictureProvider != nil && !servedLivePicture &&
                     (startupPictureDeadline ?? 0) > ProcessInfo.processInfo.systemUptime
             }
-            // Reuse the existing short wait slice. A real unsatisfied generic pull may
-            // ask the native source for an IDR once; no timer-driven repeated frames.
-            let canRequestNative = onNativePullNeedsFrame != nil && !requestedNativeFrame
-            let interval = waitingForLive || canRequestNative ? min(0.25, remaining) : remaining
+            let interval = waitingForLive ? min(0.25, remaining) : remaining
             if let frame = await queue.next(timeout: interval) {
                 let accepted = condition.withLock { () -> (valid: Bool, replacedStartup: Bool) in
                     guard !closed, failure == nil, mediaRevision == revision else { return (false, false) }
@@ -427,12 +420,6 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                 }
                 if accepted.replacedStartup { log("亿连首帧：已切换到实时 CarPlay 关键帧") }
                 return accepted.valid ? frame : nil
-            }
-            if canRequestNative, condition.withLock({ !closed && failure == nil && mediaRevision == revision }),
-               ProcessInfo.processInfo.systemUptime < deadline {
-                requestedNativeFrame = true
-                log("亿连114：当前拉帧等待原生画面，请求原生关键帧（不重复旧帧）")
-                onNativePullNeedsFrame?()
             }
             let preview = condition.withLock { () -> (EncodedFrame, Bool)? in
                 guard !closed, failure == nil, mediaRevision == revision, !servedLivePicture,

@@ -742,10 +742,10 @@ final class LinkSession: @unchecked Sendable {
                             return due - now
                         }
                         // A drained queue approaching a new burst needs a fresh clock.
-                        // Music gets a short lead; navigation can start immediately.
+                        // Resume at the actual write opportunity, without an artificial lead.
                         let late = now > audio.nextWriteAt && now - audio.nextWriteAt > 40_000_000
                         if !audio.sent || (firstPCM && late) {
-                            audio.nextWriteAt = now + (navigation ? 0 : 45_000_000)
+                            audio.nextWriteAt = now
                         }
                         self.wifiAudio[type] = audio
                         return audio.nextWriteAt > now ? audio.nextWriteAt - now : 0

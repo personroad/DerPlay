@@ -1,3 +1,11 @@
+# 0.9.9 Build009
+
+- Remove Build008 per-114 forced IDR strategy; keep actual-frame waits, existing timeout, GOP recovery and session isolation.
+- Remove EasyConn music fixed 45ms start/resume lead; preserve existing sample-duration pacing, navigation and telephony branches and TCP protections.
+- Coalesce initial browser refresh/codec capability, retire stale MSE callbacks, and report actual stall state; no new media clock or buffer. Browser page revision 1.0.19.
+- Distinguish diagnostic Bonjour callbacks, report voice nonzero-input local submission counts and interruption state. No new capability, input permission bypass, RTP format or manual raster guess.
+- Build008 Intel all 16 jobs succeeded; Build009 Apple/Rust and device acceptance pending.
+
 # 0.9.9 Build008
 
 - Bind CarLife Siri playback and microphone ownership to each negotiated stream; preserve call priority and report native uplink evidence without recording content.

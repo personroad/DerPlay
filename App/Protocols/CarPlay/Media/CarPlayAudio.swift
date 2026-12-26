@@ -31,6 +31,10 @@ final class MediaAudioInterruptionGate {
     var allowsActivation: Bool {
         lock.lock(); defer { lock.unlock() }; return !blocked
     }
+    var activationState: String {
+        lock.lock(); defer { lock.unlock() }
+        return interrupted ? "interrupted" : (blocked ? "resumeDenied" : "allowed")
+    }
 }
 
 // Local render backlog, not hardware output latency. No route identity inference.
@@ -337,7 +341,7 @@ final class CarPlayAudio {
         guard interruptionGate.allowsActivation else {
             if startMicrophoneWithoutDownlink && !reportedBlockedVoiceInput {
                 reportedBlockedVoiceInput = true
-                onLog?("Voice system input deferred: iOS interruption gate denies activation")
+                onLog?("Voice system input deferred: iOS interruption gate denies activation; state=\(interruptionGate.activationState)")
             }
             return
         }
@@ -838,6 +842,10 @@ private final class NativeMicrophone {
     private var reportedExternalPCM = false
     private var reportedNonzeroPCM = false
     private var reportedEmptyOpus = false
+    private var reportedNonzeroExternalSubmission = false
+    private var externalAccepted = 0
+    private var externalSubmitted = 0
+    private var externalNonzeroSubmitted = 0
     #if os(iOS)
     // All preference ownership mutations run on the existing session render queue.
     private static var inputPreference: (owner: UUID, previousUID: String?, selectedUID: String)?
@@ -993,10 +1001,16 @@ private final class NativeMicrophone {
               externalDuringLocalInterruption || interruptionGate.allowsActivation,
               bytes.count == frames * 2 else { return }
         externalDeadline = now + .seconds(2)
-        if reportVoiceSubmission && !reportedNonzeroPCM {
-            let sampleBytes = [UInt8](bytes)
-            let nonZero = stride(from: 0, to: sampleBytes.count, by: 2).filter { sampleBytes[$0] != 0 || sampleBytes[$0 + 1] != 0 }.count
-            if !reportedExternalPCM || nonZero > 0 {
+        var nonZero = 0
+        if reportVoiceSubmission {
+            externalAccepted += 1
+            nonZero = bytes.withUnsafeBytes { raw in
+                let samples = raw.bindMemory(to: UInt8.self)
+                return stride(from: 0, to: samples.count, by: 2).reduce(0) {
+                    $0 + ((samples[$1] != 0 || samples[$1 + 1] != 0) ? 1 : 0)
+                }
+            }
+            if !reportedExternalPCM || (!reportedNonzeroPCM && nonZero > 0) {
                 onLog?("Voice uplink PCM accepted: rate=\(rate) frames=\(frames) nonzero=\(nonZero) codec=\(format.name)")
                 reportedExternalPCM = true
                 reportedNonzeroPCM = nonZero > 0
@@ -1009,14 +1023,14 @@ private final class NativeMicrophone {
             bigEndian.append(bytes[index])
             index += 2
         }
-        do { try sendPCM(bigEndian, frames: frames, source: "external") }
+        do { try sendPCM(bigEndian, frames: frames, source: "external", externalNonzero: nonZero > 0) }
         catch {
             failures += 1
             if failures <= 3 { onLog?("Vehicle microphone packet could not be sent") }
         }
     }
 
-    private func sendPCM(_ pcm: Data, frames: Int, source: String) throws {
+    private func sendPCM(_ pcm: Data, frames: Int, source: String, externalNonzero: Bool = false) throws {
         let payload: Data
         if let opusEncoder {
             guard let encoded = try opusEncoder.encode(pcm) else {
@@ -1031,6 +1045,19 @@ private final class NativeMicrophone {
         let wire = try packetizer.seal(payload, frames: UInt32(frames))
         connection.send(wire, onError: { [weak self] in self?.stop() })
         // Local submission only; no delivery claim and no retention of microphone content.
+        if reportVoiceSubmission && source == "external" {
+            externalSubmitted += 1
+            if externalNonzero {
+                externalNonzeroSubmitted += 1
+                if !reportedNonzeroExternalSubmission {
+                    reportedNonzeroExternalSubmission = true
+                    onLog?("Voice uplink first nonzero-input packet submitted: rate=\(rate) frames=\(frames) codec=\(format.name) payloadBytes=\(payload.count) (local submission only; codec may have delay)")
+                }
+            }
+            if externalSubmitted.isMultiple(of: 50) {
+                onLog?("Voice uplink external aggregate: accepted=\(externalAccepted) submitted=\(externalSubmitted) nonzeroInputSubmitted=\(externalNonzeroSubmitted) rate=\(rate)")
+            }
+        }
         if lastSubmittedSource != source {
             lastSubmittedSource = source
             if let onPacketSubmitted { onPacketSubmitted(source) }

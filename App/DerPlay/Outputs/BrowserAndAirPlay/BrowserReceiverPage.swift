@@ -21,7 +21,7 @@ import Foundation
 enum BrowserReceiverPage {
     /// Sent with hello/format. An open page from an older app build reloads itself,
     /// because its in-page reconnect would otherwise keep running the old script.
-    static var version: String { "1.0.18-" + (DerPlayLanguage.isEnglish ? "en" : "zh") }
+    static var version: String { "1.0.19-" + (DerPlayLanguage.isEnglish ? "en" : "zh") }
     static var html: Data {
         if DerPlayLanguage.isEnglish,
            let url = Bundle.main.url(forResource: "Receiver.en", withExtension: "html"),
@@ -689,8 +689,10 @@ function formatMSE(m){
   if(!retryTimer)retryTimer=setTimeout(()=>{retryTimer=0;boot()},15000);return}
  try{source=media.addSourceBuffer(mime)}catch(e){restart('无法创建解码器：'+e.message);return}
  source.mode='sequence';frameSeconds=(m.duration||1500)/(m.timescale||90000);
- source.addEventListener('updateend',afterUpdate);
- source.addEventListener('error',()=>restart('解码缓冲区错误'));
+ // A retired SourceBuffer must not pump or restart its replacement.
+ const activeSource=source,activeMedia=media;
+ source.addEventListener('updateend',()=>{if(source===activeSource&&media===activeMedia)afterUpdate()});
+ source.addEventListener('error',()=>{if(source===activeSource&&media===activeMedia)restart('解码缓冲区错误');});
  setStatus(`正在解码 ${m.name}…`);armFirstFrameTimer(m);
 }
 function onBinaryMSE(u){
@@ -765,7 +767,7 @@ setInterval(()=>{
  if(Math.abs(now-lastTime)<0.001&&lag>0.3&&!document.hidden){
   if(!stallSince)stallSince=performance.now();
   const stuck=performance.now()-stallSince;
-  if(stuck>1500&&!jumpOnKey){video.play().catch(()=>{});jumpOnKey=true;askKey('播放停滞');hitch('播放停滞')}
+  if(stuck>1500&&!jumpOnKey){report('info',`MSE stall: ready=${video.readyState} network=${video.networkState} paused=${video.paused} seeking=${video.seeking} t=${now.toFixed(3)} end=${end.toFixed(3)} ranges=${b.length} updating=${source.updating} queued=${queue.length} received=${received}`);video.play().catch(()=>{});jumpOnKey=true;askKey('播放停滞');hitch('播放停滞')}
   if(stuck>6000){stallSince=0;restart('播放停滞')}
  }else stallSince=0;
  lastTime=now;
@@ -889,16 +891,23 @@ if(!canWebCodecs&&location.protocol==='https:')report('info','HTTPS 页面但浏
 // Pixel size, refresh rate and reported H.265 decoding support, so CarWithin can size CarPlay to this
 // screen. Sent on connect and again when the window settles after a resize (fullscreen, split).
 let refreshHz=0,h264Ok=null,h265Ok=null,aacOk=null,resizeTimer=0,refreshFrame=null;
+// Initial capability report combines codec and refresh results. A hidden or
+// throttled page may report unknown Hz after a bounded wait; never invent a rate.
+let initialRefreshPending=!document.hidden,initialRefreshTimer=null;
+function finishInitialRefresh(){
+ initialRefreshPending=false;
+ if(initialRefreshTimer!==null){clearTimeout(initialRefreshTimer);initialRefreshTimer=null}
+}
 function measureRefresh(){
  if(refreshFrame!==null){cancelAnimationFrame(refreshFrame);refreshFrame=null}
- if(document.hidden)return;
+ if(document.hidden){if(initialRefreshPending){finishInitialRefresh();sendDisplay()}return}
  let n=0,t0=null;
  const step=t=>{
   refreshFrame=null;
   if(document.hidden)return;
   if(t0===null)t0=t;n++;
   if(t-t0<1000){refreshFrame=requestAnimationFrame(step);return}
-  refreshHz=Math.round((n-1)*1000/(t-t0));sendDisplay()};
+  refreshHz=Math.round((n-1)*1000/(t-t0));finishInitialRefresh();sendDisplay()};
  refreshFrame=requestAnimationFrame(step);
 }
 async function probeH265(){return probeCodec('hvc1.1.6.L123.B0')}
@@ -927,12 +936,14 @@ function audioRouteReport(){
  return {pcmFloat32:typeof audioContext.createBuffer==='function',audioRate:Number.isFinite(rate)&&rate>0?rate:null,audioMaxChannels:Number.isInteger(channels)&&channels>0?channels:null,audioCurrentChannels:Number.isInteger(current)&&current>0?current:null};
 }
 function sendDisplay(){
+ if(initialRefreshPending)return;
  if(!receiverReady||!ws||ws.readyState!==1||(h264Ok===null||h265Ok===null))return;
  const dpr=window.devicePixelRatio||1;
  send({type:'display',...audioRouteReport(),w:Math.round(innerWidth*dpr),h:Math.round(innerHeight*dpr),dpr,
   sw:Math.round(screen.width*dpr),sh:Math.round(screen.height*dpr),hz:refreshHz,h264:h264Ok,h265:h265Ok,aac:aacOk,
   fullscreen:isFullscreen(),ua:navigator.userAgent.slice(0,160)});
 }
+if(initialRefreshPending)initialRefreshTimer=setTimeout(()=>{finishInitialRefresh();sendDisplay()},1500);
 refreshCodecProbes();
 measureRefresh();
 document.addEventListener('visibilitychange',measureRefresh);
