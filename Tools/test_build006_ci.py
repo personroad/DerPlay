@@ -30,9 +30,9 @@ elif args[:2]==['api','repos/owner/repo/actions/runs/'+rid+'/jobs?per_page=100']
  print(json.dumps({'total_count':1,'jobs':[{'id':160622736104,'name':'build','status':'completed','conclusion':'failure','steps':[]}]}))
 elif args[:2]==['api','repos/owner/repo/actions/runs/'+rid+'/artifacts?per_page=100']:
  if mode=='api-failure': raise SystemExit(1)
- print(json.dumps({'total_count':1 if mode=='ipa' else 0,'artifacts':[{'name':'DerPlay-unsigned-ipa','expired':False}] if mode=='ipa' else []}))
+ print(json.dumps({'total_count':1 if mode in ('ipa','running') else 0,'artifacts':[{'name':'DerPlay-unsigned-ipa','expired':False}] if mode in ('ipa','running') else []}))
 elif args[:2]==['run','download']:
- if mode=='ipa':
+ if mode in ('ipa','running'):
   target=pathlib.Path(args[args.index('--dir')+1]);target.mkdir(parents=True,exist_ok=True)
   for p in pathlib.Path(os.environ['FIXTURE_IPA']).iterdir(): shutil.copy2(p,target/p.name)
  else: print('no valid artifacts found to download',file=sys.stderr);raise SystemExit(1)
@@ -46,7 +46,8 @@ elif args[:2]==['api','repos/owner/repo/actions/runs/'+rid+'/logs']:
   if mode in ['ipa','api-failure']:z.writestr('build.txt','fixture log')
  sys.stdout.buffer.write(b.getvalue())
 elif args[:2]==['api','repos/owner/repo/actions/jobs/160622736104/logs']:
- print('log not found: 160622736104',file=sys.stderr);raise SystemExit(1)
+ if mode=='running': print('completed job fixture log')
+ else: print('log not found: 160622736104',file=sys.stderr);raise SystemExit(1)
 else: raise SystemExit(3)
 ''');fake.chmod(0o755)
     fixtures=t/'ipa';fixtures.mkdir();ipa=fixtures/'DerPlay-0.9.9-Build006-unsigned.ipa'
@@ -60,14 +61,18 @@ else: raise SystemExit(3)
         for mode in ('missing','api-failure','ipa','running'):
             with patch.dict(os.environ,{'FIXTURE_GH_MODE':mode}): dest=dep.download('51951011780')
             assert (dest/'jobs.json').is_file() and (dest/'run-info.json').is_file()
-            archive=next(t.glob(f'DerPlay-*-{dest.name}-Logs.zip'))
+            archive=next(t.glob(f'DerPlay-*-{dest.name}*-Logs.zip'))
             with zipfile.ZipFile(archive) as packed:
                 assert packed.testzip() is None and {'jobs.json','run-info.json'}.issubset(packed.namelist())
                 assert not any(n.lower().endswith('.ipa') for n in packed.namelist())
-                if mode!='running': assert 'download-summary.json' in packed.namelist()
+                assert 'download-summary.json' in packed.namelist()
                 if mode=='missing': assert 'run-raw.zip.invalid' in packed.namelist()
-            if mode=='running': assert not (dest/'download-summary.json').exists();continue
             summary=json.loads((dest/'download-summary.json').read_text());assert summary['conclusion']=='failure'
+            if mode=='running':
+                assert summary['partial'] and summary['verified_ipas'] and (dest/'job-160622736104.log').is_file()
+                assert '-Partial-Logs.zip' in archive.name and not (dest/'run-raw.zip').exists()
+                continue
+            assert not summary['partial']
             if mode=='missing':
                 assert not summary['raw_zip'] and not summary['raw_text'] and not summary['verified_ipas']
                 assert (dest/'run-raw.zip.invalid').stat().st_size==22

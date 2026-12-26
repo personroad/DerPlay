@@ -68,8 +68,8 @@ final class CarPlayMediaSession {
     var onLog: ((String) -> Void)?
     var onNativePCMFormat: ((AVAudioFormat) -> Void)?
     var prefersNativePCM16 = false
-    var vehicleMicRequest: ((Int, Int, ((Data) -> Void)?) -> Void)?
-    var vehicleVoiceSink: ((Int, String) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)?
+    var vehicleMicRequest: ((Int, Int, UUID, ((Data) -> Void)?, (() -> Void)?) -> Void)?
+    var vehicleVoiceSink: ((Int, String, UUID) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)?
     var vehicleCallPlaybackSink: (() -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)?
     var usesCallMicForSiri = false
     var vehicleCallMicSource: ((Int) -> CarPlayCallMicSource?)?
@@ -225,16 +225,18 @@ final class CarPlayMediaSession {
                 let isSiri = streamType == 100 && voiceType == "speechrecognition"
                 let privateVehicleVoice = isCall || isSiri
                 let callPlayback = isCall ? vehicleCallPlaybackSink?() : nil
-                let voice = callPlayback ?? ((!microphone.privatePlayback || privateVehicleVoice) ? vehicleVoiceSink?(streamType, voiceType) : nil)
+                // One owner for this negotiated voice stream, including its paired CarLife playback and capture.
+                let voiceOwner = UUID()
+                let voice = callPlayback ?? ((!microphone.privatePlayback || privateVehicleVoice) ? vehicleVoiceSink?(streamType, voiceType, voiceOwner) : nil)
                 // Generic EasyConn opts in to the existing cancellable call microphone.
                 // Other voice paths retain their original request/stop contract.
                 let useSiriMic = usesCallMicForSiri && isSiri && voice != nil
                 let callMic = (callPlayback != nil || useSiriMic) && microphone.capturePort != nil
                     ? vehicleCallMicSource?(format.sampleRate) : nil
-                let mic: ((((Data) -> Void)?) -> Void)?
+                let mic: ((((Data) -> Void)?, (() -> Void)?) -> Void)?
                 if callPlayback == nil, voice != nil, privateVehicleVoice,
                    microphone.capturePort != nil, let request = vehicleMicRequest {
-                    mic = { sink in request(streamType, format.sampleRate, sink) }
+                    mic = { sink, unavailable in request(streamType, format.sampleRate, voiceOwner, sink, unavailable) }
                 } else { mic = nil }
                 let browser: ((AVAudioPCMBuffer, UInt64) -> Void)?
                 // The browser path never receives private voice, even during vehicle forwarding.

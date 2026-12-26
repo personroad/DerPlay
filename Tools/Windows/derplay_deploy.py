@@ -172,9 +172,9 @@ class Deploy:
                 for step in job.get('steps',[]): print(f"    {step['number']:02} {step['name']} | {step['status']} / {step.get('conclusion')} | {step.get('started_at')} → {step.get('completed_at')} | 耗时 {duration(step.get('started_at'),step.get('completed_at'))}")
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             (dest/'jobs-error.txt').write_text(str(exc),encoding='utf-8'); print(f'[警告] Job状态获取失败：{exc}')
-        if info['status']!='completed':
-            print(f'任务尚未结束，已保存当前状态：{dest}。结束后选择菜单3下载。')
-            self.archive_logs(dest, info, stamp); return dest
+        complete=info['status']=='completed'
+        if not complete:
+            print('任务尚未结束：下载目前已上传的产物和已完成Job日志，生成阶段性日志ZIP；未完成部分请在结束后再次下载。')
         print('[步骤 02/05] 下载已上传产物（独立于原始日志）')
         artifacts=[]
         try:
@@ -198,10 +198,10 @@ class Deploy:
                 artifacts.append('all (fallback)')
             except (OSError, RuntimeError, subprocess.SubprocessError) as err:
                 (dest/'artifact-download-error.txt').write_text(str(err),encoding='utf-8'); print(f'[警告] 产物下载失败：{err}')
-        print('[步骤 03/05] 独立获取GitHub原始文本日志')
-        raw_text=download_stream(['gh','run','view',rid,'--repo',self.repo,'--log'],dest/'run-raw.log',valid_text)
-        print('[步骤 04/05] 独立获取GitHub API日志ZIP并校验非空')
-        raw_zip=download_stream(['gh','api',f'repos/{self.repo}/actions/runs/{rid}/logs'],dest/'run-raw.zip',valid_zip)
+        print('[步骤 03/05] 独立获取GitHub原始文本日志' if complete else '[步骤 03/05] Run尚未结束，暂不请求整次原始文本日志')
+        raw_text=complete and download_stream(['gh','run','view',rid,'--repo',self.repo,'--log'],dest/'run-raw.log',valid_text)
+        print('[步骤 04/05] 独立获取GitHub API日志ZIP并校验非空' if complete else '[步骤 04/05] 暂不请求整次日志ZIP，改为获取已完成Job日志')
+        raw_zip=complete and download_stream(['gh','api',f'repos/{self.repo}/actions/runs/{rid}/logs'],dest/'run-raw.zip',valid_zip)
         if not (raw_text or raw_zip):
             print('[警告] Run级日志不可用，尝试已完成Job的独立日志接口；即使失败仍保留Job状态。')
             for job in (jobs or {}).get('jobs',[]):
@@ -216,11 +216,11 @@ class Deploy:
             except (ValueError,OSError,TypeError,plistlib.InvalidFileException,zipfile.BadZipFile) as exc:
                 print(f'[警告] IPA不可用：{ipa}：{exc}')
                 ipa.with_name(ipa.name+'.error.txt').write_text(str(exc),encoding='utf-8')
-        summary={'run_id':rid,'conclusion':info['conclusion'],'artifact_downloads':artifacts,'raw_text':raw_text,'raw_zip':raw_zip,'jobs_saved':jobs is not None,'verified_ipas':ipas}
+        summary={'run_id':rid,'status':info['status'],'partial':not complete,'conclusion':info['conclusion'],'artifact_downloads':artifacts,'raw_text':raw_text,'raw_zip':raw_zip,'jobs_saved':jobs is not None,'verified_ipas':ipas}
         (dest/'download-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
-        print(f'最终工作流结果：{info["conclusion"]}；校验通过的IPA：{len(ipas)}；原始日志文本/ZIP：{raw_text}/{raw_zip}；Job状态：{jobs is not None}')
+        print(f'{"最终" if complete else "阶段性"}工作流结果：{info["status"]}/{info["conclusion"]}；校验通过的IPA：{len(ipas)}；原始日志文本/ZIP：{raw_text}/{raw_zip}；Job状态：{jobs is not None}')
         if not ipas: print('未取得有效IPA。请将日志及Job状态交给开发者，不要视作编译成功。')
-        elif info['conclusion']!='success': print('存在正式IPA，但工作流未全部通过；仅供诊断，不代表完整验收。')
+        elif not complete or info['conclusion']!='success': print('存在正式IPA，但工作流未全部通过；仅供诊断，不代表完整验收。')
         else: print('工作流成功且IPA校验通过；仍为未签名产物，尚不代表真机验收。')
         print(f'文件保存目录：{dest}\n文件清单：')
         for file in sorted(dest.rglob('*')):
@@ -235,7 +235,8 @@ class Deploy:
         version=version.replace(' ','-') if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+ Build[0-9]+',version) else 'HistoricalRun'
         m=re.match(r'^DerPlay \((quick|full), (macos-26(?:-intel)?)\)',info.get('displayTitle',''))
         mode=('-'+('Intel' if m[2]=='macos-26-intel' else 'AppleSilicon')+'-'+m[1].capitalize()) if m else ''
-        target=self.root/f'DerPlay-{version}{mode}-{rid}-{stamp}-Logs.zip'
+        phase='-Partial' if info.get('status') and info['status']!='completed' else ''
+        target=self.root/f'DerPlay-{version}{mode}-{rid}-{stamp}{phase}-Logs.zip'
         return archive_logs(dest,target)
 
 

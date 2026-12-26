@@ -42,8 +42,8 @@ public protocol ReceiverCompatibleAACMediaSession: ReceiverMediaSession {
 
 /// Directed PCM voice output for a selected vehicle protocol.
 public protocol ReceiverVehicleVoiceSession: ReceiverMediaSession {
-    var vehicleMicRequest: ((Int, Int, ((Data) -> Void)?) -> Void)? { get set }
-    var vehicleVoiceSink: ((Int, String) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)? { get set }
+    var vehicleMicRequest: ((Int, Int, UUID, ((Data) -> Void)?, (() -> Void)?) -> Void)? { get set }
+    var vehicleVoiceSink: ((Int, String, UUID) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)? { get set }
 }
 
 /// Dedicated call downlink for vehicle outputs.

@@ -167,6 +167,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
          automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
          fordEndpoint: EasyConnDiscovery.Endpoint? = nil,
          openCfMotoStartupPicture: (@Sendable (Int, Int) -> Data?)? = nil,
+         onNativePullNeedsFrame: (() -> Void)? = nil,
          onEasyConnTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
          onAutomotiveTouch: ((AutomotiveEasyConnAdapter.TouchEvent?, MediaSize) -> Void)? = nil,
          onAutomotiveButton: ((String, Int) -> Void)? = nil,
@@ -207,6 +208,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                 remembersGenericCanvas: remembersGenericCanvas, rawGenericCanvas: rawGenericCanvas,
                 reportsH264Request: reportsH264Request,
                 startupPicture: openCfMotoStartupPicture,
+                onNativePullNeedsFrame: onNativePullNeedsFrame,
                 onTouches: { [weak self] contacts, canvas in
                     self?.onEasyConnTouches?(contacts, canvas)
                 }, onSteering: { action in onEasyConnSteering?(action.rawValue) }, log: log)

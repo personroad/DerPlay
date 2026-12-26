@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Real Git offline bundle restore; mocked GitHub listing, no real remote or Windows run."""
 from pathlib import Path
-import importlib.util, json, subprocess, tempfile
+import importlib.util, json, os, subprocess, tempfile
+os.environ.update(GIT_TERMINAL_PROMPT="0", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
 r=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('deploy',r/'Tools/Windows/derplay_deploy.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)

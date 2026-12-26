@@ -1,3 +1,11 @@
+# 0.9.9 Build008
+
+- Bind CarLife Siri playback and microphone ownership to each negotiated stream; preserve call priority and report native uplink evidence without recording content.
+- Generic EasyConn: one native keyframe request on an unsatisfied live pull, within the existing deadline; report rejected GOP admission; preserve genuine mic capabilities.
+- CarLife: re-arm existing automatic correction only for changed valid peer dimensions; physical presentation remains unverified.
+- Fix macOS symlink path assertion and download available artifacts/complete Job logs while a run is active.
+- Build007 Intel IPA/Rust and F04 passed; deployment gate canceled, tool assertion failed. Build008 actual Apple/Rust and device acceptance pending.
+
 # 0.9.9 Build007
 
 - Restore exact upstream CarLink placeholder resources and test vectors; relocate only resource paths.

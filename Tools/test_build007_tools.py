@@ -28,7 +28,10 @@ with tempfile.TemporaryDirectory() as tmp:
     dest=t/'Downloads/123/test';dest.mkdir(parents=True);(dest/'jobs.json').write_text('{}');(dest/'raw.log').write_text('fixture');(dest/'missing.zip.invalid').write_bytes(b'PK\x05\x06'+bytes(18));(dest/'fixture.ipa').write_bytes(b'not actual IPA');(dest/'static.a').write_bytes(b'not actual archive')
     info={'databaseId':123,'headSha':sha,'displayTitle':'DerPlay (full, macos-26-intel) [fixture]'}
     target=dep.archive_logs(dest,info,'first')
-    assert target.parent==t and 'Build007-Intel-Full-123' in target.name
+    assert target.parent==t.resolve() and 'Build007-Intel-Full-123' in target.name
+    alias=t/'launcher-alias';alias.symlink_to(t,target_is_directory=True)
+    linked=d.Deploy(alias,'owner/repo').archive_logs(dest,info,'symlink')
+    assert linked.parent==t.resolve() and linked.is_file()
     with zipfile.ZipFile(target) as z:assert set(z.namelist())=={'jobs.json','raw.log','missing.zip.invalid'} and z.testzip() is None
     assert (dest/'fixture.ipa').exists() and (dest/'raw.log').exists()
     historical=dep.archive_logs(dest,dict(info,headSha='b'*40),'second');assert 'HistoricalRun' in historical.name and historical!=target

@@ -425,15 +425,19 @@ final class CarLifeOutput {
     }
 
     func requestVoiceMic(run: UUID, owner: UUID, rate: Int, sink: ((Data) -> Void)?,
-                         isCurrent: @escaping () -> Bool) {
+                         unavailable: (() -> Void)?, isCurrent: @escaping () -> Bool) {
         let sessionID = voiceSessionID(run: run)
         queue.async { [weak self] in
-            guard let self, let session = self.session else { return }
+            guard let self, isCurrent() || sink == nil else { return }
+            guard let session = self.session else { if sink != nil { unavailable?() }; return }
             if let sink {
-                guard isCurrent(), session.id == sessionID else { return }
+                guard session.id == sessionID else { unavailable?(); return }
                 session.startVoiceMic(owner: owner, rate: rate, sink: { data in
                     if isCurrent() { sink(data) }
-                }, on: self.queue) { [weak self] in self?.refreshProjectionReadiness() }
+                }, on: self.queue) { [weak self] in
+                    self?.refreshProjectionReadiness()
+                    if isCurrent() { unavailable?() }
+                }
             } else {
                 session.stopVoice(owner: owner)
             }
@@ -1410,17 +1414,17 @@ private final class Session {
         active && authenticated && hasRequestedVideo && channels[1]?.ready == true && channels[3]?.ready == true
     }
     private var reportedVRData = false
-    private var voiceDisabled = false
     private var voiceOwner: UUID?
     private var voiceFormat: AudioFormat?
     private var micSink: ((Data) -> Void)?
     private var micRate = 16_000
     private var micAttempt: UUID?
     private var micBuffer = Data()
+    private var siriMicUnavailable: (() -> Void)?
     private var callMicUnavailable: ((String) -> Void)?
     private var callMicDeadline: DispatchTime?
     /// The phone starts VR recording on CMD after a voice input is negotiated.
-    var voiceReady: Bool { projectionReady && channels[5]?.ready == true && !voiceDisabled }
+    var voiceReady: Bool { projectionReady && channels[5]?.ready == true }
     private var navigationDeadline: DispatchTime?
     private var navigationExpiryScheduled = false
     private static let navigationIdle: DispatchTimeInterval = .milliseconds(700)
@@ -1481,7 +1485,11 @@ private final class Session {
         if link.channel == 4 { navigationDeadline = nil }
         if link.channel == 5 {
             if callMicUnavailable != nil { loseCallMic(reason: "VR 通道断开") }
-            else if let voiceOwner { stopVoice(owner: voiceOwner) }
+            else if let voiceOwner {
+                let unavailable = siriMicUnavailable
+                stopVoice(owner: voiceOwner)
+                unavailable?()
+            }
             reportedVRData = false
         }
         link.connection.cancel()
@@ -1809,7 +1817,7 @@ private final class Session {
                        callUnavailable: ((String) -> Void)? = nil, onUnavailable: @escaping () -> Void) {
         let ready = callUnavailable == nil ? voiceReady : callPlaybackReady && channels[5]?.ready == true
         guard ready, (8000...48000).contains(rate), rate.isMultiple(of: 50) else {
-            callUnavailable?("录音通道或格式未就绪")
+            if let callUnavailable { callUnavailable("录音通道或格式未就绪") } else { onUnavailable() }
             return
         }
         // Siri may use VR again after the telephone input retires.
@@ -1819,7 +1827,7 @@ private final class Session {
         // DerPlay is the CarLife phone endpoint. Ask the current head unit
         // to start recognition capture before accepting its VR PCM.
         guard channels[1]?.ready == true, send(1, 0x00010024) else {
-            callUnavailable?("录音启动命令发送失败")
+            if let callUnavailable { callUnavailable("录音启动命令发送失败") } else { onUnavailable() }
             return
         }
         voiceOwner = owner
@@ -1840,13 +1848,13 @@ private final class Session {
             }
             return
         }
+        siriMicUnavailable = onUnavailable
         log?("VR Siri microphone requested; input=16000Hz mono, CarPlay=\(rate)Hz")
         queue.asyncAfter(deadline: .now() + .milliseconds(1800)) { [weak self] in
             guard let self, self.active, self.micAttempt == attempt,
                   self.micSink != nil, !self.reportedVRData else { return }
             self.stopVoice(owner: owner)
-            self.voiceDisabled = true
-            self.log?("VR microphone timed out; the next Siri session uses the iOS system route")
+            self.log?("VR Siri microphone timed out; current stream may use permitted system input; playback remains available")
             onUnavailable()
         }
     }
@@ -1872,6 +1880,7 @@ private final class Session {
         voiceFormat = nil
         micSink = nil
         micAttempt = nil
+        siriMicUnavailable = nil
         callMicUnavailable = nil
         callMicDeadline = nil
         micBuffer.removeAll(keepingCapacity: true)

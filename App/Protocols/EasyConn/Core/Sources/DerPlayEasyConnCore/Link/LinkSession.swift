@@ -950,8 +950,11 @@ final class LinkSession: @unchecked Sendable {
     func startCarRecording(rate: Int, receive: @escaping (Data) -> Void,
                            unavailable: @escaping () -> Void) -> (() -> Void)? {
         guard [8_000, 16_000, 24_000, 32_000, 44_100, 48_000].contains(rate),
-              let info = context.clientInfo,
-              info.optBoolean("supportMic") || info.optInt("supportMic") == 1 else { return nil }
+              let info = context.clientInfo else { return nil }
+        guard info.optBoolean("supportMic") || info.optInt("supportMic") == 1 else {
+            Log.i("LINK", "Car recording unavailable: supportMic=\(info.has("supportMic") ? info.optString("supportMic") : "unreported"); no recording request sent")
+            return nil
+        }
         let selection: (CarRecording, Connection)? = withLock {
             guard alive, carRecording == nil,
                   let data = connections.values.first(where: { $0.controlChannel == .carCtrl && $0.audioPeerReady }),

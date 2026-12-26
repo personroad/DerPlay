@@ -168,6 +168,7 @@ final class CarPlayAudio {
     var onLog: ((String) -> Void)?
     var onNativePCMFormat: ((AVAudioFormat) -> Void)?
     private var cancelCallMic: (() -> Void)?
+    private var reportedBlockedVoiceInput = false
     private var onVehicleVoice: ((AVAudioPCMBuffer?, UInt64) -> Void)?
     private var onMediaAAC: ((Data, UInt64) -> Void)?
     private var compatibleAAC: ((Data, UInt64, Int) -> Bool)?
@@ -201,7 +202,7 @@ final class CarPlayAudio {
     }
 
     func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?, onMediaAAC: ((Data, UInt64) -> Void)?, compatibleAAC: ((Data, UInt64, Int) -> Bool)? = nil, onVehicleVoice: ((AVAudioPCMBuffer?, UInt64) -> Void)? = nil,
-               vehicleMic: ((((Data) -> Void)?) -> Void)? = nil, callMic: CarPlayCallMicSource? = nil,
+               vehicleMic: ((((Data) -> Void)?, (() -> Void)?) -> Void)? = nil, callMic: CarPlayCallMicSource? = nil,
                explicitVoiceInput: Bool = false, preferBuiltInVoiceFallback: Bool = false) {
         queue.async {
             guard self.active, !self.isRetiring else { return }
@@ -209,15 +210,16 @@ final class CarPlayAudio {
             self.onVehicleVoice = onVehicleVoice
             if let microphone = self.microphone {
                 microphone.preferBuiltInVoiceFallback = preferBuiltInVoiceFallback
+                microphone.reportVoiceSubmission = explicitVoiceInput
                 if self.audioEvidence != nil {
                     microphone.onPacketSubmitted = { [weak self] source in self?.noteMicrophoneSubmission(source) }
                 }
                 if let callMic {
                     self.startCallMic(callMic, microphone: microphone)
                 } else if let vehicleMic {
-                    self.startCallMic({ receive, _ in
-                        vehicleMic(receive)
-                        return { vehicleMic(nil) }
+                    self.startCallMic({ receive, unavailable in
+                        vehicleMic(receive, unavailable)
+                        return { vehicleMic(nil, nil) }
                     }, microphone: microphone)
                 } else if explicitVoiceInput {
                     self.startMicrophoneWithoutDownlink = true
@@ -243,6 +245,9 @@ final class CarPlayAudio {
                     self?.queue.async { [weak self] in
                         guard let self, self.active else { return }
                         self.logAudioRouteSnapshot(event: "route-change/\(reason)")
+                        if self.startMicrophoneWithoutDownlink && self.interruptionGate.allowsActivation {
+                            self.startSystemMicrophone()
+                        }
                         if self.onBrowserAudio == nil {
                             self.recoverStoppedPlaybackGraph()
                         }
@@ -283,7 +288,7 @@ final class CarPlayAudio {
                                 microphone.cancelPendingActivation()
                                 DispatchQueue.main.async { microphone.stop() }
                             }
-                        } else if type == .ended, self.playbackInterrupted {
+                        } else if type == .ended {
                             self.playbackInterrupted = false
                             self.resumeDenied = !options.contains(.shouldResume)
                             if self.startMicrophoneWithoutDownlink && !self.resumeDenied {
@@ -328,8 +333,15 @@ final class CarPlayAudio {
     }
 
     private func startSystemMicrophone() {
-        guard let microphone, active, !isRetiring, !microphoneStartRequested,
-              interruptionGate.allowsActivation else { return }
+        guard let microphone, active, !isRetiring, !microphoneStartRequested else { return }
+        guard interruptionGate.allowsActivation else {
+            if startMicrophoneWithoutDownlink && !reportedBlockedVoiceInput {
+                reportedBlockedVoiceInput = true
+                onLog?("Voice system input deferred: iOS interruption gate denies activation")
+            }
+            return
+        }
+        reportedBlockedVoiceInput = false
         microphoneStartRequested = true
         microphone.onLog = onLog
         DispatchQueue.main.async { [weak self, weak microphone] in
@@ -822,6 +834,10 @@ private final class NativeMicrophone {
     var onPacketSubmitted: ((String) -> Void)?
     private var lastSubmittedSource: String?
     var preferBuiltInVoiceFallback = false
+    var reportVoiceSubmission = false
+    private var reportedExternalPCM = false
+    private var reportedNonzeroPCM = false
+    private var reportedEmptyOpus = false
     #if os(iOS)
     // All preference ownership mutations run on the existing session render queue.
     private static var inputPreference: (owner: UUID, previousUID: String?, selectedUID: String)?
@@ -977,6 +993,15 @@ private final class NativeMicrophone {
               externalDuringLocalInterruption || interruptionGate.allowsActivation,
               bytes.count == frames * 2 else { return }
         externalDeadline = now + .seconds(2)
+        if reportVoiceSubmission && !reportedNonzeroPCM {
+            let sampleBytes = [UInt8](bytes)
+            let nonZero = stride(from: 0, to: sampleBytes.count, by: 2).filter { sampleBytes[$0] != 0 || sampleBytes[$0 + 1] != 0 }.count
+            if !reportedExternalPCM || nonZero > 0 {
+                onLog?("Voice uplink PCM accepted: rate=\(rate) frames=\(frames) nonzero=\(nonZero) codec=\(format.name)")
+                reportedExternalPCM = true
+                reportedNonzeroPCM = nonZero > 0
+            }
+        }
         var bigEndian = Data(capacity: bytes.count)
         var index = bytes.startIndex
         while index < bytes.endIndex {
@@ -994,7 +1019,13 @@ private final class NativeMicrophone {
     private func sendPCM(_ pcm: Data, frames: Int, source: String) throws {
         let payload: Data
         if let opusEncoder {
-            guard let encoded = try opusEncoder.encode(pcm) else { return }
+            guard let encoded = try opusEncoder.encode(pcm) else {
+                if reportVoiceSubmission && !reportedEmptyOpus {
+                    reportedEmptyOpus = true
+                    onLog?("Voice uplink: Opus converter returned no packet, rate=\(rate)")
+                }
+                return
+            }
             payload = encoded
         } else { payload = pcm }
         let wire = try packetizer.seal(payload, frames: UInt32(frames))
@@ -1003,7 +1034,7 @@ private final class NativeMicrophone {
         if lastSubmittedSource != source {
             lastSubmittedSource = source
             if let onPacketSubmitted { onPacketSubmitted(source) }
-            if preferBuiltInVoiceFallback { onLog?("Recovery31 microphone first packet submitted: source=\(source) (local submission only)") }
+            if reportVoiceSubmission || preferBuiltInVoiceFallback { onLog?("Voice uplink first packet submitted: source=\(source) rate=\(rate) frames=\(frames) codec=\(format.name) payloadBytes=\(payload.count) (local submission only)") }
         }
     }
 

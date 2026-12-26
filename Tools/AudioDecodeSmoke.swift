@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import CryptoKit
 
 @main
 struct AudioDecodeSmoke {
@@ -68,6 +69,10 @@ struct AudioDecodeSmoke {
             let encoder = try NativeOpusEncoder(rate: rate)
             let decoder = try NativeAudioDecoder(format: ReceiverAudioFormat(bits: bits))
             let browserDecoder = try NativeAudioDecoder(format: ReceiverAudioFormat(bits: bits))
+            let secret = SymmetricKey(data: Data(repeating: 0x53, count: 32))
+            let connectionID: UInt64 = 42
+            let packetizer = MicrophonePacketizer(secret: secret, connectionID: connectionID)
+            let key = PairVerify.derive(secret, salt: "DataStream-Salt\(connectionID)", info: "DataStream-Input-Encryption-Key")
             var total = 0, energy = 0.0, packets = 0
             for packetIndex in 0..<50 {
                 var input = Data()
@@ -77,6 +82,14 @@ struct AudioDecodeSmoke {
                     input.append(UInt8(truncatingIfNeeded: sample >> 8)); input.append(UInt8(truncatingIfNeeded: sample))
                 }
                 if let payload = try encoder.encode(input) {
+                    let wire = try packetizer.seal(payload, frames: UInt32(rate / 50))
+                    precondition(wire.count == payload.count + 36 && wire.byte(0) == 0x80 && wire.byte(1) == 100)
+                    precondition(Int(wire.byte(2)) * 256 + Int(wire.byte(3)) == packets)
+                    precondition(wire.be32(4) == UInt32(packets * rate / 50))
+                    let box = try ChaChaPoly.SealedBox(nonce: .init(data: Data(count: 4) + Data(wire.suffix(8))),
+                        ciphertext: wire.dropFirst(12).dropLast(24), tag: wire.dropLast(8).suffix(16))
+                    let opened = try ChaChaPoly.open(box, using: key, authenticating: wire.dropFirst(4).prefix(8))
+                    precondition(opened == payload)
                     packets += 1
                     let nativeDecoded = try decoder.decode(payload)
                     let browserDecoded = try browserDecoder.decodeForBrowser(payload)

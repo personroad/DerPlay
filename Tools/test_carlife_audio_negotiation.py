@@ -89,7 +89,7 @@ assert external.index('bytes.count == frames * 2') < external.index('externalDea
 assert 'self.disableExternal()' in external and 'unavailable()' in external
 assert '!self.captureTicket.isCancelled' in external
 start = part(source_audio, "    func start(onBrowserAudio:", "    private func startCallMic(")
-assert 'vehicleMic(receive)' in start and 'return { vehicleMic(nil) }' in start
+assert 'vehicleMic(receive, unavailable)' in start and 'return { vehicleMic(nil, nil) }' in start
 assert 'else if explicitVoiceInput' in start and 'self.startSystemMicrophone()' in start
 retirement = part(source_audio, "    private func retireVehicleMic()", "    private func stopOnQueue()")
 assert retirement.index("cancelCallMic = nil") < retirement.index("cancel?()")
@@ -200,8 +200,9 @@ private final class Session {
     var navigationExpiryScheduled = false
     func scheduleNavigationExpiry(on queue: DispatchQueue, at deadline: DispatchTime) {}
     var lastBufferedMedia: UInt64?, navigationDeadline: DispatchTime?
-    var voiceOwner: UUID?, reportedVRData = false, voiceDisabled = false
-    var voiceReady: Bool { projectionReady && channels[5]?.ready == true && !voiceDisabled }
+    var voiceOwner: UUID?, reportedVRData = false
+    var siriMicUnavailable: (() -> Void)?
+    var voiceReady: Bool { projectionReady && channels[5]?.ready == true }
     private var voiceFormat: AudioFormat?
     var micRate = 16_000
     var micSink: ((Data) -> Void)?
@@ -479,6 +480,23 @@ func runFixture(on queue: DispatchQueue) {
     precondition(session.controlCommands == [0x00010024])
     session.stopVoice(owner: siri)
     precondition(session.controlCommands == [0x00010024, 0x00010023])
+    // Actual resampling path: 16k LE constant + nonzero signed values, 20ms frames.
+    // Different owners must not let the previous negotiated Siri stream retire the next one.
+    for rate in [24_000, 48_000] {
+        var captured: [Data] = []
+        let newOwner = UUID()
+        session.startVoiceMic(owner: newOwner, rate: rate, sink: { captured.append($0) }, on: queue, onUnavailable: {})
+        session.stopVoice(owner: siri)
+        precondition(session.voiceOwner == newOwner)
+        let pcm = Data((0..<641).flatMap { _ in [UInt8(0x00), UInt8(0xe0)] })
+        session.receiveMic(Data(pcm.prefix(320)))
+        precondition(captured.isEmpty)
+        session.receiveMic(Data(pcm.dropFirst(320)))
+        precondition(captured.count == 2 && captured.allSatisfy { $0.count == rate / 25 })
+        precondition(captured.allSatisfy { $0 == Data((0..<(rate / 50)).flatMap { _ in [UInt8(0x00), UInt8(0xe0)] }) })
+        session.stopVoice(owner: newOwner)
+        precondition(session.voiceOwner == nil)
+    }
     var callFrames: [Data] = []
     var fallbackReasons: [String] = []
     let fallback: (String) -> Void = { fallbackReasons.append($0) }

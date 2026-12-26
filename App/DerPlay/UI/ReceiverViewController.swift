@@ -4117,7 +4117,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             receiver.onCarLifeVideoNegotiation = { [weak self] requested, selected in
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode == .carLife else { return }
+                let previous = self.carLifeCurrentRequest
                 let accepted = self.acceptCarLifeRequest(requested)
+                // A real raster change on an established automatic session can re-arm
+                // the existing one-shot correction; repeated INIT on startup cannot.
+                if accepted, self.followsCarScreen, self.sourceVideoReadyForAutomation,
+                   let previous, previous.width != requested.width || previous.height != requested.height {
+                    self.carLifeCorrectionAttempted = false
+                }
+                if accepted, Int64(requested.width) * Int64(selected.height) != Int64(requested.height) * Int64(selected.width) {
+                    self.log("CarLife 画布比例不一致：车机请求与源画布不同；实际车机显示区域未知，不做拉伸或旋转转码。")
+                }
                 self.log("CarLife capability: peer request \(requested.width)x\(requested.height) fps=\(requested.fps > 0 ? String(requested.fps) : requested.fps == 0 ? "unrestricted" : "unknown"); queued response \(selected.width)x\(selected.height) @ \(selected.fps) FPS H.264; peer codec capabilities not reported by this negotiation")
                 // The protocol report follows startup on some peers. Reuse the existing
                 // normal restart only once per manual attempt, never guess orientation.

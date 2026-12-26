@@ -60,7 +60,7 @@ for generic in [false,true] { for stream in [100,101,102] { for type in ["media"
 }}}}
 print("PASS: \\(count) mode/rate/channel/AAC evidence vectors, four max-channel cases, \\(routeCount) generic Type100 route vectors")
 '''
-assert '(!microphone.privatePlayback || privateVehicleVoice) ? vehicleVoiceSink?(streamType, voiceType)' in media
+assert '(!microphone.privatePlayback || privateVehicleVoice) ? vehicleVoiceSink?(streamType, voiceType, voiceOwner)' in media
 assert 'carLifeAACCapability' not in config and 'carLifeAACCapability' not in receiver
 car=(root/'App/Protocols/CarLife/CarLifeOutput.swift').read_text()
 assert 'currentAACCapability(run: run) == true' in car

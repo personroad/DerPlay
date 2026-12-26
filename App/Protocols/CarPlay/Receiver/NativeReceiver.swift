@@ -1515,7 +1515,7 @@ final class NativeReceiver {
             let carLinkEnabled = configuration.usesCarLinkAAC
             let owner = UUID()
             if carLinkEnabled {
-                voiceSource.vehicleMicRequest = { [weak self] stream, rate, sink in
+                voiceSource.vehicleMicRequest = { [weak self] stream, rate, _, sink, _ in
                     guard let self, let streamID = UInt8(exactly: stream) else { return }
                     self.queue.async { [weak self] in
                         guard let self, self.runtime.isCurrent(run), sink == nil || isCurrent() else { return }
@@ -1528,14 +1528,14 @@ final class NativeReceiver {
                 }
             }
             if sendsCarLifeAudio {
-                voiceSource.vehicleMicRequest = { [weak self] stream, rate, sink in
+                voiceSource.vehicleMicRequest = { [weak self] stream, rate, voiceOwner, sink, unavailable in
                     guard stream == 100 else { return }
-                    self?.carLife.requestVoiceMic(run: run, owner: owner, rate: rate,
-                                                  sink: sink, isCurrent: isCurrent)
+                    self?.carLife.requestVoiceMic(run: run, owner: voiceOwner, rate: rate,
+                                                  sink: sink, unavailable: unavailable, isCurrent: isCurrent)
                 }
             }
             let navigation = !genericSiri && pxcAudio != nil ? motorcyclePXC.wifiNavigationOutput(isCurrent: isCurrent) : nil
-            voiceSource.vehicleVoiceSink = { [weak self] stream, type in
+            voiceSource.vehicleVoiceSink = { [weak self] stream, type, voiceOwner in
                 // Explicit non-private Type 100 media shares the existing generic
                 // music lane. The engine's privacy gate still excludes input streams.
                 if genericSiri, stream == 100, type == "media", let pxcAudio {
@@ -1560,7 +1560,7 @@ final class NativeReceiver {
                     if stream == 100, type == "speechrecognition",
                        let id = self?.carLife.voiceSessionID(run: run) {
                         return { [weak self] buffer, _ in
-                            self?.carLife.forwardVoice(buffer, sessionID: id, owner: owner, isCurrent: isCurrent)
+                            self?.carLife.forwardVoice(buffer, sessionID: id, owner: voiceOwner, isCurrent: isCurrent)
                         }
                     }
                     // Alternate stream 101 already uses the CarLife TTS channel via the

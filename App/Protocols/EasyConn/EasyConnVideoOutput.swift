@@ -559,6 +559,10 @@ final class CfmotoOutput {
                                              automotiveAdapter: profile.automotiveAdapter,
                                              fordEndpoint: fordEndpoint,
                                              openCfMotoStartupPicture: startupPicture,
+                                             onNativePullNeedsFrame: { [weak self] in
+                                                 guard let self, self.isCurrentConnection(attempt) else { return }
+                                                 self.requestKeyframe()
+                                             },
                                              onEasyConnTouches: { [weak self] contacts, canvas in
                                                  self?.enqueueOpenCfMotoTouches(contacts, canvas: canvas, attempt: attempt)
                                              }, onAutomotiveTouch: { [weak self] event, size in
