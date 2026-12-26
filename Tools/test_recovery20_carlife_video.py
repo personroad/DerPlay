@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Actual CarLife H264 ingress, session recovery, Annex-B and wire framing.
+Socket writes and crypto are recording/identity fixtures, not device or authentication tests.
+"""
+from pathlib import Path
+import subprocess, tempfile
+root=Path(__file__).resolve().parents[1]
+s=(root/'App/Protocols/CarLife/CarLifeOutput.swift').read_text()
+def part(a,b): return s[s.index(a):s.index(b,s.index(a))]
+fixture=r'''
+import Foundation
+struct Diagnostics {
+ enum Kind {case queue,adaptation,unsupportedCodec,invalidInput,waitingForReceiver,writeBacklog,waitingForKeyframe,writeFailed,writeRejected}
+ func drop(_ kind:Kind) {} ; func record(_ kind:Kind,seconds:Double) {}
+ func backlog(bytes:Int) {} ; func written(bytes:Int,seconds:Double) {}
+}
+final class Link {
+ var pendingBytes=0, oldestVideoWrite:DispatchTime?; var messages=[Data]()
+ func write(_ bytes:Data,videoPicture:Bool,onWrite:((Bool)->Void)?) { if videoPicture {messages.append(bytes)};onWrite?(true) }
+}
+struct IdentityCrypto { func transform(_ m:CarLifeMessage,encrypt:Bool)throws->CarLifeMessage {m} }
+final class Session {
+ enum Profile {case current,legacy}
+ var profile:Profile?, projectionReady=true, streaming=false, active=true, videoRequiresStart=false, videoLinkHasPicture=false, hasRequestedVideo=false
+ var waitingForKeyframe=true, parameterSetsSent=false, drainingVideo=false, framesSent=0, skips=0
+ var channels=[1:Link(),2:Link()], peer="fixture", fps=30
+ var lastKeyframeRequest=DispatchTime(uptimeNanoseconds:0), lastSent=DispatchTime.now()
+ var videoDiagnostics:Diagnostics?=Diagnostics(), log:((String)->Void)?, onState:((String)->Void)?, onKeyframeRequest:((String)->Void)?
+ let videoAgeLimit:DispatchTimeInterval = .milliseconds(120), skipPendingBytes=1024*1024, crypto=IdentityCrypto()
+ init(_ profile:Profile) {self.profile=profile}
+ func checkCallMicTimeout(now:DispatchTime) {}
+ func start(){startVideo(from:1)}
+ // SESSION
+ // SEND
+ func packets()throws->[Data] {try channels[2]!.messages.map { bytes in
+  var buffer=bytes;let m=try CarLifeFraming.take(from:&buffer,channel:2)!
+  precondition(m.channel==2 && m.id==131073 && buffer.isEmpty);return m.payload
+ }}
+}
+final class Output {
+ var running=true, warnedCodec=false, session:Session?, parameters=VideoParameterSets(codec:.h264)
+ let videoDiagnostics=Diagnostics()
+ func log(_ msg:String) {}
+ func append(_ bytes:Data,codec:VideoCodec = .h264){appendOnQueue(bytes,codec:codec,receivedAt:.now())}
+ // INGRESS
+}
+func annex(_ units:[Data])->Data {units.reduce(into:Data()){ $0.append(contentsOf:[0,0,0,1]);$0.append($1)}}
+func accessUnits(_ path:String)throws->[[Data]] {
+ var frames=[[Data]](), current=[Data]()
+ for unit in try AnnexB.units(in:Data(contentsOf:URL(fileURLWithPath:path))) {
+  if VideoCodec.h264.nalType(unit)==9 && !current.isEmpty {frames.append(current);current=[]}
+  current.append(unit)
+ }
+ if !current.isEmpty {frames.append(current)};return frames
+}
+func sets(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet($0) != nil}}
+func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet($0) == nil}}
+@main struct Main {
+ static func main() throws {
+  let a=try accessUnits(CommandLine.arguments[1]),b=try accessUnits(CommandLine.arguments[2])
+  precondition(a.count==12 && b.count==12 && sets(a[0]) != sets(b[0]))
+  for (idx,profile) in [Session.Profile.current,.legacy].enumerated(){
+   let out=Output(),session=Session(profile);out.session=session
+   var requests=0; session.onKeyframeRequest={_ in requests+=1};session.start()
+   for unit in a {out.append(annex(unit))}
+   let first=try session.packets();precondition(first.count==12 && !session.waitingForKeyframe)
+   let aIDR=picture(a[0]);let expectedFirst=sets(a[0])+(profile == .legacy ? Array(aIDR.drop{VideoCodec.h264.nalType($0) != 5}):aIDR)
+   precondition(first[0]==annex(expectedFirst))
+   let secondIDRSets=sets(try AnnexB.units(in:first[6]));precondition(secondIDRSets.count == (profile == .legacy ? 0:2),"preserve legacy repeat-header policy")
+   // Identical parameter-only records do not interrupt a healthy chain.
+   out.append(annex(sets(a[0])));precondition(!session.waitingForKeyframe && !session.drainingVideo)
+   // Change arrives separately from the picture: both profiles must wait for a new IDR.
+   out.append(annex(sets(b[0])));precondition(session.waitingForKeyframe && session.drainingVideo && !session.parameterSetsSent,"changed parameters must retire the old prediction chain")
+   out.append(annex(picture(b[1])));precondition(session.framesSent==12,"dependent frame after a format change must not escape")
+   session.lastKeyframeRequest = .now() - .seconds(1);let before=requests;session.tick();precondition(requests==before+1)
+   for unit in b[6...] {out.append(annex(unit))}
+   let all=try session.packets();let second=Array(all.dropFirst(12));precondition(second.count==6 && !session.waitingForKeyframe && !session.drainingVideo)
+   let bIDR=picture(b[6]);let expectedNew=sets(b[6])+(profile == .legacy ? Array(bIDR.drop{VideoCodec.h264.nalType($0) != 5}):bIDR)
+   precondition(second[0]==annex(expectedNew),"fresh IDR must include updated SPS/PPS")
+   try first.reduce(into:Data()){$0.append($1)}.write(to:URL(fileURLWithPath:CommandLine.arguments[3]+"/\(idx)-a.h264"))
+   try second.reduce(into:Data()){$0.append($1)}.write(to:URL(fileURLWithPath:CommandLine.arguments[3]+"/\(idx)-b.h264"))
+   session.lastKeyframeRequest = .now() - .seconds(10)
+   session.channels[2]!.oldestVideoWrite = .now() - .milliseconds(100)
+   let beforeSlow=requests; session.tick(); precondition(requests==beforeSlow)
+   session.channels[2]!.oldestVideoWrite = nil
+   session.tick();precondition(requests==beforeSlow+(profile == .legacy ? 1 : 0), "current receiver must not inject periodic IDR into healthy playback")
+   // A format change with a keyframe cannot jump ahead of already submitted old TCP bytes.
+   let drain=Output(),s2=Session(profile);drain.session=s2;s2.start();drain.append(annex(a[0]))
+   s2.channels[2]!.pendingBytes=32;drain.append(annex(b[0]));precondition(s2.framesSent==1 && s2.waitingForKeyframe)
+   s2.channels[2]!.pendingBytes=0;drain.append(annex(b[1]));precondition(s2.framesSent==1)
+   drain.append(annex(b[6]));precondition(s2.framesSent==2 && !s2.drainingVideo)
+   // Unsupported codec remains rejected (not a new CarLife HEVC path).
+   drain.append(annex(b[6]),codec:.h265);precondition(s2.framesSent==2)
+   print("PASS \(profile): identical sets preserved; changed sets/old write drain/IDR retry/new headers; unsupported codec rejected")
+  }
+ }
+}
+'''
+fixture=fixture.replace('// SESSION',part('    private func startVideo(', '    func retireStalledAuxiliaryChannels()')).replace('// SEND',part('    @discardableResult\n    private func send(', '    // MARK: Input')).replace('// INGRESS',part('    private func appendOnQueue(', '    // MARK: Discovery'))
+fixture+=part('struct CarLifeMessage {','// MARK: - Protobuf subset')
+def run(*args): return subprocess.check_output([str(x) for x in args],text=True)
+def hashes(p):return [x.rsplit(',',1)[-1].strip() for x in run('ffmpeg','-v','error','-i',p,'-f','framemd5','-').splitlines() if x and not x.startswith('#')]
+with tempfile.TemporaryDirectory() as d:
+ p=Path(d);a=p/'a.h264';b=p/'b.h264'
+ for path,profile in [(a,'baseline'),(b,'main')]:
+  run('ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=320x240:rate=30','-frames:v','12','-c:v','libx264','-threads','1','-profile:v',profile,'-x264-params','aud=1:keyint=6:scenecut=0:repeat-headers=1:bframes=0','-f','h264',path)
+ (p/'Main.swift').write_text(fixture);core=root/'Sources/DerPlayProtocolCore'
+ run('swiftc','-parse-as-library','-swift-version','5',*[core/f'{n}.swift' for n in ('Binary','VideoCodec','AnnexB','Localization')],p/'Main.swift','-o',p/'test')
+ print(run(p/'test',a,b,p),end='')
+ for idx in range(2):
+  assert hashes(p/f'{idx}-a.h264')==hashes(a) and len(hashes(a))==12
+  assert hashes(p/f'{idx}-b.h264')==hashes(b)[6:] and len(hashes(b))==12
+  print(f'PASS {("current","legacy")[idx]}: actual framing round-trip + FFmpeg 12 initial and 6 recovered pictures identical')

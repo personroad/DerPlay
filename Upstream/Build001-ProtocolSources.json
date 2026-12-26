@@ -1,0 +1,38 @@
+[
+  {
+    "project": "tds-car-kit",
+    "repository": "https://github.com/thomasdye12/tds-car-kit",
+    "archive": "tds-car-kit-main.zip",
+    "archiveCommitComment": "d383a1b3b89b6af61a4f4ef7a9bce60a77a05055",
+    "sha256": "cd3a742c6ea4b251e54592e8b73e2cceb902f1168ddd0a4d3e73da0165a85cf1",
+    "licensePath": "LICENSES/tds-car-kit-source-license.txt",
+    "verification": "local archive CRC and SHA256; archive comment not independently verified against remote Git objects"
+  },
+  {
+    "project": "OpenXPlay-Stream",
+    "repository": "https://github.com/OpenXPlay/OpenXPlay-Stream",
+    "archive": "OpenXPlay-Stream-main.zip",
+    "archiveCommitComment": "2ac406552fc1fc446599eebe17a94715999fb5b9",
+    "sha256": "28e24dd0ba00bf9e6cbebf0e4f9312e1d55a21b957ffee7c048c4aee3453dddb",
+    "licensePath": "LICENSES/OpenXPlay-Stream-source-license.txt",
+    "verification": "local archive CRC and SHA256; archive comment not independently verified against remote Git objects"
+  },
+  {
+    "project": "AA-Bridge",
+    "repository": "https://github.com/alimorgaan/AA-Bridge",
+    "archive": "AA-Bridge-main (1).zip",
+    "archiveCommitComment": "056791085ff22f0d8a5655c4e38c69174e647372",
+    "sha256": "4585d07a562f80afdadbab9512e0190fb3869327385a5ea558f8348074a1d792",
+    "licensePath": "LICENSES/AA-Bridge-source-license.txt",
+    "verification": "local archive CRC and SHA256; archive comment not independently verified against remote Git objects"
+  },
+  {
+    "project": "ridedaemon-lib",
+    "repository": "https://github.com/charliecharlieO-o/ridedaemon-lib",
+    "archive": "ridedaemon-lib-master.zip",
+    "archiveCommitComment": "d6c9294ee65a94a1632da536d0317de72dedbc40",
+    "sha256": "bd1d1c84cb4426d557c8572a0a949e979bd9740ffc1fe7c61c7f62845a895954",
+    "licensePath": "LICENSES/ridedaemon-lib-source-license.txt",
+    "verification": "local archive CRC and SHA256; archive comment not independently verified against remote Git objects"
+  }
+]

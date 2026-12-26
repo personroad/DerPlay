@@ -1,0 +1,75 @@
+name: DerPlay Build
+run-name: DerPlay (${{ inputs.profile }}, ${{ inputs.runner }})
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner
+        required: true
+        type: choice
+        default: macos-26
+        options: [macos-26, macos-26-intel]
+      profile:
+        description: Quick source build or full regression
+        required: true
+        type: choice
+        default: quick
+        options: [quick, full]
+      carlink_native:
+        description: Include optional local Rust CarLink direct implementation
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: derplay-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Environment and source architecture
+        run: |
+          set -eo pipefail
+          mkdir -p ios-validation
+          { git rev-parse HEAD; uname -m; xcodebuild -version; swift --version; } | tee ios-validation/environment.log
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 Tools/test_build001_architecture.py | tee ios-validation/architecture.log
+          python3 Tools/test_derplay_build_version.py | tee ios-validation/version.log
+          python3 Tools/test_bonjour_privacy_configuration.py | tee ios-validation/bonjour.log
+      - name: Full regressions
+        if: ${{ inputs.profile == 'full' }}
+        run: |
+          set -eo pipefail
+          bash Tools/test_f04_regressions.sh ios-validation/f04 --apple
+          swift test --package-path App/Protocols/EasyConn/Core --filter LinkEndToEndTests 2>&1 | tee ios-validation/pxc.log
+      - name: Local optional CarLink
+        if: ${{ inputs.carlink_native }}
+        run: |
+          set -eo pipefail
+          rustup target add aarch64-apple-ios
+          bash Tools/build_carlink_direct.sh 2>&1 | tee ios-validation/carlink.log
+      - name: Generate and build source app
+        run: |
+          set -eo pipefail
+          python3 Tools/generate_project.py
+          python3 Tools/verify_derplay_identity.py
+          xcodebuild -project DerPlay.xcodeproj -scheme DerPlay -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ios-validation/xcodebuild.log
+          bash Tools/package_unsigned_ipa.sh build/source/Build/Products/Release-iphoneos/DerPlay.app build/artifacts SHA256.txt
+      - name: IPA
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-unsigned-ipa
+          path: build/artifacts/
+          if-no-files-found: error
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-build-logs
+          path: ios-validation/

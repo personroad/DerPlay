@@ -1,0 +1,577 @@
+import Foundation
+#if canImport(DerPlayIntegrationContracts)
+import DerPlayIntegrationContracts
+#endif
+#if canImport(DerPlayAutomotiveEasyConn)
+import DerPlayAutomotiveEasyConn
+#endif
+#if canImport(DerPlayVehicleProfiles)
+import DerPlayVehicleProfiles
+#endif
+#if canImport(DerPlayEasyConnCore)
+import DerPlayEasyConnCore
+
+/// Runs the OpenCfMoto session engine found in the 1.0.86 source lineage.
+/// The existing output/encoder calls remain synchronous; socket handlers and pull queues are the real engine.
+final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, @unchecked Sendable {
+    /// Match OpenCfMoto's per-process identity lifetime across reconnects.
+    private static let processPhoneUUID = UUID().uuidString.lowercased()
+    /// OpenCfMoto caches its in-memory RSA identity for the process; do the same here.
+    private static let processSigner: Result<any HuidSigner, Error> = {
+        #if canImport(Security)
+        do { return .success(try SecKeyHuidSigner()) }
+        catch { return .failure(error) }
+        #else
+        return .success(PureSwiftHuidSigner.generate())
+        #endif
+    }()
+
+    private let condition = NSCondition()
+    private var frames = FrameQueue(capacity: 6)
+    private let transportDiagnostics = ProjectionVideoDiagnostics()
+    private var nextVideoSequence: UInt64 = 1
+    private var firstVideoSequence: UInt64 = 1
+    private var reportedVideoOverflows = 0
+    private var reportedMissedPulls = 0
+    private struct QueuedAt {
+        var sequence: UInt64 = 0
+        var time: TimeInterval = 0
+    }
+    private var queueTimes = Array(repeating: QueuedAt(), count: 16)
+    private let startupPictureProvider: (@Sendable (Int, Int) -> Data?)?
+    private let startupPictureQueue = DispatchQueue(label: "DerPlay.easyconn.startup-picture", qos: .userInitiated)
+    private let localIP: String
+    private let targetIP: String
+    private let ssid: String?
+    private let phone: TailingPhoneInfo
+    private let automaticProfile: Bool
+    private let usesAdvancedEasyConnProfile: Bool
+    private let remembersGenericCanvas: Bool
+    private let rawGenericCanvas: Bool
+    private let legacyCaptureCanvas: ProjectionCanvas?
+    private let linkOptions: LinkOptions
+    private let allowLoopbackForTesting: Bool
+    private let onSteering: ((PxcSteeringAction) -> Void)?
+    private let onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)?
+    private let log: (String) -> Void
+    private var touchState = EasyConnTouchState()
+    private var link: EasyConnLink?
+    private var eventTask: Task<Void, Never>?
+    private var subscription: UUID?
+    private var closed = false
+    private var requestedH264: Bool?
+    private let reportsH264Request: Bool
+    private var failure: Error?
+    private var canvas: VideoCanvas?
+    private var started = false
+    private var mediaRevision = 0
+    private var requests: [UUID] = []
+    private var startupPicture: EncodedFrame?
+    private var startupPictureSize: ProjectionCanvas?
+    private var startupPictureDeadline: TimeInterval?
+    private var servedStartupPicture = false
+    private var servedLivePicture = false
+    private var sent = 0
+    private var stateText = "未启动"
+
+    init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,
+         legacyCaptureCanvas: ProjectionCanvas? = nil,
+         usesAdvancedEasyConnProfile: Bool = false, remembersGenericCanvas: Bool = true, rawGenericCanvas: Bool = false,
+         reportsH264Request: Bool = false,
+         linkOptions: LinkOptions = LinkOptions(), allowLoopbackForTesting: Bool = false,
+         startupPicture: (@Sendable (Int, Int) -> Data?)? = nil,
+         onTouches: (([EasyConnNormalizedTouch], VideoCanvas) -> Void)? = nil,
+         onSteering: ((PxcSteeringAction) -> Void)? = nil,
+         log: @escaping (String) -> Void) {
+        self.reportsH264Request = reportsH264Request
+        self.localIP = localIP; self.targetIP = targetIP; self.ssid = ssid
+        self.phone = phone; self.automaticProfile = automaticProfile
+        self.legacyCaptureCanvas = automaticProfile ? nil : legacyCaptureCanvas
+        self.usesAdvancedEasyConnProfile = usesAdvancedEasyConnProfile
+        self.remembersGenericCanvas = remembersGenericCanvas
+        self.rawGenericCanvas = rawGenericCanvas
+        self.linkOptions = linkOptions; self.allowLoopbackForTesting = allowLoopbackForTesting
+        self.startupPictureProvider = startupPicture
+        self.onTouches = onTouches; self.onSteering = onSteering; self.log = log
+    }
+
+    var mediaSize: ProjectionVideoFormat {
+        condition.lock(); defer { condition.unlock() }
+        let size = canvas ?? .defaultLandscape
+        return .init(width: size.width, height: size.height, fps: max(1, min(60, size.requestedFps ?? 30)))
+    }
+
+    var negotiatedVideoFormat: ProjectionVideoFormat? {
+        condition.lock(); defer { condition.unlock() }
+        guard !closed, let canvas else { return nil }
+        return .init(width: canvas.width, height: canvas.height, fps: max(1, min(60, canvas.requestedFps ?? 30)))
+    }
+    // A missing request is not the compatibility fallback FPS.
+    var explicitlyRequestedFPS: Int? {
+        condition.lock(); defer { condition.unlock() }
+        guard !closed, let fps = canvas?.requestedFps, fps > 0 else { return nil }
+        return fps
+    }
+    var negotiatedH264Request: Bool? {
+        condition.lock(); defer { condition.unlock() }
+        return closed ? nil : requestedH264
+    }
+    var negotiatedCanvas: ProjectionCanvas? { negotiatedVideoFormat?.canvas }
+
+    var hasWrittenVideo: Bool {
+        condition.lock(); defer { condition.unlock() }
+        return !closed && servedLivePicture && sent > 0
+    }
+
+    static func profileOverride(automatic: Bool, advanced: Bool) -> BikeProfileID? {
+        automatic ? nil : (advanced ? .nkAdvanced : .legacy)
+    }
+
+    var diagnosticState: String {
+        condition.lock(); defer { condition.unlock() }
+        return "OpenCfMoto PXC：状态=\(stateText)，画布=\(canvas.map { "\($0.width)×\($0.height)" } ?? "未收到")，开流=\(started)，待处理拉帧=\(requests.count)，提交队列=\(frames.pendingCount)，已写入TCP=\(sent)，关键帧门=\(frames.isGateClosed)，关闭=\(closed)"
+    }
+
+    /// Upstream legacy size override: keep peer-request metadata and FPS while
+    /// using the same encoded dimensions in REQ16/RLY17 and the frame source.
+    /// Nil leaves all vendor defaults and caller-supplied options untouched.
+    static func configureLegacyCapture(_ configured: ProjectionCanvas?, options: inout LinkOptions) -> VideoCanvas? {
+        guard let configured else { return nil }
+        options.captureCanvas = { requested in
+            var canvas = requested
+            canvas.width = configured.width
+            canvas.height = configured.height
+            return canvas
+        }
+        return VideoCanvas(width: configured.width, height: configured.height)
+    }
+
+    func start() throws {
+        let policy = EasyConnPeerPolicy(localIP: localIP, expectedHost: targetIP,
+                                        allowLoopbackForTesting: allowLoopbackForTesting)
+        guard targetIP.isEmpty || policy.allows(targetIP) else {
+            throw TailingError.protocolFailure("指定仪表地址不在当前 Wi-Fi 子网")
+        }
+        let signer: any HuidSigner
+        switch Self.processSigner {
+        case .success(let cached): signer = cached
+        case .failure(let error): throw TailingError.protocolFailure("OpenCfMoto RSA identity unavailable: \(error)")
+        }
+        let interfaces = InterfaceAddresses.current().filter { $0.ipv4 == localIP && $0.isUp && !$0.isLoopback }
+        var options = linkOptions
+        // The existing exact generic-entry marker is true only for the two
+        // automotive/general EasyConn relay routes, never named instruments.
+        // Sparse native CarPlay output must not drive an instrument stall watchdog.
+        if rawGenericCanvas {
+            options.reconnectOnMissingStreamingFrames = false
+            log("亿连通用：原生视频无新帧不触发断线；保留首次开流和实际连接故障恢复")
+        }
+        if rawGenericCanvas, options.captureCanvas == nil, legacyCaptureCanvas == nil {
+            options.captureCanvas = { requested in
+                guard let raster = EasyConnGenericCanvasMemory.captureRaster(requestedWidth: requested.requestedWidth,
+                      requestedHeight: requested.requestedHeight) else { return requested }
+                var result = requested
+                result.width = raster.width; result.height = raster.height
+                return result
+            }
+            log("亿连通用：有效原始偶数画布优先；非车机已验证能力")
+        }
+        if reportsH264Request {
+            options.onCaptureH264Request = { [weak self] value in
+                guard let self else { return }
+                self.condition.lock(); defer { self.condition.unlock() }
+                if !self.closed { self.requestedH264 = value }
+            }
+        }
+        if automaticProfile {
+            options.preferDiscoveredEndpoint = true
+        }
+        let address = localIP
+        options.interfaceProvider = {
+            let current = InterfaceAddresses.current().filter { $0.ipv4 == address && $0.isUp && !$0.isLoopback }
+            return current.isEmpty
+                ? [InterfaceAddress(name: "configured-wifi", ipv4: address, netmask: "255.255.255.0")]
+                : current
+        }
+        options.wifiInterfaceName = interfaces.first?.name
+        // The host owns the encoder; OpenCfMoto owns discovery and socket recovery.
+        // In particular, do not forceNonTouch: the engine's native touch path is bridged below.
+        let initialCanvas = Self.configureLegacyCapture(legacyCaptureCanvas, options: &options)
+        let config = LinkConfiguration(profileOverride: Self.profileOverride(automatic: automaticProfile, advanced: usesAdvancedEasyConnProfile), learnedCanvas: initialCanvas,
+            phone: PhoneIdentity(phoneUUID: Self.processPhoneUUID, phoneBrand: "Apple", phoneModel: phone.model),
+            localHost: localIP, dashHost: targetIP.isEmpty ? nil : targetIP,
+            maxReconnectAttempts: 20, framePullTimeout: 3)
+        let network = LocalSubnetNetworkProvider(localIP: localIP, policy: policy,
+                                                 allowLoopbackForTesting: allowLoopbackForTesting)
+        #if canImport(Network)
+        let discovery: DashDiscovery? = automaticProfile
+            ? EasyConnDashDiscovery(localIP: localIP, expectedHost: targetIP.isEmpty ? nil : targetIP)
+            : EasyConnBonjourDiscovery(localIP: localIP, expectedHost: targetIP)
+        let gateway = EasyConnWiFiRoute.currentGateway()
+        #else
+        let discovery: DashDiscovery? = nil
+        let gateway: String? = nil
+        #endif
+        let engine = EasyConnLink(configuration: config, network: network, frameSource: self,
+                                  signer: signer, discovery: discovery, gateway: gateway, options: options)
+        let sub = DerPlayEasyConnCore.Log.shared.subscribe { [weak self] line in
+            self?.log("[EasyConn] " + LogRedactor.redact(line.formatted()))
+        }
+        condition.lock()
+        guard !closed else { condition.unlock(); DerPlayEasyConnCore.Log.shared.unsubscribe(sub); throw TailingError.closed }
+        subscription = sub; link = engine
+        eventTask = Task { [weak self] in
+            for await event in engine.events {
+                guard !Task.isCancelled else { break }
+                self?.handle(event)
+            }
+        }
+        log("[EasyConn] 启动：本机=\(localIP)，网关=\(gateway ?? "子网推导")，仪表=\(targetIP.isEmpty ? "自动发现" : targetIP)，Bonjour + 网关探测 + 同网段备用端口扫描，profile=\(Self.profileOverride(automatic: automaticProfile, advanced: usesAdvancedEasyConnProfile)?.rawValue ?? "auto")")
+        engine.start()
+        let deadline = Date().addingTimeInterval(45)
+        while !closed && failure == nil && (canvas == nil || !started) {
+            if !condition.wait(until: deadline) {
+                let detail = stateText
+                condition.unlock()
+                close()
+                throw TailingError.timeout("OpenCfMoto 等待画布/开流，最后阶段：\(detail)")
+            }
+        }
+        defer { condition.unlock() }
+        try checkLocked()
+    }
+
+    private func handle(_ event: LinkEvent) {
+        condition.lock()
+        guard !closed else { condition.unlock(); return }
+        var message: String?
+        var learnedCanvas: VideoCanvas?
+        var videoSummary: String?
+        var touchUpdate: ([EasyConnNormalizedTouch], VideoCanvas)?
+        switch event {
+        case .state(let state):
+            stateText = state.description
+            message = "[EasyConn 阶段] \(state.description)"
+            if case .failed(let error) = state {
+                // OpenCfMoto deliberately re-arms dashNotFound/lostLink/local-network failures
+                // from its watchdog. Do not turn those recoverable states into a bridge-terminal
+                // error; only fail immediately for conditions the engine cannot re-arm.
+                switch error {
+                case .dashNotFound, .lostLink, .localNetworkDenied, .localNetworkBlocked:
+                    if linkOptions.timings.errorRearmInterval == nil {
+                        failure = TailingError.protocolFailure(error.description)
+                    }
+                case .portInUse, .noWifiAddress:
+                    failure = TailingError.protocolFailure(error.description)
+                case .other(_) where !error.isTransientNetwork:
+                    failure = TailingError.protocolFailure(error.description)
+                case .other(_):
+                    log("[EasyConn] 临时网络错误，保留亿连会话并等待自动重连：\(error.description)")
+                }
+                touchState.reset()
+                if let canvas { touchUpdate = ([], canvas) }
+            }
+        case .canvas(let value):
+            canvas = value
+            learnedCanvas = value
+        case .mediaStarted: started = true
+        case .touch(let touch):
+            guard let canvas, let points = touchState.update(touch, canvas: canvas) else {
+                condition.unlock()
+                return
+            }
+            touchUpdate = (points, canvas)
+        case .steering(let action):
+            condition.unlock()
+            onSteering?(action)
+            return
+        case .stats(let stats):
+            sent = stats.framesSent
+            let newMisses = stats.missedPulls >= reportedMissedPulls
+                ? stats.missedPulls - reportedMissedPulls : stats.missedPulls
+            transportDiagnostics.recordMissedPulls(newMisses)
+            reportedMissedPulls = stats.missedPulls
+            if let canvas {
+                videoSummary = transportDiagnostics.report(mode: "EasyConn-PXC-TCP",
+                    format: "H.264 \(canvas.width)x\(canvas.height) submittedToTransport",
+                    now: ProcessInfo.processInfo.systemUptime)
+            }
+            message = "[OpenCfMoto PXC 发送统计] 已写入TCP=\(stats.framesSent)帧 / \(stats.bytesSent)字节，关键帧=\(stats.keyframesSent)，空拉帧=\(stats.missedPulls)；TCP写入不等于仪表已显示"
+        case .dashIdentified(let info):
+            message = "[OpenCfMoto PXC 仪表] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
+        }
+        condition.broadcast(); condition.unlock()
+        if let learnedCanvas, remembersGenericCanvas {
+            let width = rawGenericCanvas ? learnedCanvas.requestedWidth : learnedCanvas.width
+            let height = rawGenericCanvas ? learnedCanvas.requestedHeight : learnedCanvas.height
+            EasyConnGenericCanvasMemory.save(width: width, height: height, ssid: ssid, rawRequest: rawGenericCanvas)
+            if rawGenericCanvas {
+                EasyConnGenericCanvasMemory.saveEffectiveRaster(width: learnedCanvas.width, height: learnedCanvas.height,
+                    requestedWidth: width, requestedHeight: height, ssid: ssid)
+                EasyConnGenericCanvasMemory.saveRequestedFPS(learnedCanvas.requestedFps, ssid: ssid)
+                log("PXC raster evidence: request=\(width)x\(height), negotiated=\(learnedCanvas.width)x\(learnedCanvas.height)")
+            }
+            log("[OpenCfMoto PXC 画布记忆] 已记住 \(width)×\(height)（Wi-Fi=\((ssid ?? "").isEmpty ? "默认" : "当前 SSID")）；下次启动将自动匹配 CarPlay 画布")
+        }
+        if let touchUpdate { onTouches?(touchUpdate.0, touchUpdate.1) }
+        if let message { log(message) }
+        if let videoSummary { log(videoSummary) }
+    }
+
+    func prepare(canvas next: VideoCanvas, parameters: EncoderParameters) {
+        condition.lock()
+        // PXC may negotiate portrait phone canvases as well as landscape dashboards.
+        // Keep the shared per-edge + total-pixel safety budget, but do not apply the
+        // landscape 2160-pixel height cap to portrait sessions (e.g. 1072×2336).
+        if automaticProfile && !AutomotiveEasyConnAdapter.allowsOutput(width: next.width, height: next.height) {
+            failure = TailingError.protocolFailure("亿连仪表协商画布尺寸超出安全范围（单边 240–4096，总像素不超过 3840×2160）")
+            condition.broadcast(); condition.unlock(); return
+        }
+        if let previous = canvas, previous.width != next.width || previous.height != next.height {
+            failure = TailingError.protocolFailure("仪表会话内修改画布，请重新开启输出")
+        }
+        canvas = next
+        if !closed, failure == nil, let provider = startupPictureProvider,
+           let size = ProjectionCanvas(width: next.width, height: next.height), startupPictureSize != size {
+            startupPictureSize = size
+            startupPicture = nil
+            startupPictureQueue.async { [weak self] in
+                guard let self, let data = provider(size.width, size.height) else { return }
+                self.condition.withLock {
+                    guard !self.closed, self.startupPictureSize == size else { return }
+                    self.startupPicture = EncodedFrame(accessUnit: data, isKeyframe: true)
+                }
+            }
+        }
+        condition.broadcast(); condition.unlock()
+    }
+
+    private func resetMediaLocked() {
+        mediaRevision &+= 1
+        requests.removeAll()
+        frames.close()
+        frames = FrameQueue(capacity: 6)
+        firstVideoSequence = nextVideoSequence
+        reportedVideoOverflows = 0
+        transportDiagnostics.reset()
+        servedStartupPicture = false
+        servedLivePicture = false
+        startupPictureDeadline = nil
+        sent = 0
+    }
+
+    func resynchronize() {
+        condition.lock()
+        if !closed { resetMediaLocked() }
+        condition.broadcast()
+        condition.unlock()
+    }
+
+    private func notePull() -> (id: UUID, queue: FrameQueue, revision: Int)? {
+        condition.withLock {
+            guard !closed, failure == nil else { return nil }
+            let pull = UUID()
+            requests.append(pull)
+            transportDiagnostics.pullBacklog(requests.count, now: ProcessInfo.processInfo.systemUptime)
+            if startupPictureDeadline == nil {
+                startupPictureDeadline = ProcessInfo.processInfo.systemUptime + 15
+            }
+            condition.broadcast()
+            return (pull, frames, mediaRevision)
+        }
+    }
+
+    func nextFrame(timeout: TimeInterval) async -> EncodedFrame? {
+        guard let (pull, queue, revision) = notePull() else { return nil }
+        defer { condition.withLock { requests.removeAll { $0 == pull } } }
+
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        var remaining = timeout
+        while remaining > 0 {
+            let canWait = condition.withLock { !closed && failure == nil && mediaRevision == revision }
+            guard canWait else { return nil }
+            let waitingForLive = condition.withLock {
+                startupPictureProvider != nil && !servedLivePicture &&
+                    (startupPictureDeadline ?? 0) > ProcessInfo.processInfo.systemUptime
+            }
+            let interval = waitingForLive ? min(0.25, remaining) : remaining
+            if let frame = await queue.next(timeout: interval) {
+                let accepted = condition.withLock { () -> (valid: Bool, replacedStartup: Bool) in
+                    guard !closed, failure == nil, mediaRevision == revision else { return (false, false) }
+                    let entry = queueTimes[Int(frame.sequence % UInt64(queueTimes.count))]
+                    if entry.sequence == frame.sequence, frame.sequence >= firstVideoSequence {
+                        transportDiagnostics.record(.queue, seconds: ProcessInfo.processInfo.systemUptime - entry.time)
+                    }
+                    let replacedStartup = !servedLivePicture && servedStartupPicture
+                    servedLivePicture = true
+                    return (true, replacedStartup)
+                }
+                if accepted.replacedStartup { log("亿连首帧：已切换到实时 CarPlay 关键帧") }
+                return accepted.valid ? frame : nil
+            }
+            let preview = condition.withLock { () -> (EncodedFrame, Bool)? in
+                guard !closed, failure == nil, mediaRevision == revision, !servedLivePicture,
+                      (startupPictureDeadline ?? 0) > ProcessInfo.processInfo.systemUptime,
+                      let startupPicture else { return nil }
+                let first = !servedStartupPicture
+                servedStartupPicture = true
+                return (startupPicture, first)
+            }
+            if let (picture, first) = preview {
+                if first { log("亿连首帧：已用协商画布的等待画面应答首次拉帧") }
+                return picture
+            }
+            remaining = deadline - ProcessInfo.processInfo.systemUptime
+        }
+        return nil
+    }
+    func mediaStopped() {
+        condition.lock()
+        started = false
+        if !closed { resetMediaLocked() }
+        touchState.reset()
+        let touchCanvas = canvas
+        condition.broadcast(); condition.unlock()
+        if let touchCanvas { onTouches?([], touchCanvas) }
+    }
+    func waitForH264Request() throws {
+        _ = try waitForMediaPull()
+    }
+
+    func waitForMediaPull() throws -> Int {
+        condition.lock(); defer { condition.unlock() }
+        let deadline = Date().addingTimeInterval(10)
+        while requests.isEmpty && !closed && failure == nil {
+            // The automatic PXC engine keeps listening during its own reconnect. Stop and
+            // terminal failures still wake this worker immediately.
+            if automaticProfile { condition.wait() }
+            else if !condition.wait(until: deadline) {
+                throw TailingError.timeout("OpenCfMoto PXC 未收到仪表114拉帧请求，阶段：\(stateText)")
+            }
+        }
+        try checkLocked()
+        requests.removeFirst()
+        return mediaRevision
+    }
+    @discardableResult
+    func sendH264(_ data: Data, keyframe: Bool, revision: Int? = nil) throws -> Bool {
+        condition.lock(); defer { condition.unlock() }
+        try checkLocked()
+        guard revision == nil || revision == mediaRevision else {
+            transportDiagnostics.drop(.retiredFrame); return false
+        }
+        guard data.count > 4, data.count <= 8 * 1024 * 1024, data.prefix(4) == Data([0,0,0,1]) else {
+            throw TailingError.protocolFailure("EasyConn H.264 Annex B 无效")
+        }
+        guard !frames.isGateClosed || keyframe else {
+            transportDiagnostics.drop(.waitingForKeyframe); return false
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        let sequence = nextVideoSequence
+        nextVideoSequence &+= 1
+        queueTimes[Int(sequence % UInt64(queueTimes.count))] = QueuedAt(sequence: sequence, time: now)
+        transportDiagnostics.ingress(bytes: data.count, at: now)
+        frames.push(EncodedFrame(accessUnit: data, isKeyframe: keyframe, sequence: sequence))
+        let overflows = frames.overflowCount
+        if overflows > reportedVideoOverflows {
+            transportDiagnostics.drop(.writeBacklog, count: frames.capacity + (keyframe ? 0 : 1))
+            reportedVideoOverflows = overflows
+        }
+        transportDiagnostics.backlog(frames: frames.pendingCount)
+        return true
+    }
+
+    func didWriteVideoFrame(sequence: UInt64, payloadBytes: Int, elapsed: TimeInterval, succeeded: Bool) {
+        condition.withLock {
+            // Sequence 0 is the optional locally generated startup picture.
+            guard !closed, sequence >= firstVideoSequence, sequence < nextVideoSequence else { return }
+            if succeeded {
+                transportDiagnostics.written(bytes: payloadBytes, seconds: elapsed)
+            } else {
+                transportDiagnostics.drop(.writeFailed)
+            }
+        }
+    }
+    func confirmedWiFiAudioChannels() -> [Int: Int] {
+        condition.lock()
+        let current = closed ? nil : link
+        condition.unlock()
+        let channels = current?.confirmedWiFiAudioChannels() ?? [:]
+        condition.lock(); defer { condition.unlock() }
+        return !closed && link === current ? channels : [:]
+    }
+
+    func offerWiFiAudio(_ pcm: Data?, sampleRate: Int, channels: Int, source: UUID, navigation: Bool = false,
+                        telephony: Bool = false, isCurrent: @escaping @Sendable () -> Bool) {
+        condition.lock()
+        let current = closed ? nil : link
+        condition.unlock()
+        current?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source,
+                                navigation: navigation, telephony: telephony, isCurrent: isCurrent)
+    }
+
+    func startCarRecording(rate: Int, receive: @escaping (Data) -> Void,
+                           unavailable: @escaping () -> Void) -> (() -> Void)? {
+        condition.lock()
+        let current = closed ? nil : link
+        condition.unlock()
+        return current?.startCarRecording(rate: rate, receive: receive, unavailable: unavailable)
+    }
+
+    func checkHealth() throws {
+        condition.lock(); defer { condition.unlock() }; try checkLocked()
+    }
+    private func checkLocked() throws {
+        if let failure { throw failure }
+        if closed { throw TailingError.closed }
+    }
+    func close() {
+        condition.lock()
+        guard !closed else { condition.unlock(); return }
+        closed = true
+        requests.removeAll()
+        frames.close()
+        startupPicture = nil
+        let engine = link; link = nil
+        let task = eventTask; eventTask = nil
+        let sub = subscription; subscription = nil
+        touchState.reset()
+        let touchCanvas = canvas
+        condition.broadcast(); condition.unlock()
+        if let touchCanvas { onTouches?([], touchCanvas) }
+        engine?.stop(); task?.cancel()
+        if let sub { DerPlayEasyConnCore.Log.shared.unsubscribe(sub) }
+        log("[EasyConn 恢复] 本轮连接已关闭，10920/10921/10922 监听已释放")
+    }
+
+    /// OpenCfMoto's discovery ladder may choose Bonjour, a subnet gateway or a nearby open port.
+    /// Keep every outbound attempt pinned to this Wi-Fi subnet (or the explicit host) while letting
+    /// the engine choose the actual candidate host and port.
+    private final class LocalSubnetNetworkProvider: NetworkProvider, @unchecked Sendable {
+        private let provider: POSIXNetworkProvider
+        private let policy: EasyConnPeerPolicy
+
+        init(localIP: String, policy: EasyConnPeerPolicy, allowLoopbackForTesting: Bool) {
+            self.policy = policy
+            let actualInterfaces = InterfaceAddresses.current().filter {
+                $0.ipv4 == localIP && $0.isUp && !$0.isLoopback
+            }
+            provider = POSIXNetworkProvider(options: .init(bindHost: localIP,
+                bindToInterface: !actualInterfaces.isEmpty && !allowLoopbackForTesting,
+                interfaceProvider: { actualInterfaces }))
+        }
+
+        func listen(port: UInt16) async throws -> any StreamListener {
+            try await provider.listen(port: port)
+        }
+
+        func connect(host: String, port: UInt16, timeout: TimeInterval) async throws -> any ByteStream {
+            guard policy.allows(host) else {
+                throw TransportError.failed("拒绝连接非当前 Wi-Fi 子网目标：\(host):\(port)")
+            }
+            return try await provider.connect(host: host, port: port, timeout: timeout)
+        }
+    }
+
+}
+#endif

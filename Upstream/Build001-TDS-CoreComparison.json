@@ -1,0 +1,41 @@
+{
+  "byteIdenticalAdopted": [
+    "OPACK.swift",
+    "RTSP.swift",
+    "AccessoryMessages.swift",
+    "IAP2.swift",
+    "BLEFrame.swift",
+    "Pairing.swift",
+    "Vendor/BigInt/Hashable.swift",
+    "Vendor/BigInt/Shifts.swift",
+    "Vendor/BigInt/Division.swift",
+    "Vendor/BigInt/BigInt.swift",
+    "Vendor/BigInt/Integer Conversion.swift",
+    "Vendor/BigInt/Words and Bits.swift",
+    "Vendor/BigInt/Subtraction.swift",
+    "Vendor/BigInt/Square Root.swift",
+    "Vendor/BigInt/Comparable.swift",
+    "Vendor/BigInt/String Conversion.swift",
+    "Vendor/BigInt/Codable.swift",
+    "Vendor/BigInt/Floating Point Conversion.swift",
+    "Vendor/BigInt/Random.swift",
+    "Vendor/BigInt/BigUInt.swift",
+    "Vendor/BigInt/Bitwise Ops.swift",
+    "Vendor/BigInt/Data Conversion.swift",
+    "Vendor/BigInt/Addition.swift",
+    "Vendor/BigInt/Prime Test.swift",
+    "Vendor/BigInt/Multiplication.swift",
+    "Vendor/BigInt/Exponentiation.swift",
+    "Vendor/BigInt/GCD.swift",
+    "Vendor/BigInt/Strideable.swift"
+  ],
+  "localExtensionsPreserved": [
+    "AnnexB.swift",
+    "ScreenStream.swift",
+    "MFiSAP.swift",
+    "AccessoryIdentity.swift",
+    "Binary.swift",
+    "PairSetup.swift",
+    "AudioStream.swift"
+  ]
+}
