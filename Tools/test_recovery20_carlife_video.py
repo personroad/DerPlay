@@ -100,7 +100,7 @@ func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet(
    precondition(resetRequests==beforeReset+1 && resetSession.waitingForKeyframe && resetSession.drainingVideo)
    resetOut.append(annex(a[1]));precondition(resetSession.framesSent==1)
    resetOut.append(annex(a[6]));let resetPackets=try resetSession.packets();precondition(resetPackets.count==2)
-   precondition(sets(try AnnexB.units(in:resetPackets[1])).count==2)
+   let resetUnits=try AnnexB.units(in:resetPackets[1]);precondition(sets(resetUnits).count==2)
    // A format change with a keyframe cannot jump ahead of already submitted old TCP bytes.
    let drain=Output(),s2=Session(profile);drain.session=s2;s2.start();drain.append(annex(a[0]))
    s2.channels[2]!.pendingBytes=32;drain.append(annex(b[0]));precondition(s2.framesSent==1 && s2.waitingForKeyframe)
