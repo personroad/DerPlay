@@ -174,6 +174,8 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         // Sparse native CarPlay output must not drive an instrument stall watchdog.
         if rawGenericCanvas {
             options.reconnectOnMissingStreamingFrames = false
+            options.replyToEmptyVideoPull = true
+            log("亿连通用：114无新帧时采用AA-Bridge兼容零长度应答，非视频帧；Wi-Fi车机适用性待验证")
             log("亿连通用：原生视频无新帧不触发断线；保留首次开流和实际连接故障恢复")
         }
         if rawGenericCanvas, options.captureCanvas == nil, legacyCaptureCanvas == nil {

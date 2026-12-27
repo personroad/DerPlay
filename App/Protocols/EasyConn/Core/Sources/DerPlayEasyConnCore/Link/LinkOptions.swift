@@ -87,6 +87,10 @@ public struct LinkOptions: Sendable {
     /// a new frame is not evidence that the PXC sockets have failed. Leave first-frame,
     /// transport-close, heartbeat and discovery recovery unchanged.
     public var reconnectOnMissingStreamingFrames: Bool = true
+    /// Generic CarbitLink-compatible relay only: AA-Bridge MirrorDataChannel.NO_FRAME
+    /// is a zero i32 LE length, not an encoded picture. Other profiles keep their
+    /// original no-reply behavior. Compatibility with each Wi-Fi peer needs testing.
+    public var replyToEmptyVideoPull: Bool = false
     /// Setup "Disable touchscreen": never advertise `supportScreenTouch` (wins over
     /// `LinkConfiguration.forceTouchscreen`). Not in `LinkConfiguration` (contract change requested).
     public var forceNonTouch: Bool = false

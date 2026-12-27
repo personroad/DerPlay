@@ -545,8 +545,8 @@ final class LinkSession: @unchecked Sendable {
 
     /// Whether video frames may be served to `peer` (it spoke the control handshake first, as every
     /// dash family does — control-plane.md §5.5 S4–S9 precede S10).
-    private func mayServeFrames(to peer: String) -> Bool {
-        withLock { controlPeers.contains(peer) }
+    private func mayServeFrames(on conn: Connection) -> Bool {
+        withLock { alive && connections[conn.id] === conn && controlPeers.contains(conn.peer) }
     }
 
     private func connectionEnded(_ conn: Connection) {
@@ -1158,14 +1158,17 @@ final class LinkSession: @unchecked Sendable {
     private func serveMedia(_ conn: Connection) async {
         let tag = ":\(conn.port)"
         Log.i("LINK", "[\(tag)] framing=ReqBase (media plane) profile=\(context.activeProfile.name)")
-        let peer = conn.peer
         let handler = MediaChannelHandler(context: context, frameSource: frameSource, stats: stats,
                                           framePullTimeout: config.framePullTimeout, tag: tag,
                                           resynchronizeOnStartH264: options.resynchronizeOnStartH264,
                                           encoderParameters: options.encoderParameters,
                                           captureCanvas: options.captureCanvas,
                                           onCaptureH264Request: options.onCaptureH264Request,
-                                          mayServeFrames: { [weak self] in self?.mayServeFrames(to: peer) ?? false }) { [weak self] touch in
+                                          replyToEmptyVideoPull: options.replyToEmptyVideoPull,
+                                          mayServeFrames: { [weak self, weak conn] in
+                                              guard let self, let conn else { return false }
+                                              return self.mayServeFrames(on: conn)
+                                          }) { [weak self] touch in
             guard let self else { return }
             // The consumer receiver supplies ordinary touchscreen events. Keep
             // the digitizer recovery window for motorcycle and unknown receivers.
@@ -1182,7 +1185,7 @@ final class LinkSession: @unchecked Sendable {
             do {
                 message = try await MediaMessage.read(from: stream)
             } catch TransportError.closed {
-                Log.i("LINK", "[\(tag)] media closed")
+                Log.i("LINK", "[\(tag)] media closed; connectionRegistered=\(isOpen(conn)); close initiator unverified")
                 return
             } catch {
                 Log.i("LINK", "[\(tag)] \(error)")
@@ -1672,7 +1675,7 @@ final class LinkSession: @unchecked Sendable {
                 }
                 return (state, listeners.count, probeAccepted, mediaActive, stall, noFirstFrame, rearm, firstUnansweredPullAt)
             }
-            Log.i("LINK", "hb#\(tick) probed=\(check.probed) video=\(check.media) framesSent=\(stats.framesSinceLastReset) openServers=\(check.open) state=\(check.state) pulls/s=\(String(format: "%.1f", snap.pullRate))")
+            Log.i("LINK", "hb#\(tick) probed=\(check.probed) video=\(check.media) framesSent=\(stats.framesSinceLastReset) openServers=\(check.open) state=\(check.state) pulls/s=\(String(format: "%.1f", snap.pullRate)) missedPulls=\(snap.missedPulls) emptyPullReplies=\(snap.emptyPullReplies)")
             if check.stall {
                 let ms = snap.lastFrameAt.map { Int((now - $0) * 1000) } ?? -1
                 Log.w("LINK", "[watchdog] streaming stalled (\(ms)ms, no frames) — recovering")

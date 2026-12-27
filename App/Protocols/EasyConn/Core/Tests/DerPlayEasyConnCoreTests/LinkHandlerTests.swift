@@ -349,6 +349,28 @@ final class LinkMediaHandlerTests: XCTestCase {
         XCTAssertEqual(stats.snapshot().framesSent, 0)
     }
 
+    func testGenericEmptyPullReplyRequiresCurrentAuthorizedPeer() async throws {
+        let src = LinkFakeFrameSource(); src.starve = true
+        let stats = LinkStatsTracker(), permitted = Locked(false)
+        let h = MediaChannelHandler(context: LinkSessionContext(phone: PhoneIdentity(), signer: LinkTestKeys.fixtureSigner),
+            frameSource: src, stats: stats, framePullTimeout: 0.2, tag: ":10920",
+            replyToEmptyVideoPull: true, mayServeFrames: { permitted.current }) { _ in }
+        let w = Writes()
+        let refused = try await send(h, 114, into: w)
+        XCTAssertEqual(refused, [.pullRefused]); XCTAssertTrue(w.all.isEmpty)
+        permitted.set(true)
+        let pending = Task { try await self.send(h, 114, into: w) }
+        let entered = await linkEventually { src.calls.contains(.nextFrame) }
+        XCTAssertTrue(entered); permitted.set(false)
+        _ = try await pending.value
+        XCTAssertTrue(w.all.isEmpty); XCTAssertEqual(stats.snapshot().emptyPullReplies, 0)
+        permitted.set(true)
+        let response = try await send(h, 114, into: w)
+        XCTAssertEqual(response, [.pullMissed]); XCTAssertEqual(w.all, [Data(repeating: 0, count: 4)])
+        XCTAssertEqual(stats.snapshot().emptyPullReplies, 1); XCTAssertEqual(stats.snapshot().framesSent, 0)
+        XCTAssertNil(stats.snapshot().lastFrameAt)
+    }
+
     func testEmptyAccessUnitIsNeverSent() async throws {
         final class EmptySource: VideoFrameSource, @unchecked Sendable {
             func prepare(canvas: VideoCanvas, parameters: EncoderParameters) {}

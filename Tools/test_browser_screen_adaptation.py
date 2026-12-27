@@ -50,7 +50,7 @@ console.log('PASS: settled drag, final dimensions, both fullscreen events, disco
     subprocess.run(["node", "-"], input=fixture+"function audioRouteReport(){"+send+events+checks, text=True, check=True)
     print(path, flush=True)
 
-assert '"1.0.19-"' in (root / "App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift").read_text()
+assert '"1.0.20-"' in (root / "App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift").read_text()
 host = (root / "App/DerPlay/UI/ReceiverViewController.swift").read_text()
 schedule = host.split("private func scheduleScreenAdaptation()",1)[1].split("private func adaptToPrimaryScreen()",1)[0]
 adapt = host.split("private func adaptToPrimaryScreen()",1)[1].split("private func browserStruggling(",1)[0]
@@ -64,7 +64,7 @@ assert "!isCallTransitionProtected" in adapt
 assert "guard !changes.isEmpty else { return }" in adapt
 assert "state == .background, keepAlive.isPlaying, browserAddress != nil" in adapt
 assert "projectionRestart.beginBackgroundRecovery(eligible: true)" in adapt
-assert "restartCarPlay(reason: reason, preservingBackgroundAudio: true)" in adapt
+assert "restartCarPlay(reason: reason, preservingBackgroundAudio: true, retainingBrowserRate: retained)" in adapt
 assert "if state == .active" in adapt
 assert "reportedScreen = nil" not in adapt
 assert "abs(a - b) * 25 <= max(a, b)" in adapt

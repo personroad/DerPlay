@@ -1,10 +1,10 @@
 # DerPlay
 
-0.9.9 Build010：仅CI编译监控、超时、日志及部署修复；Build009业务源码冻结。首次诊断默认关闭Xcode CAS缓存。
+0.9.9 Build011：修复浏览器MP4旧帧率限制、未知刷新率重启退步；通用亿连增加有上游依据的空拉帧应答，待Wi-Fi实机确认。保护现有音频、触控及Build010编译体系。
 
 DerPlay 为应用主体，CarPlay、CarLink、CarLife、EasyConn 是四个同级协议模块。CarPlay 的连接、认证、会话、音视频及传输源码直接编译进本地 App，不再使用旧独立提供者 ABI。车型参数统一归入 VehicleProfiles。
 
-`App/Info.plist` 的内部构建号为 10，界面与 IPA 文件名显示 Build010；后续依次增加。GitHub Release 标签为 `v0.9.9-build10`。
+`App/Info.plist` 的内部构建号为 11，界面与 IPA 文件名显示 Build011；后续依次增加。GitHub Release 标签为 `v0.9.9-build11`。
 
 使用 Xcode 构建 DerPlay scheme，或通过 GitHub Actions 的 DerPlay Build 工作流选择 Intel / Apple Silicon。CarLink Rust 本地源码构建为可选路径，见 Tools/build_carlink_direct.sh。
 

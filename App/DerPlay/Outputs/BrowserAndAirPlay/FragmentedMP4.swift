@@ -12,12 +12,18 @@ enum FragmentedMP4 {
     static func format(parameters: VideoParameterSets, width: Int, height: Int, fps: Int) throws -> Format {
         guard parameters.isComplete,
               (1...65_535).contains(width), (1...65_535).contains(height),
-              (30...60).contains(fps), fps.isMultiple(of: 5) else {
+              (1...60).contains(fps) else {
             throw MP4Error.invalidFormat
         }
-        // Each CarPlay rate from 30 to 60 FPS in steps of five divides this exactly.
-        let timescale: UInt32 = 138_600
-        let duration = timescale / UInt32(fps)
+        // Match the native automatic declaration envelope, without changing the
+        // legacy exact timebase for old rates. The LCM fits UInt32 for 1...60.
+        // These are container sample ticks, not a new frame-production clock.
+        let base: UInt32 = 138_600
+        let rate = UInt32(fps)
+        var a = base, b = rate
+        while b != 0 { (a, b) = (b, a % b) }
+        let timescale = (base / a) * rate
+        let duration = timescale / rate
         let record = try parameters.decoderConfigurationRecord()
         let entry: (String, String) = parameters.codec == .h264 ? ("avc1", "avcC") : ("hvc1", "hvcC")
         return Format(codecString: try parameters.codecString(),

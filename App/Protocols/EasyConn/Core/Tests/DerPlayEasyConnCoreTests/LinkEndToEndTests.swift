@@ -635,6 +635,49 @@ final class LinkEndToEndTests: XCTestCase {
         await recorded(h, "actual socket close reconnect") { $0.states.contains(.reconnecting(attempt: 1)) }
     }
 
+    // AA-Bridge-compatible generic path: zero-length response, not a fake frame.
+    func testGenericNoFrameReplyCompletesPullAndResumesVideo() async throws {
+        let h = makeHarness(stallTimeout: 0.4, cooldown: 0.2) {
+            $0.reconnectOnMissingStreamingFrames = false
+            $0.replyToEmptyVideoPull = true
+        }
+        h.link.start()
+        defer { h.link.stop() }
+        await waitState(h) { $0 == .awaitingCallback }
+        let ctrl = try h.dash.openControl()
+        try await ctrl.send(PxcFrame(cmd: 0x10000)); _ = try await ctrl.nextRaw()
+        let mctl = try h.dash.openMedia(port: 10921)
+        try await mctl.send(cmd: 112); _ = try await mctl.reply()
+        let mdata = try h.dash.openMedia(port: 10920)
+        try await mdata.send(cmd: 114)
+        let first = try await mdata.frame()
+        XCTAssertEqual(first.raw, LinkFakeFrameSource.frame(seq: 1, key: true).wireBytes)
+        await waitState(h) { $0 == .streaming }
+        h.source.starve = true
+        for _ in 0..<6 {
+            try await mdata.send(cmd: 114)
+            let idle = try await mdata.frame(timeout: 2)
+            XCTAssertEqual(idle.raw, Data(repeating: 0, count: 4))
+            XCTAssertTrue(idle.accessUnit.isEmpty)
+        }
+        let counted = await linkEventually { h.link.stats.emptyPullReplies == 6 }
+        XCTAssertTrue(counted)
+        XCTAssertEqual(h.link.stats.framesSent, 1)
+        XCTAssertEqual(h.link.stats.missedPulls, 6)
+        XCTAssertEqual(h.link.state, .streaming)
+        XCTAssertEqual(h.dash.acceptedCount.current, 1)
+        h.source.starve = false
+        try await mdata.send(cmd: 114)
+        let resumed = try await mdata.frame()
+        XCTAssertEqual(resumed.raw, LinkFakeFrameSource.frame(seq: 2, key: false).wireBytes)
+        XCTAssertEqual(h.link.state, .streaming)
+        await ctrl.expectSilence(for: 0.5) // consume control heartbeat messages in the fake peer
+        XCTAssertGreaterThan(ctrl.heartbeats.current, 0)
+        ctrl.close(); mctl.close(); mdata.close()
+        let reprobed = await linkEventually { h.dash.acceptedCount.current >= 2 }
+        XCTAssertTrue(reprobed)
+    }
+
     func testRelayNoFirstFrameStillRecovers() async throws {
         let h = makeHarness(stallTimeout: 0.4, cooldown: 0.2) {
             $0.reconnectOnMissingStreamingFrames = false

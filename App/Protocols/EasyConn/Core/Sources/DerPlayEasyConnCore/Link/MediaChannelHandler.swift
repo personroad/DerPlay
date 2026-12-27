@@ -16,7 +16,8 @@ public enum MediaChannelEvent: Sendable, Equatable {
     case mediaStarted
     /// A frame was written for a 114. `number` restarts at 1 after every reconnect.
     case frameSent(number: Int, bytes: Int, keyframe: Bool)
-    /// A 114 got no frame within the pull timeout (nothing sent).
+    /// A 114 got no actual frame within the pull timeout. A generic compatibility
+    /// reply may have been written; never count it as a video frame.
     case pullMissed
     /// A 114 from a peer that never spoke the PXC control handshake: no frame is served (SEC-3).
     case pullRefused
@@ -35,6 +36,7 @@ public final class MediaChannelHandler: @unchecked Sendable {
     private let frameSource: VideoFrameSource
     private let stats: LinkStatsTracker
     private let framePullTimeout: TimeInterval
+    private let replyToEmptyVideoPull: Bool
     private let resynchronizeOnStartH264: Bool
     private let encoderParameters: @Sendable (BikeProfile, VideoCanvas) -> EncoderParameters
     private let onCaptureH264Request: (@Sendable (Bool?) -> Void)?
@@ -53,12 +55,16 @@ public final class MediaChannelHandler: @unchecked Sendable {
                 encoderParameters: (@Sendable (BikeProfile, VideoCanvas) -> EncoderParameters)? = nil,
                 captureCanvas: (@Sendable (VideoCanvas) -> VideoCanvas)? = nil,
                 onCaptureH264Request: (@Sendable (Bool?) -> Void)? = nil,
+                replyToEmptyVideoPull: Bool = false,
                 mayServeFrames: @escaping @Sendable () -> Bool = { true },
                 touchSink: @escaping @Sendable (PxcTouchFrame) -> Void) {
         self.context = context
         self.frameSource = frameSource
         self.stats = stats
-        self.framePullTimeout = framePullTimeout
+        // AA-Bridge CarSession.ENCODER_STALL_MS = 200: bounded pending pull,
+        // then a protocol NO_FRAME response. This does not pace real frames.
+        self.framePullTimeout = replyToEmptyVideoPull ? min(framePullTimeout, 0.2) : framePullTimeout
+        self.replyToEmptyVideoPull = replyToEmptyVideoPull
         self.tag = tag
         self.resynchronizeOnStartH264 = resynchronizeOnStartH264
         self.encoderParameters = encoderParameters ?? { profile, _ in profile.encoderDefaults }
@@ -177,9 +183,16 @@ public final class MediaChannelHandler: @unchecked Sendable {
         stats.recordPull()
         guard let frame = await frameSource.nextFrame(timeout: framePullTimeout) else {
             stats.recordMissedPull()
-            Log.shared.throttled("no-frame-\(tag)", interval: 1, .warn, "LINK", "[\(tag)] REQ_RV_DATA_NEXT(114): no frame ready")
+            if replyToEmptyVideoPull, !Task.isCancelled, mayServeFrames() {
+                try await write(Data(repeating: 0, count: 4))
+                stats.recordEmptyPullReply()
+                Log.shared.throttled("no-frame-\(tag)", interval: 1, .info, "LINK", "[\(tag)] REQ_RV_DATA_NEXT(114): NO_FRAME length=0 replied; no video submitted")
+            } else {
+                Log.shared.throttled("no-frame-\(tag)", interval: 1, .warn, "LINK", "[\(tag)] REQ_RV_DATA_NEXT(114): no frame ready")
+            }
             return [.pullMissed]
         }
+        guard !Task.isCancelled, mayServeFrames() else { return [.pullRefused] }
         guard !frame.accessUnit.isEmpty else {
             // Never send a zero-size frame (media-video.md §15.2).
             stats.recordMissedPull()

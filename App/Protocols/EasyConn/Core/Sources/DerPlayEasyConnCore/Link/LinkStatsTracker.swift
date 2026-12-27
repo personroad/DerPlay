@@ -42,9 +42,13 @@ public final class LinkStatsTracker: @unchecked Sendable {
         return framesSinceReset
     }
 
-    /// A 114 got no frame within the pull timeout (nothing was sent).
+    /// A 114 got no actual encoded frame within the pull timeout.
     public func recordMissedPull() {
         lock.lock(); stats.missedPulls += 1; lock.unlock()
+    }
+
+    public func recordEmptyPullReply() {
+        lock.lock(); stats.emptyPullReplies += 1; lock.unlock()
     }
 
     /// Restart the per-(re)connection frame numbering (Android `framesSent = 0`).

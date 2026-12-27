@@ -181,8 +181,10 @@ public struct LinkStats: Sendable, Equatable {
     public var framesSent: Int = 0
     public var bytesSent: Int = 0
     public var keyframesSent: Int = 0
-    /// 114 pulls answered with nothing (no frame within the timeout).
+    /// 114 pulls without an actual encoded frame (includes NO_FRAME replies).
     public var missedPulls: Int = 0
+    /// Successful zero-length protocol replies, never counted as encoded video.
+    public var emptyPullReplies: Int = 0
     /// Pulls per second over the last stats window.
     public var pullRate: Double = 0
     /// Monotonic time of the last frame sent (seconds), nil if none yet.

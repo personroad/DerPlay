@@ -680,6 +680,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         carLifeStatus.text = message
         carLifeCardStatus.text = message
     }
+    // Scoped to the synchronous automatic browser restart, never stored as a
+    // measured peer rate or retained for a manual/new-mode start.
+    private var browserRetainedDeclaration: DisplayPlan?
+    private var liveBrowserScreenKey: String?
     struct DisplayPlan: Equatable {
         var width: Int; var height: Int; var fps: Int; var codec: VideoCodec; var iconWidthMM: Int
         var usesRequestedFullAreas = false
@@ -2698,6 +2702,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func configureDisplay(_ config: inout ReceiverConfiguration) {
         let screen = targetScreen
+        liveBrowserScreenKey = screen?.key
         // Fixed wire format from existing browser/CarLife/generic EasyConn implementations.
         reportedPCMTransport = genericAudioEvidenceMode != nil ? .signed16LittleEndian : nil
         if isLocalCarPlayOnly {
@@ -2719,7 +2724,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             reportedH265 = hevc
             log("Local VideoToolbox hardware decode: H264=\(h264), HEVC=\(hevc)")
         }
-        let plan = planDisplay(for: screen)
+        var plan = planDisplay(for: screen)
+        let retainedBrowserRate = outputMode == .browser && !isLocalCarPlayOnly &&
+            frameRateControl.selectedSegmentIndex == 0 && (screen?.refreshHz ?? 0) <= 0
+            ? browserRetainedDeclaration : nil
+        if let previous = retainedBrowserRate {
+            plan.fps = previous.fps; plan.rawFPS = previous.rawFPS
+            log("Browser refresh unknown: retaining previous native declaration \(previous.fps) FPS for this restart; not a new peer report")
+        }
         config.dockPosition = DerPlayDockPosition.saved(output: outputMode.rawValue)
         config.width = plan.width; config.height = plan.height
         config.usesRequestedFullAreas = plan.usesRequestedFullAreas
@@ -2734,7 +2746,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             let evidence = reportedH264.map { $0 ? "reported" : "not detected" } ?? "unknown"
             log("Native video declaration: \(plan.codec == .h264 ? "H.264" : "H.265"); endpoint H.264 evidence=\(evidence); selection=\(genericNativeCodecDecision().reason)")
         }
-        if let reportedFPS = plan.rawFPS {
+        if retainedBrowserRate == nil, let reportedFPS = plan.rawFPS {
             log("Native video FPS selection: reported=\(reportedFPS), declared=\(plan.fps), exact=\(config.rawFPS != nil)")
         }
         config.widthPhysicalMM = plan.iconWidthMM
@@ -4074,7 +4086,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             localFullCanvasActive = localFullscreenGeometryActive && config.localProtocolSafeArea != nil
             lastFullscreenGeometryEvidence = nil
             liveDisplay = DisplayPlan(width: config.width, height: config.height, fps: config.maxFPS,
-                                      codec: config.videoCodec, iconWidthMM: config.widthPhysicalMM)
+                                      codec: config.videoCodec, iconWidthMM: config.widthPhysicalMM, rawFPS: config.rawFPS)
             updateVideoAspect()
             guard saveSettings(config) else { stopVehicleProjection(); return }
             captureSessionPreviewCrop(config)
@@ -4891,6 +4903,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         DispatchQueue.main.asyncAfter(deadline: .now() + max(0.25, remainingGrace), execute: work)
     }
 
+    private static func retainBrowserDeclaration(refreshHz: Int, automatic: Bool, sameScreenProfile: Bool) -> Bool {
+        refreshHz <= 0 && automatic && sameScreenProfile
+    }
+
     private func adaptToPrimaryScreen() {
         guard running, outputMode == .browser, modeControl.selectedSegmentIndex == 1,
               !isCallTransitionProtected, let screen = reportedScreen, let live = liveDisplay else { return }
@@ -4911,12 +4927,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let state = UIApplication.shared.applicationState
         // A transition or PiP alone is not sufficient: restart stops PiP and
         // must keep the existing playing audio lease across stop/start.
+        // Only retain for the same reported screen profile, not a new display.
+        // The profile key is a compatibility hint, not a unique physical identity.
+        let retained = Self.retainBrowserDeclaration(refreshHz: screen.refreshHz,
+            automatic: frameRateControl.selectedSegmentIndex == 0,
+            sameScreenProfile: liveBrowserScreenKey == screen.key) ? live : nil
         if state == .active {
-            restartCarPlay(reason: reason, preservingBackgroundAudio: keepAlive.isRunning)
+            restartCarPlay(reason: reason, preservingBackgroundAudio: keepAlive.isRunning, retainingBrowserRate: retained)
         } else if state == .background, keepAlive.isPlaying, browserAddress != nil,
                   projectionRestart.beginBackgroundRecovery(eligible: true) {
             log("浏览器尺寸适配：后台保留现有音频保持，重新协商 CarPlay")
-            restartCarPlay(reason: reason, preservingBackgroundAudio: true)
+            restartCarPlay(reason: reason, preservingBackgroundAudio: true, retainingBrowserRate: retained)
         } else {
             // Retain reportedScreen. Foreground, call/keep-alive recovery, or
             // the next browser report can retry the latest plan safely.
@@ -4943,7 +4964,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     private func restartCarPlay(reason: String, forPerformance: Bool = false,
                                 preservingBackgroundAudio: Bool = false,
-                                recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil) {
+                                recoveringInstrument: NativeReceiver.ReconnectingInstrument? = nil,
+                                retainingBrowserRate: DisplayPlan? = nil) {
         guard running, modeControl.selectedSegmentIndex == 1 else { return }
         guard !isCallTransitionProtected else {
             log("CarPlay 通话中保留当前投屏，跳过自动重启：\(reason)")
@@ -4971,7 +4993,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             self.reportedScreen = keepScreen; self.primaryViewer = keepViewer
             self.projectionRestart.restorePerformance(performance)
+            self.browserRetainedDeclaration = self.outputMode == .browser && recoveryOutput == .browser ? retainingBrowserRate : nil
             self.projectionRestart.performAutomatic { self.toggleReceiver() }
+            self.browserRetainedDeclaration = nil
             if !self.running, !self.waitingForNetwork { self.endProjectionActivity() }
             guard preservingBackgroundAudio || recoveringInstrument != nil else { return }
             guard self.running, let attemptID = self.localStartupID, attemptID != restartID else {

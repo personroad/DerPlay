@@ -1,3 +1,11 @@
+# 0.9.9 Build011
+
+- Browser: remove legacy 30–60 / multiple-of-five fMP4 restriction; accept the existing native 1–60 integer FPS declaration range. Exact nominal sample duration using the LCM of the old container timescale and selected rate; no new source clock or FPS controller. Browser page revision 1.0.20.
+- Preserve the previous native FPS declaration only through a necessary automatic browser restart with an unknown refresh rate for the same screen profile. Never report the retained value as a new measurement.
+- Generic EasyConn only: based on supplied AA-Bridge 0x72/NO_FRAME behavior, wait up to 200 ms for an actual requested frame, then send a four-byte zero-length protocol response. Do not count it as a video frame or request an IDR. Dedicated instrument behavior unchanged; Wi-Fi peer compatibility remains to be verified.
+- Recheck current authorized media connection after asynchronous frame wait; add empty-response counters and qualified closure diagnostics. Do not infer the close initiator.
+- Preserve existing CarLife geometry/touch, audio capture and playback, native CarPlay, CarLink and CI monitoring. CarLife physical display-area and iOS call microphone limitations remain open. Add independent media-format regression gate. Actual Apple build and physical-device verification pending.
+
 # 0.9.9 Build010
 
 - CI-only: independent compiler deadline, bounded console relay, CPU/RSS/process snapshots and local atomic status. Timeout/cancellation cleanup and fault injection tests.
