@@ -341,13 +341,13 @@ final class NativeReceiver {
 
     private func currentNativeInputReport(run: UUID, carLife: Bool) -> Bool? {
         guard runtime.isCurrent(run) else { return nil }
-        if carLife { return self.carLife.currentVoiceInputReport(run: run) }
+        if carLife { return self.carLife.currentSystemAudioReport(run: run) }
         return motorcyclePXC.reportedGenericCarMicrophoneAdmission().map { !$0 }
     }
 
     private func awaitNativeInputReport(run: UUID, carLife: Bool, timeout: TimeInterval, launch: @escaping () -> Void) {
         let started = ProcessInfo.processInfo.systemUptime
-        log("CarPlay microphone preflight: waiting for current \(carLife ? "authenticated VOICE_MIC" : "CLIENT_INFO") before native source; timeout=\(timeout)s")
+        log("CarPlay audio fallback preflight: waiting for current \(carLife ? "authenticated VOICE_MIC/audio transport" : "CLIENT_INFO") before native source; timeout=\(timeout)s")
         pollNativeInputReport(run: run, carLife: carLife, started: started, timeout: timeout, launch: launch)
     }
 
@@ -355,7 +355,7 @@ final class NativeReceiver {
         guard runtime.isCurrent(run) else { return }
         let report = currentNativeInputReport(run: run, carLife: carLife)
         if NativeInputSynchronization.preflightReady(report: report, elapsed: ProcessInfo.processInfo.systemUptime - started, timeout: timeout) {
-            log("CarPlay microphone preflight completed: report=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown (bounded wait expired)"); native source starting")
+            log("CarPlay audio fallback preflight completed: report=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown (bounded wait expired)"); native source starting")
             launch()
             return
         }

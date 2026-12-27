@@ -2,39 +2,6 @@
 // Capability profile adapted from PlayPort AirPlayInfoPlist/AirPlayHid.
 import Foundation
 
-/// Host-side diagnostic selection, never a new CarPlay wire capability. The
-/// compatibility profile preserves the previously observed audio transport, NOT
-/// evidence of physical microphone support. The two zero-mask variants are
-/// explicit, user-selected experiments; no claim of native routing success.
-enum NativeNoMicAudioProfile: Int, CaseIterable {
-    case playbackCompatibility = 0
-    case voiceRolesExplicitZero = 1
-    case allExplicitZero = 2
-
-    var evidenceName: String {
-        switch self {
-        case .playbackCompatibility: return "playback-compatibility"
-        case .voiceRolesExplicitZero: return "voice-roles-explicit-zero"
-        case .allExplicitZero: return "all-explicit-zero"
-        }
-    }
-
-    func declaration(_ baseline: Data, unavailable: Bool) throws -> Data {
-        guard unavailable, self != .playbackCompatibility else { return baseline }
-        guard var info = try PropertyListSerialization.propertyList(from: baseline, options: [], format: nil) as? [String: Any],
-              var profiles = info["audioFormats"] as? [[String: Any]] else { return baseline }
-        for i in profiles.indices {
-            guard profiles[i]["audioInputFormats"] != nil else { continue }
-            let role = profiles[i]["audioType"] as? String
-            if self == .allExplicitZero || role == "telephony" || role == "speechRecognition" {
-                profiles[i]["audioInputFormats"] = 0
-            }
-        }
-        info["audioFormats"] = profiles
-        return try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
-    }
-}
-
 /// The accessory input decision is frozen on the first /info of one control connection.
 /// Later withdrawal prevents local capture but cannot claim iOS has renegotiated.
 struct NativeAccessoryInputPolicy {
@@ -46,6 +13,9 @@ struct NativeAccessoryInputPolicy {
     func suppressCapture(liveUnavailable: Bool) -> Bool {
         declaredUnavailable == true || liveUnavailable
     }
+    // Build016 device evidence: omission of all existing input fields resulted
+    // in system audio routing on ordinary CarLife and generic EasyConn.
+    // The OS owns the complete route; never claim physical route success.
     // Existing output-only audio profiles omit audioInputFormats. Do not invent
     // a new capability bit, change output masks, or claim the system route selected.
     static func withoutInput(_ body: Data) throws -> Data {

@@ -25,7 +25,6 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     private let carLifeVoiceEvidenceEnabled: Bool
     private let nativeAccessoryInputUnavailable: (() -> Bool?)?
     private var nativeInputPolicy = NativeAccessoryInputPolicy()
-    private let nativeNoMicAudioProfile: NativeNoMicAudioProfile
     // Read by the native receiver only on its owner queue and for the current verified session.
     var declaredAccessoryInputUnavailable: Bool? { nativeInputPolicy.declaredUnavailable }
     var hasActiveNativeVoice: Bool {
@@ -34,8 +33,7 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     }
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool?)? = nil, nativeNoMicAudioProfile: NativeNoMicAudioProfile = .playbackCompatibility) {
-        self.nativeNoMicAudioProfile = nativeNoMicAudioProfile
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool?)? = nil) {
         self.nativeAccessoryInputUnavailable = nativeAccessoryInputUnavailable
         self.carLifeVoiceEvidenceEnabled = carLifeVoiceEvidenceEnabled
         self.useUptimeClock = useUptimeClock
@@ -150,9 +148,9 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 let report = unavailable()
                 let live = report == true
                 let suppress = control.isEncrypted && authenticated ? nativeInputPolicy.declaration(liveUnavailable: live) : live
-                body = try nativeNoMicAudioProfile.declaration(baseline, unavailable: suppress)
-                let profile = suppress ? nativeNoMicAudioProfile.evidenceName : "normal-compatibility"
-                log("CarPlay native input policy: profile=\(profile); frozenReport=\(suppress ? "unavailable" : "compatibility"); currentReport=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown"); captureSuppressed=\(suppress || live); OS input route not verified; output unchanged")
+                body = suppress ? try NativeAccessoryInputPolicy.withoutInput(baseline) : baseline
+                let profile = suppress ? "system-audio-fallback" : "normal-compatibility"
+                log("CarPlay native input policy: profile=\(profile); frozenReport=\(suppress ? "unavailable" : "compatibility"); currentReport=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown"); captureSuppressed=\(suppress || live); \(suppress ? "complete OS audio routing expected" : "compatible native audio retained"); actual OS route unverified; output masks unchanged")
                 log("CarPlay actual input field evidence: " + CarPlayInfo.inputFieldEvidence(body))
             } else { body = baseline }
             log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; " + CarPlayInfo.audioDeclarationEvidence(body) + "; peer presentation unverified")

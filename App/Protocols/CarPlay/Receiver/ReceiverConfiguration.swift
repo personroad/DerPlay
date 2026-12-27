@@ -22,7 +22,6 @@ struct ReceiverConfiguration {
     var audioEnabled = true
     // Host-only, current-run query. Nil leaves unrelated protocols unchanged.
     var nativeAccessoryInputUnavailable: (() -> Bool?)? = nil
-    var nativeNoMicAudioProfile: NativeNoMicAudioProfile = .playbackCompatibility
     var browserAudio = false
     /// The browser may advertise/receive audio only when the session declares
     /// CarPlay audio capability and a browser output exists. The browser flag identifies the transport, not a user preference.

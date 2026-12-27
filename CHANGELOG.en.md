@@ -102,3 +102,6 @@
 - Pin four uploaded protocol source archives. Localize CarLink source dependencies.
 - Preserve vehicle profiles, existing protocol behavior, authentication and third-party licensing.
 - Apple build and physical-device acceptance pending.
+
+## Build018
+- Retire no-microphone mask experiments; restore the observed Build016 system-audio fallback for explicit unavailable input. Explicit CarLife Bluetooth transport selection also requests fallback; unknown output capabilities stay compatible.

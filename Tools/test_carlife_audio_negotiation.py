@@ -249,6 +249,7 @@ private final class Output {
     private var negotiationSessionID: UUID?
     private var negotiationAACCapability: Bool?
     private var negotiationVoiceInputUnavailable: Bool?
+    private var negotiationBluetoothAudio: Bool?
     private var readinessRun: UUID?
     var session: Session? { didSet { setNegotiationSession(session?.id) } }
     func negotiationCurrent(_ id: UUID) -> Bool { isNegotiationSessionCurrent(id) }
@@ -257,16 +258,23 @@ private final class Output {
         readinessRun = run
         setNegotiationSession(first)
         precondition(currentVoiceInputReport(run: run) == nil)
-        recordVoiceInputUnavailable(false, sessionID: first)
+        recordVoiceInputUnavailable(false, bluetoothAudio: false, sessionID: first)
         precondition(currentVoiceInputReport(run: run) == false)
-        recordVoiceInputUnavailable(true, sessionID: first)
+        precondition(currentSystemAudioReport(run: run) == false)
+        recordVoiceInputUnavailable(false, bluetoothAudio: true, sessionID: first)
+        precondition(currentVoiceInputReport(run: run) == false && currentSystemAudioReport(run: run) == true)
+        precondition(currentSystemAudioReport(run: UUID()) == nil)
+        recordVoiceInputUnavailable(true, bluetoothAudio: nil, sessionID: first)
         precondition(currentVoiceInputUnavailable(run: run))
         precondition(!currentVoiceInputUnavailable(run: UUID()))
         setNegotiationSession(second)
+        precondition(currentSystemAudioReport(run: run) == nil)
+        recordVoiceInputUnavailable(false, bluetoothAudio: true, sessionID: first)
+        precondition(currentSystemAudioReport(run: run) == nil)
         precondition(!currentVoiceInputUnavailable(run: run))
-        recordVoiceInputUnavailable(true, sessionID: first)
+        recordVoiceInputUnavailable(true, bluetoothAudio: nil, sessionID: first)
         precondition(!currentVoiceInputUnavailable(run: run))
-        recordVoiceInputUnavailable(true, sessionID: second)
+        recordVoiceInputUnavailable(true, bluetoothAudio: nil, sessionID: second)
         precondition(currentVoiceInputUnavailable(run: run))
         setNegotiationSession(nil)
         precondition(!currentVoiceInputUnavailable(run: run))
@@ -623,7 +631,7 @@ queue.sync {
 with tempfile.TemporaryDirectory() as tmp:
     main = Path(tmp) / "main.swift"
     main.write_text(
-        fixture.replace("// PROTO_WRITER", part(output, "struct CarLifeProtoWriter {", "/// Diagnostic evidence only") + "\nstruct CarLifeCodecEvidence {\n" + part(output, "    enum VoiceMic:", "    static func voiceMic(") + "}\n")
+        fixture.replace("// PROTO_WRITER", part(output, "struct CarLifeProtoWriter {", "/// Diagnostic evidence only") + "\nstruct CarLifeCodecEvidence {\n" + part(output, "    enum VoiceMic:", "    static func voiceMic(") + part(output, "    static func systemAudioReport(", "    static func aacSupport(") + "}\n")
         .replace("// NAVIGATION_IDLE\n", navigation_idle)
         .replace("// PCM_QUEUE", pcm_queue)
         .replace("// SESSION", readiness + audio_format + call_readiness + links + video + call_write + voice_capture)

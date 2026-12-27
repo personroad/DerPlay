@@ -102,3 +102,7 @@
 - Pin four uploaded protocol source archives. Localize CarLink source dependencies.
 - Preserve vehicle profiles, existing protocol behavior, authentication and third-party licensing.
 - Apple build and physical-device acceptance pending.
+
+## Build018
+- 移除无麦克风格式试验；明确无车机麦克风时恢复 Build016 实测的完整系统音频回退。CarLife 明确蓝牙传输报告也采用回退；未证实的输出能力不猜测。
+- 保留原生音频手动开关、预协商、正常车载双向音频及现有编码/节拍。系统实际路由待验收。

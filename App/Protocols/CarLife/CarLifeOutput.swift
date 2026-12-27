@@ -51,11 +51,12 @@ final class CarLifeOutput {
     private var negotiationSessionID: UUID?
     private var negotiationAACCapability: Bool?
     private var negotiationVoiceInputUnavailable: Bool?
+    private var negotiationBluetoothAudio: Bool?
 
     // Owner queue publishes/retires IDs; main-thread delivery only reads the lock.
     private func setNegotiationSession(_ id: UUID?) {
         readinessLock.lock(); defer { readinessLock.unlock() }
-        if negotiationSessionID != id { negotiationAACCapability = nil; negotiationVoiceInputUnavailable = nil }
+        if negotiationSessionID != id { negotiationAACCapability = nil; negotiationVoiceInputUnavailable = nil; negotiationBluetoothAudio = nil }
         negotiationSessionID = id
     }
 
@@ -65,10 +66,11 @@ final class CarLifeOutput {
         negotiationAACCapability = value
     }
 
-    private func recordVoiceInputUnavailable(_ value: Bool?, sessionID: UUID) {
+    private func recordVoiceInputUnavailable(_ value: Bool?, bluetoothAudio: Bool?, sessionID: UUID) {
         readinessLock.lock(); defer { readinessLock.unlock() }
         guard negotiationSessionID == sessionID else { return }
         negotiationVoiceInputUnavailable = value
+        negotiationBluetoothAudio = bluetoothAudio
     }
 
     /// Read only evidence from the current run/session; retirement clears it.
@@ -82,6 +84,14 @@ final class CarLifeOutput {
         readinessLock.lock(); defer { readinessLock.unlock() }
         guard readinessRun == run, negotiationSessionID != nil else { return nil }
         return negotiationVoiceInputUnavailable
+    }
+
+    // A positive Bluetooth selection is an explicit non-TCP route preference,
+    // not proof of missing speakers. Unknown transport does not negate a mic report.
+    func currentSystemAudioReport(run: UUID) -> Bool? {
+        readinessLock.lock(); defer { readinessLock.unlock() }
+        guard readinessRun == run, negotiationSessionID != nil else { return nil }
+        return CarLifeCodecEvidence.systemAudioReport(micUnavailable: negotiationVoiceInputUnavailable, bluetoothAudio: negotiationBluetoothAudio)
     }
 
     func currentVoiceInputUnavailable(run: UUID) -> Bool {
@@ -571,7 +581,7 @@ final class CarLifeOutput {
             guard let self, let session, self.session === session, session.active else { return }
             let id = session.id
             self.recordAACCapability(value, sessionID: id)
-            self.recordVoiceInputUnavailable(session.reportedVoiceInputUnavailable, sessionID: id)
+            self.recordVoiceInputUnavailable(session.reportedVoiceInputUnavailable, bluetoothAudio: session.reportedBluetoothAudio, sessionID: id)
         }
         session.prepareInitialVideo = { [weak self, weak session] requested in
             guard let self, let session, self.session === session, session.active else { return nil }
@@ -1320,6 +1330,17 @@ struct CarLifeCodecEvidence {
         return VoiceMic(rawValue: value)
     }
 
+    static func bluetoothAudio(_ payload: CarLifeProto) -> Bool? {
+        let entries = payload.messages(2).filter { $0.text(1) == "AUDIO_TRANSMISSION_MODE" }
+        guard entries.count == 1, let value = entries.first?.number(2), value == 0 || value == 1 else { return nil }
+        return value == 1
+    }
+
+    static func systemAudioReport(micUnavailable: Bool?, bluetoothAudio: Bool?) -> Bool? {
+        if micUnavailable == true || bluetoothAudio == true { return true }
+        return micUnavailable
+    }
+
     static func aacSupport(_ payload: CarLifeProto) -> Bool? {
         let entries = payload.messages(2).filter { $0.text(1) == "AAC_SUPPORT" }
         guard entries.count == 1, let value = entries.first?.number(2), value == 0 || value == 1 else { return nil }
@@ -1450,6 +1471,7 @@ private final class Session {
     private var encryptionRequested = false
     private var pendingPeerFeatures: CarLifeProto?
     private var peerVoiceMic: CarLifeCodecEvidence.VoiceMic?
+    private(set) var reportedBluetoothAudio: Bool?
     var allowsCarMic: Bool { peerVoiceMic != .mobile && peerVoiceMic != .unsupported }
     // nil is not a report of supported or unsupported input.
     var reportedVoiceInputUnavailable: Bool? { peerVoiceMic.map { $0 != .headUnit } }
@@ -1795,6 +1817,8 @@ private final class Session {
         log?("CarLife peer codec feature evidence: \(codecEvidence.isEmpty ? "none" : codecEvidence); H264/H265 capability unverified")
         log?("CarLife raw peer voice features (not local configuration): \(CarLifeCodecEvidence.voiceFeatureEvidence(featurePayload))")
         peerVoiceMic = CarLifeCodecEvidence.voiceMic(featurePayload)
+        reportedBluetoothAudio = CarLifeCodecEvidence.bluetoothAudio(featurePayload)
+        log?("CarLife peer audio transport: \(reportedBluetoothAudio.map { $0 ? "bluetooth" : "tcp" } ?? "unknown"); system fallback requested=\(CarLifeCodecEvidence.systemAudioReport(micUnavailable: reportedVoiceInputUnavailable, bluetoothAudio: reportedBluetoothAudio) == true)")
         log?("CarLife microphone selection: peer=\(peerVoiceMic.map { String($0.rawValue) } ?? "unknown"); input=\(peerVoiceMic == .mobile || peerVoiceMic == .unsupported ? "system preferred" : "vehicle eligible"); output unchanged")
         // A report is not an instruction to start recording. Apply on next negotiated input;
         // if a peer explicitly withdraws car input, retire only our owned capture now.

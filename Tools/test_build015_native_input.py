@@ -11,7 +11,7 @@ h=read('App/Protocols/CarPlay/Receiver/NativeReceiver.swift')
 cl=read('App/Protocols/CarLife/CarLifeOutput.swift')
 l=read('App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore/Link/LinkSession.swift')
 assert 'control.isEncrypted && authenticated ? nativeInputPolicy.declaration(liveUnavailable: live) : live' in c
-assert 'nativeNoMicAudioProfile.declaration(baseline, unavailable: suppress)' in c
+assert 'suppress ? try NativeAccessoryInputPolicy.withoutInput(baseline) : baseline' in c
 assert 'nativeInputPolicy.suppressCapture(liveUnavailable:' in c
 assert 'privatePlayback: requestedMicrophone.privatePlayback, capturePort: nil' in m
 assert 'requested: requestedMicrophone.requested' in m
@@ -26,8 +26,8 @@ assert fallback.index('self.retireVehicleMic()') < fallback.index('if self.nativ
 assert 'return\n                }' in fallback[fallback.index('if self.nativeVoiceRoutingOnly'):]
 assert 'if let forward = onBrowserAudio ?? onVehicleVoice' in a
 assert 'self.runtime.isCurrent(run)' in h and 'resolved.usesGenericEasyConnAudio' in h
-assert 'self.carLife.currentVoiceInputReport(run: run)' in h
-assert 'negotiationVoiceInputUnavailable = nil' in cl and 'self.recordVoiceInputUnavailable(session.reportedVoiceInputUnavailable, sessionID: id)' in cl
+assert 'self.carLife.currentSystemAudioReport(run: run)' in h
+assert 'negotiationVoiceInputUnavailable = nil' in cl and 'self.recordVoiceInputUnavailable(session.reportedVoiceInputUnavailable, bluetoothAudio: session.reportedBluetoothAudio, sessionID: id)' in cl
 assert 'guard authenticated else { return }' in cl[cl.index('private func applyPeerFeatures'):cl.index('private func sendDevice')]
 assert 'Set(connections.values.compactMap { $0.reportedMicAdmission })' in l
 assert 'connections[conn.id] === conn' in l and 'conn.reportedMicAdmission = admission' in l
