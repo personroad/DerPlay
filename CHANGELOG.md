@@ -1,3 +1,11 @@
+# 0.9.9 Build010
+
+- CI-only: independent compiler deadline, bounded console relay, CPU/RSS/process snapshots and local atomic status. Timeout/cancellation cleanup and fault injection tests.
+- Xcode CAS off by default for diagnosis; optional on/off comparison, existing Release iPhoneOS target and signing settings unchanged. Preserve 42-minute Job and 27-minute Step ceilings; reserve tail budget.
+- Upload compile log checkpoint immediately after compile exits, including timeout; live heartbeat and local evidence during compile. Hard runner loss can still prevent upload.
+- Record actual Run Attempt where available, separate attempt-specific diagnostic artifacts and log ZIPs; preserve Rust artifact identity for failed-job reruns.
+- All application and protocol business sources identical to Build009. Only App/Widget version metadata advances. Intel/Apple Silicon real builds and device tests pending.
+
 # 0.9.9 Build009
 
 - Remove Build008 per-114 forced IDR strategy; keep actual-frame waits, existing timeout, GOP recovery and session isolation.

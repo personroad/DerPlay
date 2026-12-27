@@ -86,7 +86,7 @@ class Deploy:
         print(f'[通过] 源码恢复路径：{self.workspace}', flush=True)
         return sha
 
-    def dispatch(self, runner, profile, carlink):
+    def dispatch(self, runner, profile, carlink, xcode_cache=False):
         started=time.monotonic()
         print('[步骤 01/08] 校验交接包并恢复源码', flush=True)
         sha = self.restore()
@@ -115,16 +115,16 @@ class Deploy:
                 if attempt==5: raise
                 time.sleep(5)
         request_id=uuid.uuid4().hex
-        state={'repo':self.repo,'sha':sha,'request_id':request_id,'runner':runner,'profile':profile,'carlink':carlink}
+        state={'repo':self.repo,'sha':sha,'request_id':request_id,'runner':runner,'profile':profile,'carlink':carlink,'xcode_cache':xcode_cache}
         self.state.write_text(json.dumps(state,indent=2),encoding='utf-8')
         print('[步骤 07/08] 提交编译任务', flush=True)
         run(['gh','workflow','run',WORKFLOW,'--repo',self.repo,'--ref','main','-f',f'runner={runner}',
-             '-f',f'profile={profile}','-f',f'carlink_native={str(carlink).lower()}','-f',f'request_id={request_id}'],capture=False)
+             '-f',f'profile={profile}','-f',f'carlink_native={str(carlink).lower()}','-f',f'request_id={request_id}','-f',f'xcode_cache={str(xcode_cache).lower()}'],capture=False)
         print('[步骤 08/08] 匹配实际Run ID（提交+请求编号+Runner+模式）', flush=True)
         for _ in range(20):
             found=self.find_run(state)
             if found:
-                print(f'任务已提交 | {self.manifest["version"]} | {runner} | {profile} | CarLink Rust={carlink} | 提交耗时 {time.monotonic()-started:.1f}s')
+                print(f'任务已提交 | {self.manifest["version"]} | {runner} | {profile} | CarLink Rust={carlink} | Xcode CAS={xcode_cache} | 提交耗时 {time.monotonic()-started:.1f}s')
                 print(f'https://github.com/{self.repo}/actions/runs/{found["databaseId"]}\n选择菜单3查看状态/下载；此处不是编译成功。'); return
             time.sleep(3)
         print('尚未查询到实际Run ID；请求已保存，菜单3可继续匹配。不要重复触发。')
@@ -157,10 +157,24 @@ class Deploy:
                      '--json','displayTitle,headSha,status,conclusion,databaseId']))
         if str(info['databaseId'])!=rid or (state and not matching_run([info],state['sha'],state['request_id'],state['runner'],state['profile'])):
             raise RuntimeError('Run identity mismatch; refusing to download')
+        # REST metadata records actual attempt (same Run ID across reruns).
+        # Failure is nonfatal; retain old-run and offline/mock compatibility.
+        attempt_error = None
+        try:
+            detail=json.loads(run(['gh','api',f'repos/{self.repo}/actions/runs/{rid}']))
+            if str(detail.get('id'))!=rid or detail.get('head_sha')!=info['headSha']:
+                raise ValueError('Run attempt metadata identity mismatch')
+            attempt=detail.get('run_attempt')
+            if type(attempt) is not int or attempt<1: raise ValueError('Run attempt unavailable')
+            info['run_attempt']=attempt
+        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+            attempt_error=str(exc); info['run_attempt']=None
+        print(f"Run Attempt：{info['run_attempt'] if info['run_attempt'] is not None else '未知'}")
         print(f"Run ID：{rid} | 状态：{info['status']} / {info['conclusion']} | Git：{info['headSha']}\n{info['displayTitle']}\nhttps://github.com/{self.repo}/actions/runs/{rid}")
         stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]
         dest=self.root/'Downloads'/rid/stamp; dest.mkdir(parents=True,exist_ok=False)
         (dest/'run-info.json').write_text(json.dumps(info,ensure_ascii=False,indent=2),encoding='utf-8')
+        if attempt_error: (dest/'run-attempt-error.txt').write_text(attempt_error,encoding='utf-8')
         print('[步骤 01/05] 获取真实Job及各阶段状态')
         jobs=None
         try:
@@ -216,7 +230,7 @@ class Deploy:
             except (ValueError,OSError,TypeError,plistlib.InvalidFileException,zipfile.BadZipFile) as exc:
                 print(f'[警告] IPA不可用：{ipa}：{exc}')
                 ipa.with_name(ipa.name+'.error.txt').write_text(str(exc),encoding='utf-8')
-        summary={'run_id':rid,'status':info['status'],'partial':not complete,'conclusion':info['conclusion'],'artifact_downloads':artifacts,'raw_text':raw_text,'raw_zip':raw_zip,'jobs_saved':jobs is not None,'verified_ipas':ipas}
+        summary={'run_id':rid,'run_attempt':info.get('run_attempt'),'status':info['status'],'partial':not complete,'conclusion':info['conclusion'],'artifact_downloads':artifacts,'raw_text':raw_text,'raw_zip':raw_zip,'jobs_saved':jobs is not None,'verified_ipas':ipas}
         (dest/'download-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
         print(f'{"最终" if complete else "阶段性"}工作流结果：{info["status"]}/{info["conclusion"]}；校验通过的IPA：{len(ipas)}；原始日志文本/ZIP：{raw_text}/{raw_zip}；Job状态：{jobs is not None}')
         if not ipas: print('未取得有效IPA。请将日志及Job状态交给开发者，不要视作编译成功。')
@@ -236,7 +250,8 @@ class Deploy:
         m=re.match(r'^DerPlay \((quick|full), (macos-26(?:-intel)?)\)',info.get('displayTitle',''))
         mode=('-'+('Intel' if m[2]=='macos-26-intel' else 'AppleSilicon')+'-'+m[1].capitalize()) if m else ''
         phase='-Partial' if info.get('status') and info['status']!='completed' else ''
-        target=self.root/f'DerPlay-{version}{mode}-{rid}-{stamp}{phase}-Logs.zip'
+        attempt=f"-Attempt{info['run_attempt']}" if info.get('run_attempt') else ''
+        target=self.root/f'DerPlay-{version}{mode}-{rid}{attempt}-{stamp}{phase}-Logs.zip'
         return archive_logs(dest,target)
 
 
@@ -342,7 +357,9 @@ def main():
                 default=profile=='full'
                 answer=input(f'编译本地CarLink Rust（启用后增加独立静态库编译及链接步骤）？[{"Y/n" if default else "y/N"}] ').strip().lower()
                 if answer not in ('','y','yes','n','no'): print('输入无效，已取消本次提交。');continue
-                d.dispatch(runner,profile,default if not answer else answer in ('y','yes'))
+                cache=input('启用Xcode CAS编译缓存（首次诊断建议关闭）？[y/N] ').strip().lower()
+                if cache not in ('','y','yes','n','no'): print('输入无效，已取消本次提交。');continue
+                d.dispatch(runner,profile,default if not answer else answer in ('y','yes'),cache in ('y','yes'))
             else: print('[提示] 请输入菜单中的数字；CMD命令需退出菜单后执行。')
         except (KeyboardInterrupt,EOFError): print('已结束当前工具。');break
         except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:

@@ -23,6 +23,10 @@ on:
         description: Include optional local Rust CarLink direct implementation
         type: boolean
         default: false
+      xcode_cache:
+        description: Xcode CAS cache (off for timeout diagnosis; on for comparison)
+        type: boolean
+        default: false
 permissions:
   contents: read
 # Never cancel another architecture/build request automatically.
@@ -57,7 +61,7 @@ jobs:
         timeout-minutes: 3
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-preflight-logs
+          name: DerPlay-preflight-logs-attempt-${{ github.run_attempt }}
           path: build/ci/
           if-no-files-found: warn
   carlink:
@@ -100,7 +104,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-rust-preparation-logs
+          name: DerPlay-rust-preparation-logs-attempt-${{ github.run_attempt }}
           path: build/ci/
           if-no-files-found: warn
       - name: iOS Rust静态库编译
@@ -115,6 +119,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: DerPlay-carlink-static
+          overwrite: true
           path: build/carlink-transfer/
           if-no-files-found: error
       - name: Upload DerPlay-carlink-logs
@@ -122,7 +127,7 @@ jobs:
         timeout-minutes: 3
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-carlink-logs
+          name: DerPlay-carlink-logs-attempt-${{ github.run_attempt }}
           path: build/ci/
           if-no-files-found: warn
   build:
@@ -132,6 +137,9 @@ jobs:
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 42
     steps:
+      - name: 记录Job时间预算起点
+        timeout-minutes: 1
+        run: python3 -c 'import time; print("DERPLAY_BUILD_START_MONOTONIC="+str(time.monotonic()))' >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -150,6 +158,7 @@ jobs:
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name project --timeout 120 --log build/ci/project.log -- bash -ec 'python3 -u Tools/generate_project.py; python3 -u Tools/verify_derplay_identity.py'
       - name: Xcode compilation cache identity
+        if: ${{ inputs.xcode_cache }}
         id: xcode-cache
         timeout-minutes: 2
         run: |
@@ -157,26 +166,61 @@ jobs:
           fingerprint=$({ uname -m; sw_vers; xcodebuild -version; xcrun swiftc --version; xcrun --sdk iphoneos --show-sdk-build-version; } | shasum -a 256 | cut -d ' ' -f 1)
           echo "key=$fingerprint" >> "$GITHUB_OUTPUT"
       - name: Restore Xcode content-addressed compilation cache (not App)
+        if: ${{ inputs.xcode_cache }}
         continue-on-error: true
         uses: actions/cache@v4
         timeout-minutes: 3
         with:
           path: build/compilation-cas
-          key: derplay-build006-cas-${{ steps.xcode-cache.outputs.key }}-${{ inputs.carlink_native }}-${{ github.sha }}
+          key: derplay-build010-cas-${{ steps.xcode-cache.outputs.key }}-${{ inputs.carlink_native }}-${{ github.sha }}
           restore-keys: |
-            derplay-build006-cas-${{ steps.xcode-cache.outputs.key }}-${{ inputs.carlink_native }}-
+            derplay-build010-cas-${{ steps.xcode-cache.outputs.key }}-${{ inputs.carlink_native }}-
+      - name: 本次编译诊断标识
+        timeout-minutes: 1
+        env:
+          XCODE_CACHE: ${{ inputs.xcode_cache }}
+        run: |
+          mkdir -p build/ci
+          python3 - <<'PYMETA'
+          import os,json,pathlib
+          keys=['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','RUNNER_ARCH','RUNNER_OS','XCODE_CACHE']
+          pathlib.Path('build/ci/build-context.json').write_text(json.dumps({k:os.environ.get(k) for k in keys},indent=2))
+          PYMETA
       - name: Checkpoint Xcode preparation logs
         continue-on-error: true
         if: ${{ always() }}
         timeout-minutes: 2
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-xcode-preparation-logs
+          name: DerPlay-xcode-preparation-logs-attempt-${{ github.run_attempt }}
           path: build/ci/
           if-no-files-found: warn
       - name: 正式iPhoneOS编译（不是测试IPA）
         timeout-minutes: 27
-        run: python3 -u Tools/ci_run.py --name xcodebuild --timeout 1500 --log build/ci/xcodebuild.log -- bash -ec 'mkdir -p build/compilation-cas; xcodebuild -project DerPlay.xcodeproj -scheme DerPlay -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$PWD/build/compilation-cas" -showBuildTimingSummary build'
+        env:
+          XCODE_CACHE: ${{ inputs.xcode_cache }}
+        run: |
+          set -eo pipefail
+          cache=(COMPILATION_CACHE_ENABLE_CACHING=NO)
+          if [[ "$XCODE_CACHE" == true ]]; then
+            mkdir -p build/compilation-cas
+            cache=(COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$PWD/build/compilation-cas")
+          fi
+          # Keep the existing 42m Job and 27m step ceilings. Reserve the
+          # upload/packaging tail instead of spending the whole Job on compile.
+          limit=$(python3 -c 'import os,time; print(min(1500, int(42*60-12*60-(time.monotonic()-float(os.environ["DERPLAY_BUILD_START_MONOTONIC"])))))')
+          echo "Xcode compile budget: ${limit}s (max 1500s; reserve 12m for tail)" | tee build/ci/xcode-budget.log
+          if (( limit <= 0 )); then echo 'Preparation exhausted compile budget' >&2; exit 124; fi
+          python3 -u Tools/ci_run.py --name xcodebuild --timeout "$limit" --log build/ci/xcodebuild.log -- xcodebuild -project DerPlay.xcodeproj -scheme DerPlay -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO "${cache[@]}" -showBuildTimingSummary build
+      - name: Checkpoint Xcode compile logs (including timeout)
+        if: ${{ always() }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-xcode-compile-logs-attempt-${{ github.run_attempt }}
+          path: build/ci/
+          if-no-files-found: warn
       - name: 验证真实可执行文件及正式IPA打包
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name ipa-package --timeout 120 --log build/ci/ipa-package.log -- bash -ec 'app=build/source/Build/Products/Release-iphoneos/DerPlay.app; test -s "$app/DerPlay"; xcrun lipo "$app/DerPlay" -verify_arch arm64; bash Tools/package_unsigned_ipa.sh "$app" build/artifacts SHA256.txt'
@@ -186,6 +230,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: DerPlay-unsigned-ipa
+          overwrite: true
           path: build/artifacts/
           if-no-files-found: error
       - name: Upload DerPlay-build-logs
@@ -193,7 +238,7 @@ jobs:
         timeout-minutes: 3
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-build-logs
+          name: DerPlay-build-logs-attempt-${{ github.run_attempt }}
           path: build/ci/
           if-no-files-found: warn
   validation:
@@ -212,6 +257,7 @@ jobs:
           - { gate: build007-tools, script: test_build007_tools.py }
           - { gate: build008-native, script: test_build008_native_paths.py }
           - { gate: build009-native, script: test_build009_native_paths.py }
+          - { gate: build010-ci, script: test_build010_ci.py }
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:
@@ -226,7 +272,7 @@ jobs:
         timeout-minutes: 3
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-validation-${{ matrix.gate }}
+          name: DerPlay-validation-${{ matrix.gate }}-attempt-${{ github.run_attempt }}
           path: build/ci/
           if-no-files-found: warn
   full:
@@ -253,7 +299,7 @@ jobs:
         timeout-minutes: 3
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-f04-${{ matrix.shard }}
+          name: DerPlay-f04-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: build/ci/
           if-no-files-found: warn
   summary:
