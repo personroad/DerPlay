@@ -1,3 +1,11 @@
+## 0.9.9 Build013 — CarLife 回归修复（待真机）
+
+- 本机自动模式：已认证 INIT 前置，按真实请求建立原生源；4.0提前INIT等待认证，不绕过认证。
+- CarLife独立自动尺寸方向设置：车机请求/横屏/竖屏；不是自动旋转识别，不缩放转码。
+- 原生首帧明确失败一次恢复、CarLife控制监听恢复核查；语音路径不变。
+- 修复浏览器PCM测试夹具、CI超时日志捕获、Windows权限及产物重试。
+- 本地测试通过不代表Apple编译或实体横屏验收。
+
 # 0.9.9 Build011
 
 - Browser: remove legacy 30–60 / multiple-of-five fMP4 restriction; accept the existing native 1–60 integer FPS declaration range. Exact nominal sample duration using the LCM of the old container timescale and selected rate; no new source clock or FPS controller. Browser page revision 1.0.20.

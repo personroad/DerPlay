@@ -124,6 +124,8 @@ final class CarLifeOutput {
         var onVideoNegotiation: ((ProjectionVideoFormat, ProjectionVideoFormat, @escaping () -> Bool) -> Void)? = nil
         var onProjectionReadiness: (() -> Void)? = nil
         var onTimedTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)? = nil
+        var prepareInitialVideo: ((ProjectionVideoFormat) -> ProjectionVideoFormat)? = nil
+        var onInitialVideoCommitted: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)? = nil
     }
     private var callbacks = Callbacks()
 
@@ -543,6 +545,17 @@ final class CarLifeOutput {
             guard let self, let session, self.session === session, session.active else { return }
             let id = session.id
             self.recordAACCapability(value, sessionID: id)
+        }
+        session.prepareInitialVideo = { [weak self, weak session] requested in
+            guard let self, let session, self.session === session, session.active else { return nil }
+            return self.callbacks.prepareInitialVideo?(requested)
+        }
+        session.onInitialVideoCommitted = { [weak self, weak session] requested, selected in
+            guard let self, let session, self.session === session, session.active else { return }
+            self.videoWidth = selected.width; self.videoHeight = selected.height; self.maxFPS = selected.fps
+            let committed = self.callbacks.onInitialVideoCommitted
+            self.callbacks.prepareInitialVideo = nil; self.callbacks.onInitialVideoCommitted = nil
+            committed?(requested, selected)
         }
         session.onVideoNegotiation = { [weak self, weak session] requested, selected in
             guard let self, let session, self.session === session, session.active else { return }
@@ -1400,7 +1413,9 @@ private final class Session {
     }
     private var encryptionRequested = false
     private var pendingPeerFeatures: CarLifeProto?
-    private let width: Int, height: Int, maxFPS: Int
+    private var width: Int, height: Int, maxFPS: Int
+    private var permitsDeferredVideoInit = false
+    private var pendingVideoInit: CarLifeProto?
     private var videoGeometry: CarLifeVideoGeometry
     private var fps: Int
     private var encoderChannel = 1
@@ -1466,6 +1481,8 @@ private final class Session {
     var onAACCapability: ((Bool?) -> Void)?
     var onH264Request: (() -> Void)?
     var onVideoNegotiation: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)?
+    var prepareInitialVideo: ((ProjectionVideoFormat) -> ProjectionVideoFormat?)?
+    var onInitialVideoCommitted: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)?
 
     init(peer: String, width: Int, height: Int, maxFPS: Int) {
         self.peer = peer; self.width = width; self.height = height; self.maxFPS = maxFPS; fps = maxFPS
@@ -1569,6 +1586,7 @@ private final class Session {
                 throw CarLifeError.protocolViolation("version_mismatch")
             }
             profile = selected
+            permitsDeferredVideoInit = major == 4 && payload.number(2) == 0
             log?(CWL("协议版本 {1}.{2}，{3}", [String(describing: major), String(describing: payload.number(2) ?? 0), String(describing: selected == .legacy ? CWL("3.x 车机") : CWL("4.x 车机"))]))
             send(1, 65538, CarLifeProtoWriter().number(1, 1).number(2, major).data)
             // Some 4.x receivers wait for the phone identity before they send
@@ -1592,6 +1610,10 @@ private final class Session {
         case 98380:
             try require(authAccepted, "unexpected_phase")
             established(reason: CWL("认证通过"))
+            if let pending = pendingVideoInit {
+                pendingVideoInit = nil
+                try handleVideoInit(pending, channel: 1)
+            }
             // The phone asks for feature configuration with 0x10051. The
             // head-unit response is 0x18052. Do not send the request in the
             // opposite direction here. In particular, VOICE_MIC=0 selects the
@@ -1623,35 +1645,18 @@ private final class Session {
             try crypto.activate()
             log?(CWL("内容加密已启用"))
         case 98311:
-            // A receiver that does not challenge establishes the session at video negotiation.
-            if !authenticated, profile == .legacy { established(reason: CWL("车机无需认证")) }
-            try require(authenticated, "unexpected_phase")
             let payload = try proto()
-            guard let rawWidth = payload.number(1), let rawHeight = payload.number(2),
-                  rawWidth > 0, rawHeight > 0, UInt16(exactly: rawWidth) != nil, UInt16(exactly: rawHeight) != nil else {
-                throw CarLifeError.protocolViolation("invalid_display")
+            _ = try validatedVideoRequest(payload)
+            if !authenticated, profile == .legacy { established(reason: CWL("车机无需认证")) }
+            if !authenticated, permitsDeferredVideoInit {
+                // Observed 4.0 ordering: retain one INIT, no reply/media/capability
+                // publication until genuine challenge/result/acceptance completes.
+                try require(message.channel == 1, "unexpected_phase")
+                pendingVideoInit = payload
+                log?("CarLife 4.0 video INIT deferred until authentication; no media authorized")
+                return
             }
-            log?("CarLife encoder request evidence: \(CarLifeCodecEvidence.videoFieldShape(payload)); not a verified physical display or orientation report")
-            let codecEvidence = CarLifeCodecEvidence.videoExtensions(payload)
-            log?("CarLife video init extension evidence: \(codecEvidence.isEmpty ? "none" : codecEvidence); H264/H265 capability unverified")
-            // Explicit zero is unrestricted; absence is unknown (-1 in this local callback only).
-            let rawFPS = payload.number(3)
-            try require(rawFPS.map { $0 >= 0 && $0 <= Int64(Int32.max) } ?? true, "invalid_frame_rate")
-            let requestedFPS = Int(rawFPS ?? -1)
-            // Report the configured source rate, not an unapplied peer request.
-            fps = maxFPS
-            encoderChannel = message.channel
-            let raster = videoGeometry.replyRaster
-            let geometryEvidence = videoGeometry.observed == nil ? "configured (SPS unobserved)" : "native encoded presentation"
-            log?("CarLife geometry reply: peer=\(rawWidth)x\(rawHeight), source=\(width)x\(height), reply=\(raster.width)x\(raster.height) (\(geometryEvidence))")
-            log?(CWL("车机屏幕 {1}×{2}，请求 {3} FPS；发送 {4}×{5} @ {6} FPS H.264", [String(describing: rawWidth), String(describing: rawHeight), (requestedFPS == 0 ? "unrestricted" : requestedFPS < 0 ? "unknown" : String(requestedFPS)), String(describing: raster.width), String(describing: raster.height), String(describing: fps)]))
-            if send(encoderChannel, 65544, CarLifeProtoWriter().number(1, Int64(raster.width)).number(2, Int64(raster.height)).number(3, Int64(fps)).data) {
-                if raster != videoGeometry.announced { releaseTouches() }
-                videoGeometry.didAnnounce(raster)
-                // Report the peer request separately from our queued response; neither proves decoder throughput.
-                onVideoNegotiation?(ProjectionVideoFormat(width: Int(rawWidth), height: Int(rawHeight), fps: requestedFPS),
-                                    ProjectionVideoFormat(width: raster.width, height: raster.height, fps: fps))
-            }
+            try handleVideoInit(payload, channel: message.channel)
         case 98313:
             try require(authenticated, "unexpected_phase")
             let acceptedChannel = (message.channel == 1 || message.channel == 2) && (!videoRequiresStart || message.channel == 1)
@@ -1693,6 +1698,45 @@ private final class Session {
         default:
             // Empty keepalives and unknown extension messages need no reply.
             break
+        }
+    }
+
+    private func validatedVideoRequest(_ payload: CarLifeProto) throws -> ProjectionVideoFormat {
+        guard let rawWidth = payload.number(1), let rawHeight = payload.number(2),
+              rawWidth > 0, rawHeight > 0, UInt16(exactly: rawWidth) != nil, UInt16(exactly: rawHeight) != nil else {
+            throw CarLifeError.protocolViolation("invalid_display")
+        }
+        let rawFPS = payload.number(3)
+        try require(rawFPS.map { $0 >= 0 && $0 <= Int64(Int32.max) } ?? true, "invalid_frame_rate")
+        return ProjectionVideoFormat(width: Int(rawWidth), height: Int(rawHeight), fps: Int(rawFPS ?? -1))
+    }
+
+    private func handleVideoInit(_ payload: CarLifeProto, channel: Int) throws {
+        try require(authenticated, "unexpected_phase")
+        let requested = try validatedVideoRequest(payload)
+        let rawWidth = requested.width, rawHeight = requested.height, requestedFPS = requested.fps
+        log?("CarLife encoder request evidence: \(CarLifeCodecEvidence.videoFieldShape(payload)); not a verified physical display or orientation report")
+        let codecEvidence = CarLifeCodecEvidence.videoExtensions(payload)
+        log?("CarLife video init extension evidence: \(codecEvidence.isEmpty ? "none" : codecEvidence); H264/H265 capability unverified")
+        // During the source preflight this is a selected native configuration,
+        // not an observed SPS. Commit once the real INIT reply is queued.
+        let prepared = prepareInitialVideo?(requested)
+        let raster = prepared.map { CarLifeVideoGeometry.Raster(width: $0.width, height: $0.height) } ?? videoGeometry.replyRaster
+        let selectedFPS = prepared?.fps ?? maxFPS
+        let geometryEvidence = prepared != nil ? "authenticated preflight (SPS unobserved)" : (videoGeometry.observed == nil ? "configured (SPS unobserved)" : "native encoded presentation")
+        log?("CarLife geometry reply: peer=\(rawWidth)x\(rawHeight), source=\(width)x\(height), reply=\(raster.width)x\(raster.height) (\(geometryEvidence))")
+        log?(CWL("车机屏幕 {1}×{2}，请求 {3} FPS；发送 {4}×{5} @ {6} FPS H.264", [String(describing: rawWidth), String(describing: rawHeight), (requestedFPS == 0 ? "unrestricted" : requestedFPS < 0 ? "unknown" : String(requestedFPS)), String(describing: raster.width), String(describing: raster.height), String(describing: selectedFPS)]))
+        if send(channel, 65544, CarLifeProtoWriter().number(1, Int64(raster.width)).number(2, Int64(raster.height)).number(3, Int64(selectedFPS)).data) {
+            encoderChannel = channel; fps = selectedFPS
+            if raster != videoGeometry.announced { releaseTouches() }
+            if prepared != nil {
+                width = raster.width; height = raster.height; maxFPS = selectedFPS
+                videoGeometry = CarLifeVideoGeometry(width: width, height: height)
+            }
+            videoGeometry.didAnnounce(raster)
+            let selected = ProjectionVideoFormat(width: raster.width, height: raster.height, fps: fps)
+            if prepared != nil { onInitialVideoCommitted?(requested, selected) }
+            onVideoNegotiation?(requested, selected)
         }
     }
 
@@ -2275,6 +2319,7 @@ private final class Session {
         else if let voiceOwner { stopVoice(owner: voiceOwner) }
         active = false
         pendingPeerFeatures = nil
+        pendingVideoInit = nil
         log?(CWL("会话结束：{1}（已发送 {2} 帧）", [String(describing: reason), String(describing: framesSent)]))
         channels.values.forEach { $0.connection.cancel() }
         channels.removeAll()

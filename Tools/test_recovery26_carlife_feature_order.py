@@ -34,12 +34,17 @@ fixture+=part('    private enum Profile {','    // Device information')+'''    s
     func requestKeyframe(_ reason:String?){requests+=1}
     var encryptionRequested=false
     var pendingPeerFeatures:CarLifeProto?
+    var permitsDeferredVideoInit=false
+    var pendingVideoInit:CarLifeProto?
     private var profile:Profile?
     var crypto=CarLifeCrypto()
-    let width=1920,height=1080,maxFPS=30,peer="fixture"
+    var width=1920,height=1080,maxFPS=30
+    let peer="fixture"
     var videoGeometry=CarLifeVideoGeometry(width:1920,height:1080)
     var fps=30,encoderChannel=1,callPlaybackID:UUID?,audioFormats=[Int:Int](),navigationDeadline:Int?,lastBufferedMedia:Data?
     var log:((String)->Void)?,onState:((String)->Void)?,onAACCapability:((Bool?)->Void)?,onH264Request:(()->Void)?,onVideoNegotiation:((ProjectionVideoFormat,ProjectionVideoFormat)->Void)?
+    var prepareInitialVideo:((ProjectionVideoFormat)->ProjectionVideoFormat?)?
+    var onInitialVideoCommitted:((ProjectionVideoFormat,ProjectionVideoFormat)->Void)?
     var sent=[Int](),capabilities=[Bool?](),replies=[Data](),releaseCount=0,failReply=false
     var onControl:((Int)->Void)?
     init(){onAACCapability={[weak self] in self?.capabilities.append($0)}}
@@ -109,6 +114,32 @@ precondition(other.capabilities.isEmpty && !other.sent.contains(65642))
 rejected{try other.receive(message(0x1800B))}
 rejected{try other.receive(message(0x1800C,CarLifeProtoWriter().number(1,24).data))}
 print("PASS: unrestricted/unknown/explicit FPS, native reset dispatch, no fabricated rate-change ACK")
+let early=Harness();try early.receive(message(98305,CarLifeProtoWriter().number(1,4).number(2,0).data))
+let initRequest=CarLifeProtoWriter().number(1,1080).number(2,2210).number(3,60).data
+rejected{try early.receive(message(98311,initRequest,channel:2))}
+rejected{try early.receive(message(98311))}
+try early.receive(message(98311,initRequest))
+precondition(!early.authenticated && early.replies.isEmpty)
+rejected{try early.receive(message(98313))}
+var commits=0
+early.prepareInitialVideo={_ in ProjectionVideoFormat(width:2210,height:1080,fps:60)}
+early.onInitialVideoCommitted={raw,selected in
+ precondition(raw.width==1080 && raw.height==2210 && selected.width==2210 && selected.height==1080)
+ commits += 1; early.prepareInitialVideo=nil
+}
+try early.receive(message(98376,CarLifeProtoWriter().text(1,"challenge").data))
+try early.receive(message(98378,CarLifeProtoWriter().number(1,1).data))
+precondition(!early.authenticated && early.replies.isEmpty)
+early.failReply=true
+try early.receive(message(98380))
+precondition(early.authenticated && early.replies.isEmpty && commits==0 && early.videoGeometry.announced.width==1920)
+early.failReply=false
+try early.receive(message(98311,initRequest))
+let selectedReply=try CarLifeProto(parsing:early.replies.last!)
+precondition(commits==1 && selectedReply.number(1)==2210 && selectedReply.number(2)==1080 && selectedReply.number(3)==60 && early.videoGeometry.configured.width==2210)
+try early.receive(message(98311,initRequest));precondition(commits==1)
+let strict=Harness();try strict.receive(message(98305,version));rejected{try strict.receive(message(98311,initRequest))}
+print("PASS: 4.0 deferred INIT without auth bypass; 4.1 strict; explicit selected raster committed only after queued reply; retry once")
 print("PASS: pre-auth feature report retained; latest report applied after challenge/result/acceptance; authentication, encryption request, channel and session isolation preserved")
 '''
 with tempfile.TemporaryDirectory() as d:

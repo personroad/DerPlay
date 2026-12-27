@@ -129,6 +129,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private weak var settingsNavigation: UINavigationController?
     private let transportProbeButton = UIButton(type: .system)
     private let orientationControl = ChoiceMenu(items: [CWL("横屏"), CWL("竖屏")])
+    private let carLifeDirectionControl = ChoiceMenu(items: [CWL("车机请求"), CWL("横屏"), CWL("竖屏")])
+    private var carLifeCanvasDirection: ProjectionConfigurationPolicy.CarLifeCanvasDirection {
+        .init(rawValue: carLifeDirectionControl.selectedSegmentIndex) ?? .report
+    }
+    private var carLifePreparedConfiguration: ReceiverConfiguration?
+    private var carLifeSourceRecoveryAttempted = false
     private let wifiPathMonitor = NWPathMonitor(requiredInterfaceType: .wifi)
     private var networkStartupTask: Task<Void, Never>?
     private var waitingForNetwork = false { didSet { refreshHomePlaybackMaterial() } }
@@ -1718,6 +1724,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 self.checkAccessoryRecovery(reason: "本机 iAP2 控制会话关闭")
                 return
             }
+            if self.outputMode == .carLife, self.modeControl.selectedSegmentIndex == 1,
+               !self.carLifeSourceRecoveryAttempted, !self.isCallTransitionProtected,
+               UIApplication.shared.applicationState == .active {
+                self.carLifeSourceRecoveryAttempted = true
+                self.restartCarPlay(reason: "CarLife 原生首帧启动失败，一次恢复：\(message)", preservingBackgroundAudio: self.keepAlive.isRunning)
+                return
+            }
             self.stop(reason: "accessory-startup-failure")
             self.statusLabel.text = message
         }
@@ -2114,7 +2127,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             return DisplayPlan(width: 960, height: 544, fps: 30, codec: .h264, iconWidthMM: icon)
         }
         let cap = selectedResolution()
-        let portrait = UIDevice.current.userInterfaceIdiom == .pad && orientationControl.selectedSegmentIndex == 1
+        let portrait = outputMode == .carLife && followsCarScreen && carLifeCanvasDirection != .report
+            ? carLifeCanvasDirection == .portrait
+            : UIDevice.current.userInterfaceIdiom == .pad && orientationControl.selectedSegmentIndex == 1
         var width = portrait ? cap.height : cap.width, height = portrait ? cap.width : cap.height
         var capArea = cap.width * cap.height
         if lightLevel >= 2 { capArea = min(capArea, 1280 * 720) }
@@ -2134,7 +2149,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             let current = carLifeCurrentRequest
             let candidate = current.map { [$0.width, $0.height] } ?? learned
             if let candidate, candidate.count == 2,
-               let raster = ProjectionConfigurationPolicy.automaticPeerRaster(width: candidate[0], height: candidate[1]) {
+               let raster = ProjectionConfigurationPolicy.carLifePeerRaster(width: candidate[0], height: candidate[1], direction: carLifeCanvasDirection) {
                 reportedRaster = raster
                 usesRequestedFullAreas = true
             }
@@ -2863,8 +2878,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         if outputMode == .carLinkDirect { config.carLinkHeadUnitAddress = carLinkAddress }
         config.carLifeEnabled = outputMode == .carLife
+        config.carLifeAutomaticRaster = config.carLifeEnabled && followsCarScreen && lightLevel < 2
+        config.carLifeAutomaticFPS = config.carLifeEnabled && frameRateControl.selectedSegmentIndex == 0 && lightLevel < 1
+        config.carLifePreflightEnabled = config.carLifeEnabled && modeControl.selectedSegmentIndex == 1 &&
+            (config.carLifeAutomaticRaster || config.carLifeAutomaticFPS)
+        config.carLifeCanvasDirection = carLifeCanvasDirection
         let carLifeAddress = (carLifeAddressField.text ?? "").trimmingCharacters(in: .whitespaces)
         config.carLifeAddress = !config.carLifeEnabled || carLifeAddress.isEmpty ? nil : carLifeAddress
+    }
+    @objc private func carLifeDirectionChanged() {
+        guard !running, !waitingForNetwork else { return }
+        UserDefaults.standard.set(carLifeCanvasDirection.rawValue, forKey: "derplay.carLife.canvasDirection")
+        updateVideoAspect()
+        reloadVisibleSettings()
     }
     @objc private func orientationChanged() {
         guard !running else { return }
@@ -3970,6 +3996,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             networkStartupRecovery.resetManualStart()
             carLifeCurrentRequest = nil
             carLifeCorrectionAttempted = false
+            carLifeSourceRecoveryAttempted = false
             easyConnCurrentRequest = nil
             easyConnCorrectionAttempted = false
         }
@@ -4127,6 +4154,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true else { return }
                 self.reportedH264 = value
             }
+            carLifePreparedConfiguration = nil
+            receiver.onCarLifePreparedConfiguration = { [weak self] prepared in
+                guard let self, self.running, self.localStartupID == startupID, self.outputMode == .carLife else { return }
+                self.carLifePreparedConfiguration = prepared
+                self.liveDisplay = DisplayPlan(width: prepared.width, height: prepared.height, fps: prepared.maxFPS,
+                    codec: prepared.videoCodec, iconWidthMM: prepared.widthPhysicalMM, rawFPS: prepared.rawFPS)
+                self.captureSessionPreviewCrop(prepared)
+                self.startupOperation = DerPlayGeometryAdapter.startupOperation(area: prepared.viewArea, override: prepared.protocolAreaOverride,
+                    width: prepared.width, height: prepared.height, localOnly: false)
+                self.videoSurface.setStartupOperation(self.startupOperation)
+                self.updateVideoAspect()
+                self.log("CarLife authenticated preflight selected native \(prepared.width)x\(prepared.height)@\(prepared.maxFPS); actual SPS pending")
+            }
             receiver.onCarLifeVideoNegotiation = { [weak self] requested, selected in
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode == .carLife else { return }
                 let previous = self.carLifeCurrentRequest
@@ -4197,10 +4237,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 guard let self, self.running, self.localStartupID == startupID else { return }
                 let elapsed = Int((ProcessInfo.processInfo.systemUptime - startupAt) * 1000)
                 self.log("本机 CarPlay 启动计时：控制监听就绪，累计 \(elapsed) ms")
-                var live = config; live.port = port
+                var live = self.carLifePreparedConfiguration ?? config; live.port = port
                 self.controlBrowser.start()
                 self.activeAccessoryConfiguration = live
                 if self.sourceVideoReadyForAutomation {
+                    if live.carLifeEnabled, !self.isCallTransitionProtected {
+                        self.sameDevice.listenerReady(configuration: live, identity: identity)
+                    }
                     self.checkAccessoryRecovery(reason: "CarPlay 控制监听已恢复")
                 } else {
                     self.sameDevice.listenerReady(configuration: live, identity: identity)
@@ -4437,6 +4480,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onCarLifeH264Request = nil
         receiver.onGenericH264Request = nil
         receiver.onCarLifeVideoNegotiation = nil
+        receiver.onCarLifePreparedConfiguration = nil
+        carLifePreparedConfiguration = nil
         receiver.onGenericEasyConnVideoNegotiation = nil
         receiver.onProjectionVideoReady = nil
         networkStartupTask?.cancel()
@@ -4740,6 +4785,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         browserMapSwitch.isEnabled = value
         videoOutputSwitch.isEnabled = value && outputMode == .browser
         orientationControl.isEnabled = value
+        carLifeDirectionControl.isEnabled = value
         resolutionControl.isEnabled = value
         aspectRatioControl.isEnabled = value
         frameRateControl.isEnabled = value
@@ -5156,6 +5202,8 @@ extension ReceiverViewController {
         displaySettings.applyBrowserDefaultIfNeeded()
         orientationControl.selectedSegmentIndex = defaults.bool(forKey: "portraitDisplay") ? 1 : 0
         orientationControl.addTarget(self, action: #selector(orientationChanged), for: .valueChanged)
+        carLifeDirectionControl.selectedSegmentIndex = ProjectionConfigurationPolicy.CarLifeCanvasDirection(rawValue: defaults.integer(forKey: "derplay.carLife.canvasDirection"))?.rawValue ?? 0
+        carLifeDirectionControl.addTarget(self, action: #selector(carLifeDirectionChanged), for: .valueChanged)
         let display = displaySettings.load(defaultIconWidthMM: ProjectionDisplayCompatibility.defaultWidthPhysicalMM)
         resolutionControl.selectedSegmentIndex = display.resolutionIndex
         aspectRatioControl.selectedSegmentIndex = display.aspectRatioIndex
@@ -7580,8 +7628,9 @@ extension ReceiverViewController {
 
     private func carLifeOutputSections() -> [SettingsSection] {
         [
-            SettingsSection("CarLife", footer: CWL("车机与 iPhone 连同一个 Wi-Fi，打开车机上的 CarLife 后启动 CarPlay。H.264，自动模式优先使用已取得的有效尺寸及帧率；尚无报告时使用备用设置。"), [
-                .field(CWL("车机 IP 地址"), carLifeAddressField, placeholder: CWL("留空自动发现"))
+            SettingsSection("CarLife", footer: CWL("车机与 iPhone 连同一个 Wi-Fi，打开车机上的 CarLife 后启动 CarPlay。H.264。本机自动尺寸/帧率先等待已认证车机 INIT。方向默认为车机请求；若车机横屏仍报告竖屏宽高，可停止后选择横屏，再连接。此选择仅设置原生画布，不是车机实际方向上报。"), [
+                .field(CWL("车机 IP 地址"), carLifeAddressField, placeholder: CWL("留空自动发现")),
+                .control(CWL("自动尺寸方向"), icon: ("rotate.right.fill", .systemGreen), carLifeDirectionControl)
             ]),
             SettingsSection(CWL("连接状态"), footer: CWL("CarLife 传输画面和触控。原生音频开启时使用已协商的 CarPlay 音频通道，关闭时由 iPhone 系统音频路由负责。"), [.note(carLifeStatus)])
         ]

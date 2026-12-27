@@ -2,6 +2,7 @@ import Foundation
 import Darwin
 import Security
 import DerPlayCore
+import DerPlayIntegrationContracts
 
 struct ReceiverConfiguration {
     var name = "DerPlay"
@@ -49,6 +50,27 @@ struct ReceiverConfiguration {
     let deviceID: String
     /// CarLife output uses H.264. Automatic compatible raster is separate from the preset budget.
     var carLifeEnabled = false
+    // Only same-device CarLife automatic negotiation uses the authenticated INIT preflight.
+    var carLifePreflightEnabled = false
+    var carLifeAutomaticRaster = false
+    var carLifeAutomaticFPS = false
+    var carLifeCanvasDirection: ProjectionConfigurationPolicy.CarLifeCanvasDirection = .report
+
+    func applyingCarLifeRequest(_ request: ProjectionVideoFormat) -> ReceiverConfiguration {
+        var result = self
+        guard carLifeEnabled, carLifePreflightEnabled else { return result }
+        if carLifeAutomaticRaster, let raster = ProjectionConfigurationPolicy.carLifePeerRaster(
+            width: request.width, height: request.height, direction: carLifeCanvasDirection) {
+            result.width = raster.width; result.height = raster.height
+            result.usesRequestedFullAreas = true
+            result.viewArea = .full; result.protocolAreaOverride = nil; result.localProtocolSafeArea = nil
+        }
+        if carLifeAutomaticFPS, request.fps > 0 {
+            result.maxFPS = ProjectionConfigurationPolicy.preferredReportedFPS(request.fps)
+            result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil
+        }
+        return result
+    }
     /// Head unit IPv4 for CarLife discovery; nil sweeps the local network.
     var carLifeAddress: String?
     var zeehoAddress: String?

@@ -1,3 +1,11 @@
+## 0.9.9 Build013 — CarLife regression work (device acceptance pending)
+
+- Authenticated INIT preflight for same-device automatic CarLife; deferred early INIT for 4.0, without authentication bypass.
+- Explicit CarLife automatic-size canvas direction: reported/landscape/portrait; not automatic rotation detection, no video scaling or re-encoding.
+- One bounded recovery for explicit native startup failure, control listener recovery; audio path unchanged.
+- Browser PCM fixture, CI timeout/log capture, Windows Git mode and artifact retry fixes.
+- Portable tests do not establish Apple compilation or physical vehicle acceptance.
+
 # 0.9.9 Build011
 
 - Browser: remove legacy 30–60 / multiple-of-five fMP4 restriction; accept the existing native 1–60 integer FPS declaration range. Exact nominal sample duration using the LCM of the old container timescale and selected rate; no new source clock or FPS controller. Browser page revision 1.0.20.

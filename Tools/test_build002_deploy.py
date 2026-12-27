@@ -2,6 +2,7 @@
 """Real Git offline bundle restore; mocked GitHub listing, no real remote or Windows run."""
 from pathlib import Path
 import importlib.util, json, os, subprocess, tempfile
+from unittest.mock import patch
 os.environ.update(GIT_TERMINAL_PROMPT="0", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
 r=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('deploy',r/'Tools/Windows/derplay_deploy.py')
@@ -10,10 +11,21 @@ with tempfile.TemporaryDirectory() as t:
  root=Path(t); repo=root/'repo'; repo.mkdir()
  def git(*args):return subprocess.check_output(['git','-C',str(repo),*args],text=True).strip()
  git('init','-q','-b','build002');git('config','user.email','fixture@example.invalid');git('config','user.name','fixture')
- (repo/'README.md').write_text('fixture');git('add','.');git('commit','-qm','fixture');sha=git('rev-parse','HEAD')
+ (repo/'README.md').write_text('fixture');(repo/'script.py').write_text('fixture mode');(repo/'script.py').chmod(0o755);git('add','.');git('commit','-qm','fixture');sha=git('rev-parse','HEAD')
  (root/'Git').mkdir();(root/'Windows').mkdir();bundle=root/'Git/derplay.bundle';git('bundle','create',str(bundle),'build002')
  (root/'Windows/deployment-manifest.json').write_text(json.dumps({'version':'0.9.9 Build002','branch':'build002','sourceCommit':sha,'bundleSHA256':m.sha256(bundle)}))
  d=m.Deploy(root,'owner/repo'); assert d.restore()==sha;assert d.restore()==sha
+ (d.workspace/'script.py').chmod(0o644)
+ if os.name!='nt':
+  assert m.run(['git','status','--porcelain'],cwd=d.workspace)
+ with patch.object(m.sys,'platform','win32'):
+  assert d.restore()==sha
+  assert not m.run(['git','status','--porcelain'],cwd=d.workspace)
+  m.run(['git','update-index','--chmod=-x','script.py'],cwd=d.workspace)
+  try:d.restore();raise AssertionError('staged mode change accepted')
+  except RuntimeError as e:assert 'changes' in str(e) and 'script.py' in str(e)
+  m.run(['git','reset','HEAD','--','script.py'],cwd=d.workspace)
+  assert d.restore()==sha
  (d.workspace/'README.md').write_text('dirty')
  try:d.restore();raise AssertionError('dirty workspace accepted')
  except RuntimeError as e:assert 'changes' in str(e)
@@ -34,3 +46,21 @@ with tempfile.TemporaryDirectory() as t:
  try:d.verify();raise AssertionError('corrupt bundle accepted')
  except RuntimeError as e:assert 'SHA256' in str(e)
  print('PASS: real offline bundle restore; clean/dirty and corruption checks; exact SHA/request Run ID, no remote push')
+
+# Retry a real subprocess with partial file + nonzero exit; only the clean
+# successful attempt is published and both attempts retain stderr.
+import sys
+with tempfile.TemporaryDirectory() as td:
+ root=Path(td); marker=root/'counter'; dest=root/'artifact'; evidence=root/'attempts.txt'
+ command=[sys.executable,'-c', '''import pathlib,sys
+counter=pathlib.Path(sys.argv[1]); target=pathlib.Path(sys.argv[-1])
+assert not list(target.iterdir())
+n=int(counter.read_text())+1 if counter.exists() else 1; counter.write_text(str(n))
+if n==1:
+ (target/'partial').write_text('incomplete'); print('temporary download error',file=sys.stderr);raise SystemExit(1)
+(target/'complete').write_text('valid');print('retry ok',file=sys.stderr)
+''',str(marker)]
+ m.download_artifact(command,dest,evidence,attempts=2)
+ assert [x.name for x in dest.iterdir()]==['complete'] and (dest/'complete').read_text()=='valid'
+ assert 'temporary download error' in evidence.read_text() and 'retry ok' in evidence.read_text()
+ print('PASS: independent artifact retry, partial file discarded, both stderr records preserved')

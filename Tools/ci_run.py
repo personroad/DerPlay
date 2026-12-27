@@ -81,6 +81,10 @@ def main():
     stopped = threading.Event()
     finished = threading.Event()
     cleanup_done = threading.Event()
+    reader_done = threading.Event()
+    reader_cancel = threading.Event()
+    reader_errors = []
+    write_lock = threading.Lock()
     interrupted = []
     termination = []
     termination_tree = []
@@ -132,7 +136,7 @@ with open(sys.argv[1], 'rb') as log:
             for pid in reversed(escaped):
                 terminate(pid, signal.SIGTERM)
             terminate_group(child.pid, signal.SIGTERM)
-            until = time.monotonic() + 3
+            until = time.monotonic() + 1.5
             while time.monotonic() < until:
                 child.poll()
                 time.sleep(.05)
@@ -153,8 +157,9 @@ with open(sys.argv[1], 'rb') as log:
     def emit(log, data):
         if isinstance(data, str):
             data = (data + '\n').encode('utf-8')
-        log.write(data)
-        log.flush()
+        with write_lock:
+            log.write(data)
+            log.flush()
 
     def snapshot(log, metrics, label, rc=None):
         elapsed = time.monotonic() - start
@@ -188,38 +193,66 @@ with open(sys.argv[1], 'rb') as log:
             guard.start()
             fd = child.stdout.fileno()
             os.set_blocking(fd, False)
+            # Drain child output independently of ps snapshots and process-group
+            # cleanup. In particular, do not abandon unread bytes at the deadline.
+            def drain_child_output():
+                nonlocal last_output, phase
+                try:
+                    with a.log.open('ab') as local_log:
+                        while not reader_cancel.is_set():
+                            if not select.select([fd], [], [], .05)[0]:
+                                continue
+                            try:
+                                data = os.read(fd, 65536)
+                            except BlockingIOError:
+                                continue
+                            if not data:
+                                break
+                            last_output = time.monotonic()
+                            matches = re.findall(rb'(?m)^(SwiftCompile|SwiftEmitModule|EmitSwiftModule|SwiftExplicitDependencyGeneratePcm|CompileC|Ld|CodeSign|Copy|PhaseScriptExecution)\b', data)
+                            if matches:
+                                phase = matches[-1].decode('ascii')
+                            emit(local_log, data)
+                except (OSError, ValueError) as exc:
+                    reader_errors.append(str(exc))
+                finally:
+                    reader_done.set()
+            reader = threading.Thread(target=drain_child_output, daemon=True)
+            reader.start()
             next_beat = start + a.heartbeat
-            eof = False
+            termination_reported = False
+            drain_deadline = None
             while True:
                 if termination:
                     final_rc = termination[0]
-                    emit(log, f'[中断/CANCEL] {a.name} signal={interrupted[0]}' if interrupted else f'[超时/TIMEOUT] {a.name} elapsed={time.monotonic()-start:.1f}s')
-                    snapshot(log, metrics, 'termination', final_rc)
-                    # Preserve final diagnostics while the watchdog cleans up.
-                    cleanup_done.wait(7)
-                    break
-                if not eof and select.select([fd], [], [], .05)[0]:
-                    try:
-                        data = os.read(fd, 65536)
-                    except BlockingIOError:
-                        data = None
-                    if data == b'':
-                        eof = True
-                    elif data:
-                        last_output = time.monotonic()
-                        matches = re.findall(rb'(?m)^(SwiftCompile|SwiftEmitModule|EmitSwiftModule|SwiftExplicitDependencyGeneratePcm|CompileC|Ld|CodeSign|Copy|PhaseScriptExecution)\b', data)
-                        if matches:
-                            phase = matches[-1].decode('ascii')
-                        emit(log, data)
-                elif eof:
-                    time.sleep(.05)
-                status = child.poll()
-                if status is not None and eof and not termination and not stopped.is_set():
-                    final_rc = status if status >= 0 else 128-status
-                    break
-                if time.monotonic() >= next_beat:
-                    snapshot(log, metrics, 'heartbeat')
-                    next_beat = time.monotonic() + a.heartbeat
+                    if not termination_reported:
+                        emit(log, f'[中断/CANCEL] {a.name} signal={interrupted[0]}' if interrupted else f'[超时/TIMEOUT] {a.name} elapsed={time.monotonic()-start:.1f}s')
+                        termination_reported = True
+                        snapshot(log, metrics, 'termination', final_rc)
+                    if cleanup_done.is_set():
+                        if reader_done.is_set():
+                            break
+                        if drain_deadline is None:
+                            drain_deadline = time.monotonic() + 1
+                        if time.monotonic() >= drain_deadline:
+                            reader_cancel.set()
+                            if not reader_done.wait(.5):
+                                emit(log, '[LOCAL] output drain did not terminate within bound')
+                            reader_errors.append('EOF not observed after process cleanup; output may be incomplete')
+                            break
+                else:
+                    status = child.poll()
+                    if status is not None and reader_done.is_set() and not stopped.is_set():
+                        final_rc = status if status >= 0 else 128-status
+                        break
+                    if time.monotonic() >= next_beat:
+                        snapshot(log, metrics, 'heartbeat')
+                        next_beat = time.monotonic() + a.heartbeat
+                time.sleep(.03)
+            if reader_errors:
+                emit(log, '[LOCAL] capture incomplete: ' + '; '.join(reader_errors))
+                if final_rc == 0:
+                    final_rc = 1
             if child.poll() is None:
                 terminate_group(child.pid, signal.SIGKILL)
                 try:
@@ -235,7 +268,7 @@ with open(sys.argv[1], 'rb') as log:
         finished.set()
         relay.stdin.close()
         try:
-            relay.wait(timeout=1)
+            relay.wait(timeout=2)
         except subprocess.TimeoutExpired:
             relay.kill(); relay.wait(timeout=1)
             console_incomplete = True

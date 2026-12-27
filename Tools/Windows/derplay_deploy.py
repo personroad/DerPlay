@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build002+ private handover deployment; no force push, no guessed run ID."""
-import argparse, datetime, hashlib, json, pathlib, plistlib, re, subprocess, sys, tempfile, time, uuid, zipfile
+import argparse, datetime, hashlib, json, pathlib, plistlib, re, shutil, subprocess, sys, tempfile, time, uuid, zipfile
 
 WORKFLOW = 'ios-build.yml'
 MENUS = {'1': ('macos-26-intel', 'quick'), '2': ('macos-26', 'quick'),
@@ -75,16 +75,27 @@ class Deploy:
             run(['git','clone','-b',branch,str(self.bundle),str(self.workspace)],capture=False)
             run(['git','branch','-M','main'],cwd=self.workspace)
             run(['git','remote','remove','origin'],cwd=self.workspace)
-        if run(['git','status','--porcelain'],cwd=self.workspace):
-            raise RuntimeError('Workspace contains changes; not overwriting them')
+        # Windows working trees cannot represent POSIX executable bits. This
+        # local config does not change the index, tracked content or remote.
+        if sys.platform == 'win32':
+            run(['git','config','--local','core.filemode','false'],cwd=self.workspace)
+        self.require_clean_workspace()
         current = run(['git','rev-parse','HEAD'],cwd=self.workspace)
         if current != sha:
             run(['git','fetch',str(self.bundle),f'refs/heads/{branch}'],cwd=self.workspace)
             run(['git','merge','--ff-only','FETCH_HEAD'],cwd=self.workspace)
         if run(['git','rev-parse','HEAD'],cwd=self.workspace) != sha:
             raise RuntimeError('Workspace HEAD does not match verified source commit')
+        self.require_clean_workspace()
         print(f'[通过] 源码恢复路径：{self.workspace}', flush=True)
         return sha
+
+    def require_clean_workspace(self):
+        status = run(['git','status','--porcelain'],cwd=self.workspace)
+        if status:
+            summary = run(['git','diff','--summary'],cwd=self.workspace)
+            staged = run(['git','diff','--cached','--summary'],cwd=self.workspace)
+            raise RuntimeError(f'Workspace contains changes; not overwriting them\n{status}\n{summary}\n{staged}')
 
     def dispatch(self, runner, profile, carlink, xcode_cache=False):
         started=time.monotonic()
@@ -199,8 +210,9 @@ class Deploy:
             if not names: print('[提示] 无可下载IPA/日志产物，继续独立获取原始日志。')
             for name in dict.fromkeys(names):
                 try:
-                    target=dest/'Artifacts'/name; target.mkdir(parents=True,exist_ok=True)
-                    run(['gh','run','download',rid,'--repo',self.repo,'--name',name,'--dir',str(target)],capture=False,timeout=600)
+                    target=dest/'Artifacts'/name
+                    download_artifact(['gh','run','download',rid,'--repo',self.repo,'--name',name], target,
+                                      dest/(f'artifact-{name}-attempts.txt'))
                     artifacts.append(name); print(f'[通过] 产物 {name} → {target}')
                 except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
                     print(f'[警告] 产物 {name} 下载失败：{exc}')
@@ -208,7 +220,8 @@ class Deploy:
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             (dest/'artifacts-error.txt').write_text(str(exc),encoding='utf-8'); print(f'[警告] 无法列出产物：{exc}；尝试普通下载。')
             try:
-                run(['gh','run','download',rid,'--repo',self.repo,'--dir',str(dest/'Artifacts')],capture=False,timeout=600)
+                download_artifact(['gh','run','download',rid,'--repo',self.repo], dest/'Artifacts',
+                                  dest/'artifact-fallback-attempts.txt')
                 artifacts.append('all (fallback)')
             except (OSError, RuntimeError, subprocess.SubprocessError) as err:
                 (dest/'artifact-download-error.txt').write_text(str(err),encoding='utf-8'); print(f'[警告] 产物下载失败：{err}')
@@ -294,6 +307,34 @@ def valid_zip(path):
     try:
         with zipfile.ZipFile(path) as z: return any(not x.is_dir() and x.file_size>0 for x in z.infolist()) and z.testzip() is None
     except (OSError,zipfile.BadZipFile,RuntimeError): return False
+
+
+def download_artifact(args, target, evidence, attempts=3):
+    """Retry in fresh directories. Never treat a partial download as complete."""
+    target.parent.mkdir(parents=True,exist_ok=True)
+    for attempt in range(1, attempts+1):
+        with tempfile.TemporaryDirectory(prefix='artifact-',dir=target.parent) as tmp:
+            try:
+                result=subprocess.run([*args,'--dir',tmp],capture_output=True,text=True,
+                                      encoding='utf-8',errors='replace',timeout=600,check=True)
+                entries=list(pathlib.Path(tmp).iterdir())
+                if not entries: raise RuntimeError('artifact download returned no files')
+                if target.exists():
+                    # Fallback may encounter already verified named artifacts;
+                    # never overwrite their contents.
+                    if any((target/f.name).exists() for f in entries):
+                        raise RuntimeError('artifact target already contains files; refusing overwrite')
+                target.mkdir(parents=True,exist_ok=True)
+                for f in entries: shutil.move(str(f),str(target/f.name))
+                with evidence.open('a',encoding='utf-8') as log:
+                    log.write(f'attempt={attempt} exit=0\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}\n')
+                return
+            except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+                with evidence.open('a',encoding='utf-8') as log:
+                    log.write(f'attempt={attempt} {exc}\nstdout:\n{getattr(exc,"stdout",None)}\nstderr:\n{getattr(exc,"stderr",None)}\n')
+                if attempt==attempts: raise
+                print(f'[警告] 产物下载失败（{attempt}/{attempts}），重试：{exc}',flush=True)
+                time.sleep(attempt)
 
 
 def download_stream(args, path, validator):

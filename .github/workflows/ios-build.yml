@@ -260,6 +260,7 @@ jobs:
           - { gate: build010-ci, script: test_build010_ci.py }
           - { gate: build011-media, script: test_build011_media.py }
           - { gate: build012-carlife, script: test_build012_carlife.py }
+          - { gate: build013-carlife, script: test_build013_carlife.py }
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:

@@ -67,6 +67,18 @@ public enum ProjectionConfigurationPolicy {
         return (w, h)
     }
 
+    /// INIT supplies a requested raster, not physical orientation. Only an explicit
+    /// user setting may select the opposite native canvas. Keep the raw report intact.
+    public enum CarLifeCanvasDirection: Int { case report = 0, landscape, portrait }
+    public static func carLifePeerRaster(width: Int, height: Int, direction: CarLifeCanvasDirection) -> (width: Int, height: Int)? {
+        guard let raster = automaticPeerRaster(width: width, height: height) else { return nil }
+        switch direction {
+        case .report: return raster
+        case .landscape: return (max(raster.width, raster.height), min(raster.width, raster.height))
+        case .portrait: return (min(raster.width, raster.height), max(raster.width, raster.height))
+        }
+    }
+
     /// Legacy preset fallback: retain the established 30...60 UI-step policy
     /// for unverified rates outside the native automatic envelope.
     public static func compatibleReportedFPS(_ fps: Int?, fallback: Int = 30) -> Int {

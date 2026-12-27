@@ -43,7 +43,14 @@ assert receive.index("if let forward = onBrowserAudio ?? onVehicleVoice") < rece
 fixture = r"""
 import Foundation
 struct Packet { var samples=Data([1,2]); var timestamp: UInt64=7 }
-struct Buffer { let value: Data }
+struct Buffer { let value: Data; var frameLength: Int { 480 } }
+struct Format { var isOpus=false; var sampleRate=24000 }
+final class Evidence {
+ var calls=0
+ func observe(timestamp:UInt64,frames:Int,opusTOC:UInt8?)->String? {
+  precondition(timestamp==7 && frames==480 && opusTOC==nil); calls += 1; return "fixture"
+ }
+}
 final class Decoder {
  var calls=0; var empty=false
  func decodeForBrowser(_ data: Data) throws -> Buffer? { calls += 1; return empty ? nil : Buffer(value:data) }
@@ -53,6 +60,10 @@ final class Test {
  var onVehicleVoice: ((Buffer?, UInt64)->Void)?
  var mic=0, native=0, timestamps=0
  let decoder=Decoder()
+ var carLifeVoiceRole:String?
+ let carLifeDownlinkEvidence=Evidence()
+ let format=Format()
+ var onLog:((String)->Void)?
  func startSystemMicrophone(){mic += 1}
  func browserTimestamp(_ ts:UInt64, arrival:UInt64)->UInt64{timestamps += 1; return ts+arrival}
  func run() throws {
@@ -76,7 +87,12 @@ for browser in [false,true] { for vehicle in [false,true] { for empty in [false,
  assert(b == (browser && !empty ? 1 : 0))
  assert(v == (!browser && vehicle && !empty ? 1 : 0))
  assert(t.timestamps == ((browser || vehicle) && !empty ? 1 : 0))
+ assert(t.carLifeDownlinkEvidence.calls==0)
 }}}
+let carLife=Test(); carLife.carLifeVoiceRole="speechrecognition"; carLife.onVehicleVoice={_,_ in}
+var logs=0; carLife.onLog={line in precondition(line.contains("speechrecognition")); logs += 1}
+try carLife.run(); precondition(carLife.carLifeDownlinkEvidence.calls==1 && logs==1)
+print("PASS: CarLife diagnostics enabled only for explicit role; browser eight cases unchanged")
 print("PASS: shared production forwarding block, 8 browser/vehicle/empty cases, one decode and timestamp, microphone and native route isolation")
 """
 if not args.static_only:

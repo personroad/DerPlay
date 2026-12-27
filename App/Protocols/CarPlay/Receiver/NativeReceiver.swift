@@ -134,6 +134,7 @@ final class NativeReceiver {
     var onNativePCMFormat: ((NativePCMFormatSnapshot) -> Void)?
     var onCarLifeH264Request: ((Bool) -> Void)?
     var onGenericH264Request: ((Bool?) -> Void)?
+    var onCarLifePreparedConfiguration: ((ReceiverConfiguration) -> Void)?
     var onCarLifeVideoNegotiation: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)?
     var onGenericEasyConnVideoNegotiation: ((ProjectionVideoFormat) -> Void)?
     var onCarLifeState: ((String) -> Void)?
@@ -261,7 +262,7 @@ final class NativeReceiver {
                         self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
                         self.inputState.configure(width: configuration.width, height: configuration.height)
                         self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
-                                          requestNinebotNavigation: requestNinebotNavigation)
+                                          requestNinebotNavigation: requestNinebotNavigation, carLifeAlreadyStarted: configuration.carLifePreflightEnabled)
                     }, start: {
                         self.startCarPlay(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
                     })
@@ -277,7 +278,29 @@ final class NativeReceiver {
             if let rates = configuration.fixedProtocolMusicSampleRates {
                 self.log("Fixed protocol music rates (not peer reports): \(rates) Hz")
             }
-            launch(configuration)
+            if configuration.carLifePreflightEnabled && configuration.carLifeEnabled {
+                let run = self.generation
+                let preparedCallback = self.onCarLifePreparedConfiguration
+                self.log("CarLife: waiting for authenticated video INIT before native source startup")
+                self.startCarLifeOutput(configuration: configuration, run: run,
+                    prepareInitialVideo: { request in
+                        let chosen = configuration.applyingCarLifeRequest(request)
+                        return ProjectionVideoFormat(width: chosen.width, height: chosen.height, fps: chosen.maxFPS)
+                    }, onInitialVideoCommitted: { [weak self] request, _ in
+                        guard let self else { return }
+                        let chosen = configuration.applyingCarLifeRequest(request)
+                        DispatchQueue.main.async { [weak self] in
+                            guard let self, self.runtime.isCurrent(run) else { return }
+                            preparedCallback?(chosen)
+                        }
+                        self.queue.async { [weak self] in
+                            guard let self, self.runtime.isCurrent(run) else { return }
+                            launch(chosen)
+                        }
+                    })
+            } else {
+                launch(configuration)
+            }
         }
     }
     private func startEasyConnOutput(configuration: ReceiverConfiguration, profile: MotorcycleProfile,
@@ -368,7 +391,9 @@ final class NativeReceiver {
                     }
                 } : nil)
     }
-    private func startCarLifeOutput(configuration: ReceiverConfiguration, run: UUID, onReadiness: (() -> Void)? = nil) {
+    private func startCarLifeOutput(configuration: ReceiverConfiguration, run: UUID, onReadiness: (() -> Void)? = nil,
+                                    prepareInitialVideo: ((ProjectionVideoFormat) -> ProjectionVideoFormat)? = nil,
+                                    onInitialVideoCommitted: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)? = nil) {
         let input = makeOutputInputCallbacks(source: "carlife", run: run)
         carLife.start(targetAddress: configuration.carLifeAddress, width: configuration.width,
             height: configuration.height, fps: configuration.maxFPS, readinessRun: run, callbacks: .init(
@@ -389,7 +414,8 @@ final class NativeReceiver {
                     }
                 },
                 onProjectionReadiness: onReadiness,
-                onTimedTouches: makeTimedProjectionTouchBridge(source: "carlife", generation: run)))
+                onTimedTouches: makeTimedProjectionTouchBridge(source: "carlife", generation: run),
+                prepareInitialVideo: prepareInitialVideo, onInitialVideoCommitted: onInitialVideoCommitted))
     }
     private func makeAudioPolicy() -> DerPlayAudioPolicy {
         #if os(iOS)
@@ -604,7 +630,7 @@ final class NativeReceiver {
     }
 
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
-                              requestNinebotNavigation: (() -> Void)?) {
+                              requestNinebotNavigation: (() -> Void)?, carLifeAlreadyStarted: Bool = false) {
         let outputRun = generation
         let resolvedCFMotoTarget = configuration.cfmotoAddress.flatMap { $0.isEmpty ? nil : $0 }
             ?? PxcConnection.gateway(for: configuration.address)
@@ -777,7 +803,7 @@ final class NativeReceiver {
         }
         providers[.carLife] = {
 
-            if configuration.carLifeEnabled {
+            if configuration.carLifeEnabled && !carLifeAlreadyStarted {
                 self.startCarLifeOutput(configuration: configuration, run: outputRun)
             }
         }

@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Child and grandchild ignore TERM; the group must be killed, not just leader.
     grand='import time,signal,pathlib;signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(5);pathlib.Path('+repr(str(marker))+').write_text("escaped")'
     code='import subprocess,sys,time,signal;signal.signal(signal.SIGTERM,signal.SIG_IGN);subprocess.Popen([sys.executable,"-c",'+repr(grand)+']);print("started");time.sleep(60)'
-    stuck=stage('timeout',code,.5);assert stuck.returncode==124 and 'TIMEOUT' in stuck.stdout and 'exit=124' in stuck.stdout
+    stuck=stage('timeout',code,.5);assert stuck.returncode==124 and 'TIMEOUT' in stuck.stdout and 'exit=124' in stuck.stdout, (stuck.returncode,stuck.stdout[-1024:],stuck.stderr[-1024:])
     time.sleep(1.8);assert not marker.exists(), 'timed-out descendant escaped cleanup'
     print('PASS: real stage output/stderr, heartbeat, nonzero exit and timeout kills resistant child group')
     (t/'Windows').mkdir();(t/'Windows/deployment-manifest.json').write_text('{}')

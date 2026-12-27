@@ -55,6 +55,7 @@ final class SameDeviceProbe {
 
     func listenerReady(configuration: ReceiverConfiguration, identity: AccessoryIdentity) {
         if active, expectsLocalControl, controlVerified,
+           !configuration.carLifeEnabled || evidenceControlAvailable,
            self.configuration?.port == configuration.port,
            self.configuration?.address == configuration.address {
             onLog?("CarPlay 控制监听已恢复，保留现有 iAP2 和 CarPlay 会话")

@@ -39,7 +39,8 @@ with tempfile.TemporaryDirectory() as td:
     assert time.monotonic()-started<12
     p.stdout.close()
     raw=(t/'blocked.log').read_bytes()
-    assert b'LOCAL_MARKER' in raw and b'TIMEOUT' in raw and b'exit=124' in raw and b'relay incomplete' in raw and raw.count(b'x')>=1048576
+    conditions={'LOCAL_MARKER':b'LOCAL_MARKER' in raw,'TIMEOUT':b'TIMEOUT' in raw,'exit=124':b'exit=124' in raw,'relay incomplete':b'relay incomplete' in raw,'1MiB':raw.count(b'x')>=1048576}
+    assert all(conditions.values()), (conditions,len(raw),raw[-512:])
     assert json.loads((t/'blocked.log.status.json').read_text())['exit_code']==124
     print('PASS: unread stdout pipe, full local 1MiB capture, deadline exit124 and relay cleanup',flush=True)
     p=launch('cancel','import time; print("ready",flush=True);time.sleep(60)',30)
