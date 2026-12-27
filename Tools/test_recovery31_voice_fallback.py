@@ -9,7 +9,7 @@ audio = (root/'App/Protocols/CarPlay/Media/CarPlayAudio.swift').read_text()
 media = (root/'App/Protocols/CarPlay/Media/CarPlayMediaSession.swift').read_text()
 host = (root/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text()
 method = audio[audio.index('    private func preferUsableSystemInput()'):audio.index('    private func waitForUsableCapture()')].replace('private func ', 'func ')
-assert 'preferBuiltInVoiceFallback: privateVehicleVoice && self.usesCallMicForSiri' in media
+assert 'preferBuiltInVoiceFallback: privateVehicleVoice && (self.usesCallMicForSiri || self.prefersSystemVoiceFallback)' in media
 assert 'if isSiri { browserCallRecipient = recipient }' in host
 assert 'server.supportsCallMicrophone(recipient: recipient)' in host
 assert 'session.inputNumberOfChannels > 0, inputs.contains(where: { $0.portType != .carAudio })' in audio

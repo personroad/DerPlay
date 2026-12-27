@@ -278,6 +278,9 @@ final class CfmotoOutput {
 
     func wifiCallMicrophone(rate: Int, isCurrent: @escaping @Sendable () -> Bool) -> ReceiverVehicleCallMic? {
         guard let session, session.supportsExperimentalWiFiAudio else { return nil }
+        // Only generic EasyConn uses this early capability selection. The actual
+        // recording start still rechecks the current session and peer declaration.
+        guard session.admitsGenericCarMicrophone else { return nil }
         return { [weak session] receive, unavailable in
             guard let session,
                   let cancel = session.startCarRecording(rate: rate, receive: receive,
@@ -1701,6 +1704,15 @@ final class CfmotoOutput {
                     guard let self, let conn, isCurrent() else { return false }
                     return self.lock.withLock { !self.cancelled && self.connection === conn }
                 })
+        }
+
+        var admitsGenericCarMicrophone: Bool {
+            guard profile.negotiatedFPSLimit != nil else { return true }
+            guard let conn = lock.withLock({ cancelled ? nil : connection }) else { return false }
+            let admitted = conn.carMicrophoneAdmitted
+            let current = lock.withLock { !cancelled && connection === conn }
+            if current && !admitted { onLog("EasyConn microphone selection: no admitted car input; permitted system input requested; output unchanged") }
+            return current && admitted
         }
 
         func startCarRecording(rate: Int, receive: @escaping (Data) -> Void,

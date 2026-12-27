@@ -1516,7 +1516,11 @@ final class NativeReceiver {
         }
         if let callSource = media as? any ReceiverVehicleCallMicrophoneSession {
             callSource.usesCallMicForSiri = genericSiri || (configuration.effectiveBrowserAudio && !sendsCarLifeAudio && !configuration.usesCarLinkAAC && configuration.motorcycleProfile == nil)
+            callSource.prefersSystemVoiceFallback = genericSiri || (sendsCarLifeAudio && configuration.motorcycleProfile == nil && !configuration.usesCarLinkAAC)
             if sendsCarLifeAudio {
+                callSource.vehicleMicAdmission = { [weak self] in
+                    isCurrent() && self?.carLife.allowsVehicleMic(run: run) == true
+                }
                 callSource.vehicleCallMicSource = { [weak self] rate in
                     self?.carLife.callMicrophoneSource(run: run, rate: rate, isCurrent: isCurrent)
                 }

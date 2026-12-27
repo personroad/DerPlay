@@ -91,6 +91,8 @@ public struct LinkOptions: Sendable {
     /// is a zero i32 LE length, not an encoded picture. Other profiles keep their
     /// original no-reply behavior. Compatibility with each Wi-Fi peer needs testing.
     public var replyToEmptyVideoPull: Bool = false
+    /// Ordinary EasyConn only: a live call owns type 4 until its real STOP/retirement.
+    public var protectTelephonyLaneFromProgram: Bool = false
     /// Setup "Disable touchscreen": never advertise `supportScreenTouch` (wins over
     /// `LinkConfiguration.forceTouchscreen`). Not in `LinkConfiguration` (contract change requested).
     public var forceNonTouch: Bool = false

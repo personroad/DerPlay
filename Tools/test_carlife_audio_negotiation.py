@@ -49,8 +49,8 @@ call_sink = part(output, "    func callPlaybackSink(", "    func voiceSessionID(
 media = (root / "App/Protocols/CarPlay/Media/CarPlayMediaSession.swift").read_text()
 assert 'let isCall = streamType == 100 && voiceType == "telephony"' in media
 assert 'let callPlayback = isCall ? vehicleCallPlaybackSink?()' in media
-assert 'if callPlayback == nil, voice != nil' in media
-assert 'let callMic = (callPlayback != nil || useSiriMic) && microphone.capturePort != nil' in media
+assert 'if voiceMicAdmitted, callPlayback == nil, voice != nil' in media
+assert 'let callMic = voiceMicAdmitted && (callPlayback != nil || useSiriMic) && microphone.capturePort != nil' in media
 assert 'vehicleCallMicSource?(format.sampleRate)' in media
 assert 'vehicleMic: mic, callMic: callMic, explicitVoiceInput: privateVehicleVoice' in media
 assert 'callSource.vehicleCallPlaybackSink =' in receiver
@@ -201,6 +201,7 @@ private final class Session {
     func scheduleNavigationExpiry(on queue: DispatchQueue, at deadline: DispatchTime) {}
     var lastBufferedMedia: UInt64?, navigationDeadline: DispatchTime?
     var voiceOwner: UUID?, reportedVRData = false
+    var peerVoiceMic: CarLifeCodecEvidence.VoiceMic?
     var siriMicUnavailable: (() -> Void)?
     var voiceReady: Bool { projectionReady && channels[5]?.ready == true }
     private var voiceFormat: AudioFormat?
@@ -473,6 +474,20 @@ func runFixture(on queue: DispatchQueue) {
     let vr = Link(5)
     session.attach(vr); session.linkReady(vr)
     let siri = UUID()
+    // Actual no-car-input selection skips START while allowing the same voice downlink.
+    var systemFallbacks = 0
+    for selection in [CarLifeCodecEvidence.VoiceMic.mobile, .unsupported] {
+        session.peerVoiceMic = selection
+        let before = session.controlCommands
+        session.startVoiceMic(owner: siri, rate: 24_000, sink: { _ in preconditionFailure("unexpected car capture") }, on: queue, onUnavailable: { systemFallbacks += 1 })
+        precondition(session.controlCommands == before && session.micSink == nil)
+        session.playVoice(VehiclePCM16(buffer)!, owner: siri)
+        session.stopVoiceMic(owner: siri)
+        precondition(session.voiceOwner == siri && session.controlCommands == before)
+        session.stopVoice(owner: siri)
+    }
+    precondition(systemFallbacks == 2)
+    session.peerVoiceMic = .headUnit
     session.startVoiceMic(owner: siri, rate: 48_000, sink: { _ in }, on: queue, onUnavailable: {})
     session.startVoiceMic(owner: siri, rate: 48_000, sink: { _ in }, on: queue, onUnavailable: {})
     precondition(session.controlCommands == [0x00010024])
@@ -480,6 +495,14 @@ func runFixture(on queue: DispatchQueue) {
     precondition(session.controlCommands == [0x00010024])
     session.stopVoice(owner: siri)
     precondition(session.controlCommands == [0x00010024, 0x00010023])
+    let duplexOwner = UUID()
+    session.startVoiceMic(owner: duplexOwner, rate: 24_000, sink: { _ in }, on: queue, onUnavailable: {})
+    session.playVoice(VehiclePCM16(buffer)!, owner: duplexOwner)
+    let downlinkCommands = session.audioCommands
+    session.stopVoiceMic(owner: duplexOwner)
+    precondition(session.voiceOwner == duplexOwner && session.micSink == nil && session.audioCommands == downlinkCommands)
+    session.stopVoice(owner: duplexOwner)
+    precondition(session.voiceOwner == nil && session.audioCommands.last == 0x00050004)
     // Actual resampling path: 16k LE constant + nonzero signed values, 20ms frames.
     // Different owners must not let the previous negotiated Siri stream retire the next one.
     for rate in [24_000, 48_000] {
@@ -577,7 +600,7 @@ queue.sync {
 with tempfile.TemporaryDirectory() as tmp:
     main = Path(tmp) / "main.swift"
     main.write_text(
-        fixture.replace("// PROTO_WRITER", part(output, "struct CarLifeProtoWriter {", "/// Diagnostic evidence only"))
+        fixture.replace("// PROTO_WRITER", part(output, "struct CarLifeProtoWriter {", "/// Diagnostic evidence only") + "\nstruct CarLifeCodecEvidence {\n" + part(output, "    enum VoiceMic:", "    static func voiceMic(") + "}\n")
         .replace("// NAVIGATION_IDLE\n", navigation_idle)
         .replace("// PCM_QUEUE", pcm_queue)
         .replace("// SESSION", readiness + audio_format + call_readiness + links + video + call_write + voice_capture)

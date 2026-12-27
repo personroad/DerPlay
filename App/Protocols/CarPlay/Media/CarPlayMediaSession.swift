@@ -73,6 +73,8 @@ final class CarPlayMediaSession {
     var vehicleVoiceSink: ((Int, String, UUID) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)?
     var vehicleCallPlaybackSink: (() -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)?
     var usesCallMicForSiri = false
+    var prefersSystemVoiceFallback = false
+    var vehicleMicAdmission: (() -> Bool)?
     var vehicleCallMicSource: ((Int) -> CarPlayCallMicSource?)?
     var compatibleMediaAAC: ((Data, UInt64, Int) -> Bool)?
     var onMediaAAC48: ((Data, UInt64) -> Void)?
@@ -232,10 +234,11 @@ final class CarPlayMediaSession {
                 // Generic EasyConn opts in to the existing cancellable call microphone.
                 // Other voice paths retain their original request/stop contract.
                 let useSiriMic = usesCallMicForSiri && isSiri && voice != nil
-                let callMic = (callPlayback != nil || useSiriMic) && microphone.capturePort != nil
+                let voiceMicAdmitted = !privateVehicleVoice || vehicleMicAdmission?() != false
+                let callMic = voiceMicAdmitted && (callPlayback != nil || useSiriMic) && microphone.capturePort != nil
                     ? vehicleCallMicSource?(format.sampleRate) : nil
                 let mic: ((((Data) -> Void)?, (() -> Void)?) -> Void)?
-                if callPlayback == nil, voice != nil, privateVehicleVoice,
+                if voiceMicAdmitted, callPlayback == nil, voice != nil, privateVehicleVoice,
                    microphone.capturePort != nil, let request = vehicleMicRequest {
                     mic = { sink, unavailable in request(streamType, format.sampleRate, voiceOwner, sink, unavailable) }
                 } else { mic = nil }
@@ -281,7 +284,8 @@ final class CarPlayMediaSession {
                     }
                     output.start(onBrowserAudio: browser, onMediaAAC: mediaAAC, compatibleAAC: browser != nil ? compatibleAAC : nil, onVehicleVoice: voice,
                                  vehicleMic: mic, callMic: callMic, explicitVoiceInput: privateVehicleVoice,
-                                 preferBuiltInVoiceFallback: privateVehicleVoice && self.usesCallMicForSiri)
+                                 preferBuiltInVoiceFallback: privateVehicleVoice && (self.usesCallMicForSiri || self.prefersSystemVoiceFallback),
+                                 retryPermittedVoiceResume: privateVehicleVoice && self.prefersSystemVoiceFallback)
                     if isCall {
                         let input = microphone.capturePort == nil ? "unavailable" :
                             (mic != nil || callMic != nil ? "vehicle" : "system")

@@ -11,6 +11,14 @@ final class MediaAudioInterruptionGate {
     private let lock = NSLock()
     private var blocked = false
     private var interrupted = false
+    private var resumeObservers: [UUID: () -> Void] = [:]
+    func observePermittedResume(_ callback: @escaping () -> Void) -> UUID {
+        lock.lock(); defer { lock.unlock() }
+        let id = UUID(); resumeObservers[id] = callback; return id
+    }
+    func removeResumeObserver(_ id: UUID) {
+        lock.lock(); defer { lock.unlock() }; resumeObservers.removeValue(forKey: id)
+    }
     #if os(iOS)
     private var observer: NSObjectProtocol?
     init() {
@@ -24,9 +32,13 @@ final class MediaAudioInterruptionGate {
     deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
     #endif
     func update(began: Bool, mayResume: Bool) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        let wasBlocked = blocked
         if began { interrupted = true; blocked = true }
         else if interrupted { interrupted = false; blocked = !mayResume }
+        let callbacks = wasBlocked && !blocked ? Array(resumeObservers.values) : []
+        lock.unlock()
+        callbacks.forEach { $0() }
     }
     var allowsActivation: Bool {
         lock.lock(); defer { lock.unlock() }; return !blocked
@@ -228,6 +240,7 @@ final class CarPlayAudio {
     var onNativePCMFormat: ((AVAudioFormat) -> Void)?
     private var cancelCallMic: (() -> Void)?
     private var reportedBlockedVoiceInput = false
+    private var permittedResumeObserver: UUID?
     private var onVehicleVoice: ((AVAudioPCMBuffer?, UInt64) -> Void)?
     private var onMediaAAC: ((Data, UInt64) -> Void)?
     private var compatibleAAC: ((Data, UInt64, Int) -> Bool)?
@@ -262,13 +275,22 @@ final class CarPlayAudio {
 
     func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?, onMediaAAC: ((Data, UInt64) -> Void)?, compatibleAAC: ((Data, UInt64, Int) -> Bool)? = nil, onVehicleVoice: ((AVAudioPCMBuffer?, UInt64) -> Void)? = nil,
                vehicleMic: ((((Data) -> Void)?, (() -> Void)?) -> Void)? = nil, callMic: CarPlayCallMicSource? = nil,
-               explicitVoiceInput: Bool = false, preferBuiltInVoiceFallback: Bool = false) {
+               explicitVoiceInput: Bool = false, preferBuiltInVoiceFallback: Bool = false, retryPermittedVoiceResume: Bool = false) {
         queue.async {
             guard self.active, !self.isRetiring else { return }
             guard self.aacPassthrough == (onMediaAAC != nil) else { return }
             self.onVehicleVoice = onVehicleVoice
             if let microphone = self.microphone {
                 microphone.preferBuiltInVoiceFallback = preferBuiltInVoiceFallback
+                if retryPermittedVoiceResume && explicitVoiceInput && self.permittedResumeObserver == nil {
+                    self.permittedResumeObserver = self.interruptionGate.observePermittedResume { [weak self] in
+                        self?.queue.async { [weak self] in
+                            guard let self, self.active, !self.isRetiring, self.startMicrophoneWithoutDownlink,
+                                  self.cancelCallMic == nil, !self.microphoneStartRequested else { return }
+                            self.startSystemMicrophone()
+                        }
+                    }
+                }
                 microphone.reportVoiceSubmission = explicitVoiceInput
                 microphone.carLifeVoiceRole = self.carLifeVoiceRole
                 if self.audioEvidence != nil {
@@ -345,6 +367,11 @@ final class CarPlayAudio {
                             // Retire private capture on interruption; a fresh negotiated input
                             // stream is required before recording can restart.
                             if let microphone = self.microphone {
+                                // A not-yet-started negotiated system fallback may wait for
+                                // a permitted resume. Already-started/pending activations
+                                // still retire and require a fresh stream.
+                                if self.permittedResumeObserver != nil, self.startMicrophoneWithoutDownlink,
+                                   !self.microphoneStartRequested { return }
                                 microphone.cancelPendingActivation()
                                 DispatchQueue.main.async { microphone.stop() }
                             }
@@ -711,6 +738,7 @@ final class CarPlayAudio {
 
     private func stopOnQueue() {
         guard active else { return }; active = false
+        if let id = permittedResumeObserver { interruptionGate.removeResumeObserver(id); permittedResumeObserver = nil }
         retireVehicleMic()
         onVehicleVoice?(nil, 0)
         onVehicleVoice = nil

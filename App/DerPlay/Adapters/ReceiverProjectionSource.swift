@@ -58,6 +58,14 @@ public typealias ReceiverVehicleCallMic = (_ receive: @escaping (Data) -> Void,
 public protocol ReceiverVehicleCallMicrophoneSession: ReceiverMediaSession {
     var usesCallMicForSiri: Bool { get set }
     var vehicleCallMicSource: ((Int) -> ReceiverVehicleCallMic?)? { get set }
+    var prefersSystemVoiceFallback: Bool { get set }
+    var vehicleMicAdmission: (() -> Bool)? { get set }
+}
+
+public extension ReceiverVehicleCallMicrophoneSession {
+    // Opt-in native policy; replacement providers retain their original behavior.
+    var prefersSystemVoiceFallback: Bool { get { false } set {} }
+    var vehicleMicAdmission: (() -> Bool)? { get { nil } set {} }
 }
 
 /// Optional native secondary-display capability; existing replacement engines need not implement it.

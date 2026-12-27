@@ -10,6 +10,13 @@
 
 import Foundation
 
+// Scope the shared type-4 lane rule to generic relays. Never infer a call from audio format.
+struct WiFiAudioLaneAdmission {
+    static func programBlocked(protect: Bool, type: Int, telephony: Bool, activeTelephony: Bool) -> Bool {
+        protect && type == 4 && !telephony && activeTelephony
+    }
+}
+
 final class LinkSession: @unchecked Sendable {
     private final class Connection: @unchecked Sendable {
         let id: Int
@@ -625,6 +632,13 @@ final class LinkSession: @unchecked Sendable {
                 window.drops["noChannel", default: 0] += frames
                 return nil
             }
+            // A delayed program frame cannot take back the lane just because the
+            // current call writer is momentarily idle. No format change or fake ACK.
+            if WiFiAudioLaneAdmission.programBlocked(protect: options.protectTelephonyLaneFromProgram,
+                    type: type, telephony: telephony, activeTelephony: wifiAudio[type]?.telephony == true) {
+                window.drops["callOwnsPlayback", default: 0] += frames
+                return nil
+            }
             // A call takes over the type-4 music lane. A separate source forces a
             // fresh start frame so queued music cannot be heard after the call begins.
             let sameFormat = wifiAudio[type]?.source == source && wifiAudio[type]?.sampleRate == sampleRate &&
@@ -947,11 +961,13 @@ final class LinkSession: @unchecked Sendable {
         }
     }
 
+    var carMicrophoneAdmitted: Bool { context.clientInfo?.admitsCarMicrophone == true }
+
     func startCarRecording(rate: Int, receive: @escaping (Data) -> Void,
                            unavailable: @escaping () -> Void) -> (() -> Void)? {
         guard [8_000, 16_000, 24_000, 32_000, 44_100, 48_000].contains(rate),
               let info = context.clientInfo else { return nil }
-        guard info.optBoolean("supportMic") || info.optInt("supportMic") == 1 else {
+        guard info.admitsCarMicrophone else {
             Log.i("LINK", "Car recording unavailable: supportMic=\(info.has("supportMic") ? info.optString("supportMic") : "unreported"); no recording request sent")
             return nil
         }

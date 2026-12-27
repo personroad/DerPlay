@@ -87,7 +87,7 @@ assert 'reportedBrowserDisplay = display' in host and 'reportedBrowserDisplay = 
 assert 'let browserAudioReport = config.browserAudio && primaryViewer != nil ? reportedBrowserDisplay : nil' in host
 for old in ['reportedBrowserMusicRate','reportedBrowserCurrentChannels','reportedBrowserMaximumChannels','reportedBrowserPCMFloat32','reportedBrowserAAC','localDecodeCapability']:
     assert old not in host
-assert 'if callPlayback == nil, voice != nil, privateVehicleVoice,' in media
+assert 'if voiceMicAdmitted, callPlayback == nil, voice != nil, privateVehicleVoice,' in media
 assert 'codec: negotiatedFormatName' in media
 assert media.count('let negotiatedFormatName =')==1
 with tempfile.TemporaryDirectory() as tmp:

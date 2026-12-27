@@ -175,6 +175,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         if rawGenericCanvas {
             options.reconnectOnMissingStreamingFrames = false
             options.replyToEmptyVideoPull = true
+            options.protectTelephonyLaneFromProgram = true
             log("亿连通用：114无新帧时采用AA-Bridge兼容零长度应答，非视频帧；Wi-Fi车机适用性待验证")
             log("亿连通用：原生视频无新帧不触发断线；保留首次开流和实际连接故障恢复")
         }
@@ -524,6 +525,13 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         condition.unlock()
         current?.offerWiFiAudio(pcm, sampleRate: sampleRate, channels: channels, source: source,
                                 navigation: navigation, telephony: telephony, isCurrent: isCurrent)
+    }
+
+    var carMicrophoneAdmitted: Bool {
+        condition.lock(); let current = closed ? nil : link; condition.unlock()
+        let admitted = current?.carMicrophoneAdmitted == true
+        condition.lock(); defer { condition.unlock() }
+        return !closed && link === current && admitted
     }
 
     func startCarRecording(rate: Int, receive: @escaping (Data) -> Void,

@@ -1279,6 +1279,14 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         #endif
     }
 
+    var carMicrophoneAdmitted: Bool {
+        #if canImport(DerPlayEasyConnCore)
+        return openCfMoto?.carMicrophoneAdmitted == true
+        #else
+        return false
+        #endif
+    }
+
     func startCarRecording(rate: Int, receive: @escaping (Data) -> Void,
                            unavailable: @escaping () -> Void) -> (() -> Void)? {
         #if canImport(DerPlayEasyConnCore)

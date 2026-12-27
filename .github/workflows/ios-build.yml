@@ -261,6 +261,7 @@ jobs:
           - { gate: build011-media, script: test_build011_media.py }
           - { gate: build012-carlife, script: test_build012_carlife.py }
           - { gate: build013-carlife, script: test_build013_carlife.py }
+          - { gate: build014-voice, script: test_build014_voice.py }
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:

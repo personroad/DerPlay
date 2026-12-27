@@ -1,3 +1,10 @@
+## 0.9.9 Build014 — Microphone admission and audio ownership (device validation pending)
+
+- Honor CarLife VOICE_MIC and generic EasyConn supportMic before attempting external capture.
+- Separate capture retirement from Siri playback; retry pending system input only on permitted interruption recovery.
+- Protect generic EasyConn call ownership against late music packets, without changing TCP queue or pacing.
+- Preserve manual orientation, Wi-Fi playback and codecs. Add authentication-stage diagnostics; legacy connection and startup remain open.
+
 ## 0.9.9 Build013 — CarLife regression work (device acceptance pending)
 
 - Authenticated INIT preflight for same-device automatic CarLife; deferred early INIT for 4.0, without authentication bypass.

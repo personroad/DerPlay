@@ -236,6 +236,52 @@ final class LinkEndToEndTests: XCTestCase {
         XCTAssertEqual(h.link.confirmedWiFiAudioChannels(), [:])
     }
 
+    func testGenericCallOwnsType4UntilRealStop() async throws {
+        let h = makeHarness { $0.protectTelephonyLaneFromProgram = true }
+        h.link.start()
+        defer { h.link.stop() }
+        await waitState(h) { $0 == .awaitingCallback }
+        let ctrl = try h.dash.openControl()
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.channelCarCtrl))
+        _ = try await ctrl.next()
+        try await ctrl.send(cmd: PxcCmd.clientInfo, json: #"{"supportMic":false}"#)
+        _ = try await ctrl.next()
+        try await ctrl.send(cmd: PxcCmd.querySpeed, json: LinkDashSamples.querySpeed)
+        _ = try await ctrl.next()
+        XCTAssertFalse(h.link.carMicrophoneAdmitted)
+        XCTAssertNil(h.link.startCarRecording(rate: 24000, receive: { _ in XCTFail("unadmitted capture") }, unavailable: {}))
+        let call = UUID(), music = UUID()
+        let speech = Data(repeating: 0x35, count: 1920)
+        let program = Data(repeating: 0x42, count: 3840)
+        h.link.offerWiFiAudio(speech, sampleRate: 48000, channels: 1, source: call, telephony: true, isCurrent: { true })
+        let start = try await ctrl.next().frame
+        XCTAssertEqual(start.cmd, PxcCmd.wifiAudioStart)
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.wifiAudioStartAck, token: start.token))
+        let acked = await linkEventually { h.link.confirmedWiFiAudioChannels() == [4: 1] }
+        XCTAssertTrue(acked)
+        h.link.offerWiFiAudio(speech, sampleRate: 48000, channels: 1, source: call, telephony: true, isCurrent: { true })
+        let first = try await ctrl.next().frame
+        XCTAssertEqual(first.cmd, PxcCmd.wifiAudioPCM)
+        XCTAssertEqual(first.payload, speech)
+        // A late music frame when the writer is idle must not start a new type-4 lane.
+        try await Task.sleep(nanoseconds: 50_000_000)
+        h.link.offerWiFiAudio(program, sampleRate: 48000, channels: 2, source: music, isCurrent: { true })
+        h.link.offerWiFiAudio(speech, sampleRate: 48000, channels: 1, source: call, telephony: true, isCurrent: { true })
+        let second = try await ctrl.next().frame
+        XCTAssertEqual(second.cmd, PxcCmd.wifiAudioPCM)
+        XCTAssertEqual(second.payload, speech)
+        h.link.offerWiFiAudio(nil, sampleRate: 0, channels: 0, source: call, telephony: true, isCurrent: { true })
+        let stop = try await ctrl.next().frame
+        XCTAssertEqual(stop.cmd, PxcCmd.wifiAudioStop)
+        XCTAssertEqual(stop.token, start.token)
+        // The transport write completes before the task's retirement defer; allow that completion.
+        try await Task.sleep(nanoseconds: 50_000_000)
+        h.link.offerWiFiAudio(program, sampleRate: 48000, channels: 2, source: music, isCurrent: { true })
+        let restarted = try await ctrl.next().frame
+        XCTAssertEqual(restarted.cmd, PxcCmd.wifiAudioStart)
+        XCTAssertNotEqual(restarted.token, start.token)
+    }
+
     func testCFDL16SessionThenTouchThenReconnect() async throws {
         let h = makeHarness()
         h.link.start()

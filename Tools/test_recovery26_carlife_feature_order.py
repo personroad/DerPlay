@@ -34,6 +34,9 @@ fixture+=part('    private enum Profile {','    // Device information')+'''    s
     func requestKeyframe(_ reason:String?){requests+=1}
     var encryptionRequested=false
     var pendingPeerFeatures:CarLifeProto?
+    var peerVoiceMic:CarLifeCodecEvidence.VoiceMic?
+    var voiceOwner:UUID?, micSink:((Data)->Void)?, callMicUnavailable:((String)->Void)?, siriMicUnavailable:(()->Void)?
+    func stopVoiceMic(owner:UUID){micSink=nil;voiceOwner=nil;callMicUnavailable=nil;siriMicUnavailable=nil}
     var permitsDeferredVideoInit=false
     var pendingVideoInit:CarLifeProto?
     private var profile:Profile?

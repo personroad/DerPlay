@@ -79,6 +79,7 @@ final class CarLifeOutput {
     private var readyMediaLinkID: UUID?
     private var readyNavigationLinkID: UUID?
     private var readyVoiceSessionID: UUID?
+    private var peerAllowsCarMic = true
     private var readyCallSessionID: UUID?
 
     /// Owner queue snapshot; these are local queued format declarations, not peer hardware reports.
@@ -104,6 +105,7 @@ final class CarLifeOutput {
         readyMediaLinkID = programAudioReady ? session?.audioLinkID(channel: 3) : nil
         readyNavigationLinkID = programAudioReady ? session?.audioLinkID(channel: 4) : nil
         readyVoiceSessionID = ready && session?.voiceReady == true ? session?.id : nil
+        peerAllowsCarMic = session?.allowsCarMic ?? true
         readyCallSessionID = session?.callPlaybackReady == true ? session?.id : nil
         // Retire buffered PCM before producers can observe the replacement link.
         if oldMediaLink != readyMediaLinkID { clearAudio(mediaQueue, reason: "retired") }
@@ -421,6 +423,13 @@ final class CarLifeOutput {
         }
     }
 
+    // Independent from channel 5 playback readiness. Only the current authenticated
+    // session can publish a negative input selection; unknown retains existing admission.
+    func allowsVehicleMic(run: UUID) -> Bool {
+        readinessLock.lock(); defer { readinessLock.unlock() }
+        return readinessRun == run && peerAllowsCarMic
+    }
+
     func voiceSessionID(run: UUID) -> UUID? {
         readinessLock.lock(); defer { readinessLock.unlock() }
         return readinessRun == run ? readyVoiceSessionID : nil
@@ -441,7 +450,7 @@ final class CarLifeOutput {
                     if isCurrent() { unavailable?() }
                 }
             } else {
-                session.stopVoice(owner: owner)
+                session.stopVoiceMic(owner: owner)
             }
         }
     }
@@ -845,7 +854,7 @@ final class CarLifeOutput {
         setNegotiationSession(nil)
         session?.close(reason: CWL("CarPlay 已停止")); session = nil
         readinessLock.lock()
-        readinessRun = nil; projectionReady = false; readyVoiceSessionID = nil
+        readinessRun = nil; projectionReady = false; peerAllowsCarMic = true; readyVoiceSessionID = nil
         readyMediaLinkID = nil; readyNavigationLinkID = nil
         readyCallSessionID = nil
         readinessLock.unlock()
@@ -1284,6 +1293,15 @@ struct CarLifeCodecEvidence {
         }.joined(separator: " ")
     }
 
+    // CarLife upstream VOICE_MIC enum: 0 head unit, 1 mobile device, 2 not supported.
+    // Missing, duplicate or unknown entries are not affirmative capability evidence.
+    enum VoiceMic: Int64 { case headUnit = 0, mobile = 1, unsupported = 2 }
+    static func voiceMic(_ payload: CarLifeProto) -> VoiceMic? {
+        let entries = payload.messages(2).filter { $0.text(1) == "VOICE_MIC" }
+        guard entries.count == 1, let value = entries.first?.number(2) else { return nil }
+        return VoiceMic(rawValue: value)
+    }
+
     static func aacSupport(_ payload: CarLifeProto) -> Bool? {
         let entries = payload.messages(2).filter { $0.text(1) == "AAC_SUPPORT" }
         guard entries.count == 1, let value = entries.first?.number(2), value == 0 || value == 1 else { return nil }
@@ -1413,6 +1431,8 @@ private final class Session {
     }
     private var encryptionRequested = false
     private var pendingPeerFeatures: CarLifeProto?
+    private var peerVoiceMic: CarLifeCodecEvidence.VoiceMic?
+    var allowsCarMic: Bool { peerVoiceMic != .mobile && peerVoiceMic != .unsupported }
     private var width: Int, height: Int, maxFPS: Int
     private var permitsDeferredVideoInit = false
     private var pendingVideoInit: CarLifeProto?
@@ -1754,6 +1774,15 @@ private final class Session {
         let codecEvidence = CarLifeCodecEvidence.featureEntries(featurePayload)
         log?("CarLife peer codec feature evidence: \(codecEvidence.isEmpty ? "none" : codecEvidence); H264/H265 capability unverified")
         log?("CarLife raw peer voice features (not local configuration): \(CarLifeCodecEvidence.voiceFeatureEvidence(featurePayload))")
+        peerVoiceMic = CarLifeCodecEvidence.voiceMic(featurePayload)
+        log?("CarLife microphone selection: peer=\(peerVoiceMic.map { String($0.rawValue) } ?? "unknown"); input=\(peerVoiceMic == .mobile || peerVoiceMic == .unsupported ? "system preferred" : "vehicle eligible"); output unchanged")
+        // A report is not an instruction to start recording. Apply on next negotiated input;
+        // if a peer explicitly withdraws car input, retire only our owned capture now.
+        if peerVoiceMic == .mobile || peerVoiceMic == .unsupported, let owner = voiceOwner, micSink != nil {
+            let call = callMicUnavailable, siri = siriMicUnavailable
+            stopVoiceMic(owner: owner)
+            if let call { call("车机报告使用手机麦克风或不支持车机录音") } else { siri?() }
+        }
         let aacCapability = CarLifeCodecEvidence.aacSupport(featurePayload)
         onAACCapability?(aacCapability)
         log?("CarLife peer AAC_SUPPORT=\(aacCapability.map { $0 ? "supported" : "unsupported" } ?? "unknown"); PCM compatibility retained")
@@ -1778,7 +1807,7 @@ private final class Session {
             ("BLUETOOTH_AUTO_PAIR", 0),
             ("BLUETOOTH_INTERNAL_UI", 0),
             ("FOCUS_UI", 0),
-            ("VOICE_MIC", 0),
+            ("VOICE_MIC", peerVoiceMic?.rawValue ?? 0),
             ("MEDIA_SAMPLE_RATE", 0),
             ("AAC_SUPPORT", 0),
             ("AUDIO_TRANSMISSION_MODE", 0),
@@ -1793,7 +1822,7 @@ private final class Session {
             log?("CarLife feature configuration response could not be sent")
             return
         }
-        log?("CarLife feature configuration sent: VOICE_MIC=0, AUDIO_TRANSMISSION_MODE=0")
+        log?("CarLife feature configuration sent: VOICE_MIC=\(features.first { $0.0 == "VOICE_MIC" }?.1 ?? 0), AUDIO_TRANSMISSION_MODE=0")
     }
 
     // MARK: Audio
@@ -1877,6 +1906,11 @@ private final class Session {
 
     func startVoiceMic(owner: UUID, rate: Int, sink: @escaping (Data) -> Void, on queue: DispatchQueue,
                        callUnavailable: ((String) -> Void)? = nil, onUnavailable: @escaping () -> Void) {
+        if let peerVoiceMic, peerVoiceMic == .mobile || peerVoiceMic == .unsupported {
+            log?("CarLife VR skipped: peer VOICE_MIC=\(peerVoiceMic.rawValue); permitted system input requested; output unchanged")
+            if let callUnavailable { callUnavailable("车机未选择车机麦克风") } else { onUnavailable() }
+            return
+        }
         let ready = callUnavailable == nil ? voiceReady : callPlaybackReady && channels[5]?.ready == true
         guard ready, (8000...48000).contains(rate), rate.isMultiple(of: 50) else {
             if let callUnavailable { callUnavailable("录音通道或格式未就绪") } else { onUnavailable() }
@@ -1915,7 +1949,7 @@ private final class Session {
         queue.asyncAfter(deadline: .now() + .milliseconds(1800)) { [weak self] in
             guard let self, self.active, self.micAttempt == attempt,
                   self.micSink != nil, !self.reportedVRData else { return }
-            self.stopVoice(owner: owner)
+            self.stopVoiceMic(owner: owner)
             self.log?("VR Siri microphone timed out; current stream may use permitted system input; playback remains available")
             onUnavailable()
         }
@@ -1936,21 +1970,28 @@ private final class Session {
 
     func stopVoice(owner: UUID) {
         guard voiceOwner == owner else { return }
-        if micSink != nil, channels[1]?.ready == true { send(1, 0x00010023) }
+        stopVoiceMic(owner: owner)
         if voiceFormat != nil { send(5, 0x00050004) }
         voiceOwner = nil
         voiceFormat = nil
+    }
+
+    /// Retiring input must not stop the same owner's Siri downlink.
+    func stopVoiceMic(owner: UUID) {
+        guard voiceOwner == owner else { return }
+        if micSink != nil, channels[1]?.ready == true { send(1, 0x00010023) }
         micSink = nil
         micAttempt = nil
         siriMicUnavailable = nil
         callMicUnavailable = nil
         callMicDeadline = nil
         micBuffer.removeAll(keepingCapacity: true)
+        if voiceFormat == nil { voiceOwner = nil }
     }
 
     private func loseCallMic(reason: String) {
         guard let owner = voiceOwner, let unavailable = callMicUnavailable else { return }
-        stopVoice(owner: owner)
+        stopVoiceMic(owner: owner)
         unavailable(reason)
     }
 
@@ -2203,7 +2244,10 @@ private final class Session {
 
     func transportFailure() -> String? {
         if channels[1]?.stalled == true { return CWL("车机控制连接写入超时") }
-        if !authenticated, DispatchTime.now().uptimeNanoseconds - createdAt.uptimeNanoseconds >= 30_000_000_000 { return CWL("车机认证超时") }
+        if !authenticated, DispatchTime.now().uptimeNanoseconds - createdAt.uptimeNanoseconds >= 30_000_000_000 {
+            log?("CarLife authentication timeout evidence: deviceSent=\(deviceSent) challengeAnswered=\(authAnswered) resultAccepted=\(authAccepted) deferredINIT=\(pendingVideoInit != nil); no media authorized")
+            return CWL("车机认证超时")
+        }
         return nil
     }
 

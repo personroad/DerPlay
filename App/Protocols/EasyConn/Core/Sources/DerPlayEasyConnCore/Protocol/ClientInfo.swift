@@ -60,6 +60,9 @@ public struct BikeClientInfo: Sendable, Equatable {
     /// `optBoolean(key, fallback)`: booleans or the strings "true"/"false" (any case).
     public func optBoolean(_ key: String, _ fallback: Bool = false) -> Bool { PxcOrgJSON.bool(json[key]) ?? fallback }
 
+    /// Existing recording admission; absent/negative declarations never start carRecordStart.
+    public var admitsCarMicrophone: Bool { optBoolean("supportMic") || optInt("supportMic") == 1 }
+
     // MARK: Fields
 
     /// `HUID`, falling back to `huid`; empty → nil (Android `carHuid`).

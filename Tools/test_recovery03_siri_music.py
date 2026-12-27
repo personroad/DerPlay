@@ -26,8 +26,10 @@ func siriEnabled(_ configuration: ReceiverConfiguration) -> Bool {
 '''+mode+'''
     return genericSiri
 }
-func selectedMic(usesCallMicForSiri: Bool, streamType: Int, voiceType: String, hasVoice: Bool, hasCallPlayback: Bool, hasPort: Bool, rate: Int, available: Bool) -> Int? {
+func selectedMic(usesCallMicForSiri: Bool, streamType: Int, voiceType: String, hasVoice: Bool, hasCallPlayback: Bool, hasPort: Bool, rate: Int, available: Bool, admitted: Bool = true) -> Int? {
     let isSiri = streamType == 100 && voiceType == "speechrecognition"
+    let privateVehicleVoice = streamType == 100 && (voiceType == "telephony" || isSiri)
+    let vehicleMicAdmission: (() -> Bool)? = { admitted }
     let voice: Int? = hasVoice ? 1 : nil
     let callPlayback: Int? = hasCallPlayback ? 1 : nil
     let microphone = (capturePort: hasPort ? Optional(42) : nil, unused: 0)
@@ -52,17 +54,20 @@ for p in [nil]+MotorcycleProfile.allCases.map(Optional.some) {
     modes+=1
  }}}}}
 }
+func privateVehicleVoiceCase(_ stream:Int,_ type:String)->Bool { stream == 100 && ["telephony","speechrecognition"].contains(type) }
 var decisions=0
 for enabled in [false,true] { for stream in [100,101,102] { for type in ["speechrecognition","telephony","navigation","media"] { for voice in [false,true] { for call in [false,true] { for port in [false,true] { for available in [false,true] { for rate in [16000,24000,48000] {
     let expected = (call || (enabled && stream == 100 && type == "speechrecognition" && voice)) && port && available ? rate : nil
     precondition(selectedMic(usesCallMicForSiri:enabled,streamType:stream,voiceType:type,hasVoice:voice,hasCallPlayback:call,hasPort:port,rate:rate,available:available)==expected)
-    decisions+=1
+    let denied = privateVehicleVoiceCase(stream, type) ? nil : expected
+    precondition(selectedMic(usesCallMicForSiri:enabled,streamType:stream,voiceType:type,hasVoice:voice,hasCallPlayback:call,hasPort:port,rate:rate,available:available,admitted:false)==denied)
+    decisions+=2
 }}}}}}}}
 print("PASS: \\(modes) mode/rate vectors (contradictory browser/CarLife cases excluded from rate assertion); \\(decisions) actual SETUP microphone selection vectors")
 '''
 assert 'callSource.usesCallMicForSiri = genericSiri || (configuration.effectiveBrowserAudio && !sendsCarLifeAudio && !configuration.usesCarLinkAAC && configuration.motorcycleProfile == nil)' in receiver
 assert 'if isSiri { browserCallRecipient = recipient }' in receiver
-assert 'preferBuiltInVoiceFallback: privateVehicleVoice && self.usesCallMicForSiri' in media
+assert 'preferBuiltInVoiceFallback: privateVehicleVoice && (self.usesCallMicForSiri || self.prefersSystemVoiceFallback)' in media
 assert 'if genericSiri, isPrompt, pxcAudio != nil' in receiver
 assert 'return self?.motorcyclePXC.wifiNavigationOutput(isCurrent: isCurrent)' in receiver
 assert 'return isPrompt && type != "speechrecognition" ? navigation : nil' in receiver

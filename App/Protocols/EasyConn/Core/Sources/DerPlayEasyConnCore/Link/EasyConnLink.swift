@@ -177,6 +177,13 @@ public final class EasyConnLink: @unchecked Sendable {
                                 navigation: navigation, telephony: telephony, isCurrent: isCurrent)
     }
 
+    public var carMicrophoneAdmitted: Bool {
+        lock.lock(); let current = session; lock.unlock()
+        let admitted = current?.carMicrophoneAdmitted == true
+        lock.lock(); defer { lock.unlock() }
+        return session === current && admitted
+    }
+
     public func startCarRecording(rate: Int, receive: @escaping (Data) -> Void,
                                   unavailable: @escaping () -> Void) -> (() -> Void)? {
         lock.lock()
