@@ -65,7 +65,18 @@ began = s[s.index("if type == .began"):s.index("guard type == .ended")]
 assert "self.cancelRecovery()" in began
 ended = s[s.index("guard type == .ended"):s.index("center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification")]
 assert 'self.revive(reason: CWL("音频中断结束"))' in ended
-assert "InterruptionOption" not in ended and "audioLease.release()" not in ended
+# Build017 records the resume hint without making it a playback recovery gate.
+assert 'let options = AVAudioSession.InterruptionOptions(rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)' in ended
+assert 'shouldResume=\\(options.contains(.shouldResume))' in ended
+assert ended.count('options.contains(.shouldResume)') == 1
+assert "audioLease.release()" not in ended
+# Exact non-comment statements prevent the diagnostic from changing recovery policy.
+assert [line.strip() for line in ended.splitlines() if line.strip() and not line.strip().startswith("//")][:4] == [
+    'guard type == .ended else { return }',
+    'let options = AVAudioSession.InterruptionOptions(rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)',
+    'self.onLog?("Background audio interruption evidence: ended; shouldResume=\\(options.contains(.shouldResume)); playback recovery is not microphone permission")',
+    'self.revive(reason: CWL("音频中断结束"))',
+]
 reset = s[s.index("center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification"):s.index("center.addObserver(forName: AVAudioSession.routeChangeNotification")]
 assert reset.index("self?.cancelRecovery()") < reset.index("self?.player = nil") < reset.index("self?.revive(")
 assert "ProjectionAudioSession.endMediaSession(" not in s

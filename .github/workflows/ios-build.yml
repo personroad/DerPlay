@@ -264,6 +264,7 @@ jobs:
           - { gate: build014-voice, script: test_build014_voice.py }
           - { gate: build015-native-input, script: test_build015_native_input.py }
           - { gate: build016-input-sync, script: test_build016_input_sync.py }
+          - { gate: build017-audio-profile, script: test_build017_audio_profile.py }
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:

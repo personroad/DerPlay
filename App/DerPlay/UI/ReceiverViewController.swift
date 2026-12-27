@@ -104,6 +104,30 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }, for: .valueChanged)
         return toggle
     }
+    // The experiment is scoped to ordinary same-device CarLife/generic EasyConn.
+    // A saved choice is per protocol, not a cached report about any peer.
+    private var noMicAudioProfileKey: String? {
+        guard modeControl.selectedSegmentIndex == 1,
+              outputMode == .carLife || outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true else { return nil }
+        return "derplay.noMicAudioProfile.\(outputMode.rawValue)"
+    }
+    private var noMicAudioProfile: NativeNoMicAudioProfile {
+        guard let key = noMicAudioProfileKey else { return .playbackCompatibility }
+        return NativeNoMicAudioProfile(rawValue: UserDefaults.standard.integer(forKey: key)) ?? .playbackCompatibility
+    }
+    private func noMicAudioProfileMenu() -> ChoiceMenu {
+        let menu = ChoiceMenu(items: ["车载播放优先", "语音输入显式零（试验）", "全部输入显式零（试验）"], wrapsTitle: true)
+        let key = noMicAudioProfileKey
+        menu.selectedSegmentIndex = noMicAudioProfile.rawValue
+        menu.isEnabled = connectionSettingsEditable && key != nil
+        menu.addAction(UIAction { [weak self, weak menu] _ in
+            guard let self, let menu, let key, self.connectionSettingsEditable,
+                  key == self.noMicAudioProfileKey,
+                  let profile = NativeNoMicAudioProfile(rawValue: menu.selectedSegmentIndex) else { return }
+            UserDefaults.standard.set(profile.rawValue, forKey: key)
+        }, for: .valueChanged)
+        return menu
+    }
     private let videoOutputSwitch = UISwitch()
     private let browserMapSwitch = UISwitch()
     private let videoOutputPortField = UITextField()
@@ -2886,6 +2910,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             (config.carLifeAutomaticRaster || config.carLifeAutomaticFPS)
         config.nativeInputPreflightEnabled = modeControl.selectedSegmentIndex == 1 && config.audioEnabled &&
             (config.carLifeEnabled || config.usesGenericEasyConnAudio)
+        config.nativeNoMicAudioProfile = noMicAudioProfile
         config.carLifeCanvasDirection = carLifeCanvasDirection
         let carLifeAddress = (carLifeAddressField.text ?? "").trimmingCharacters(in: .whitespaces)
         config.carLifeAddress = !config.carLifeEnabled || carLifeAddress.isEmpty ? nil : carLifeAddress
@@ -5983,6 +6008,10 @@ extension ReceiverViewController {
                 networkRows.append(.page(CWL("Wi-Fi 网络"), icon: ("wifi", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
                 var carPlayRows: [SettingsRow] = []
                 carPlayRows.append(.control(CWL("原生音频"), icon: ("speaker.wave.2", .systemBlue), self.carPlayAudioChannelSwitch()))
+                if noMicAudioProfileKey != nil {
+                    carPlayRows.append(.control("无麦克风音频策略", icon: ("mic.slash", .systemOrange), self.noMicAudioProfileMenu()))
+                    carPlayRows.append(.guide("无麦克风音频策略说明", icon: ("info.circle", .systemBlue), "仅对当前明确报告无车载麦克风的 CarLife/通用亿连生效。车载播放优先沿用已验证的兼容音频声明，语音输入不保证；两种显式零试验可能使所有音频回到系统。停车后停止并重启连接测试；异常时恢复车载播放优先。关闭原生音频可使用完整系统路由。"))
+                }
                 if isLocalCarPlayOnly {
                     carPlayRows.append(.guide("本机音频", icon: ("speaker.wave.2", .systemOrange), "默认使用系统/蓝牙音频。开启原生音频后须停止并重启，测试本机接收播放；如无声、回声或路由异常请关闭。"))
                 }

@@ -284,7 +284,7 @@ final class CarPlayAudio {
             self.onVehicleVoice = onVehicleVoice
             self.nativeVoiceRoutingOnly = nativeVoiceRoutingOnly
             if nativeVoiceRoutingOnly && callMic == nil && vehicleMic == nil {
-                self.onLog?("CarPlay native voice input: system routing expected; application capture disabled; actual OS route unverified")
+                self.onLog?("CarPlay native voice input: no admitted accessory capture; application capture disabled; system route not established")
             }
             if let microphone = self.microphone {
                 microphone.preferBuiltInVoiceFallback = preferBuiltInVoiceFallback && !nativeVoiceRoutingOnly
@@ -364,6 +364,12 @@ final class CarPlayAudio {
                     let options = AVAudioSession.InterruptionOptions(rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
                     self?.queue.async { [weak self] in
                         guard let self, self.active else { return }
+                        if self.nativeVoiceRoutingOnly {
+                            let session = AVAudioSession.sharedInstance()
+                            let inputs = session.currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ",")
+                            let outputs = session.currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ",")
+                            self.onLog?("CarPlay voice interruption evidence: type=\(type.rawValue) shouldResume=\(options.contains(.shouldResume)) gate=\(self.interruptionGate.activationState) inputs=\(inputs) outputs=\(outputs); app route only")
+                        }
                         if type == .began {
                             self.playbackInterrupted = true
                             self.retirePlaybackGraph()

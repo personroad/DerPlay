@@ -83,6 +83,8 @@ final class Output {
         var onVideoNegotiation: ((ProjectionVideoFormat, ProjectionVideoFormat, @escaping () -> Bool) -> Void)? = nil
         var onProjectionReadiness: (() -> Void)? = nil
         var onTimedTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)? = nil
+        var prepareInitialVideo: ((ProjectionVideoFormat) -> ProjectionVideoFormat)? = nil
+        var onInitialVideoCommitted: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)? = nil
     }
     func start(targetAddress: String?, width: Int, height: Int, fps: Int, readinessRun: UUID? = nil, callbacks: Callbacks) {
         if let timed = callbacks.onTimedTouches {

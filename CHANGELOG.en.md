@@ -1,3 +1,7 @@
+## 0.9.9 Build017
+
+- Prefer the previously observed vehicle playback compatibility profile for peers reporting no microphone. Add opt-in explicit-zero input-field trials; keep accessory capture blocked, and log actual serialized fields. Native voice routing remains unverified.
+
 ## 0.9.9 Build016
 
 - Preflight live microphone evidence for standard CarLife and generic EasyConn; unknown remains compatibility.

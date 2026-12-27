@@ -11,7 +11,7 @@ h=read('App/Protocols/CarPlay/Receiver/NativeReceiver.swift')
 cl=read('App/Protocols/CarLife/CarLifeOutput.swift')
 l=read('App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore/Link/LinkSession.swift')
 assert 'control.isEncrypted && authenticated ? nativeInputPolicy.declaration(liveUnavailable: live) : live' in c
-assert 'NativeAccessoryInputPolicy.withoutInput(baseline)' in c
+assert 'nativeNoMicAudioProfile.declaration(baseline, unavailable: suppress)' in c
 assert 'nativeInputPolicy.suppressCapture(liveUnavailable:' in c
 assert 'privatePlayback: requestedMicrophone.privatePlayback, capturePort: nil' in m
 assert 'requested: requestedMicrophone.requested' in m

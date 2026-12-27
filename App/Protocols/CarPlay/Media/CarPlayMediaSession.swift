@@ -220,7 +220,7 @@ final class CarPlayMediaSession {
                 let microphone = suppressAccessoryInput ? ProjectionMicrophoneDecision(requested: requestedMicrophone.requested,
                     privatePlayback: requestedMicrophone.privatePlayback, capturePort: nil) : requestedMicrophone
                 if suppressAccessoryInput && requestedMicrophone.requested {
-                    onLog?("CarPlay native input mismatch: peer still requests accessory input; no local capture; native route renegotiation unverified")
+                    onLog?("CarPlay native input mismatch: peer still requests accessory input; no admitted vehicle capture; native route renegotiation unverified")
                 }
                 let mediaAAC = streamType == 102 && format.isAAC && format.sampleRate == 48000 && format.channels == 2 &&
                     !microphone.privatePlayback && !microphone.requested ? onMediaAAC48 : nil

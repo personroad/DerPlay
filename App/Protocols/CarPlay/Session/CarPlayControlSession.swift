@@ -25,6 +25,7 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     private let carLifeVoiceEvidenceEnabled: Bool
     private let nativeAccessoryInputUnavailable: (() -> Bool?)?
     private var nativeInputPolicy = NativeAccessoryInputPolicy()
+    private let nativeNoMicAudioProfile: NativeNoMicAudioProfile
     // Read by the native receiver only on its owner queue and for the current verified session.
     var declaredAccessoryInputUnavailable: Bool? { nativeInputPolicy.declaredUnavailable }
     var hasActiveNativeVoice: Bool {
@@ -33,7 +34,8 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     }
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool?)? = nil) {
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool?)? = nil, nativeNoMicAudioProfile: NativeNoMicAudioProfile = .playbackCompatibility) {
+        self.nativeNoMicAudioProfile = nativeNoMicAudioProfile
         self.nativeAccessoryInputUnavailable = nativeAccessoryInputUnavailable
         self.carLifeVoiceEvidenceEnabled = carLifeVoiceEvidenceEnabled
         self.useUptimeClock = useUptimeClock
@@ -148,8 +150,10 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 let report = unavailable()
                 let live = report == true
                 let suppress = control.isEncrypted && authenticated ? nativeInputPolicy.declaration(liveUnavailable: live) : live
-                body = suppress ? try NativeAccessoryInputPolicy.withoutInput(baseline) : baseline
-                log("CarPlay native input declaration: accessory=\(suppress ? "unavailable" : "compatibility"); currentReport=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown"); OS input route not verified; output unchanged")
+                body = try nativeNoMicAudioProfile.declaration(baseline, unavailable: suppress)
+                let profile = suppress ? nativeNoMicAudioProfile.evidenceName : "normal-compatibility"
+                log("CarPlay native input policy: profile=\(profile); frozenReport=\(suppress ? "unavailable" : "compatibility"); currentReport=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown"); captureSuppressed=\(suppress || live); OS input route not verified; output unchanged")
+                log("CarPlay actual input field evidence: " + CarPlayInfo.inputFieldEvidence(body))
             } else { body = baseline }
             log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; " + CarPlayInfo.audioDeclarationEvidence(body) + "; peer presentation unverified")
             return RTSPResponse(body: body, contentType: "application/x-apple-binary-plist")
@@ -178,6 +182,17 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                     log("CarLife voice evidence updateVocoderInfo paramsDictionary=\(params != nil) fields=\(fields) numericFields=\(numeric); observation only")
                 }
                 if type == "modesChanged", let params = command["params"] as? [String: Any] {
+                    // Observe documented resource ownership and app-state transitions only.
+                    // No invented changeModes request, route selection, or acknowledgement.
+                    if nativeAccessoryInputUnavailable != nil {
+                        for state in params["appStates"] as? [[String: Any]] ?? [] {
+                            let evidence = ["appStateID", "state", "speechMode", "entity"].compactMap { key -> String? in
+                                guard let value = state[key] as? NSNumber else { return nil }
+                                return "\(key)=\(value)"
+                            }
+                            if !evidence.isEmpty { log("CarPlay app state evidence: " + evidence.joined(separator: ", ")) }
+                        }
+                    }
                     for resource in params["resources"] as? [[String: Any]] ?? [] {
                         let fields = ["resourceID", "entity", "permanentEntity"].compactMap { key -> String? in
                             guard let value = resource[key] as? NSNumber else { return nil }

@@ -2,6 +2,39 @@
 // Capability profile adapted from PlayPort AirPlayInfoPlist/AirPlayHid.
 import Foundation
 
+/// Host-side diagnostic selection, never a new CarPlay wire capability. The
+/// compatibility profile preserves the previously observed audio transport, NOT
+/// evidence of physical microphone support. The two zero-mask variants are
+/// explicit, user-selected experiments; no claim of native routing success.
+enum NativeNoMicAudioProfile: Int, CaseIterable {
+    case playbackCompatibility = 0
+    case voiceRolesExplicitZero = 1
+    case allExplicitZero = 2
+
+    var evidenceName: String {
+        switch self {
+        case .playbackCompatibility: return "playback-compatibility"
+        case .voiceRolesExplicitZero: return "voice-roles-explicit-zero"
+        case .allExplicitZero: return "all-explicit-zero"
+        }
+    }
+
+    func declaration(_ baseline: Data, unavailable: Bool) throws -> Data {
+        guard unavailable, self != .playbackCompatibility else { return baseline }
+        guard var info = try PropertyListSerialization.propertyList(from: baseline, options: [], format: nil) as? [String: Any],
+              var profiles = info["audioFormats"] as? [[String: Any]] else { return baseline }
+        for i in profiles.indices {
+            guard profiles[i]["audioInputFormats"] != nil else { continue }
+            let role = profiles[i]["audioType"] as? String
+            if self == .allExplicitZero || role == "telephony" || role == "speechRecognition" {
+                profiles[i]["audioInputFormats"] = 0
+            }
+        }
+        info["audioFormats"] = profiles
+        return try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+    }
+}
+
 /// The accessory input decision is frozen on the first /info of one control connection.
 /// Later withdrawal prevents local capture but cannot claim iOS has renegotiated.
 struct NativeAccessoryInputPolicy {
@@ -169,6 +202,18 @@ enum CarPlayInfo {
             return "\(type)/\(category):out=0x\(String(output, radix: 16))/in=0x\(String(input, radix: 16))"
         }
         return "audioFormats=\(entries.joined(separator: ","))"
+    }
+
+    /// Distinguish absent from explicit zero on the actual binary plist. The
+    /// legacy numeric summary alone conflated these two wire representations.
+    static func inputFieldEvidence(_ body: Data) -> String {
+        guard let info = (try? PropertyListSerialization.propertyList(from: body, options: [], format: nil)) as? [String: Any],
+              let profiles = info["audioFormats"] as? [[String: Any]] else { return "inputFields=absent" }
+        return "inputFields=" + profiles.compactMap { entry -> String? in
+            guard let type = entry["type"] as? Int, let role = entry["audioType"] as? String else { return nil }
+            let value = (entry["audioInputFormats"] as? Int).map { "0x" + String($0, radix: 16) } ?? "absent"
+            return "\(type)/\(role):\(value)"
+        }.joined(separator: ",")
     }
 
     /// Inspect only geometry in the actual serialized response, never identifiers or credentials.

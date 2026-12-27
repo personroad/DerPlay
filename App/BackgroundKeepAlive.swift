@@ -99,10 +99,13 @@ final class BackgroundKeepAlive {
                           let self, self.isRunning else { return }
                     if type == .began {
                         self.onLog?("后台保持音频已中断，保留当前投屏")
+                        self.onLog?("Background audio interruption evidence: began; playback recovery is not microphone permission")
                         self.cancelRecovery()
                         return
                     }
                     guard type == .ended else { return }
+                    let options = AVAudioSession.InterruptionOptions(rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+                    self.onLog?("Background audio interruption evidence: ended; shouldResume=\(options.contains(.shouldResume)); playback recovery is not microphone permission")
                     // CarWithin resumes its opted-in silent player here. The
                     // resumption hint for audible media is handled by the provider.
                     self.revive(reason: CWL("音频中断结束"))
@@ -200,6 +203,10 @@ final class BackgroundKeepAlive {
                     }
                 } catch {
                     ok = false
+                    if self.restarts <= 3 || self.restarts % 10 == 0 {
+                        let failure = error as NSError
+                        self.onLog?("Background audio recovery failed: domain=\(failure.domain) code=\(failure.code); auxiliary playback only")
+                    }
                 }
                 if !ok {
                     // Hold the lease until the user ends background playback.
