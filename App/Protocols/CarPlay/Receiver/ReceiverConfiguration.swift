@@ -21,7 +21,7 @@ struct ReceiverConfiguration {
     var wifiChannel: UInt8 = 36
     var audioEnabled = true
     // Host-only, current-run query. Nil leaves unrelated protocols unchanged.
-    var nativeAccessoryInputUnavailable: (() -> Bool)? = nil
+    var nativeAccessoryInputUnavailable: (() -> Bool?)? = nil
     var browserAudio = false
     /// The browser may advertise/receive audio only when the session declares
     /// CarPlay audio capability and a browser output exists. The browser flag identifies the transport, not a user preference.
@@ -54,6 +54,8 @@ struct ReceiverConfiguration {
     var carLifeEnabled = false
     // Only same-device CarLife automatic negotiation uses the authenticated INIT preflight.
     var carLifePreflightEnabled = false
+    // Same-device ordinary CarLife / generic EasyConn, independent of video direction.
+    var nativeInputPreflightEnabled = false
     var carLifeAutomaticRaster = false
     var carLifeAutomaticFPS = false
     var carLifeCanvasDirection: ProjectionConfigurationPolicy.CarLifeCanvasDirection = .report

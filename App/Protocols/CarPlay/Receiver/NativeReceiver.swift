@@ -135,6 +135,7 @@ final class NativeReceiver {
     var onCarLifeH264Request: ((Bool) -> Void)?
     var onGenericH264Request: ((Bool?) -> Void)?
     var onCarLifePreparedConfiguration: ((ReceiverConfiguration) -> Void)?
+    var onNativeInputRenegotiationNeeded: ((Bool) -> Void)?
     var onCarLifeVideoNegotiation: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)?
     var onGenericEasyConnVideoNegotiation: ((ProjectionVideoFormat) -> Void)?
     var onCarLifeState: ((String) -> Void)?
@@ -236,17 +237,22 @@ final class NativeReceiver {
                 self.reportFailure(CWL("需要导入 MFi 证书"))
                 return
             }
+            let startupRun = self.generation
+            var launched = false
+            var carLifeStarted = false
+            var easyConnStarted = false
+            let scopedInput = configuration.audioEnabled && !configuration.usesCarLinkAAC &&
+                ((configuration.carLifeEnabled && configuration.motorcycleProfile == nil) || configuration.usesGenericEasyConnAudio)
             let launch: (ReceiverConfiguration) -> Void = { [weak self] requestedConfiguration in
-                guard let self else { return }
+                guard let self, self.runtime.isCurrent(startupRun), !launched else { return }
+                launched = true
                 let run = self.generation
                 var resolved = requestedConfiguration
                 if resolved.audioEnabled && !resolved.usesCarLinkAAC &&
                     ((resolved.carLifeEnabled && resolved.motorcycleProfile == nil) || resolved.usesGenericEasyConnAudio) {
                     let carLife = resolved.carLifeEnabled
                     resolved.nativeAccessoryInputUnavailable = { [weak self] in
-                        guard let self, self.runtime.isCurrent(run) else { return false }
-                        if carLife { return self.carLife.currentVoiceInputUnavailable(run: run) }
-                        return self.motorcyclePXC.reportedGenericCarMicrophoneAdmission() == false
+                        self?.currentNativeInputReport(run: run, carLife: carLife)
                     }
                 }
                 let configuration = resolved
@@ -272,9 +278,13 @@ final class NativeReceiver {
                         self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
                         self.inputState.configure(width: configuration.width, height: configuration.height)
                         self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
-                                          requestNinebotNavigation: requestNinebotNavigation, carLifeAlreadyStarted: configuration.carLifePreflightEnabled)
+                                          requestNinebotNavigation: requestNinebotNavigation, carLifeAlreadyStarted: carLifeStarted,
+                                          easyConnAlreadyStarted: easyConnStarted)
                     }, start: {
                         self.startCarPlay(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
+                        if scopedInput && configuration.nativeInputPreflightEnabled {
+                            self.watchNativeInputSynchronization(run: run, carLife: configuration.carLifeEnabled)
+                        }
                     })
                 } catch {
                     // Registration did not transfer ownership to Core. Retire the
@@ -292,6 +302,7 @@ final class NativeReceiver {
                 let run = self.generation
                 let preparedCallback = self.onCarLifePreparedConfiguration
                 self.log("CarLife: waiting for authenticated video INIT before native source startup")
+                carLifeStarted = true
                 self.startCarLifeOutput(configuration: configuration, run: run,
                     prepareInitialVideo: { request in
                         let chosen = configuration.applyingCarLifeRequest(request)
@@ -305,14 +316,74 @@ final class NativeReceiver {
                         }
                         self.queue.async { [weak self] in
                             guard let self, self.runtime.isCurrent(run) else { return }
-                            launch(chosen)
+                            if scopedInput && configuration.nativeInputPreflightEnabled {
+                                self.awaitNativeInputReport(run: run, carLife: true, timeout: 2.0) { launch(chosen) }
+                            } else { launch(chosen) }
                         }
                     })
+            } else if scopedInput && configuration.nativeInputPreflightEnabled && configuration.carLifeEnabled {
+                // Fixed manual geometry must not be replaced by a peer INIT.
+                carLifeStarted = true
+                self.startCarLifeOutput(configuration: configuration, run: startupRun)
+                self.awaitNativeInputReport(run: startupRun, carLife: true, timeout: 4.0) { launch(configuration) }
+            } else if scopedInput && configuration.nativeInputPreflightEnabled && configuration.usesGenericEasyConnAudio,
+                      let profile = configuration.motorcycleProfile {
+                // CLIENT_INFO can arrive after the first native /info in the old order.
+                // Start the real output once, without requiring native video frames.
+                easyConnStarted = true
+                self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: startupRun)
+                self.awaitNativeInputReport(run: startupRun, carLife: false, timeout: 4.0) { launch(configuration) }
             } else {
                 launch(configuration)
             }
         }
     }
+
+    private func currentNativeInputReport(run: UUID, carLife: Bool) -> Bool? {
+        guard runtime.isCurrent(run) else { return nil }
+        if carLife { return self.carLife.currentVoiceInputReport(run: run) }
+        return motorcyclePXC.reportedGenericCarMicrophoneAdmission().map { !$0 }
+    }
+
+    private func awaitNativeInputReport(run: UUID, carLife: Bool, timeout: TimeInterval, launch: @escaping () -> Void) {
+        let started = ProcessInfo.processInfo.systemUptime
+        log("CarPlay microphone preflight: waiting for current \(carLife ? "authenticated VOICE_MIC" : "CLIENT_INFO") before native source; timeout=\(timeout)s")
+        pollNativeInputReport(run: run, carLife: carLife, started: started, timeout: timeout, launch: launch)
+    }
+
+    private func pollNativeInputReport(run: UUID, carLife: Bool, started: TimeInterval, timeout: TimeInterval, launch: @escaping () -> Void) {
+        guard runtime.isCurrent(run) else { return }
+        let report = currentNativeInputReport(run: run, carLife: carLife)
+        if NativeInputSynchronization.preflightReady(report: report, elapsed: ProcessInfo.processInfo.systemUptime - started, timeout: timeout) {
+            log("CarPlay microphone preflight completed: report=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown (bounded wait expired)"); native source starting")
+            launch()
+            return
+        }
+        queue.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            self?.pollNativeInputReport(run: run, carLife: carLife, started: started, timeout: timeout, launch: launch)
+        }
+    }
+
+    private func watchNativeInputSynchronization(run: UUID, carLife: Bool,
+                                                  previousSession: UUID? = nil,
+                                                  previousPolicy: NativeInputSynchronization = .init()) {
+        guard runtime.isCurrent(run) else { return }
+        let id = verifiedControlSessionID
+        var policy = id == previousSession ? previousPolicy : NativeInputSynchronization()
+        if let id, let control = sessionManager.session(id: id)?.implementation as? CarPlayControlSession,
+           let requested = policy.observe(declared: control.declaredAccessoryInputUnavailable,
+                report: currentNativeInputReport(run: run, carLife: carLife),
+                voiceActive: control.hasActiveNativeVoice, now: ProcessInfo.processInfo.systemUptime) {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.runtime.isCurrent(run) else { return }
+                self.onNativeInputRenegotiationNeeded?(requested)
+            }
+        }
+        queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.watchNativeInputSynchronization(run: run, carLife: carLife, previousSession: id, previousPolicy: policy)
+        }
+    }
+
     private func startEasyConnOutput(configuration: ReceiverConfiguration, profile: MotorcycleProfile,
                                      outputRun: UUID, onReadiness: (() -> Void)? = nil) {
         let address = configuration.motorcycleAddress ?? ""
@@ -640,7 +711,8 @@ final class NativeReceiver {
     }
 
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
-                              requestNinebotNavigation: (() -> Void)?, carLifeAlreadyStarted: Bool = false) {
+                              requestNinebotNavigation: (() -> Void)?, carLifeAlreadyStarted: Bool = false,
+                              easyConnAlreadyStarted: Bool = false) {
         let outputRun = generation
         let resolvedCFMotoTarget = configuration.cfmotoAddress.flatMap { $0.isEmpty ? nil : $0 }
             ?? PxcConnection.gateway(for: configuration.address)
@@ -726,7 +798,9 @@ final class NativeReceiver {
                         requestKeyframe: keyframe)
                 } else if profile.transport == .easyConn {
 
-                    self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: outputRun)
+                    if !easyConnAlreadyStarted {
+                        self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: outputRun)
+                    }
                 } else if profile.transport == .kove450RRH264 {
                     // Connect this push sender only when an authenticated video source exists.
                     let token = self.koveVideoSource.currentRevision

@@ -181,6 +181,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var carLifeCorrectionAttempted = false
     private var easyConnCurrentRequest: ProjectionVideoFormat?
     private var easyConnCorrectionAttempted = false
+    private var nativeInputCorrectionAttempted = false
+    private var nativeInputCorrectionLimitLogged = false
     private var primaryViewer: UUID?
     private var screenAdaptation: DispatchWorkItem?
     private var screenAdaptationID: UUID?
@@ -2882,6 +2884,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         config.carLifeAutomaticFPS = config.carLifeEnabled && frameRateControl.selectedSegmentIndex == 0 && lightLevel < 1
         config.carLifePreflightEnabled = config.carLifeEnabled && modeControl.selectedSegmentIndex == 1 &&
             (config.carLifeAutomaticRaster || config.carLifeAutomaticFPS)
+        config.nativeInputPreflightEnabled = modeControl.selectedSegmentIndex == 1 && config.audioEnabled &&
+            (config.carLifeEnabled || config.usesGenericEasyConnAudio)
         config.carLifeCanvasDirection = carLifeCanvasDirection
         let carLifeAddress = (carLifeAddressField.text ?? "").trimmingCharacters(in: .whitespaces)
         config.carLifeAddress = !config.carLifeEnabled || carLifeAddress.isEmpty ? nil : carLifeAddress
@@ -3999,6 +4003,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             carLifeSourceRecoveryAttempted = false
             easyConnCurrentRequest = nil
             easyConnCorrectionAttempted = false
+            nativeInputCorrectionAttempted = false
+            nativeInputCorrectionLimitLogged = false
         }
         clearStartupHint()
         updateCheckTask?.cancel()
@@ -4191,6 +4197,22 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 guard wanted.width != live.width || wanted.height != live.height || (requested.fps > 0 && wanted.fps != live.fps) else { return }
                 self.carLifeCorrectionAttempted = true
                 self.restartCarPlay(reason: "CarLife 当前报告与源画布不一致（\(live.width)×\(live.height)@\(live.fps) → \(wanted.width)×\(wanted.height)@\(wanted.fps)）", preservingBackgroundAudio: self.keepAlive.isRunning)
+            }
+            receiver.onNativeInputRenegotiationNeeded = { [weak self] unavailable in
+                guard let self, self.running, self.localStartupID == startupID,
+                      self.modeControl.selectedSegmentIndex == 1,
+                      self.outputMode == .carLife || self.outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true,
+                      UIApplication.shared.applicationState == .active, !self.isCallTransitionProtected else { return }
+                guard !self.nativeInputCorrectionAttempted else {
+                    if !self.nativeInputCorrectionLimitLogged {
+                        self.nativeInputCorrectionLimitLogged = true
+                        self.log("CarPlay microphone declaration still differs after one correction; manual reconnect required; output retained")
+                    }
+                    return
+                }
+                self.nativeInputCorrectionAttempted = true
+                self.restartCarPlay(reason: "当前车机麦克风能力变为\(unavailable ? "不可用" : "可用")；安全重新协商原生输入声明（一次）",
+                    preservingBackgroundAudio: self.keepAlive.isRunning)
             }
             receiver.onGenericEasyConnVideoNegotiation = { [weak self] format in
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true else { return }
@@ -4481,6 +4503,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onGenericH264Request = nil
         receiver.onCarLifeVideoNegotiation = nil
         receiver.onCarLifePreparedConfiguration = nil
+        receiver.onNativeInputRenegotiationNeeded = nil
         carLifePreparedConfiguration = nil
         receiver.onGenericEasyConnVideoNegotiation = nil
         receiver.onProjectionVideoReady = nil

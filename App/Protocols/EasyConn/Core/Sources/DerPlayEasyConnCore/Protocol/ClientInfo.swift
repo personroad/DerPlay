@@ -63,6 +63,16 @@ public struct BikeClientInfo: Sendable, Equatable {
     /// Existing recording admission; absent/negative declarations never start carRecordStart.
     public var admitsCarMicrophone: Bool { optBoolean("supportMic") || optInt("supportMic") == 1 }
 
+    /// Only explicit recognized values are evidence for native /info. The
+    /// recording admission above remains fail-closed even for unknown values.
+    public var reportedCarMicrophoneAdmission: Bool? {
+        switch optString("supportMic").lowercased() {
+        case "true", "1": return true
+        case "false", "0": return false
+        default: return nil
+        }
+    }
+
     // MARK: Fields
 
     /// `HUID`, falling back to `huid`; empty → nil (Android `carHuid`).

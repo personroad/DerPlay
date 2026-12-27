@@ -24,6 +24,26 @@ struct NativeAccessoryInputPolicy {
     }
 }
 
+/// Scoped to one verified control session. nil is unknown, never a capability.
+/// Only request re-establishment after an unchanged mismatch and quiet voice
+/// interval; the host additionally checks foreground and system call ownership.
+struct NativeInputSynchronization {
+    static func preflightReady(report: Bool?, elapsed: TimeInterval, timeout: TimeInterval) -> Bool {
+        report != nil || elapsed >= timeout
+    }
+    private var pending: Bool?
+    private var quietSince: TimeInterval?
+    mutating func observe(declared: Bool?, report: Bool?, voiceActive: Bool, now: TimeInterval) -> Bool? {
+        guard let declared, let report, declared != report else {
+            pending = nil; quietSince = nil; return nil
+        }
+        if pending != report { pending = report; quietSince = nil }
+        guard !voiceActive else { quietSince = nil; return nil }
+        if quietSince == nil { quietSince = now }
+        return now - (quietSince ?? now) >= 1.0 ? report : nil
+    }
+}
+
 enum CarPlayInfo {
     static let displayID = "b7e6c5a0-1111-4000-8000-000000000001"
     /// HID device uuids; reports name them in hidSendReport.

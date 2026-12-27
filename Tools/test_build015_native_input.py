@@ -26,8 +26,8 @@ assert fallback.index('self.retireVehicleMic()') < fallback.index('if self.nativ
 assert 'return\n                }' in fallback[fallback.index('if self.nativeVoiceRoutingOnly'):]
 assert 'if let forward = onBrowserAudio ?? onVehicleVoice' in a
 assert 'self.runtime.isCurrent(run)' in h and 'resolved.usesGenericEasyConnAudio' in h
-assert 'self.carLife.currentVoiceInputUnavailable(run: run)' in h
-assert 'negotiationVoiceInputUnavailable = false' in cl and 'self.recordVoiceInputUnavailable(!session.allowsCarMic, sessionID: id)' in cl
+assert 'self.carLife.currentVoiceInputReport(run: run)' in h
+assert 'negotiationVoiceInputUnavailable = nil' in cl and 'self.recordVoiceInputUnavailable(session.reportedVoiceInputUnavailable, sessionID: id)' in cl
 assert 'guard authenticated else { return }' in cl[cl.index('private func applyPeerFeatures'):cl.index('private func sendDevice')]
 assert 'Set(connections.values.compactMap { $0.reportedMicAdmission })' in l
 assert 'connections[conn.id] === conn' in l and 'conn.reportedMicAdmission = admission' in l

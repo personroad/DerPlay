@@ -28,7 +28,7 @@ final class CarPlayReceiverEngine: ReceiverProjectionEngine {
         let tracksOpeningPicture: Bool
         let useUptimeClock: Bool
         var carLifeVoiceEvidenceEnabled = false
-        var nativeAccessoryInputUnavailable: (() -> Bool)? = nil
+        var nativeAccessoryInputUnavailable: (() -> Bool?)? = nil
         let makeInfo: () throws -> (body: Data, geometryEvidence: String)
     }
     private let configuration: Configuration

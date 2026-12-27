@@ -1155,7 +1155,7 @@ final class LinkSession: @unchecked Sendable {
                 case let .dashIdentified(info, profile):
                     // Bind actual parsed CLIENT_INFO to its live control socket;
                     // context.clientInfo persists across reconnects and is not sufficient.
-                    let admission = BikeClientInfo.parse(info.rawJSON)?.admitsCarMicrophone
+                    let admission = BikeClientInfo.parse(info.rawJSON)?.reportedCarMicrophoneAdmission
                     withLock {
                         if connections[conn.id] === conn {
                             conn.reportedMicAdmission = admission
@@ -1163,6 +1163,10 @@ final class LinkSession: @unchecked Sendable {
                     }
                     markControlPeer(conn.peer)
                     owner?.sessionIdentified(info, profile: profile, generation: generation)
+                case .clientInfoUnparsable:
+                    withLock {
+                        if connections[conn.id] === conn { conn.reportedMicAdmission = nil }
+                    }
                 case .checkSnCompleted:
                     withLock { if state == .handshaking { setStateLocked(.awaitingMedia) } }
                 default:

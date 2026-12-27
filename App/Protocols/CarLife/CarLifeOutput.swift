@@ -50,12 +50,12 @@ final class CarLifeOutput {
     private var readinessRun: UUID?
     private var negotiationSessionID: UUID?
     private var negotiationAACCapability: Bool?
-    private var negotiationVoiceInputUnavailable = false
+    private var negotiationVoiceInputUnavailable: Bool?
 
     // Owner queue publishes/retires IDs; main-thread delivery only reads the lock.
     private func setNegotiationSession(_ id: UUID?) {
         readinessLock.lock(); defer { readinessLock.unlock() }
-        if negotiationSessionID != id { negotiationAACCapability = nil; negotiationVoiceInputUnavailable = false }
+        if negotiationSessionID != id { negotiationAACCapability = nil; negotiationVoiceInputUnavailable = nil }
         negotiationSessionID = id
     }
 
@@ -65,7 +65,7 @@ final class CarLifeOutput {
         negotiationAACCapability = value
     }
 
-    private func recordVoiceInputUnavailable(_ value: Bool, sessionID: UUID) {
+    private func recordVoiceInputUnavailable(_ value: Bool?, sessionID: UUID) {
         readinessLock.lock(); defer { readinessLock.unlock() }
         guard negotiationSessionID == sessionID else { return }
         negotiationVoiceInputUnavailable = value
@@ -78,9 +78,14 @@ final class CarLifeOutput {
         return negotiationAACCapability
     }
 
-    func currentVoiceInputUnavailable(run: UUID) -> Bool {
+    func currentVoiceInputReport(run: UUID) -> Bool? {
         readinessLock.lock(); defer { readinessLock.unlock() }
-        return readinessRun == run && negotiationSessionID != nil && negotiationVoiceInputUnavailable
+        guard readinessRun == run, negotiationSessionID != nil else { return nil }
+        return negotiationVoiceInputUnavailable
+    }
+
+    func currentVoiceInputUnavailable(run: UUID) -> Bool {
+        currentVoiceInputReport(run: run) == true
     }
 
     private func isNegotiationSessionCurrent(_ id: UUID) -> Bool {
@@ -566,7 +571,7 @@ final class CarLifeOutput {
             guard let self, let session, self.session === session, session.active else { return }
             let id = session.id
             self.recordAACCapability(value, sessionID: id)
-            self.recordVoiceInputUnavailable(!session.allowsCarMic, sessionID: id)
+            self.recordVoiceInputUnavailable(session.reportedVoiceInputUnavailable, sessionID: id)
         }
         session.prepareInitialVideo = { [weak self, weak session] requested in
             guard let self, let session, self.session === session, session.active else { return nil }
@@ -1446,6 +1451,8 @@ private final class Session {
     private var pendingPeerFeatures: CarLifeProto?
     private var peerVoiceMic: CarLifeCodecEvidence.VoiceMic?
     var allowsCarMic: Bool { peerVoiceMic != .mobile && peerVoiceMic != .unsupported }
+    // nil is not a report of supported or unsupported input.
+    var reportedVoiceInputUnavailable: Bool? { peerVoiceMic.map { $0 != .headUnit } }
     private var width: Int, height: Int, maxFPS: Int
     private var permitsDeferredVideoInit = false
     private var pendingVideoInit: CarLifeProto?

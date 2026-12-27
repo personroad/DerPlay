@@ -1,3 +1,9 @@
+## 0.9.9 Build016
+
+- Preflight live microphone evidence for standard CarLife and generic EasyConn; unknown remains compatibility.
+- Bound native declaration correction to one guarded reconnect per manual start, outside active voice/call.
+- Preserve Wi-Fi downlink, manual geometry and working accessory capture; actual OS input routing requires device testing.
+
 ## 0.9.9 Build015 — Native system voice routing (device validation pending)
 
 - Standard CarLife and generic EasyConn: omit accessory input formats when the live peer reports no admitted vehicle input; retain output formats and freeze the declaration per native control session.

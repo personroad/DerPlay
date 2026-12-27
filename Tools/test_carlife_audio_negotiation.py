@@ -248,7 +248,7 @@ private final class Output {
     private let readinessLock = NSLock()
     private var negotiationSessionID: UUID?
     private var negotiationAACCapability: Bool?
-    private var negotiationVoiceInputUnavailable = false
+    private var negotiationVoiceInputUnavailable: Bool?
     private var readinessRun: UUID?
     var session: Session? { didSet { setNegotiationSession(session?.id) } }
     func negotiationCurrent(_ id: UUID) -> Bool { isNegotiationSessionCurrent(id) }
@@ -256,6 +256,9 @@ private final class Output {
         let run = UUID(), first = UUID(), second = UUID()
         readinessRun = run
         setNegotiationSession(first)
+        precondition(currentVoiceInputReport(run: run) == nil)
+        recordVoiceInputUnavailable(false, sessionID: first)
+        precondition(currentVoiceInputReport(run: run) == false)
         recordVoiceInputUnavailable(true, sessionID: first)
         precondition(currentVoiceInputUnavailable(run: run))
         precondition(!currentVoiceInputUnavailable(run: UUID()))

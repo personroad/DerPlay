@@ -23,11 +23,17 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     private let tracksOpeningPicture: Bool
     private let useUptimeClock: Bool
     private let carLifeVoiceEvidenceEnabled: Bool
-    private let nativeAccessoryInputUnavailable: (() -> Bool)?
+    private let nativeAccessoryInputUnavailable: (() -> Bool?)?
     private var nativeInputPolicy = NativeAccessoryInputPolicy()
+    // Read by the native receiver only on its owner queue and for the current verified session.
+    var declaredAccessoryInputUnavailable: Bool? { nativeInputPolicy.declaredUnavailable }
+    var hasActiveNativeVoice: Bool {
+        // Scoped media sessions already enable real audio evidence on SETUP.
+        media?.acceptedAudioEvidence.contains { $0.category == "call" || $0.category == "siri" } == true
+    }
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool)? = nil) {
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool?)? = nil) {
         self.nativeAccessoryInputUnavailable = nativeAccessoryInputUnavailable
         self.carLifeVoiceEvidenceEnabled = carLifeVoiceEvidenceEnabled
         self.useUptimeClock = useUptimeClock
@@ -139,10 +145,11 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
             let baseline = try makeInfo()
             let body: Data
             if let unavailable = nativeAccessoryInputUnavailable {
-                let live = unavailable()
+                let report = unavailable()
+                let live = report == true
                 let suppress = control.isEncrypted && authenticated ? nativeInputPolicy.declaration(liveUnavailable: live) : live
                 body = suppress ? try NativeAccessoryInputPolicy.withoutInput(baseline) : baseline
-                log("CarPlay native input declaration: accessory=\(suppress ? "unavailable" : "compatibility"); OS input route not verified; output unchanged")
+                log("CarPlay native input declaration: accessory=\(suppress ? "unavailable" : "compatibility"); currentReport=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown"); OS input route not verified; output unchanged")
             } else { body = baseline }
             log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; " + CarPlayInfo.audioDeclarationEvidence(body) + "; peer presentation unverified")
             return RTSPResponse(body: body, contentType: "application/x-apple-binary-plist")
