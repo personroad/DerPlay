@@ -65,6 +65,59 @@ struct NativeSignalWindow {
     }
 }
 
+// CarLife-only diagnostic windows: metadata and aggregate levels, never audio content.
+// Preserve negotiated RTP clocks; observe actual wire timestamps without rewriting them.
+struct CarLifeVoiceEvidence {
+    private var previous: UInt32?
+    private var count = 0
+    private var minStep: UInt32?
+    private var maxStep: UInt32 = 0
+    private var first = true
+    mutating func observe(timestamp: UInt32, frames: Int, opusTOC: UInt8?) -> String? {
+        if let previous {
+            let step = timestamp &- previous
+            minStep = min(minStep ?? step, step)
+            maxStep = max(maxStep, step)
+        }
+        previous = timestamp
+        count += 1
+        guard first || count >= 50 else { return nil }
+        let step = minStep.map { "\($0)...\(maxStep)" } ?? "unobserved"
+        let toc = opusTOC.map { "config=\($0 >> 3) stereo=\(($0 >> 2) & 1) countCode=\($0 & 3)" } ?? "n/a"
+        let report = "packets=\(count) rtpStep=\(step) pcmFramesLast=\(frames) opusTOC=\(toc)"
+        first = false; count = 0; minStep = nil; maxStep = 0
+        return report
+    }
+}
+
+struct CarLifePCMLevelEvidence {
+    private var count = 0
+    private var samples = 0
+    private var peak = 0
+    private var sumSquares: Double = 0
+    private var clipped = 0
+    private var first = true
+    mutating func observe(_ pcm: Data) -> String? {
+        guard !pcm.isEmpty, pcm.count.isMultiple(of: 2) else { return nil }
+        pcm.withUnsafeBytes { raw in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            for index in stride(from: 0, to: bytes.count, by: 2) {
+                let value = Int(Int16(bitPattern: UInt16(bytes[index]) | UInt16(bytes[index + 1]) << 8))
+                let magnitude = abs(value)
+                peak = max(peak, magnitude); samples += 1
+                sumSquares += Double(value) * Double(value)
+                if value == -32768 || value == 32767 { clipped += 1 }
+            }
+        }
+        count += 1
+        guard first || count >= 50 else { return nil }
+        let rms = Int((sumSquares / Double(samples)).squareRoot().rounded())
+        let report = "packets=\(count) samples=\(samples) peak=\(peak) rms=\(rms) clipped=\(clipped)"
+        first = false; count = 0; samples = 0; peak = 0; sumSquares = 0; clipped = 0
+        return report
+    }
+}
+
 // Per-stream, bounded aggregate diagnostics. No payload, identity or wall-clock data.
 struct AudioIngressTiming {
     private var previousStart: UInt64?
@@ -116,6 +169,8 @@ final class CarPlayAudio {
     private var decoder: NativeAudioDecoder?
     private let aacPassthrough: Bool
     private let prefersNativePCM16: Bool
+    var carLifeVoiceRole: String?
+    private var carLifeDownlinkEvidence = CarLifeVoiceEvidence()
     private var nativePCM16Rejected = false
     private var microphone: NativeMicrophone?
     private var playbackFlow: any ProjectionAudioPlaybackFlow
@@ -215,6 +270,7 @@ final class CarPlayAudio {
             if let microphone = self.microphone {
                 microphone.preferBuiltInVoiceFallback = preferBuiltInVoiceFallback
                 microphone.reportVoiceSubmission = explicitVoiceInput
+                microphone.carLifeVoiceRole = self.carLifeVoiceRole
                 if self.audioEvidence != nil {
                     microphone.onPacketSubmitted = { [weak self] source in self?.noteMicrophoneSubmission(source) }
                 }
@@ -414,6 +470,11 @@ final class CarPlayAudio {
                 let decoded = try decoder.decodeForBrowser(packet.samples)
                 if measured { decodeDuration = DispatchTime.now().uptimeNanoseconds - decodeStart }
                 guard let buffer = decoded else { return }
+                if let role = carLifeVoiceRole,
+                   let report = carLifeDownlinkEvidence.observe(timestamp: packet.timestamp, frames: Int(buffer.frameLength),
+                       opusTOC: format.isOpus ? packet.samples.first : nil) {
+                    onLog?("CarLife voice evidence role=\(role) downlink authenticated-decoded rate=\(format.sampleRate) \(report)")
+                }
                 forward(buffer, browserTimestamp(packet.timestamp, arrival: arrival))
                 return
             }
@@ -839,6 +900,9 @@ private final class NativeMicrophone {
     private var lastSubmittedSource: String?
     var preferBuiltInVoiceFallback = false
     var reportVoiceSubmission = false
+    var carLifeVoiceRole: String?
+    private var carLifePCMLevel = CarLifePCMLevelEvidence()
+    private var carLifeUplinkEvidence = CarLifeVoiceEvidence()
     private var reportedExternalPCM = false
     private var reportedNonzeroPCM = false
     private var reportedEmptyOpus = false
@@ -1016,6 +1080,9 @@ private final class NativeMicrophone {
                 reportedNonzeroPCM = nonZero > 0
             }
         }
+        if let role = carLifeVoiceRole, let report = carLifePCMLevel.observe(bytes) {
+            onLog?("CarLife voice evidence role=\(role) external PCM after rate adaptation rate=\(rate) \(report)")
+        }
         var bigEndian = Data(capacity: bytes.count)
         var index = bytes.startIndex
         while index < bytes.endIndex {
@@ -1044,6 +1111,11 @@ private final class NativeMicrophone {
         } else { payload = pcm }
         let wire = try packetizer.seal(payload, frames: UInt32(frames))
         connection.send(wire, onError: { [weak self] in self?.stop() })
+        if let role = carLifeVoiceRole, source == "external", wire.count >= 12,
+           let report = carLifeUplinkEvidence.observe(timestamp: wire.be32(4), frames: frames,
+               opusTOC: opusEncoder == nil ? nil : payload.first) {
+            onLog?("CarLife voice evidence role=\(role) uplink local-submission rate=\(rate) \(report)")
+        }
         // Local submission only; no delivery claim and no retention of microphone content.
         if reportVoiceSubmission && source == "external" {
             externalSubmitted += 1

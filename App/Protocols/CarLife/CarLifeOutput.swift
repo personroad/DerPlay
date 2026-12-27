@@ -1255,6 +1255,22 @@ struct CarLifeCodecEvidence {
             .map { "\($0)=\(payload.integers[$0]!)" }.joined(separator: ",")
     }
 
+    // Existing parsed fields only; fixed-width/group fields skipped by the parser are not represented.
+    static func videoFieldShape(_ payload: CarLifeProto) -> String {
+        let integers = payload.integers.keys.sorted().prefix(16).map(String.init).joined(separator: ",")
+        let bytes = payload.strings.keys.sorted().prefix(16).map { "\($0):\(payload.strings[$0]!.count)" }.joined(separator: ",")
+        return "parsedVarints=[\(integers)] parsedLengthDelimited=[\(bytes)]"
+    }
+
+    static func voiceFeatureEvidence(_ payload: CarLifeProto) -> String {
+        let entries = payload.messages(2)
+        return ["VOICE_MIC", "VOICE_WAKEUP", "AUDIO_TRANSMISSION_MODE", "MEDIA_SAMPLE_RATE"].map { key in
+            let matching = entries.filter { $0.text(1) == key }
+            let value = matching.isEmpty ? "absent" : matching.count != 1 ? "ambiguous" : matching[0].number(2).map(String.init) ?? "missing"
+            return "\(key)=\(value)"
+        }.joined(separator: " ")
+    }
+
     static func aacSupport(_ payload: CarLifeProto) -> Bool? {
         let entries = payload.messages(2).filter { $0.text(1) == "AAC_SUPPORT" }
         guard entries.count == 1, let value = entries.first?.number(2), value == 0 || value == 1 else { return nil }
@@ -1615,6 +1631,7 @@ private final class Session {
                   rawWidth > 0, rawHeight > 0, UInt16(exactly: rawWidth) != nil, UInt16(exactly: rawHeight) != nil else {
                 throw CarLifeError.protocolViolation("invalid_display")
             }
+            log?("CarLife encoder request evidence: \(CarLifeCodecEvidence.videoFieldShape(payload)); not a verified physical display or orientation report")
             let codecEvidence = CarLifeCodecEvidence.videoExtensions(payload)
             log?("CarLife video init extension evidence: \(codecEvidence.isEmpty ? "none" : codecEvidence); H264/H265 capability unverified")
             // Explicit zero is unrestricted; absence is unknown (-1 in this local callback only).
@@ -1692,6 +1709,7 @@ private final class Session {
         guard authenticated else { return }
         let codecEvidence = CarLifeCodecEvidence.featureEntries(featurePayload)
         log?("CarLife peer codec feature evidence: \(codecEvidence.isEmpty ? "none" : codecEvidence); H264/H265 capability unverified")
+        log?("CarLife raw peer voice features (not local configuration): \(CarLifeCodecEvidence.voiceFeatureEvidence(featurePayload))")
         let aacCapability = CarLifeCodecEvidence.aacSupport(featurePayload)
         onAACCapability?(aacCapability)
         log?("CarLife peer AAC_SUPPORT=\(aacCapability.map { $0 ? "supported" : "unsupported" } ?? "unknown"); PCM compatibility retained")

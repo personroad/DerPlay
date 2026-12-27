@@ -22,9 +22,11 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     private let useVerifiedStreams: Bool
     private let tracksOpeningPicture: Bool
     private let useUptimeClock: Bool
+    private let carLifeVoiceEvidenceEnabled: Bool
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false) {
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false) {
+        self.carLifeVoiceEvidenceEnabled = carLifeVoiceEvidenceEnabled
         self.useUptimeClock = useUptimeClock
         self.queue = queue; self.audioEnabled = audioEnabled; self.hevc = hevc
         self.audioPolicy = audioPolicy; self.useVerifiedStreams = useVerifiedStreams
@@ -87,6 +89,7 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: peerAddress,
                                                 audioEnabled: audioEnabled, hevc: hevc, audioPolicy: audioPolicy,
                                                 verifiedStreams: useVerifiedStreams ? verifiedStreams : nil, tracksOpeningPicture: tracksOpeningPicture, useUptimeClock: useUptimeClock)
+                media.carLifeVoiceEvidenceEnabled = carLifeVoiceEvidenceEnabled
                 configureMedia(media)
                 self.media = media
             }
@@ -143,6 +146,13 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 log(CWL("CarPlay 命令：{1}；字段：{2}", [String(describing: type), String(describing: command.keys.sorted().joined(separator: ", "))]))
                 let url = (command["params"] as? [String: Any])?["url"] as? String
                 onCommand(type, url)
+                if carLifeVoiceEvidenceEnabled, type == "updateVocoderInfo" {
+                    let params = command["params"] as? [String: Any]
+                    // Only structural counts; never record arbitrary command values.
+                    let fields = params.map { $0.count } ?? 0
+                    let numeric = params?.values.filter { $0 is NSNumber }.count ?? 0
+                    log("CarLife voice evidence updateVocoderInfo paramsDictionary=\(params != nil) fields=\(fields) numericFields=\(numeric); observation only")
+                }
                 if type == "modesChanged", let params = command["params"] as? [String: Any] {
                     for resource in params["resources"] as? [[String: Any]] ?? [] {
                         let fields = ["resourceID", "entity", "permanentEntity"].compactMap { key -> String? in

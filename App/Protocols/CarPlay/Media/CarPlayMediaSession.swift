@@ -48,6 +48,7 @@ final class CarPlayMediaSession {
     private var timing: MediaTiming?
     private var audio: [Int: CarPlayAudio] = [:]
     var audioEvidenceEnabled = false
+    var carLifeVoiceEvidenceEnabled = false
     var acceptedAudioEvidence: [ReceiverAudioStreamEvidence] {
         audio.values.compactMap { $0.audioEvidence }.sorted { $0.stream < $1.stream }
     }
@@ -273,6 +274,11 @@ final class CarPlayMediaSession {
                     }
                     self.audio.updateValue(output, forKey: streamType)?.stop()
                     self.hadAudio = true
+                    if self.carLifeVoiceEvidenceEnabled, privateVehicleVoice {
+                        output.carLifeVoiceRole = voiceType
+                        let input = microphone.capturePort == nil ? "unavailable" : (mic != nil || callMic != nil ? "vehicle" : "system")
+                        self.onLog?("CarLife voice evidence role=\(voiceType) SETUP rate=\(format.sampleRate) inputRequested=\(microphone.requested) input=\(input) downlink=\(voice == nil ? "system" : "vehicle")")
+                    }
                     output.start(onBrowserAudio: browser, onMediaAAC: mediaAAC, compatibleAAC: browser != nil ? compatibleAAC : nil, onVehicleVoice: voice,
                                  vehicleMic: mic, callMic: callMic, explicitVoiceInput: privateVehicleVoice,
                                  preferBuiltInVoiceFallback: privateVehicleVoice && self.usesCallMicForSiri)

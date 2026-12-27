@@ -27,6 +27,7 @@ final class CarPlayReceiverEngine: ReceiverProjectionEngine {
         let codecName: String
         let tracksOpeningPicture: Bool
         let useUptimeClock: Bool
+        var carLifeVoiceEvidenceEnabled = false
         let makeInfo: () throws -> (body: Data, geometryEvidence: String)
     }
     private let configuration: Configuration
@@ -78,7 +79,7 @@ final class CarPlayReceiverEngine: ReceiverProjectionEngine {
         ReceiverControlSession(CarPlayControlSession(credentials: airPlayIdentity, queue: queue,
             audioEnabled: configuration.audioEnabled, hevc: configuration.hevc,
             audioPolicy: audioPolicy, useVerifiedStreams: useVerifiedStreams,
-            tracksOpeningPicture: configuration.tracksOpeningPicture, useUptimeClock: configuration.useUptimeClock))
+            tracksOpeningPicture: configuration.tracksOpeningPicture, useUptimeClock: configuration.useUptimeClock, carLifeVoiceEvidenceEnabled: configuration.carLifeVoiceEvidenceEnabled))
     }
 
     /// The host admits the session before calling this method. It retains the
