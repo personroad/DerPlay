@@ -527,6 +527,13 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                                 navigation: navigation, telephony: telephony, isCurrent: isCurrent)
     }
 
+    var reportedCarMicrophoneAdmission: Bool? {
+        condition.lock(); let current = closed ? nil : link; condition.unlock()
+        let reported = current?.reportedCarMicrophoneAdmission
+        condition.lock(); defer { condition.unlock() }
+        return !closed && link === current ? reported : nil
+    }
+
     var carMicrophoneAdmitted: Bool {
         condition.lock(); let current = closed ? nil : link; condition.unlock()
         let admitted = current?.carMicrophoneAdmitted == true

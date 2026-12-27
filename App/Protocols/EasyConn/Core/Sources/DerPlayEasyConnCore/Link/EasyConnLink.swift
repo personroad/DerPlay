@@ -177,6 +177,13 @@ public final class EasyConnLink: @unchecked Sendable {
                                 navigation: navigation, telephony: telephony, isCurrent: isCurrent)
     }
 
+    public var reportedCarMicrophoneAdmission: Bool? {
+        lock.lock(); let current = session; lock.unlock()
+        let reported = current?.reportedCarMicrophoneAdmission
+        lock.lock(); defer { lock.unlock() }
+        return session === current ? reported : nil
+    }
+
     public var carMicrophoneAdmitted: Bool {
         lock.lock(); let current = session; lock.unlock()
         let admitted = current?.carMicrophoneAdmitted == true

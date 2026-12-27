@@ -23,9 +23,12 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     private let tracksOpeningPicture: Bool
     private let useUptimeClock: Bool
     private let carLifeVoiceEvidenceEnabled: Bool
+    private let nativeAccessoryInputUnavailable: (() -> Bool)?
+    private var nativeInputPolicy = NativeAccessoryInputPolicy()
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false) {
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool)? = nil) {
+        self.nativeAccessoryInputUnavailable = nativeAccessoryInputUnavailable
         self.carLifeVoiceEvidenceEnabled = carLifeVoiceEvidenceEnabled
         self.useUptimeClock = useUptimeClock
         self.queue = queue; self.audioEnabled = audioEnabled; self.hevc = hevc
@@ -91,6 +94,12 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                                                 verifiedStreams: useVerifiedStreams ? verifiedStreams : nil, tracksOpeningPicture: tracksOpeningPicture, useUptimeClock: useUptimeClock)
                 media.carLifeVoiceEvidenceEnabled = carLifeVoiceEvidenceEnabled
                 configureMedia(media)
+                if nativeAccessoryInputUnavailable != nil {
+                    media.nativeAccessoryInputSuppressed = { [weak self] in
+                        guard let self else { return true }
+                        return self.nativeInputPolicy.suppressCapture(liveUnavailable: self.nativeAccessoryInputUnavailable?() == true)
+                    }
+                }
                 self.media = media
             }
             do {
@@ -127,7 +136,15 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
             guard !control.isEncrypted, let verify = verify else { throw ProtocolError.malformed(CWL("pair-verify 不可用")) }
             return RTSPResponse(body: try verify.handle(request.body), contentType: "application/pairing+tlv8")
         case ("GET", "/info"), ("POST", "/info"):
-            let body = try makeInfo()
+            let baseline = try makeInfo()
+            let body: Data
+            if let unavailable = nativeAccessoryInputUnavailable {
+                let live = unavailable()
+                let suppress = control.isEncrypted && authenticated ? nativeInputPolicy.declaration(liveUnavailable: live) : live
+                body = suppress ? try NativeAccessoryInputPolicy.withoutInput(baseline) : baseline
+                log("CarPlay native input declaration: accessory=\(suppress ? "unavailable" : "compatibility"); OS input route not verified; output unchanged")
+            } else { body = baseline }
+            log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; " + CarPlayInfo.audioDeclarationEvidence(body) + "; peer presentation unverified")
             return RTSPResponse(body: body, contentType: "application/x-apple-binary-plist")
         case ("POST", "/auth-setup"):
             let body = try MFiSAP.respond(to: request.body, identity: identity)

@@ -39,17 +39,7 @@ enum CarPlayInfoBuilder {
     }
 
     static func audioDeclarationEvidence(_ body: Data) -> String {
-        guard let info = (try? PropertyListSerialization.propertyList(from: body, options: [], format: nil)) as? [String: Any] else {
-            return "audioFormats=unavailable"
-        }
-        guard let profiles = info["audioFormats"] as? [[String: Any]] else { return "audioFormats=absent" }
-        let entries = profiles.compactMap { entry -> String? in
-            guard let type = entry["type"] as? Int, let category = entry["audioType"] as? String,
-                  let output = entry["audioOutputFormats"] as? Int else { return nil }
-            let input = entry["audioInputFormats"] as? Int ?? 0
-            return "\(type)/\(category):out=0x\(String(output, radix: 16))/in=0x\(String(input, radix: 16))"
-        }
-        return "audioFormats=\(entries.joined(separator: ","))"
+        CarPlayInfo.audioDeclarationEvidence(body)
     }
 
     private static func applyAudioDeclaration(_ config: ReceiverConfiguration, profiles: inout [[String: Any]]) {

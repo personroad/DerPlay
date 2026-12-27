@@ -239,7 +239,17 @@ final class NativeReceiver {
             let launch: (ReceiverConfiguration) -> Void = { [weak self] requestedConfiguration in
                 guard let self else { return }
                 let run = self.generation
-                let configuration = requestedConfiguration
+                var resolved = requestedConfiguration
+                if resolved.audioEnabled && !resolved.usesCarLinkAAC &&
+                    ((resolved.carLifeEnabled && resolved.motorcycleProfile == nil) || resolved.usesGenericEasyConnAudio) {
+                    let carLife = resolved.carLifeEnabled
+                    resolved.nativeAccessoryInputUnavailable = { [weak self] in
+                        guard let self, self.runtime.isCurrent(run) else { return false }
+                        if carLife { return self.carLife.currentVoiceInputUnavailable(run: run) }
+                        return self.motorcyclePXC.reportedGenericCarMicrophoneAdmission() == false
+                    }
+                }
+                let configuration = resolved
                 // The peer AAC capability remains owned by CarLifeOutput and
                 // VideoOutputServer. It selects compressed forwarding vs PCM,
                 // not the native receiver's ability to decode AAC.

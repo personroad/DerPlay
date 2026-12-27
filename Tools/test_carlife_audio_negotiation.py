@@ -248,9 +248,28 @@ private final class Output {
     private let readinessLock = NSLock()
     private var negotiationSessionID: UUID?
     private var negotiationAACCapability: Bool?
+    private var negotiationVoiceInputUnavailable = false
     private var readinessRun: UUID?
     var session: Session? { didSet { setNegotiationSession(session?.id) } }
     func negotiationCurrent(_ id: UUID) -> Bool { isNegotiationSessionCurrent(id) }
+    func checkNativeInputReportLifetime() {
+        let run = UUID(), first = UUID(), second = UUID()
+        readinessRun = run
+        setNegotiationSession(first)
+        recordVoiceInputUnavailable(true, sessionID: first)
+        precondition(currentVoiceInputUnavailable(run: run))
+        precondition(!currentVoiceInputUnavailable(run: UUID()))
+        setNegotiationSession(second)
+        precondition(!currentVoiceInputUnavailable(run: run))
+        recordVoiceInputUnavailable(true, sessionID: first)
+        precondition(!currentVoiceInputUnavailable(run: run))
+        recordVoiceInputUnavailable(true, sessionID: second)
+        precondition(currentVoiceInputUnavailable(run: run))
+        setNegotiationSession(nil)
+        precondition(!currentVoiceInputUnavailable(run: run))
+        readinessRun = nil
+        print("PASS: real accessory input report lifetime, stale report and wrong run isolation")
+    }
 // NEGOTIATION_GATE
     var parameters = VideoParameterSets(codec: .h264)
     var running = true
@@ -593,6 +612,7 @@ queue.sync {
     diagnostics.reset()
     precondition(diagnostics.report(mode: "test", format: "H.264", now: 115) == nil)
 
+    Output().checkNativeInputReportLifetime()
     runPCMQueueFixture()
     runFixture(on: queue)
 }

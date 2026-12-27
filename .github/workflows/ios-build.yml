@@ -262,6 +262,7 @@ jobs:
           - { gate: build012-carlife, script: test_build012_carlife.py }
           - { gate: build013-carlife, script: test_build013_carlife.py }
           - { gate: build014-voice, script: test_build014_voice.py }
+          - { gate: build015-native-input, script: test_build015_native_input.py }
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:

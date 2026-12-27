@@ -2,6 +2,28 @@
 // Capability profile adapted from PlayPort AirPlayInfoPlist/AirPlayHid.
 import Foundation
 
+/// The accessory input decision is frozen on the first /info of one control connection.
+/// Later withdrawal prevents local capture but cannot claim iOS has renegotiated.
+struct NativeAccessoryInputPolicy {
+    private(set) var declaredUnavailable: Bool?
+    mutating func declaration(liveUnavailable: Bool) -> Bool {
+        if declaredUnavailable == nil { declaredUnavailable = liveUnavailable }
+        return declaredUnavailable == true
+    }
+    func suppressCapture(liveUnavailable: Bool) -> Bool {
+        declaredUnavailable == true || liveUnavailable
+    }
+    // Existing output-only audio profiles omit audioInputFormats. Do not invent
+    // a new capability bit, change output masks, or claim the system route selected.
+    static func withoutInput(_ body: Data) throws -> Data {
+        guard var info = try PropertyListSerialization.propertyList(from: body, options: [], format: nil) as? [String: Any],
+              var profiles = info["audioFormats"] as? [[String: Any]] else { return body }
+        for i in profiles.indices { profiles[i].removeValue(forKey: "audioInputFormats") }
+        info["audioFormats"] = profiles
+        return try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+    }
+}
+
 enum CarPlayInfo {
     static let displayID = "b7e6c5a0-1111-4000-8000-000000000001"
     /// HID device uuids; reports name them in hidSendReport.
@@ -113,6 +135,20 @@ enum CarPlayInfo {
                 + [100, 101, 102].map { ["type": $0, "inputLatencyMicros": 0, "outputLatencyMicros": $0 == 102 ? 200000 : 50000] as [String: Any] }
         }
         return info
+    }
+
+    static func audioDeclarationEvidence(_ body: Data) -> String {
+        guard let info = (try? PropertyListSerialization.propertyList(from: body, options: [], format: nil)) as? [String: Any] else {
+            return "audioFormats=unavailable"
+        }
+        guard let profiles = info["audioFormats"] as? [[String: Any]] else { return "audioFormats=absent" }
+        let entries = profiles.compactMap { entry -> String? in
+            guard let type = entry["type"] as? Int, let category = entry["audioType"] as? String,
+                  let output = entry["audioOutputFormats"] as? Int else { return nil }
+            let input = entry["audioInputFormats"] as? Int ?? 0
+            return "\(type)/\(category):out=0x\(String(output, radix: 16))/in=0x\(String(input, radix: 16))"
+        }
+        return "audioFormats=\(entries.joined(separator: ","))"
     }
 
     /// Inspect only geometry in the actual serialized response, never identifiers or credentials.

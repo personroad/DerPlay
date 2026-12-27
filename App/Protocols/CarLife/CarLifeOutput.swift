@@ -50,11 +50,12 @@ final class CarLifeOutput {
     private var readinessRun: UUID?
     private var negotiationSessionID: UUID?
     private var negotiationAACCapability: Bool?
+    private var negotiationVoiceInputUnavailable = false
 
     // Owner queue publishes/retires IDs; main-thread delivery only reads the lock.
     private func setNegotiationSession(_ id: UUID?) {
         readinessLock.lock(); defer { readinessLock.unlock() }
-        if negotiationSessionID != id { negotiationAACCapability = nil }
+        if negotiationSessionID != id { negotiationAACCapability = nil; negotiationVoiceInputUnavailable = false }
         negotiationSessionID = id
     }
 
@@ -64,11 +65,22 @@ final class CarLifeOutput {
         negotiationAACCapability = value
     }
 
+    private func recordVoiceInputUnavailable(_ value: Bool, sessionID: UUID) {
+        readinessLock.lock(); defer { readinessLock.unlock() }
+        guard negotiationSessionID == sessionID else { return }
+        negotiationVoiceInputUnavailable = value
+    }
+
     /// Read only evidence from the current run/session; retirement clears it.
     func currentAACCapability(run: UUID) -> Bool? {
         readinessLock.lock(); defer { readinessLock.unlock() }
         guard readinessRun == run, negotiationSessionID != nil else { return nil }
         return negotiationAACCapability
+    }
+
+    func currentVoiceInputUnavailable(run: UUID) -> Bool {
+        readinessLock.lock(); defer { readinessLock.unlock() }
+        return readinessRun == run && negotiationSessionID != nil && negotiationVoiceInputUnavailable
     }
 
     private func isNegotiationSessionCurrent(_ id: UUID) -> Bool {
@@ -554,6 +566,7 @@ final class CarLifeOutput {
             guard let self, let session, self.session === session, session.active else { return }
             let id = session.id
             self.recordAACCapability(value, sessionID: id)
+            self.recordVoiceInputUnavailable(!session.allowsCarMic, sessionID: id)
         }
         session.prepareInitialVideo = { [weak self, weak session] requested in
             guard let self, let session, self.session === session, session.active else { return nil }

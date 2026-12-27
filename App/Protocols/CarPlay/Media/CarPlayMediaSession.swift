@@ -75,6 +75,8 @@ final class CarPlayMediaSession {
     var usesCallMicForSiri = false
     var prefersSystemVoiceFallback = false
     var vehicleMicAdmission: (() -> Bool)?
+    // Non-nil only for standard CarLife/generic EasyConn, scoped to this control session.
+    var nativeAccessoryInputSuppressed: (() -> Bool)?
     var vehicleCallMicSource: ((Int) -> CarPlayCallMicSource?)?
     var compatibleMediaAAC: ((Data, UInt64, Int) -> Bool)?
     var onMediaAAC48: ((Data, UInt64) -> Void)?
@@ -211,9 +213,15 @@ final class CarPlayMediaSession {
             switch request {
             case let .audio(type, connectionID, format, fields):
                 let streamType = type.intValue
-                let microphone = audioPolicy.microphone(streamType: streamType,
+                let requestedMicrophone = audioPolicy.microphone(streamType: streamType,
                     audioType: fields["audioType"] as? String ?? "", inputRequested: (fields["input"] as? Bool) == true,
                     dataPort: (fields["dataPort"] as? NSNumber)?.intValue, isAAC: format.isAAC, channels: Int(format.channels))
+                let suppressAccessoryInput = nativeAccessoryInputSuppressed?() == true
+                let microphone = suppressAccessoryInput ? ProjectionMicrophoneDecision(requested: requestedMicrophone.requested,
+                    privatePlayback: requestedMicrophone.privatePlayback, capturePort: nil) : requestedMicrophone
+                if suppressAccessoryInput && requestedMicrophone.requested {
+                    onLog?("CarPlay native input mismatch: peer still requests accessory input; no local capture; native route renegotiation unverified")
+                }
                 let mediaAAC = streamType == 102 && format.isAAC && format.sampleRate == 48000 && format.channels == 2 &&
                     !microphone.privatePlayback && !microphone.requested ? onMediaAAC48 : nil
                 let compatibleAAC = streamType == 102 && format.isAAC && format.channels == 2 &&
@@ -227,6 +235,11 @@ final class CarPlayMediaSession {
                 let isCall = streamType == 100 && voiceType == "telephony"
                 let isSiri = streamType == 100 && voiceType == "speechrecognition"
                 let privateVehicleVoice = isCall || isSiri
+                let nativeRouteOnly = privateVehicleVoice && nativeAccessoryInputSuppressed != nil
+                if privateVehicleVoice && nativeAccessoryInputSuppressed != nil {
+                    let flag = (fields["input"] as? Bool).map { String($0) } ?? "absent"
+                    onLog?("CarPlay native route evidence role=\(voiceType) inputFlag=\(flag) peerPortPresent=\(((fields["dataPort"] as? NSNumber)?.intValue ?? 0) > 0) accessoryCaptureSuppressed=\(suppressAccessoryInput); actual OS microphone unknown")
+                }
                 let callPlayback = isCall ? vehicleCallPlaybackSink?() : nil
                 // One owner for this negotiated voice stream, including its paired CarLife playback and capture.
                 let voiceOwner = UUID()
@@ -267,7 +280,7 @@ final class CarPlayMediaSession {
                     }
                     if self.audioEvidenceEnabled {
                         let inputRoute = microphone.capturePort == nil || format.isAAC || format.channels != 1 ? "unavailable" :
-                            (mic != nil || callMic != nil ? "external" : "system")
+                            (mic != nil || callMic != nil ? "external" : (nativeRouteOnly ? "system-unverified" : "system"))
                         output.setAudioEvidence(ReceiverAudioStreamEvidence(stream: streamType,
                             category: ReceiverAudioStreamEvidence.category(stream: streamType, type: voiceType),
                             codec: negotiatedFormatName,
@@ -279,16 +292,17 @@ final class CarPlayMediaSession {
                     self.hadAudio = true
                     if self.carLifeVoiceEvidenceEnabled, privateVehicleVoice {
                         output.carLifeVoiceRole = voiceType
-                        let input = microphone.capturePort == nil ? "unavailable" : (mic != nil || callMic != nil ? "vehicle" : "system")
+                        let input = microphone.capturePort == nil ? "unavailable" : (mic != nil || callMic != nil ? "vehicle" : (nativeRouteOnly ? "system-unverified" : "system"))
                         self.onLog?("CarLife voice evidence role=\(voiceType) SETUP rate=\(format.sampleRate) inputRequested=\(microphone.requested) input=\(input) downlink=\(voice == nil ? "system" : "vehicle")")
                     }
                     output.start(onBrowserAudio: browser, onMediaAAC: mediaAAC, compatibleAAC: browser != nil ? compatibleAAC : nil, onVehicleVoice: voice,
                                  vehicleMic: mic, callMic: callMic, explicitVoiceInput: privateVehicleVoice,
                                  preferBuiltInVoiceFallback: privateVehicleVoice && (self.usesCallMicForSiri || self.prefersSystemVoiceFallback),
-                                 retryPermittedVoiceResume: privateVehicleVoice && self.prefersSystemVoiceFallback)
+                                 retryPermittedVoiceResume: privateVehicleVoice && self.prefersSystemVoiceFallback,
+                                 nativeVoiceRoutingOnly: privateVehicleVoice && self.nativeAccessoryInputSuppressed != nil)
                     if isCall {
                         let input = microphone.capturePort == nil ? "unavailable" :
-                            (mic != nil || callMic != nil ? "vehicle" : "system")
+                            (mic != nil || callMic != nil ? "vehicle" : (nativeRouteOnly ? "system-unverified" : "system"))
                         let downlink = voice == nil ? "system" : "vehicle"
                         self.onLog?("CarPlay telephony SETUP: downlink=\(downlink) inputRequested=\(microphone.requested) input=\(input)")
                     }

@@ -31,6 +31,7 @@ final class LinkSession: @unchecked Sendable {
         var heartbeat: Task<Void, Never>?
         var controlChannel: PxcChannel?
         var audioPeerReady = false
+        var reportedMicAdmission: Bool?
         var buttonSequence = PxcButtonSequence()
         init(id: Int, stream: any ByteStream, port: UInt16, isControl: Bool, peer: String) {
             self.id = id
@@ -962,6 +963,13 @@ final class LinkSession: @unchecked Sendable {
     }
 
     var carMicrophoneAdmitted: Bool { context.clientInfo?.admitsCarMicrophone == true }
+    var reportedCarMicrophoneAdmission: Bool? {
+        withLock {
+            guard alive else { return nil }
+            let reports = Set(connections.values.compactMap { $0.reportedMicAdmission })
+            return reports.count == 1 ? reports.first : nil
+        }
+    }
 
     func startCarRecording(rate: Int, receive: @escaping (Data) -> Void,
                            unavailable: @escaping () -> Void) -> (() -> Void)? {
@@ -1145,6 +1153,14 @@ final class LinkSession: @unchecked Sendable {
                     markControlPeer(conn.peer)
                     if startHeartbeat { startHeartbeatTask(conn, label: channel.rawValue) }
                 case let .dashIdentified(info, profile):
+                    // Bind actual parsed CLIENT_INFO to its live control socket;
+                    // context.clientInfo persists across reconnects and is not sufficient.
+                    let admission = BikeClientInfo.parse(info.rawJSON)?.admitsCarMicrophone
+                    withLock {
+                        if connections[conn.id] === conn {
+                            conn.reportedMicAdmission = admission
+                        }
+                    }
                     markControlPeer(conn.peer)
                     owner?.sessionIdentified(info, profile: profile, generation: generation)
                 case .checkSnCompleted:

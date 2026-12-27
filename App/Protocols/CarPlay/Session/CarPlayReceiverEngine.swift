@@ -28,6 +28,7 @@ final class CarPlayReceiverEngine: ReceiverProjectionEngine {
         let tracksOpeningPicture: Bool
         let useUptimeClock: Bool
         var carLifeVoiceEvidenceEnabled = false
+        var nativeAccessoryInputUnavailable: (() -> Bool)? = nil
         let makeInfo: () throws -> (body: Data, geometryEvidence: String)
     }
     private let configuration: Configuration
@@ -79,7 +80,8 @@ final class CarPlayReceiverEngine: ReceiverProjectionEngine {
         ReceiverControlSession(CarPlayControlSession(credentials: airPlayIdentity, queue: queue,
             audioEnabled: configuration.audioEnabled, hevc: configuration.hevc,
             audioPolicy: audioPolicy, useVerifiedStreams: useVerifiedStreams,
-            tracksOpeningPicture: configuration.tracksOpeningPicture, useUptimeClock: configuration.useUptimeClock, carLifeVoiceEvidenceEnabled: configuration.carLifeVoiceEvidenceEnabled))
+            tracksOpeningPicture: configuration.tracksOpeningPicture, useUptimeClock: configuration.useUptimeClock, carLifeVoiceEvidenceEnabled: configuration.carLifeVoiceEvidenceEnabled,
+            nativeAccessoryInputUnavailable: configuration.nativeAccessoryInputUnavailable))
     }
 
     /// The host admits the session before calling this method. It retains the
@@ -114,7 +116,7 @@ final class CarPlayReceiverEngine: ReceiverProjectionEngine {
                         guard isReceiving(connection) else { return }
                         try state.implementation.receive(data, identity: identity, makeInfo: {
                             let info = try configuration.makeInfo()
-                            log("DerPlay /info serialized geometry: " + info.geometryEvidence + "; peer presentation unverified")
+                            // Control logs the actual serialized response after session-scoped input selection.
                             return info.body
                         }, configureMedia: configureMedia, onCommand: onCommand, send: { wire in
                             CarPlayControlConnection.send(wire, connection: connection, onFailure: { error in

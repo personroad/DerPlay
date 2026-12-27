@@ -1,3 +1,9 @@
+## 0.9.9 Build015 — Native system voice routing (device validation pending)
+
+- Standard CarLife and generic EasyConn: omit accessory input formats when the live peer reports no admitted vehicle input; retain output formats and freeze the declaration per native control session.
+- Do not start application capture or force a microphone for scoped Siri/telephony; log unresolved native negotiation conflicts. Native OS routing remains unverified.
+- Preserve permission and interruption gates, working vehicle capture, Wi-Fi downlink, manual orientation and generic call ownership.
+
 ## 0.9.9 Build014 — Microphone admission and audio ownership (device validation pending)
 
 - Honor CarLife VOICE_MIC and generic EasyConn supportMic before attempting external capture.

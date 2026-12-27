@@ -276,6 +276,11 @@ final class CfmotoOutput {
         }
     }
 
+    // Called only on the receiver owner queue, and only for generic EasyConn.
+    func reportedGenericCarMicrophoneAdmission() -> Bool? {
+        session?.reportedGenericCarMicrophoneAdmission()
+    }
+
     func wifiCallMicrophone(rate: Int, isCurrent: @escaping @Sendable () -> Bool) -> ReceiverVehicleCallMic? {
         guard let session, session.supportsExperimentalWiFiAudio else { return nil }
         // Only generic EasyConn uses this early capability selection. The actual
@@ -1704,6 +1709,13 @@ final class CfmotoOutput {
                     guard let self, let conn, isCurrent() else { return false }
                     return self.lock.withLock { !self.cancelled && self.connection === conn }
                 })
+        }
+
+        func reportedGenericCarMicrophoneAdmission() -> Bool? {
+            guard profile.negotiatedFPSLimit != nil,
+                  let conn = lock.withLock({ cancelled ? nil : connection }) else { return nil }
+            let reported = conn.reportedCarMicrophoneAdmission
+            return lock.withLock { !cancelled && connection === conn ? reported : nil }
         }
 
         var admitsGenericCarMicrophone: Bool {

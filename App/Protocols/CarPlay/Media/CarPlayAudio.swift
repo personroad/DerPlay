@@ -185,6 +185,7 @@ final class CarPlayAudio {
     private var carLifeDownlinkEvidence = CarLifeVoiceEvidence()
     private var nativePCM16Rejected = false
     private var microphone: NativeMicrophone?
+    private var nativeVoiceRoutingOnly = false
     private var playbackFlow: any ProjectionAudioPlaybackFlow
     private let interruptionGate: MediaAudioInterruptionGate
     private let holdsBackgroundAudioSession: () -> Bool
@@ -275,14 +276,19 @@ final class CarPlayAudio {
 
     func start(onBrowserAudio: ((AVAudioPCMBuffer, UInt64) -> Void)?, onMediaAAC: ((Data, UInt64) -> Void)?, compatibleAAC: ((Data, UInt64, Int) -> Bool)? = nil, onVehicleVoice: ((AVAudioPCMBuffer?, UInt64) -> Void)? = nil,
                vehicleMic: ((((Data) -> Void)?, (() -> Void)?) -> Void)? = nil, callMic: CarPlayCallMicSource? = nil,
-               explicitVoiceInput: Bool = false, preferBuiltInVoiceFallback: Bool = false, retryPermittedVoiceResume: Bool = false) {
+               explicitVoiceInput: Bool = false, preferBuiltInVoiceFallback: Bool = false, retryPermittedVoiceResume: Bool = false,
+               nativeVoiceRoutingOnly: Bool = false) {
         queue.async {
             guard self.active, !self.isRetiring else { return }
             guard self.aacPassthrough == (onMediaAAC != nil) else { return }
             self.onVehicleVoice = onVehicleVoice
+            self.nativeVoiceRoutingOnly = nativeVoiceRoutingOnly
+            if nativeVoiceRoutingOnly && callMic == nil && vehicleMic == nil {
+                self.onLog?("CarPlay native voice input: system routing expected; application capture disabled; actual OS route unverified")
+            }
             if let microphone = self.microphone {
-                microphone.preferBuiltInVoiceFallback = preferBuiltInVoiceFallback
-                if retryPermittedVoiceResume && explicitVoiceInput && self.permittedResumeObserver == nil {
+                microphone.preferBuiltInVoiceFallback = preferBuiltInVoiceFallback && !nativeVoiceRoutingOnly
+                if !nativeVoiceRoutingOnly && retryPermittedVoiceResume && explicitVoiceInput && self.permittedResumeObserver == nil {
                     self.permittedResumeObserver = self.interruptionGate.observePermittedResume { [weak self] in
                         self?.queue.async { [weak self] in
                             guard let self, self.active, !self.isRetiring, self.startMicrophoneWithoutDownlink,
@@ -303,7 +309,7 @@ final class CarPlayAudio {
                         vehicleMic(receive, unavailable)
                         return { vehicleMic(nil, nil) }
                     }, microphone: microphone)
-                } else if explicitVoiceInput {
+                } else if explicitVoiceInput && !nativeVoiceRoutingOnly {
                     self.startMicrophoneWithoutDownlink = true
                     self.startSystemMicrophone()
                 }
@@ -398,6 +404,10 @@ final class CarPlayAudio {
                 guard let self, let microphone, self.active, !self.isRetiring, self.cancelCallMic != nil else { return }
                 self.retireVehicleMic()
                 DispatchQueue.main.async { [weak microphone] in microphone?.disableExternal() }
+                if self.nativeVoiceRoutingOnly {
+                    self.onLog?("CarPlay vehicle voice input unavailable: stopped accessory capture; native route renegotiation required, no application capture")
+                    return
+                }
                 if self.interruptionGate.allowsActivation {
                     self.onLog?("车载麦克风不可用，尝试使用系统麦克风")
                 } else {
@@ -420,7 +430,7 @@ final class CarPlayAudio {
     }
 
     private func startSystemMicrophone() {
-        guard let microphone, active, !isRetiring, !microphoneStartRequested else { return }
+        guard !nativeVoiceRoutingOnly, let microphone, active, !isRetiring, !microphoneStartRequested else { return }
         guard interruptionGate.allowsActivation else {
             if startMicrophoneWithoutDownlink && !reportedBlockedVoiceInput {
                 reportedBlockedVoiceInput = true
@@ -958,6 +968,7 @@ private final class NativeMicrophone {
         AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
             DispatchQueue.main.async {
                 guard let self, self.active else { return }
+                self.onLog?("Voice application record permission: granted=\(granted)")
                 guard granted else { self.onLog?(CWL("麦克风权限被拒绝，语音输入不可用")); return }
                 // Serialize activation with playback; permission alone does not authorize
                 // a retired stream to change the session.
@@ -989,7 +1000,8 @@ private final class NativeMicrophone {
             } catch {
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.active else { return }
-                    self.onLog?("F04 microphone session preparation failed: \(error.localizedDescription)")
+                    let failure = error as NSError
+                    self.onLog?("F04 microphone session preparation failed: domain=\(failure.domain) code=\(failure.code) \(failure.localizedDescription)")
                     self.stop()
                 }
             }
