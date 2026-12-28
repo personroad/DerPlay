@@ -1,3 +1,9 @@
+## 0.9.9 Build023
+
+- Replace CarLife 10 ms audio backlog polling with actual send completion or the existing head expiry deadline. Preserve sample pacing, limits and audio fallback.
+- Publish retirement of stalled audio links immediately.
+- Add focused Swift regression for production transport and audio pump; Apple build and device validation remain pending.
+
 ## 0.9.9 Build022
 
 - Current CarLife: do not drop a real access unit solely by local source age when no TCP bytes are outstanding; preserve actual backlog, GOP recovery and legacy behavior.

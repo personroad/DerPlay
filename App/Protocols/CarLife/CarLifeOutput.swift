@@ -363,8 +363,17 @@ final class CarLifeOutput {
         } else { reason = "retired" }
         if reason == "socketBacklog" {
             audioDiagnostics.backlog(stream: packet.stream, run: packet.run)
-            scheduleAudio(lane, worker: worker, at: now + .milliseconds(10))
-            return
+            // Wake on actual Network.framework send progress, or the existing
+            // head expiry deadline. No periodic polling and no new media clock.
+            let expiry = DispatchTime(uptimeNanoseconds: packet.offeredAt) + .nanoseconds(Int(lane.limit + 100_000_001))
+            if session?.waitForAudioProgress(channel: packet.stream == 101 ? 4 : 3,
+                                            linkID: packet.linkID, until: expiry, queue: queue,
+                                            resume: { [weak self, weak lane] in
+                guard let self, let lane else { return }
+                self.scheduleAudio(lane, worker: worker, at: .now())
+            }) == true { return }
+            // A link with no outstanding writes cannot legitimately block here.
+            // Retire this head rather than polling a missing/replaced socket.
         }
         guard lane.removeHead(worker: worker) else { return }
         audioDiagnostics.queued(wait, stream: packet.stream, run: packet.run)
@@ -665,9 +674,13 @@ final class CarLifeOutput {
         guard let session else { return }
         // An individual media socket can stall during a route change while
         // the authenticated control connection is still usable.
-        for channel in session.retireStalledAuxiliaryChannels() {
+        let retiredChannels = session.retireStalledAuxiliaryChannels()
+        for channel in retiredChannels {
             log("CarLife audio channel \(channel) stalled; keeping control and video")
         }
+        // Detach has already removed ownership; the later cancelled callback
+        // is ignored by ended(). Publish the retirement and clear old queues now.
+        if !retiredChannels.isEmpty { refreshProjectionReadiness() }
         if let stalledVideo = session.stalledVideoLink {
             ended(session, link: stalledVideo, reason: CWL("车机视频连接写入超时"))
             return
@@ -1096,6 +1109,30 @@ private final class Link {
     var ready = false
     var buffer = Data()
     var pendingBytes = 0
+    // All access is on the connection's serial owner queue. One waiter per
+    // physical audio link; the queue worker UUID still guards session retirement.
+    private var audioWait: (id: UUID, deadline: DispatchWorkItem, resume: () -> Void)?
+
+    func waitForAudioProgress(until expiry: DispatchTime, queue: DispatchQueue,
+                              resume: @escaping () -> Void) -> Bool {
+        guard ready, pendingBytes > 0 else { return false }
+        finishAudioWait(resume: false)
+        let id = UUID()
+        let deadline = DispatchWorkItem { [weak self] in
+            self?.finishAudioWait(id: id, resume: true)
+        }
+        audioWait = (id, deadline, resume)
+        queue.asyncAfter(deadline: expiry, execute: deadline)
+        return true
+    }
+
+    private func finishAudioWait(id: UUID? = nil, resume: Bool) {
+        guard let wait = audioWait, id == nil || wait.id == id else { return }
+        audioWait = nil
+        wait.deadline.cancel()
+        if resume { wait.resume() }
+    }
+
     private var nextVideoWrite: UInt64 = 0
     private var pendingVideoWrites: [UInt64: DispatchTime] = [:]
     var oldestVideoWrite: DispatchTime? { pendingVideoWrites.values.min() }
@@ -1118,7 +1155,12 @@ private final class Link {
             if videoPicture { self.pendingVideoWrites.removeValue(forKey: videoWrite) }
             self.pendingBytes = max(0, self.pendingBytes - data.count)
             self.progressAt = .now()
-            if error != nil { self.connection.cancel() }
+            if error != nil {
+                self.finishAudioWait(resume: false)
+                self.connection.cancel()
+            } else {
+                self.finishAudioWait(resume: true)
+            }
         })
     }
     var stalled: Bool { pendingBytes > 0 && DispatchTime.now().uptimeNanoseconds - progressAt.uptimeNanoseconds > 4_000_000_000 }
@@ -1870,6 +1912,12 @@ private final class Session {
     }
 
     // MARK: Audio
+
+    func waitForAudioProgress(channel: Int, linkID: UUID, until expiry: DispatchTime,
+                              queue: DispatchQueue, resume: @escaping () -> Void) -> Bool {
+        guard active, let link = channels[channel], link.id == linkID else { return false }
+        return link.waitForAudioProgress(until: expiry, queue: queue, resume: resume)
+    }
 
     func audioAAC(_ adts: Data, rate: Int, onWrite: @escaping (Bool) -> Void) -> String? {
         guard programAudioReady, callPlaybackID == nil, let link = channels[3], link.ready else { return "notStreaming" }

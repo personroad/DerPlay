@@ -75,6 +75,11 @@ final class Session {
     var onH264Request: (() -> Void)?
     var onAACCapability: ((Bool?) -> Void)?
     var onVideoNegotiation: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)?
+    var prepareInitialVideo: ((ProjectionVideoFormat) -> ProjectionVideoFormat?)?
+    var onInitialVideoCommitted: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)?
+    var reportedVoiceInputUnavailable: Bool?
+    var reportedBluetoothAudio: Bool?
+    var allowsCarMic: Bool { reportedVoiceInputUnavailable != true }
     var authenticated = false
     var projectionReady = false
     var programAudioReady = false
@@ -140,6 +145,9 @@ func runCarLifeFixture() {
     print("PASS: actual CarLife callback installation/stop order and queued state snapshot; old release and input retain old callback identity")
 }
 '''.replace('// DIAGNOSTICS',audio_diagnostics).replace('// VIDEO_INGRESS', video_ingress).replace('// ACTUAL',readiness+fields+start+stop+make_session+lifecycle)
+
+if 'CarLifeCodecEvidence.systemAudioReport' in readiness:
+    car_fixture += '\nstruct CarLifeCodecEvidence {\n' + part(car, '    static func systemAudioReport(', '    static func aacSupport(') + '}\n'
 
 if audio_clear:
     car_fixture = audio_queue + '\n' + car_fixture
