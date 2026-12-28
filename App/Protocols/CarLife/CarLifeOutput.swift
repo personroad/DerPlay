@@ -2159,7 +2159,11 @@ private final class Session {
         let oldestWrite = videoLink.oldestVideoWrite ?? now
         // Already submitted TCP bytes cannot be withdrawn safely. Let them drain
         // while discarding new work, then resume with a fresh decoder entry point.
-        guard receivedAt + videoAgeLimit >= now,
+        // A delayed source AU is not itself a broken prediction chain. On an
+        // idle current transport, forward the real AU in order; dependency
+        // loss and actual outstanding TCP writes still use the existing gates.
+        // Preserve the legacy receiver's historical timing behavior.
+        guard (profile == .current && videoLink.pendingBytes == 0) || receivedAt + videoAgeLimit >= now,
               oldestWrite + videoAgeLimit >= now,
               videoLink.pendingBytes <= skipPendingBytes,
               !drainingVideo || videoLink.pendingBytes == 0 else {

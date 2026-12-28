@@ -270,6 +270,7 @@ jobs:
           - { gate: build018-system-audio, script: test_build018_system_audio.py }
           - { gate: build019-transparent, script: test_build019_transparent.py }
           - { gate: build020-single-fifo, script: test_build020_single_fifo.py }
+          - { gate: carlife-video-relay, script: test_recovery20_carlife_video.py }
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:

@@ -1,3 +1,9 @@
+## 0.9.9 Build022
+
+- Current CarLife: do not drop a real access unit solely by local source age when no TCP bytes are outstanding; preserve actual backlog, GOP recovery and legacy behavior.
+- Extend the real relay fixture and add an independent CI gate; no extra queue, clock, retry or synthesized frame.
+- Preserve Build019/020 EasyConn simplifications and Build018 audio policy. Other local strategies remain pending evidence, Apple and physical validation.
+
 ## 0.9.9 Build021
 
 - Fix the misplaced `@discardableResult` attribute in `PxcConnection`; restore it to `waitForH264Request()`.

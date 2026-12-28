@@ -107,6 +107,31 @@ func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet(
    s2.channels[2]!.pendingBytes=32;drain.append(annex(b[0]));precondition(s2.framesSent==1 && s2.waitingForKeyframe)
    s2.channels[2]!.pendingBytes=0;drain.append(annex(b[1]));precondition(s2.framesSent==1)
    drain.append(annex(b[6]));precondition(s2.framesSent==2 && !s2.drainingVideo)
+   // Build022: source queue age is not a broken decoder chain on an idle current socket.
+   // Keep old compatibility and real socket backlog gates unchanged.
+   let ageOut=Output(), age=Session(profile);ageOut.session=age;age.start();ageOut.append(annex(a[0]))
+   age.video(picture:picture(a[1]),keyframe:false,parameterSets:sets(a[0]),receivedAt:.now() - .milliseconds(200))
+   precondition(age.framesSent == (profile == .current ? 2:1), "idle current transport must not discard an intact AU solely by source age")
+   if profile == .current {
+    precondition(!age.waitingForKeyframe && !age.drainingVideo)
+    let agePackets=try age.packets();precondition(agePackets.last==annex(picture(a[1])))
+   } else {precondition(age.waitingForKeyframe && age.drainingVideo)}
+   let beforeBusy=age.framesSent
+   age.channels[2]!.pendingBytes=32
+   age.channels[2]!.oldestVideoWrite = .now()
+   age.video(picture:picture(a[2]),keyframe:false,parameterSets:sets(a[0]),receivedAt:.now() - .milliseconds(200))
+   precondition(age.framesSent==beforeBusy && age.waitingForKeyframe && age.drainingVideo)
+   age.channels[2]!.pendingBytes=0;age.channels[2]!.oldestVideoWrite=nil
+   age.video(picture:picture(a[3]),keyframe:false,parameterSets:sets(a[0]))
+   precondition(age.framesSent==beforeBusy,"real dependency loss must still gate dependent pictures")
+   age.video(picture:picture(a[6]),keyframe:true,parameterSets:sets(a[6]),receivedAt:.now() - .milliseconds(200))
+   precondition(age.framesSent==beforeBusy+(profile == .current ? 1:0),"idle recovery with a real IDR; legacy unchanged")
+   if profile == .current {precondition(!age.waitingForKeyframe && !age.drainingVideo)}
+   age.channels[2]!.pendingBytes=32;age.channels[2]!.oldestVideoWrite = .now() - .milliseconds(200)
+   let beforeStaleWrite=age.framesSent
+   age.video(picture:picture(a[6]),keyframe:true,parameterSets:sets(a[6]))
+   precondition(age.framesSent==beforeStaleWrite,"actual stale TCP write still gates fresh frames")
+   print("PASS \(profile): age-only admission on idle socket, occupied socket, actual stale write and dependency recovery")
    // Unsupported codec remains rejected (not a new CarLife HEVC path).
    drain.append(annex(b[6]),codec:.h265);precondition(s2.framesSent==2)
    print("PASS \(profile): identical sets preserved; changed sets/old write drain/IDR retry/new headers; unsupported codec rejected")
