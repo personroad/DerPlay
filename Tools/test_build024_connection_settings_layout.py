@@ -45,6 +45,10 @@ for token in ('automotiveAutoStartMenu()', 'automotiveSentProfilesPage()', 'togg
     assert token in output, token
 assert 'browserOriginalExperimentsPage' not in host
 assert 'private func viewAreaSection()' not in host
+# The removed duplicate row shared this property with eight remaining geometry callers.
+assert host.count("private var motoplaySettingsKey: String? {") == 1
+assert 'outputMode.motorcycleProfile?.motoplaySettingsKey(ssid: ssidField.text ?? "")' in host
+assert host.count("motoplaySettingsKey") >= 10
 strings = json.loads((root / 'App/Localization/Localizable.xcstrings').read_text())['strings']
 for key in ('车机设置', '配对说明', '画面设置', '连接与输出', '车辆设置', '视频帧率', '分辨率'):
     assert strings[key]['localizations']['en']['stringUnit']['value'], key

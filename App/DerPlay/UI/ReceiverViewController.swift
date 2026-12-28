@@ -6257,6 +6257,11 @@ extension ReceiverViewController {
         }
     }
 
+    // Retain the existing per-instrument and SSID area-settings scope.
+    private var motoplaySettingsKey: String? {
+        outputMode.motorcycleProfile?.motoplaySettingsKey(ssid: ssidField.text ?? "")
+    }
+
     /// R518 protocol editor on the existing upstream area store. Other original geometry
     /// capabilities require real renderer/protocol support before exposing editable controls.
     private func currentAreaEditSnapshot() -> DerPlayGeometryAdapter.EditSnapshot {
