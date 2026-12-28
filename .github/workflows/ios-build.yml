@@ -277,7 +277,7 @@ jobs:
           - { gate: build008-native, script: test_build008_native_paths.py }
           - { gate: build009-native, script: test_build009_native_paths.py }
           - { gate: build010-ci, script: test_build010_ci.py }
-          - { gate: build011-media, script: test_build011_media.py }
+          - { gate: build011-media, script: test_build011_media.py, media_tools: true }
           - { gate: build012-carlife, script: test_build012_carlife.py }
           - { gate: build013-carlife, script: test_build013_carlife.py }
           - { gate: build014-voice, script: test_build014_voice.py }
@@ -288,15 +288,20 @@ jobs:
           - { gate: build018-system-audio, script: test_build018_system_audio.py }
           - { gate: build019-transparent, script: test_build019_transparent.py }
           - { gate: build020-single-fifo, script: test_build020_single_fifo.py }
-          - { gate: carlife-video-relay, script: test_recovery20_carlife_video.py }
+          - { gate: carlife-video-relay, script: test_recovery20_carlife_video.py, media_tools: true }
           - { gate: carlife-audio-progress, script: test_build023_audio_progress.py }
           - { gate: connection-settings-layout, script: test_build024_connection_settings_layout.py }
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 15
+    # Only media gates receive additional time for host dependency preparation.
+    timeout-minutes: ${{ matrix.media_tools && 25 || 15 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: 准备FFmpeg及真实H.264编解码验证
+        if: ${{ matrix.media_tools == true }}
+        timeout-minutes: 9
+        run: python3 -u Tools/ci_run.py --name media-tools --timeout 480 --log build/ci/media-tools.log -- python3 -u Tools/prepare_ci_ffmpeg.py
       - name: 独立门禁（版本IPA为测试夹具）
         timeout-minutes: 12
         run: python3 -u Tools/ci_run.py --name ${{ matrix.gate }} --timeout 600 --log build/ci/${{ matrix.gate }}.log -- python3 -u Tools/${{ matrix.script }}

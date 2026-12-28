@@ -84,3 +84,4 @@ assert '42*60-12*60' in workflow and 'min(1500' in workflow
 assert workflow.index('Checkpoint Xcode compile logs')<workflow.index('验证真实可执行文件及正式IPA打包')
 assert 'DerPlay-carlink-static\n          overwrite: true' in workflow
 print('PASS: cache off/on, reserved Job tail, post-compile checkpoint and stable Rust artifact name',flush=True)
+subprocess.run([sys.executable, '-u', str(R/'Tools/test_ci_ffmpeg_preparation.py')], check=True, timeout=30)
