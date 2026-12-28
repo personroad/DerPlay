@@ -147,7 +147,7 @@ import Foundation
 func CWL(_ message: String, _ arguments: [String] = []) -> String { message }
 enum VideoCodec {
     case h264
-    func nalType(_ bytes: Data) -> Int { Int(bytes.first ?? 0) & 31 }
+    func nalType(_ bytes: Data) -> Int? { guard let first = bytes.first else { return nil }; return Int(first) & 31 }
 }
 struct VideoParameterSets {
     init(codec: VideoCodec) {}
@@ -216,6 +216,8 @@ private final class Session {
     var videoDiagnostics: ProjectionVideoDiagnostics?
     var profile: Profile? = .legacy
     var packets: [Data] = []
+    let outputPictures = OutputPictureTelemetry()
+    var videoGeometry = CarLifeVideoGeometry(width: 1920, height: 1080)
     var audioCommands: [Int] = []
     var audioPayloads: [Data] = []
     var controlCommands: [Int] = []
@@ -291,6 +293,7 @@ private final class Output {
     func disconnect(_ session: Session, _ link: Link) { ended(session, link: link, reason: "socket ended") }
 // OUTPUT
 }
+// GEOMETRY
 // PCM_QUEUE
 func runPCMQueueFixture() {
     let lane = CarLifePCMQueue<Int>(limit: 750_000_000)
@@ -637,6 +640,7 @@ with tempfile.TemporaryDirectory() as tmp:
         .replace("// SESSION", readiness + audio_format + call_readiness + links + video + call_write + voice_capture)
         .replace("// NEGOTIATION_GATE", part(output, "    private func setNegotiationSession(", "    private var projectionReady"))
         .replace("// OUTPUT", ended)
+        .replace("// GEOMETRY", part(output, "struct CarLifeVideoGeometry {", "struct CarLifeMessage {"))
     )
     binary = Path(tmp) / "test"
     subprocess.run(["swiftc", "-swift-version", "5", "-warnings-as-errors", str(root / "App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift"), str(main), "-o", str(binary)], check=True)

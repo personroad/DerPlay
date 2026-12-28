@@ -6,6 +6,7 @@ import VideoToolbox
 
 final class DeclaredJPEGOutput {
     private var session: Session?
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
     private var overlay: CGImage?
     private var overlayConfiguration = ANTBMSCardConfiguration()
 
@@ -38,6 +39,9 @@ final class DeclaredJPEGOutput {
     deinit { stop() }
 
     private final class Session: @unchecked Sendable {
+        private let outputPictures = OutputPictureTelemetry()
+        private var observedPicture = OutputPictureH264Evidence()
+        func outputPictureSnapshot() -> OutputPictureSnapshot? { lock.withLock({ active && ready }) ? outputPictures.snapshot() : nil }
         private let queue = DispatchQueue(label: "DerPlay.DeclaredJPEG")
         private let lock = NSLock()
         private var active = true
@@ -125,6 +129,7 @@ final class DeclaredJPEGOutput {
                     if passthrough {
                         guard let connection, connection.canSend, keyframe || !waitingForKeyframe else { return }
                         try connection.send(data, keyframe: keyframe)
+                        if let format = observedPicture.observe(data) { outputPictures.record(format) }
                         waitingForKeyframe = false
                         if !announcedFrame { announcedFrame = true; report(CWL("自定义协议仪表正在投屏")) }
                         return
@@ -246,6 +251,7 @@ final class DeclaredJPEGOutput {
                     let result = lock.withLock { let value = encoded; encoded = nil; return value }
                     if let frame = try result?.get() {
                         try connection.send(frame.data, keyframe: frame.isKeyframe)
+                        outputPictures.record(.init(codec: "H.264", width: width, height: height))
                         if frame.isKeyframe { lastKeyframe = now }
                         if !announcedFrame { announcedFrame = true; report(CWL("自定义协议仪表正在投屏")) }
                     }
@@ -254,6 +260,7 @@ final class DeclaredJPEGOutput {
                 guard let jpeg = canvas.boundedJPEG(image, in: bounds, refresh: refresh,
                                                     byteLimit: frameLimit, qualities: [0.7, 0.5, 0.3, 0.1]) else { return }
                 try connection.send(jpeg)
+                outputPictures.record(.jpeg(jpeg))
                 if !announcedFrame { announcedFrame = true; report(CWL("自定义协议仪表正在投屏")) }
             } catch H264EncoderError.frameDropped {
                 // VideoToolbox can discard frames under bitrate pressure.

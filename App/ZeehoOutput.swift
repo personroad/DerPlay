@@ -6,6 +6,7 @@ import VideoToolbox
 final class ZeehoOutput {
     private let queue = DispatchQueue(label: "DerPlay.zeeho", qos: .userInitiated)
     private var session: Session?
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
     private var bmsImage: CGImage?
     private var bmsConfiguration = ANTBMSCardConfiguration()
 
@@ -65,6 +66,8 @@ final class ZeehoOutput {
     }
 
     private final class Session: @unchecked Sendable {
+        private let outputPictures = OutputPictureTelemetry()
+        func outputPictureSnapshot() -> OutputPictureSnapshot? { active ? outputPictures.snapshot() : nil }
         let queue: DispatchQueue
         let onState: (String) -> Void
         let onLog: (String) -> Void
@@ -446,6 +449,7 @@ final class ZeehoOutput {
         }
 
         private func reportFrameSent(size: InstrumentFrameSize) {
+            outputPictures.record(.init(codec: "H.264", width: size.width, height: size.height))
             let now = ProcessInfo.processInfo.systemUptime
             if !sentPicture {
                 sentPicture = true

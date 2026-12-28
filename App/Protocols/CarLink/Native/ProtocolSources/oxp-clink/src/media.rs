@@ -2,12 +2,61 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Created by riko chen on 2026-10-14
 
-use crate::{require, Error, Result};
+use crate::{model::VideoCodec, require, Error, Result};
 use std::{
     sync::{Arc, Condvar, Mutex},
     time::{Duration, Instant},
 };
 const TS_BYTES: usize = 188;
+
+/// Diagnostic metadata for one live picture, not a transport or playback acknowledgement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PictureEvidence {
+    pub revision: u64,
+    pub codec: VideoCodec,
+    pub width: u32,
+    pub height: u32,
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PictureSnapshot {
+    pub format: PictureEvidence,
+    pub fps: Option<f64>,
+}
+#[derive(Default)]
+struct PictureTelemetry {
+    latest: Option<PictureSnapshot>,
+    start: Option<Instant>,
+    last: Option<Instant>,
+    count: u64,
+}
+impl PictureTelemetry {
+    fn record(&mut self, format: PictureEvidence, now: Instant) {
+        if self.latest.map(|s| s.format) != Some(format)
+            || self.last.is_none_or(|last| now.saturating_duration_since(last) >= Duration::from_secs(2))
+        {
+            self.latest = Some(PictureSnapshot { format, fps: None });
+            self.start = Some(now);
+            self.last = Some(now);
+            self.count = 0;
+            return;
+        }
+        self.last = Some(now);
+        self.count += 1;
+        let elapsed = now.saturating_duration_since(self.start.unwrap());
+        if elapsed >= Duration::from_secs(1) {
+            self.latest.as_mut().unwrap().fps = Some(self.count as f64 / elapsed.as_secs_f64());
+            self.start = Some(now);
+            self.count = 0;
+        }
+    }
+    fn snapshot(&self, revision: u64, now: Instant) -> Option<PictureSnapshot> {
+        let value = self.latest?;
+        if value.format.revision != revision || now.saturating_duration_since(self.last?) >= Duration::from_secs(2) {
+            return None;
+        }
+        Some(value)
+    }
+}
 
 /// The output of one muxer call as RFC 4571 framed RTP packets (two-byte length, RTP header, up to
 /// seven TS packets) in one reusable buffer, so packetizing allocates nothing per packet.
@@ -28,6 +77,7 @@ pub struct RtpUnit {
     open: usize,
     /// TS packets in the open packet; zero before the first.
     grouped: usize,
+    picture: Option<PictureEvidence>,
 }
 impl Default for RtpUnit {
     fn default() -> Self {
@@ -57,6 +107,7 @@ impl RtpUnit {
             ssrc: 0,
             open: 0,
             grouped: 0,
+            picture: None,
         })
     }
     pub fn clear(&mut self, timestamp: u32, first_sequence: u16, ssrc: u32) {
@@ -68,6 +119,7 @@ impl RtpUnit {
         self.packets = 0;
         self.overflowed = false;
         self.grouped = 0;
+        self.picture = None;
         self.timestamp = timestamp;
         self.first_sequence = first_sequence;
         self.ssrc = ssrc;
@@ -133,6 +185,10 @@ impl RtpUnit {
     }
     pub fn max_bytes(&self) -> usize {
         self.max_bytes
+    }
+    /// Attach metadata only after the complete live AU has been muxed.
+    pub fn observe_picture(&mut self, picture: Option<PictureEvidence>) {
+        self.picture = picture;
     }
     pub fn packet_count(&self) -> usize {
         self.packets
@@ -222,6 +278,7 @@ struct SenderState {
     late: bool,
     recovered: Option<Duration>,
     failure: Option<Error>,
+    pictures: PictureTelemetry,
 }
 impl Default for RtpSender {
     fn default() -> Self {
@@ -292,6 +349,10 @@ impl RtpSender {
     pub fn take_recovered(&self) -> Option<Duration> {
         self.state.lock().unwrap().recovered.take()
     }
+    /// Read a recent full-picture write for the currently active media revision.
+    pub fn picture_snapshot(&self, revision: u64) -> Option<PictureSnapshot> {
+        self.state.lock().unwrap().pictures.snapshot(revision, Instant::now())
+    }
     /// Snapshot for diagnostics and tests: buffer bytes held here, and whether a write is in flight.
     pub fn retained(&self) -> (usize, bool) {
         let state = self.state.lock().unwrap();
@@ -311,9 +372,10 @@ impl RtpSender {
             state.writing = true;
             drop(state);
             let mut result = Ok(());
+            let mut written_packets = 0;
             for packet in unit.framed() {
                 match write(packet) {
-                    Ok(true) => {}
+                    Ok(true) => written_packets += 1,
                     Ok(false) => break,
                     Err(e) => {
                         result = Err(e);
@@ -324,6 +386,13 @@ impl RtpSender {
             drop(write);
             state = self.state.lock().unwrap();
             state.writing = false;
+            // A declined packet is not an error in the legacy transport contract, but
+            // neither a decline nor a failed/partial write is a complete picture.
+            if result.is_ok() && written_packets > 0 && written_packets == unit.packet_count() {
+                if let Some(picture) = unit.picture {
+                    state.pictures.record(picture, Instant::now());
+                }
+            }
             state.done = Some(unit);
             if let Err(e) = result {
                 state.failure.get_or_insert(e);

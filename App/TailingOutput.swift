@@ -11,6 +11,7 @@ final class TailingOutput {
     var onState: ((String) -> Void)?
     var onKeyframeRequest: (() -> Void)?
     private var session: TailingOutputSession?
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
 
     // Called only on NativeReceiver.queue.
     func start(localAddress: String, targetAddress: String, phone: TailingPhoneInfo) {
@@ -39,6 +40,8 @@ final class TailingOutput {
 }
 
 final class TailingOutputSession: @unchecked Sendable {
+    private let outputPictures = OutputPictureTelemetry()
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { isActive ? outputPictures.snapshot() : nil }
     var onLog: ((String) -> Void)?
     var onState: ((String) -> Void)?
     var onKeyframeRequest: (() -> Void)?
@@ -109,6 +112,7 @@ final class TailingOutputSession: @unchecked Sendable {
                     try connection.checkHealth()
                     guard let image else { continue }
                     let delivery = try connection.sendJPEG(image)
+                    outputPictures.record(.init(codec: "JPEG", width: 480, height: 272))
                     lastSentJPEGBytes = image.count
                     if let report = statistics.record(bytes: image.count, reduced: reduced, fresh: sequence != lastSequence,
                         pullWait: delivery.pullWait, writeTime: delivery.writeTime) {

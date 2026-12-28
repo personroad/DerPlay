@@ -55,6 +55,9 @@ struct ReceiverConfiguration {
     var carLifePreflightEnabled = false
     // Same-device ordinary CarLife / generic EasyConn, independent of video direction.
     var nativeInputPreflightEnabled = false
+    // Same-device generic EasyConn auto-match waits for the acknowledged PXC REQ16 canvas
+    // before the first native /info, avoiding a default-canvas start followed by correction.
+    var genericEasyConnCanvasPreflightEnabled = false
     var carLifeAutomaticRaster = false
     var carLifeAutomaticFPS = false
     var carLifeCanvasDirection: ProjectionConfigurationPolicy.CarLifeCanvasDirection = .report
@@ -72,6 +75,22 @@ struct ReceiverConfiguration {
             result.maxFPS = ProjectionConfigurationPolicy.preferredReportedFPS(request.fps)
             result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil
         }
+        return result
+    }
+
+    /// Apply only an acknowledged generic PXC canvas. This is opt-in for the existing
+    /// auto-match setting; explicit user-selected canvases are never replaced.
+    func applyingGenericEasyConnCanvas(_ request: ProjectionVideoFormat) -> ReceiverConfiguration {
+        var result = self
+        guard genericEasyConnCanvasPreflightEnabled,
+              let raster = ProjectionConfigurationPolicy.automaticPeerRaster(width: request.width, height: request.height),
+              raster.width == request.width, raster.height == request.height else { return result }
+        result.width = raster.width; result.height = raster.height
+        result.usesRequestedFullAreas = true
+        result.viewArea = .full; result.protocolAreaOverride = nil; result.localProtocolSafeArea = nil
+        let limit = max(1, min(60, genericEasyConnMaxFPS))
+        result.maxFPS = min(limit, ProjectionConfigurationPolicy.preferredReportedFPS(request.fps > 0 ? request.fps : nil, fallback: limit))
+        result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil
         return result
     }
     /// Head unit IPv4 for CarLife discovery; nil sweeps the local network.

@@ -8,6 +8,7 @@ import DerPlayKoveTransport
 final class KoveOutput {
     private let queue = DispatchQueue(label: "DerPlay.kove.output", qos: .userInitiated)
     private var session: Session?
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
 
     deinit { stop() }
 
@@ -34,6 +35,8 @@ final class KoveOutput {
     }
 
     private final class Session: @unchecked Sendable {
+        private let outputPictures = OutputPictureTelemetry()
+        func outputPictureSnapshot() -> OutputPictureSnapshot? { active ? outputPictures.snapshot() : nil }
         let queue: DispatchQueue
         let profile: Kove800XProfile
         let onState: (String) -> Void
@@ -111,6 +114,7 @@ final class KoveOutput {
                         }
                         do {
                             try connection.sendH264(result.data)
+                            outputPictures.record(.init(codec: "H.264", width: profile.width, height: profile.height))
                         } catch let error as TailingError {
                             // A dropped or slow channel must not kill the session: wait for the
                             // instrument to reconnect and resume from a fresh IDR.

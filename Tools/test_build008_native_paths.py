@@ -14,9 +14,12 @@ final class Fixture: @unchecked Sendable {
     let condition = NSCondition()
     var frames = FrameQueue(capacity: 6)
     let transportDiagnostics = ProjectionVideoDiagnostics()
+    let outputPictures = OutputPictureTelemetry()
+    var observedPictureFormat: OutputPictureSnapshot.Format?
+    var inFlightPicture: (sequence: UInt64, format: OutputPictureSnapshot.Format)?
     var nextVideoSequence: UInt64 = 1, firstVideoSequence: UInt64 = 1
     var reportedVideoOverflows = 0
-    struct QueuedAt { var sequence: UInt64 = 0; var time: TimeInterval = 0 }
+    struct QueuedAt { var sequence: UInt64 = 0; var time: TimeInterval = 0; var format: OutputPictureSnapshot.Format? = nil }
     var queueTimes = Array(repeating: QueuedAt(), count: 16)
     let startupPictureProvider: ((Int,Int)->Data?)? = nil
     var startupPicture: EncodedFrame? = nil
@@ -61,5 +64,5 @@ final class Fixture: @unchecked Sendable {
 with tempfile.TemporaryDirectory() as tmp:
     t=pathlib.Path(tmp);(t/'main.swift').write_text(fixture)
     c=r/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore'
-    subprocess.run(['swiftc','-swift-version','5','-parse-as-library',str(c/'Video/FrameQueue.swift'),str(c/'Video/VideoTypes.swift'),str(c/'Util/ByteIO.swift'),str(r/'App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift'),str(t/'main.swift'),'-o',str(t/'test')],check=True,timeout=90)
+    subprocess.run(['swiftc','-swift-version','5','-parse-as-library',str(c/'Video/FrameQueue.swift'),str(c/'Video/VideoTypes.swift'),str(c/'Video/H264SPS.swift'),str(c/'Video/AnnexB.swift'),str(c/'Util/ByteIO.swift'),str(r/'App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift'),str(t/'main.swift'),'-o',str(t/'test')],check=True,timeout=90)
     subprocess.run([str(t/'test')],check=True,timeout=15)

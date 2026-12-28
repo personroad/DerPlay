@@ -50,7 +50,8 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
 
     private var format: CMVideoFormatDescription?
     private var parameters: VideoParameterSets?
-    private var pending: [(CMSampleBuffer, Int)] = []
+    let outputPictures = OutputPictureTelemetry()
+    private var pending: [(CMSampleBuffer, Int, Bool)] = []
     private var pendingBytes = 0
     private var requesting = false
     private var hasEnqueuedFrame = false
@@ -125,6 +126,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         display = nil
         requesting = false
         pending.removeAll()
+        outputPictures.reset()
         pendingBytes = 0
         hasEnqueuedFrame = false
         awaitingKeyframe = format != nil
@@ -158,6 +160,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         guard !suspended, let display else { return }
         display.stopRequestingMediaData(); requesting = false
         pending.removeAll(); pendingBytes = 0
+        outputPictures.reset()
         display.flush()
         hasEnqueuedFrame = false
         checkingDisplaySince = nil
@@ -194,6 +197,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         checkingDisplaySince = nil; lastRecovery = -.infinity
         releaseAllTouches()
         pending.removeAll(); pendingBytes = 0; awaitingKeyframe = false
+        outputPictures.reset()
         requesting = false
         format = nil; parameters = nil; hasEnqueuedFrame = false
         removeDisplayLayer()
@@ -241,6 +245,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             let displayLayer = ensureDisplayLayerInstalled()
             displayLayer.stopRequestingMediaData(); requesting = false
             pending.removeAll(); pendingBytes = 0
+            outputPictures.reset()
             displayLayer.flush(); format = newFormat
             // Flushing discards the decoder's reference pictures. A new format
             // must start at a random-access picture, not a dependent slice.
@@ -304,7 +309,10 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) as? [NSMutableDictionary] {
             attachments.first?[kCMSampleAttachmentKey_DisplayImmediately] = true
         }
-        pending.append((sample, bytes.count)); pendingBytes += bytes.count
+        let isPicture = picture.contains {
+            DerPlayVideoInteractionPolicy.isPictureNALType(codec.nalType($0), isHEVC: codec == .h265)
+        }
+        pending.append((sample, bytes.count, isPicture)); pendingBytes += bytes.count
         // Retain dependent compressed frames until the decoder is ready. Dropping
         // an arbitrary P-frame corrupts every dependent frame up to the next IDR.
         // The caller and renderer callback both run on main. Feed ready samples
@@ -321,9 +329,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
                 self.drain()
             }
         }
-        return picture.contains {
-            DerPlayVideoInteractionPolicy.isPictureNALType(codec.nalType($0), isHEVC: codec == .h265)
-        }
+        return isPicture
     }
 
     func suspendForExternalOutput() {
@@ -334,6 +340,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         }
         requesting = false
         pending.removeAll(); pendingBytes = 0
+        outputPictures.reset()
         // A flush discards reference pictures even if no subsequent input was skipped.
         hasEnqueuedFrame = false
         checkingDisplaySince = nil
@@ -343,8 +350,14 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
     private func drain() {
         guard !suspended, let display else { return }
         while display.isReadyForMoreMediaData, !pending.isEmpty {
-            let (sample, bytes) = pending.removeFirst(); pendingBytes -= bytes
+            let (sample, bytes, isPicture) = pending.removeFirst(); pendingBytes -= bytes
             display.enqueue(sample)
+            if isPicture, display.status != .failed, let format = CMSampleBufferGetFormatDescription(sample) {
+                let size = CMVideoFormatDescriptionGetPresentationDimensions(format, usePixelAspectRatio: false, useCleanAperture: true)
+                let subtype = CMFormatDescriptionGetMediaSubType(format)
+                let codec = subtype == kCMVideoCodecType_HEVC ? "H.265" : subtype == kCMVideoCodecType_H264 ? "H.264" : "—"
+                outputPictures.record(.init(codec: codec, width: Int(exactly: size.width), height: Int(exactly: size.height)))
+            }
             hasEnqueuedFrame = true
         }
         if pending.isEmpty && requesting {

@@ -223,14 +223,24 @@ final class BMSOverlayPresenter {
         surface.setNeedsLayout()
     }
 
+    private func clearOutput(configuration: ANTBMSCardConfiguration, notify: Bool) {
+        surface.isHidden = true
+        cachedText = nil; cachedImage = nil; cachedConfiguration = nil
+        surface.imageView.image = nil
+        surface.localRows = []; surface.detailRows = []; surface.localAlarm = false
+        if notify { onImage?(nil, configuration) }
+    }
+
+    /// Clear both the phone preview surface and every active instrument output,
+    /// even if the local surface was already hidden when the output mode changed.
+    func clearOutput(configuration: ANTBMSCardConfiguration) {
+        clearOutput(configuration: configuration, notify: true)
+    }
+
     func update(enabled: Bool, reading: ANTBMSReading?, status: String, configuration: ANTBMSCardConfiguration) {
         surface.statusPanel = ANTBMSStatusPanel(reading: enabled ? reading : nil)
         if !enabled || reading == nil && configuration.lossDisplay == .hidden {
-            let wasVisible = !surface.isHidden
-            surface.isHidden = true; cachedText = nil; cachedImage = nil; cachedConfiguration = nil
-            surface.imageView.image = nil
-            surface.localRows = []; surface.detailRows = []; surface.localAlarm = false
-            if wasVisible { onImage?(nil, configuration) }
+            clearOutput(configuration: configuration, notify: !surface.isHidden)
             return
         }
         let text = reading.map { configuration.lines(for: $0).joined(separator: "\n") + "|\($0.stateCode)|\($0.available.contains("state"))" }

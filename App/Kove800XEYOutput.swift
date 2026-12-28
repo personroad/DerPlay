@@ -8,6 +8,13 @@ import DerPlayProtocolCore
 
 final class Kove800XEYOutput {
     private let queue = DispatchQueue(label: "DerPlay.kove800xEY", qos: .userInitiated)
+    private let outputPictures = OutputPictureTelemetry()
+    private var observedPicture = OutputPictureH264Evidence()
+    func readOutputPicture(_ completion: @escaping (OutputPictureSnapshot?) -> Void) {
+        queue.async { [weak self] in
+            guard let self, self.running, self.videoReady else { completion(nil); return }; completion(self.outputPictures.snapshot())
+        }
+    }
     private var control: NWConnection?
     private var video: NWConnection?
     private var controlBuffer = Data()
@@ -67,6 +74,7 @@ final class Kove800XEYOutput {
     }
 
     private func stopLocked(notify: Bool) {
+        outputPictures.reset(); observedPicture = OutputPictureH264Evidence()
         running = false
         videoReady = false
         awaitingKeyframe = true
@@ -152,12 +160,12 @@ final class Kove800XEYOutput {
         var timestamp = UInt32(truncatingIfNeeded: elapsed / 1_000_000).littleEndian
         var payload = Data(bytes: &timestamp, count: 4)
         payload.append(data)
-        sendFrame(0x00, payload)
+        sendFrame(0x00, payload, pictureFormat: observedPicture.observe(data))
         frameCount += 1
         if frameCount % 30 == 0 { sendWH() }
     }
 
-    private func sendFrame(_ function: UInt8, _ payload: Data) {
+    private func sendFrame(_ function: UInt8, _ payload: Data, pictureFormat: OutputPictureSnapshot.Format? = nil) {
         guard let video else { return }
         var frame = Data([0xAA, 0xBB, 0xCC, function, 0x00, 0x00, 0x00, 0x00])
         var length = UInt32(payload.count).littleEndian
@@ -169,6 +177,7 @@ final class Kove800XEYOutput {
             guard let self, let video, self.video === video else { return }
             self.pendingVideoBytes -= byteCount
             if let error { self.log("凯越：视频发送失败 \(error.localizedDescription)") }
+            else if let pictureFormat { self.outputPictures.record(pictureFormat) }
         })
     }
 

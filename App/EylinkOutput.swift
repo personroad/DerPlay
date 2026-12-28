@@ -115,6 +115,7 @@ private enum EylinkPacket {
 final class EylinkOutput {
     private let queue: DispatchQueue
     private var session: Session?
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
 
     init(name: String = "eylink") {
         queue = DispatchQueue(label: "DerPlay.\(name)", qos: .userInitiated)
@@ -151,6 +152,8 @@ final class EylinkOutput {
     }
 
     private final class Session: @unchecked Sendable {
+        private let outputPictures = OutputPictureTelemetry()
+        func outputPictureSnapshot() -> OutputPictureSnapshot? { active ? outputPictures.snapshot() : nil }
         let queue: DispatchQueue
         let localAddress: String?
         let targetAddress: String
@@ -675,12 +678,14 @@ final class EylinkOutput {
             }
             let packet = EylinkPacket.video(frame.data, timestamp: timestamp)
             let packetBytes = packet.count
+            let format = OutputPictureSnapshot.Format(codec: "H.264", width: encodeWidth, height: encodeHeight)
             writeQueue.async { [weak self] in
                 guard let self else { return }
                 defer { self.lock.withLock { self.inFlight -= 1 } }
                 guard self.active, self.mirrorSocket === socket else { return }
                 do {
                     try socket.write(packet)
+                    if self.active, self.mirrorSocket === socket { self.outputPictures.record(format) }
                     self.lock.withLock {
                         self.sentFrames += 1
                         self.sentBytes += packetBytes

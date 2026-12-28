@@ -10,6 +10,7 @@ enum Zeeho62Legacy {
     final class ReconnectingOutput: @unchecked Sendable {
         private let queue: DispatchQueue
         private let output = ZeehoOutput()
+        func outputPictureSnapshot() -> OutputPictureSnapshot? { output.outputPictureSnapshot() }
         private var run = UUID()
         private var reconnectSince: TimeInterval?
         private var retryAttempt = 0
@@ -92,6 +93,7 @@ enum Zeeho62Legacy {
 
         private let queue = DispatchQueue(label: "DerPlay.zeeho", qos: .userInitiated)
         private var session: Session?
+        func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
         private var bmsImage: CGImage?
         private var bmsConfiguration = ANTBMSCardConfiguration()
 
@@ -126,6 +128,8 @@ enum Zeeho62Legacy {
         }
 
         private final class Session: @unchecked Sendable {
+            private let outputPictures = OutputPictureTelemetry()
+            func outputPictureSnapshot() -> OutputPictureSnapshot? { active ? outputPictures.snapshot() : nil }
             let queue: DispatchQueue
             let onState: (String) -> Void
             let onLog: (String) -> Void
@@ -211,11 +215,13 @@ enum Zeeho62Legacy {
                                     }
                                     guard let recovered else { throw TailingError.timeout("等待 H.264 编码画面") }
                                     try connection.sendH264(recovered.data)
+                                    outputPictures.record(.init(codec: "H.264", width: connection.outputDimensions.width, height: connection.outputDimensions.height))
                                     first = false
                                     report("正在投屏 · \(connection.outputDimensions.width)×\(connection.outputDimensions.height) · H.264")
                                     return
                                 }
                                 try connection.sendH264(result.data)
+                                outputPictures.record(.init(codec: "H.264", width: connection.outputDimensions.width, height: connection.outputDimensions.height))
                                 first = false
                                 report("正在投屏 · \(connection.outputDimensions.width)×\(connection.outputDimensions.height) · H.264")
                             }

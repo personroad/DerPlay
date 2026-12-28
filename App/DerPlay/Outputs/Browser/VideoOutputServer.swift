@@ -54,6 +54,7 @@ final class VideoOutputServer {
         var display: BrowserDisplay?
         var waitingForIDR = true
         var pendingVideoBytes = 0
+        let outputPictures = OutputPictureTelemetry()
         var streamStarted = false
         var flow: any ProjectionViewerFlow
         var reportedMessages = 0
@@ -78,7 +79,10 @@ final class VideoOutputServer {
         }
     }
     /// One cached access unit; `arrivalUs` is when CarWithin received it (monotonic µs).
-    private struct Frame { let annexB: Data; let sample: Data; let keyframe: Bool; let arrivalUs: UInt64 }
+    private struct Frame {
+        let annexB: Data; let sample: Data; let keyframe: Bool; let arrivalUs: UInt64
+        let pictureFormat: OutputPictureSnapshot.Format?
+    }
 
     /// Simultaneous viewers (browser or raw). Extra viewers get 503.
     static let maximumViewers = 4
@@ -124,6 +128,15 @@ final class VideoOutputServer {
     private var returningViewer: UUID?
     private var generation = UUID()
     private let videoDiagnostics = ProjectionVideoDiagnostics()
+    private var observedPictureFormat: OutputPictureSnapshot.Format?
+
+    /// One current primary viewer only; never sum concurrent client writes.
+    func readOutputPicture(_ completion: @escaping (OutputPictureSnapshot?) -> Void) {
+        queue.async { [weak self] in
+            guard let self, let id = self.primaryBrowser, let client = self.clients[id] else { completion(nil); return }
+            completion(client.outputPictures.snapshot())
+        }
+    }
     private var externalPictureID: UUID?
     private var parameters = VideoParameterSets(codec: .h264)
     private var format: FragmentedMP4.Format?
@@ -917,6 +930,8 @@ final class VideoOutputServer {
             return
         }
         if changed, parameters.isComplete {
+            let size = parameters.encodedPresentationDimensions()
+            observedPictureFormat = .init(codec: codec.displayName, width: size.flatMap { Int(exactly: $0.width) }, height: size.flatMap { Int(exactly: $0.height) })
             let previous = format?.codecString
             do {
                 format = try FragmentedMP4.format(parameters: parameters, width: width, height: height, fps: fps)
@@ -939,13 +954,19 @@ final class VideoOutputServer {
         let annexB: Data
         do { annexB = try AnnexB.annexB(picture, in: accessUnit) }
         catch { onLog?(CWL("视频帧转换失败：{1}", [String(describing: error.localizedDescription)])); return }
-        let frame = Frame(annexB: annexB, sample: sample, keyframe: keyframe, arrivalUs: Self.nowUs())
+        let isPicture = picture.contains {
+            let type = codec.nalType(firstByte: accessUnit[$0.lowerBound])
+            return codec == .h265 ? type <= 31 : (1...5).contains(type) || (19...21).contains(type)
+        }
+        let frame = Frame(annexB: annexB, sample: sample, keyframe: keyframe, arrivalUs: Self.nowUs(),
+                          pictureFormat: isPicture ? (observedPictureFormat ?? .init(codec: codec.displayName, width: nil, height: nil)) : nil)
         if let adaptingAt { videoDiagnostics.record(.adaptation, seconds: ProcessInfo.processInfo.systemUptime - adaptingAt) }
         cache(frame)
         for client in Array(clients.values) { deliver(frame, to: client) }
     }
 
     private func resetStream(codec: VideoCodec, reason: String) {
+        observedPictureFormat = nil
         parameters = VideoParameterSets(codec: codec)
         format = nil; decoderRecord = nil; gop.removeAll(); gopBytes = 0
         for client in Array(clients.values) where client.streamStarted || (client.mode == .raw && !client.waitingForIDR) {
@@ -1030,8 +1051,8 @@ final class VideoOutputServer {
                 guard keyframe, parameters.isComplete else { videoDiagnostics.drop(.waitingForKeyframe); return }
                 client.waitingForIDR = false
                 let header = parameters.ordered.reduce(into: Data()) { $0.append(contentsOf: [0, 0, 0, 1]); $0.append($1) }
-                send(header + annexB, to: client, videoPicture: true)
-            } else { send(annexB, to: client, videoPicture: true) }
+                send(header + annexB, to: client, videoPicture: true, pictureFormat: frame.pictureFormat)
+            } else { send(annexB, to: client, videoPicture: true, pictureFormat: frame.pictureFormat) }
         case .webSocket:
             guard client.browserReady, let format, let decoderRecord else { return }
             if client.waitingForIDR {
@@ -1053,7 +1074,7 @@ final class VideoOutputServer {
             if client.webCodecs {
                 var header = Data([keyframe ? BrowserPacket.keyframe.rawValue : BrowserPacket.delta.rawValue])
                 Self.appendTimestamp(frame.arrivalUs, to: &header)
-                sendWebSocket(header, payload: sample, opcode: 2, to: client, videoPicture: true)
+                sendWebSocket(header, payload: sample, opcode: 2, to: client, videoPicture: true, pictureFormat: frame.pictureFormat)
                 return
             }
             let fragment = FragmentedMP4.fragment(sequence: client.fragmentSequence, decodeTime: client.decodeTime,
@@ -1063,7 +1084,7 @@ final class VideoOutputServer {
                 ? (keyframe ? .timedKeyframe : .timedDelta) : (keyframe ? .keyframe : .delta)
             var header = Data([kind.rawValue])
             if client.usesAudioClock { Self.appendTimestamp(frame.arrivalUs, to: &header) }
-            sendWebSocket(header, payload: fragment, opcode: 2, to: client, videoPicture: true)
+            sendWebSocket(header, payload: fragment, opcode: 2, to: client, videoPicture: true, pictureFormat: frame.pictureFormat)
         case .request:
             break
         }
@@ -1084,17 +1105,18 @@ final class VideoOutputServer {
     /// Writes the WebSocket header, the page-level header and the payload into one buffer.
     /// Keeping the media payload separate avoids an extra full-frame Data copy.
     private func sendWebSocket(_ header: Data, payload: Data, opcode: UInt8, to client: Client,
-                               videoPicture: Bool = false) {
+                               videoPicture: Bool = false, pictureFormat: OutputPictureSnapshot.Format? = nil) {
         guard clients[client.id] != nil else { return }
         let length = header.count + payload.count
         var frame = Data(capacity: WebSocketFraming.headerSize(for: length) + length)
         WebSocketFraming.appendHeader(opcode: opcode, payloadLength: length, to: &frame)
         frame.append(header)
         frame.append(payload)
-        send(frame, to: client, videoPicture: videoPicture)
+        send(frame, to: client, videoPicture: videoPicture, pictureFormat: pictureFormat)
     }
 
-    private func send(_ data: Data, to client: Client, videoPicture: Bool = false) {
+    private func send(_ data: Data, to client: Client, videoPicture: Bool = false,
+                      pictureFormat: OutputPictureSnapshot.Format? = nil) {
         guard clients[client.id] != nil else { return }
         guard client.flow.reserve(bytes: data.count) else {
             if videoPicture { videoDiagnostics.drop(.writeBacklog) }
@@ -1113,6 +1135,7 @@ final class VideoOutputServer {
                 client.pendingVideoBytes -= data.count
                 if error == nil {
                     self.videoDiagnostics.written(bytes: data.count, seconds: ProcessInfo.processInfo.systemUptime - submitted)
+                    if let pictureFormat { client.outputPictures.record(pictureFormat) }
                 } else {
                     self.videoDiagnostics.drop(.writeFailed)
                 }
@@ -1189,6 +1212,7 @@ final class VideoOutputServer {
     }
 
     private func stopOnQueue() {
+        observedPictureFormat = nil
         videoDiagnostics.reset()
         endCallMicrophone(fallback: true)
         lastPictureUs = nil

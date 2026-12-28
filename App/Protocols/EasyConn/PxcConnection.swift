@@ -83,6 +83,15 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     private let heartbeatInterval: TimeInterval
 
     private let condition = NSCondition()
+    private let outputPictures = OutputPictureTelemetry()
+    private var observedOutputFormat: OutputPictureSnapshot.Format?
+
+    func outputPictureSnapshot() -> OutputPictureSnapshot? {
+        #if canImport(DerPlayEasyConnCore)
+        if let openCfMoto { return openCfMoto.outputPictureSnapshot() }
+        #endif
+        return condition.withLock { !closed ? outputPictures.snapshot() : nil }
+    }
     private var resources: [TailingSocket] = []
     private var heartbeatTimers: [ObjectIdentifier: DispatchSourceTimer] = [:]
     private var lifecycle = PxcSessionLifecycle()
@@ -1367,6 +1376,15 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         if automotiveAdapter != nil { automotiveMaxWrite = max(automotiveMaxWrite, ProcessInfo.processInfo.systemUptime - writeStarted) }
         let sentCount = framesSent + 1
         framesSent = sentCount
+        if !closed {
+            #if canImport(DerPlayEasyConnCore)
+            if keyframe {
+                let size = H264SPS.parse(accessUnit: accessUnit)
+                observedOutputFormat = .init(codec: "H.264", width: size?.width, height: size?.height)
+            }
+            #endif
+            outputPictures.record(observedOutputFormat ?? .init(codec: "H.264", width: nil, height: nil))
+        }
         var stats: String?
         if restrictDiscoveryToLocalSubnet {
             let now = ProcessInfo.processInfo.systemUptime
@@ -1533,6 +1551,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         // Every close waits until the previous close has released all listener descriptors.
         while lifecycle.releasingSockets { condition.wait() }
         guard lifecycle.beginClose() else { condition.unlock(); return }
+        outputPictures.reset(); observedOutputFormat = nil
         if automotiveTouches.reset() {
             onAutomotiveTouch?(nil, negotiated)
         }

@@ -50,6 +50,18 @@ jobs:
       - name: 源码架构检查
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name architecture --timeout 120 --log build/ci/architecture.log -- python3 -u Tools/test_build001_architecture.py
+      - name: BMS显示模式隔离及遥测保留
+        timeout-minutes: 2
+        run: python3 -u Tools/ci_run.py --name bms-mode-display --timeout 60 --log build/ci/bms-mode-display.log -- python3 -u Tools/test_bms_mode_display_policy.py
+      - name: 实际画面输出统计
+        timeout-minutes: 2
+        run: python3 -u Tools/ci_run.py --name output-picture-telemetry --timeout 90 --log build/ci/output-picture-telemetry.log -- python3 -u Tools/test_output_picture_telemetry.py
+      - name: CarLink画面统计本地ABI检查
+        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name carlink-picture-bridge --timeout 120 --log build/ci/carlink-picture-bridge.log -- python3 -u Tools/test_carlink_picture_bridge.py
+      - name: 九号KCP画面统计Swift及C接口检查
+        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name ninebot-picture-bridge --timeout 120 --log build/ci/ninebot-picture-bridge.log -- python3 -u Tools/test_ninebot_picture_bridge.py
       - name: Swift语义类型检查（PXC声明）
         timeout-minutes: 3
         run: python3 -u Tools/ci_run.py --name swift-semantics --timeout 90 --log build/ci/swift-semantics.log -- python3 -u Tools/test_build021_swift_semantics.py
@@ -101,6 +113,10 @@ jobs:
         if: ${{ inputs.profile == 'full' }}
         timeout-minutes: 10
         run: python3 -u Tools/ci_run.py --name carlink-check --timeout 480 --log build/ci/carlink-check.log -- cargo check --locked --manifest-path App/Protocols/CarLink/Native/Cargo.toml
+      - name: CarLink完整画面发送统计测试（完整模式）
+        if: ${{ inputs.profile == 'full' }}
+        timeout-minutes: 10
+        run: python3 -u Tools/ci_run.py --name carlink-picture-tests --timeout 480 --log build/ci/carlink-picture-tests.log -- cargo test --locked --manifest-path App/Protocols/CarLink/Native/Cargo.toml --lib picture_tests
       - name: Checkpoint Rust preparation logs
         continue-on-error: true
         if: ${{ always() }}
@@ -267,6 +283,8 @@ jobs:
           - { gate: build014-voice, script: test_build014_voice.py }
           - { gate: build015-native-input, script: test_build015_native_input.py }
           - { gate: build016-input-sync, script: test_build016_input_sync.py }
+          - { gate: generic-easyconn-canvas-preflight, script: test_generic_easyconn_canvas_preflight.py }
+          - { gate: carlife-discovery-diagnostics, script: test_carlife_discovery_diagnostics.py }
           - { gate: build018-system-audio, script: test_build018_system_audio.py }
           - { gate: build019-transparent, script: test_build019_transparent.py }
           - { gate: build020-single-fifo, script: test_build020_single_fifo.py }

@@ -313,3 +313,94 @@ struct ProjectionTouchDiagnostics {
         return lines
     }
 }
+
+
+/// Sender-side picture evidence only. This is not a receiver display/ACK measurement.
+/// No media bytes, PTS, buffering, pacing or transport state is owned here.
+struct OutputPictureSnapshot: Equatable, Sendable {
+    struct Format: Equatable, Sendable {
+        let codec: String
+        let width: Int?
+        let height: Int?
+
+        init(codec: String, width: Int?, height: Int?) {
+            self.codec = codec
+            if let width, let height, width > 0, height > 0 {
+                self.width = width; self.height = height
+            } else { self.width = nil; self.height = nil }
+        }
+    }
+    let format: Format
+    let fps: Double?
+}
+
+final class OutputPictureTelemetry: @unchecked Sendable {
+    private let lock = NSLock()
+    private var epoch = UUID()
+    private var format: OutputPictureSnapshot.Format?
+    private var start: TimeInterval?
+    private var last: TimeInterval?
+    private var count = 0
+    private var fps: Double?
+    private static let staleAfter: TimeInterval = 2
+
+    var token: UUID { lock.withLock { epoch } }
+
+    func reset() {
+        lock.withLock {
+            epoch = UUID(); format = nil; start = nil; last = nil; count = 0; fps = nil
+        }
+    }
+
+    /// Call exactly once per successfully submitted complete picture at the final output boundary.
+    /// Asynchronous writers capture the epoch before submitting, never after completion.
+    func record(_ observed: OutputPictureSnapshot.Format, token: UUID? = nil,
+                at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard now.isFinite else { return }
+        lock.withLock {
+            guard token == nil || token == epoch else { return }
+            if let last, now < last { return }
+            if format != observed || start == nil || last.map({ now - $0 >= Self.staleAfter }) == true {
+                format = observed; start = now; last = now; count = 0; fps = nil
+                return
+            }
+            last = now; count += 1
+            if let start, now - start >= 1 {
+                fps = Double(count) / (now - start)
+                self.start = now; count = 0
+            }
+        }
+    }
+
+    func snapshot(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> OutputPictureSnapshot? {
+        lock.withLock {
+            guard now.isFinite, let format, let last, now >= last, now - last < Self.staleAfter else { return nil }
+            return .init(format: format, fps: fps)
+        }
+    }
+}
+
+
+/// Observes complete KCP frames across successful UDP writes. Sequence arithmetic
+/// follows UInt32 KCP wraparound; repeats/partial writes never inflate frame count.
+/// The limit only bounds diagnostics; it does not alter the KCP sender or queue.
+struct OutputPictureSegmentCompletion {
+    private struct Pending {
+        let first: UInt32
+        let segments: Int
+        let format: OutputPictureSnapshot.Format
+        var written: Set<UInt32> = []
+    }
+    private var frames: [Pending] = []
+    mutating func enqueue(first: UInt32, segments: Int, format: OutputPictureSnapshot.Format) {
+        guard (1...256).contains(segments) else { return }
+        if frames.count >= 256 { frames.removeFirst() }
+        frames.append(.init(first: first, segments: segments, format: format))
+    }
+    mutating func written(sequence: UInt32) -> OutputPictureSnapshot.Format? {
+        guard let index = frames.firstIndex(where: { sequence &- $0.first < UInt32($0.segments) }) else { return nil }
+        frames[index].written.insert(sequence)
+        guard frames[index].written.count == frames[index].segments else { return nil }
+        return frames.remove(at: index).format
+    }
+}

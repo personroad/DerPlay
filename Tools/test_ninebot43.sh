@@ -12,7 +12,7 @@ cd "$project_root"
 xcrun clang -c App/ikcp.c -o "$work_dir/ikcp.o"
 xcrun swiftc -swift-version 5 -import-objc-header App/ikcp.h \
   Sources/DerPlayProtocolCore/{BMSFamily,ANTBMSCardConfiguration,ANTBMSProtocol,AnnexB,Binary,Localization,VideoCodec}.swift \
-  Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift App/{InstrumentVideoCanvas,NinebotH264Encoder,NinebotKCPVideo,NinebotOutput,NinebotUDPSocket,TailingH264Decoder}.swift \
+  Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift App/{InstrumentVideoCanvas,NinebotH264Encoder,NinebotKCPVideo,NinebotOutput,NinebotUDPSocket,TailingH264Decoder}.swift App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift \
   Tools/Ninebot43Smoke.swift "$work_dir/ikcp.o" -o "$work_dir/ninebot43-test"
 # The production sender uses the same fixed port as the receiver on each IP.
 # Both endpoints belong to this Mac. The dashboard stand-in always binds 127.0.0.1.

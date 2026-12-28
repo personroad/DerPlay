@@ -186,6 +186,26 @@ final class CarLinkDirect {
         #endif
     }
 
+    // Read on the receiver queue. Rust reports only complete live RTP unit writes.
+    func outputPictureSnapshot() -> OutputPictureSnapshot? {
+        #if CARLINK_DIRECT
+        guard let session, !failed else { return nil }
+        var codec: UInt32 = 0, width: UInt32 = 0, height: UInt32 = 0
+        var fps: Double = -1
+        guard cw_clink_picture_snapshot(session, &codec, &width, &height, &fps) else { return nil }
+        let name: String
+        switch codec {
+        case 264: name = "H.264"
+        case 265: name = "H.265"
+        default: return nil
+        }
+        return .init(format: .init(codec: name, width: Int(width), height: Int(height)),
+                     fps: fps.isFinite && fps >= 0 ? fps : nil)
+        #else
+        return nil
+        #endif
+    }
+
     func appendAAC(_ data: Data, pts: UInt64) {
         #if CARLINK_DIRECT
         guard !data.isEmpty, data.count <= 8184,

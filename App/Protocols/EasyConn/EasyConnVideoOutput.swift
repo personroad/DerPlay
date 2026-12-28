@@ -288,6 +288,12 @@ final class CfmotoOutput {
         session?.reportedGenericCarMicrophoneAdmission()
     }
 
+    /// The acknowledged REQ16 canvas is available before the native CarPlay source starts.
+    /// It is distinct from the Android compatibility fallback in mediaSize.
+    func peerGenericVideoReport() -> ProjectionVideoFormat? {
+        session?.peerGenericVideoReport()
+    }
+
     func wifiCallMicrophone(rate: Int, isCurrent: @escaping @Sendable () -> Bool) -> ReceiverVehicleCallMic? {
         guard let session, session.supportsExperimentalWiFiAudio else { return nil }
         // Only generic EasyConn uses this early capability selection. The actual
@@ -314,6 +320,7 @@ final class CfmotoOutput {
 
     // Receiver owner queue only; Session publishes the snapshot under its lock.
     var projectionReady: Bool { session?.projectionReady == true }
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
     func projectionReadinessCheck() -> () -> Bool {
         let current = session
         return { [weak current] in current?.projectionReady == true }
@@ -357,6 +364,10 @@ final class CfmotoOutput {
         private var cancelled = false
         private var negotiatedProjection = false
         var projectionReady: Bool { lock.withLock { !cancelled && negotiatedProjection } }
+        func outputPictureSnapshot() -> OutputPictureSnapshot? {
+            let current = lock.withLock { !cancelled ? connection : nil }
+            return current?.outputPictureSnapshot()
+        }
         private var acceptingFrames = true
         private var inputFlow: any ProjectionOutputFlow
         private var receivedFrames = 0
@@ -1789,6 +1800,13 @@ final class CfmotoOutput {
                   let conn = lock.withLock({ cancelled ? nil : connection }) else { return nil }
             let reported = conn.reportedCarMicrophoneAdmission
             return lock.withLock { !cancelled && connection === conn ? reported : nil }
+        }
+
+        func peerGenericVideoReport() -> ProjectionVideoFormat? {
+            guard profile.usesEasyConnCore,
+                  let conn = lock.withLock({ cancelled ? nil : connection }) else { return nil }
+            let report = conn.peerVideoReport
+            return lock.withLock { !cancelled && connection === conn ? report : nil }
         }
 
         var admitsGenericCarMicrophone: Bool {

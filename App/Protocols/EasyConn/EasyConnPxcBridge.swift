@@ -29,6 +29,12 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private let condition = NSCondition()
     private var frames = FrameQueue(capacity: 6)
     private let transportDiagnostics = ProjectionVideoDiagnostics()
+    private let outputPictures = OutputPictureTelemetry()
+    private var observedPictureFormat: OutputPictureSnapshot.Format?
+    private var inFlightPicture: (sequence: UInt64, format: OutputPictureSnapshot.Format)?
+    func outputPictureSnapshot() -> OutputPictureSnapshot? {
+        condition.withLock { !closed && failure == nil && started ? outputPictures.snapshot() : nil }
+    }
     private var nextVideoSequence: UInt64 = 1
     private var firstVideoSequence: UInt64 = 1
     private var reportedVideoOverflows = 0
@@ -36,6 +42,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private struct QueuedAt {
         var sequence: UInt64 = 0
         var time: TimeInterval = 0
+        var format: OutputPictureSnapshot.Format? = nil
     }
     private var queueTimes = Array(repeating: QueuedAt(), count: 16)
     private let startupPictureProvider: (@Sendable (Int, Int) -> Data?)?
@@ -374,6 +381,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         firstVideoSequence = nextVideoSequence
         reportedVideoOverflows = 0
         transportDiagnostics.reset()
+        outputPictures.reset(); observedPictureFormat = nil; inFlightPicture = nil
         servedStartupPicture = false
         servedLivePicture = false
         startupPictureDeadline = nil
@@ -421,6 +429,10 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                     let entry = queueTimes[Int(frame.sequence % UInt64(queueTimes.count))]
                     if entry.sequence == frame.sequence, frame.sequence >= firstVideoSequence {
                         transportDiagnostics.record(.queue, seconds: ProcessInfo.processInfo.systemUptime - entry.time)
+                    }
+                    if frame.sequence >= firstVideoSequence {
+                        let format = entry.sequence == frame.sequence ? entry.format : nil
+                        if let format { inFlightPicture = (frame.sequence, format) }
                     }
                     let replacedStartup = !servedLivePicture && servedStartupPicture
                     servedLivePicture = true
@@ -493,7 +505,12 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         let now = ProcessInfo.processInfo.systemUptime
         let sequence = nextVideoSequence
         nextVideoSequence &+= 1
-        queueTimes[Int(sequence % UInt64(queueTimes.count))] = QueuedAt(sequence: sequence, time: now)
+        if keyframe {
+            let size = H264SPS.parse(accessUnit: data)
+            observedPictureFormat = .init(codec: "H.264", width: size?.width, height: size?.height)
+        }
+        queueTimes[Int(sequence % UInt64(queueTimes.count))] = QueuedAt(sequence: sequence, time: now,
+            format: observedPictureFormat ?? .init(codec: "H.264", width: nil, height: nil))
         transportDiagnostics.ingress(bytes: data.count, at: now)
         let overflowDrops = frames.push(EncodedFrame(accessUnit: data, isKeyframe: keyframe, sequence: sequence), maximumBytes: maximumBytes)
         let overflows = frames.overflowCount
@@ -578,6 +595,10 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             if succeeded {
                 if rawGenericCanvas { directVideoWritten = true }
                 transportDiagnostics.written(bytes: payloadBytes, seconds: elapsed)
+                let entry = queueTimes[Int(sequence % UInt64(queueTimes.count))]
+                // A retired/overwritten metadata slot cannot prove the transmitted format.
+                if let inFlightPicture, inFlightPicture.sequence == sequence { outputPictures.record(inFlightPicture.format) }
+                else if entry.sequence == sequence, let format = entry.format { outputPictures.record(format) }
             } else {
                 transportDiagnostics.drop(.writeFailed)
             }
@@ -634,6 +655,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         condition.lock()
         guard !closed else { condition.unlock(); return }
         closed = true
+        outputPictures.reset()
         requests.removeAll()
         frames.close()
         startupPicture = nil

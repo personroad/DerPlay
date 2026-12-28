@@ -35,12 +35,18 @@ final class CarLifeOutput {
     private var querySocket: Int32 = -1
     private var queryReplies = 0
     private var discoveryErrorLogged = false
+    private var discoveryInterfaceLogged = false
+    private var discoverySendReportLogged = false
     private var timer: DispatchSourceTimer?
     private let mediaQueue = CarLifePCMQueue<QueuedAudio>(limit: 750_000_000)
     private let navigationQueue = CarLifePCMQueue<QueuedAudio>(limit: 450_000_000)
     private let voiceQueueSlots = DispatchSemaphore(value: 4)
     private let audioDiagnostics = CarLifeAudioDiagnostics()
     private let videoDiagnostics = ProjectionVideoDiagnostics()
+
+    func readOutputPicture(_ completion: @escaping (OutputPictureSnapshot?) -> Void) {
+        queue.async { [weak self] in completion(self?.session?.outputPictures.snapshot()) }
+    }
     private let videoIngressLock = NSLock()
     private var videoIngress: [QueuedVideo] = []
     private var videoIngressBytes = 0
@@ -747,21 +753,33 @@ final class CarLifeOutput {
 
     /// One byte to UDP 7999 makes a listening head unit connect back. Broadcast needs the multicast
     /// entitlement on iOS, which a development build may lack, so the local subnet is also swept by
-    /// unicast (at most 254 tiny datagrams every 2 s).
+    /// unicast (at most 254 tiny datagrams every 2 s). Diagnostics record the route/error distribution
+    /// without changing the existing discovery targets or retry cadence.
     private func discover(peer: String? = nil) {
         if discoverySocket < 0 {
             let fd = socket(AF_INET, SOCK_DGRAM, 0)
-            guard fd >= 0 else { return }
+            guard fd >= 0 else { log("CarLife discovery UDP 7999 socket creation failed: errno=\(errno)"); return }
             var on: Int32 = 1
-            setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &on, socklen_t(MemoryLayout<Int32>.size))
-            _ = fcntl(fd, F_SETFL, O_NONBLOCK)
+            let broadcastResult = setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &on, socklen_t(MemoryLayout<Int32>.size))
+            let broadcastError = broadcastResult == 0 ? 0 : errno
+            let flags = fcntl(fd, F_GETFL, 0)
+            guard flags >= 0, fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0 else {
+                let failure = errno; close(fd)
+                log("CarLife discovery UDP 7999 nonblocking setup failed: errno=\(failure)")
+                return
+            }
             discoverySocket = fd
+            if broadcastResult != 0 {
+                log("CarLife discovery UDP 7999 SO_BROADCAST failed: errno=\(broadcastError); unicast sweep retained")
+            }
+            log("CarLife discovery UDP 7999 socket ready: fd=\(fd)")
         }
+        let networks = (peer ?? targetAddress) == nil ? Self.localNetworks() : []
         var targets: [String] = []
-        if let targetAddress = peer ?? self.targetAddress { targets = [targetAddress] }
+        if let target = peer ?? targetAddress { targets = [target] }
         else {
             targets.append("255.255.255.255")
-            for network in Self.localNetworks() {
+            for network in networks {
                 targets.append(network.broadcast)
                 targets.append(contentsOf: network.hosts)
             }
@@ -769,7 +787,15 @@ final class CarLifeOutput {
         // Keep broadcast first and preserve subnet discovery order while deduplicating.
         var seenTargets = Set<String>()
         targets = targets.filter { seenTargets.insert($0).inserted }
-        var failures = 0, lastError: Int32 = 0
+        if !discoveryInterfaceLogged {
+            discoveryInterfaceLogged = true
+            let interfaces = networks.map { "\($0.interface)=\($0.address)/\($0.netmask) broadcast=\($0.broadcast) hosts=\($0.hosts.count)" }
+            log("CarLife discovery route snapshot: target=\((peer ?? targetAddress) ?? "subnet sweep"); interfaces=\(interfaces.isEmpty ? "none enumerated" : interfaces.joined(separator: "; ")); destinations=\(targets.count)")
+        }
+        var successes = 0
+        var failures = 0
+        var errnoCounts: [Int32: Int] = [:]
+        var failureSamples: [String] = []
         for target in targets {
             var address = sockaddr_in()
             address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size); address.sin_family = sa_family_t(AF_INET)
@@ -781,11 +807,20 @@ final class CarLifeOutput {
                     sendto(discoverySocket, &byte, 1, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
                 }
             }
-            if sent < 0 { failures += 1; lastError = errno }
+            if sent == 1 {
+                successes += 1
+            } else {
+                failures += 1
+                let code = sent < 0 ? errno : EIO
+                errnoCounts[code, default: 0] += 1
+                if failureSamples.count < 5 { failureSamples.append("\(target):\(code)") }
+            }
         }
-        if failures > 0, !discoveryErrorLogged {
-            discoveryErrorLogged = true
-            log(CWL("CarLife 发现包有 {1}/{2} 个发送失败（errno {3}）；广播在 iOS 上可能被限制，仍会逐个地址发送。找不到车机时请填写车机 IP", [String(describing: failures), String(describing: targets.count), String(describing: lastError)]))
+        if !discoverySendReportLogged || (failures > 0 && !discoveryErrorLogged) {
+            discoverySendReportLogged = true
+            if failures > 0 { discoveryErrorLogged = true }
+            let errors = errnoCounts.keys.sorted().map { "\($0):\(errnoCounts[$0] ?? 0)" }.joined(separator: ",")
+            log("CarLife discovery UDP 7999 send report: success=\(successes)/\(targets.count), failed=\(failures), errnoCounts={\(errors)}, samples=[\(failureSamples.joined(separator: ","))]; interfaces=\(networks.map { "\($0.interface):\($0.address)/\($0.netmask)" }.joined(separator: ";"))")
         }
     }
 
@@ -849,7 +884,13 @@ final class CarLifeOutput {
         }
     }
 
-    private struct LocalNetwork { let broadcast: String; let hosts: [String] }
+    private struct LocalNetwork {
+        let interface: String
+        let address: String
+        let netmask: String
+        let broadcast: String
+        let hosts: [String]
+    }
     private static func localNetworks() -> [LocalNetwork] {
         var first: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&first) == 0 else { return [] }
@@ -870,7 +911,8 @@ final class CarLifeOutput {
             let network = ip & netmask, broadcast = network | ~netmask
             func text(_ value: UInt32) -> String { "\(value >> 24).\((value >> 16) & 255).\((value >> 8) & 255).\(value & 255)" }
             let hosts = (network + 1 ..< broadcast).filter { $0 != ip }.map(text)
-            result.append(LocalNetwork(broadcast: text(broadcast), hosts: hosts))
+            result.append(LocalNetwork(interface: name, address: text(ip), netmask: text(netmask),
+                                       broadcast: text(broadcast), hosts: hosts))
         }
         return result
     }
@@ -891,7 +933,9 @@ final class CarLifeOutput {
     private func stopOnQueue() {
         generation = UUID(); running = false
         timer?.cancel(); timer = nil
+        let listenerCount = listeners.count
         listeners.forEach { $0.cancel() }; listeners.removeAll()
+        if listenerCount > 0 { log("CarLife stop: requested cancellation of \(listenerCount) TCP listeners") }
         setNegotiationSession(nil)
         session?.close(reason: CWL("CarPlay 已停止")); session = nil
         readinessLock.lock()
@@ -908,9 +952,19 @@ final class CarLifeOutput {
             videoDiagnostics.reset()
         }
         parameters = VideoParameterSets(codec: .h264); warnedCodec = false
-        if discoverySocket >= 0 { close(discoverySocket); discoverySocket = -1 }
+        if discoverySocket >= 0 {
+            let fd = discoverySocket, result = close(discoverySocket), failure = result == 0 ? 0 : errno
+            discoverySocket = -1
+            log("CarLife stop: UDP 7999 discovery socket closed fd=\(fd), result=\(result), errno=\(failure)")
+        }
         discoveryErrorLogged = false
-        if querySocket >= 0 { close(querySocket); querySocket = -1 }
+        discoveryInterfaceLogged = false
+        discoverySendReportLogged = false
+        if querySocket >= 0 {
+            let fd = querySocket, result = close(querySocket), failure = result == 0 ? 0 : errno
+            querySocket = -1
+            log("CarLife stop: UDP 8999 query socket closed fd=\(fd), result=\(result), errno=\(failure)")
+        }
         queryReplies = 0
         callbacks = Callbacks()
     }
@@ -1577,6 +1631,7 @@ private final class Session {
     private var drainingVideo = false
 
     var videoDiagnostics: ProjectionVideoDiagnostics?
+    let outputPictures = OutputPictureTelemetry()
     var log: ((String) -> Void)?
     var onState: ((String) -> Void)?
     var onTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)?
@@ -1602,6 +1657,7 @@ private final class Session {
         channels[link.channel] = link
         if link.channel == 1 { log?(CWL("车机 {1} 已连接", [String(describing: peer)])) }
         if link.channel == 2 {
+            outputPictures.reset()
             videoLinkHasPicture = false
             waitingForKeyframe = true
             parameterSetsSent = false
@@ -1637,6 +1693,7 @@ private final class Session {
         guard active, authenticated, hasRequestedVideo, link.channel == 2, owns(link),
               let control = channels[1], control.ready, !control.stalled else { return false }
         channels.removeValue(forKey: 2)
+        outputPictures.reset()
         // The existing command connection must renew its video request before
         // frames can be sent to a replacement video socket.
         videoRequiresStart = true
@@ -1772,6 +1829,7 @@ private final class Session {
         case 98314:
             guard message.channel == 1 || message.channel == 2 else { return }
             streaming = false
+            outputPictures.reset()
             navigationDeadline = nil
             if callPlaybackID == nil, audioFormats.removeValue(forKey: 3) != nil { send(3, 0x00030002) }
             if audioFormats.removeValue(forKey: 4) != nil { send(4, 0x00040002) }
@@ -2170,6 +2228,7 @@ private final class Session {
     }
 
     private func resetVideoFromPeer() {
+        outputPictures.reset()
         // Reuse native keyframe recovery without a new encoder or source restart.
         parameterSetsSent = false
         waitingForKeyframe = true
@@ -2259,11 +2318,19 @@ private final class Session {
             payload.append(unit)
         }
         let payloadBytes = payload.count
+        let telemetryToken = outputPictures.token
+        let raster = videoGeometry.observed
+        let pictureFormat = OutputPictureSnapshot.Format(codec: "H.264", width: raster?.width, height: raster?.height)
+        let isPicture = units.contains { unit in
+            guard let type = VideoCodec.h264.nalType(unit) else { return false }
+            return (1...5).contains(type) || (19...21).contains(type)
+        }
         let submitted = ProcessInfo.processInfo.systemUptime
         guard send(2, 131073, payload, onWrite: { [weak self, weak videoLink] succeeded in
             guard let self, let videoLink, self.active, self.channels[2] === videoLink else { return }
             if succeeded {
                 self.videoDiagnostics?.written(bytes: payloadBytes, seconds: ProcessInfo.processInfo.systemUptime - submitted)
+                if isPicture, self.streaming { self.outputPictures.record(pictureFormat, token: telemetryToken) }
             } else {
                 self.videoDiagnostics?.drop(.writeFailed)
             }
@@ -2458,6 +2525,7 @@ private final class Session {
         if callMicUnavailable != nil { loseCallMic(reason: "CarLife 会话结束") }
         else if let voiceOwner { stopVoice(owner: voiceOwner) }
         active = false
+        outputPictures.reset()
         pendingPeerFeatures = nil
         pendingVideoInit = nil
         log?(CWL("会话结束：{1}（已发送 {2} 帧）", [String(describing: reason), String(describing: framesSent)]))

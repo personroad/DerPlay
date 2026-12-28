@@ -268,6 +268,22 @@ unsafe extern "C" fn cw_clink_video(
     });
 }
 
+// Local Swift ABI only; no changes to CarLink protocol fields or existing event queue.
+#[no_mangle]
+unsafe extern "C" fn cw_clink_picture_snapshot(
+    session: &Session, codec: *mut u32, width: *mut u32, height: *mut u32, fps: *mut f64,
+) -> bool {
+    if codec.is_null() || width.is_null() || height.is_null() || fps.is_null() {
+        return false;
+    }
+    let Some(picture) = session.output.picture_snapshot() else { return false; };
+    *codec = match picture.format.codec { VideoCodec::H264 => 264, VideoCodec::H265 => 265 };
+    *width = picture.format.width;
+    *height = picture.format.height;
+    *fps = picture.fps.unwrap_or(-1.0);
+    true
+}
+
 #[no_mangle]
 extern "C" fn cw_clink_aac_format(session: &Session) {
     session.output.on_audio_format(0, Some(Arc::new(AudioFormat {
@@ -370,4 +386,101 @@ unsafe extern "C" fn cw_clink_close(session: *mut Session) {
     session.events.cancel();
     session.output.close();
     session.output.await_closed(Duration::from_secs(3));
+}
+
+#[cfg(test)]
+mod picture_tests {
+    use oxp_clink::{media::{PictureEvidence, RtpSender, RtpUnit, RtpWrite}, Result};
+    use oxp_core::model::VideoCodec;
+    use std::{sync::{Arc, Mutex, mpsc, atomic::{AtomicBool, AtomicUsize, Ordering}}, thread, time::{Duration, Instant}};
+
+    fn format(revision: u64) -> PictureEvidence {
+        PictureEvidence { revision, codec: VideoCodec::H264, width: 1280, height: 720 }
+    }
+    fn unit(picture: Option<PictureEvidence>) -> RtpUnit {
+        let mut u = RtpUnit::default();
+        u.clear(0, 0, 1);
+        for _ in 0..15 { u.append(&[0x47; 188]); }
+        assert_eq!(u.packet_count(), 3);
+        u.observe_picture(picture);
+        u
+    }
+    fn worker(wait: Duration) -> (Arc<RtpSender>, Arc<AtomicBool>, thread::JoinHandle<()>) {
+        let sender = Arc::new(RtpSender::new(wait).unwrap());
+        let active = Arc::new(AtomicBool::new(true));
+        let (s, a) = (sender.clone(), active.clone());
+        let handle = thread::spawn(move || s.run(|| a.load(Ordering::Acquire)));
+        (sender, active, handle)
+    }
+    #[test]
+    fn only_full_picture_writes_are_observed() {
+        let (sender, active, handle) = worker(Duration::from_secs(5));
+        let ok: RtpWrite = Arc::new(|_| Ok(true));
+        assert!(sender.picture_snapshot(1).is_none());
+        sender.submit(unit(None), ok.clone()).unwrap().unwrap(); // audio/placeholder
+        assert!(sender.picture_snapshot(1).is_none());
+        let calls = AtomicUsize::new(0);
+        let partial: RtpWrite = Arc::new(move |_| Ok(calls.fetch_add(1, Ordering::Relaxed) == 0));
+        sender.submit(unit(Some(format(1))), partial).unwrap().unwrap();
+        assert!(sender.picture_snapshot(1).is_none());
+        let u = sender.submit(unit(Some(format(1))), ok.clone()).unwrap().unwrap();
+        let first = sender.picture_snapshot(1).unwrap();
+        assert_eq!(first.format, format(1));
+        assert!(first.fps.is_none());
+        assert!(sender.picture_snapshot(2).is_none());
+        // Reusing the media unit cannot transfer a prior picture's metadata to audio.
+        let mut u = u;
+        u.clear(1, 3, 1);
+        u.append(&[0x47; 188]);
+        sender.submit(u, ok.clone()).unwrap().unwrap();
+        assert_eq!(sender.picture_snapshot(1).unwrap(), first);
+        let changed = PictureEvidence { codec: VideoCodec::H265, width: 1920, height: 1080, ..format(2) };
+        sender.submit(unit(Some(changed)), ok).unwrap().unwrap();
+        assert_eq!(sender.picture_snapshot(2).unwrap().format, changed);
+        assert!(sender.picture_snapshot(1).is_none());
+        let fail: RtpWrite = Arc::new(|_| -> Result<bool> { Err("test write failure".into()) });
+        assert!(sender.submit(unit(Some(format(3))), fail).is_err());
+        assert!(sender.picture_snapshot(3).is_none());
+        active.store(false, Ordering::Release);
+        handle.join().unwrap();
+    }
+    #[test]
+    fn late_picture_is_observed_only_after_last_packet() {
+        let (sender, active, handle) = worker(Duration::from_millis(50));
+        let (release, gate) = mpsc::channel::<()>();
+        let gate = Mutex::new(gate);
+        let write: RtpWrite = Arc::new(move |_| -> Result<bool> {
+            gate.lock().unwrap().recv_timeout(Duration::from_secs(5)).map_err(|_| "gate timeout")?;
+            Ok(true)
+        });
+        assert!(sender.submit(unit(Some(format(7))), write).unwrap().is_none());
+        release.send(()).unwrap(); release.send(()).unwrap();
+        assert!(sender.picture_snapshot(7).is_none());
+        release.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if sender.reclaim().unwrap().is_some() { break; }
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(sender.picture_snapshot(7).unwrap().format, format(7));
+        assert!(sender.picture_snapshot(8).is_none());
+        active.store(false, Ordering::Release);
+        handle.join().unwrap();
+    }
+    #[test]
+    fn measured_fps_uses_completed_pictures_and_expires() {
+        let (sender, active, handle) = worker(Duration::from_secs(5));
+        let ok: RtpWrite = Arc::new(|_| Ok(true));
+        sender.submit(unit(Some(format(1))), ok.clone()).unwrap().unwrap();
+        thread::sleep(Duration::from_millis(1050));
+        sender.submit(unit(None), ok.clone()).unwrap().unwrap();
+        sender.submit(unit(Some(format(1))), ok).unwrap().unwrap();
+        let fps = sender.picture_snapshot(1).unwrap().fps.unwrap();
+        assert!(fps > 0.0 && fps <= 1.0, "only one completed picture in window: {fps}");
+        thread::sleep(Duration::from_millis(2050));
+        assert!(sender.picture_snapshot(1).is_none());
+        active.store(false, Ordering::Release);
+        handle.join().unwrap();
+    }
 }

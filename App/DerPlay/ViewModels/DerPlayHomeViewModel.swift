@@ -42,29 +42,3 @@ struct DerPlayDashboardHeightMotion {
         return from + (to - from) * eased
     }
 }
-
-// UI-only measurement of successfully queued preview pictures. No pacing or transport changes.
-struct DerPlayHomePictureRate {
-    private var start: TimeInterval?
-    private var count = 0
-    private(set) var codec: String?
-    private(set) var fps: Double?
-
-    mutating func record(codec: String, at now: TimeInterval) -> Bool {
-        if self.codec != codec || start == nil {
-            self.codec = codec
-            start = now
-            count = 0
-            fps = nil
-            return true
-        }
-        guard let start else { return false }
-        count += 1
-        let elapsed = now - start
-        guard elapsed >= 1 else { return false }
-        fps = Double(count) / elapsed
-        self.start = now
-        count = 0
-        return true
-    }
-}

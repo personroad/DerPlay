@@ -1,3 +1,11 @@
+## 0.9.9 Build025
+
+- Unify output-picture telemetry using confirmed send/write completion evidence; unknown values remain unknown and do not imply vehicle acknowledgement or display.
+- Hide the local BMS overlay in generic projection modes while preserving BMS acquisition and recording.
+- Add CarLife first-discovery diagnostics for network interfaces, UDP send results/errno and socket retirement without changing discovery protocol or cadence; real-device root-cause confirmation remains pending.
+- Add generic EasyConn first-canvas preflight to use the head unit's actual canvas before native CarPlay startup when available; preserve the compatibility fallback on timeout. Physical-device validation remains pending.
+- Add focused CI gates and regression checks. Formal Apple Xcode/Rust builds and vehicle acceptance remain required.
+
 ## 0.9.9 Build024
 
 - Consolidate connection settings and mode-specific video controls; refine Wi-Fi presets, Live Activities/BMS and project feedback; retire standalone video casting and HLS while preserving system mirroring and native CarPlay; fix EasyConn status, vehicle information and local frame-rate/codec telemetry.

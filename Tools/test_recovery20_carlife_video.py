@@ -19,11 +19,21 @@ final class Link {
  func write(_ bytes:Data,videoPicture:Bool,onWrite:((Bool)->Void)?) { if videoPicture {messages.append(bytes)};onWrite?(true) }
 }
 struct IdentityCrypto { func transform(_ m:CarLifeMessage,encrypt:Bool)throws->CarLifeMessage {m} }
+struct OutputPictureSnapshot {
+ struct Format { let codec:String; let width:Int?; let height:Int? }
+}
+final class PictureStore {
+ var token = 1
+ func reset() { token += 1 }
+ func record(_ format:OutputPictureSnapshot.Format, token:Int) {}
+}
+struct VideoGeometry { struct Raster { let width:Int; let height:Int }; var observed:Raster? = nil }
 final class Session {
  enum Profile {case current,legacy}
  var profile:Profile?, projectionReady=true, streaming=false, active=true, videoRequiresStart=false, videoLinkHasPicture=false, hasRequestedVideo=false
  var waitingForKeyframe=true, parameterSetsSent=false, drainingVideo=false, framesSent=0, skips=0
  var channels=[1:Link(),2:Link()], peer="fixture", fps=30
+ let outputPictures=PictureStore(); var videoGeometry=VideoGeometry()
  var lastKeyframeRequest=DispatchTime(uptimeNanoseconds:0), lastSent=DispatchTime.now()
  var videoDiagnostics:Diagnostics?=Diagnostics(), log:((String)->Void)?, onState:((String)->Void)?, onKeyframeRequest:((String)->Void)?
  let videoAgeLimit:DispatchTimeInterval = .milliseconds(120), skipPendingBytes=1024*1024, crypto=IdentityCrypto()

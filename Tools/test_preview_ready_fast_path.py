@@ -3,8 +3,12 @@
 from pathlib import Path
 import subprocess, tempfile
 s=(Path(__file__).resolve().parents[1]/'App/H264Surface.swift').read_text()
-schedule=s[s.index('        if !requesting && displayLayer.isReadyForMoreMediaData {'):s.index('        return picture.contains {')]
+schedule=s[s.index('        if !requesting && displayLayer.isReadyForMoreMediaData {'):s.index('        return isPicture')]
 drain=s[s.index('    private func drain()'):s.index('    // Each UITouch')]
+# Keep the actual scheduling/drain behavior; replace only CoreMedia observation with a counter.
+a=drain.index('            if isPicture, display.status != .failed')
+b=drain.index('            hasEnqueuedFrame = true',a)
+drain=drain[:a]+'            if isPicture { observed += 1 }\n'+drain[b:]
 fixture='''import Foundation
 final class Renderer {
  var isReadyForMoreMediaData=true, received=[Int](), starts=0, stops=0, budget=Int.max
@@ -14,8 +18,9 @@ final class Renderer {
  func stopRequestingMediaData(){ stops += 1; callback=nil }
 }
 final class Host {
- var display:Renderer?=Renderer(), pending=[(Int,Int)](), pendingBytes=0, requesting=false, suspended=false, hasEnqueuedFrame=false
- func receive(_ sample:Int) { let displayLayer=display!; pending.append((sample,10)); pendingBytes += 10
+ var observed=0
+ var display:Renderer?=Renderer(), pending=[(Int,Int,Bool)](), pendingBytes=0, requesting=false, suspended=false, hasEnqueuedFrame=false
+ func receive(_ sample:Int) { let displayLayer=display!; pending.append((sample,10,true)); pendingBytes += 10
 '''+schedule+''' }
 '''+drain+'''}
 let h=Host(), r=h.display!
@@ -27,7 +32,7 @@ r.isReadyForMoreMediaData=true; r.budget=1; r.callback?()
 precondition(r.received.last == 60 && h.pendingBytes == 10 && h.requesting)
 r.isReadyForMoreMediaData=true; r.budget=100; r.callback?()
 precondition(r.received == Array(0..<62) && h.pendingBytes == 0 && !h.requesting && r.stops == 1)
-h.receive(62); precondition(r.received.last == 62 && r.starts == 1)
+h.receive(62); precondition(r.received.last == 62 && r.starts == 1 && h.observed == 63)
 print("PASS ready fast path, backpressure, FIFO, partial drain, callback retirement")
 '''
 with tempfile.TemporaryDirectory() as d:

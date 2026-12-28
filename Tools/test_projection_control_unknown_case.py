@@ -22,12 +22,13 @@ surface = (root / 'App/H264Surface.swift').read_text()
 assert re.search(r'@unknown default:\s*throw ProtocolError.malformed', surface)
 print('PASS: unknown SDK and native codecs rejected; unknown control presentation does not map to a known action')
 
-for name, expected in (
-    ('CfmotoOutput', 'return (false, false, false, nil)'),
-    ('MotorcycleOutput', 'return (false, false, false, instrumentEpoch)'),
-    ('VideoOutputServer', 'return'),
+for relative, expected in (
+    ('App/Protocols/EasyConn/EasyConnVideoOutput.swift', 'return (false, false, false, nil)'),
+    ('App/MotorcycleOutput.swift', 'return (false, false, false, instrumentEpoch)'),
+    ('App/DerPlay/Outputs/Browser/VideoOutputServer.swift', 'return'),
 ):
-    swift = (root / 'App' / (name + '.swift')).read_text()
+    swift = (root / relative).read_text()
+    name = Path(relative).name
     admission = re.search(r'(?m)^( +)switch (?:inputFlow.admit|client.flow.admitVideo)\(isKeyFrame: keyframe\) \{(.*?)\n\1\}', swift, re.S)
     assert admission and admission[2].strip().endswith('@unknown default: ' + expected), name
 print('PASS: unknown output admission drops the frame at all three app consumers')

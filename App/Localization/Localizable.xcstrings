@@ -111,19 +111,19 @@
         }
       }
     },
-    "本机最近画面入队：{1} · {2}": {
+    "输出：{1} · {2} · {3}": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本机最近画面入队：{1} · {2}"
+            "value": "输出：{1} · {2} · {3}"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recent local picture enqueue: {1} · {2}"
+            "value": "Output: {1} · {2} · {3}"
           }
         }
       }

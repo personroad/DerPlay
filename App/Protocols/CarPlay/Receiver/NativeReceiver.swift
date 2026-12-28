@@ -56,6 +56,39 @@ final class NativeReceiver {
     private var generation: UUID { runtime.generation }
     private var usesKoveVideoLifecycle = false
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
+    enum OutputPictureMode { case browser, carLife, carLinkDirect, easyConn, cfmoto5, cfmoto62, tailing, tailingSeven, ninebot, zeeho, zeeho62, kove24, kove800XEY, eylink, zxmoto, motorcycle, declared, unavailable }
+    func readOutputPicture(mode: OutputPictureMode, completion: @escaping (OutputPictureSnapshot?) -> Void) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            let run = self.generation
+            let deliver: (OutputPictureSnapshot?) -> Void = { [weak self] value in
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.runtime.isCurrent(run) else { completion(nil); return }
+                    completion(value)
+                }
+            }
+            switch mode {
+            case .browser: self.videoOutput.readOutputPicture(deliver)
+            case .carLife: self.carLife.readOutputPicture(deliver)
+            case .carLinkDirect: deliver(self.carLinkDirect.outputPictureSnapshot())
+            case .easyConn: deliver(self.motorcyclePXC.outputPictureSnapshot())
+            case .cfmoto5: deliver(self.cfmoto5.outputPictureSnapshot())
+            case .cfmoto62: deliver(self.cfmoto62.outputPictureSnapshot())
+            case .tailing: deliver(self.tailing.outputPictureSnapshot())
+            case .tailingSeven: deliver(self.tailingSeven.outputPictureSnapshot())
+            case .ninebot: self.ninebot.readOutputPicture(deliver)
+            case .zeeho: deliver(self.zeeho.outputPictureSnapshot())
+            case .zeeho62: deliver(self.zeeho62.outputPictureSnapshot())
+            case .kove24: deliver(self.kove24.outputPictureSnapshot())
+            case .kove800XEY: self.kove800XEY.readOutputPicture(deliver)
+            case .eylink: deliver(self.eylink.outputPictureSnapshot())
+            case .zxmoto: self.zxmoto.readOutputPicture(deliver)
+            case .motorcycle: deliver(self.motorcycle.outputPictureSnapshot())
+            case .declared: deliver(self.declaredJPEG.outputPictureSnapshot())
+            case .unavailable: deliver(nil)
+            }
+        }
+    }
     enum AudioEvidenceMode { case browser, carLife, genericEasyConn }
     func readAudioEvidence(mode: AudioEvidenceMode,
                            completion: @escaping ([ReceiverAudioStreamEvidence], [Int: Int]) -> Void) {
@@ -135,6 +168,7 @@ final class NativeReceiver {
     var onCarLifeH264Request: ((Bool) -> Void)?
     var onGenericH264Request: ((Bool?) -> Void)?
     var onCarLifePreparedConfiguration: ((ReceiverConfiguration) -> Void)?
+    var onGenericEasyConnPreparedConfiguration: ((ReceiverConfiguration, ProjectionVideoFormat?) -> Void)?
     var onNativeInputRenegotiationNeeded: ((Bool) -> Void)?
     var onCarLifeVideoNegotiation: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)?
     var onGenericEasyConnVideoNegotiation: ((ProjectionVideoFormat) -> Void)?
@@ -325,10 +359,18 @@ final class NativeReceiver {
                 carLifeStarted = true
                 self.startCarLifeOutput(configuration: configuration, run: startupRun)
                 self.awaitNativeInputReport(run: startupRun, carLife: true, timeout: 4.0) { launch(configuration) }
+            } else if configuration.genericEasyConnCanvasPreflightEnabled,
+                      let profile = configuration.motorcycleProfile {
+                // Auto-match must use the current, acknowledged REQ16 canvas on the very first
+                // native /info. Start PXC first, then wait for its real canvas (and CLIENT_INFO
+                // when audio preflight is enabled) within the existing bounded startup window.
+                easyConnStarted = true
+                self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: startupRun)
+                self.awaitGenericEasyConnPreflight(run: startupRun, configuration: configuration,
+                    timeout: 4.0, waitForInput: scopedInput && configuration.nativeInputPreflightEnabled) { launch($0) }
             } else if scopedInput && configuration.nativeInputPreflightEnabled && configuration.usesGenericEasyConnAudio,
                       let profile = configuration.motorcycleProfile {
-                // CLIENT_INFO can arrive after the first native /info in the old order.
-                // Start the real output once, without requiring native video frames.
+                // Non-auto-match settings preserve their explicitly selected canvas; only wait for CLIENT_INFO.
                 easyConnStarted = true
                 self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: startupRun)
                 self.awaitNativeInputReport(run: startupRun, carLife: false, timeout: 4.0) { launch(configuration) }
@@ -342,6 +384,54 @@ final class NativeReceiver {
         guard runtime.isCurrent(run) else { return nil }
         if carLife { return self.carLife.currentSystemAudioReport(run: run) }
         return motorcyclePXC.reportedGenericCarMicrophoneAdmission().map { !$0 }
+    }
+
+    private func awaitGenericEasyConnPreflight(run: UUID, configuration: ReceiverConfiguration,
+                                               timeout: TimeInterval, waitForInput: Bool,
+                                               launch: @escaping (ReceiverConfiguration) -> Void) {
+        let started = ProcessInfo.processInfo.systemUptime
+        log("EasyConn auto-match preflight: waiting for acknowledged PXC REQ16 canvas\(waitForInput ? " and CLIENT_INFO" : ""); timeout=\(timeout)s")
+        pollGenericEasyConnPreflight(run: run, configuration: configuration, started: started,
+            timeout: timeout, waitForInput: waitForInput, launch: launch)
+    }
+
+    private func pollGenericEasyConnPreflight(run: UUID, configuration: ReceiverConfiguration,
+                                              started: TimeInterval, timeout: TimeInterval,
+                                              waitForInput: Bool,
+                                              launch: @escaping (ReceiverConfiguration) -> Void) {
+        guard runtime.isCurrent(run) else { return }
+        let peer = motorcyclePXC.peerGenericVideoReport()
+        let validPeer = peer.flatMap { format -> ProjectionVideoFormat? in
+            guard let raster = ProjectionConfigurationPolicy.automaticPeerRaster(width: format.width, height: format.height),
+                  raster.width == format.width, raster.height == format.height else { return nil }
+            return format
+        }
+        let inputReport = waitForInput ? currentNativeInputReport(run: run, carLife: false) : nil
+        let elapsed = ProcessInfo.processInfo.systemUptime - started
+        let timedOut = elapsed >= timeout
+        guard (validPeer != nil && (!waitForInput || inputReport != nil)) || timedOut else {
+            queue.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                self?.pollGenericEasyConnPreflight(run: run, configuration: configuration, started: started,
+                    timeout: timeout, waitForInput: waitForInput, launch: launch)
+            }
+            return
+        }
+
+        let prepared = validPeer.map { configuration.applyingGenericEasyConnCanvas($0) } ?? configuration
+        if let validPeer {
+            log("EasyConn auto-match preflight completed: acknowledged canvas=\(validPeer.width)x\(validPeer.height), peerFPS=\(validPeer.fps > 0 ? String(validPeer.fps) : "unknown"); native source uses this canvas before first /info")
+        } else {
+            log("EasyConn auto-match preflight timed out or received an unusable canvas after \(Int(elapsed * 1000)) ms; retaining configured fallback \(configuration.width)x\(configuration.height)")
+        }
+        if waitForInput {
+            log("EasyConn CLIENT_INFO preflight: \(inputReport.map { $0 ? "system-input fallback" : "vehicle-input available" } ?? "unknown (bounded wait expired)")")
+        }
+        let callback = onGenericEasyConnPreparedConfiguration
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.runtime.isCurrent(run) else { return }
+            callback?(prepared, validPeer)
+        }
+        launch(prepared)
     }
 
     private func awaitNativeInputReport(run: UUID, carLife: Bool, timeout: TimeInterval, launch: @escaping () -> Void) {

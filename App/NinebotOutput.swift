@@ -50,6 +50,9 @@ final class NinebotOutput {
 
     private let queue = DispatchQueue(label: "DerPlay.ninebot", qos: .userInitiated)
     private var session: Session?
+    func readOutputPicture(_ completion: @escaping (OutputPictureSnapshot?) -> Void) {
+        guard let session else { completion(nil); return }; session.readOutputPicture(completion)
+    }
 
     private var bmsImage: CGImage?
     private var bmsConfiguration = ANTBMSCardConfiguration()
@@ -96,6 +99,13 @@ final class NinebotOutput {
     }
 
     private final class Session: @unchecked Sendable {
+        private let outputPictures = OutputPictureTelemetry()
+        func readOutputPicture(_ completion: @escaping (OutputPictureSnapshot?) -> Void) {
+            queue.async { [weak self] in
+                guard let self, self.lock.withLock({ !self.cancelled && self.acceptingFrames }) else { completion(nil); return }
+                completion(self.sevenInch ? self.kcp?.outputPictureSnapshot() : self.outputPictures.snapshot())
+            }
+        }
         let queue: DispatchQueue
         let makeDecoder: DecoderFactory
         let mode: Mode
@@ -261,6 +271,7 @@ final class NinebotOutput {
         }
 
         private func beginTransportRecovery(_ reason: String, needsNavigation: Bool = false) {
+            outputPictures.reset()
             kcp = nil // releases the old UDP socket and its retransmission queue
             acknowledgedVideo = false
             video = nil
@@ -612,7 +623,7 @@ final class NinebotOutput {
                                                 isKeyframe: frame.isKeyframe, repeatKeyframe: false)
                 do {
                     if sevenInch {
-                        guard let kcp, try kcp.enqueueFrame(packets) else { lastKeyframe = -.infinity; return }
+                        guard let kcp, try kcp.enqueueFrame(packets, pictureFormat: .init(codec: "H.264", width: NinebotOutput.sevenInchFormat.width, height: NinebotOutput.sevenInchFormat.height)) else { lastKeyframe = -.infinity; return }
                         sentPicture = true
                         if frame.isKeyframe { lastKeyframe = now }
                         return
@@ -624,6 +635,7 @@ final class NinebotOutput {
                             usleep(750)
                         }
                     }
+                    if !packets.isEmpty { outputPictures.record(.init(codec: "H.264", width: NinebotOutput.width, height: NinebotOutput.height)) }
                     sentPicture = true
                     if frame.isKeyframe { lastKeyframe = now }
                 } catch let error as NinebotSocketError where error.isTransient {
@@ -709,6 +721,7 @@ final class NinebotOutput {
                         usleep(300)
                     }
                 }
+                if !packets.isEmpty { outputPictures.record(.init(codec: "JPEG", width: format.width, height: format.height)) }
                 sentPicture = true
                 jpegFramesSent += 1
                 if let inputTime {

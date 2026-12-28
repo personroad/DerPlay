@@ -9,7 +9,7 @@ c=(r/'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift').read_text()
 n=(r/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text()
 u=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 h=(r/'App/Protocols/CarLife/CarLifeOutput.swift').read_text()
-method=c[c.index('    func applyingCarLifeRequest('):c.index('    /// Head unit IPv4 for CarLife')]
+method=c[c.index('    func applyingCarLifeRequest('):c.index('    /// Apply only an acknowledged generic PXC canvas')]
 fixture='''import Foundation
 struct ProjectionVideoFormat { let width:Int; let height:Int; let fps:Int }
 enum Area:Equatable { case full, cropped }

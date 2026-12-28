@@ -34,6 +34,6 @@ PY
 swiftc -swift-version 5 "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/AutomotiveEasyConnAdapter.swift" "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/FordPlainProtocol.swift" "$root/Modules/DerPlayAutomotiveEasyConn/Sources/DerPlayAutomotiveEasyConn/PxcSessionPolicies.swift" \
  "$root"/Sources/DerPlayProtocolCore/{Binary,VideoCodec,AnnexB,Localization}.swift \
  "$root"/App/Tailing*.swift "$root/App/ZeehoDiscovery.swift" "$root/Sources/DerPlayProtocolCore/ZeehoCapabilities.swift" "$root/Modules/DerPlayCore/Sources/DerPlayCore/DeviceDiscovery.swift" "$root/App/Zeeho62MediaSize.swift" "$root/App/ZeehoInput.swift" "$root/App/Protocols/CarPlay/Input/CarPlayControls.swift" "$root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionInputContracts.swift" "$root/Modules/DerPlayCore/Sources/DerPlayCore/TouchSlots.swift" \
- "$root/App/Protocols/EasyConn/PxcConnection.swift" "$root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift" "$root/App/Protocols/EasyConn/EasyConnDiscovery.swift" \
+ "$root/App/Protocols/EasyConn/PxcConnection.swift" "$root/App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift" "$root/Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionContracts.swift" "$root/App/Protocols/EasyConn/EasyConnDiscovery.swift" \
  "$stage/LegacyConnection.swift" "$stage/LegacyHandshakeSmoke.swift" -o "$stage/legacy-test"
 "$stage/legacy-test"

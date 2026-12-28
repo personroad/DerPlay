@@ -4,7 +4,7 @@
 
 use crate::{
     interfaces::*,
-    media::{RtpPacketizer, RtpSender, RtpUnit, RtpWrite},
+    media::{PictureEvidence, PictureSnapshot, RtpPacketizer, RtpSender, RtpUnit, RtpWrite},
     model::*,
     placeholder::{BundledHevcPlaceholderVideo, BundledPlaceholderVideo, PlaceholderVideo},
     require,
@@ -385,6 +385,16 @@ impl ClinkOutput {
             return Err(e.into());
         }
         Ok(())
+    }
+    /// Sender-side observation for the current playing session only.
+    pub fn picture_snapshot(&self) -> Option<PictureSnapshot> {
+        let run = self.current.lock().unwrap().clone()?;
+        let h = run.handoff.lock().unwrap();
+        let session = run.session.lock().unwrap().clone()?;
+        if !run.active.load(Ordering::Acquire) || !h.playing || !session.is_playing() || session.is_stalled() {
+            return None;
+        }
+        run.sender.picture_snapshot(h.revision)
     }
     pub fn on_session(&self, state: &SessionState) {
         let run = self.current.lock().unwrap().clone();
@@ -941,7 +951,13 @@ fn media_worker(
                     let pts = (output_pts + 1)
                         .max(transport_pts + 1)
                         .max(frame.pts_us + live_offset);
-                    let result = path.emit(&run.sender, write, listener, pts, || {
+                    // The source format is parsed from the accepted bitstream config.
+                    // Only an AU with VCL is a picture; existing placeholder and audio paths
+                    // are deliberately excluded. A late write is observed by the writer itself.
+                    let picture = revision.filter(|_| contains_picture(&frame.data, f.codec)).map(|revision| PictureEvidence {
+                        revision, codec: f.codec, width: f.width, height: f.height,
+                    });
+                    let result = path.emit(&run.sender, write, listener, pts, picture, || {
                         muxer.write_video(&frame.data, config, pts, frame.key_frame)
                     })?;
                     output_pts = pts;
@@ -1019,7 +1035,7 @@ fn media_worker(
                 .max(0)
                 .max(transport_pts + 1);
             let key = placeholder_index == 0;
-            let result = path.emit(&run.sender, write, listener, pts, || {
+            let result = path.emit(&run.sender, write, listener, pts, None, || {
                 muxer.write_video(data, clip_config, pts, key)
             })?;
             output_pts = pts;
@@ -1080,7 +1096,7 @@ fn media_worker(
                             p.data.len(),
                         )?);
                         adts.extend_from_slice(&p.data);
-                        let result = path.emit(&run.sender, write, listener, pts, || {
+                        let result = path.emit(&run.sender, write, listener, pts, None, || {
                             muxer.write_audio(&adts, pts)
                         })?;
                         if let Some(stats) = &mut trace_stats {
@@ -1156,6 +1172,17 @@ fn media_worker(
     Ok(())
 }
 
+fn contains_picture(data: &[u8], codec: VideoCodec) -> bool {
+    let mut picture = false;
+    for unit in nal::iter(data, Format::Avcc) {
+        let Ok(n) = unit else { return false; };
+        picture |= match codec {
+            VideoCodec::H264 => (1..=5).contains(&(n[0] & 31)),
+            VideoCodec::H265 => n.len() >= 2 && ((n[0] >> 1) & 63) <= 31,
+        };
+    }
+    picture
+}
 fn codec_name(codec: VideoCodec) -> &'static str {
     match codec {
         VideoCodec::H264 => "H264",
@@ -1277,6 +1304,7 @@ impl RtpPath {
         write: &RtpWrite,
         listener: &dyn ClinkListener,
         pts: i64,
+        picture: Option<PictureEvidence>,
         mux: impl FnOnce() -> oxp_media::Result<()>,
     ) -> Result<Emit> {
         self.rtp.start(
@@ -1287,12 +1315,13 @@ impl RtpPath {
             pts,
         )?;
         mux()?;
-        let unit = self.unit.borrow_mut().take().unwrap();
+        let mut unit = self.unit.borrow_mut().take().unwrap();
         if !self.rtp.finish(&unit) {
             listener.diagnostic(&format!("rtp unit_dropped limit={}", unit.max_bytes()));
             *self.unit.borrow_mut() = Some(unit);
             return Ok(Emit::Dropped);
         }
+        unit.observe_picture(picture);
         match sender.submit(unit, write.clone())? {
             Some(unit) => {
                 *self.unit.borrow_mut() = Some(unit);
@@ -2141,7 +2170,7 @@ mod audio_tests {
             let pts = n * 33_333;
             let started = Instant::now();
             let result = path
-                .emit(&sender, &write, &(), pts, || {
+                .emit(&sender, &write, &(), pts, None, || {
                     muxer.write_video(&frame, &config, pts, true)
                 })
                 .unwrap();

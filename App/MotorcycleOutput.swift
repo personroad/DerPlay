@@ -9,6 +9,7 @@ import DerPlayIntegrationContracts
 final class MotorcycleOutput {
     private let queue: DispatchQueue
     private var session: Session?
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
     private let makeInputFlow: () -> any ProjectionOutputFlow
 
     init(name: String = "cfmoto", makeInputFlow: @escaping () -> any ProjectionOutputFlow) {
@@ -45,6 +46,10 @@ final class MotorcycleOutput {
     }
 
     private final class Session: @unchecked Sendable {
+        private let outputPictures = OutputPictureTelemetry()
+        func outputPictureSnapshot() -> OutputPictureSnapshot? {
+            guard active else { return nil }; if let shouqu { return shouqu.outputPictureSnapshot() }; return outputPictures.snapshot()
+        }
         let queue: DispatchQueue
         let profile: MotorcycleProfile
         let onState: (String) -> Void
@@ -158,6 +163,7 @@ final class MotorcycleOutput {
                             }
                             guard let jpeg else { continue }
                             try erya?.send(jpeg); try yunmo?.send(jpeg); try shouqu?.send(jpeg)
+                            if erya != nil || yunmo != nil { outputPictures.record(.init(codec: "JPEG", width: encodeWidth, height: encodeHeight)) }
                             report("正在投屏 · \(encodeWidth)×\(encodeHeight) · JPEG · \(profile.fps) FPS")
                             continue
                         }
@@ -190,6 +196,7 @@ final class MotorcycleOutput {
                             if let erya { try erya.sendH264(recovered.data) }
                             else { try thinker?.send(recovered.data) }
                             try shouqu?.sendVideo(recovered.data)
+                            if erya != nil || thinker != nil { outputPictures.record(.init(codec: "H.264", width: encodeWidth, height: encodeHeight)) }
                             first = false
                             report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")
                             continue
@@ -204,6 +211,7 @@ final class MotorcycleOutput {
                         if let erya { try erya.sendH264(result.data) }
                         else { try thinker?.send(result.data) }
                         try shouqu?.sendVideo(result.data)
+                        if erya != nil || thinker != nil || kove450RR != nil { outputPictures.record(.init(codec: "H.264", width: encodeWidth, height: encodeHeight)) }
                         first = false
                         report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264", revision: revision)
                     }

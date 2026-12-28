@@ -14,6 +14,9 @@ final class NinebotKCPVideo {
     private let lock = NSLock()
     private var outputError: Error?
     private var waitingSince: TimeInterval?
+    private let outputPictures = OutputPictureTelemetry()
+    private var sentSegments = OutputPictureSegmentCompletion()
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { outputPictures.snapshot() }
 
     enum Progress {
         case waiting, acknowledged
@@ -62,7 +65,7 @@ final class NinebotKCPVideo {
         return ikcp_waitsnd(connection) < Self.throttleSegments
     }
 
-    func enqueueFrame(_ packets: [Data]) throws -> Bool {
+    func enqueueFrame(_ packets: [Data], pictureFormat: OutputPictureSnapshot.Format? = nil) throws -> Bool {
         lock.lock()
         defer { lock.unlock() }
 
@@ -70,12 +73,14 @@ final class NinebotKCPVideo {
         let segments = packets.reduce(0) { $0 + ($1.count + payloadLimit - 1) / payloadLimit }
         // Reject the entire frame before enqueuing any segments when the link is backed up.
         guard Int(ikcp_waitsnd(connection)) + segments <= Self.maxPendingSegments else { return false }
+        let first = connection.pointee.snd_nxt &+ connection.pointee.nsnd_que
         for packet in packets {
             let result = packet.withUnsafeBytes { bytes in
                 ikcp_send(connection, bytes.bindMemory(to: CChar.self).baseAddress, Int32(bytes.count))
             }
             guard result == packet.count else { throw Failure.enqueue }
         }
+        if let pictureFormat { sentSegments.enqueue(first: first, segments: segments, format: pictureFormat) }
         return true
     }
 
@@ -148,6 +153,20 @@ final class NinebotKCPVideo {
     private func sendDatagram(_ data: Data) -> Int32 {
         do {
             try socket.send(data, retryOnBackpressure: false)
+            // This callback executes synchronously inside the locked KCP update.
+            // Count a picture only after each PUSH segment has been written once.
+            data.withUnsafeBytes { bytes in
+                var offset = 0
+                while bytes.count - offset >= 24 {
+                    let length = Int(UInt32(littleEndian: bytes.loadUnaligned(fromByteOffset: offset + 20, as: UInt32.self)))
+                    guard length <= bytes.count - offset - 24 else { break }
+                    if bytes[offset + 4] == 81 {
+                        let sequence = UInt32(littleEndian: bytes.loadUnaligned(fromByteOffset: offset + 12, as: UInt32.self))
+                        if let format = sentSegments.written(sequence: sequence) { outputPictures.record(format) }
+                    }
+                    offset += 24 + length
+                }
+            }
             if firstSendMS == nil { firstSendMS = connection.pointee.current }
             return 0
         } catch let error as NinebotSocketError where error.isTransient {

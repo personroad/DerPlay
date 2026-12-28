@@ -12,5 +12,6 @@ swiftc -swift-version 5 "$project_root/Modules/DerPlayAutomotiveEasyConn/Sources
   "$project_root/Modules/DerPlayCore/Sources/DerPlayCore/ProjectionSourceLease.swift" \
   "$project_root"/App/{YunmoProtocol,YunmoConnection,ThinkerRideProtocol,ThinkerRideConnection,ShouquProtocol,ShouquConnection}.swift \
   "$project_root"/Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift "$project_root"/App/{NinebotH264Encoder,MotorcycleProfile,MotorcycleOutput}.swift \
+  "$project_root/App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift" "$project_root/App/DerPlay/Adapters/OutputPictureFormatEvidence.swift" \
   "$project_root"/Tools/{Kove450RRTestVideo,Kove450RRMediaSmoke,Kove450RRRecoverySmoke}.swift -o "$work_dir/kove-media-test"
 "$work_dir/kove-media-test" "$@"

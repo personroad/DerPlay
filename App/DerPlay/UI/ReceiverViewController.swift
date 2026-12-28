@@ -181,6 +181,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var carLifeCorrectionAttempted = false
     private var easyConnCurrentRequest: ProjectionVideoFormat?
     private var easyConnCorrectionAttempted = false
+    private var genericEasyConnCanvasPreflightPending = false
     private var nativeInputCorrectionAttempted = false
     private var nativeInputCorrectionLimitLogged = false
     private var primaryViewer: UUID?
@@ -479,6 +480,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             default: return self
             }
         }
+        /// BMS cards are intentionally excluded from the five generic modes.
+        /// "本机 CarPlay" is the browser output preset with its browser stream disabled.
+        /// All dedicated motorcycle/instrument modes retain their existing behavior.
+        var allowsBMSPresentation: Bool {
+            switch self {
+            case .browser, .carLife, .carLinkDirect, .automotiveEasyConn,
+                 .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto:
+                return false
+            default:
+                return true
+            }
+        }
         var menuIndex: Int { Self.menuOrder.firstIndex(of: selectableOutput)! }
         var isZXMoto: Bool { self == .zxmoto25 || self == .zxmoto26 }
         var zxmotoPresetAddress: String? {
@@ -622,6 +635,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         let index = headUnitOutput.selectedSegmentIndex
         return HeadUnitOutput.menuOrder.indices.contains(index) ? HeadUnitOutput.menuOrder[index] : .browser
+    }
+    private func updateBMSDisplayPolicy() {
+        antBMS.setDisplayAllowed(outputMode.allowsBMSPresentation)
     }
     /// 仪表自己出画面时，本机预览只是额外负担：离开 App 后暂停解码，也不再开画中画。
     private var pausesLocalPreviewWhenInactive: Bool { outputMode == .zeehoSEPlus || outputMode == .zeehoAE4i || outputMode == .zeehoAE5i || outputMode == .zeehoAE6 || outputMode == .zeehoAE3 }
@@ -794,7 +810,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     override var prefersStatusBarHidden: Bool { fullscreenContainer != nil }
     override var prefersHomeIndicatorAutoHidden: Bool { fullscreenContainer != nil }
     private var displayedVideo = false
-    private var homePictureRate = DerPlayHomePictureRate()
+    private var homeOutputPicture: OutputPictureSnapshot?
+    private var homeOutputTimer: Timer?
+    private var homeOutputRun = UUID()
+    private var homeOutputReadPending = false
+    private var homeOutputReadStarted: TimeInterval = 0
     private var identity: AccessoryIdentity?
     private weak var derPlayIdentityPicker: UIDocumentPickerViewController?
     private var derPlayIdentityImporting = false
@@ -803,6 +823,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         didSet {
             if running { runningSince = ProcessInfo.processInfo.systemUptime }
             else { runningSince = nil }
+            resetHomeOutputObservation()
             refreshHomePlaybackMaterial()
         }
     }
@@ -1034,7 +1055,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             let pages: [String: () -> UIViewController] = [
                 "display": displayPage, "screens": screensPage, "wifi": wifiPage, "presets": presetsPage,
                 "vehicle": vehiclePage, "output": headUnitPage,
-                "tailing": { [unowned self] in self.headUnitOutput.selectedSegmentIndex = HeadUnitOutput.tailing.menuIndex; self.refreshVideoOutputSummary(); return self.headUnitPage() },
+                "tailing": { [unowned self] in self.headUnitOutput.selectedSegmentIndex = HeadUnitOutput.tailing.menuIndex; self.updateBMSDisplayPolicy(); self.refreshVideoOutputSummary(); return self.headUnitPage() },
                 "web": headUnitPage, "log": logPage, "debug": debugModePage, "about": aboutPage,
                 "usage": usagePage, "updates": aboutPage, "https": httpsSettingsPage,
                 "thanks": { ContributionsViewController() }, "support": { DeveloperSupportViewController(openAlipayOnEntry: false) }, "support-auto": { DeveloperSupportViewController() },
@@ -1440,9 +1461,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             let previousRaster = self.videoSurface.reportedVideoRaster
             do {
                 let queuedPicture = try self.videoSurface.enqueue(accessUnit: data, codec: codec)
-                if queuedPicture, self.homePictureRate.record(codec: codec.displayName, at: ProcessInfo.processInfo.systemUptime) {
-                    self.scheduleDashboardRefresh()
-                }
+
                 let geometryChanged = previousPresentation != self.videoSurface.reportedVideoPresentationSize ||
                     previousRaster != self.videoSurface.reportedVideoRaster
                 if geometryChanged { self.videoSurface.releaseAllTouches() }
@@ -1512,6 +1531,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             return operation.matches(raster: self.videoSurface.reportedVideoRaster,
                                      presentation: self.videoSurface.reportedVideoPresentationSize)
         }
+        updateBMSDisplayPolicy()
         antBMS.attach(to: videoSurface)
         videoSurface.onLog = { [weak self] in self?.log($0) }
         log("[MirrorDiag] H264Surface initialized; displayLayer=\(videoSurface.hasDisplayLayer)")
@@ -1735,6 +1755,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         updateTimer?.invalidate()
         ae6MemoryTimer?.invalidate()
         fullscreenFadeTimer?.invalidate()
+        homeOutputTimer?.invalidate()
         wifiPathMonitor.cancel()
         networkStartupTask?.cancel()
         updateCheckTask?.cancel()
@@ -2185,6 +2206,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let iconWidth = followsCarScreen ? screen?.iconWidthMM ?? defaultIconWidth : defaultIconWidth
         return DisplayPlan(width: width, height: height, fps: fps, codec: codec, iconWidthMM: iconWidth, usesRequestedFullAreas: usesRequestedFullAreas, usesReportedRaster: usesReportedRaster, rawFPS: hasReportedFPS ? rawFPS : nil)
     }
+    private func correctGenericEasyConnCanvasIfNeeded(_ format: ProjectionVideoFormat) {
+        guard !easyConnCorrectionAttempted, !isCallTransitionProtected,
+              modeControl.selectedSegmentIndex == 1,
+              UIApplication.shared.applicationState == .active,
+              let live = liveDisplay else { return }
+        let wanted = planDisplay(for: targetScreen)
+        guard wanted.width != live.width || wanted.height != live.height || (format.fps > 0 && wanted.fps != live.fps) else { return }
+        easyConnCorrectionAttempted = true
+        restartCarPlay(reason: "EasyConn 当前协商与源画布不一致（\(live.width)×\(live.height)@\(live.fps) → \(wanted.width)×\(wanted.height)@\(wanted.fps)）", preservingBackgroundAudio: keepAlive.isRunning)
+    }
+
     private func refreshScreenMenu() { reloadVisibleSettings() }
     private var selectedAspectRatio: ReceiverConfiguration.AspectRatio? {
         ReceiverConfiguration.aspectRatios.first { $0.title == aspectRatioControl.selectedTitle }
@@ -2766,6 +2798,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             if profile.isAutomotiveEasyConn {
                 config.genericEasyConnMaxFPS = automotiveCanvas.sourceFPS(preferred: automotiveFPS)
                 config.genericEasyConnAutomaticFPS = automotiveAutomaticFPS && automotiveCanvas != .experimental4032
+            }
+            if profile.usesGenericEasyConnMedia {
+                let autoMatch = profile.isAutomotiveEasyConn ? automotiveCanvas == .autoMatch
+                    : (profile == .easyConnGeneric && genericEasyConnCanvas == .autoMatch)
+                config.genericEasyConnCanvasPreflightEnabled = modeControl.selectedSegmentIndex == 1 && autoMatch
             }
             if profile.usesEryaPorts {
                 config.eryaVideoPort = UInt16(eryaVideoPortField.text ?? "") ?? 0
@@ -3941,6 +3978,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             carLifeSourceRecoveryAttempted = false
             easyConnCurrentRequest = nil
             easyConnCorrectionAttempted = false
+            genericEasyConnCanvasPreflightPending = false
             nativeInputCorrectionAttempted = false
             nativeInputCorrectionLimitLogged = false
         }
@@ -4073,6 +4111,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             UIApplication.shared.isIdleTimerDisabled = true
             let startupID = UUID()
             localStartupID = startupID
+            genericEasyConnCanvasPreflightPending = config.genericEasyConnCanvasPreflightEnabled
             if isLocalCarPlayOnly {
                 receiver.onNativePCMFormat = { [weak self] value in
                     guard let self, self.running, self.localStartupID == startupID, self.isLocalCarPlayOnly else { return }
@@ -4100,6 +4139,26 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 self.videoSurface.setStartupOperation(self.startupOperation)
                 self.updateVideoAspect()
                 self.log("CarLife authenticated preflight selected native \(prepared.width)x\(prepared.height)@\(prepared.maxFPS); actual SPS pending")
+            }
+            receiver.onGenericEasyConnPreparedConfiguration = { [weak self] prepared, format in
+                guard let self, self.running, self.localStartupID == startupID,
+                      self.outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true else { return }
+                self.genericEasyConnCanvasPreflightPending = false
+                guard let format else {
+                    // A peer report can race the bounded poll: the normal negotiation callback
+                    // may have arrived just before timeout and been deferred by the pending guard.
+                    if let late = self.easyConnCurrentRequest { self.correctGenericEasyConnCanvasIfNeeded(late) }
+                    return
+                }
+                self.easyConnCurrentRequest = format
+                self.liveDisplay = DisplayPlan(width: prepared.width, height: prepared.height, fps: prepared.maxFPS,
+                    codec: prepared.videoCodec, iconWidthMM: prepared.widthPhysicalMM, rawFPS: prepared.rawFPS)
+                self.captureSessionPreviewCrop(prepared)
+                self.startupOperation = DerPlayGeometryAdapter.startupOperation(area: prepared.viewArea, override: prepared.protocolAreaOverride,
+                    width: prepared.width, height: prepared.height, localOnly: false)
+                self.videoSurface.setStartupOperation(self.startupOperation)
+                self.updateVideoAspect()
+                self.log("EasyConn acknowledged canvas preflight selected native \(prepared.width)x\(prepared.height)@\(prepared.maxFPS); no corrective first-start restart")
             }
             receiver.onCarLifeVideoNegotiation = { [weak self] requested, selected in
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode == .carLife else { return }
@@ -4150,16 +4209,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                       raster.width == format.width, raster.height == format.height else { return }
                 self.easyConnCurrentRequest = format
                 self.log("Generic EasyConn capability: acknowledged \(format.width)x\(format.height); peer FPS=\(format.fps > 0 ? String(format.fps) : "unknown"); H.264 transport, peer decoder capabilities unverified")
+                if self.genericEasyConnCanvasPreflightPending {
+                    self.log("EasyConn canvas arrived during bounded preflight; deferring correction decision until native /info uses the acknowledged canvas")
+                    return
+                }
                 // Like CarLife, the peer may report only after source startup. Use the
                 // existing one-time foreground correction, never restart for unknown FPS.
-                guard !self.easyConnCorrectionAttempted, !self.isCallTransitionProtected,
-                      self.modeControl.selectedSegmentIndex == 1,
-                      UIApplication.shared.applicationState == .active,
-                      let live = self.liveDisplay else { return }
-                let wanted = self.planDisplay(for: self.targetScreen)
-                guard wanted.width != live.width || wanted.height != live.height || (format.fps > 0 && wanted.fps != live.fps) else { return }
-                self.easyConnCorrectionAttempted = true
-                self.restartCarPlay(reason: "EasyConn 当前协商与源画布不一致（\(live.width)×\(live.height)@\(live.fps) → \(wanted.width)×\(wanted.height)@\(wanted.fps)）", preservingBackgroundAudio: self.keepAlive.isRunning)
+                self.correctGenericEasyConnCanvasIfNeeded(format)
             }
             sourceVideoReadyForAutomation = false
             if outputMode == .automotiveEasyConn {
@@ -4431,6 +4487,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onGenericH264Request = nil
         receiver.onCarLifeVideoNegotiation = nil
         receiver.onCarLifePreparedConfiguration = nil
+        receiver.onGenericEasyConnPreparedConfiguration = nil
+        genericEasyConnCanvasPreflightPending = false
         receiver.onNativeInputRenegotiationNeeded = nil
         carLifePreparedConfiguration = nil
         receiver.onGenericEasyConnVideoNegotiation = nil
@@ -4479,7 +4537,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         skippedLocalVideo = false
         pendingFullscreenAfterConnectionClose = false
         displayedVideo = false
-        homePictureRate = DerPlayHomePictureRate()
+        homeOutputPicture = nil
         receiver.onListening = nil; bluetooth.stop(); sameDevice.stop(); controlBrowser.stop(); receiver.stop()
         receiverBrowser.stop()
         modeControl.isEnabled = true
@@ -5573,6 +5631,7 @@ extension ReceiverViewController {
             updateZxMotoStatus(CWL("已选择 {1}", [outputMode.title]))
         }
         saveHeadUnitOutput()
+        updateBMSDisplayPolicy()
         refreshNetworkSummary()
         refreshVideoOutputSummary()
         updateVideoAspect()
@@ -6059,6 +6118,65 @@ extension ReceiverViewController {
         scheduleDashboardRefresh()
     }
 
+    private func resetHomeOutputObservation() {
+        homeOutputTimer?.invalidate(); homeOutputTimer = nil
+        homeOutputRun = UUID(); homeOutputReadPending = false; homeOutputPicture = nil
+        guard running else { scheduleDashboardRefresh(); return }
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.refreshHomeOutputPicture() }
+        homeOutputTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+        scheduleDashboardRefresh()
+    }
+
+    private func refreshHomeOutputPicture() {
+        guard running else { return }
+        if homeOutputReadPending {
+            if ProcessInfo.processInfo.systemUptime - homeOutputReadStarted >= 2, homeOutputPicture != nil {
+                homeOutputPicture = nil; scheduleDashboardRefresh()
+            }
+            return
+        }
+        if outputMode == .browser && !videoOutputSwitch.isOn {
+            homeOutputPicture = videoSurface.outputPictures.snapshot()
+            scheduleDashboardRefresh()
+            return
+        }
+        let mode: NativeReceiver.OutputPictureMode
+        switch outputMode {
+        case .browser: mode = .browser
+        case .carLife: mode = .carLife
+        case .cfmoto5: mode = .cfmoto5
+        case .cfmoto62: mode = .cfmoto62
+        case .tailing: mode = .tailing
+        case .tailingSeven: mode = .tailingSeven
+        case .declaredProtocol: mode = .declared
+        case .ninebot, .ninebot43, .ninebotSeven: mode = .ninebot
+        case .zeeho: mode = .zeeho62
+        case .carLinkDirect: mode = .carLinkDirect
+        default:
+            if outputMode.zeehoProfile != nil { mode = .zeeho }
+            else if eylinkProfile != nil { mode = .eylink }
+            else if outputMode.isZXMoto { mode = .zxmoto }
+            else if let transport = outputMode.motorcycleProfile?.transport {
+                switch transport {
+                case .easyConn: mode = .easyConn
+                case .kove24: mode = .kove24
+                case .kove800XEY: mode = .kove800XEY
+                default: mode = .motorcycle
+                }
+            } else { mode = .unavailable }
+        }
+        let run = homeOutputRun
+        homeOutputReadPending = true
+        homeOutputReadStarted = ProcessInfo.processInfo.systemUptime
+        receiver.readOutputPicture(mode: mode) { [weak self] snapshot in
+            guard let self, self.running, self.homeOutputRun == run else { return }
+            self.homeOutputReadPending = false
+            self.homeOutputPicture = ProcessInfo.processInfo.systemUptime - self.homeOutputReadStarted < 2 ? snapshot : nil
+            self.scheduleDashboardRefresh()
+        }
+    }
+
     private func scheduleDashboardRefresh() {
         derPlayShell.scheduleDashboardStatus { [weak self] in
             guard let self else { return ([], nil, false) }
@@ -6086,9 +6204,14 @@ extension ReceiverViewController {
                     }
                 }
             }
-            if self.running, let codec = self.homePictureRate.codec {
-                let fps = self.homePictureRate.fps.map { String(format: "%.1f", $0) + " FPS" } ?? "— FPS"
-                lines.append(CWL("本机最近画面入队：{1} · {2}", [fps, codec]))
+            if self.running {
+                let picture = self.homeOutputPicture
+                let resolution: String
+                if let width = picture?.format.width, let height = picture?.format.height { resolution = "\(width)×\(height)" }
+                else { resolution = "—" }
+                let codec = picture?.format.codec ?? "—"
+                let fps = picture?.fps.map { String(format: "%.1f FPS", $0) } ?? "— FPS"
+                lines.append(CWL("输出：{1} · {2} · {3}", [resolution, codec, fps]))
             }
             let address = self.outputMode == .browser && self.videoOutputSwitch.isOn && self.running
                 ? self.browserURL : nil

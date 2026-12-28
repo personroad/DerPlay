@@ -13,6 +13,7 @@ final class TailingSevenOutput {
     }
 
     private var session: Session?
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
 
     func start(local: String, instrument: String, state: @escaping (String) -> Void,
                log: @escaping (String) -> Void, requestKeyframe: @escaping () -> Void,
@@ -53,6 +54,8 @@ final class TailingSevenOutput {
     }
 
     private final class Session: @unchecked Sendable {
+        private let outputPictures = OutputPictureTelemetry()
+        func outputPictureSnapshot() -> OutputPictureSnapshot? { active ? outputPictures.snapshot() : nil }
         private enum Channel { case video, heartbeat, control }
         private let instrument: String
         private let state: (String) -> Void
@@ -175,6 +178,7 @@ final class TailingSevenOutput {
 
         private func sendVideo(_ socket: TailingSocket) throws {
             condition.withLock {
+                outputPictures.reset()
                 videoSocket = socket
                 waitingForKeyframe = true
                 frames.removeAll()
@@ -202,6 +206,13 @@ final class TailingSevenOutput {
                 }
                 guard let frame else { break }
                 try socket.write(frame, timeout: 2)
+                if let ranges = try? AnnexB.unitRanges(in: frame), ranges.contains(where: { (1...5).contains(VideoCodec.h264.nalType(firstByte: frame[$0.lowerBound])) }) {
+                    condition.withLock {
+                        if !closed, videoSocket === socket {
+                            outputPictures.record(.init(codec: "H.264", width: TailingSevenOutput.width, height: TailingSevenOutput.height))
+                        }
+                    }
+                }
                 if !sentFirst {
                     sentFirst = true
                     state(CWL("已向台铃 7 寸发送 CarPlay 画面"))
@@ -212,6 +223,7 @@ final class TailingSevenOutput {
         private func clearVideo(_ socket: TailingSocket) {
             condition.withLock {
                 guard videoSocket === socket else { return }
+                outputPictures.reset()
                 videoSocket = nil
                 frames.removeAll()
                 condition.broadcast()

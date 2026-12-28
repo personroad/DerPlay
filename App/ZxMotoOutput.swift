@@ -16,6 +16,9 @@ final class ZxMotoOutput {
     var onState: ((String) -> Void)?
     private let queue = DispatchQueue(label: "DerPlay.zxmoto", qos: .userInitiated)
     private var session: Session?
+    func readOutputPicture(_ completion: @escaping (OutputPictureSnapshot?) -> Void) {
+        queue.async { [weak self] in completion(self?.session?.outputPictureSnapshot()) }
+    }
     private var configuration: Configuration?
     private var retryWork: DispatchWorkItem?
     private var stableWork: DispatchWorkItem?
@@ -173,6 +176,9 @@ final class ZxMotoOutput {
     }
 
     private final class Session: @unchecked Sendable {
+        private let outputPictures = OutputPictureTelemetry()
+        private var observedPicture = OutputPictureH264Evidence()
+        func outputPictureSnapshot() -> OutputPictureSnapshot? { active ? outputPictures.snapshot() : nil }
         let queue: DispatchQueue
         let onState: (String) -> Void
         let onLog: (String) -> Void
@@ -361,6 +367,9 @@ final class ZxMotoOutput {
             }
             bytes += accessUnit.count
             try connection.sendVideo(accessUnit)
+            if picture.contains(where: { VideoCodec.h264.nalType($0).map { (1...5).contains($0) } == true }) {
+                outputPictures.record(.init(codec: "H.264", width: encodeWidth, height: encodeHeight))
+            }
             metrics.addSend(seconds: ProcessInfo.processInfo.systemUptime - started, bytes: bytes)
         }
 
@@ -406,6 +415,7 @@ final class ZxMotoOutput {
                     let started = ProcessInfo.processInfo.systemUptime
                     do {
                         try connection.sendVideo(data)
+                        if let format = observedPicture.observe(data) { outputPictures.record(format) }
                         metrics.addSend(seconds: ProcessInfo.processInfo.systemUptime - started, bytes: data.count)
                         if !sentFirstFrame {
                             sentFirstFrame = true

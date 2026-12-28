@@ -5,8 +5,9 @@ import CoreGraphics
 /// CoreBluetooth callbacks and all UI work stay on the main queue.
 final class ANTBMSController: NSObject {
     var isReadingEnabled: Bool { bmsEnabledSwitch.isOn }
-    var localDisplayEnabled: Bool { bmsEnabledSwitch.isOn && bmsOverlaySwitch.isOn }
-    var localStatusEnabled: Bool { bmsCardConfiguration.reservedStatusEnabled }
+    private var displayAllowed = true
+    var localDisplayEnabled: Bool { displayAllowed && bmsEnabledSwitch.isOn && bmsOverlaySwitch.isOn }
+    var localStatusEnabled: Bool { displayAllowed && bmsCardConfiguration.reservedStatusEnabled }
     var hasLocalComposition: (() -> Bool)?
     func setLocalComposition(_ placement: CarPlayPanePlacement?, in host: UIView?) { bmsOverlay.setLocalComposition(placement, in: host) }
     var onLiveReading: ((ANTBMSReading?) -> Void)?
@@ -82,6 +83,16 @@ final class ANTBMSController: NSObject {
     func setReceiving(_ active: Bool) {
         receiving = active
         if active { beginBMSSessionIfNeeded() } else { finishBMSSession() }
+    }
+
+    /// Presentation policy is independent of BMS acquisition and recording.
+    /// Generic projection modes hide the card while keeping telemetry available
+    /// to ride records, settings, and Live Activities.
+    func setDisplayAllowed(_ allowed: Bool) {
+        guard displayAllowed != allowed else { return }
+        displayAllowed = allowed
+        if !allowed { bmsOverlay.clearOutput(configuration: bmsCardConfiguration) }
+        refreshBMS()
     }
 
     func attach(to surface: UIView) {
@@ -299,8 +310,8 @@ final class ANTBMSController: NSObject {
                 }
             }
         }
-        bmsOverlay.update(enabled: bmsEnabledSwitch.isOn && bmsOverlaySwitch.isOn, reading: reading, status: bmsClient.status,
-                          configuration: bmsCardConfiguration)
+        bmsOverlay.update(enabled: displayAllowed && bmsEnabledSwitch.isOn && bmsOverlaySwitch.isOn,
+                          reading: reading, status: bmsClient.status, configuration: bmsCardConfiguration)
         guard settingsVisible else { return }
         bmsPositionStatus.text = bmsCardConfiguration.customAnchor.map {
             String(format: "自定义位置 · 横向 %.0f%% · 纵向 %.0f%%", $0.x * 100, $0.y * 100)

@@ -88,6 +88,23 @@ public struct VideoParameterSets: Equatable, Sendable {
         return CMVideoFormatDescriptionGetPresentationDimensions(description,
             usePixelAspectRatio: false, useCleanAperture: true)
     }
+    /// Output telemetry for either actual elementary-stream codec. No decode or resize.
+    public func encodedPresentationDimensions() -> CGSize? {
+        if codec == .h264 { return h264PresentationDimensions() }
+        guard isComplete else { return nil }
+        let units = ordered.map { $0 as NSData }
+        let pointers = units.map { $0.bytes.assumingMemoryBound(to: UInt8.self) }
+        var description: CMVideoFormatDescription?
+        let status = withExtendedLifetime(units) {
+            CMVideoFormatDescriptionCreateFromHEVCParameterSets(
+                allocator: kCFAllocatorDefault, parameterSetCount: pointers.count,
+                parameterSetPointers: pointers, parameterSetSizes: units.map(\.length),
+                nalUnitHeaderLength: 4, extensions: nil, formatDescriptionOut: &description)
+        }
+        guard status == noErr, let description else { return nil }
+        return CMVideoFormatDescriptionGetPresentationDimensions(description,
+            usePixelAspectRatio: false, useCleanAperture: true)
+    }
     #endif
 
     /// Records a parameter-set NAL. Returns true when the stored value changed.

@@ -13,6 +13,7 @@ def part(a,b):return s[s.index(a):s.index(b,s.index(a))]
 fixture='''import Foundation
 import DerPlayIntegrationContracts
 func CWL(_ text:String,_ args:[String]=[])->String{text}
+final class PictureStore { func reset() {} }
 struct CarLifeCrypto {
  var active=false
  func transform(_ m:CarLifeMessage,encrypt:Bool)throws->CarLifeMessage{m}
@@ -46,6 +47,7 @@ fixture+=part('    private enum Profile {','    // Device information')+'''    s
     var width=1920,height=1080,maxFPS=30
     let peer="fixture"
     var videoGeometry=CarLifeVideoGeometry(width:1920,height:1080)
+    let outputPictures=PictureStore()
     var fps=30,encoderChannel=1,callPlaybackID:UUID?,audioFormats=[Int:Int](),navigationDeadline:Int?,lastBufferedMedia:Data?
     var log:((String)->Void)?,onState:((String)->Void)?,onAACCapability:((Bool?)->Void)?,onH264Request:(()->Void)?,onVideoNegotiation:((ProjectionVideoFormat,ProjectionVideoFormat)->Void)?
     var prepareInitialVideo:((ProjectionVideoFormat)->ProjectionVideoFormat?)?

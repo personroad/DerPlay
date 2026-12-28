@@ -19,10 +19,13 @@ bridge = n.split('onVideoNegotiation: { [weak self] requested, selected, isCurre
 assert bridge.index('DispatchQueue.main.async') < bridge.index('self.runtime.isCurrent(run), isCurrent()') < bridge.index('self.onCarLifeVideoNegotiation?')
 methods = c[c.index('    private func setNegotiationSession('):c.index('    private var projectionReady')].replace('private func', 'func')
 source = '''import Foundation
+enum CarLifeCodecEvidence { static func systemAudioReport(micUnavailable: Bool?, bluetoothAudio: Bool?) -> Bool? { if micUnavailable == true || bluetoothAudio == true { return true }; return micUnavailable } }
 final class Gate {
     private let readinessLock = NSLock()
     private var negotiationSessionID: UUID?
     private var negotiationAACCapability: Bool?
+    private var negotiationVoiceInputUnavailable: Bool?
+    private var negotiationBluetoothAudio: Bool?
     let readinessRun: UUID? = UUID()
 ''' + methods + '''}
 let gate = Gate(), a = UUID(), b = UUID()

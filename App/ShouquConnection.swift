@@ -4,6 +4,16 @@ import Foundation
 /// 首驱 JPEG 和 SQ H.264 共用连接管理，各自处理握手和视频帧。
 final class ShouquConnection: @unchecked Sendable {
     private let condition = NSCondition()
+    private let outputPictures = OutputPictureTelemetry()
+    private var observedPicture = OutputPictureH264Evidence()
+    func outputPictureSnapshot() -> OutputPictureSnapshot? { condition.withLock { !closed && error == nil ? outputPictures.snapshot() : nil } }
+    private func observeSentPicture(_ frame: Data, h264: Bool, socket: TailingSocket) {
+        condition.withLock {
+            guard !closed, error == nil, imageSocket === socket || pushSocket === socket else { return }
+            if h264 { if let format = observedPicture.observe(frame) { outputPictures.record(format) } }
+            else { outputPictures.record(.jpeg(frame)) }
+        }
+    }
     private let local: String, target: String
     private let ports: ShouquPorts
     private let jpeg5: Bool, pushVideo: Bool
@@ -109,6 +119,7 @@ final class ShouquConnection: @unchecked Sendable {
                         continue
                     }
                     imageGeneration += 1
+                    outputPictures.reset(); observedPicture = OutputPictureH264Evidence()
                     imageSocket = socket
                     if videoSize == nil, pending == nil { pending = lastFrame }
                     imageReady = true
@@ -118,6 +129,7 @@ final class ShouquConnection: @unchecked Sendable {
                 } else if port == ports.video {
                     condition.lock()
                     let previous = pushSocket
+                    outputPictures.reset(); observedPicture = OutputPictureH264Evidence()
                     pushSocket = socket
                     condition.broadcast()
                     condition.unlock()
@@ -454,6 +466,7 @@ final class ShouquConnection: @unchecked Sendable {
             condition.unlock()
             let reply = try videoSize == nil ? ShouquProtocol.imageResponse(frame) : ShouquProtocol.sqVideoResponse(frame)
             try socket.write(reply)
+            if let frame { observeSentPicture(frame, h264: videoSize != nil, socket: socket) }
             if report { log("首驱 \(videoSize == nil ? "JPEG" : "H.264")：轮询\(count)，发送\(sentCount)，最新帧\(frame?.count ?? 0)字节") }
         }
     }
@@ -483,6 +496,7 @@ final class ShouquConnection: @unchecked Sendable {
             guard let socket else { throw TailingError.closed }
             let start = ProcessInfo.processInfo.systemUptime
             try socket.write(packet)
+            observeSentPicture(frame, h264: true, socket: socket)
             let elapsed = (ProcessInfo.processInfo.systemUptime - start) * 1000
             if elapsed >= 40 { log("首驱10920 写入耗时 \(Int(elapsed)) ms，\(frame.count) 字节") }
             return
