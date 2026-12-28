@@ -50,6 +50,9 @@ jobs:
       - name: 源码架构检查
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name architecture --timeout 120 --log build/ci/architecture.log -- python3 -u Tools/test_build001_architecture.py
+      - name: Swift语义类型检查（PXC声明）
+        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name swift-semantics --timeout 90 --log build/ci/swift-semantics.log -- python3 -u Tools/test_build021_swift_semantics.py
       - name: CarLink资源完整性预检
         timeout-minutes: 2
         run: python3 -u Tools/ci_run.py --name carlink-resources --timeout 60 --log build/ci/carlink-resources.log -- python3 -u Tools/test_carlink_resources.py

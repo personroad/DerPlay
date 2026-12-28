@@ -1230,7 +1230,6 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
 
     // MARK: - 逐帧发送
 
-    @discardableResult
     var directNativeRevision: Int? {
         #if canImport(DerPlayEasyConnCore)
         return openCfMoto?.directNativeRevision
@@ -1268,6 +1267,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         #endif
     }
 
+    @discardableResult
     func waitForH264Request() throws -> Int {
         #if canImport(DerPlayEasyConnCore)
         if let openCfMoto { return try openCfMoto.waitForMediaPull() }

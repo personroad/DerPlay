@@ -1,3 +1,10 @@
+## 0.9.9 Build021
+
+- Fix the misplaced `@discardableResult` attribute in `PxcConnection`; restore it to `waitForH264Request()`.
+- Add a focused Swift 5 semantic type-check gate for the PXC property/function declaration shape, including a negative compiler control. The full iOS target remains semantically checked by the Release Xcode build.
+- Preserve Build020's single bounded EasyConn H.264 FIFO and its GOP/session-generation/114 behavior. Do not change CarLife audio pacing or caches.
+- Freeze the Build018 device-accepted audio fallback policy. This compiler fix alone does not establish a successful Apple build or device acceptance.
+
 ## 0.9.9 Build017
 
 - Prefer the previously observed vehicle playback compatibility profile for peers reporting no microphone. Add opt-in explicit-zero input-field trials; keep accessory capture blocked, and log actual serialized fields. Native voice routing remains unverified.
