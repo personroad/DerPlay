@@ -35,6 +35,8 @@ fixture+=part('    private enum Profile {','    // Device information')+'''    s
     var encryptionRequested=false
     var pendingPeerFeatures:CarLifeProto?
     var peerVoiceMic:CarLifeCodecEvidence.VoiceMic?
+    var reportedBluetoothAudio:Bool?
+    var reportedVoiceInputUnavailable:Bool? {peerVoiceMic.map{$0 != .headUnit}}
     var voiceOwner:UUID?, micSink:((Data)->Void)?, callMicUnavailable:((String)->Void)?, siriMicUnavailable:(()->Void)?
     func stopVoiceMic(owner:UUID){micSink=nil;voiceOwner=nil;callMicUnavailable=nil;siriMicUnavailable=nil}
     var permitsDeferredVideoInit=false
@@ -63,14 +65,18 @@ fixture+=part('    private enum Profile {','    // Device information')+'''    s
 fixture+=part('struct CarLifeVideoGeometry {','// MARK: - Crypto')+'''
 func message(_ id:Int,_ data:Data=Data(),channel:Int=1)->CarLifeMessage{.init(channel:channel,id:id,payload:data)}
 let version=CarLifeProtoWriter().number(1,4).number(2,1).data
-func features(_ aac:Int64,_ encryption:Int64)->Data{
- CarLifeProtoWriter().bytes(2,CarLifeProtoWriter().text(1,"AAC_SUPPORT").number(2,aac).data).bytes(2,CarLifeProtoWriter().text(1,"CONTENT_ENCRYPTION").number(2,encryption).data).data
+func features(_ aac:Int64,_ encryption:Int64,_ mic:Int64?=nil,_ transport:Int64?=nil)->Data{
+ var writer=CarLifeProtoWriter().bytes(2,CarLifeProtoWriter().text(1,"AAC_SUPPORT").number(2,aac).data).bytes(2,CarLifeProtoWriter().text(1,"CONTENT_ENCRYPTION").number(2,encryption).data)
+ if let mic {writer=writer.bytes(2,CarLifeProtoWriter().text(1,"VOICE_MIC").number(2,mic).data)}
+ if let transport {writer=writer.bytes(2,CarLifeProtoWriter().text(1,"AUDIO_TRANSMISSION_MODE").number(2,transport).data)}
+ return writer.data
 }
 func rejected(_ body:()throws->Void){do{try body();fatalError("unexpectedly accepted")}catch{}}
 let h=Harness();try h.receive(message(98305,version))
 // Before authentication: do not reject an early report, do not publish or request encryption.
 try h.receive(message(98386,features(0,0)))
-try h.receive(message(98386,features(1,1)))
+try h.receive(message(98386,features(1,1,1,1)))
+precondition(h.reportedBluetoothAudio == nil && h.reportedVoiceInputUnavailable == nil)
 precondition(!h.authenticated && h.capabilities.isEmpty && !h.sent.contains(65642))
 rejected{try h.receive(message(98313))}
 rejected{try h.receive(message(98380))}
@@ -82,8 +88,10 @@ precondition(!h.authenticated && h.capabilities.isEmpty)
 try h.receive(message(98378,CarLifeProtoWriter().number(1,1).data))
 try h.receive(message(98380))
 precondition(h.authenticated && h.capabilities == [true] && h.sent.filter{$0==65642}.count==1)
+precondition(h.reportedBluetoothAudio == true && h.reportedVoiceInputUnavailable == true)
 try h.receive(message(98386,features(0,1)))
 precondition(h.capabilities == [true,false] && h.sent.filter{$0==65642}.count==1)
+precondition(h.reportedBluetoothAudio == nil && h.reportedVoiceInputUnavailable == nil)
 var evidence=[String]();h.log={evidence.append($0)}
 var selectedFPS=[Int](),reportedFPS=[Int]();h.onVideoNegotiation={reportedFPS.append($0.fps);selectedFPS.append($1.fps)}
 try h.receive(message(98311,CarLifeProtoWriter().number(1,1920).number(2,1080).data))

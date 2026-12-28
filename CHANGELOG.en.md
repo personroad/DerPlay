@@ -105,3 +105,8 @@
 
 ## Build018
 - Retire no-microphone mask experiments; restore the observed Build016 system-audio fallback for explicit unavailable input. Explicit CarLife Bluetooth transport selection also requests fallback; unknown output capabilities stay compatible.
+
+## Build019
+- Generic native EasyConn: the existing protocol engine owns 114 replies, no-frame responses and first-live-frame detection. Remove the upper-layer extra empty-encoder-frame timeout/reconnect and locally encoded startup placeholder on that route; no new timeout or buffer.
+- Freeze Build018 audio fallback and existing audio/video, manual orientation, dedicated profiles and real link-failure handling. CarLife pacing and two-stage queues remain pending evidence, not speculative changes.
+- Repair the old CarLife control fixture and test generic no-frame branch/scope. Apple build and physical acceptance pending.

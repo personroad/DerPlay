@@ -541,8 +541,12 @@ final class CfmotoOutput {
                         if let endpoint = fordEndpoint { onLog("汽车亿连：尝试 \(endpoint.address):\(endpoint.port)，剩余候选 \(fordCandidates.count)") }
                     }
                     let attempt = UUID()
+                    // Raw generic relay has a real NO_FRAME response and a first-live-frame
+                    // watchdog in the protocol engine. Never substitute a locally encoded
+                    // startup picture for the native CarPlay picture on that path.
+                    let coreOwnsGenericPulls = profile.usesEasyConnCore && onGenericNegotiation != nil && !testPattern
                     let startupPicture: (@Sendable (Int, Int) -> Data?)?
-                    if profile.usesEasyConnCore && profile.automaticBikeProfile && !testPattern {
+                    if profile.usesEasyConnCore && profile.automaticBikeProfile && !testPattern && !coreOwnsGenericPulls {
                         startupPicture = { width, height in Self.encodeStartupPicture(width: width, height: height) }
                     } else {
                         startupPicture = nil
@@ -739,6 +743,11 @@ final class CfmotoOutput {
                                 return nextEncodedFrame(at: ProcessInfo.processInfo.systemUptime, forceKeyframe: first)
                             }
                             guard let result else {
+                                // The generic core owns the actual 114 reply, including its bounded
+                                // NO_FRAME wait. A retired/empty producer queue is not a socket
+                                // failure. Do not hold the worker for a second recovery deadline.
+                                // First-frame and real connection failure recovery remain in the core.
+                                if coreOwnsGenericPulls { continue }
                                 if respondsToEveryPull { try conn.sendEmptyFrame(); continue }
                                 // 仪表已经拉帧，这里保留请求，最多等 3 秒以容忍锁屏重建期间的编码恢复与关键帧到达。
                                 var recovered: H264EncodedFrame?
