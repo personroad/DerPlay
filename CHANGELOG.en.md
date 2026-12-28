@@ -110,3 +110,8 @@
 - Generic native EasyConn: the existing protocol engine owns 114 replies, no-frame responses and first-live-frame detection. Remove the upper-layer extra empty-encoder-frame timeout/reconnect and locally encoded startup placeholder on that route; no new timeout or buffer.
 - Freeze Build018 audio fallback and existing audio/video, manual orientation, dedicated profiles and real link-failure handling. CarLife pacing and two-stage queues remain pending evidence, not speculative changes.
 - Repair the old CarLife control fixture and test generic no-frame branch/scope. Apple build and physical acceptance pending.
+
+## Build020
+
+- Generic and automotive generic EasyConn native H.264 now submits directly to the protocol FIFO instead of retaining a second compressed-frame queue; retain the six-frame and 8 MiB bounds, media epochs and real dependency-loss recovery. No per-empty-pull IDR retry. Dedicated profiles and compatibility encoding unchanged.
+- Audit CarLife audio clock, buffering, and timestamps; retain audio scheduling pending receiver evidence. Build018 audio fallback unchanged. Apple and physical validation pending.

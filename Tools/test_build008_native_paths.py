@@ -23,6 +23,8 @@ final class Fixture: @unchecked Sendable {
     var startupPictureDeadline: TimeInterval? = nil
     var servedLivePicture = false, servedStartupPicture = false
     var closed = false, failure: Error? = nil, mediaRevision = 0
+    var started = true, directKeyframeRequested = false, directVideoWritten = false
+    var acknowledgedCanvas: Int? = 1
     var requests: [UUID] = []
     let rawGenericCanvas: Bool
     init(_ generic: Bool = true) {rawGenericCanvas = generic}

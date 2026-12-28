@@ -117,7 +117,9 @@ private struct GenericEasyConnH264Relay {
     }
 
     mutating func append(_ accessUnit: Data, parameters: inout VideoParameterSets,
-                         now: TimeInterval) -> Result {
+                         now: TimeInterval,
+                         directSubmit: ((Data, Bool) -> Bool)? = nil,
+                         retireDirectReferences: (() -> Void)? = nil) -> Result {
         do {
             let previous = parameters
             let units = try AnnexB.units(in: accessUnit)
@@ -130,6 +132,7 @@ private struct GenericEasyConnH264Relay {
                 }
             }
             if previous != parameters {
+                retireDirectReferences?()
                 resynchronize(); validated = false
                 rateWindowStart = nil; rateWindowFrames = 0; rateWindowBytes = 0; overBudgetWindows = 0
             }
@@ -182,6 +185,10 @@ private struct GenericEasyConnH264Relay {
                     return .incompatible(String(format: "源媒体超过当前直通限制（%.1f FPS / %.2f Mbps）", measuredFPS, measuredBitrate / 1_000_000))
                 }
             }
+
+            // Generic native data goes straight to the protocol-owned GOP FIFO.
+            // The old local FIFO is used only by the legacy compatibility path.
+            if let directSubmit { return directSubmit(frame, keyframe) ? .queued : .waiting }
 
             let discardedBefore = buffer.discardedGroups
             let waiting = buffer.append(frame, keyframe: keyframe)
@@ -665,7 +672,9 @@ final class CfmotoOutput {
                             }
                         }
                         if profile.usesEasyConnCore && profile.automotiveAdapter == nil && !testPattern {
-                            requestKeyframe()
+                            if coreOwnsGenericPulls {
+                                if let revision = conn.directNativeRevision, conn.requestDirectKeyframeIfNeeded(revision: revision) { requestKeyframe() }
+                            } else { requestKeyframe() }
                             onLog("H.264 直通策略=\(onGenericNegotiation != nil ? "通用原生 Baseline/Main/High（非车机能力报告）" : "专用兼容 Baseline")；保留画布、码流和实际请求保护；车机明确 FPS=\(conn.explicitlyRequestedFPS.map(String.init) ?? "unknown")")
                             onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，兼容编码目标 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
                         } else {
@@ -694,6 +703,22 @@ final class CfmotoOutput {
                             if onNegotiatedCanvas != nil, !reportedFirstWrite, conn.hasWrittenLegacyVideo {
                                 reportedFirstWrite = true
                                 report(CWL("正在向仪表发帧 · {1}", ["\(encodeWidth)×\(encodeHeight) · H.264"]))
+                            }
+                            // Native frames are submitted on arrival, not copied by a second
+                            // pull-driven producer. Retain this worker for connection supervision
+                            // and the unchanged compatibility encoder if a real mismatch occurs.
+                            if coreOwnsGenericPulls && queue.sync(execute: { genericPxcRelay != nil }) {
+                                let revision = try conn.waitForH264Request()
+                                if conn.requestDirectKeyframeIfNeeded(revision: revision) { requestKeyframe() }
+                                if conn.hasWrittenDirectVideo {
+                                    retryAttempt = 0; disconnectedSince = nil
+                                    if !reportedFirstWrite {
+                                        reportedFirstWrite = true
+                                        publishAutomotiveState(.transmitting)
+                                        report("正在投屏 · \(encodeWidth)×\(encodeHeight) · H.264")
+                                    }
+                                }
+                                continue
                             }
                             var pullRevision: Int?
                             if respondsToEveryPull { pullRevision = try conn.waitForH264Request() }
@@ -1094,6 +1119,7 @@ final class CfmotoOutput {
         func append(_ data: Data, keyframe: Bool) {
             let arrivedAt = ProcessInfo.processInfo.systemUptime
             var firstFrame = false
+            let directNative = profile.usesEasyConnCore && onGenericNegotiation != nil && !testPattern
             let (accepted, needsKeyframe, resetDecoder, generation): (Bool, Bool, Bool, Int?) = lock.withLock {
                 guard !cancelled, acceptingFrames else { return (false, false, false, nil) }
                 if tracksVideo {
@@ -1127,8 +1153,19 @@ final class CfmotoOutput {
             }
             guard accepted else {
                 if tracksVideo { videoDiagnostics.drop(.inputBacklog) }
+                // The receiver's global retry is completed on source IDR arrival,
+                // even if this handoff rejects it. A genuinely lost IDR, unlike a
+                // subsequent P-frame or empty pull, needs a new recovery request.
+                if directNative, keyframe, !needsKeyframe,
+                   lock.withLock({ !cancelled && acceptingFrames && connection != nil }) {
+                    requestKeyframe()
+                }
                 return
             }
+            // Capture connection and media epoch at ingress, before the asynchronous
+            // adaptation handoff. Do not retag a frame after a new 112/reconnect.
+            let directConnection = directNative ? lock.withLock { connection } : nil
+            let directRevision = directConnection?.directNativeRevision
             queue.async { [self] in
                 defer { lock.withLock { inputFlow.consumed() } }
                 let started = ProcessInfo.processInfo.systemUptime
@@ -1150,7 +1187,26 @@ final class CfmotoOutput {
                 if genericPxcRelay != nil {
                     let previousParameters = parameters
                     let now = ProcessInfo.processInfo.systemUptime
-                    let result = genericPxcRelay!.append(data, parameters: &parameters, now: now)
+                    let result: GenericEasyConnH264Relay.Result
+                    var directSubmissionAttempted = false
+                    if directNative {
+                        guard let conn = directConnection, let revision = directRevision,
+                              lock.withLock({ connection === conn }), conn.directNativeRevision == revision else {
+                            if tracksVideo { videoDiagnostics.drop(.retiredFrame) }
+                            return
+                        }
+                        result = genericPxcRelay!.append(data, parameters: &parameters, now: arrivedAt,
+                            directSubmit: { frame, idr in
+                                directSubmissionAttempted = true
+                                let admission = conn.offerDirectH264(frame, keyframe: idr, revision: revision)
+                                if admission.requestKeyframe { self.requestKeyframe() }
+                                return admission.accepted
+                            }, retireDirectReferences: { conn.retireDirectVideoReferences(revision: revision) })
+                        // An epoch can change during adaptation as well as before it.
+                        guard conn.directNativeRevision == revision else { return }
+                    } else {
+                        result = genericPxcRelay!.append(data, parameters: &parameters, now: now)
+                    }
                     if tracksVideo { videoDiagnostics.record(.adaptation, seconds: ProcessInfo.processInfo.systemUptime - now) }
                     if previousParameters != parameters { waitingForIDR = true }
                     switch result {
@@ -1158,15 +1214,23 @@ final class CfmotoOutput {
                         updateEasyConnTouchSource(ProjectionCanvas(width: encodeWidth, height: encodeHeight))
                         if !genericPxcRelayReported {
                             genericPxcRelayReported = true
-                            onLog("亿连通用：已启用 H.264 原码流直通（\(encodeWidth)×\(encodeHeight)）")
+                            onLog("亿连通用：已启用 H.264 原码流直通（\(encodeWidth)×\(encodeHeight)）" + (directNative ? "；单一协议发送队列" : ""))
                         }
                     case .waiting:
+                        // The lower queue owns native dependency loss and IDR requests.
+                        if directNative {
+                            if keyframe && !directSubmissionAttempted { requestKeyframe() }
+                            break
+                        }
                         if tracksVideo, genericPxcRelay?.waitingForKeyframe == true { videoDiagnostics.drop(.waitingForKeyframe) }
                         if genericPxcRelay?.waitingForKeyframe == true, now - genericPxcKeyframeRequestedAt >= 0.5 {
                             genericPxcKeyframeRequestedAt = now
                             requestKeyframe()
                         }
                     case .incompatible(let reason):
+                        if directNative, let conn = directConnection, let revision = directRevision {
+                            conn.retireDirectVideoReferences(revision: revision)
+                        }
                         genericPxcRelay = nil
                         genericPxcRelayReported = false
                         decoder?.invalidate(); decoder = nil

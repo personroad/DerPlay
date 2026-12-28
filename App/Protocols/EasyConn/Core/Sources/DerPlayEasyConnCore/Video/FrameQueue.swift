@@ -43,11 +43,24 @@ public final class FrameQueue: @unchecked Sendable {
     public var isGateClosed: Bool { lock.lock(); defer { lock.unlock() }; return gateClosed }
 
     /// Producer side.
-    public func push(_ frame: EncodedFrame) {
+    /// Optional aggregate byte bound for the native relay. Other producers keep
+    /// their existing count-only policy.
+    @discardableResult
+    public func push(_ frame: EncodedFrame, maximumBytes: Int? = nil) -> Int {
         var needKey = false
+        var overflowDrops = 0
         var deliver: (CheckedContinuation<EncodedFrame?, Never>, EncodedFrame)?
         lock.lock()
-        if closed { lock.unlock(); return }
+        if closed { lock.unlock(); return 0 }
+        if let maximumBytes, frame.accessUnit.count > maximumBytes {
+            _overflowCount += 1
+            overflowDrops = items.count + 1
+            items.removeAll()
+            gateClosed = true
+            lock.unlock()
+            onKeyframeNeeded?()
+            return overflowDrops
+        }
         if frame.isKeyframe { _lastKeyframe = frame }
         if gateClosed {
             if frame.isKeyframe {
@@ -55,15 +68,18 @@ public final class FrameQueue: @unchecked Sendable {
             } else {
                 _gatedDrops += 1
                 lock.unlock()
-                return
+                return 0
             }
         }
         if !waiters.isEmpty, items.isEmpty {
             let w = waiters.removeFirst()
             deliver = (w.cont, frame)
-        } else if items.count >= capacity {
+        } else if items.count >= capacity || maximumBytes.map({ limit in
+            items.reduce(frame.accessUnit.count) { $0 + $1.accessUnit.count } > limit
+        }) == true {
             // GOP-safe overflow: flush, gate, ask for an IDR. A keyframe itself restarts the GOP.
             _overflowCount += 1
+            overflowDrops = items.count + (frame.isKeyframe ? 0 : 1)
             items.removeAll()
             if frame.isKeyframe {
                 items.append(frame)
@@ -77,6 +93,7 @@ public final class FrameQueue: @unchecked Sendable {
         lock.unlock()
         if let (cont, f) = deliver { cont.resume(returning: f) }
         if needKey { onKeyframeNeeded?() }
+        return overflowDrops
     }
 
     /// REQ_RV_DATA_START: close the gate BEFORE flushing (so a P-frame racing in is dropped),

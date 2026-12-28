@@ -45,6 +45,23 @@ struct GenericEasyConnRelaySmoke {
         precondition(relayed == accessUnits.count, "not every compatible access unit was relayed")
         try output.write(to: outputURL)
 
+        // Native production bypass: no retained local FIFO and no fabricated frame.
+        var direct = GenericEasyConnH264Relay(width: 320, height: 240, fps: 30, bitrate: 10_000_000, usePeerRateEvidence: true)
+        var directParameters = VideoParameterSets(codec: .h264)
+        var directBytes = Data(), directFrames = 0, resets = 0
+        for (index, accessUnit) in accessUnits.enumerated() {
+            let result = direct.append(accessUnit, parameters: &directParameters, now: Double(index) / 30,
+                directSubmit: { bytes, idr in
+                    precondition((try! AnnexB.units(in: bytes)).contains { VideoCodec.h264.nalType($0) == 5 } == idr)
+                    directBytes.append(bytes); directFrames += 1
+                    return true
+                }, retireDirectReferences: { resets += 1 })
+            if case .incompatible(let reason) = result { preconditionFailure(reason) }
+            precondition(!direct.hasFrame && direct.pop() == nil, "native path retained a second FIFO")
+        }
+        precondition(directFrames == accessUnits.count && directBytes == output && resets >= 1)
+        print("PASS: native direct-submit route forwards identical access units without retaining any local frames")
+
         var mismatch = GenericEasyConnH264Relay(width: 640, height: 480, fps: 30, bitrate: 10_000_000, usePeerRateEvidence: true)
         var mismatchParameters = VideoParameterSets(codec: .h264)
         let mismatchResult = accessUnits.lazy.map { mismatch.append($0, parameters: &mismatchParameters, now: 0) }

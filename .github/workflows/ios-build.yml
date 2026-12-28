@@ -266,6 +266,7 @@ jobs:
           - { gate: build016-input-sync, script: test_build016_input_sync.py }
           - { gate: build018-system-audio, script: test_build018_system_audio.py }
           - { gate: build019-transparent, script: test_build019_transparent.py }
+          - { gate: build020-single-fifo, script: test_build020_single_fifo.py }
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:

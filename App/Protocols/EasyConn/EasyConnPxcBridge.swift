@@ -67,6 +67,9 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private var acknowledgedCanvas: VideoCanvas?
     private var started = false
     private var mediaRevision = 0
+    // One request per actual closed gate, not per empty pull or dropped P-frame.
+    private var directKeyframeRequested = false
+    private var directVideoWritten = false
     private var requests: [UUID] = []
     private var startupPicture: EncodedFrame?
     private var startupPictureSize: ProjectionCanvas?
@@ -363,6 +366,8 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
 
     private func resetMediaLocked() {
         mediaRevision &+= 1
+        directKeyframeRequested = false
+        directVideoWritten = false
         requests.removeAll()
         frames.close()
         frames = FrameQueue(capacity: 6)
@@ -471,6 +476,10 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     @discardableResult
     func sendH264(_ data: Data, keyframe: Bool, revision: Int? = nil) throws -> Bool {
         condition.lock(); defer { condition.unlock() }
+        return try sendH264Locked(data, keyframe: keyframe, revision: revision)
+    }
+
+    private func sendH264Locked(_ data: Data, keyframe: Bool, revision: Int?, maximumBytes: Int? = nil) throws -> Bool {
         try checkLocked()
         guard revision == nil || revision == mediaRevision else {
             transportDiagnostics.drop(.retiredFrame); return false
@@ -486,10 +495,10 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         nextVideoSequence &+= 1
         queueTimes[Int(sequence % UInt64(queueTimes.count))] = QueuedAt(sequence: sequence, time: now)
         transportDiagnostics.ingress(bytes: data.count, at: now)
-        frames.push(EncodedFrame(accessUnit: data, isKeyframe: keyframe, sequence: sequence))
+        let overflowDrops = frames.push(EncodedFrame(accessUnit: data, isKeyframe: keyframe, sequence: sequence), maximumBytes: maximumBytes)
         let overflows = frames.overflowCount
         if overflows > reportedVideoOverflows {
-            transportDiagnostics.drop(.writeBacklog, count: frames.capacity + (keyframe ? 0 : 1))
+            transportDiagnostics.drop(.writeBacklog, count: overflowDrops)
             reportedVideoOverflows = overflows
         }
         transportDiagnostics.backlog(frames: frames.pendingCount)
@@ -498,11 +507,76 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         return !rawGenericCanvas || !frames.isGateClosed
     }
 
+    /// Actual write completion, not submission or a possibly delayed stats event.
+    var hasWrittenDirectVideo: Bool {
+        condition.withLock { rawGenericCanvas && !closed && failure == nil && started && directVideoWritten }
+    }
+
+    /// The native producer captures this token before dispatching an access unit.
+    /// No frame from an old 112/media lifetime may enter the new queue.
+    var directNativeRevision: Int? {
+        condition.withLock {
+            rawGenericCanvas && !closed && failure == nil && started && acknowledgedCanvas != nil ? mediaRevision : nil
+        }
+    }
+
+    private func directRevisionIsCurrentLocked(_ revision: Int) -> Bool {
+        rawGenericCanvas && !closed && failure == nil && started && acknowledgedCanvas != nil && revision == mediaRevision
+    }
+
+    private func claimDirectKeyframeLocked() -> Bool {
+        guard frames.isGateClosed, !directKeyframeRequested else { return false }
+        directKeyframeRequested = true
+        return true
+    }
+
+    func requestDirectKeyframeIfNeeded(revision: Int) -> Bool {
+        condition.withLock {
+            guard directRevisionIsCurrentLocked(revision) else { return false }
+            return claimDirectKeyframeLocked()
+        }
+    }
+
+    func retireDirectVideoReferences(revision: Int) {
+        condition.withLock {
+            guard directRevisionIsCurrentLocked(revision) else { return }
+            // Parameter changes invalidate queued dependencies; a new IDR must
+            // start the new group. No connection restart or synthetic picture.
+            if !frames.isGateClosed { directKeyframeRequested = false }
+            frames.resynchronize()
+        }
+    }
+
+    func offerDirectH264(_ data: Data, keyframe: Bool, revision: Int) -> (accepted: Bool, requestKeyframe: Bool) {
+        condition.withLock {
+            guard directRevisionIsCurrentLocked(revision) else {
+                transportDiagnostics.drop(.retiredFrame)
+                return (false, false)
+            }
+            // Preserve the old upper FIFO's aggregate 8 MiB bound in the only
+            // retained queue, without enlarging the six-frame send queue.
+            let limit = 8 * 1024 * 1024
+            guard data.count <= limit else {
+                if !frames.isGateClosed { directKeyframeRequested = false }
+                frames.resynchronize()
+                transportDiagnostics.drop(.writeBacklog)
+                return (false, claimDirectKeyframeLocked())
+            }
+            let accepted = (try? sendH264Locked(data, keyframe: keyframe, revision: revision, maximumBytes: limit)) == true
+            if accepted {
+                directKeyframeRequested = false
+                return (true, false)
+            }
+            return (false, claimDirectKeyframeLocked())
+        }
+    }
+
     func didWriteVideoFrame(sequence: UInt64, payloadBytes: Int, elapsed: TimeInterval, succeeded: Bool) {
         condition.withLock {
             // Sequence 0 is the optional locally generated startup picture.
             guard !closed, sequence >= firstVideoSequence, sequence < nextVideoSequence else { return }
             if succeeded {
+                if rawGenericCanvas { directVideoWritten = true }
                 transportDiagnostics.written(bytes: payloadBytes, seconds: elapsed)
             } else {
                 transportDiagnostics.drop(.writeFailed)

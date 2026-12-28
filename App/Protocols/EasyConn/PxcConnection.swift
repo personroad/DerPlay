@@ -1231,6 +1231,43 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     // MARK: - 逐帧发送
 
     @discardableResult
+    var directNativeRevision: Int? {
+        #if canImport(DerPlayEasyConnCore)
+        return openCfMoto?.directNativeRevision
+        #else
+        return nil
+        #endif
+    }
+
+    func requestDirectKeyframeIfNeeded(revision: Int) -> Bool {
+        #if canImport(DerPlayEasyConnCore)
+        return openCfMoto?.requestDirectKeyframeIfNeeded(revision: revision) == true
+        #else
+        return false
+        #endif
+    }
+
+    func retireDirectVideoReferences(revision: Int) {
+        #if canImport(DerPlayEasyConnCore)
+        openCfMoto?.retireDirectVideoReferences(revision: revision)
+        #endif
+    }
+
+    func offerDirectH264(_ data: Data, keyframe: Bool, revision: Int) -> (accepted: Bool, requestKeyframe: Bool) {
+        #if canImport(DerPlayEasyConnCore)
+        if let openCfMoto { return openCfMoto.offerDirectH264(data, keyframe: keyframe, revision: revision) }
+        #endif
+        return (false, false)
+    }
+
+    var hasWrittenDirectVideo: Bool {
+        #if canImport(DerPlayEasyConnCore)
+        return openCfMoto?.hasWrittenDirectVideo == true
+        #else
+        return false
+        #endif
+    }
+
     func waitForH264Request() throws -> Int {
         #if canImport(DerPlayEasyConnCore)
         if let openCfMoto { return try openCfMoto.waitForMediaPull() }
