@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess, tempfile
 root = Path(__file__).resolve().parents[1]
 r = (root/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text()
-v = (root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+v = (root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 c = (root/'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift').read_text()
 def part(s, a, b):
     i = s.index(a); return s[i:s.index(b,i)]
@@ -16,8 +16,8 @@ assert 'startBrowserAudioPreflight' not in r
 assert 'browserAudio: configuration.effectiveBrowserAudio' in r
 assert 'client.audioCapable = object["audioClock"] as? Bool == true' in v
 assert 'sendJSON(["type": "audioAvailability", "audio": client.usesAudioClock], to: client)' in part(v, '        case "ready":', '        case "audio":')
-assert 'refreshAudioSinkReadiness()' in part(v, '    private func remove(', '    private func logAirPlayRequest')
-for f in ['App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
+assert 'refreshAudioSinkReadiness()' in part(v, '    private func remove(', '    private func stopOnQueue()')
+for f in ['App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
     assert "m.type==='audioAvailability'" in (root/f).read_text()
 fixture = r'''
 import Foundation

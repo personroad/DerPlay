@@ -1,7 +1,7 @@
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[1]
-for name in ['App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
+for name in ['App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
  s=(root/name).read_text(); fn=s.split('function audioRouteReport(){',1)[1].split('function sendDisplay(){',1)[0]
  subprocess.run(['node','-e','let audioContext=null; function audioRouteReport(){'+fn+'''
  const a=require('node:assert/strict');a.deepEqual(audioRouteReport(),{});

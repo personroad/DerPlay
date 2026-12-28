@@ -6,7 +6,6 @@ final class DerPlayVehicleInformationCard: UIView {
     private let profile = UILabel()
     private let pairing = UILabel()
     private let status = UILabel()
-    private let unavailable = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -14,8 +13,7 @@ final class DerPlayVehicleInformationCard: UIView {
         layer.cornerRadius = 12
         clipsToBounds = true
         title.text = CWL("车辆信息")
-        unavailable.text = CWL("暂无实时车辆遥测数据")
-        for label in [title, profile, pairing, status, unavailable] {
+        for label in [title, profile, pairing, status] {
             label.font = .preferredFont(forTextStyle: .footnote)
             label.adjustsFontForContentSizeCategory = true
             label.lineBreakMode = .byWordWrapping
@@ -26,8 +24,7 @@ final class DerPlayVehicleInformationCard: UIView {
         profile.textColor = .label
         pairing.textColor = .secondaryLabel
         status.textColor = .secondaryLabel
-        unavailable.textColor = .secondaryLabel
-        let stack = UIStackView(arrangedSubviews: [title, profile, pairing, status, unavailable])
+        let stack = UIStackView(arrangedSubviews: [title, profile, pairing, status])
         stack.axis = .vertical
         stack.spacing = 4
         stack.translatesAutoresizingMaskIntoConstraints = false

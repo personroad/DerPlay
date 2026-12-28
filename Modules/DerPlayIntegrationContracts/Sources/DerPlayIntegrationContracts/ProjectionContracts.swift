@@ -16,7 +16,6 @@ public enum ProjectionModeFamily: String, Codable, Sendable {
     case carLink
     case vehicleSpecific
     case browserOutput
-    case airPlayOutput
 }
 
 /// A value snapshot used by DerPlay UI. It deliberately contains no CarWithin implementation types.

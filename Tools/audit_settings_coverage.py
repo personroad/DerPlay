@@ -43,12 +43,14 @@ def main():
     missing_routes = [n for n in routes if 'self.'+n+'(' not in root]
     direct = ['.control(CWL("视频帧率"), icon:', '.control(CWL("视频编码"), icon:', 'frameRateControl))','codecControl))']
     readonly = ['.info(CWL("视频帧率")', '.info(CWL("视频编码")']
-    controls_ok = all(x in root for x in direct) and not any(x in root for x in readonly)
+    display = cf['displayPage']
+    controls_ok = all(x in display for x in direct) and not any(x in root for x in direct + readonly)
+    # Fixed-protocol read-only rows are intentional, not missing editable controls.
     profile_equal = (a.upstream/'App/MotorcycleProfile.swift').read_bytes() == (a.current/'App/VehicleProfiles/MotorcycleProfile.swift').read_bytes()
     print(f'Upstream literal row occurrences (kind+title): {sum(upstream.values())}; current: {sum(current.values())}; deficits: {sum(missing.values())}')
     print(f'Menu order: {len(um)} upstream entries, {len(cm)} current entries; exact match={um == cm}')
     print(f'Unchanged upstream mode/subpage methods: {len(names)-len(changed)}/{len(names)}; changed={changed}; profile exact={profile_equal}')
-    print(f'Root route checks: {len(routes)-len(missing_routes)}/{len(routes)}; missing={missing_routes}; direct editable FPS/codec={controls_ok}')
+    print(f'Root route checks: {len(routes)-len(missing_routes)}/{len(routes)}; missing={missing_routes}; capability-scoped display-page FPS/codec={controls_ok}')
     if previous is not None: print('Baseline literal kind/title deficits:', list(previous.items()))
     if missing: print('Remaining literal kind/title deficits:', list(missing.items()))
     if a.report:
@@ -69,7 +71,7 @@ def main():
             if k=='local': name='本机 CarPlay';before='完整画面、声音、输出、Wi-Fi 预设、HTTPS 入口隐藏';after='完整画面；声音（本机适用路由）；局域网接收页开关、HTTPS（端口等依上游条件）；车机屏幕入口按跟随尺寸条件'
             elif k=='browser': before='完整画面和声音页不可达；尺寸模式、车机屏幕条件不完整';after='画面尺寸模式、分辨率、比例、编码/帧率、自动重启、区域、按屏图标；输出含 HTTP、浏览器性能、触摸点、统计、HTTPS'
             elif k=='carLife': before='帧率/编码被替换为只读；完整输出状态/说明及声音页不可达';after='真实帧率/编码选择器；实际计划值；车机 IP、连接状态、音频路由、完整画面页（仍 H.264/最高30FPS/1080p）'
-            elif k=='airPlay': before='帧率/编码被替换为只读；完整画面/声音入口不可达';after='真实帧率/编码选择器；实际计划值；播放端口、状态、音频路由及原版重新选择设备（上游非浏览器限制保留）'
+            elif k=='airPlay': before='历史独立视频投送';after='Build024 用户明确取消独立投送；保留系统镜像和原生CarPlay接收端'
             elif k=='carLinkDirect': after='通用画面控制、实际计划值；车机 IP、网关/连接地址、连接状态及声音'
             elif k=='zxmoto820r': before='上游通用画面页被仪表根页过滤；专用输出页已可达';after='上游通用画面入口（实际 EYLink 固定参数）；仪表 IP、重置 EYLink、状态'
             elif k in ['zxmoto25','zxmoto26']: after='画面：固定规格、图标；输出：仪表 IP、镜像端口、状态'

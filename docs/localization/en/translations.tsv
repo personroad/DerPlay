@@ -387,10 +387,7 @@ S385	native	literal	让 iPhone 加入极核仪表 Wi-Fi，打开仪表投屏后�
 S386	native	literal	九号仪表连接	Ninebot Dashboard Connection	App/ReceiverViewController.swift:452	[]	
 S387	native	literal	台铃 4.3 寸连接	TAILG 4.3-inch Connection	App/ReceiverViewController.swift:460	[]	
 S388	native	literal	iPhone 加入仪表的 Wi-Fi，打开仪表投屏，再启动本机 CarPlay。画面在仪表上显示，操作在 iPhone 上完成。	Connect the iPhone to the dashboard’s Wi-Fi, enable screen projection on the dashboard, then start CarPlay. Video appears on the dashboard; control it from the iPhone.	App/ReceiverViewController.swift:461	[]	
-S389	native	literal	AirPlay 连接	AirPlay Connection	App/ReceiverViewController.swift:470	[]	
 S390	native	literal	接收设备与 iPhone 连同一 Wi-Fi。启动 CarPlay 后，可在这里选择设备。	Connect the receiver and iPhone to the same Wi-Fi network. After starting CarPlay, select a device here.	App/ReceiverViewController.swift:471	[]	
-S391	native	literal	选择 AirPlay 设备	Select an AirPlay Device	App/ReceiverViewController.swift:474	[]	
-S392	native	literal	重试 AirPlay	Retry AirPlay	App/ReceiverViewController.swift:494	[]	
 S393	native	literal	全屏显示	Full Screen	App/ReceiverViewController.swift:515	[]	
 S394	native	literal	画中画	Picture in Picture	App/ReceiverViewController.swift:519	[]	
 S395	native	literal	正在显示 CarPlay	Displaying CarPlay	App/ReceiverViewController.swift:563	[]	
@@ -524,7 +521,6 @@ S522	native	literal	回到 CarWithin，在「Wi-Fi 预设」选择刚连的网�
 S523	native	literal	2. 选一种输出	2. Choose an Output	App/ReceiverViewController.swift:2074	[]	
 S524	native	literal	车机连同一个 Wi-Fi。在「当前输出」选浏览器，启动 CarPlay，再用车机打开首页显示的 HTTP 地址。	Connect the head unit to the same Wi-Fi network. Choose Browser under “Current Output”, start CarPlay, then open the HTTP address shown on the home screen from the head unit.	App/ReceiverViewController.swift:2076	[]	
 S525	native	literal	车机或仪表	Head Unit or Dashboard	App/ReceiverViewController.swift:2077	[]	
-S526	native	literal	使用仪表时先加入仪表 Wi-Fi，再按首页连接卡的顺序操作。CarLife 先打开车机上的 CarLife；AirPlay 在首页选接收设备。	For a dashboard, join its Wi-Fi first and follow the connection card on the home screen. For CarLife, open CarLife on the head unit first. For AirPlay, select a receiver on the home screen.	App/ReceiverViewController.swift:2078	[]	
 S527	native	literal	3. 常见问题	3. Troubleshooting	App/ReceiverViewController.swift:2080	[]	
 S528	native	literal	卡在正在连接	Stuck on Connecting	App/ReceiverViewController.swift:2081	[]	
 S529	native	literal	核对 iPhone 连的 Wi-Fi 和预设是否同名。仍连不上，关开一次 Wi-Fi，回到 App 重新启动。	Check that the iPhone’s Wi-Fi network name matches the selected preset. If it still will not connect, turn Wi-Fi off and on, return to the app, and restart.	App/ReceiverViewController.swift:2082	[]	
@@ -642,19 +638,13 @@ S640	native	literal	启动顺序	Startup Order	App/ReceiverViewController.swift:
 S641	native	literal	九号出行是否需要保留	Does the Ninebot App Need to Stay Running?	App/ReceiverViewController.swift:2598	[]	
 S642	native	literal	端口被占用	Port in Use	App/ReceiverViewController.swift:2599	[]	
 S643	native	literal	若提示 UDP 5012 被占用，先停止 CarWithin，退出九号出行投屏导航及其他投屏 App，再按上面的顺序重试。	If UDP 5012 is in use, stop CarWithin, exit navigation projection in the Ninebot app, and close other screen projection apps. Then retry in the order above.	App/ReceiverViewController.swift:2600	[]	
-S644	native	literal	AirPlay（实验）	AirPlay (Experimental)	App/ReceiverViewController.swift:2609	[]	
-S645	native	literal	在主界面的 AirPlay 连接卡选择设备。画面有缓冲，触控在 iPhone 上操作，声音沿用 iPhone 或车机蓝牙。	Select a device in the AirPlay connection card on the home screen. Video is buffered; control it from the iPhone. Audio continues through the iPhone or the head unit’s Bluetooth.	App/ReceiverViewController.swift:2609	[]	
 S646	native	literal	播放端口	Playback Port	App/ReceiverViewController.swift:2610	[]	
 S647	native	literal	正在连接极核仪表…	Connecting to the ZEEHO Dashboard…	App/ReceiverViewController.swift:2617; App/ZeehoOutput.swift:79	[]	
 S648	native	literal	正在连接九号仪表…	Connecting to the Ninebot Dashboard…	App/ReceiverViewController.swift:2618	[]	
 S649	native	literal	正在连接台铃仪表…	Connecting to the TAILG Dashboard…	App/ReceiverViewController.swift:2619; App/TailingOutput.swift:84	[]	
 S650	native	literal	正在等待车机连接…	Waiting for the Head Unit to Connect…	App/ReceiverViewController.swift:2621	[]	
 S651	native	literal	正在准备直播画面…	Preparing Live Video…	App/ReceiverViewController.swift:2626	[]	
-S652	native	template	AirPlay HLS 已就绪：{1}	AirPlay HLS ready: {1}	App/ReceiverViewController.swift:2647	"[[""url.absoluteString""]]"	
-S653	native	template	AirPlay 播放器：item={1} time={2} 外部视频={3} 路由={4} 等待={5} 错误={6}	AirPlay player: item={1} time={2} externalVideo={3} route={4} waiting={5} error={6}	App/ReceiverViewController.swift:2674	"[[""item.status.rawValue"", ""player.timeControlStatus.rawValue"", ""player.isExternalPlaybackActive"", ""outputs"", ""player.reasonForWaitingToPlay?.rawValue ?? \""–\"""", ""errorDetail""]]"	
-S654	native	literal	AirPlay 画面加载失败，可以重试。	AirPlay video failed to load. Try again.	App/ReceiverViewController.swift:2679	[]	
 S655	native	template	正在投放到 {1}	Streaming to {1}	App/ReceiverViewController.swift:2687	"[[""name""]]"	
-S656	native	literal	正在通过 AirPlay 投放	Streaming via AirPlay	App/ReceiverViewController.swift:2689	[]	
 S657	native	template	上次设备：{1}	Previous Device: {1}	App/ReceiverViewController.swift:2692	"[[""previous""]]"	
 S658	native	literal	画面已就绪，可选择设备。	Video Ready. Select a Device.	App/ReceiverViewController.swift:2694	[]	
 S659	native	literal	适用于 TL-DASH-V2 仪表。iPhone 加入仪表 Wi-Fi，在「Wi-Fi 与网络」填写该网络信息；开启仪表投屏后启动 CarPlay。请先退出其他投屏 App。	For TL-DASH-V2 dashboards. Connect the iPhone to the dashboard’s Wi-Fi and enter its network details under “Wi-Fi & Network”. Enable screen projection on the dashboard, then start CarPlay. Close other screen projection apps first.	App/ReceiverViewController.swift:2700	[]	
@@ -863,7 +853,6 @@ S861	native	literal	无法使用证书	Cannot use the certificate	App/VideoOutpu
 S862	native	template	低延迟 HTTPS 接收页未开启：{1}	Low-latency HTTPS receiver page not started: {1}	App/VideoOutputServer.swift:210	"[[""error.localizedDescription""]]"	
 S863	native	literal	低延迟 HTTPS 接收页	Low-Latency HTTPS Receiver Page	App/VideoOutputServer.swift:214	[]	
 S864	native	literal	浏览器接收页	Browser Receiver Page	App/VideoOutputServer.swift:214	[]	
-S865	native	literal	AirPlay 播放服务	AirPlay Playback Service	App/VideoOutputServer.swift:214	[]	
 S866	native	template	{1}端口无效	Invalid port for {1}	App/VideoOutputServer.swift:215	"[[""name""]]"	
 S867	native	template	{1}已开启，端口 {2}	{1} started on port {2}	App/VideoOutputServer.swift:222	"[[""name"", ""port""]]"	
 S868	native	template	{1}启动失败：{2}	Failed to start {1}: {2}	App/VideoOutputServer.swift:224; App/VideoOutputServer.swift:237	"[[""name"", ""error.localizedDescription""], [""name"", ""error.localizedDescription""]]"	
@@ -884,7 +873,6 @@ S882	native	template	视频编码已切换为 {1}	Video codec switched to {1}	Ap
 S883	native	template	浏览器视频格式生成失败：{1}	Failed to generate the browser video format: {1}	App/VideoOutputServer.swift:501	"[[""error.localizedDescription""]]"	
 S884	native	template	浏览器视频格式：{1}（{2}）	Browser video format: {1} ({2})	App/VideoOutputServer.swift:506	"[[""format.codecString"", ""parameters.summary""]]"	
 S885	native	template	视频帧转换失败：{1}	Video frame conversion failed: {1}	App/VideoOutputServer.swift:511	"[[""error.localizedDescription""]]"	
-S886	native	literal	AirPlay 分段	AirPlay segment	App/VideoOutputServer.swift:516	[]	
 S887	native	template	{1} 新连接	{1} new connection	App/VideoOutputServer.swift:548	"[[""client.peer""]]"	
 S888	native	template	{1} 未等到新关键帧，改用缓存画面（{2} 帧）	{1} did not receive a new keyframe; using cached video ({2} frames)	App/VideoOutputServer.swift:554	"[[""client.peer"", ""self.gop.count""]]"	
 S889	native	template	{1} 网络跟不上，跳到下一个关键帧（第 {2} 次）	{1} network cannot keep up; skipping to the next keyframe (occurrence {2})	App/VideoOutputServer.swift:580	"[[""client.peer"", ""client.gaps""]]"	

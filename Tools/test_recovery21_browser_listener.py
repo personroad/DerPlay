@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 root=Path(__file__).resolve().parents[1]
-src=(root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+src=(root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 actual=src[src.index('    private func makeListener('):src.index('    private func accept(')]
 fixture=r'''
 import Foundation
@@ -28,7 +28,7 @@ final class NWListener {
     func cancel(){cancelled=true}
 }
 final class Host {
-    var listener:NWListener?,secureListener:NWListener?,securePort:UInt16?,httpsRoot:Data?,hls:Int?
+    var listener:NWListener?,secureListener:NWListener?,securePort:UInt16?,httpsRoot:Data?
     var generation=UUID(),accepted:[(NWConnection,Bool)]=[]
     let queue=DispatchQueue(label:"fixture")
     func report(_ text:String){}

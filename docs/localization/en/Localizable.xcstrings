@@ -4861,24 +4861,6 @@
         }
       }
     },
-    "AirPlay 连接": {
-      "comment": "S389 | App/ReceiverViewController.swift:470",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 连接"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay Connection"
-          }
-        }
-      }
-    },
     "接收设备与 iPhone 连同一 Wi-Fi。启动 CarPlay 后，可在这里选择设备。": {
       "comment": "S390 | App/ReceiverViewController.swift:471",
       "extractionState": "manual",
@@ -4893,42 +4875,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connect the receiver and iPhone to the same Wi-Fi network. After starting CarPlay, select a device here."
-          }
-        }
-      }
-    },
-    "选择 AirPlay 设备": {
-      "comment": "S391 | App/ReceiverViewController.swift:474",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择 AirPlay 设备"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select an AirPlay Device"
-          }
-        }
-      }
-    },
-    "重试 AirPlay": {
-      "comment": "S392 | App/ReceiverViewController.swift:494",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重试 AirPlay"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retry AirPlay"
           }
         }
       }
@@ -6927,24 +6873,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Head Unit or Dashboard"
-          }
-        }
-      }
-    },
-    "使用仪表时先加入仪表 Wi-Fi，再按首页连接卡的顺序操作。CarLife 先打开车机上的 CarLife；AirPlay 在首页选接收设备。": {
-      "comment": "S526 | App/ReceiverViewController.swift:2078",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用仪表时先加入仪表 Wi-Fi，再按首页连接卡的顺序操作。CarLife 先打开车机上的 CarLife；AirPlay 在首页选接收设备。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For a dashboard, join its Wi-Fi first and follow the connection card on the home screen. For CarLife, open CarLife on the head unit first. For AirPlay, select a receiver on the home screen."
           }
         }
       }
@@ -9037,42 +8965,6 @@
         }
       }
     },
-    "AirPlay（实验）": {
-      "comment": "S644 | App/ReceiverViewController.swift:2609",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay（实验）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay (Experimental)"
-          }
-        }
-      }
-    },
-    "在主界面的 AirPlay 连接卡选择设备。画面有缓冲，触控在 iPhone 上操作，声音沿用 iPhone 或车机蓝牙。": {
-      "comment": "S645 | App/ReceiverViewController.swift:2609",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在主界面的 AirPlay 连接卡选择设备。画面有缓冲，触控在 iPhone 上操作，声音沿用 iPhone 或车机蓝牙。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a device in the AirPlay connection card on the home screen. Video is buffered; control it from the iPhone. Audio continues through the iPhone or the head unit’s Bluetooth."
-          }
-        }
-      }
-    },
     "播放端口": {
       "comment": "S646 | App/ReceiverViewController.swift:2610",
       "extractionState": "manual",
@@ -9177,42 +9069,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preparing Live Video…"
-          }
-        }
-      }
-    },
-    "AirPlay 画面加载失败，可以重试。": {
-      "comment": "S654 | App/ReceiverViewController.swift:2679",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 画面加载失败，可以重试。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay video failed to load. Try again."
-          }
-        }
-      }
-    },
-    "正在通过 AirPlay 投放": {
-      "comment": "S656 | App/ReceiverViewController.swift:2689",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在通过 AirPlay 投放"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming via AirPlay"
           }
         }
       }
@@ -12241,24 +12097,6 @@
         }
       }
     },
-    "AirPlay 播放服务": {
-      "comment": "S865 | App/VideoOutputServer.swift:214",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 播放服务"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay Playback Service"
-          }
-        }
-      }
-    },
     "连接数过多，请稍后再试": {
       "comment": "S869 | App/VideoOutputServer.swift:244",
       "extractionState": "manual",
@@ -12327,24 +12165,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stuttering"
-          }
-        }
-      }
-    },
-    "AirPlay 分段": {
-      "comment": "S886 | App/VideoOutputServer.swift:516",
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 分段"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay segment"
           }
         }
       }
@@ -16189,23 +16009,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "互联模式"
-          }
-        }
-      }
-    },
-    "使用仪表时先加入仪表 Wi-Fi，再按互联模式中的仪表说明操作。CarLife 先打开车机上的 CarLife；AirPlay 在互联模式中选择接收设备。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For an instrument display, join its Wi-Fi first, then follow the instrument instructions under Interconnection mode. For CarLife, open CarLife on the head unit first. For AirPlay, select a receiving device under Interconnection mode."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用仪表时先加入仪表 Wi-Fi，再按互联模式中的仪表说明操作。CarLife 先打开车机上的 CarLife；AirPlay 在互联模式中选择接收设备。"
           }
         }
       }

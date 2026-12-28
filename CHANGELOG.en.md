@@ -1,3 +1,7 @@
+## 0.9.9 Build024
+
+- Consolidate connection settings and mode-specific video controls; refine Wi-Fi presets, Live Activities/BMS and project feedback; retire standalone video casting and HLS while preserving system mirroring and native CarPlay; fix EasyConn status, vehicle information and local frame-rate/codec telemetry.
+
 ## 0.9.9 Build023
 
 - Replace CarLife 10 ms audio backlog polling with actual send completion or the existing head expiry deadline. Preserve sample pacing, limits and audio fallback.

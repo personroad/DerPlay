@@ -26,6 +26,7 @@ import Foundation
                                 profileName: "Instrument A", pairingEnabled: enabled, pairedName: name, phase: phase)
                             if !instrument || remote { check(result == nil, "non-instrument/remote must hide"); continue }
                             let pair = enabled && name == "Vehicle A" ? name : nil
+                            if pair == nil { check(result == nil, "no actual pairing must hide"); continue }
                             check(result?.profileName == "Instrument A", "configuration label")
                             check(result?.pairedName == pair, "actual paired name only")
                             check(result?.sessionTitleKey == (pair == nil ? nil : phase.flatMap { expected[$0] }), "known paired phase only")

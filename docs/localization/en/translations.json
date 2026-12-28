@@ -6290,21 +6290,6 @@
       "kind": "literal"
     },
     {
-      "zh": "AirPlay 连接",
-      "en": "AirPlay Connection",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 470,
-          "arguments": []
-        }
-      ],
-      "id": "S389",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
-    },
-    {
       "zh": "接收设备与 iPhone 连同一 Wi-Fi。启动 CarPlay 后，可在这里选择设备。",
       "en": "Connect the receiver and iPhone to the same Wi-Fi network. After starting CarPlay, select a device here.",
       "sources": [
@@ -6315,36 +6300,6 @@
         }
       ],
       "id": "S390",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
-    },
-    {
-      "zh": "选择 AirPlay 设备",
-      "en": "Select an AirPlay Device",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 474,
-          "arguments": []
-        }
-      ],
-      "id": "S391",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
-    },
-    {
-      "zh": "重试 AirPlay",
-      "en": "Retry AirPlay",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 494,
-          "arguments": []
-        }
-      ],
-      "id": "S392",
       "scope": "native",
       "note": "",
       "kind": "literal"
@@ -8481,21 +8436,6 @@
       "kind": "literal"
     },
     {
-      "zh": "使用仪表时先加入仪表 Wi-Fi，再按首页连接卡的顺序操作。CarLife 先打开车机上的 CarLife；AirPlay 在首页选接收设备。",
-      "en": "For a dashboard, join its Wi-Fi first and follow the connection card on the home screen. For CarLife, open CarLife on the head unit first. For AirPlay, select a receiver on the home screen.",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 2078,
-          "arguments": []
-        }
-      ],
-      "id": "S526",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
-    },
-    {
       "zh": "3. 常见问题",
       "en": "3. Troubleshooting",
       "sources": [
@@ -10366,36 +10306,6 @@
       "kind": "literal"
     },
     {
-      "zh": "AirPlay（实验）",
-      "en": "AirPlay (Experimental)",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 2609,
-          "arguments": []
-        }
-      ],
-      "id": "S644",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
-    },
-    {
-      "zh": "在主界面的 AirPlay 连接卡选择设备。画面有缓冲，触控在 iPhone 上操作，声音沿用 iPhone 或车机蓝牙。",
-      "en": "Select a device in the AirPlay connection card on the home screen. Video is buffered; control it from the iPhone. Audio continues through the iPhone or the head unit’s Bluetooth.",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 2609,
-          "arguments": []
-        }
-      ],
-      "id": "S645",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
-    },
-    {
       "zh": "播放端口",
       "en": "Playback Port",
       "sources": [
@@ -10496,60 +10406,6 @@
       "kind": "literal"
     },
     {
-      "zh": "AirPlay HLS 已就绪：{1}",
-      "en": "AirPlay HLS ready: {1}",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 2647,
-          "arguments": [
-            "url.absoluteString"
-          ]
-        }
-      ],
-      "id": "S652",
-      "scope": "native",
-      "note": "",
-      "kind": "template"
-    },
-    {
-      "zh": "AirPlay 播放器：item={1} time={2} 外部视频={3} 路由={4} 等待={5} 错误={6}",
-      "en": "AirPlay player: item={1} time={2} externalVideo={3} route={4} waiting={5} error={6}",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 2674,
-          "arguments": [
-            "item.status.rawValue",
-            "player.timeControlStatus.rawValue",
-            "player.isExternalPlaybackActive",
-            "outputs",
-            "player.reasonForWaitingToPlay?.rawValue ?? \"–\"",
-            "errorDetail"
-          ]
-        }
-      ],
-      "id": "S653",
-      "scope": "native",
-      "note": "",
-      "kind": "template"
-    },
-    {
-      "zh": "AirPlay 画面加载失败，可以重试。",
-      "en": "AirPlay video failed to load. Try again.",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 2679,
-          "arguments": []
-        }
-      ],
-      "id": "S654",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
-    },
-    {
       "zh": "正在投放到 {1}",
       "en": "Streaming to {1}",
       "sources": [
@@ -10565,21 +10421,6 @@
       "scope": "native",
       "note": "",
       "kind": "template"
-    },
-    {
-      "zh": "正在通过 AirPlay 投放",
-      "en": "Streaming via AirPlay",
-      "sources": [
-        {
-          "path": "App/ReceiverViewController.swift",
-          "line": 2689,
-          "arguments": []
-        }
-      ],
-      "id": "S656",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
     },
     {
       "zh": "上次设备：{1}",
@@ -13835,21 +13676,6 @@
       "kind": "literal"
     },
     {
-      "zh": "AirPlay 播放服务",
-      "en": "AirPlay Playback Service",
-      "sources": [
-        {
-          "path": "App/VideoOutputServer.swift",
-          "line": 214,
-          "arguments": []
-        }
-      ],
-      "id": "S865",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
-    },
-    {
       "zh": "{1}端口无效",
       "en": "Invalid port for {1}",
       "sources": [
@@ -14205,21 +14031,6 @@
       "scope": "native",
       "note": "",
       "kind": "template"
-    },
-    {
-      "zh": "AirPlay 分段",
-      "en": "AirPlay segment",
-      "sources": [
-        {
-          "path": "App/VideoOutputServer.swift",
-          "line": 516,
-          "arguments": []
-        }
-      ],
-      "id": "S886",
-      "scope": "native",
-      "note": "",
-      "kind": "literal"
     },
     {
       "zh": "{1} 新连接",

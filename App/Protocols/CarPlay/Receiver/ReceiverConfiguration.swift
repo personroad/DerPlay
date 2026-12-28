@@ -38,7 +38,6 @@ struct ReceiverConfiguration {
     }
     var externalMapEnabled = false
     var tracksLocalOpeningPicture = false
-    var airPlayStreamID: UUID?
     var rightHandDrive = false
     // Optional R518 Dock preference; automatic preserves upstream declaration.
     var dockPosition: DerPlayDockPosition = .automatic

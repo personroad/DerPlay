@@ -197,7 +197,7 @@ for(const rate of [8000,16000,24000,32000,44100,48000]){
 }
 console.log('PASS: all PCM16 samples across 12 rate/channel combinations, interruption, MSE pause/seek, backlog order and independent stream clocks');
 """
-for filename in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift', 'App/Localization/Receiver.en.html'):
+for filename in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift', 'App/Localization/Receiver.en.html'):
     text=(ROOT/filename).read_text()
     code=text[text.index(START):text.index(END)]
     events = []
@@ -284,7 +284,7 @@ MIC_TESTS = r"""
  console.log('PASS: microphone consent, call token, backlog, cleanup, PCM framing and resampling');
 })().catch(error=>{console.error(error);process.exitCode=1});
 """
-for filename in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift', 'App/Localization/Receiver.en.html'):
+for filename in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift', 'App/Localization/Receiver.en.html'):
     text = (ROOT / filename).read_text()
     code = text[text.index('// ---------- call microphone ----------'):text.index('let socketOpenedAt=')]
     subprocess.run(['node', '-'], input=MIC_FIXTURE + code + MIC_TESTS, text=True, check=True)
@@ -311,7 +311,7 @@ ws.readyState=0;ping();
 assert.equal(sent.length,3);
 console.log('PASS: existing heartbeat reports valid local RTT and buffered bytes without an extra packet');
 """
-for filename in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift', 'App/Localization/Receiver.en.html'):
+for filename in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift', 'App/Localization/Receiver.en.html'):
     text = (ROOT / filename).read_text()
     code = text[text.index('function onText('):text.index('setInterval(()=>{', text.index('function ping('))]
     subprocess.run(['node', '-'], input=NETWORK_FIXTURE + code + NETWORK_TESTS, text=True, check=True)

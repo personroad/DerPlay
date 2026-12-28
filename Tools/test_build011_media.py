@@ -8,7 +8,7 @@ import json, shutil, subprocess, tempfile
 R=Path(__file__).resolve().parents[1]
 CORE=R/'Sources/DerPlayProtocolCore'
 ASSETS=R/'App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/assets'
-WRITER=R/'App/DerPlay/Outputs/BrowserAndAirPlay/FragmentedMP4.swift'
+WRITER=R/'App/DerPlay/Outputs/Browser/FragmentedMP4.swift'
 HOST=(R/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 # Run the actual restart-decision helper; check generation-scoped wiring separately.
 start=HOST.index('    private static func retainBrowserDeclaration(')

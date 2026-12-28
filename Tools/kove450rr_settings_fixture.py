@@ -29,7 +29,7 @@ if not (switch.index('saveMotorcycleAddress()') < switch.index('loadMotorcycleAd
 brands = between('        let brands: [(String, [HeadUnitOutput])]', '        headUnitOutput.groups')
 restore = between('        let savedOutput = defaults.object(forKey: "headUnitOutputV2")',
                   '        headUnitOutput.addTarget')
-save_id = next(line for line in source.splitlines() if '"headUnitOutputV2"' in line and '.set(' in line)
+save_id = next(line for line in member('@objc private func saveHeadUnitOutput()').splitlines() if '"headUnitOutputV2"' in line and '.set(' in line).replace('UserDefaults.standard', 'defaults')
 methods = '\n'.join(member(s) for s in (
     'private enum HeadUnitOutput: Int', 'private var outputMode: HeadUnitOutput',
     'private var motorcycleAddressKey:', 'private func loadMotorcycleAddress()',
@@ -67,14 +67,23 @@ code += '    func checkBrands() {\n' + brands + '''
         precondition(brands.filter { $0.0 == CWL("首驱") }.map { $0.1 } == [[.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]])
     }
     func verify() {
-        let known: [HeadUnitOutput] = [.browser, .carLife, .airPlay, .tailing, .ninebot, .zeeho, .ninebotSeven,
+        let known: [HeadUnitOutput?] = [.browser, .carLife, nil, .tailing, .ninebot, .zeeho, .ninebotSeven,
             .ninebot43, .zeehoSEPlus, .zeehoAE2, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto675SRR,
             .benelliTRK, .vogeDS800X, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200,
             .kove450Rally, .kove800X, .shouqu, .zeehoAE4i, .koveInstrument, .zxmoto25, .zxmoto26, .ns150la,
             .sundiroNS125LA, .ns150gx25, .zongshenRT150E, .zeehoAE5i, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR,
             .vogeSR150C, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2,
             .kove800XHard, .shouqu5, .shouqu62, .shouqu5JPEG, .zxmoto820r, .zeehoAE6, .wuyangNWG150, .ufr150vvl, .tailingSeven]
-        for (id, expected) in known.enumerated() {
+        for (id, candidate) in known.enumerated() {
+            guard let expected = candidate else {
+                precondition(id == 2 && HeadUnitOutput(rawValue: id) == nil)
+                defaults.set(id, forKey: "headUnitOutputV2")
+                defaults.set(true, forKey: "videoOutputEnabled")
+                restore()
+                precondition(outputMode == .browser && defaults.integer(forKey: "headUnitOutputV2") == 0)
+                precondition(!defaults.bool(forKey: "videoOutputEnabled"))
+                continue
+            }
             precondition(expected.rawValue == id)
             if expected == .koveInstrument {
                 defaults.set(id, forKey: "headUnitOutputV2")

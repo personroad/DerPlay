@@ -5,7 +5,7 @@ Uses Foundation JSONSerialization; clients/network are fixtures, not Apple runti
 from pathlib import Path
 import subprocess, tempfile
 root=Path(__file__).resolve().parents[1]
-s=(root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+s=(root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 def part(a,b):
     i=s.index(a); return s[i:s.index(b,i)]
 report=part('struct BrowserDisplay:', '/// Browser page options')

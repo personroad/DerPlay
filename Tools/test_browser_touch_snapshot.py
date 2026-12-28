@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess, tempfile
 root = Path(__file__).resolve().parents[1]
-s = (root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+s = (root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 case = s[s.index('        case "touches":'):s.index('        case "control":')]
 fixture = r'''
 import Foundation

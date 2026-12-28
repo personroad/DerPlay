@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Source-level layout/route checks; no claim of UIKit or vehicle execution."""
+from pathlib import Path
+import json
+
+root = Path(__file__).resolve().parents[1]
+host = (root / 'App/DerPlay/UI/ReceiverViewController.swift').read_text()
+def section(start, end):
+    return host.split(start, 1)[1].split(end, 1)[0]
+
+main = section('fileprivate func rootSettingsPage(', '// R518 checked list')
+main = main.split('let appearanceRows:', 1)[0]
+video = section('fileprivate func displayPage()', 'private func currentAreaEditSnapshot()')
+output = section('private func headUnitConnectionSections()', 'private func restoreHondaMirror()')
+head = section('fileprivate func headUnitPage()', 'private func reloadVehiclePresets()')
+browser = section('private func browserOutputSections()', 'private func browserPlayerStatsPage()')
+car_life = section('private func carLifeOutputSections()', 'private func carLinkDirectSections()')
+mode = section('private func interconnectPage()', 'private func originalPictureRatioMenu()')
+assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(CWL("CarPlay 设置")') < main.index('SettingsSection(CWL("车辆设置")') < main.index('SettingsSection(CWL("连接与输出")') < main.index('projectionActivityBatterySections()')
+for token in ['self.displayPage()', 'self.viewAreaPage()', 'iconSizeControl', 'self.dockPositionPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow()']:
+    assert main.count(token) == 1, token
+for token in ['self.viewAreaPage()', 'iconSizeControl', 'autoRestartSwitch', 'browserOriginalExperimentsPage', 'carLifeAddressField']:
+    assert token not in video, token
+for token in ['frameRateControl', 'codecControl', 'resolutionControl', 'automotiveChoiceMenu', 'carLifeAddressField', 'self.screensPage()', 'autoRestartSwitch']:
+    assert token not in main, token
+assert 'let localOnly = outputMode == .browser && !videoOutputSwitch.isOn' in main
+assert 'if !localOnly {\n                    carPlayRows.append(.control(CWL("副屏地图")' in main
+assert 'if !localOnly {\n                    upstreamNetwork.append' in main
+assert 'if outputMode == .browser {\n                        upstreamNetwork.append(.page(CWL("HTTPS 设置")' in main
+assert 'if followsCarScreen && outputMode == .browser && videoOutputSwitch.isOn' in video
+assert 'if outputMode == .browser {\n                videoRows.append(.control(CWL("视频编码")' in video
+assert 'if outputMode == .carLinkDirect {\n                videoRows.append(.info(CWL("视频帧率")' in video
+assert 'videoRows.append(.info(CWL("视频编码"), "H.264"))' in video
+assert 'importedVehicle.engine.usesDeclaredProtocol' in video
+assert 'if let profile = eylinkProfile' in video
+assert 'carLifeAddressField' in car_life and 'carLifeDirectionControl' in car_life
+assert 'self.ninebotVehiclePage()' not in head and 'batterySettingsRow()' not in head
+assert 'supportsInstrumentAutoStart' in head and 'connectionAutoStartSwitch' in head
+assert 'autoRestartSwitch' in browser and browser.count('autoRestartSwitch') == 1
+assert '.control(CWL("局域网接收页")' not in browser
+assert 'self.videoOutputToggled()' in mode and 'browser: false' in mode and 'browser: true' in mode
+for control in ('zeehoAE4iFrameRateControl', 'zeehoAE4iBitrateControl', 'zeehoAE4iEncodeProfileControl', 'zeehoSEPlusFrameRateControl', 'zeehoSEPlusCanvasControl', 'zeehoSEPlusVideoModeControl'):
+    assert video.count(control) == 1 and control not in output, control
+for token in ('automotiveAutoStartMenu()', 'automotiveSentProfilesPage()', 'toggleVogeTestPattern()', 'matchAutomotiveNetwork()', 'confirmAutomotiveWiFiJoin()', 'instrumentQRRows()', 'eryaVideoPortField', 'eryaControlPortField', 'scanMotorcycleBluetooth()', 'ninebotVehicleAutoWakeSwitch', 'scanZeehoDashes()', 'restoreHondaMirror()', 'zxmotoPortField', 'reconnectEylinkLink()'):
+    assert token in output, token
+assert 'browserOriginalExperimentsPage' not in host
+assert 'private func viewAreaSection()' not in host
+strings = json.loads((root / 'App/Localization/Localizable.xcstrings').read_text())['strings']
+for key in ('车机设置', '配对说明', '画面设置', '连接与输出', '车辆设置', '视频帧率', '分辨率'):
+    assert strings[key]['localizations']['en']['stringUnit']['value'], key
+print('PASS: canonical settings groups, unique edit routes, mode-scoped display/connection entries, fixed-protocol labels, retained dedicated controls and English labels (static).')

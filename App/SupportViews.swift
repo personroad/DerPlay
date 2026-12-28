@@ -159,7 +159,6 @@ private final class EmberSupporterLabel: UILabel {
 final class ContributionsViewController: UITableViewController {
     private let store = SupporterDirectoryStore()
     private var refreshTask: Task<Void, Never>?
-    private var groups: [(tier: Int, people: [SupporterDirectory.Supporter])] = []
     private var directory: SupporterDirectory? { store.directory }
 
     init() { super.init(style: .insetGrouped); title = CWL("项目反馈") }
@@ -179,7 +178,6 @@ final class ContributionsViewController: UITableViewController {
     }
 
     private func rebuild() {
-        groups = DeveloperSupport.groups(in: directory)
         tableView.reloadData()
     }
 
@@ -193,41 +191,17 @@ final class ContributionsViewController: UITableViewController {
         }
     }
 
-    override func numberOfSections(in tableView: UITableView) -> Int { 4 }
+    override func numberOfSections(in tableView: UITableView) -> Int { 2 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        if section == 2 { return 1 + (directory?.appContributors.count ?? 0) }
+        if section == 1 { return 1 + (directory?.appContributors.count ?? 0) }
         return 1
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
-        case 2: return CWL("开发与测试贡献")
-        case 3: return CWL("感谢用户")
+        case 1: return CWL("项目参考与车型适配")
         default: return nil
         }
     }
-    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        if section == 3 {
-            return CWL("名单更新于 {1}。昵称有误、漏登或需要匿名、移除，可通过邮箱联系作者。", [directory?.updatedAt ?? "—"])
-        }
-        return nil
-    }
-
-    private func namesCell() -> UITableViewCell {
-        let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
-        cell.selectionStyle = .none
-        let names = DeveloperSupport.namesView(groups)
-        names.translatesAutoresizingMaskIntoConstraints = false
-        cell.contentView.addSubview(names)
-        let margins = cell.contentView.layoutMarginsGuide
-        NSLayoutConstraint.activate([
-            names.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
-            names.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
-            names.topAnchor.constraint(equalTo: margins.topAnchor, constant: 8),
-            names.bottomAnchor.constraint(equalTo: margins.bottomAnchor, constant: -8)
-        ])
-        return cell
-    }
-
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory ||
@@ -238,22 +212,15 @@ final class ContributionsViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let section = indexPath.section
-        if section == 3 { return namesCell() }
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         cell.selectionStyle = .none
         var content = cell.defaultContentConfiguration()
         content.textProperties.numberOfLines = 0
         content.secondaryTextProperties.numberOfLines = 0
         if section == 1 {
-            content.image = UIImage(systemName: "heart.circle.fill")
-            content.imageProperties.tintColor = .systemOrange
-            content.text = CWL("感谢每一位同行者")
-            content.textProperties.font = .preferredFont(forTextStyle: .headline)
-            content.secondaryText = CWL("一起让更多车型用上 CarPlay。感谢大家的代码、适配测试、资料与赞赏支持。")
-        } else if section == 2 {
             let people = directory?.appContributors ?? []
             let name = indexPath.row == 0 ? "小米周" : people[indexPath.row - 1].name
-            let contribution = indexPath.row == 0 ? "carwithin项目发起及开发者" : people[indexPath.row - 1].contribution
+            let contribution = indexPath.row == 0 ? "carwithin" : people[indexPath.row - 1].contribution
                 let prefersLargerText = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
                 if prefersLargerText {
                     content.text = name
@@ -610,11 +577,11 @@ final class ProjectAuthorContactViewController: UIViewController {
         address.adjustsFontForContentSizeCategory = true
         address.numberOfLines = 0
         emailCard.addArrangedSubview(address)
-        emailCard.addArrangedSubview(action(CWL("发送邮件"), icon: "envelope.fill", primary: true) { [weak self] in
+        emailCard.addArrangedSubview(action(CWL("发送邮件"), icon: "envelope.fill") { [weak self] in
             guard let self else { return }
             DeveloperSupport.composeEmail(from: self)
         })
-        emailCard.addArrangedSubview(action(CWL("复制邮箱"), icon: "doc.on.doc", primary: false) { [weak self] in
+        emailCard.addArrangedSubview(action(CWL("复制邮箱"), icon: "doc.on.doc") { [weak self] in
             UIPasteboard.general.string = DeveloperSupport.email
             self?.notice(CWL("已复制邮箱"))
         })
@@ -645,8 +612,10 @@ final class ProjectAuthorContactViewController: UIViewController {
         return card
     }
 
-    private func action(_ title: String, icon: String, primary: Bool, handler: @escaping () -> Void) -> UIButton {
-        var config = primary ? UIButton.Configuration.filled() : UIButton.Configuration.tinted()
+    private func action(_ title: String, icon: String, handler: @escaping () -> Void) -> UIButton {
+        var config = UIButton.Configuration.filled()
+        config.baseBackgroundColor = UIColor { $0.userInterfaceStyle == .dark ? .white : .black }
+        config.baseForegroundColor = UIColor { $0.userInterfaceStyle == .dark ? .black : .white }
         config.title = title
         config.image = UIImage(systemName: icon)
         config.imagePadding = 8

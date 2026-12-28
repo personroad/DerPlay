@@ -5,7 +5,7 @@ Apple display and network I/O are NOT tested. Chromium probes its actual codecs.
 from pathlib import Path
 import subprocess, tempfile, json, shutil
 root=Path(__file__).resolve().parents[1]
-s=(root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+s=(root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 body=s[s.index('    private func appendOnQueue('):s.index('    private var hasFreshBrowserGOP:')]
 native=(root/'Sources/DerPlayProtocolCore/ScreenStream.swift').read_text()
 parser='enum NativeConfiguration {\n'+native[native.index('    static func configuration('):]
@@ -21,7 +21,7 @@ final class Host {
  struct Diagnostics {enum Kind {case invalidInput,adaptation};func drop(_ kind:Kind){};func record(_ kind:Kind,seconds:Double){}}
  let width=320,height=240,fps=30,maximumGOPBytes=24*1024*1024
  var parameters=VideoParameterSets(codec:.h264),format:FragmentedMP4.Format?,decoderRecord:Data?,gop=[Frame](),gopBytes=0,clients=[UUID:Client](),closed=[UUID]()
- var lastPictureUs:UInt64?,reportedStaleBrowserSource=false,hls:CarPlayHLS?,onLog:((String)->Void)?,onAirPlayReady:((UUID)->Void)?,onKeyframeRequest:((String)->Void)?
+ var lastPictureUs:UInt64?,reportedStaleBrowserSource=false,onLog:((String)->Void)?,onKeyframeRequest:((String)->Void)?
  let videoDiagnostics=Diagnostics()
  static func nowUs()->UInt64{DispatchTime.now().uptimeNanoseconds/1000}
  func close(_ c:Client,reason:String?){clients.removeValue(forKey:c.id);closed.append(c.id)}
@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory() as d:
   path=p/f'{i}.hevc';inputs.append(path)
   run('ffmpeg','-v','error','-filter_threads','1','-f','lavfi','-i','testsrc2=size=320x240:rate=30','-frames:v','12','-pix_fmt',pix,'-c:v','libx265','-threads','1','-profile:v',profile,'-x265-params','pools=1:frame-threads=1:log-level=error:aud=1:keyint=6:min-keyint=6:scenecut=0:repeat-headers=1:bframes=0:open-gop=0','-f','hevc',path)
  (p/'Main.swift').write_text(fixture);core=root/'Sources/DerPlayProtocolCore'
- run('swiftc','-parse-as-library','-swift-version','5','-warnings-as-errors',*[core/f'{n}.swift' for n in ('Binary','VideoCodec','AnnexB','Localization')],root/'App/DerPlay/Outputs/BrowserAndAirPlay/FragmentedMP4.swift',p/'Main.swift','-o',p/'test')
+ run('swiftc','-parse-as-library','-swift-version','5','-warnings-as-errors',*[core/f'{n}.swift' for n in ('Binary','VideoCodec','AnnexB','Localization')],root/'App/DerPlay/Outputs/Browser/FragmentedMP4.swift',p/'Main.swift','-o',p/'test')
  output=run(p/'test',*inputs,p);print(output,end='')
  codecs=[line.split()[0][6:] for line in output.splitlines() if line.startswith('codec=')]
  for i,path in enumerate(inputs):
@@ -92,7 +92,7 @@ with tempfile.TemporaryDirectory() as d:
   browser=pw.chromium.launch(executable_path=chrome,headless=True,args=['--disable-dev-shm-usage'])
   try:
    page=browser.new_page()
-   for name in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
+   for name in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
     text=(root/name).read_text();probe=text[text.index('async function probeH265()'):text.index('async function probeAAC()')]
     format_fn=text[text.index('function formatMSE(m){'):text.index('function onBinaryMSE(u){')]
     for codec in codecs:

@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-src = (root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+src = (root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 actual = src[src.index('    private func appendOnQueue('):src.index('    private var hasFreshBrowserGOP:')]
 fixture = r'''
 import Foundation
@@ -27,7 +27,7 @@ final class Host {
     var parameters=VideoParameterSets(codec:.h264), format:FragmentedMP4.Format?, decoderRecord:Data?
     var gop:[Frame]=[], gopBytes=0, clients:[UUID:Client]=[:], closed:[UUID]=[], deliveries:[UUID:Int]=[:]
     var lastPictureUs:UInt64?, reportedStaleBrowserSource=false
-    var hls:CarPlayHLS?, onLog:((String)->Void)?, onAirPlayReady:((UUID)->Void)?, onKeyframeRequest:((String)->Void)?
+    var onLog:((String)->Void)?, onKeyframeRequest:((String)->Void)?
     let videoDiagnostics=Diagnostics()
     static func nowUs()->UInt64 { DispatchTime.now().uptimeNanoseconds/1000 }
     func close(_ c:Client, reason:String?){closed.append(c.id);clients.removeValue(forKey:c.id)}
@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory() as d:
         run('ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=320x240:rate=30','-frames:v','12','-c:v','libx264','-threads','1','-profile:v',profile,'-x264-params','aud=1:keyint=6:scenecut=0:repeat-headers=1:bframes=0','-f','h264',path)
     (p/'Main.swift').write_text(fixture.replace('// ACTUAL',actual))
     core=root/'Sources/DerPlayProtocolCore'
-    run('swiftc','-parse-as-library','-swift-version','5','-warnings-as-errors',*[core/f'{n}.swift' for n in ('Binary','VideoCodec','AnnexB','Localization')],root/'App/DerPlay/Outputs/BrowserAndAirPlay/FragmentedMP4.swift',p/'Main.swift','-o',p/'test')
+    run('swiftc','-parse-as-library','-swift-version','5','-warnings-as-errors',*[core/f'{n}.swift' for n in ('Binary','VideoCodec','AnnexB','Localization')],root/'App/DerPlay/Outputs/Browser/FragmentedMP4.swift',p/'Main.swift','-o',p/'test')
     print(run(p/'test',*inputs,p),end='')
     for i,path in enumerate(inputs):
         orig,mp4=hashes(path),hashes(p/f'{i}.mp4')
@@ -157,7 +157,7 @@ try {
         browser=pw.chromium.launch(executable_path=chrome,headless=True,args=['--disable-dev-shm-usage'])
         try:
             page=browser.new_page()
-            for name in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
+            for name in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
                 text=(root/name).read_text()
                 code=text[text.index('function formatMSE(m){'):text.index("video.addEventListener('loadeddata',firstFrame)")]
                 for arg in packets:

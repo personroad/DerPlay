@@ -4,7 +4,7 @@ import json,re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 rows=json.loads((root/'docs/localization/en/translations.json').read_text())['entries']
-s=(root/'App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift').read_text().split('#"""',1)[1].split('"""#',1)[0].strip()
+s=(root/'App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift').read_text().split('#"""',1)[1].split('"""#',1)[0].strip()
 replacements={}
 for r in rows:
  if r['scope']!='browser':continue

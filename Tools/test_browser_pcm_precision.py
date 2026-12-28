@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 root = Path(__file__).resolve().parents[1]
-source = (root / 'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+source = (root / 'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 assert 'BrowserPCM16.quantize(BrowserPCM16.sample(planes,' in source
 helper = source[source.index('enum BrowserPCM16 {'):]
 with tempfile.TemporaryDirectory() as tmp:

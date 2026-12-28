@@ -77,7 +77,7 @@ with sync_playwright() as p:
     try:
         page=browser.new_page()
         print('Chromium',browser.version,flush=True)
-        for name in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
+        for name in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
             src=(root/name).read_text();code=src[src.index('// ---------- optional CarPlay audio ----------'):src.index('// ---------- connection ----------')]
             results=page.evaluate('(async()=>{'+preamble+code+checks+'})()')
             assert len(results)==4

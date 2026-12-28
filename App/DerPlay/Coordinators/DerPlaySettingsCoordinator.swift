@@ -8,10 +8,9 @@ import UIKit
     }
     // Additional menu definitions live here rather than in the upstream controller.
     static func connection(_ original: [SettingsSection], showsScreens: Bool,
-                           presets: @escaping () -> UIViewController, screens: @escaping () -> UIViewController) -> [SettingsSection] {
-        var rows: [DerPlaySettingsEntry<SettingsRow>] = [
-            .init("vehiclePresets", .page(CWL("车型预设"), icon: ("shippingbox", .systemBlue), presets))
-        ]
+                           screens: @escaping () -> UIViewController) -> [SettingsSection] {
+        // Keep imported vehicle presets and their compatibility paths; hide only the management entry.
+        var rows: [DerPlaySettingsEntry<SettingsRow>] = []
         if showsScreens { rows.append(.init("screens", .page(CWL("车机屏幕"), icon: ("display", .systemGreen), screens))) }
         return append(original, additions: rows)
     }

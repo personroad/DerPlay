@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
-for path in ("App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift", "App/Localization/Receiver.en.html"):
+for path in ("App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift", "App/Localization/Receiver.en.html"):
     page = (root / path).read_text()
     send = page.split("function audioRouteReport(){", 1)[1].split("refreshCodecProbes();", 1)[0]
     events = page.rsplit("measureRefresh();", 1)[1].split("boot();", 1)[0]
@@ -50,7 +50,7 @@ console.log('PASS: settled drag, final dimensions, both fullscreen events, disco
     subprocess.run(["node", "-"], input=fixture+"function audioRouteReport(){"+send+events+checks, text=True, check=True)
     print(path, flush=True)
 
-assert '"1.0.20-"' in (root / "App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift").read_text()
+assert '"1.0.20-"' in (root / "App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift").read_text()
 host = (root / "App/DerPlay/UI/ReceiverViewController.swift").read_text()
 schedule = host.split("private func scheduleScreenAdaptation()",1)[1].split("private func adaptToPrimaryScreen()",1)[0]
 adapt = host.split("private func adaptToPrimaryScreen()",1)[1].split("private func browserStruggling(",1)[0]

@@ -12,7 +12,7 @@ assert 'config.rawFPS = plan.rawFPS == plan.fps' in host
 assert 'hevc: isLocalCarPlayOnly ? reportedH265 : reportedScreen?.supportsH265' in host
 assert 'Self.nativeCodecDecision(h264: reportedH264,' in host
 assert 'config.maxFPS = plan.fps; config.videoCodec = plan.codec' in host
-for name in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
+for name in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
     page = (root/name).read_text()
     probe = 'async function probeH265(){'+page.split('async function probeH265(){',1)[1].split('let codecProbeGeneration=',1)[0]
     subprocess.run(['node','-'], input=probe+'''

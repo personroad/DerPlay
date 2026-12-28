@@ -5,7 +5,7 @@ No Network, AVFoundation, decoder or browser UI execution. Core generation is re
 from pathlib import Path
 import os, subprocess, sys, tempfile
 root=Path(__file__).resolve().parents[1]
-r=(root/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text(); v=(root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+r=(root/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text(); v=(root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 def part(s,a,b):
     i=s.index(a); return s[i:s.index(b,i)]
 callbacks=part(r,'    private func configureBrowserCallbacks(', '    /// Bind external input').replace('private func configureBrowserCallbacks','func configureBrowserCallbacks',1)
@@ -31,10 +31,10 @@ audio_setup = audio_setup.replace(part(r, '        let genericSiri =', '        
 audio_setup += part(r, '        let sendsCarLifeAudio =', '        if configuration.audioEnabled, configuration.usesCarLinkAAC,')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
 start=part(v,'    func start(port:', '    private var mapEnabled')
-start_impl=part(v,'    private func startOnQueue(', '        if let airPlayStreamID')+'        refreshAudioDemand() // fixture starts with an already subscribed viewer\n        _ = run\n    }\n'
+start_impl=part(v,'    private func startOnQueue(', '        self.width = width;')+'        refreshAudioDemand() // fixture starts with an already subscribed viewer\n        _ = run\n    }\n'
 assert 'configureCallbacks(self)' in start_impl and start_impl.index('stopOnQueue()')<start_impl.index('configureCallbacks(self)')
 assert 'stamp: packet.browserClockMicroseconds, isCurrent: isCurrent' in r
-assert 'self.generation == run, self.hls != nil' in v
+assert 'self.generation == run, self.returningViewer != nil' in v
 fixture=r'''
 import Foundation
 import DerPlayCore
@@ -146,7 +146,7 @@ final class VideoOutputServer {
     var primaryBrowser: UUID?
     var onLog:((String)->Void)?,onState:((String)->Void)?,onKeyframeRequest:((String)->Void)?,onStaleBrowserSource:(()->Void)?
     var onAudioSinkReadiness: (()->Void)?
-    var onAirPlayReady:((UUID)->Void)?,onDisplay:((BrowserDisplay?,UUID?)->Void)?,onStruggling:((String,String)->Void)?
+    var onDisplay:((BrowserDisplay?,UUID?)->Void)?,onStruggling:((String,String)->Void)?
     var onTouches:((String,[TouchPoint])->Void)?,onControl:((CarPlayControl)->Void)?
     var onTimedTouches: ((String, [TouchPoint], ProjectionTouchCapture) -> Void)?
     let fixtureClient=Client(); lazy var clients=[fixtureClient.id:fixtureClient];var wireRecipients:[UUID]=[];var wires:[Data]=[];var stopped=0; var pictures:[Data]=[]
@@ -154,7 +154,6 @@ final class VideoOutputServer {
     var microphoneMessages: [[String: Any]] = []
     func sendJSON(_ message:[String:Any],to client:Client) { microphoneMessages.append(message) }
 // AUDIO_DEMAND
-    var hls: Int?
     var parameters = (codec: VideoCodec.h264, complete: true)
     let videoDiagnostics = ProjectionVideoDiagnostics()
     var width = 800, height = 480, fps = 30, viewerCount = 1
@@ -200,7 +199,7 @@ final class Host {
         // ACTUAL_AUDIO_SETUP
     }
     var onAudioSinkReadiness: (()->Void)?
-    var onAirPlayReady:((UUID)->Void)?,onVideoOutputState:((String)->Void)?,onBrowserDisplay:((BrowserDisplay?,UUID?)->Void)?
+    var onVideoOutputState:((String)->Void)?,onBrowserDisplay:((BrowserDisplay?,UUID?)->Void)?
     var onStaleBrowserSource:(()->Void)?,onBrowserStruggling:((String,String)->Void)?
     var inputState=ProjectionInputState(contactCount:10)
     var touchDiagnostics = ProjectionTouchDiagnostics()
@@ -215,26 +214,26 @@ final class Host {
 }
 @main struct Main {
     static func main(){
-        let h=Host();var reports:[String]=[],displays=0,struggles=0,air=0,stale=0
-        h.onVideoOutputState={reports.append($0)};h.onBrowserDisplay={_,_ in displays+=1};h.onBrowserStruggling={_,_ in struggles+=1};h.onAirPlayReady={_ in air+=1};h.onStaleBrowserSource={stale+=1}
+        let h=Host();var reports:[String]=[],displays=0,struggles=0,stale=0
+        h.onVideoOutputState={reports.append($0)};h.onBrowserDisplay={_,_ in displays+=1};h.onBrowserStruggling={_,_ in struggles+=1};h.onStaleBrowserSource={stale+=1}
         h.queue.sync{h.start()};h.browser.queue.sync{}
         let oldRun=h.generation
         // Queue old UI work while main is busy. Also queue owner-side requests
         // after retirement, by invoking saved callbacks on the owner queue itself.
-        h.browser.queue.sync { h.browser.report("old");h.browser.onDisplay?(nil,nil);h.browser.onStruggling?("old","old");h.browser.onAirPlayReady?(UUID());h.browser.onStaleBrowserSource?() }
+        h.browser.queue.sync { h.browser.report("old");h.browser.onDisplay?(nil,nil);h.browser.onStruggling?("old","old");h.browser.onStaleBrowserSource?() }
         let oldControl=h.browser.onControl!,oldKey=h.browser.onKeyframeRequest!,oldTouch=h.browser.onTouches!
         h.browser.queue.suspend()
         h.browser.appendAudio(AVAudioPCMBuffer(),stream:1,stamp:10,isCurrent:{h.runtime.isCurrent(oldRun)})
         h.queue.sync{h.retire();h.start();oldControl(.select);oldKey("old");oldTouch("old",[TouchPoint(id:1,x:0.2,y:0.2)])}
         h.browser.queue.resume();h.browser.queue.sync{};h.queue.sync{}
         let run=h.generation
-        h.browser.queue.sync{h.browser.report("new");h.browser.onDisplay?(nil,nil);h.browser.onStruggling?("new","new");h.browser.onAirPlayReady?(UUID());h.browser.onStaleBrowserSource?();h.browser.onControl?(.select);h.browser.onKeyframeRequest?("new");h.browser.onTimedTouches?("new",[TouchPoint(id:2,x:0.5,y:0.5)],ProjectionTouchCapture())}
+        h.browser.queue.sync{h.browser.report("new");h.browser.onDisplay?(nil,nil);h.browser.onStruggling?("new","new");h.browser.onStaleBrowserSource?();h.browser.onControl?(.select);h.browser.onKeyframeRequest?("new");h.browser.onTimedTouches?("new",[TouchPoint(id:2,x:0.5,y:0.5)],ProjectionTouchCapture())}
         h.browser.appendAudio(AVAudioPCMBuffer(),stream:1,stamp:11,isCurrent:{h.runtime.isCurrent(run)})
         h.browser.queue.sync{};h.queue.sync{}
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
         // The old stale-source callback could have reached main before retirement,
         // but may not report on main once the old run has retired.
-        precondition(reports==["new"] && displays==1 && struggles==1 && air==1 && stale==1)
+        precondition(reports==["new"] && displays==1 && struggles==1 && stale==1)
         h.queue.sync{precondition(h.presses==1 && h.keys==1 && h.input.reports.count==1 && h.input.reports[0].filter(\.down).count==1)}
         h.browser.queue.sync{precondition(h.browser.wires.count==1 && h.browser.wires[0].first==3 && h.browser.stopped==2)}
         // Run the actual NativeReceiver audio setup and browser PCM code.
@@ -446,7 +445,7 @@ final class Host {
         h.queue.sync{map.showingExternalMap=false};h.browser.queue.sync{h.browser.onKeyframeRequest?("fallback")};h.queue.sync{precondition(map.keys==2 && h.keys==3)}
         h.requestExternalKeyFrame(reason:"instrument fallback",expectedGeneration:run);h.queue.sync{precondition(map.keys==2 && h.keys==4)}
         print("PASS: secondary-map browser requests, external touch isolation, local touch and primary fallback")
-        print("PASS: actual browser callback install/retirement, old release/control/keyframe/display/struggle/AirPlay/status suppressed; current callbacks and PCM packets delivered")
+        print("PASS: actual browser callback install/retirement, old release/control/keyframe/display/struggle/status suppressed; current callbacks and PCM packets delivered")
     }
 }
 '''

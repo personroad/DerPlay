@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess
 ROOT=Path(__file__).resolve().parents[1]
-for path in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
+for path in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
     text=(ROOT/path).read_text()
     recovery=text.split('let lastForegroundRecovery=',1)[1].split("window.addEventListener('pageshow'",1)[0]
     watchdog=text.split('function ping(){',1)[1].split("window.addEventListener('online'",1)[0]

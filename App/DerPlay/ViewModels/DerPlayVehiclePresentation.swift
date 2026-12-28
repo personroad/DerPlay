@@ -32,7 +32,10 @@ struct DerPlayVehiclePresentation: Equatable {
                      pairingEnabled: Bool, pairedName: String?, phase: String?) -> Self? {
         guard instrumentMode, !remoteMode, !profileName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         let pairing = pairingEnabled ? pairedName.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } : nil
+        // The configured profile alone is not vehicle information. The current
+        // card has no telemetry input; show it only for a real pairing.
+        guard let pairing else { return nil }
         return Self(profileName: profileName, pairedName: pairing,
-                    sessionTitleKey: DerPlayVehicleSessionPresentation.titleKey(phase: phase, hasPairing: pairing != nil))
+                    sessionTitleKey: DerPlayVehicleSessionPresentation.titleKey(phase: phase, hasPairing: true))
     }
 }

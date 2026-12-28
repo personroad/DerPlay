@@ -105,10 +105,10 @@ for(const invalid of [{sampleRate:44100},{numberOfChannels:1},{numberOfFrames:0}
 
 console.log('PASS: actual browser AAC admission, raw data, float playback, PCM fallback, stale output and decoder error reporting');
 '''
-for name in ['App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
+for name in ['App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
  s=(root/name).read_text();code=s[s.index('// ---------- optional CarPlay audio ----------'):s.index('// ---------- connection ----------')];subprocess.run(['node','-'],input=jsfixture+code+checks,text=True,check=True);print(name,flush=True)
 # Source integration assertions; no Apple framework runtime in this test.
-engine=(root/'App/Protocols/CarPlay/Media/CarPlayAudio.swift').read_text();session=(root/'App/Protocols/CarPlay/Media/CarPlayMediaSession.swift').read_text();host=(root/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text();server=(root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+engine=(root/'App/Protocols/CarPlay/Media/CarPlayAudio.swift').read_text();session=(root/'App/Protocols/CarPlay/Media/CarPlayMediaSession.swift').read_text();host=(root/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text();server=(root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 assert engine.index('if let compatibleAAC {') < engine.index('if decoder == nil, !aacPassthrough')
 assert 'self.compatibleAAC = nil' in engine
 assert 'compatibleAAC: browser != nil ? compatibleAAC : nil' in session

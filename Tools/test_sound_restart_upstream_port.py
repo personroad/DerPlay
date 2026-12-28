@@ -34,7 +34,7 @@ def body(text,name):
     return text[i:j+6]
 def normalized(text):
     return '\n'.join(s.strip() for s in text.splitlines() if s.strip() and not s.strip().startswith('//'))
-a=(ROOT/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text(); b=candidate['App/VideoOutputServer.swift'].decode()
+a=(ROOT/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text(); b=candidate['App/VideoOutputServer.swift'].decode()
 # Retain the known local diagnostics explicitly and reverse only those seams
 # for comparison with the immutable low-copy path. Missing or extra hooks fail.
 def reverse_exact(text, old, new='', count=1):
@@ -45,13 +45,16 @@ append = reverse_exact(append, ', adaptingAt: TimeInterval? = nil','')
 append = reverse_exact(append, 'guard accessUnit.count <= 8 * 1024 * 1024 else {\n            if adaptingAt != nil { videoDiagnostics.drop(.invalidInput) }\n            return\n        }','guard accessUnit.count <= 8 * 1024 * 1024 else { return }')
 append = reverse_exact(append, 'catch {\n            if adaptingAt != nil { videoDiagnostics.drop(.invalidInput) }\n            onLog?', 'catch { onLog?')
 append = reverse_exact(append, '        if let adaptingAt { videoDiagnostics.record(.adaptation, seconds: ProcessInfo.processInfo.systemUptime - adaptingAt) }\n','')
-assert normalized(append)==normalized(body(b,'private func appendOnQueue('))
+upstream_append = body(b,'private func appendOnQueue(')
+retired_hls = upstream_append[upstream_append.index('        if let hls, let format {'):upstream_append.index('        let annexB: Data')]
+assert 'hls.append(' in retired_hls and 'onAirPlayReady?' in retired_hls
+assert normalized(append)==normalized(reverse_exact(upstream_append, retired_hls))
 assert normalized(body(a,'private func sendWebSocket(_ payload:'))==normalized(body(b,'private func sendWebSocket(_ payload:'))
 header=reverse_exact(body(a,'private func sendWebSocket(_ header:'), ',\n                               videoPicture: Bool = false')
 header=reverse_exact(header, ', videoPicture: videoPicture')
 assert normalized(header)==normalized(body(b,'private func sendWebSocket(_ header:'))
-for text in (a,b):
-    assert text.index('if let hls, let format {',text.index('private func appendOnQueue(')) < text.index('try AnnexB.annexB(picture, in: accessUnit)')
+assert 'if let hls, let format {' not in a
+assert 'try AnnexB.annexB(picture, in: accessUnit)' in append
 active_delivery = body(a,'private func deliver(').split('switch client.mode',1)[1]
 upstream_delivery = body(b,'private func deliver(').split('switch client.mode',1)[1]
 # F04's browser-audio subscription becomes eligible only after the viewer's

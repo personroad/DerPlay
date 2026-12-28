@@ -5,7 +5,7 @@ No Apple hardware, peer display, real network performance or speech acceptance i
 from pathlib import Path
 import subprocess, tempfile
 r=Path(__file__).resolve().parents[1]
-for name in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
+for name in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
     page=(r/name).read_text()
     probe='let refreshHz=0,'+page.split('let refreshHz=0,',1)[1].split('async function probeH265()',1)[0]
     send='function audioRouteReport(){'+page.split('function audioRouteReport(){',1)[1].split('refreshCodecProbes();',1)[0]

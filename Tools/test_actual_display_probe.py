@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[1]
-for name in ('App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
+for name in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html'):
     s=(root/name).read_text()
     assert "document.addEventListener('visibilitychange',measureRefresh);" in s
     probe=s.split('let refreshHz=0,',1)[1].split('async function probeH265()',1)[0]

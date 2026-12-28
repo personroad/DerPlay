@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess, tempfile
 root=Path(__file__).resolve().parents[1]
 host=(root/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
-server=(root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text()
+server=(root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 media=(root/'App/Protocols/CarPlay/Media/CarPlayMediaSession.swift').read_text()
 report=server[server.index('struct BrowserDisplay:'):server.index('/// Browser page options')]
 reader=host[host.index('    private static func localDecodeFormats()'):host.index('    private func configureDisplay(')].replace('private static func','static func',1)

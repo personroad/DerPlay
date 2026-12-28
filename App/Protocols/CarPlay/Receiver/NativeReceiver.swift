@@ -165,7 +165,6 @@ final class NativeReceiver {
     var onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?
     var onFirstBrowserVideo: (() -> Void)?
     private var receivedBrowserVideo = false
-    var onAirPlayReady: ((UUID) -> Void)?
     var onVideoOutputState: ((String) -> Void)?
     var onFailure: (() -> Void)?
     var onInstrumentRecoveryExpired: ((ReconnectingInstrument) -> Void)?
@@ -655,12 +654,6 @@ final class NativeReceiver {
     /// has stopped. Old callbacks retain their original run, even across queues.
     private func configureBrowserCallbacks(_ output: VideoOutputServer, run: UUID) {
         output.onLog = { [weak self] in self?.log($0) }
-        output.onAirPlayReady = { [weak self] id in
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.generation == run else { return }
-                self.onAirPlayReady?(id)
-            }
-        }
         output.onState = { [weak self] message in
             guard let self, self.generation == run else { return }
             self.onVideoOutputState?(message)
@@ -945,7 +938,6 @@ final class NativeReceiver {
                                        width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
                                        performance: configuration.browserPerformance, showTouches: configuration.showTouches,
                                        preferredViewer: preferredViewer, browserAudio: configuration.effectiveBrowserAudio, mapEnabled: configuration.externalMapEnabled,
-                                       airPlayStreamID: configuration.airPlayStreamID, airPlayAddress: configuration.address,
                                        configureCallbacks: { [weak self] output in self?.configureBrowserCallbacks(output, run: run) })
             }
         }
@@ -1342,7 +1334,7 @@ final class NativeReceiver {
                 catch { preconditionFailure("Invalid bundled video provider: \(id): \(error)") }
             }
         }
-        // Disabled browser/AirPlay output must not parse or cache every frame.
+        // Disabled browser output must not parse or cache every frame.
         if configuration.videoOutputPort != nil {
             add("browser") { owner, data, codec, _ in owner.videoOutput.append(data, codec: codec, isCurrent: isMediaCurrent) }
             add("browser-first-video", observer: true) { owner, _, _, keyframe in

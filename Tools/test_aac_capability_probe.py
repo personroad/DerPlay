@@ -1,7 +1,7 @@
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[1]
-for name in ['App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
+for name in ['App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Localization/Receiver.en.html']:
  s=(root/name).read_text(); probe=s.split('async function probeAAC(){',1)[1].split('let codecProbeGeneration',1)[0]
  js='async function probeAAC(){'+probe+'''
 (async()=>{
@@ -18,7 +18,7 @@ for name in ['App/DerPlay/Outputs/BrowserAndAirPlay/BrowserReceiverPage.swift','
  subprocess.run(['node','-e',js],check=True)
  assert 'aac:aacOk' in s and 'if(generation!==codecProbeGeneration)return;aacOk=value;sendDisplay()' in s
  print(name, '6 probe cases and report wiring passed')
-server=(root/'App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift').read_text(); host=(root/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
+server=(root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text(); host=(root/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 assert 'supportsAAC: bool("aac")' in server
 assert 'CFGetTypeID(value) == CFBooleanGetTypeID()' in server
 assert 'reportedBrowserDisplay = display' in host

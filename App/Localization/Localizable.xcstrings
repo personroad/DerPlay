@@ -1,6 +1,133 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "车机设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head Unit Settings"
+          }
+        }
+      }
+    },
+    "配对说明": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing Instructions"
+          }
+        }
+      }
+    },
+    "CarLink 使用本机画布预设，不跟随车机尺寸上报。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarLink uses the local canvas preset rather than a size reported by the head unit."
+          }
+        }
+      }
+    },
+    "自动模式优先使用已取得的有效屏幕尺寸（必要偶数对齐）；无有效报告时使用备用档位。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic mode uses valid reported screen dimensions (even-aligned where needed), otherwise the fallback preset."
+          }
+        }
+      }
+    },
+    "自动画布在首次协商后、下次正常启动时生效。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the first negotiation, the automatic canvas takes effect on the next normal start."
+          }
+        }
+      }
+    },
+    "加入仪表 Wi-Fi 后启动 CarPlay。车型说明和连接参数可在连接设置中查看。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join the instrument Wi-Fi and start CarPlay. Vehicle instructions and connection parameters are in Connection Settings."
+          }
+        }
+      }
+    },
+    "iPhone 锁定时，系统可能要求先解锁。需要自动投屏时，请在仪表设置中启用「检测到仪表后自动启动」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the iPhone is locked, iOS may require unlocking first. For automatic projection, enable automatic start on instrument detection in Instrument Settings."
+          }
+        }
+      }
+    },
+    "默认关闭。支持的档位会在仪表设置显示此开关。加入仪表 Wi-Fi 后，退出设置并保持 App 在前台。收到仪表应答后会自动启动。手动停止后，可重新打开开关以在同一网络重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default. Supported modes show this switch in Instrument Settings. Join the instrument Wi-Fi, exit settings and keep the app in the foreground. It starts automatically on an instrument reply. After a manual stop, re-enable the switch to retry on the same network."
+          }
+        }
+      }
+    },
+    "跟随仪表上报尺寸": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow reported instrument dimensions"
+          }
+        }
+      }
+    },
+    "初始 CarPlay 画布": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Initial CarPlay Canvas"
+          }
+        }
+      }
+    },
+    "本机最近画面入队：{1} · {2}": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机最近画面入队：{1} · {2}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent local picture enqueue: {1} · {2}"
+          }
+        }
+      }
+    },
     "原生音频由用户开关决定，默认开启；设置自动保存，下次连接时生效。": {
       "extractionState": "manual",
       "localizations": {
@@ -646,17 +773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vehicle information"
-          }
-        }
-      }
-    },
-    "暂无实时车辆遥测数据": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live vehicle telemetry unavailable"
           }
         }
       }
@@ -3794,155 +3910,6 @@
         }
       }
     },
-    "AirPlay HLS 已就绪：{1}": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay HLS ready: {1}"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay HLS 已就绪：{1}"
-          }
-        }
-      }
-    },
-    "AirPlay 分段": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay segment"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 分段"
-          }
-        }
-      }
-    },
-    "AirPlay 已恢复接收新画面。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay is receiving new frames again."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 已恢复接收新画面。"
-          }
-        }
-      }
-    },
-    "AirPlay 已暂停，可以重试。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay is paused. You can retry."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 已暂停，可以重试。"
-          }
-        }
-      }
-    },
-    "AirPlay 播放器：item={1} time={2} 外部视频={3} 路由={4} 等待={5} 错误={6}": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay player: item={1} time={2} externalVideo={3} route={4} waiting={5} error={6}"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 播放器：item={1} time={2} 外部视频={3} 路由={4} 等待={5} 错误={6}"
-          }
-        }
-      }
-    },
-    "AirPlay 播放服务": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay Playback Service"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 播放服务"
-          }
-        }
-      }
-    },
-    "AirPlay 正在缓冲画面…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay is buffering…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 正在缓冲画面…"
-          }
-        }
-      }
-    },
-    "AirPlay 画面加载失败，可以重试。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay video failed to load. Try again."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 画面加载失败，可以重试。"
-          }
-        }
-      }
-    },
-    "AirPlay 缓冲时间较长，可以重试。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay is taking longer to buffer. You can retry."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 缓冲时间较长，可以重试。"
-          }
-        }
-      }
-    },
     "AirPlay 身份创建失败：{1}": {
       "extractionState": "manual",
       "localizations": {
@@ -3956,56 +3923,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "AirPlay 身份创建失败：{1}"
-          }
-        }
-      }
-    },
-    "AirPlay 连接": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay Connection"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 连接"
-          }
-        }
-      }
-    },
-    "AirPlay 长时间未收到新画面，重新建立 CarPlay 会话": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No new AirPlay frames; reconnecting CarPlay"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 长时间未收到新画面，重新建立 CarPlay 会话"
-          }
-        }
-      }
-    },
-    "AirPlay（实验）": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay (Experimental)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay（实验）"
           }
         }
       }
@@ -6689,23 +6606,6 @@
         }
       }
     },
-    "上次设备：{1}": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous Device: {1}"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上次设备：{1}"
-          }
-        }
-      }
-    },
     "上次配对尚未收到车辆确认。点击「建立本机配对」继续发送同一份待确认密钥，再按 P 键确认。": {
       "extractionState": "stale",
       "localizations": {
@@ -8342,23 +8242,6 @@
         }
       }
     },
-    "使用仪表时先加入仪表 Wi-Fi，再按首页连接卡的顺序操作。CarLife 先打开车机上的 CarLife；AirPlay 在首页选接收设备。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For a dashboard, join its Wi-Fi first and follow the connection card on the home screen. For CarLife, open CarLife on the head unit first. For AirPlay, select a receiver on the home screen."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用仪表时先加入仪表 Wi-Fi，再按首页连接卡的顺序操作。CarLife 先打开车机上的 CarLife；AirPlay 在首页选接收设备。"
-          }
-        }
-      }
-    },
     "使用说明": {
       "extractionState": "manual",
       "localizations": {
@@ -9120,23 +9003,6 @@
         }
       }
     },
-    "其他资源": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other resource"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "其他资源"
-          }
-        }
-      }
-    },
     "兼容信道": {
       "extractionState": "manual",
       "localizations": {
@@ -9555,23 +9421,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "初始 SETUP 前请求了屏幕流"
-          }
-        }
-      }
-    },
-    "初始化段": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Initialization segment"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "初始化段"
           }
         }
       }
@@ -11867,23 +11716,6 @@
         }
       }
     },
-    "在主界面的 AirPlay 连接卡选择设备。画面有缓冲，触控在 iPhone 上操作，声音沿用 iPhone 或车机蓝牙。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a device in the AirPlay connection card on the home screen. Video is buffered; control it from the iPhone. Audio continues through the iPhone or the head unit’s Bluetooth."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在主界面的 AirPlay 连接卡选择设备。画面有缓冲，触控在 iPhone 上操作，声音沿用 iPhone 或车机蓝牙。"
-          }
-        }
-      }
-    },
     "在接收设备上打开 HTTP 接收页，点「配置 HTTPS」，再按页面步骤为该设备安装证书。": {
       "extractionState": "manual",
       "localizations": {
@@ -13716,22 +13548,6 @@
         }
       }
     },
-    "已超过 10 秒未收到新画面，可重试连接 CarPlay。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No new frames for over 10 seconds. Retry to reconnect CarPlay."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已超过 10 秒未收到新画面，可重试连接 CarPlay。"
-          }
-        }
-      }
-    },
     "已载入": {
       "extractionState": "manual",
       "localizations": {
@@ -13929,18 +13745,18 @@
         }
       }
     },
-    "开发与测试贡献": {
+    "项目参考与车型适配": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Development and testing contributions"
+            "value": "Project references and vehicle compatibility"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开发与测试贡献"
+            "value": "项目参考与车型适配"
           }
         }
       }
@@ -14470,22 +14286,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "感谢帮助实车复测、提供资料和反馈的朋友。"
-          }
-        }
-      }
-    },
-    "感谢每一位同行者": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thank you for your support"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "感谢每一位同行者"
           }
         }
       }
@@ -15257,23 +15057,6 @@
         }
       }
     },
-    "播放列表": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Playlist"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "播放列表"
-          }
-        }
-      }
-    },
     "播放端口": {
       "extractionState": "manual",
       "localizations": {
@@ -15287,23 +15070,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "播放端口"
-          }
-        }
-      }
-    },
-    "播放端口请输入 1–65535。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter a playback port from 1 to 65535."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "播放端口请输入 1–65535。"
           }
         }
       }
@@ -18205,23 +17971,6 @@
         }
       }
     },
-    "正在准备直播画面…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparing Live Video…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在准备直播画面…"
-          }
-        }
-      }
-    },
     "正在启动接收服务…": {
       "extractionState": "manual",
       "localizations": {
@@ -18313,23 +18062,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在投屏 · 1024×480 · H.264"
-          }
-        }
-      }
-    },
-    "正在投放到 {1}": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming to {1}"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在投放到 {1}"
           }
         }
       }
@@ -18752,6 +18484,17 @@
         }
       }
     },
+    "正在连接亿连设备…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to EasyConn device…"
+          }
+        }
+      }
+    },
     "正在连接摩托车仪表…": {
       "localizations": {
         "en": {
@@ -18826,23 +18569,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在通过 {1} 发布 {2}"
-          }
-        }
-      }
-    },
-    "正在通过 AirPlay 投放": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming via AirPlay"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在通过 AirPlay 投放"
           }
         }
       }
@@ -19841,23 +19567,6 @@
         }
       }
     },
-    "画面已就绪，可选择设备。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Video Ready. Select a Device."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "画面已就绪，可选择设备。"
-          }
-        }
-      }
-    },
     "画面比例": {
       "extractionState": "manual",
       "localizations": {
@@ -20150,23 +19859,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "视频 TCP 通道已连接"
-          }
-        }
-      }
-    },
-    "视频分段": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Video segment"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "视频分段"
           }
         }
       }
@@ -24915,23 +24607,6 @@
         }
       }
     },
-    "选择 AirPlay 设备": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select an AirPlay Device"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择 AirPlay 设备"
-          }
-        }
-      }
-    },
     "选择 iPad 接收端": {
       "extractionState": "manual",
       "localizations": {
@@ -25275,23 +24950,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "重试"
-          }
-        }
-      }
-    },
-    "重试 AirPlay": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retry AirPlay"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重试 AirPlay"
           }
         }
       }
@@ -29476,22 +29134,6 @@
         }
       }
     },
-    "AirPlay 播放时间未推进，可以重试。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay playback time is not advancing. You can retry."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay 播放时间未推进，可以重试。"
-          }
-        }
-      }
-    },
     "CarPlay窗口已开启": {
       "extractionState": "manual",
       "localizations": {
@@ -29539,23 +29181,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅对当前互联方式生效"
-          }
-        }
-      }
-    },
-    "使用仪表时先加入仪表 Wi-Fi，再按互联模式中的仪表说明操作。CarLife 先打开车机上的 CarLife；AirPlay 在互联模式中选择接收设备。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For an instrument display, join its Wi-Fi first, then follow the instrument instructions under Interconnection mode. For CarLife, open CarLife on the head unit first. For AirPlay, select a receiving device under Interconnection mode."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用仪表时先加入仪表 Wi-Fi，再按互联模式中的仪表说明操作。CarLife 先打开车机上的 CarLife；AirPlay 在互联模式中选择接收设备。"
           }
         }
       }
@@ -29747,23 +29372,6 @@
         }
       }
     },
-    "正在连接 AirPlay…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecting to AirPlay…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在连接 AirPlay…"
-          }
-        }
-      }
-    },
     "点击复制访问地址:{1}": {
       "extractionState": "manual",
       "localizations": {
@@ -29896,23 +29504,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请等待系统 Wi-Fi 连接请求完成。"
-          }
-        }
-      }
-    },
-    "请选择 AirPlay 设备": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Please select an AirPlay device"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请选择 AirPlay 设备"
           }
         }
       }
@@ -30168,23 +29759,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dock"
-          }
-        }
-      }
-    },
-    "清晰度": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清晰度"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quality"
           }
         }
       }
@@ -31520,16 +31094,6 @@
         }
       }
     },
-    "AirPlay 设置": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AirPlay Settings"
-          }
-        }
-      }
-    },
     "先在系统设置连接 Wi-Fi，再在 DerPlay 的「Wi-Fi 网络」确认当前网络。": {
       "localizations": {
         "en": {
@@ -31556,16 +31120,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CarPlay Display Area"
-          }
-        }
-      }
-    },
-    "使用仪表时先加入仪表 Wi-Fi，再按连接设置中的仪表说明操作。CarLife 先打开车机上的 CarLife；AirPlay 在连接设置中选择接收设备。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For an instrument, join its Wi-Fi and follow the instrument instructions in Connection Settings. For CarLife, open CarLife on the head unit first. For AirPlay, select the receiving device in Connection Settings."
           }
         }
       }
@@ -32903,7 +32457,7 @@
         }
       }
     },
-    "画面卡顿：请在「连接设置」中调整清晰度、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。": {
+    "画面卡顿：请在「连接设置」中调整分辨率、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。": {
       "extractionState": "manual",
       "localizations": {
         "en": {

@@ -75,7 +75,7 @@ print("PASS: per-stream decoder/flow ownership and targeted teardown wiring (sta
 # Explicitly negotiated private voice may use a dedicated host sink. Browser
 # subscribers cannot acquire it through the ordinary media callback.
 host = (root / "App/Protocols/CarPlay/Receiver/NativeReceiver.swift").read_text()
-server = (root / "App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift").read_text()
+server = (root / "App/DerPlay/Outputs/Browser/VideoOutputServer.swift").read_text()
 assert 'if configuration.effectiveBrowserAudio, isCall || isSiri {' in host
 assert 'let recipient = server.callAudioRecipient() else { return nil }' in host
 assert 'stamp: stamp, recipient: recipient, isCurrent: isCurrent' in host

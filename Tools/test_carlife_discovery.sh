@@ -6,7 +6,7 @@ trap 'rm -rf "$work_dir"' EXIT
 {
   printf 'import Foundation\nimport AVFoundation\n'
   sed -n '/^struct VehiclePCM16 {/,/^}/p' "$project_root/App/Protocols/CarLink/CarLinkDirect.swift"
-  sed -n '/^enum BrowserPCM16 {/,/^}/p' "$project_root/App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift"
+  sed -n '/^enum BrowserPCM16 {/,/^}/p' "$project_root/App/DerPlay/Outputs/Browser/VideoOutputServer.swift"
 } > "$work_dir/VehiclePCM16.swift"
 xcrun swiftc -parse-as-library -swift-version 5 \
   "$project_root"/Sources/DerPlayProtocolCore/{Binary,VideoCodec,AnnexB,Localization}.swift \

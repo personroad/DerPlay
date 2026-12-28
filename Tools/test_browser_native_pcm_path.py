@@ -17,7 +17,7 @@ parser.add_argument("--static-only", action="store_true", help="Check source rou
 args = parser.parse_args()
 source = (ROOT / "App/Protocols/CarPlay/Media/CarPlayAudio.swift").read_text()
 session = (ROOT / "App/Protocols/CarPlay/Media/CarPlayMediaSession.swift").read_text()
-wire = (ROOT / "App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift").read_text()
+wire = (ROOT / "App/DerPlay/Outputs/Browser/VideoOutputServer.swift").read_text()
 
 # A07: native capture uses a persistent converter and only selects SRC
 # quality when the negotiated and hardware rates differ.

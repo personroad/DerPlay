@@ -9,7 +9,7 @@ def text(p): return (root/p).read_text()
 contract=root/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift'
 car=text('App/Protocols/CarLife/CarLifeOutput.swift')
 property_code=car[car.index('    var declaredAudioChannels:'):car.index('    private var callPlaybackID:')]
-video=text('App/DerPlay/Outputs/BrowserAndAirPlay/VideoOutputServer.swift')
+video=text('App/DerPlay/Outputs/Browser/VideoOutputServer.swift')
 parser=video.split('audioCurrentChannels: ',2)[2].split(',\n                supportsAAC:',1)[0]
 numeric_helpers=video[video.index('            func number(_ key:'):video.index('            func bool(_ key:')]
 # The only extracted methods are actual production expressions; protocol state is a fixture.

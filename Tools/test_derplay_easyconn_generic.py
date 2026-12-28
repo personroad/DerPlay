@@ -23,7 +23,7 @@ def run(root, validate):
     pxc = source('Protocols/EasyConn/PxcConnection.swift','PxcConnection.swift').read_text()
     cfmoto = source('Protocols/EasyConn/EasyConnVideoOutput.swift','CfmotoOutput.swift').read_text()
     controller = source('DerPlay/UI/ReceiverViewController.swift','ReceiverViewController.swift').read_text()
-    menu = extract(controller, '    private enum HeadUnitOutput: Int {', '    private var airPlayStreamID:')
+    menu = extract(controller, '    private enum HeadUnitOutput: Int {', '    private let vehiclePresetStore =' if root.resolve() == ROOT.resolve() else '    private var airPlayStreamID:')
     variant = (extract(pxc, '    enum Variant:', '    private enum Port')
                if '    enum Variant:' in pxc else 'typealias Variant = PxcSessionVariant\ntypealias MediaSize = ProjectionVideoFormat')
     capture = extract(pxc, '    struct CaptureConfiguration', '    func start() throws')
@@ -350,10 +350,10 @@ def main():
     current=run(ROOT,True)
     baseline=json.loads(REFERENCE.read_text())
     # User approved retirement of three DerPlay-only motorcycle experiment entries.
-    # Compare every original row by stable ID; only four protocol positions changed.
+    # Compare every original row by stable ID, except explicitly retired outgoing video mode.
     original = baseline['menu']
     original_by_mode = {row[1]: row for row in original}
-    expected = [original_by_mode[mode] for mode in ['browser','airPlay','carLinkDirect','carLife']]
+    expected = [original_by_mode[mode] for mode in ['browser','carLinkDirect','carLife']]
     expected += [['206','automotiveEasyConn','亿连','automotiveEasyConn','true']]
     expected += [row for row in original if row[1] not in {'browser','airPlay','carLinkDirect','carLife'}]
     new_rows = [["68","wuyangNWF150","五羊本田 NWF150 智能扶手版（实验）","wuyangNWF150","true"], ["69","storr500","高金 STORR500 铁甲蛹（实验）","storr500","true"], ["70","vogeDS625X","无极 DS625X（2026 款）（实验）","vogeDS625X","true"], ["64","cfmoto450MT","春风 450MT（实验）","cfmoto450MT","true"], ["65","cfmoto450NK","春风 450NK（实验）","cfmoto450NK","true"], ["66","cfmoto675NK","春风 675NK（实验）","cfmoto675NK","true"], ["67","cfmoto800NKAdvanced","春风 800NK Advanced（实验）","cfmoto800NKAdvanced","true"]]
@@ -379,6 +379,6 @@ def main():
         assert [current_row[index] for index in technical_fields] == [historical_row[index] for index in technical_fields], \
             f'unapproved Build50 technical profile change for {current_row[0]}'
     assert current['profiles'][-1][0] == 'automotiveEasyConn'
-    print('PASS: 64 unchanged upstream mode identities/routing, one unified EasyConn entry; seven new experimental IDs; old profiles unchanged except two explicit heartbeat ports and pinned 2025 raster.')
+    print('PASS: 63 retained upstream mode identities/routing (outgoing AirPlay retired), one unified EasyConn entry; seven new experimental IDs; old profiles unchanged except two explicit heartbeat ports and pinned 2025 raster.')
 
 if __name__=='__main__': main()
