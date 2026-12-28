@@ -55,16 +55,25 @@ final class NativeReceiver {
     private var inputState = ProjectionInputState(contactCount: ProjectionDisplayCompatibility.touchContacts)
     private var generation: UUID { runtime.generation }
     private var usesKoveVideoLifecycle = false
+    // Confined to NativeReceiver.queue. A newer dashboard poll supersedes any older
+    // provider read that is still waiting on a protocol-specific queue.
+    private var outputPictureReadID: UUID?
     func readBrowserPlayerStats(_ completion: @escaping (String) -> Void) { videoOutput.readPlayerStats(completion) }
     enum OutputPictureMode { case browser, carLife, carLinkDirect, easyConn, cfmoto5, cfmoto62, tailing, tailingSeven, ninebot, zeeho, zeeho62, kove24, kove800XEY, eylink, zxmoto, motorcycle, declared, unavailable }
     func readOutputPicture(mode: OutputPictureMode, completion: @escaping (OutputPictureSnapshot?) -> Void) {
         queue.async { [weak self] in
             guard let self else { return }
             let run = self.generation
+            let readID = UUID()
+            self.outputPictureReadID = readID
             let deliver: (OutputPictureSnapshot?) -> Void = { [weak self] value in
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.runtime.isCurrent(run) else { completion(nil); return }
-                    completion(value)
+                guard let self else { return }
+                self.queue.async { [weak self] in
+                    guard let self, self.outputPictureReadID == readID, self.runtime.isCurrent(run) else { return }
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.runtime.isCurrent(run) else { completion(nil); return }
+                        completion(value)
+                    }
                 }
             }
             switch mode {
@@ -1362,6 +1371,7 @@ final class NativeReceiver {
         log(CWL("关键帧已到达（{1} ms，{2} 次请求）", [String(describing: completion.elapsedMilliseconds), String(describing: completion.attempts)]))
     }
     private func stopOnQueue() {
+        outputPictureReadID = nil
         zeehoConfirmHeld = false
         let retiringRun = generation
         runtime.stop(cancelListener: { $0.stop() }, resetBeforeOutputs: {

@@ -330,8 +330,19 @@ struct OutputPictureSnapshot: Equatable, Sendable {
             } else { self.width = nil; self.height = nil }
         }
     }
-    let format: Format
+
+    /// Changes whenever the sender starts a new output session or explicitly resets its
+    /// telemetry. The dashboard uses this to retire a previous session's cached values.
+    let sessionID: UUID
+    /// Nil means this session has not successfully completed a picture yet.
+    let format: Format?
     let fps: Double?
+
+    init(sessionID: UUID = UUID(), format: Format?, fps: Double?) {
+        self.sessionID = sessionID
+        self.format = format
+        self.fps = fps.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+    }
 }
 
 final class OutputPictureTelemetry: @unchecked Sendable {
@@ -342,7 +353,9 @@ final class OutputPictureTelemetry: @unchecked Sendable {
     private var last: TimeInterval?
     private var count = 0
     private var fps: Double?
-    private static let staleAfter: TimeInterval = 2
+    // A long idle gap ends the current sampling window, not the last confirmed rate.
+    // 750 ms is well above normal inter-frame spacing for supported projection outputs.
+    private static let samplingGap: TimeInterval = 0.75
 
     var token: UUID { lock.withLock { epoch } }
 
@@ -352,7 +365,7 @@ final class OutputPictureTelemetry: @unchecked Sendable {
         }
     }
 
-    /// Call exactly once per successfully submitted complete picture at the final output boundary.
+    /// Call exactly once per successfully completed complete picture at the final output boundary.
     /// Asynchronous writers capture the epoch before submitting, never after completion.
     func record(_ observed: OutputPictureSnapshot.Format, token: UUID? = nil,
                 at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
@@ -360,23 +373,31 @@ final class OutputPictureTelemetry: @unchecked Sendable {
         lock.withLock {
             guard token == nil || token == epoch else { return }
             if let last, now < last { return }
-            if format != observed || start == nil || last.map({ now - $0 >= Self.staleAfter }) == true {
+            if format != observed || start == nil {
                 format = observed; start = now; last = now; count = 0; fps = nil
+                return
+            }
+            if let last, now - last >= Self.samplingGap {
+                // Pause/stall: restart measurement on the next active burst while retaining
+                // the most recently measured FPS for this same output session and format.
+                start = now; self.last = now; count = 0
                 return
             }
             last = now; count += 1
             if let start, now - start >= 1 {
-                fps = Double(count) / (now - start)
+                let measured = Double(count) / (now - start)
+                if measured.isFinite, measured > 0 { fps = measured }
                 self.start = now; count = 0
             }
         }
     }
 
+    /// Return the last confirmed session state even while the source is temporarily idle.
+    /// An empty snapshot is intentional: it carries the current epoch so callers can clear
+    /// values cached from a previous connection before this session's first successful frame.
     func snapshot(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> OutputPictureSnapshot? {
-        lock.withLock {
-            guard now.isFinite, let format, let last, now >= last, now - last < Self.staleAfter else { return nil }
-            return .init(format: format, fps: fps)
-        }
+        guard now.isFinite else { return nil }
+        return lock.withLock { .init(sessionID: epoch, format: format, fps: fps) }
     }
 }
 

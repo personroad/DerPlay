@@ -71,6 +71,7 @@ final class CarLinkDirect {
     var onKeyframe: (() -> Void)?
 
     private let queue: DispatchQueue
+    private var outputPictureSessionID = UUID()
     #if CARLINK_DIRECT
     private var session: OpaquePointer?
     private var timer: DispatchSourceTimer?
@@ -99,6 +100,7 @@ final class CarLinkDirect {
 
     func start(headUnit: String, localIP: String, fps: Int) {
         stop()
+        outputPictureSessionID = UUID()
         #if CARLINK_DIRECT
         guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             onState?(CWL("无法打开 CarLink 配对存储。"))
@@ -132,6 +134,7 @@ final class CarLinkDirect {
             if pairingID != nil { onPairingEnded?() }
         }
         session = nil
+        outputPictureSessionID = UUID()
         microphone = nil
         pairingID = nil
         parameterSets = VideoParameterSets(codec: .h264)
@@ -192,14 +195,17 @@ final class CarLinkDirect {
         guard let session, !failed else { return nil }
         var codec: UInt32 = 0, width: UInt32 = 0, height: UInt32 = 0
         var fps: Double = -1
-        guard cw_clink_picture_snapshot(session, &codec, &width, &height, &fps) else { return nil }
+        guard cw_clink_picture_snapshot(session, &codec, &width, &height, &fps) else {
+            return .init(sessionID: outputPictureSessionID, format: nil, fps: nil)
+        }
         let name: String
         switch codec {
         case 264: name = "H.264"
         case 265: name = "H.265"
-        default: return nil
+        default: return .init(sessionID: outputPictureSessionID, format: nil, fps: nil)
         }
-        return .init(format: .init(codec: name, width: Int(width), height: Int(height)),
+        return .init(sessionID: outputPictureSessionID,
+                     format: .init(codec: name, width: Int(width), height: Int(height)),
                      fps: fps.isFinite && fps >= 0 ? fps : nil)
         #else
         return nil

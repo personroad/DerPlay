@@ -39,22 +39,23 @@ with tempfile.TemporaryDirectory() as td:
 final class Reader {
     var session: OpaquePointer?
     var failed = false
+    var outputPictureSessionID = UUID()
 '''+method+'''}
 let r = Reader()
 precondition(r.outputPictureSnapshot() == nil)
 #if CARLINK_DIRECT
 r.session = OpaquePointer(bitPattern: 1)
-precondition(r.outputPictureSnapshot() == nil)
+precondition(r.outputPictureSnapshot()?.format == nil)
 r.session = OpaquePointer(bitPattern: 2)
-precondition(r.outputPictureSnapshot()?.format.codec == "H.264")
+precondition(r.outputPictureSnapshot()?.format?.codec == "H.264")
 precondition(r.outputPictureSnapshot()?.fps == nil)
 r.session = OpaquePointer(bitPattern: 3)
 precondition(r.outputPictureSnapshot()?.format == .init(codec: "H.265", width: 1280, height: 720))
 precondition(r.outputPictureSnapshot()?.fps == 29.5)
 r.session = OpaquePointer(bitPattern: 4)
-precondition(r.outputPictureSnapshot() == nil)
+precondition(r.outputPictureSnapshot()?.format == nil)
 r.session = OpaquePointer(bitPattern: 5)
-precondition(r.outputPictureSnapshot()?.format.width == nil && r.outputPictureSnapshot()?.fps == nil)
+precondition(r.outputPictureSnapshot()?.format?.width == nil && r.outputPictureSnapshot()?.fps == nil)
 r.failed = true
 precondition(r.outputPictureSnapshot() == nil)
 #else

@@ -45,7 +45,12 @@ final class CarLifeOutput {
     private let videoDiagnostics = ProjectionVideoDiagnostics()
 
     func readOutputPicture(_ completion: @escaping (OutputPictureSnapshot?) -> Void) {
-        queue.async { [weak self] in completion(self?.session?.outputPictures.snapshot()) }
+        queue.async { [weak self] in
+            guard let session = self?.session, session.active else { completion(nil); return }
+            // snapshot() includes an empty session marker before the first successful frame,
+            // and retains the last confirmed format/FPS during temporary output pauses.
+            completion(session.outputPictures.snapshot())
+        }
     }
     private let videoIngressLock = NSLock()
     private var videoIngress: [QueuedVideo] = []
@@ -1618,7 +1623,9 @@ private final class Session {
     private var navigationExpiryScheduled = false
     private static let navigationIdle: DispatchTimeInterval = .milliseconds(700)
     private var lastBufferedMedia: UInt64?
-    private var framesSent = 0
+    private var framesSubmitted = 0
+    private let framesWriteLock = NSLock()
+    private var framesWriteCompleted = 0
     private var videoLinkHasPicture = false
     private var waitingForKeyframe = true
     private var parameterSetsSent = false
@@ -2326,11 +2333,16 @@ private final class Session {
             return (1...5).contains(type) || (19...21).contains(type)
         }
         let submitted = ProcessInfo.processInfo.systemUptime
+        // `send` admission is not output evidence. The telemetry below is updated only from
+        // the Network.framework contentProcessed callback after the complete picture write.
         guard send(2, 131073, payload, onWrite: { [weak self, weak videoLink] succeeded in
             guard let self, let videoLink, self.active, self.channels[2] === videoLink else { return }
             if succeeded {
                 self.videoDiagnostics?.written(bytes: payloadBytes, seconds: ProcessInfo.processInfo.systemUptime - submitted)
-                if isPicture, self.streaming { self.outputPictures.record(pictureFormat, token: telemetryToken) }
+                if isPicture {
+                    self.framesWriteLock.withLock { self.framesWriteCompleted += 1 }
+                    if self.streaming { self.outputPictures.record(pictureFormat, token: telemetryToken) }
+                }
             } else {
                 self.videoDiagnostics?.drop(.writeFailed)
             }
@@ -2342,7 +2354,7 @@ private final class Session {
         drainingVideo = false
         if sentLegacyParameterSets { parameterSetsSent = true }
         waitingForKeyframe = false
-        framesSent += 1
+        framesSubmitted += 1
         if !videoLinkHasPicture {
             videoLinkHasPicture = true
             onState?(CWL("CarLife：正在向车机 {1} 发送 CarPlay 画面", [String(describing: peer)]))
@@ -2528,7 +2540,10 @@ private final class Session {
         outputPictures.reset()
         pendingPeerFeatures = nil
         pendingVideoInit = nil
-        log?(CWL("会话结束：{1}（已发送 {2} 帧）", [String(describing: reason), String(describing: framesSent)]))
+        let completedWrites = framesWriteLock.withLock { framesWriteCompleted }
+        log?(CWL("会话结束：{1}（已提交 {2} 帧，TCP写入完成 {3} 帧）", [
+            String(describing: reason), String(describing: framesSubmitted), String(describing: completedWrites)
+        ]))
         channels.values.forEach { $0.connection.cancel() }
         channels.removeAll()
         releaseTouches()

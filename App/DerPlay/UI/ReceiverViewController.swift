@@ -814,6 +814,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var homeOutputTimer: Timer?
     private var homeOutputRun = UUID()
     private var homeOutputReadPending = false
+    private var homeOutputReadID: UUID?
     private var homeOutputReadStarted: TimeInterval = 0
     private var identity: AccessoryIdentity?
     private weak var derPlayIdentityPicker: UIDocumentPickerViewController?
@@ -6120,7 +6121,7 @@ extension ReceiverViewController {
 
     private func resetHomeOutputObservation() {
         homeOutputTimer?.invalidate(); homeOutputTimer = nil
-        homeOutputRun = UUID(); homeOutputReadPending = false; homeOutputPicture = nil
+        homeOutputRun = UUID(); homeOutputReadPending = false; homeOutputReadID = nil; homeOutputPicture = nil
         guard running else { scheduleDashboardRefresh(); return }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.refreshHomeOutputPicture() }
         homeOutputTimer = timer
@@ -6131,10 +6132,11 @@ extension ReceiverViewController {
     private func refreshHomeOutputPicture() {
         guard running else { return }
         if homeOutputReadPending {
-            if ProcessInfo.processInfo.systemUptime - homeOutputReadStarted >= 2, homeOutputPicture != nil {
-                homeOutputPicture = nil; scheduleDashboardRefresh()
-            }
-            return
+            guard ProcessInfo.processInfo.systemUptime - homeOutputReadStarted >= 2 else { return }
+            // Retire a stalled read and allow the next timer tick to retry. Keep the last
+            // confirmed picture; a slow snapshot read is not evidence of a stopped sender.
+            homeOutputReadPending = false
+            homeOutputReadID = nil
         }
         if outputMode == .browser && !videoOutputSwitch.isOn {
             homeOutputPicture = videoSurface.outputPictures.snapshot()
@@ -6167,12 +6169,28 @@ extension ReceiverViewController {
             } else { mode = .unavailable }
         }
         let run = homeOutputRun
+        let readID = UUID()
+        homeOutputReadID = readID
         homeOutputReadPending = true
         homeOutputReadStarted = ProcessInfo.processInfo.systemUptime
         receiver.readOutputPicture(mode: mode) { [weak self] snapshot in
-            guard let self, self.running, self.homeOutputRun == run else { return }
+            guard let self, self.running, self.homeOutputRun == run,
+                  self.homeOutputReadID == readID else { return }
             self.homeOutputReadPending = false
-            self.homeOutputPicture = ProcessInfo.processInfo.systemUptime - self.homeOutputReadStarted < 2 ? snapshot : nil
+            self.homeOutputReadID = nil
+            if let snapshot {
+                // A new telemetry epoch means a new sender connection: replace even an
+                // empty snapshot so no values from the previous session remain visible.
+                if self.homeOutputPicture?.sessionID != snapshot.sessionID {
+                    self.homeOutputPicture = snapshot
+                } else if snapshot.format != nil {
+                    self.homeOutputPicture = snapshot
+                }
+                // A same-session empty snapshot cannot erase the last confirmed picture.
+            } else {
+                // The provider is no longer active; do not carry its values into a later run.
+                self.homeOutputPicture = nil
+            }
             self.scheduleDashboardRefresh()
         }
     }
@@ -6204,14 +6222,12 @@ extension ReceiverViewController {
                     }
                 }
             }
-            if self.running {
-                let picture = self.homeOutputPicture
+            if self.running, let picture = self.homeOutputPicture, let format = picture.format {
                 let resolution: String
-                if let width = picture?.format.width, let height = picture?.format.height { resolution = "\(width)×\(height)" }
+                if let width = format.width, let height = format.height { resolution = "\(width)×\(height)" }
                 else { resolution = "—" }
-                let codec = picture?.format.codec ?? "—"
-                let fps = picture?.fps.map { String(format: "%.1f FPS", $0) } ?? "— FPS"
-                lines.append(CWL("输出：{1} · {2} · {3}", [resolution, codec, fps]))
+                let fps = picture.fps.map { String(format: "%.1f FPS", $0) } ?? "— FPS"
+                lines.append(CWL("输出：{1} · {2} · {3}", [resolution, format.codec, fps]))
             }
             let address = self.outputMode == .browser && self.videoOutputSwitch.isOn && self.running
                 ? self.browserURL : nil

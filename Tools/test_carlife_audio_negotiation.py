@@ -212,7 +212,8 @@ private final class Session {
     var callMicUnavailable: ((String) -> Void)?
     var callMicDeadline: DispatchTime?
     var onState: ((String) -> Void)?, log: ((String) -> Void)?
-    var framesSent = 0, skips = 0
+    var framesSubmitted = 0, skips = 0
+    let framesWriteLock = NSLock(); var framesWriteCompleted = 0
     var videoDiagnostics: ProjectionVideoDiagnostics?
     var profile: Profile? = .legacy
     var packets: [Data] = []

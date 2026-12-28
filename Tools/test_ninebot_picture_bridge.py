@@ -24,11 +24,11 @@ let socket = NinebotUDPSocket()
 let link = try NinebotKCPVideo(socket: socket, conversation: 17, resumeAt: UInt32.max)
 let format = OutputPictureSnapshot.Format(codec: "H.264", width: 1280, height: 720)
 let offered = try link.enqueueFrame([Data(repeating: 0x55, count: 1400), Data(repeating: 0x66, count: 100)], pictureFormat: format)
-precondition(offered && link.outputPictureSnapshot() == nil)
+precondition(offered && link.outputPictureSnapshot()?.format == nil)
 let now = ProcessInfo.processInfo.systemUptime
 socket.reject = true
 _ = try link.poll(at: now)
-precondition(link.outputPictureSnapshot() == nil && socket.written.isEmpty)
+precondition(link.outputPictureSnapshot()?.format == nil && socket.written.isEmpty)
 socket.reject = false
 _ = try link.poll(at: now + 1)
 precondition(link.outputPictureSnapshot()?.format == format && !socket.written.isEmpty)

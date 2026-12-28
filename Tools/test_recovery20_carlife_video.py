@@ -31,7 +31,8 @@ struct VideoGeometry { struct Raster { let width:Int; let height:Int }; var obse
 final class Session {
  enum Profile {case current,legacy}
  var profile:Profile?, projectionReady=true, streaming=false, active=true, videoRequiresStart=false, videoLinkHasPicture=false, hasRequestedVideo=false
- var waitingForKeyframe=true, parameterSetsSent=false, drainingVideo=false, framesSent=0, skips=0
+ var waitingForKeyframe=true, parameterSetsSent=false, drainingVideo=false, framesSubmitted=0, skips=0
+ let framesWriteLock = NSLock(); var framesWriteCompleted = 0
  var channels=[1:Link(),2:Link()], peer="fixture", fps=30
  let outputPictures=PictureStore(); var videoGeometry=VideoGeometry()
  var lastKeyframeRequest=DispatchTime(uptimeNanoseconds:0), lastSent=DispatchTime.now()
@@ -83,7 +84,7 @@ func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet(
    out.append(annex(sets(a[0])));precondition(!session.waitingForKeyframe && !session.drainingVideo)
    // Change arrives separately from the picture: both profiles must wait for a new IDR.
    out.append(annex(sets(b[0])));precondition(session.waitingForKeyframe && session.drainingVideo && !session.parameterSetsSent,"changed parameters must retire the old prediction chain")
-   out.append(annex(picture(b[1])));precondition(session.framesSent==12,"dependent frame after a format change must not escape")
+   out.append(annex(picture(b[1])));precondition(session.framesSubmitted==12,"dependent frame after a format change must not escape")
    session.lastKeyframeRequest = .now() - .seconds(1);let before=requests;session.tick();precondition(requests==before+1)
    for unit in b[6...] {out.append(annex(unit))}
    let all=try session.packets();let second=Array(all.dropFirst(12));precondition(second.count==6 && !session.waitingForKeyframe && !session.drainingVideo)
@@ -109,41 +110,41 @@ func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet(
    var resetRequests=0;resetSession.onKeyframeRequest={_ in resetRequests+=1};resetSession.start()
    resetOut.append(annex(a[0]));let beforeReset=resetRequests;resetSession.reset()
    precondition(resetRequests==beforeReset+1 && resetSession.waitingForKeyframe && resetSession.drainingVideo)
-   resetOut.append(annex(a[1]));precondition(resetSession.framesSent==1)
+   resetOut.append(annex(a[1]));precondition(resetSession.framesSubmitted==1)
    resetOut.append(annex(a[6]));let resetPackets=try resetSession.packets();precondition(resetPackets.count==2)
    let resetUnits=try AnnexB.units(in:resetPackets[1]);precondition(sets(resetUnits).count==2)
    // A format change with a keyframe cannot jump ahead of already submitted old TCP bytes.
    let drain=Output(),s2=Session(profile);drain.session=s2;s2.start();drain.append(annex(a[0]))
-   s2.channels[2]!.pendingBytes=32;drain.append(annex(b[0]));precondition(s2.framesSent==1 && s2.waitingForKeyframe)
-   s2.channels[2]!.pendingBytes=0;drain.append(annex(b[1]));precondition(s2.framesSent==1)
-   drain.append(annex(b[6]));precondition(s2.framesSent==2 && !s2.drainingVideo)
+   s2.channels[2]!.pendingBytes=32;drain.append(annex(b[0]));precondition(s2.framesSubmitted==1 && s2.waitingForKeyframe)
+   s2.channels[2]!.pendingBytes=0;drain.append(annex(b[1]));precondition(s2.framesSubmitted==1)
+   drain.append(annex(b[6]));precondition(s2.framesSubmitted==2 && !s2.drainingVideo)
    // Build022: source queue age is not a broken decoder chain on an idle current socket.
    // Keep old compatibility and real socket backlog gates unchanged.
    let ageOut=Output(), age=Session(profile);ageOut.session=age;age.start();ageOut.append(annex(a[0]))
    age.video(picture:picture(a[1]),keyframe:false,parameterSets:sets(a[0]),receivedAt:.now() - .milliseconds(200))
-   precondition(age.framesSent == (profile == .current ? 2:1), "idle current transport must not discard an intact AU solely by source age")
+   precondition(age.framesSubmitted == (profile == .current ? 2:1), "idle current transport must not discard an intact AU solely by source age")
    if profile == .current {
     precondition(!age.waitingForKeyframe && !age.drainingVideo)
     let agePackets=try age.packets();precondition(agePackets.last==annex(picture(a[1])))
    } else {precondition(age.waitingForKeyframe && age.drainingVideo)}
-   let beforeBusy=age.framesSent
+   let beforeBusy=age.framesSubmitted
    age.channels[2]!.pendingBytes=32
    age.channels[2]!.oldestVideoWrite = .now()
    age.video(picture:picture(a[2]),keyframe:false,parameterSets:sets(a[0]),receivedAt:.now() - .milliseconds(200))
-   precondition(age.framesSent==beforeBusy && age.waitingForKeyframe && age.drainingVideo)
+   precondition(age.framesSubmitted==beforeBusy && age.waitingForKeyframe && age.drainingVideo)
    age.channels[2]!.pendingBytes=0;age.channels[2]!.oldestVideoWrite=nil
    age.video(picture:picture(a[3]),keyframe:false,parameterSets:sets(a[0]))
-   precondition(age.framesSent==beforeBusy,"real dependency loss must still gate dependent pictures")
+   precondition(age.framesSubmitted==beforeBusy,"real dependency loss must still gate dependent pictures")
    age.video(picture:picture(a[6]),keyframe:true,parameterSets:sets(a[6]),receivedAt:.now() - .milliseconds(200))
-   precondition(age.framesSent==beforeBusy+(profile == .current ? 1:0),"idle recovery with a real IDR; legacy unchanged")
+   precondition(age.framesSubmitted==beforeBusy+(profile == .current ? 1:0),"idle recovery with a real IDR; legacy unchanged")
    if profile == .current {precondition(!age.waitingForKeyframe && !age.drainingVideo)}
    age.channels[2]!.pendingBytes=32;age.channels[2]!.oldestVideoWrite = .now() - .milliseconds(200)
-   let beforeStaleWrite=age.framesSent
+   let beforeStaleWrite=age.framesSubmitted
    age.video(picture:picture(a[6]),keyframe:true,parameterSets:sets(a[6]))
-   precondition(age.framesSent==beforeStaleWrite,"actual stale TCP write still gates fresh frames")
+   precondition(age.framesSubmitted==beforeStaleWrite,"actual stale TCP write still gates fresh frames")
    print("PASS \(profile): age-only admission on idle socket, occupied socket, actual stale write and dependency recovery")
    // Unsupported codec remains rejected (not a new CarLife HEVC path).
-   drain.append(annex(b[6]),codec:.h265);precondition(s2.framesSent==2)
+   drain.append(annex(b[6]),codec:.h265);precondition(s2.framesSubmitted==2)
    print("PASS \(profile): identical sets preserved; changed sets/old write drain/IDR retry/new headers; unsupported codec rejected")
   }
  }
