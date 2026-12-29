@@ -38,7 +38,7 @@ assert rotate.index("inlineGeometryTransitionID = id") < rotate.index("finishHom
 assert "setLayoutReconciliationSuspended(true)" in rotate and "setDashboardRootTransitionActive(true)" in rotate
 # Real hierarchy and fixed internal geometry rather than sibling animations.
 assert "private let homeContainer = UIView()" in host
-for child in ("derPlayTitle", "scroll", "playbackHomeSlot", "derPlayShell.persistentVideoHost"):
+for child in ("derPlayTitle", "scroll", "playbackRow", "derPlayShell.persistentVideoHost"):
     assert f"homeContainer.addSubview({child})" in host
 assert "view.addSubview(homeContainer)" in host and "homeContainer.autoresizingMask = []" in host
 assert "homeContainer.addSubview(backdrop.view)" in shell

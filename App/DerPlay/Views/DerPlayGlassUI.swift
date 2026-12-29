@@ -187,6 +187,7 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
         var browserAddressCopied = false
     }
     @Published var mode = ""
+    @Published var splitPreview = false
     @Published var locked = false
     @Published var content = Content()
     var statusLines: [String] { content.statusLines }
@@ -231,58 +232,114 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
 // root safe area. Neither owns the live video or the projection session.
 @MainActor struct DerPlayHomeSettingsDock: View {
     @ObservedObject var state: DerPlayGlassDashboardState
-    let connection: () -> Void
-    let settings: () -> Void
+    let isConnection: Bool
+    let action: () -> Void
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     private var dockForeground: Color { .white }
 
-    private func entry(_ title: String, symbol: String, identifier: String,
-                       action: @escaping () -> Void) -> some View {
+    private var entry: some View {
         Button(action: action) {
             VStack(spacing: 2) {
-                Image(systemName: symbol)
+                Image(systemName: isConnection ? "car.fill" : "gearshape.fill")
                     .font(.system(size: 22, weight: .medium))
                     .accessibilityHidden(true)
-                Text(title).font(.caption2).fontWeight(.medium)
+                Text(isConnection ? CWL("连接") : CWL("设置"))
+                    .font(.caption2).fontWeight(.medium)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(dockForeground)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
+            .frame(width: 52, height: 52)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
-    }
-
-    private var entries: some View {
-        HStack(spacing: 0) {
-            entry(CWL("连接"), symbol: "car.fill", identifier: "derplay.home.connection", action: connection)
-                .accessibilityValue(Text(state.mode))
-            entry(CWL("设置"), symbol: "gearshape.fill", identifier: "derplay.home.settings", action: settings)
-        }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
-        // Keep labels inside this compact control at large text sizes. VoiceOver
-        // retains the full labels and the current mode; the settings pages retain Dynamic Type.
+        .accessibilityIdentifier(isConnection ? "derplay.home.connection" : "derplay.home.settings")
+        .accessibilityValue(Text(isConnection ? state.mode : ""))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     @ViewBuilder var body: some View {
         if reduceTransparency {
-            entries.background(Color(uiColor: .secondarySystemBackground), in: Capsule())
+            entry.background(Color(uiColor: .secondarySystemBackground), in: Circle())
         } else {
             #if compiler(>=6.2)
             if #available(iOS 26.0, macCatalyst 26.0, *) {
-                // One system material, two independent accessible Buttons. No
-                // fake highlights, selected tab, custom border or glass per item.
-                entries.glassEffect(.clear.interactive(), in: .capsule)
+                entry.glassEffect(.clear.interactive(), in: .circle)
             } else {
-                entries.background(.ultraThinMaterial, in: Capsule())
+                entry.background(.ultraThinMaterial, in: Circle())
             }
             #else
-            entries.background(.ultraThinMaterial, in: Capsule())
+            entry.background(.ultraThinMaterial, in: Circle())
             #endif
         }
+    }
+}
+
+// Keep the exact text and its natural single-line width. The overlay is
+// clipped to the row, so measuring/scrolling never changes its layout height.
+private struct HomeMarqueeWidthKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+@MainActor private struct DerPlayHomeMarquee: View {
+    let text: String
+    let font: Font
+    var color: Color = .white.opacity(0.78)
+    var fast = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var textWidth: CGFloat = 0
+    @State private var startedAt = Date()
+
+    private var line: some View {
+        Text(text).font(font).foregroundStyle(color).lineLimit(1)
+    }
+
+    private func offset(at date: Date, overflow: CGFloat) -> CGFloat {
+        let hold = fast ? 0.15 : 0.8
+        let travel = fast ? 2.1 : max(0.4, Double(overflow) / 32)
+        let period = hold * 2 + travel + 0.3
+        let elapsed = max(0, date.timeIntervalSince(startedAt)).truncatingRemainder(dividingBy: period)
+        return -overflow * CGFloat(min(1, max(0, (elapsed - hold) / travel)))
+    }
+
+    var body: some View {
+        line.hidden()
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    let overflow = max(0, textWidth - proxy.size.width)
+                    if reduceMotion {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            line.fixedSize(horizontal: true, vertical: false)
+                        }
+                    } else {
+                        ZStack(alignment: .leading) {
+                            line.fixedSize(horizontal: true, vertical: false)
+                                .background {
+                                    GeometryReader { geometry in
+                                        Color.clear.preference(key: HomeMarqueeWidthKey.self, value: geometry.size.width)
+                                    }
+                                }
+                                .hidden()
+                            if overflow > 0.5 {
+                                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: scenePhase != .active)) { context in
+                                    line.fixedSize(horizontal: true, vertical: false)
+                                        .offset(x: offset(at: context.date, overflow: overflow))
+                                }
+                            } else {
+                                line.fixedSize(horizontal: true, vertical: false)
+                            }
+                        }
+                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
+                        .clipped()
+                    }
+                }
+            }
+            .onPreferenceChange(HomeMarqueeWidthKey.self) { textWidth = $0 }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(text))
     }
 }
 
@@ -292,6 +349,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startedAt = Date()
+    var singleLine = false
     private let rowHeight: CGFloat = 44
     static let viewportHeight: CGFloat = 88
 
@@ -305,12 +363,19 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                 ForEach(-1..<3, id: \.self) { relative in
                     let index = (position.index + relative + lyrics.count) % lyrics.count
                     let distance = CGFloat(relative) - progress
-                    Text(lyrics[index])
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
+                    Group {
+                        if singleLine {
+                            DerPlayHomeMarquee(text: lyrics[index], font: .subheadline.weight(.medium), color: .white, fast: true)
+                                .id(index)
+                        } else {
+                            Text(lyrics[index])
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.7)
+                        }
+                    }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .frame(height: rowHeight)
                         .opacity(reduceMotion ? (relative == 0 ? 1 : 0) : Double(max(0, 1 - abs(distance) * 0.72)))
@@ -342,8 +407,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     private var rows: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Keep the selected mode visible after removing the old settings row.
-            Text(state.mode).font(.headline.weight(.medium)).foregroundStyle(.white)
-                .fixedSize(horizontal: false, vertical: true)
+            DerPlayHomeMarquee(text: state.mode, font: .headline.weight(.medium), color: .white)
                 .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                 .background {
                     GeometryReader { proxy in
@@ -355,8 +419,8 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                 if state.needsCertificate && line == CWL("需要导入 MFi 证书") {
                     Button(action: importCertificate) {
                         HStack {
-                            Text(line).font(.subheadline)
-                            Spacer()
+                            DerPlayHomeMarquee(text: line, font: .subheadline)
+                            Spacer(minLength: 4)
                             Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                         }
                         .foregroundStyle(.white.opacity(0.78))
@@ -365,9 +429,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Text(line).font(.subheadline).foregroundStyle(.white.opacity(0.78))
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    DerPlayHomeMarquee(text: line, font: .subheadline)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -376,12 +438,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                 Button {
                     copyBrowserAddress(address)
                 } label: {
-                    Text(state.browserAddressCopied ? CWL("访问地址已复制") : label)
-                        .font(.subheadline)
-                        .underline(false)
-                        .foregroundStyle(.white.opacity(0.78))
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    DerPlayHomeMarquee(text: state.browserAddressCopied ? CWL("访问地址已复制") : label, font: .subheadline)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -398,7 +455,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
         // viewport. No card/material or separate intrinsic height animation.
         Group {
             if state.content.showsIdleLyrics {
-                DerPlayIdleLyrics()
+                DerPlayIdleLyrics(singleLine: state.splitPreview)
                     .padding(.horizontal, 4)
                     .padding(.vertical, 4)
                     .background {

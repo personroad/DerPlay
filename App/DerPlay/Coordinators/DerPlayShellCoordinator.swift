@@ -135,23 +135,32 @@ final class PersistentVideoHost: UIView {
         persistentVideoHost.addSubview(container)
     }
 
-    // R518 homePreviewPresentation, unchanged calculation; Build25 provides actual dimensions.
+    // Home only: a tall source that does not fit above the dashboard stays
+    // upright, with the dashboard on its left. Output/crop/HID are unchanged.
     static func homePreviewPresentation(width: CGFloat, height: CGFloat,
-        columnWidth: CGFloat, availableHeight: CGFloat?) -> (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat) {
+        columnWidth: CGFloat, availableHeight: CGFloat?, splitAvailableHeight: CGFloat?)
+        -> (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat, rowWidth: CGFloat, split: Bool) {
         guard width.isFinite, height.isFinite, width > 0, height > 0,
-              columnWidth.isFinite, columnWidth > 0 else { return (1, false, 1) }
+              columnWidth.isFinite, columnWidth > 0 else { return (1, false, 1, 0, false) }
         let sourceRatio = width / height
-        let naturalRowAspect = 1 / sourceRatio
-        guard sourceRatio < 1, let availableHeight, availableHeight.isFinite else {
-            return (sourceRatio, false, naturalRowAspect)
+        let aspect = height / width
+        let available = availableHeight.flatMap { $0.isFinite ? max(0, $0) : nil }
+        let split = aspect > 1 && available.map { columnWidth * aspect > $0 } == true
+        if split {
+            let budget = splitAvailableHeight.flatMap { $0.isFinite ? max(0, $0) : nil } ?? 0
+            // Leave at least half the column for the single-line status and the
+            // 12pt inter-column gap. Very short windows may scroll vertically.
+            let cap = max(1, (columnWidth - 12) / 2)
+            let fitted = min(cap, max(min(80, cap), budget / aspect))
+            return (sourceRatio, false, aspect, fitted, true)
         }
-        let naturalHeight = columnWidth * naturalRowAspect
-        if naturalHeight > max(0, availableHeight) {
-            // After a quarter turn, display ratio is reciprocal and row height
-            // becomes columnWidth * sourceRatio. Width remains unchanged.
-            return (1 / sourceRatio, true, sourceRatio)
-        }
-        return (sourceRatio, false, naturalRowAspect)
+        let maximumHeight = available ?? (columnWidth * aspect)
+        let fitted = min(columnWidth, max(120, maximumHeight / max(0.001, aspect)))
+        return (sourceRatio, false, aspect, fitted, false)
+    }
+
+    func setHomeSplitPresentation(_ split: Bool) {
+        if dashboardState.splitPreview != split { dashboardState.splitPreview = split }
     }
 
     // R518 layout transaction, adapted to the existing shell owner and fullscreen ownership.
@@ -341,14 +350,12 @@ final class PersistentVideoHost: UIView {
         return host
     }
 
-    func makeHomeSettingsDock(on owner: UIViewController, connection: @escaping () -> Void,
-                              settings: @escaping () -> Void) -> UIHostingController<DerPlayHomeSettingsDock> {
+    func makeHomeSettingsButton(on owner: UIViewController, isConnection: Bool,
+                                action: @escaping () -> Void) -> UIHostingController<DerPlayHomeSettingsDock> {
         let host = UIHostingController(rootView: DerPlayHomeSettingsDock(state: dashboardState,
-            connection: connection, settings: settings))
+            isConnection: isConnection, action: action))
         owner.addChild(host)
         if #available(iOS 16.4, macCatalyst 16.4, *) { host.safeAreaRegions = [] }
-        // The home gradient is always dark, independent of the settings theme.
-        // Keep only this host dark so native glass does not become a light pink pill.
         host.overrideUserInterfaceStyle = .dark
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false

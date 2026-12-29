@@ -7,34 +7,37 @@ root = Path(__file__).resolve().parents[1]
 view = (root / 'App/DerPlay/Views/DerPlayGlassUI.swift').read_text()
 vc = (root / 'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 shell = (root / 'App/DerPlay/Coordinators/DerPlayShellCoordinator.swift').read_text()
-dock = view.split('struct DerPlayHomeSettingsDock: View', 1)[1].split('struct DerPlayIdleLyrics: View', 1)[0]
+dock = view.split('struct DerPlayHomeSettingsDock: View', 1)[1].split('// Keep the exact text', 1)[0]
 status = view.split('struct DerPlayGlassDashboard: View', 1)[1].split('// A bar item', 1)[0]
 playback = view.split('final class ConnectionControlLayer:', 1)[1].split('final class DerPlayPreviewMark', 1)[0]
 backdrop = view.split('struct DerPlayGlassBackdrop: View', 1)[1].split('@MainActor final class DerPlayGlassDashboardState', 1)[0]
 
-# Bottom dock: one un-tinted native capsule with two independent actions.
+# Each 52pt circle is its own native clear glass button.
 assert dock.count('.glassEffect(') == 1
-assert '.glassEffect(.clear.interactive(), in: .capsule)' in dock
+assert '.glassEffect(.clear.interactive(), in: .circle)' in dock
 assert 'if #available(iOS 26.0, macCatalyst 26.0, *)' in dock and '#if compiler(>=6.2)' in dock
 assert 'if reduceTransparency' in dock and '.ultraThinMaterial' in dock and '.secondarySystemBackground' in dock
-assert 'HStack(spacing: 0)' in dock and 'VStack(spacing: 2)' in dock
-assert dock.index('Image(systemName: symbol)') < dock.index('Text(title)')
-assert 'entry(CWL("连接"), symbol: "car.fill"' in dock and 'entry(CWL("设置"), symbol: "gearshape.fill"' in dock
-assert 'minHeight: 44' in dock and 'minHeight: 52, maxHeight: 52' in dock
-assert 'Button(action: action)' in dock and '.accessibilityValue(Text(state.mode))' in dock
+assert 'VStack(spacing: 2)' in dock and '.frame(width: 52, height: 52)' in dock
+assert dock.index('Image(systemName:') < dock.index('Text(isConnection ? CWL')
+assert '"car.fill" : "gearshape.fill"' in dock and 'CWL("连接") : CWL("设置")' in dock
+assert 'Button(action: action)' in dock and '.accessibilityValue(Text(isConnection ? state.mode : ""))' in dock
 assert 'dockForeground' in dock and '.white' in dock
 assert all(x not in dock for x in ('strokeBorder', '.shadow(', 'LinearGradient', 'Divider()', 'selectedIndex'))
 
-# Status is plain left-aligned text, with existing certificate and browser actions.
+# Plain single-line status, exact content, scroll only for overflow.
+marquee = view.split('struct DerPlayHomeMarquee: View', 1)[1].split('// Fixed-height', 1)[0]
 assert all(x not in status for x in ('glassEffect', 'Material', 'RoundedRectangle', 'menuRow', 'Divider()'))
-assert 'Text(state.mode)' in status and 'state.statusLines.enumerated()' in status
+assert 'DerPlayHomeMarquee(text: state.mode' in status and 'state.statusLines.enumerated()' in status
 assert 'copyBrowserAddress(address)' in status and 'importCertificate' in status
 assert 'rowsSize: proxy.size' in status and '.clipped()' in status
-assert '.foregroundStyle(.white)' in status and '.white.opacity(0.78)' in status
+assert '.lineLimit(1)' in marquee and '.fixedSize(horizontal: true, vertical: false)' in marquee
+assert 'overflow > 0.5' in marquee and '.offset(x: offset(' in marquee and '.clipped()' in marquee
+assert 'ScrollView(.horizontal' in marquee and 'scenePhase != .active' in marquee
+assert 'accessibilityLabel(Text(text))' in marquee
 
 # Idle lyrics replace the entire ordinary status region without changing its 96pt budget.
 lyrics = view.split('struct DerPlayIdleLyrics: View', 1)[1].split('struct DerPlayIdleLyrics: View', 1)[0]
-assert 'state.content.showsIdleLyrics' in status and 'DerPlayIdleLyrics()' in status
+assert 'state.content.showsIdleLyrics' in status and 'DerPlayIdleLyrics(singleLine: state.splitPreview)' in status
 assert 'viewportHeight: CGFloat = 88' in lyrics and '.padding(.vertical, 4)' in status
 assert 'TimelineView(.animation' in lyrics and 'scenePhase != .active' in lyrics
 assert '.offset(y: distance * rowHeight)' in lyrics and '.clipped()' in lyrics and '.mask {' in lyrics
@@ -69,7 +72,7 @@ assert 'radialGlow' not in view
 assert 'derPlayTitle.text = "DerPlay"' in shell
 assert 'UIFont(name: "Georgia-BoldItalic", size: 44)' in shell
 assert 'derPlayTitle.textColor = .white' in shell
-assert 'host.overrideUserInterfaceStyle = .dark' in shell.split('func makeHomeSettingsDock', 1)[1].split('func updateVehicleCard', 1)[0]
+assert 'host.overrideUserInterfaceStyle = .dark' in shell.split('func makeHomeSettingsButton', 1)[1].split('func updateVehicleCard', 1)[0]
 assert 'shadow(view, radius: 16, offset: 8)' in view and 'view.layer.shadowOpacity = 0.68' in view
 assert 'view.layer.masksToBounds = false' in view
 assert 'view.layer.shadowColor = UIColor.black.cgColor' in view
@@ -92,9 +95,9 @@ assert 'let topPreviewGap = UIView()' in vc
 assert 'let previewStatusGap = UIView()' in vc
 assert 'let statusPlaybackGap = UIView()' in vc
 assert 'topPreviewGap.heightAnchor.constraint(equalTo: previewStatusGap.heightAnchor)' in vc
-assert 'previewStatusGap.heightAnchor.constraint(equalTo: statusPlaybackGap.heightAnchor)' in vc
+assert 'topPreviewGap.heightAnchor.constraint(equalTo: statusPlaybackGap.heightAnchor)' in vc
 assert 'gap.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.homeFlexibleGapMinimum)' in vc
-assert 'scroll.bottomAnchor.constraint(equalTo: playbackHomeSlot.topAnchor)' in vc
+assert 'scroll.bottomAnchor.constraint(equalTo: playbackRow.topAnchor)' in vc
 assert 'stack.heightAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.heightAnchor)' in vc
 assert 'stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor)' in vc
 assert 'stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor)' in vc
@@ -103,7 +106,7 @@ assert 'homeFlexibleGapMinimum: CGFloat = 12' in vc
 assert 'available = max(0, scroll.bounds.height - dashboardHeight - vehicleHeight - Self.homeFlexibleGapMinimum * 3)' in vc
 assert 'vehicleCard.systemLayoutSizeFitting' in vc
 assert 'dashboardLayoutHeight' in shell and 'homePreviewWidthConstraint' in vc
-assert 'let fittedWidth = min(width, max(120, maximumHeight / max(0.001, presentation.rowAspect)))' in vc
+assert 'let fitted = min(columnWidth, max(120, maximumHeight / max(0.001, aspect)))' in shell
 assert 'homePreviewWidthConstraint?.constant = presentation.rowWidth' in vc
 assert 'homeColumnWidth' in vc and 'previewWidth' in vc
 # Build025 Hotfix1: parsing alone misses use-before-declaration diagnostics.
@@ -113,11 +116,14 @@ preview_declaration = 'let previewWidth = previewRow.widthAnchor.constraint(equa
 assert vc.count(column_declaration) == vc.count(preview_declaration) == 1
 assert vc.index(column_declaration) < vc.index(preview_declaration), 'homeColumnWidth must be declared before previewWidth'
 assert vc.index(preview_declaration) < vc.index('homeDashboardWidthConstraint = homeColumnWidth')
-assert 'settingsDock.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -2)' in vc
-assert 'playbackHomeSlot.bottomAnchor.constraint(equalTo: settingsDock.topAnchor, constant: -16)' in vc
-assert 'settingsDock.widthAnchor.constraint(equalToConstant: 180)' in vc
-assert 'settingsDock.heightAnchor.constraint(equalToConstant: 52)' in vc
-assert 'settingsDock.widthAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.widthAnchor, constant: -24)' in vc
+assert 'playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -2)' in vc
+assert 'UIStackView(arrangedSubviews: [connectionButton, playbackHomeSlot, settingsButton])' in vc
+assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 12' in vc
+for button in ('connectionButton', 'settingsButton'):
+    assert f'{button}.widthAnchor.constraint(equalToConstant: 52)' in vc
+    assert f'{button}.heightAnchor.constraint(equalToConstant: 52)' in vc
+assert 'playbackRow.widthAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.widthAnchor, constant: -32)' in vc
+assert 'playbackWidth.priority = .defaultHigh' in vc
 
 assert 'titleTop.priority = .defaultHigh' in vc
 assert 'scrollMinimum.priority = UILayoutPriority(999)' in vc
@@ -126,7 +132,7 @@ assert 'derPlayTitle.heightAnchor.constraint(equalToConstant: 52)' in vc
 # Layout budget model including short landscape safe areas. Prefer 24pt top
 # gap, shrink toward 4pt if the scroll viewport would otherwise be too short.
 for safe_height in (240, 260, 280, 300, 320, 375, 600, 700, 800, 1000):
-    fixed = 52 + 80 + 16 + 52 + 2
+    fixed = 52 + 80 + 2
     top = max(4, min(24, safe_height - fixed - 80))
     viewport = safe_height - fixed - top
     assert viewport > 0
@@ -134,11 +140,11 @@ for safe_height in (240, 260, 280, 300, 320, 375, 600, 700, 800, 1000):
     assert 52 < 80
 
 # Preserve the existing connection/settings callbacks, localization and sheet ownership.
-assert 'homeContainer.addSubview(settingsDock)' in vc
-assert vc.index('homeContainer.addSubview(settingsDock)') < vc.index('installConnectionLayer(in: homeContainer')
-assert 'settingsDockHost.didMove(toParent: self)' in vc
-assert 'connection: { [weak self] in self?.openConnectionLayer() }' in vc
-assert 'settings: { [weak self] in self?.revealSettings() }' in vc
+assert 'homeContainer.addSubview(playbackRow)' in vc
+assert vc.index('homeContainer.addSubview(playbackRow)') < vc.index('installConnectionLayer(in: homeContainer')
+assert 'connectionHost.didMove(toParent: self)' in vc and 'settingsHost.didMove(toParent: self)' in vc
+assert 'action: { [weak self] in self?.openConnectionLayer() }' in vc
+assert 'action: { [weak self] in self?.revealSettings() }' in vc
 assert 'connectionOnly ? CWL("连接设置") : CWL("设置")' in vc
 assert 'max(96, dashboardHost?.baseHeight ?? 0)' in shell
 
@@ -147,22 +153,35 @@ for key in ('连接', '设置'):
     for lang in ('en', 'zh-Hans'):
         assert strings[key]['localizations'][lang]['stringUnit']['value']
 
-# Layout model: equal gaps expand with free space; preview shrinks proportionally if needed.
-minimum_gap = 12
+# Layout model: vertical sources remain upright, two columns only if needed.
+assert 'group.addArrangedSubview(dashboard)' in vc and 'group.addArrangedSubview(preview)' in vc
+assert 'group.axis = .horizontal' in vc and 'group.axis = .vertical' in vc
+assert 'homeMiddleGapEquality?.isActive = false' in vc
+assert 'homeSplitActive != next.split' in vc and 'homeSplitActive != presentation.split' in vc
+assert 'return (sourceRatio, false, aspect, fitted, true)' in shell
+assert 'return (sourceRatio, false, aspect, fitted, false)' in shell
 for viewport in (220, 260, 320, 420, 520, 640, 760, 900):
     for width in (240, 280, 320, 375, 393, 430, 600, 720):
         for aspect in (0.46, 0.56, 0.75, 1.0, 1.33, 1.78, 2.17):
             for info_height in (96, 120, 180):
-                available = max(0, viewport - info_height - minimum_gap * 3)
-                preview_width = min(width, max(120, available / aspect))
-                preview_height = preview_width * aspect
-                content_height = info_height + preview_height + minimum_gap * 3
-                if content_height <= viewport:
-                    gap = (viewport - info_height - preview_height) / 3
-                    assert gap >= minimum_gap - 1e-6
-                    assert abs((info_height + preview_height + 3 * gap) - viewport) < 1e-5
+                available = max(0, viewport - info_height - 36)
+                split = aspect > 1 and width * aspect > available
+                if split:
+                    cap = (width - 12) / 2
+                    preview_width = min(cap, max(min(80, cap), (viewport - 24) / aspect))
+                    info_width = width - preview_width - 12
+                    assert info_width >= preview_width
+                    content_height = max(info_height, preview_width * aspect) + 24
                 else:
-                    assert preview_width >= 120 and preview_width <= width
-                assert abs(preview_height / preview_width - aspect) < 1e-9
-
-print('PASS: native clear glass dock; icon-only 80pt tinted playback; reference-tone vertical crimson canvas with lower plateau; three equal flexible gaps; aspect-preserving preview fit; 1,344 layout cases (model only)')
+                    preview_width = min(width, max(120, available / aspect))
+                    content_height = info_height + preview_width * aspect + 36
+                assert preview_width > 0 and preview_width <= width
+                assert abs(preview_width * aspect / preview_width - aspect) < 1e-9
+                if content_height <= viewport:
+                    gaps = 2 if split else 3
+                    gap = (viewport - content_height + gaps * 12) / gaps
+                    assert gap >= 12 - 1e-9
+for safe_width in (240, 280, 320, 375, 393, 430, 600, 720):
+    primary = min(260, safe_width - 32 - 2*52 - 2*12)
+    assert primary >= 44 and primary + 2*52 + 24 <= safe_width - 32
+print('PASS: two native clear circles, aligned playback, single-line status, portrait split and 1,344 layout cases (model only)')
