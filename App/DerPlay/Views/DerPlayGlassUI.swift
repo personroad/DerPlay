@@ -9,9 +9,9 @@ import SwiftUI
 }
 
 @MainActor enum DerPlayGlassPalette {
-    static let canvas = UIColor { t in
-        t.userInterfaceStyle == .dark ? UIColor(white: 0.12, alpha: 1) : UIColor(red: 0.88, green: 0.90, blue: 0.92, alpha: 1)
-    }
+    // The home canvas follows the approved deep-crimson player reference in
+    // both appearance modes; settings sheets keep their separate neutral tint.
+    static let canvas = UIColor(red: 0.50, green: 0.14, blue: 0.14, alpha: 1)
     // A single tint over the native sheet material; no separate navigation blur.
     static let sheetTint = UIColor { t in
         t.userInterfaceStyle == .dark ? UIColor(white: 0.18, alpha: 1) : UIColor(red: 0.90, green: 0.92, blue: 0.94, alpha: 1)
@@ -108,9 +108,9 @@ import SwiftUI
         isOpaque = true
         backgroundColor = DerPlayGlassPalette.canvas
         baseGradient.startPoint = CGPoint(x: 0, y: 0)
-        baseGradient.endPoint = CGPoint(x: 1, y: 1)
+        baseGradient.endPoint = CGPoint(x: 0, y: 1)
         radialGlow.type = .radial
-        radialGlow.startPoint = CGPoint(x: 0, y: 0.5)
+        radialGlow.startPoint = CGPoint(x: 0.08, y: 0.78)
         layer.addSublayer(baseGradient)
         layer.addSublayer(radialGlow)
         updateGradientColors()
@@ -124,7 +124,7 @@ import SwiftUI
         CATransaction.setDisableActions(true)
         baseGradient.frame = bounds
         radialGlow.frame = bounds
-        radialGlow.endPoint = CGPoint(x: 380 / max(1, bounds.width), y: 0.5)
+        radialGlow.endPoint = CGPoint(x: 380 / max(1, bounds.width), y: 0.78)
         updateGradientColors()
         CATransaction.commit()
     }
@@ -137,19 +137,15 @@ import SwiftUI
     }
 
     private func updateGradientColors() {
-        let dark = traitCollection.userInterfaceStyle == .dark
-        let top = dark
-            ? UIColor(white: 0.25, alpha: 1)
-            : UIColor(red: 0.91, green: 0.94, blue: 0.96, alpha: 1)
-        let bottom = dark
-            ? UIColor(white: 0.08, alpha: 1)
-            : UIColor(red: 0.71, green: 0.75, blue: 0.79, alpha: 1)
-        baseGradient.colors = [top.cgColor, bottom.cgColor]
+        let top = UIColor(red: 0.49, green: 0.14, blue: 0.14, alpha: 1)
+        let middle = UIColor(red: 0.54, green: 0.18, blue: 0.17, alpha: 1)
+        let bottom = UIColor(red: 0.58, green: 0.24, blue: 0.23, alpha: 1)
+        baseGradient.colors = [top.cgColor, middle.cgColor, bottom.cgColor]
+        baseGradient.locations = [0, 0.58, 1]
         radialGlow.colors = [
-            UIColor(white: 0.75, alpha: dark ? 0.12 : 0.35).cgColor,
-            UIColor(white: 0.75, alpha: 0).cgColor
+            UIColor(red: 0.83, green: 0.30, blue: 0.28, alpha: 0.18).cgColor,
+            UIColor(red: 0.83, green: 0.30, blue: 0.28, alpha: 0).cgColor
         ]
-        baseGradient.locations = [0, 1]
         radialGlow.locations = [0, 1]
     }
 }
@@ -167,11 +163,16 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
 }
 
 struct DerPlayGlassBackdrop: View {
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
         ZStack {
-            LinearGradient(colors: scheme == .dark ? [Color(white: 0.25), Color(white: 0.08)] : [Color(red: 0.91, green: 0.94, blue: 0.96), Color(red: 0.71, green: 0.75, blue: 0.79)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            RadialGradient(colors: [Color(white: 0.75).opacity(scheme == .dark ? 0.12 : 0.35), .clear], center: .leading, startRadius: 5, endRadius: 380)
+            LinearGradient(stops: [
+                .init(color: Color(red: 0.49, green: 0.14, blue: 0.14), location: 0),
+                .init(color: Color(red: 0.54, green: 0.18, blue: 0.17), location: 0.58),
+                .init(color: Color(red: 0.58, green: 0.24, blue: 0.23), location: 1)
+            ], startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [
+                Color(red: 0.83, green: 0.30, blue: 0.28).opacity(0.18), .clear
+            ], center: .bottomLeading, startRadius: 8, endRadius: 520)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -234,6 +235,11 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     let connection: () -> Void
     let settings: () -> Void
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private var dockForeground: Color {
+        if reduceTransparency { return Color(uiColor: .label) }
+        if #available(iOS 26.0, macCatalyst 26.0, *) { return .white }
+        return Color(uiColor: .label)
+    }
 
     private func entry(_ title: String, symbol: String, identifier: String,
                        action: @escaping () -> Void) -> some View {
@@ -245,7 +251,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                 Text(title).font(.caption).fontWeight(.medium)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(.primary)
+            .foregroundStyle(dockForeground)
             .frame(maxWidth: .infinity, minHeight: 56)
             .contentShape(Rectangle())
         }
@@ -294,7 +300,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     private var rows: some View {
         VStack(alignment: .leading, spacing: 5) {
             // Keep the selected mode visible after removing the old settings row.
-            Text(state.mode).font(.headline).foregroundStyle(.primary)
+            Text(state.mode).font(.headline).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                 .background {
@@ -311,13 +317,13 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                         }
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.88))
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                    Text(line).font(.subheadline).foregroundStyle(.white.opacity(0.88))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -331,7 +337,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                     Text(state.browserAddressCopied ? CWL("访问地址已复制") : label)
                         .font(.subheadline)
                         .underline(false)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.88))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -638,7 +644,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     var active = false { didSet { if active != oldValue { updateButtonAppearance() } } }
     private let playbackContent = UIView()
     private let playbackIcon = UIImageView()
-    private let playbackTitle = UILabel()
     private var pendingLayout = false
     private var layoutReconciliationSuspended = false
     private var rootTransitionLayoutActive = false
@@ -677,11 +682,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         playbackContent.clipsToBounds = true
         playbackIcon.contentMode = .scaleAspectFit
         playbackIcon.tintColor = .white
-        playbackTitle.font = .systemFont(ofSize: 22, weight: .semibold)
-        playbackTitle.textColor = .white
-        playbackTitle.textAlignment = .center
         playbackContent.addSubview(playbackIcon)
-        playbackContent.addSubview(playbackTitle)
         button.addSubview(playbackContent)
         button.configuration?.imageColorTransformer = UIConfigurationColorTransformer { _ in .clear }
         button.configuration?.title = nil
@@ -694,7 +695,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             }
             let alpha: CGFloat = button.isEnabled ? (button.isHighlighted ? 0.75 : 1) : 0.45
             self.playbackIcon.alpha = alpha
-            self.playbackTitle.alpha = alpha * (1 - self.progress)
         }
         updateButtonAppearance()
         for gesture in [buttonPan, headerPan] {
@@ -797,14 +797,16 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private func updatePlaybackBacking() {
         button.layer.cornerRadius = button.bounds.height / 2
         button.layer.cornerCurve = .continuous
-        button.backgroundColor = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
+        let color = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
+        // Native prominent glass owns its own translucent surface. Only the
+        // pre-iOS-26/reduced-transparency fallback receives a solid backing.
+        button.backgroundColor = DerPlayGlassPalette.usesNativeButtonGlass ? .clear : color
     }
     func updateButtonAppearance() {
         updatePlaybackBacking()
         button.setNeedsUpdateConfiguration()
-        playbackTitle.text = active ? CWL("停止") : CWL("启动")
         playbackIcon.image = UIImage(systemName: active ? "stop.fill" : "play.fill",
-                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .semibold))
+                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 36, weight: .semibold))
         button.accessibilityLabel = active ? CWL("停止 CarPlay") : CWL("启动 CarPlay")
         // Model progress is already the destination during a property animation.
         // Do not overwrite in-flight foreground geometry on a network state update.
@@ -816,18 +818,13 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         playbackContent.frame = button.bounds
         let width = playbackContent.bounds.width
         let height = playbackContent.bounds.height
-        let titleWidth = min(playbackTitle.sizeThatFits(CGSize(width: width, height: height)).width,
-                             max(0, width - 36))
-        let iconSize = 24 - 4 * p
-        let gap: CGFloat = 12
-        let homeOffset = (titleWidth + gap) / 2
-        playbackIcon.frame = CGRect(x: width / 2 - homeOffset * (1 - p) - iconSize / 2,
-                                    y: (height - iconSize) / 2, width: iconSize, height: iconSize)
-        playbackTitle.frame = CGRect(x: playbackIcon.frame.maxX + gap,
-                                     y: 0, width: titleWidth, height: height)
-        let alpha: CGFloat = button.isEnabled ? (button.isHighlighted ? 0.75 : 1) : 0.45
-        playbackIcon.alpha = alpha
-        playbackTitle.alpha = alpha * (1 - p)
+        let iconSize = 36 - 12 * p
+        playbackIcon.image = UIImage(systemName: active ? "stop.fill" : "play.fill",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: iconSize, weight: .semibold))
+        playbackIcon.frame = CGRect(x: (width - iconSize) / 2,
+                                    y: (height - iconSize) / 2,
+                                    width: iconSize, height: iconSize)
+        playbackIcon.alpha = button.isEnabled ? (button.isHighlighted ? 0.75 : 1) : 0.45
     }
     private func captureGeometry() -> MotionGeometry? {
         guard let homeSlot, let window, homeSlot.window === window,

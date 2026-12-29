@@ -414,6 +414,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var homeGeometryFrozen = false
     private var homeScrollWasEnabled = true
     private let playbackHomeSlot = UIView()
+    private static let homeFlexibleGapMinimum: CGFloat = 12
     private var connectionControlLayer: ConnectionControlLayer?
     private var pendingFullscreenAfterConnectionClose = false
     // DerPlay presentation only; Build25 remains the session and settings owner.
@@ -796,6 +797,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var rootFullscreenMask: UIInterfaceOrientationMask?
     private weak var homeVideoScroll: UIScrollView?
     private var homeDashboardWidthConstraint: NSLayoutConstraint?
+    private var homePreviewWidthConstraint: NSLayoutConstraint?
     private var fullscreenConstraints: [NSLayoutConstraint] = []
     private var fullscreenSurfaceConstraints: [NSLayoutConstraint] = []
     private var localFullCanvasActive = false
@@ -1136,7 +1138,33 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         startupHint.isHidden = true
         let dashboardHost = makeDerPlayConnectionPanel()
         derPlayShell.vehicleCard.isHidden = true
-        let stack = UIStackView(arrangedSubviews: [dashboardHost.view, derPlayShell.vehicleCard])
+        // Three equal, flexible gaps create the home screen's vertical rhythm:
+        // title-to-preview, preview-to-status, and status-to-fixed playback.
+        // They expand together when space is available and collapse to a small
+        // minimum before the scroll view becomes scrollable on compact screens.
+        let topPreviewGap = UIView()
+        let previewStatusGap = UIView()
+        let statusPlaybackGap = UIView()
+        let homeGaps = [topPreviewGap, previewStatusGap, statusPlaybackGap]
+        for gap in homeGaps {
+            gap.translatesAutoresizingMaskIntoConstraints = false
+            gap.backgroundColor = .clear
+            gap.isUserInteractionEnabled = false
+            gap.setContentHuggingPriority(.defaultLow, for: .vertical)
+            gap.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+            gap.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.homeFlexibleGapMinimum).isActive = true
+        }
+        let stack = UIStackView(arrangedSubviews: [topPreviewGap, previewStatusGap, dashboardHost.view,
+                                                   derPlayShell.vehicleCard, statusPlaybackGap])
+        NSLayoutConstraint.activate([
+            topPreviewGap.heightAnchor.constraint(equalTo: previewStatusGap.heightAnchor),
+            previewStatusGap.heightAnchor.constraint(equalTo: statusPlaybackGap.heightAnchor),
+            topPreviewGap.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            previewStatusGap.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            statusPlaybackGap.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            dashboardHost.view.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            derPlayShell.vehicleCard.widthAnchor.constraint(equalTo: stack.widthAnchor)
+        ])
         dashboardHost.didMove(toParent: self)
         NotificationCenter.default.addObserver(self, selector: #selector(dashboardStatusChanged(_:)),
             name: StatusLabel.didChange, object: nil)
@@ -1155,15 +1183,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         startButton.configuration?.baseForegroundColor = .white
         startButton.configuration?.baseBackgroundColor = DerPlayGlassPalette.startGreen
         startButton.backgroundColor = .clear
-        startButton.configuration?.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-            var attributes = incoming
-            attributes.font = .systemFont(ofSize: 22, weight: .semibold)
-            return attributes
-        }
+        startButton.configuration?.title = nil
+        // The visible symbol is drawn by ConnectionControlLayer so it can
+        // morph smoothly into the 44pt in-panel playback control.
+        startButton.configuration?.image = nil
+        startButton.configuration?.imagePadding = 0
+        startButton.configuration?.contentInsets = .zero
         refreshHomePlaybackMaterial()
-        startButton.configuration?.image = UIImage(systemName: "play.fill")
-        startButton.configuration?.imagePadding = 8
-        startButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 24)
         startButton.translatesAutoresizingMaskIntoConstraints = false
 
         let browserIcon = UIImageView(image: UIImage(systemName: "globe"))
@@ -1325,7 +1351,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         videoHeight.priority = UILayoutPriority(999)
         videoHeight.isActive = true
         derPlayShell.installHomePreview(in: inlineVideoContainer, cornerRadius: 22)
-        stack.insertArrangedSubview(previewRow, at: 0)
+        stack.insertArrangedSubview(previewRow, at: 1)
+        let previewWidth = previewRow.widthAnchor.constraint(equalToConstant: homeColumnWidth.constant)
+        previewWidth.priority = UILayoutPriority(999)
+        previewWidth.isActive = true
+        homePreviewWidthConstraint = previewWidth
         previewRow.onGeometryChanged = { [weak self] in self?.scheduleHomePreviewRecheck() }
         videoActions.addArrangedSubview(fullscreenButton)
         videoActions.addArrangedSubview(pictureInPictureButton)
@@ -1351,8 +1381,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         logView.backgroundColor = .secondarySystemBackground; logView.layer.cornerRadius = 12
         logView.heightAnchor.constraint(equalToConstant: 220).isActive = true
         transportProbeButton.addTarget(self, action: #selector(testSameDeviceTransport), for: .touchUpInside)
-        stack.axis = .vertical; stack.alignment = .fill; stack.distribution = .fill
-        stack.spacing = 24; stack.setCustomSpacing(20, after: previewRow)
+        stack.axis = .vertical; stack.alignment = .center; stack.distribution = .fill
+        stack.spacing = 0
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.setContentHuggingPriority(.defaultLow, for: .horizontal)
         stack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -1385,7 +1415,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             derPlayTitle.trailingAnchor.constraint(equalTo: homeSafeAreaGuide.trailingAnchor, constant: -16),
             derPlayTitle.heightAnchor.constraint(equalToConstant: 44),
             scroll.topAnchor.constraint(equalTo: derPlayTitle.bottomAnchor),
-            scroll.bottomAnchor.constraint(equalTo: playbackHomeSlot.topAnchor, constant: -8),
+            scroll.bottomAnchor.constraint(equalTo: playbackHomeSlot.topAnchor),
             playbackHomeSlot.bottomAnchor.constraint(equalTo: settingsDock.topAnchor, constant: -18),
             playbackHomeSlot.centerXAnchor.constraint(equalTo: homeSafeAreaGuide.centerXAnchor),
             playbackHomeSlot.widthAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.widthAnchor, constant: -32),
@@ -1397,8 +1427,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             dockWidth,
             settingsDock.heightAnchor.constraint(equalToConstant: 64),
             scroll.leadingAnchor.constraint(equalTo: homeContainer.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: homeContainer.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 16),
-            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -32),
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            stack.heightAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.heightAnchor),
             scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
             stack.centerXAnchor.constraint(equalTo: scroll.contentLayoutGuide.centerXAnchor),
             homeColumnWidth
@@ -2276,8 +2307,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard fullscreenContainer == nil, inlineGeometryTransitionID == nil else { mutation?(); return }
         let presentation = homePreviewPresentation(ratio: ratio)
         let cropChanged = appliedInlineOperation != eligibleInlineOperation
+        let widthChanged = homePreviewWidthConstraint.map { abs($0.constant - presentation.rowWidth) > 0.5 } ?? false
         let changed = inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
-            || cropChanged
+            || widthChanged || cropChanged
         guard changed || mutation != nil else { layoutPersistentVideoCard(); return }
         let commit = { [weak self] in
             guard let self else { return }
@@ -2295,17 +2327,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     // Single constraint commit shared by normal content changes and UIKit's
     // root rotation. No independent content animator during system rotation.
-    private func applyHomePreviewPresentation(_ presentation: (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat)) {
-        guard videoHeight != nil,
-              inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
-                || appliedInlineOperation != eligibleInlineOperation else { return }
+    private func applyHomePreviewPresentation(_ presentation: (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat, rowWidth: CGFloat)) {
+        guard videoHeight != nil else { return }
+        let aspectChanged = inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
+        let widthChanged = homePreviewWidthConstraint.map { abs($0.constant - presentation.rowWidth) > 0.5 } ?? false
+        guard aspectChanged || widthChanged || appliedInlineOperation != eligibleInlineOperation else { return }
         videoSurface.releaseAllTouches()
-        videoHeight.isActive = false
-        let row = derPlayShell.inlineVideoShadow
-        videoHeight = row.heightAnchor.constraint(equalTo: row.widthAnchor, multiplier: presentation.rowAspect)
-        videoHeight.priority = UILayoutPriority(999)
-        videoHeight.isActive = true
-        inlinePreviewRotated = presentation.rotated
+        if aspectChanged {
+            videoHeight.isActive = false
+            let row = derPlayShell.inlineVideoShadow
+            videoHeight = row.heightAnchor.constraint(equalTo: row.widthAnchor, multiplier: presentation.rowAspect)
+            videoHeight.priority = UILayoutPriority(999)
+            videoHeight.isActive = true
+            inlinePreviewRotated = presentation.rotated
+        }
+        if widthChanged { homePreviewWidthConstraint?.constant = presentation.rowWidth }
         if videoSurface.superview === inlineVideoContainer { restoreInlineVideoSurface() }
     }
 
@@ -2358,17 +2394,31 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return ratio.isFinite && ratio > 0 ? ratio : nil
     }
 
-    private func homePreviewPresentation(ratio: CGFloat) -> (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat) {
+    private func homePreviewPresentation(ratio: CGFloat) -> (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat, rowWidth: CGFloat) {
         let width = homeDashboardWidthConstraint?.constant ?? 0
-        guard width > 0 else { return (1 / ratio, false, ratio) }
+        guard width > 0, ratio.isFinite, ratio > 0 else { return (1, false, 1, max(0, width)) }
         var available: CGFloat?
         if let scroll = homeVideoScroll, scroll.bounds.height > 0 {
-            let measured = derPlayShell.dashboardBaseHeight
+            let measured = derPlayShell.dashboardLayoutHeight
             let dashboardHeight = measured.isFinite && measured > 0 ? measured : 220
-            available = scroll.bounds.height - dashboardHeight - 16 - 32 - 20
+            let vehicleHeight: CGFloat
+            if derPlayShell.vehicleCard.isHidden {
+                vehicleHeight = 0
+            } else {
+                let fitting = derPlayShell.vehicleCard.systemLayoutSizeFitting(
+                    CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                    withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+                vehicleHeight = max(derPlayShell.vehicleCard.bounds.height, fitting)
+            }
+            available = max(0, scroll.bounds.height - dashboardHeight - vehicleHeight - Self.homeFlexibleGapMinimum * 3)
         }
-        return DerPlayShellCoordinator.homePreviewPresentation(width: 1, height: ratio,
+        let presentation = DerPlayShellCoordinator.homePreviewPresentation(width: 1, height: ratio,
             columnWidth: width, availableHeight: available)
+        // If the available vertical space is tight, reduce preview width and
+        // height together. The source aspect ratio is never distorted or cropped.
+        let maximumHeight = available ?? (width * presentation.rowAspect)
+        let fittedWidth = min(width, max(120, maximumHeight / max(0.001, presentation.rowAspect)))
+        return (presentation.ratio, presentation.rotated, presentation.rowAspect, fittedWidth)
     }
 
     private var homeDashboardCanAnimateContent: Bool {
@@ -2390,8 +2440,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
               inlineGeometryTransitionID == nil, !derPlayShell.isAnimatingHomePreview,
               let ratio = homePreviewSourceAspect else { return }
         let next = homePreviewPresentation(ratio: ratio)
+        let widthChanged = homePreviewWidthConstraint.map { abs($0.constant - next.rowWidth) > 0.5 } ?? false
         guard next.rotated != inlinePreviewRotated || abs(videoHeight.multiplier - next.rowAspect) > 0.0001
-              || appliedInlineOperation != eligibleInlineOperation else { return }
+              || widthChanged || appliedInlineOperation != eligibleInlineOperation else { return }
         homePreviewRecheckPending = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
@@ -4144,7 +4195,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             antBMS.recordingVehicleName = headUnitOutput.selectedTitle
             antBMS.setReceiving(true)
             setPlaybackActionTitle(CWL("停止 CarPlay"))
-            startButton.configuration?.image = UIImage(systemName: "stop.fill")
             statusLabel.text = CWL("正在启动本机 CarPlay…")
             updateProjectionActivity(projectionRestart.isAutomatic ? "reconnecting" : "connecting")
             refreshHandlebarBluetooth()
@@ -4330,7 +4380,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         antBMS.recordingVehicleName = headUnitOutput.selectedTitle
         antBMS.setReceiving(true)
         setPlaybackActionTitle(CWL("停止接收"))
-        startButton.configuration?.image = UIImage(systemName: "stop.fill")
         UIApplication.shared.isIdleTimerDisabled = true; statusLabel.text = CWL("正在启动接收服务…")
         receiver.onListening = { [weak self] port in
             guard let self, self.running else { return }
@@ -4806,7 +4855,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         refreshNetworkSummary()
         refreshVideoOutputSummary()
         startButton.isEnabled = projectionAvailable && !derPlayIdentityImporting
-        startButton.configuration?.image = UIImage(systemName: "play.fill")
         setPlaybackActionTitle(!projectionAvailable ? projectionUnavailableMessage : remote ? CWL("连接到 iPad") : local ? CWL("启动本机 CarPlay") : CWL("启动 CarPlay 接收屏"))
         statusLabel.text = !projectionAvailable ? projectionUnavailableMessage : requiresProjectionIdentity && identity == nil ? CWL("需要导入 MFi 证书") : remote ? CWL("请选择接收端") : CWL("准备就绪")
         refreshCurrentNetwork(requestPermission: false)

@@ -72,10 +72,14 @@ final class PersistentVideoHost: UIView {
     private var homePreviewAnimationID: UUID?
     private var homeLayoutTransactionActive = false
     var isAnimatingHomePreview: Bool { homePreviewAnimationID != nil }
-    // Transient status text must not resize/rotate the preview above it. Use
-    // a stable reserve for the mode and ordinary status lines; the scroll view
-    // accommodates longer messages without changing preview orientation.
+    // Keep a stable minimum for the mode and ordinary status lines. The home
+    // layout uses the actual measured dashboard height to rebalance its three
+    // flexible gaps and aspect-fit preview width; source geometry stays intact.
     var dashboardBaseHeight: CGFloat { max(96, dashboardHost?.baseHeight ?? 0) }
+    var dashboardLayoutHeight: CGFloat {
+        let actual = dashboardHost?.view.bounds.height ?? 0
+        return actual.isFinite && actual > 0 ? max(dashboardBaseHeight, actual) : dashboardBaseHeight
+    }
 
     func finishDashboardHeightAnimation() { dashboardHost?.finishHeightAnimation() }
     func setDashboardRootTransitionActive(_ active: Bool) { dashboardHost?.setRootTransitionActive(active) }
@@ -267,7 +271,7 @@ final class PersistentVideoHost: UIView {
         let derPlayTitle = UILabel()
         derPlayTitle.text = "DerPlay"
         derPlayTitle.font = UIFont.systemFont(ofSize: 36, weight: .bold)
-        derPlayTitle.textColor = DerPlayGlassPalette.accent
+        derPlayTitle.textColor = .white
         derPlayTitle.adjustsFontSizeToFitWidth = true
         derPlayTitle.minimumScaleFactor = 0.75
         DerPlayGlassPalette.shadow(derPlayTitle, radius: 6, offset: 3)
