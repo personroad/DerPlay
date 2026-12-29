@@ -55,18 +55,24 @@ struct ReceiverConfiguration {
     var carLifePreflightEnabled = false
     // Same-device ordinary CarLife / generic EasyConn, independent of video direction.
     var nativeInputPreflightEnabled = false
-    // Same-device generic EasyConn auto-match waits for the acknowledged PXC REQ16 canvas
-    // before the first native /info, avoiding a default-canvas start followed by correction.
-    var genericEasyConnCanvasPreflightEnabled = false
+    // Same-device EasyConn auto-match for either the generic profile or the
+    // automotive PXC profile waits for the acknowledged capture canvas before
+    // the first native /info. The two UI profiles remain distinct; this is their
+    // shared negotiated-canvas application point.
+    var easyConnCanvasPreflightEnabled = false
     var carLifeAutomaticRaster = false
+    var carLifeResolutionTier: ProjectionConfigurationPolicy.ResolutionTier = .standard
+    var easyConnResolutionTier: ProjectionConfigurationPolicy.ResolutionTier = .standard
     var carLifeAutomaticFPS = false
     var carLifeCanvasDirection: ProjectionConfigurationPolicy.CarLifeCanvasDirection = .report
 
     func applyingCarLifeRequest(_ request: ProjectionVideoFormat) -> ReceiverConfiguration {
         var result = self
         guard carLifeEnabled, carLifePreflightEnabled else { return result }
-        if carLifeAutomaticRaster, let raster = ProjectionConfigurationPolicy.carLifePeerRaster(
-            width: request.width, height: request.height, direction: carLifeCanvasDirection) {
+        if carLifeAutomaticRaster, let peerRaster = ProjectionConfigurationPolicy.carLifePeerRaster(
+            width: request.width, height: request.height, direction: carLifeCanvasDirection),
+           let raster = ProjectionConfigurationPolicy.tieredRaster(width: peerRaster.width, height: peerRaster.height,
+                tier: carLifeResolutionTier) {
             result.width = raster.width; result.height = raster.height
             result.usesRequestedFullAreas = true
             result.viewArea = .full; result.protocolAreaOverride = nil; result.localProtocolSafeArea = nil
@@ -78,13 +84,16 @@ struct ReceiverConfiguration {
         return result
     }
 
-    /// Apply only an acknowledged generic PXC canvas. This is opt-in for the existing
-    /// auto-match setting; explicit user-selected canvases are never replaced.
-    func applyingGenericEasyConnCanvas(_ request: ProjectionVideoFormat) -> ReceiverConfiguration {
+    /// Apply only an acknowledged EasyConn capture canvas. Generic EasyConn and
+    /// automotive PXC use separate profile/configuration paths but share this
+    /// final canvas-tier policy. Explicit user-selected canvases are never replaced.
+    func applyingEasyConnNegotiatedCanvas(_ request: ProjectionVideoFormat) -> ReceiverConfiguration {
         var result = self
-        guard genericEasyConnCanvasPreflightEnabled,
-              let raster = ProjectionConfigurationPolicy.automaticPeerRaster(width: request.width, height: request.height),
-              raster.width == request.width, raster.height == request.height else { return result }
+        guard easyConnCanvasPreflightEnabled,
+              let peerRaster = ProjectionConfigurationPolicy.automaticPeerRaster(width: request.width, height: request.height),
+              peerRaster.width == request.width, peerRaster.height == request.height,
+              let raster = ProjectionConfigurationPolicy.tieredRaster(width: peerRaster.width, height: peerRaster.height,
+                tier: easyConnResolutionTier) else { return result }
         result.width = raster.width; result.height = raster.height
         result.usesRequestedFullAreas = true
         result.viewArea = .full; result.protocolAreaOverride = nil; result.localProtocolSafeArea = nil
@@ -105,8 +114,8 @@ struct ReceiverConfiguration {
     /// 新一代 6.2 寸（AE4i Pro+）可单独调的码率与 H.264 档位。
     var zeehoBitrate: ZeehoBitrate = .auto
     var zeehoEncodeProfile: ZeehoEncodeProfile = .baseline
-    /// 春风仪表（MotoPlay / PXC）：手机监听 10920/10921/10922，向仪表 10930 探测。
-    /// 留空表示自动取本机所在网段的网关（仪表热点一般是 .1）。
+    /// 春风车机（MotoPlay / PXC）：手机监听 10920/10921/10922，向车机 10930 探测。
+    /// 留空表示自动取本机所在网段的网关（车机热点一般是 .1）。
     var cfmotoAddress: String?
     var cfmotoProfile: CfmotoProfile?
     var motorcycleProfile: MotorcycleProfile?
@@ -165,7 +174,7 @@ struct ReceiverConfiguration {
     var eryaVideoPort: UInt16 = 11111
     var eryaControlPort: UInt16 = 11113
     var motorcycleBluetoothID: UUID?
-    /// ZXMOTO（EYLink / EryaNet）：手机加入仪表热点（`iteAP` 或 `ZXMOTO-…`）后直连 192.168.43.1，
+    /// ZXMOTO（EYLink / EryaNet）：手机加入车机热点（`iteAP` 或 `ZXMOTO-…`）后直连 192.168.43.1，
     /// 镜像走 TCP 11111（BSD socket 直连，连接失败会在日志打印 errno），控制 TCP 11113。
     /// 留空时自动取手机 IP 网段的 .1（如 192.168.21.1 / 192.168.43.1）。
     var eylinkAddress: String?
@@ -313,7 +322,7 @@ struct ReceiverConfiguration {
             guard inet_pton(AF_INET, zeehoAddress, &target) == 1, zeehoAddress != address,
                   !zeehoAddress.hasPrefix("127."), !zeehoAddress.hasPrefix("0."),
                   !zeehoAddress.hasPrefix("169.254."), UInt32(bigEndian: target.s_addr) < 0xe0000000 else {
-                throw ConfigurationError(CWL("请输入有效的极核仪表 IPv4 地址，与本机 IP 不同。"))
+                throw ConfigurationError(CWL("请输入有效的极核车机 IPv4 地址，与本机 IP 不同。"))
             }
         }
         if let cfmotoAddress, !cfmotoAddress.isEmpty {
@@ -322,7 +331,7 @@ struct ReceiverConfiguration {
                   !cfmotoAddress.hasPrefix("127."), !cfmotoAddress.hasPrefix("0."),
                   !cfmotoAddress.hasPrefix("169.254."), UInt32(bigEndian: target.s_addr) < 0xe0000000,
                   !cfmotoAddress.hasSuffix(".0"), !cfmotoAddress.hasSuffix(".255") else {
-                throw ConfigurationError("请输入春风仪表真实的 IPv4 地址（不能用网段地址 .0 或广播地址 .255），留空则自动取网关 .1。")
+                throw ConfigurationError("请输入春风车机真实的 IPv4 地址（不能用网段地址 .0 或广播地址 .255），留空则自动取网关 .1。")
             }
         }
         if let profile = motorcycleProfile {
@@ -334,12 +343,12 @@ struct ReceiverConfiguration {
                 guard inet_pton(AF_INET, ip, &target) == 1, ip != address,
                       !ip.hasPrefix("127."), !ip.hasPrefix("0."), !ip.hasPrefix("169.254."),
                       UInt32(bigEndian: target.s_addr) < 0xe0000000,
-                      !ip.hasSuffix(".0"), !ip.hasSuffix(".255") else { throw ConfigurationError(CWL("请输入有效的仪表 IPv4 地址。")) }
+                      !ip.hasSuffix(".0"), !ip.hasSuffix(".255") else { throw ConfigurationError(CWL("请输入有效的车机 IPv4 地址。")) }
                 if profile.isExperimentalEasyConn && !TailingDiscovery.isOnSameSubnet(localIP: address, peerIP: ip) {
-                    throw ConfigurationError("亿连实验档仅支持当前 Wi-Fi 同网段仪表。")
+                    throw ConfigurationError("亿连实验档仅支持当前 Wi-Fi 同网段车机。")
                 }
             }
-            if profile.transport == .thinkerRide && motorcycleBluetoothID == nil { throw ConfigurationError(CWL("请先扫描并选择仪表蓝牙。")) }
+            if profile.transport == .thinkerRide && motorcycleBluetoothID == nil { throw ConfigurationError(CWL("请先扫描并选择车机蓝牙。")) }
         }
         if let eylinkAddress, !eylinkAddress.isEmpty {
             var target = in_addr()
@@ -347,7 +356,7 @@ struct ReceiverConfiguration {
                   !eylinkAddress.hasPrefix("127."), !eylinkAddress.hasPrefix("0."),
                   !eylinkAddress.hasPrefix("169.254."), UInt32(bigEndian: target.s_addr) < 0xe0000000,
                   !eylinkAddress.hasSuffix(".0"), !eylinkAddress.hasSuffix(".255") else {
-                throw ConfigurationError(CWL("请输入 ZXMOTO 仪表真实的 IPv4 地址（不能用 .0/.255），默认 192.168.43.1。"))
+                throw ConfigurationError(CWL("请输入 ZXMOTO 车机真实的 IPv4 地址（不能用 .0/.255），默认 192.168.43.1。"))
             }
         }
         if let ninebotAddress {
@@ -355,7 +364,7 @@ struct ReceiverConfiguration {
             guard inet_pton(AF_INET, ninebotAddress, &target) == 1, ninebotAddress != address,
                   !ninebotAddress.hasPrefix("127."), !ninebotAddress.hasPrefix("0."),
                   !ninebotAddress.hasPrefix("169.254."), UInt32(bigEndian: target.s_addr) < 0xe0000000 else {
-                throw ConfigurationError(CWL("请输入有效的九号仪表 IPv4 地址，与本机 IP 不同。"))
+                throw ConfigurationError(CWL("请输入有效的九号车机 IPv4 地址，与本机 IP 不同。"))
             }
         }
         if let tailingAddress = tailingAddress ?? tailingSevenAddress {
@@ -363,7 +372,7 @@ struct ReceiverConfiguration {
             guard inet_pton(AF_INET, tailingAddress, &target) == 1, tailingAddress != address,
                   !tailingAddress.hasPrefix("127."), !tailingAddress.hasPrefix("0."),
                   UInt32(bigEndian: target.s_addr) < 0xe0000000 else {
-                throw ConfigurationError(CWL("请输入有效的台铃仪表 IPv4 地址，与本机 IP 不同。"))
+                throw ConfigurationError(CWL("请输入有效的台铃车机 IPv4 地址，与本机 IP 不同。"))
             }
         }
         if let zxmotoAddress, !zxmotoAddress.isEmpty {
@@ -373,11 +382,11 @@ struct ReceiverConfiguration {
                   !zxmotoAddress.hasPrefix("169.254."), UInt32(bigEndian: target.s_addr) < 0xe0000000,
                   !zxmotoAddress.hasSuffix(".0"), !zxmotoAddress.hasSuffix(".255"),
                   zxmotoPort > 0 else {
-                throw ConfigurationError(CWL("请输入 ZxMoto 仪表真实的 IPv4 地址和端口。"))
+                throw ConfigurationError(CWL("请输入 ZxMoto 车机真实的 IPv4 地址和端口。"))
             }
         }
         if let declaredProtocolOutput, declaredProtocolOutput.address == address {
-            throw ConfigurationError(CWL("仪表地址不能与本机地址相同。"))
+            throw ConfigurationError(CWL("车机地址不能与本机地址相同。"))
         }
         if let carLinkHeadUnitAddress, !Self.validCarLinkAddress(carLinkHeadUnitAddress) || carLinkHeadUnitAddress == address {
             throw ConfigurationError(CWL("请输入 CarLink 车机的 IPv4 地址。"))

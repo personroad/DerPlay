@@ -14,9 +14,9 @@ import DerPlayAutomotiveEasyConn
 ///
 /// 本文件保留的车型专用实现拓扑和台铃/极核不同，是官方 APP 实车抓包确认的那一套：
 /// 1. 手机是服务端，监听 10920（视频）/10921（媒体）/10922（控制）；
-/// 2. 手机向 仪表:10930 发一次探测帧（0x70000010），仪表回 {"status":true} 后手机主动断开；
-/// 3. 仪表反过来连回手机的三个端口，在 10922 上驱动控制握手（通道选择、身份、SN 校验）；
-/// 4. 10921 上仪表下发采集配置与开流请求，10920 上仪表用 114 逐帧"拉"裸 H.264。
+/// 2. 手机向 车机:10930 发一次探测帧（0x70000010），车机回 {"status":true} 后手机主动断开；
+/// 3. 车机反过来连回手机的三个端口，在 10922 上驱动控制握手（通道选择、身份、SN 校验）；
+/// 4. 10921 上车机下发采集配置与开流请求，10920 上车机用 114 逐帧"拉"裸 H.264。
 final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     typealias Variant = PxcSessionVariant
 
@@ -223,7 +223,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         #endif
     }
 
-    /// 仪表在媒体配置里要求的实际编码尺寸（已按 16 对齐）。
+    /// 车机在媒体配置里要求的实际编码尺寸（已按 16 对齐）。
     var mediaSize: MediaSize {
         #if canImport(DerPlayEasyConnCore)
         if let openCfMoto { return openCfMoto.mediaSize }
@@ -270,7 +270,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         #endif
     }
 
-    /// 由本机 IP 推出来的仪表网关地址：春风仪表热点固定把仪表放在网关（.1）。
+    /// 由本机 IP 推出来的车机网关地址：春风车机热点固定把车机放在网关（.1）。
     static func gateway(for localIP: String) -> String? {
         var parts = localIP.split(separator: ".").map(String.init)
         guard parts.count == 4, Int(parts[3]) != nil else { return nil }
@@ -305,7 +305,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
     static func captureConfiguration(_ body: Data, variant: Variant = .standard, automotiveAdapter: AutomotiveEasyConnAdapter? = nil) throws -> CaptureConfiguration {
         // The fork accepts older short configurations and unspecified FPS (zero).
         // Encoding is a peer protocol field, not a proven 0/2-only enumeration.
-        guard body.count >= 4 else { throw TailingError.protocolFailure("仪表媒体配置缺少完整尺寸") }
+        guard body.count >= 4 else { throw TailingError.protocolFailure("车机媒体配置缺少完整尺寸") }
         let width = Int(body.uint16LE(0)), height = Int(body.uint16LE(2))
         let validBounds: Bool
         if automotiveAdapter != nil, variant == .standard {
@@ -316,7 +316,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             validBounds = (240...1920).contains(width) && (240...1080).contains(height)
         }
         guard validBounds else {
-            throw TailingError.protocolFailure("仪表媒体尺寸超出安全范围：\(width)×\(height)")
+            throw TailingError.protocolFailure("车机媒体尺寸超出安全范围：\(width)×\(height)")
         }
         let reportedFPS = body.count >= 8 ? body.uint32LE(4) : nil
         let minimumFPS: UInt32 = variant == .ns125la ? 10 : 1
@@ -382,12 +382,12 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             } else {
                 // Ford reference uses a system Wi-Fi gateway, not a guessed .1.
                 if targetIP.isEmpty && !usesFordPlain { targetIP = Self.gateway(for: localIP) ?? "" }
-                log("EasyConn 未发现可用服务，尝试用户地址/网关的 10930 完整握手；失败不会视为已找到仪表")
+                log("EasyConn 未发现可用服务，尝试用户地址/网关的 10930 完整握手；失败不会视为已找到车机")
             }
-            guard !targetIP.isEmpty, targetIP != localIP else { throw TailingError.protocolFailure("未找到仪表地址") }
+            guard !targetIP.isEmpty, targetIP != localIP else { throw TailingError.protocolFailure("未找到车机地址") }
         }
         if (variant == .nwt150Pro2025 || restrictDiscoveryToLocalSubnet), !TailingDiscovery.isOnSameSubnet(localIP: localIP, peerIP: targetIP) {
-            throw TailingError.protocolFailure(CWL("仪表 IP 不在当前 Wi-Fi 网段，请清空仪表 IP 后重试。"))
+            throw TailingError.protocolFailure(CWL("车机 IP 不在当前 Wi-Fi 网段，请清空车机 IP 后重试。"))
         }
         if !usesFordPlain {
             let loaded = try identityProvider()
@@ -406,7 +406,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         for (port, server) in listeners {
             DispatchQueue.global(qos: .userInitiated).async { [self] in accept(server, port: port) }
         }
-        log("\(dashboard) TCP 已监听 \(localIP):\(Port.control)/\(variant.reverseMediaPorts.media)/\(variant.reverseMediaPorts.video)，正在探测仪表")
+        log("\(dashboard) TCP 已监听 \(localIP):\(Port.control)/\(variant.reverseMediaPorts.media)/\(variant.reverseMediaPorts.video)，正在探测车机")
 
         if variant == .voge250RR { startVogeHeartbeat() }
         let deadline: Date
@@ -423,13 +423,13 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             if !condition.wait(until: deadline) {
                 if variant.usesWakeProbe {
                     let stages = "身份已回应=\(huid != nil)，媒体已配置=\(configured)，收到开流请求=\(mediaStarted)，视频已回连=\(video != nil)"
-                    throw TailingError.timeout("仪表未完成媒体协商（\(stages)），请确认仪表停在「手机互联」页面并退出官方投屏")
+                    throw TailingError.timeout("车机未完成媒体协商（\(stages)），请确认车机停在「手机互联」页面并退出官方投屏")
                 }
-                throw TailingError.timeout("仪表未完成媒体协商，请确认仪表停在「手机互联」页面并退出官方投屏")
+                throw TailingError.timeout("车机未完成媒体协商，请确认车机停在「手机互联」页面并退出官方投屏")
             }
         }
         try checkLocked()
-        log("\(dashboard) 媒体协商完成，\(negotiated.width)×\(negotiated.height)@\(negotiated.fps)，等待仪表逐帧请求")
+        log("\(dashboard) 媒体协商完成，\(negotiated.width)×\(negotiated.height)@\(negotiated.fps)，等待车机逐帧请求")
     }
 
     private func probe() throws {
@@ -450,7 +450,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                 return
             } catch {
                 lastError = error
-                log("\(dashboard) 探测仪表\(targetIP):\(probePort) 第 \(attempt) 次失败：\(error.localizedDescription)")
+                log("\(dashboard) 探测车机\(targetIP):\(probePort) 第 \(attempt) 次失败：\(error.localizedDescription)")
                 if let tailing = error as? TailingError, case .system(_, let code) = tailing, code == EPERM {
                     log("系统拒绝访问局域网（EPERM）。请到 iPhone「设置 → 隐私与安全性 → 本地网络」把 DerPlay 打开后重试。")
                 }
@@ -468,7 +468,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                 } else if attempt < attempts { Thread.sleep(forTimeInterval: 1.2) }
             }
         }
-        throw lastError ?? TailingError.timeout("探测仪表")
+        throw lastError ?? TailingError.timeout("探测车机")
     }
 
     private func exchangeProbe(on socket: TailingSocket, attempt: Int, deadline: Date? = nil) throws {
@@ -483,9 +483,9 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         let text = String(data: reply.payload, encoding: .utf8) ?? ""
         log("\(dashboard) 探测#\(attempt) ← 0x\(String(format: "%08x", reply.command)) \(text)")
         guard reply.command == Command.probeAck, try TailingProtocol.object(reply.payload)["status"] as? Bool == true else {
-            throw TailingError.protocolFailure("仪表拒绝了投屏探测：\(text)")
+            throw TailingError.protocolFailure("车机拒绝了投屏探测：\(text)")
         }
-        log("\(dashboard) 仪表同意投屏，正在等它回连 \(Port.control)/\(variant.reverseMediaPorts.media)/\(variant.reverseMediaPorts.video)")
+        log("\(dashboard) 车机同意投屏，正在等它回连 \(Port.control)/\(variant.reverseMediaPorts.media)/\(variant.reverseMediaPorts.video)")
     }
 
     private func wakeNS150LA(until deadline: Date) throws {
@@ -532,7 +532,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         do {
             while true {
                 let socket = try tracked(server.accept(remoteIP: targetIP))
-                log("\(dashboard) ★ 仪表回连 TCP\(port)（来自 \(targetIP)）")
+                log("\(dashboard) ★ 车机回连 TCP\(port)（来自 \(targetIP)）")
                 // Bound total tracked Ford sockets: three listeners and up to eight
                 // accepted channels. Never evict an established owner.
                 if usesFordPlain && port == Port.control {
@@ -738,7 +738,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         case Command.clientInfo:
             try clientInfo(socket, request)
         case Command.querySpeed:
-            log("\(dashboard) 仪表查询链路速度：\(String(data: request.payload, encoding: .utf8) ?? "")")
+            log("\(dashboard) 车机查询链路速度：\(String(data: request.payload, encoding: .utf8) ?? "")")
             try reply(socket, request, payload: Data())
         case Command.channelAuth where acknowledgesChannelAuth:
             try socket.write(TailingProtocol.control(request.command &+ 1, identifier: request.identifier))
@@ -749,7 +749,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             try reply(socket, request, payload: Data())
             log("\(dashboard) NWT 控制确认 0x00010041")
         case Command.clientInfoAck where variant == .ns125la:
-            log("\(dashboard) 仪表下发 0x00010040：\(String(data: request.payload, encoding: .utf8) ?? "")")
+            log("\(dashboard) 车机下发 0x00010040：\(String(data: request.payload, encoding: .utf8) ?? "")")
             try reply(socket, request, payload: Data())
             log("\(dashboard) → 已回 0x00010041")
         case Command.clientInfoAck where variant == .voge250RR,
@@ -773,7 +773,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             try travelClockReply(socket, request)
         case Command.queryTime where variant == .ns125la || variant == .nwt150Pro2025
             || variant == .cfmoto800MTX || variant == .voge250RR:
-            log("\(dashboard) 仪表请求同步时间")
+            log("\(dashboard) 车机请求同步时间")
             try reply(socket, request, payload: try Self.queryTimeReply())
         case Command.heartbeat &+ 1 where variant == .voge250RR: break
         case Command.heartbeat:
@@ -798,7 +798,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             try reply(socket, request, payload: Self.timePayload())
         case Command.instrumentLog where acknowledgesInstrumentLog:
             try socket.write(TailingProtocol.control(request.command &+ 1, identifier: request.identifier))
-            log("\(dashboard) 已确认仪表运行日志（0x00010781）")
+            log("\(dashboard) 已确认车机运行日志（0x00010781）")
         case 0x107a0 where variant == .ufr150vvl, 0x10630 where variant == .ufr150vvl:
             try reply(socket, request, payload: Data())
         case 0x0004_0010 where automotiveAdapter != nil:
@@ -852,19 +852,19 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             if bytes.count > 0 { out.replaceSubrange(16..<(16 + bytes.count), with: bytes) }
         }
         try socket.write(TailingProtocol.control(replyCommand, payload: out))
-        log("\(dashboard) 仪表时间查询（\(payload.count) 字节）→ 回 0x\(String(replyCommand, radix: 16))（\(out.count) 字节，\(echo ? "回显" : "本机时间")）")
+        log("\(dashboard) 车机时间查询（\(payload.count) 字节）→ 回 0x\(String(replyCommand, radix: 16))（\(out.count) 字节，\(echo ? "回显" : "本机时间")）")
     }
 
     private func clientInfo(_ socket: TailingSocket, _ request: TailingProtocol.Control) throws {
         let encoded = String(data: request.payload, encoding: .utf8) ?? ""
-        if variant != .voge250RR { log("\(dashboard) ★ 仪表自报身份：\(encoded.prefix(240))") }
+        if variant != .voge250RR { log("\(dashboard) ★ 车机自报身份：\(encoded.prefix(240))") }
         guard let object = try? TailingProtocol.object(request.payload) else {
-            log("\(dashboard) 仪表身份不是 JSON，跳过")
+            log("\(dashboard) 车机身份不是 JSON，跳过")
             return
         }
         let name = (object["HUName"] ?? object["huName"]).map { "\($0)" } ?? "-"
         guard let huid = (object["HUID"] ?? object["huid"]).map({ "\($0)" }), !huid.isEmpty else {
-            throw TailingError.protocolFailure("仪表自报身份缺少 HUID")
+            throw TailingError.protocolFailure("车机自报身份缺少 HUID")
         }
         condition.lock(); let identity = self.identity; condition.unlock()
         guard let identity else { throw TailingError.closed }
@@ -902,9 +902,9 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         let channel = object["channel"].map { "\($0)" } ?? "-"
         let flavor = object["flavor"].map { "\($0)" } ?? "-"
         if variant == .voge250RR {
-            log("\(dashboard) 已回应仪表身份请求")
+            log("\(dashboard) 已回应车机身份请求")
         } else {
-            log("\(dashboard) 仪表型号=\(name) HUID=\(huid) channel=\(channel) flavor=\(flavor)，已回应本机 RSA 身份")
+            log("\(dashboard) 车机型号=\(name) HUID=\(huid) channel=\(channel) flavor=\(flavor)，已回应本机 RSA 身份")
         }
     }
 
@@ -932,7 +932,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         }
     }
 
-    /// 仪表同步时间请求的回复，字段与官方 Carman SDK 一致。
+    /// 车机同步时间请求的回复，字段与官方 Carman SDK 一致。
     static func queryTimeReply() throws -> Data {
         let now = Date()
         let zone = TimeZone.current
@@ -1125,7 +1125,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             condition.lock()
             let changed = configured && (negotiated.width != size.width || negotiated.height != size.height)
             condition.unlock()
-            guard !changed else { throw TailingError.protocolFailure(automotiveAdapter != nil ? "汽车车机会话内媒体参数变化，重新协商" : "仪表会话内媒体尺寸发生变化，请重新连接") }
+            guard !changed else { throw TailingError.protocolFailure(automotiveAdapter != nil ? "汽车车机会话内媒体参数变化，重新协商" : "车机会话内媒体尺寸发生变化，请重新连接") }
             let nextMedia = MediaSize(width: alignedWidth, height: alignedHeight, fps: fps > 0 ? fps : 30)
             if automotiveAdapter != nil {
                 condition.withLock {
@@ -1157,7 +1157,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             }
             condition.broadcast()
             condition.unlock()
-            log("\(dashboard) 仪表要求 \(width)×\(height)，原始帧率=\(capture.reportedFPS.map(String.init) ?? "缺省")，帧率参考=\(fps)，回应编码字段=\(encoder) → 回 17（\(alignedWidth)×\(alignedHeight)）")
+            log("\(dashboard) 车机要求 \(width)×\(height)，原始帧率=\(capture.reportedFPS.map(String.init) ?? "缺省")，帧率参考=\(fps)，回应编码字段=\(encoder) → 回 17（\(alignedWidth)×\(alignedHeight)）")
         case Command.getVersion:
             var payload = Data()
             payload.appendLE(UInt32(usesFordPlain ? 5002 : 3))
@@ -1175,7 +1175,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                     let current = try condition.withLock {
                         try checkLocked()
                         guard socket === vogeMediaSocket || socket === video else { return false }
-                        guard configured else { throw TailingError.protocolFailure("仪表在媒体配置前请求开流") }
+                        guard configured else { throw TailingError.protocolFailure("车机在媒体配置前请求开流") }
                         pulls.restart()
                         condition.broadcast()
                         return true
@@ -1187,11 +1187,11 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                         condition.broadcast()
                     }
                 }
-                log("\(dashboard) 仪表要求开流，已回 113（等待仪表逐帧拉画面）")
+                log("\(dashboard) 车机要求开流，已回 113（等待车机逐帧拉画面）")
                 return
             }
             condition.lock()
-            guard configured else { condition.unlock(); throw TailingError.protocolFailure("仪表在媒体配置前请求开流") }
+            guard configured else { condition.unlock(); throw TailingError.protocolFailure("车机在媒体配置前请求开流") }
             // Publish Ford start before writing its ACK: a valid next-pull on the
             // separate video channel can arrive immediately after the ACK reaches the peer.
             if usesFordPlain { mediaStarted = true }
@@ -1199,7 +1199,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             try socket.write(TailingProtocol.auxiliary(Command.dataStart + 1, token: request.token, payload: Data()))
             condition.lock()
             mediaStarted = true; condition.broadcast(); condition.unlock()
-            log("\(dashboard) 仪表要求开流，已回 113（等待仪表逐帧拉画面）")
+            log("\(dashboard) 车机要求开流，已回 113（等待车机逐帧拉画面）")
         case Command.dataNext:
             condition.lock()
             if variant == .voge250RR, !(socket === vogeMediaSocket || socket === video) {
@@ -1285,10 +1285,10 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(10)
         while !closed && failure == nil && pulls.pending == 0 {
-            if !condition.wait(until: deadline) { throw TailingError.timeout("等待仪表逐帧拉取画面 · \(streamProgress)") }
+            if !condition.wait(until: deadline) { throw TailingError.timeout("等待车机逐帧拉取画面 · \(streamProgress)") }
         }
         try checkLocked()
-        guard let generation = pulls.take() else { throw TailingError.protocolFailure("仪表拉帧队列为空") }
+        guard let generation = pulls.take() else { throw TailingError.protocolFailure("车机拉帧队列为空") }
         return generation
     }
 
@@ -1396,7 +1396,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
             if elapsed >= 5 {
                 let fps = Double(genericStatsFrames) / elapsed
                 let mbps = Double(genericStatsBytes) * 8 / elapsed / 1_000_000
-                stats = String(format: "亿连实际发送 %.1f FPS / %.2f Mbit/s（H.264 有效载荷，非仪表显示帧率）", fps, mbps)
+                stats = String(format: "亿连实际发送 %.1f FPS / %.2f Mbit/s（H.264 有效载荷，非车机显示帧率）", fps, mbps)
                 if automotiveAdapter != nil {
                     stats = (stats ?? "") + String(format: "，空回复 %d，峰值待回复拉帧 %d，最长视频写入 %.1f ms",
                         automotiveEmptyReplies, automotivePeakPulls, automotiveMaxWrite * 1000)
@@ -1467,7 +1467,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         return heartbeatTimers[ObjectIdentifier(socket)] != nil
     }
 
-    /// 在仪表选定的 10922 通道上主动发 0x70000000，避免仪表因静默约 7 秒复位整个会话。
+    /// 在车机选定的 10922 通道上主动发 0x70000000，避免车机因静默约 7 秒复位整个会话。
     private func startControlHeartbeat(_ socket: TailingSocket, label: String) {
         let interval = max(0.05, heartbeatInterval)
         let key = ObjectIdentifier(socket)

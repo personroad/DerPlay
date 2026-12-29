@@ -87,7 +87,7 @@ enum TailingDiscovery {
                         track: @escaping (TailingSocket) throws -> TailingSocket,
                         check: @escaping () throws -> Void) throws -> (address: String, socket: TailingSocket) {
         guard let mask = netmask(localIP: localIP) else {
-            throw TailingError.protocolFailure("无法读取当前 Wi-Fi 子网，请连接仪表 Wi-Fi，或关闭自动查找并填写仪表 IP")
+            throw TailingError.protocolFailure("无法读取当前 Wi-Fi 子网，请连接车机 Wi-Fi，或关闭自动查找并填写车机 IP")
         }
         let addresses = try DeviceDiscovery.prioritizedCandidates(localIP: localIP, netmask: mask,
             savedIP: UserDefaults.standard.string(forKey: savedAddressKey), preferDiscovery: preferBonjour) {
@@ -99,7 +99,7 @@ enum TailingDiscovery {
             connect: { socket, address in
                 try socket.connect(localIP: localIP, remoteIP: address, port: port, timeout: 0.4)
             }, close: { $0.close() }) { return result }
-        throw TailingError.timeout("自动查找未发现仪表，请确认已连接仪表 Wi-Fi 并开启 MotoPlay 投屏，或关闭自动查找后填写仪表 IP")
+        throw TailingError.timeout("自动查找未发现车机，请确认已连接车机 Wi-Fi 并开启 MotoPlay 投屏，或关闭自动查找后填写车机 IP")
     }
 
     #endif

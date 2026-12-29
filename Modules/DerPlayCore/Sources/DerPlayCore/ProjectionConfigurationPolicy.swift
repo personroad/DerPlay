@@ -16,6 +16,58 @@ public enum ProjectionConfigurationPolicy {
     ]
     public static let defaultResolutionIndex = 1
 
+    /// User-facing quality tier relative to the most recent valid peer raster.
+    /// The standard tier preserves the peer report; low/high move one rung on
+    /// the same landscape/portrait short-edge ladder while preserving aspect.
+    public enum ResolutionTier: Int, CaseIterable {
+        case low = 0
+        case standard = 1
+        case high = 2
+    }
+
+    private static let resolutionShortEdges = [480, 720, 1080, 1440, 2160]
+
+    public static func tieredRaster(width: Int, height: Int, tier: ResolutionTier) -> (width: Int, height: Int)? {
+        guard let source = automaticPeerRaster(width: width, height: height) else { return nil }
+        // Standard is exact: never quantize a non-standard peer report to the ladder.
+        if tier == .standard { return source }
+        let shortEdge = min(source.width, source.height)
+        let sourceLevel = resolutionShortEdges.indices.min { lhs, rhs in
+            let leftDistance = abs(resolutionShortEdges[lhs] - shortEdge)
+            let rightDistance = abs(resolutionShortEdges[rhs] - shortEdge)
+            return leftDistance == rightDistance ? resolutionShortEdges[lhs] > resolutionShortEdges[rhs]
+                                                 : leftDistance < rightDistance
+        } ?? 1
+        let targetLevel = min(resolutionShortEdges.count - 1,
+                              max(0, sourceLevel + tier.rawValue - ResolutionTier.standard.rawValue))
+        let targetShortEdge = resolutionShortEdges[targetLevel]
+        let scale = Double(targetShortEdge) / Double(shortEdge)
+        var outWidth = max(2, Int((Double(source.width) * scale / 2).rounded()) * 2)
+        var outHeight = max(2, Int((Double(source.height) * scale / 2).rounded()) * 2)
+
+        // Keep the established native envelope, including 4K portrait/landscape.
+        let maxEdge = 3840.0
+        let maxArea = Double(3840 * 2160)
+        let fit = min(1.0,
+                      maxEdge / Double(max(outWidth, outHeight)),
+                      (maxArea / Double(outWidth * outHeight)).squareRoot())
+        if fit < 1 {
+            outWidth = max(2, Int((Double(outWidth) * fit / 2).rounded()) * 2)
+            outHeight = max(2, Int((Double(outHeight) * fit / 2).rounded()) * 2)
+        }
+        guard supportsRequestedRaster(width: outWidth, height: outHeight) else { return nil }
+        return (outWidth, outHeight)
+    }
+
+    /// With no peer report, retain the historical 720P fallback as the standard
+    /// baseline and move one tier down/up. It is only a startup fallback.
+    public static func fallbackRaster(tier: ResolutionTier) -> (width: Int, height: Int) {
+        let index = min(resolutions.count - 1,
+                        max(0, defaultResolutionIndex + tier.rawValue - ResolutionTier.standard.rawValue))
+        let item = resolutions[index]
+        return (item.width, item.height)
+    }
+
     public struct AspectRatio {
         public let width: Int
         public let height: Int

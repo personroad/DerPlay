@@ -173,7 +173,7 @@ public final class KoveConnection: NSObject, @unchecked Sendable {
         let deadline = Date().addingTimeInterval(timeout)
         while !closed && failure == nil && !videoReady {
             if !condition.wait(until: deadline) {
-                throw self.makeError(.timeout("等待凯越 800X 视频通道，请在仪表上打开屏幕导航"))
+                throw self.makeError(.timeout("等待凯越 800X 视频通道，请在车机上打开屏幕导航"))
             }
         }
         try checkLocked()
@@ -287,7 +287,7 @@ public final class KoveConnection: NSObject, @unchecked Sendable {
             switch state {
             case .ready:
                 guard let connection else { return }
-                self.onLog("凯越 800X 仪表已回连控制通道")
+                self.onLog("凯越 800X 车机已回连控制通道")
                 for packet in KoveProtocol.initialControlSequence() { self.send(connection, packet) }
                 self.receiveControl(connection)
             case .failed(let error):
@@ -447,7 +447,7 @@ public final class KoveConnection: NSObject, @unchecked Sendable {
 
     private func startScanning(servicesOnly: Bool = false) {
         guard let central, central.state == .poweredOn, !closed else { return }
-        onLog("正在搜索凯越 800X 蓝牙仪表…")
+        onLog("正在搜索凯越 800X 蓝牙车机…")
         central.scanForPeripherals(withServices: servicesOnly ? serviceUUIDs : nil,
                                    options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
     }
@@ -461,10 +461,10 @@ public final class KoveConnection: NSObject, @unchecked Sendable {
         peripheral = saved
         saved.delegate = self
         if saved.state == .connected {
-            onLog("复用已连接的凯越仪表 \(saved.name ?? "TFT")")
+            onLog("复用已连接的凯越车机 \(saved.name ?? "TFT")")
             saved.discoverServices(nil)
         } else {
-            onLog("正在重连凯越仪表 \(saved.name ?? "TFT")…")
+            onLog("正在重连凯越车机 \(saved.name ?? "TFT")…")
             central.connect(saved, options: nil)
         }
         return true
@@ -601,7 +601,7 @@ extension KoveConnection: CBCentralManagerDelegate {
         if let current = self.peripheral, current !== peripheral,
            current.state == .connected || current.state == .connecting { return }
         guard peripheral.state == .disconnected else { return }
-        onLog("发现凯越仪表 \(name.isEmpty ? "TFT" : name)，信号 \(RSSI)")
+        onLog("发现凯越车机 \(name.isEmpty ? "TFT" : name)，信号 \(RSSI)")
         self.peripheral = peripheral
         UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: Self.peripheralKey)
         central.stopScan()

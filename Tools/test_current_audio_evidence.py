@@ -62,7 +62,7 @@ assert 'configuration.fixedProtocolMusicSampleRates != nil' in receiver and 'con
 assert 'mode.motorcycleProfile?.usesGenericEasyConnMedia == true' in host and 'self.localStartupID == startupID' in host
 assert 'guard let mode = genericAudioEvidenceMode else { return }' in host
 assert audio.index('let wire = try packetizer.seal') < audio.index('onPacketSubmitted(source)')
-assert 'try sendPCM(bigEndian, frames: frames, source: "external")' in audio
+assert 'try sendPCM(bigEndian, frames: frames, source: "external", externalNonzero: nonZero > 0)' in audio
 assert 'try sendPCM(pcm, frames: frames, source: "system")' in audio
 assert 'reportedBrowserDisplay = nil' in host
 assert 'config.browserMusicChannels = browserAudioReport?.audioCurrentChannels' in host

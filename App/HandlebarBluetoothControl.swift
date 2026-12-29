@@ -117,7 +117,9 @@ final class HandlebarBluetoothControl {
             invalidateVolumeGestures()
             self.actions = actions
         }
-        guard volume else { stop(); return }
+        // CarAudio belongs to the system/vehicle audio domain, even if a
+        // Bluetooth port is simultaneously present. It is never a handlebar gesture source.
+        guard volume, !hasCarAudioOutput else { stop(); return }
         observeInterruptionIfNeeded()
         let outputs = audio.currentRoute.outputs
         let route = outputs.first { $0.portType == .bluetoothA2DP || $0.portType == .bluetoothHFP }
@@ -283,6 +285,7 @@ final class HandlebarBluetoothControl {
     }
 
     private func sampleSiriVolume(source: String) {
+        guard !hasCarAudioOutput else { stop(); return }
         let current = audio.outputVolume
         guard let old = lastVolumeSample else { lastVolumeSample = current; return }
         guard abs(current - old) > 0.004 else { return }
@@ -348,8 +351,12 @@ final class HandlebarBluetoothControl {
         pendingVolumeTap = nil
     }
 
+    private var hasCarAudioOutput: Bool {
+        audio.currentRoute.outputs.contains { $0.portType == .carAudio }
+    }
+
     private var hasCurrentRoute: Bool {
-        guard let routeID else { return false }
+        guard !hasCarAudioOutput, let routeID else { return false }
         return audio.currentRoute.outputs.contains { $0.uid == routeID }
     }
 

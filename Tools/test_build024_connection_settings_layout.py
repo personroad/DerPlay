@@ -2,6 +2,7 @@
 """Source-level layout/route checks; no claim of UIKit or vehicle execution."""
 from pathlib import Path
 import json
+import re
 
 root = Path(__file__).resolve().parents[1]
 host = (root / 'App/DerPlay/UI/ReceiverViewController.swift').read_text()
@@ -10,14 +11,14 @@ def section(start, end):
 
 main = section('fileprivate func rootSettingsPage(', '// R518 checked list')
 main = main.split('let appearanceRows:', 1)[0]
-video = section('fileprivate func displayPage()', 'private func currentAreaEditSnapshot()')
+video = section('private func displaySettingsSections()', 'private func currentAreaEditSnapshot()')
 output = section('private func headUnitConnectionSections()', 'private func restoreHondaMirror()')
 head = section('fileprivate func headUnitPage()', 'private func reloadVehiclePresets()')
 browser = section('private func browserOutputSections()', 'private func browserPlayerStatsPage()')
 car_life = section('private func carLifeOutputSections()', 'private func carLinkDirectSections()')
 mode = section('private func interconnectPage()', 'private func originalPictureRatioMenu()')
-assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(CWL("CarPlay 设置")') < main.index('SettingsSection(CWL("车辆设置")') < main.index('SettingsSection(CWL("连接与输出")') < main.index('projectionActivityBatterySections()')
-for token in ['self.displayPage()', 'self.viewAreaPage()', 'iconSizeControl', 'self.dockPositionPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow()']:
+assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(CWL("CarPlay 设置")') < main.index('sections.append(contentsOf: pictureSections)') < main.index('SettingsSection(CWL("车辆设置")') < main.index('SettingsSection(CWL("连接与输出")') < main.index('projectionActivityBatterySections()')
+for token in ['displaySettingsSections()', 'self.viewAreaPage()', 'iconSizeControl', 'self.dockPositionPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow()']:
     assert main.count(token) == 1, token
 for token in ['self.viewAreaPage()', 'iconSizeControl', 'autoRestartSwitch', 'browserOriginalExperimentsPage', 'carLifeAddressField']:
     assert token not in video, token
@@ -28,8 +29,8 @@ assert 'if !localOnly {\n                    carPlayRows.append(.control(CWL("�
 assert 'if !localOnly {\n                    upstreamNetwork.append' in main
 assert 'if outputMode == .browser {\n                        upstreamNetwork.append(.page(CWL("HTTPS 设置")' in main
 assert 'if followsCarScreen && outputMode == .browser && videoOutputSwitch.isOn' in video
-assert 'if outputMode == .browser {\n                videoRows.append(.control(CWL("视频编码")' in video
-assert 'if outputMode == .carLinkDirect {\n                videoRows.append(.info(CWL("视频帧率")' in video
+assert 'if outputMode == .browser {\n            videoRows.append(.control(CWL("视频编码")' in video
+assert 'if outputMode == .carLinkDirect {\n            videoRows.append(.info(CWL("视频帧率")' in video
 assert 'videoRows.append(.info(CWL("视频编码"), "H.264"))' in video
 assert 'importedVehicle.engine.usesDeclaredProtocol' in video
 assert 'if let profile = eylinkProfile' in video
@@ -43,6 +44,25 @@ for control in ('zeehoAE4iFrameRateControl', 'zeehoAE4iBitrateControl', 'zeehoAE
     assert video.count(control) == 1 and control not in output, control
 for token in ('automotiveAutoStartMenu()', 'automotiveSentProfilesPage()', 'toggleVogeTestPattern()', 'matchAutomotiveNetwork()', 'confirmAutomotiveWiFiJoin()', 'instrumentQRRows()', 'eryaVideoPortField', 'eryaControlPortField', 'scanMotorcycleBluetooth()', 'ninebotVehicleAutoWakeSwitch', 'scanZeehoDashes()', 'restoreHondaMirror()', 'zxmotoPortField', 'reconnectEylinkLink()'):
     assert token in output, token
+assert '.page(CWL("画面设置")' not in host
+assert 'func displayPage()' not in host
+assert 'pictureSections[0].header = CWL("画面设置")' in main
+assert 'sections.append(contentsOf: pictureSections)' in main
+assert 'return sections' in video
+# Every selectable output reaches the same migrated section factory. Verify the
+# current routing categories, including dedicated/declared presets and browser-off local mode.
+menu = re.search(r'static let menuOrder: \[Self\] = \[([^\]]+)\]', host).group(1)
+mode_ids = set(re.findall(r'\.(\w+)', menu))
+assert len(mode_ids) == 71
+assert 'browser: false' in mode and 'browser: true' in mode
+moto = section('var motorcycleProfile: MotorcycleProfile?', 'var cfmoto: Bool')
+zeeho = section('var zeehoProfile: TailingDisplayProfile?', 'var motorcycleProfile: MotorcycleProfile?')
+ninebot = section('var ninebotMode: NinebotOutput.Mode?', 'var zeehoProfile: TailingDisplayProfile?')
+def cases(src):
+    return {name for group in re.findall(r'case ([^:]+):', src) for name in re.findall(r'\.(\w+)', group)}
+assert mode_ids <= cases(moto) | cases(zeeho) | cases(ninebot) | {'browser', 'carLife', 'carLinkDirect', 'cfmoto5', 'cfmoto62', 'tailing', 'tailingSeven', 'zxmoto25', 'zxmoto26', 'zxmoto820r'}
+for branch in ('if let importedVehicle, importedVehicle.engine.usesDeclaredProtocol', 'if let profile = outputMode.motorcycleProfile', 'if let cfmoto = cfmotoProfile', 'if let profile = outputMode.zeehoProfile', 'if let mode = outputMode.ninebotMode', 'if outputMode == .tailingSeven', 'if outputMode == .tailing', 'if let profile = eylinkProfile', 'if outputMode.isZXMoto'):
+    assert branch in video, branch
 assert 'browserOriginalExperimentsPage' not in host
 assert 'private func viewAreaSection()' not in host
 # The removed duplicate row shared this property with eight remaining geometry callers.
@@ -52,4 +72,4 @@ assert host.count("motoplaySettingsKey") >= 10
 strings = json.loads((root / 'App/Localization/Localizable.xcstrings').read_text())['strings']
 for key in ('车机设置', '配对说明', '画面设置', '连接与输出', '车辆设置', '视频帧率', '分辨率'):
     assert strings[key]['localizations']['en']['stringUnit']['value'], key
-print('PASS: canonical settings groups, unique edit routes, mode-scoped display/connection entries, fixed-protocol labels, retained dedicated controls and English labels (static).')
+print('PASS: canonical settings groups, inline picture sections, unique edit routes, mode-scoped display/connection entries, fixed-protocol labels, retained dedicated controls and English labels (static).')

@@ -354,7 +354,7 @@ struct TailingTests {
         try connection.sendH264(frame, keyframe: true)
         let expected = try TailingProtocol.h264(frame, includePrefix: true)
         try expect(try video.readExactly(expected.count, timeout: 2) == expected, "150D first H.264 frame")
-        print("PASS: 升仕 150D 模拟仪表握手、night 应答、媒体身份回显、800×384 协商及首帧发送")
+        print("PASS: 升仕 150D 模拟车机握手、night 应答、媒体身份回显、800×384 协商及首帧发送")
     }
 
     static func main() throws {
@@ -404,7 +404,7 @@ struct TailingTests {
         try rejectedInstrument()
         try cancelledHandshake()
         try zontes150DSession(identity: stableIdentity)
-        print("PASS: 台铃拆包/合包、长度校验、RSA2048/type1、TCP取消、模拟仪表握手/逐帧拉取/保活/重启、错误型号拒绝、协商中停止、NS150GX(25款) PXC会话")
+        print("PASS: 台铃拆包/合包、长度校验、RSA2048/type1、TCP取消、模拟车机握手/逐帧拉取/保活/重启、错误型号拒绝、协商中停止、NS150GX(25款) PXC会话")
     }
 
     private static func frames() throws {
@@ -447,7 +447,7 @@ struct TailingTests {
     private static func dimensions() throws {
         for size in [(800, 480), (854, 480), (480, 800), (1024, 488), (1920, 1080)] {
             let result = try outputSize(for: .zeehoAE2, reportedWidth: size.0, reportedHeight: size.1)
-            try expect(result.width == size.0 && result.height == size.1, "使用仪表上报的尺寸")
+            try expect(result.width == size.0 && result.height == size.1, "使用车机上报的尺寸")
         }
         let rounded = try outputSize(for: .zeehoAE2, reportedWidth: 855, reportedHeight: 481)
         try expect(rounded.width == 854 && rounded.height == 480, "H.264 偶数尺寸")
@@ -467,7 +467,7 @@ struct TailingTests {
         let huid = "TEST-HUID-0123456789"
         let signature = try identity.sign(huid)
         try identity.verify(signature, huid: huid)
-        try rejects("其他仪表身份") { try identity.verify(signature, huid: "OTHER") }
+        try rejects("其他车机身份") { try identity.verify(signature, huid: "OTHER") }
         let publicDER = try identity.publicKey()
         try expect(publicDER.count == 294 && signature.count == 256, "iOS RSA2048/SPKI")
         // 独立做公钥原始运算，验证真正的 type1 填充及原始 HUID，不能仅凭同算法自签自验。
@@ -555,7 +555,7 @@ struct TailingTests {
                     let runningLog = try TailingProtocol.json(["log": "simulated"])
                     try primary.write(TailingProtocol.control(0x10780, identifier: 21, payload: runningLog))
                     let logResponse = try TailingProtocol.readControl { try primary.readExactly($0) }
-                    try expect(logResponse.command == 0x10781 && logResponse.identifier == 21, "仪表运行日志不得中断协商")
+                    try expect(logResponse.command == 0x10781 && logResponse.identifier == 21, "车机运行日志不得中断协商")
                     if profile == .zeehoSEPlus {
                     let notifications: [UInt32] = [0x103b0, 0x103a0, 0x10470, 0x104a0, 0x10020]
                     for (index, command) in notifications.enumerated() {
@@ -639,7 +639,7 @@ struct TailingTests {
                 if isZeeho {
                     let stop = try TailingProtocol.readControl { try reverse.readExactly($0, timeout: 2) }
                     try expect(stop.command == 0x20590 && (try TailingProtocol.object(stop.payload)["control"] as? Int == 0),
-                               "关闭连接前通知仪表停止投屏")
+                               "关闭连接前通知车机停止投屏")
                 } else {
                     _ = holdingVideo.wait(timeout: .now() + 5)
                 }
@@ -682,7 +682,7 @@ struct TailingTests {
         try expect(closing.wait(timeout: .now() + 2) == .success, "并发停止需等待所有端口释放")
         try expect(cancelledRead.wait(timeout: .now() + 1) == .success && cancelled.get(), "停止立即取消逐帧请求读取")
         holdingVideo.signal()
-        try expect(done.wait(timeout: .now() + 2) == .success, "模拟仪表线程退出")
+        try expect(done.wait(timeout: .now() + 2) == .success, "模拟车机线程退出")
         if let error = result.get() { throw error }
         // 原三个端口须能立即重用，不能残留监听。
         for port in [ports.control, ports.auxiliary, ports.video] {

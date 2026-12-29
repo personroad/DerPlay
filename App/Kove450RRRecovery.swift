@@ -23,7 +23,7 @@ final class Kove450RRRecovery: @unchecked Sendable {
         var maximumWriteGap = Kove450RRConnection.writeTimeout
     }
     struct Exhausted: LocalizedError {
-        var errorDescription: String? { CWL("仪表连接恢复失败，请重新启动 CarPlay。") }
+        var errorDescription: String? { CWL("车机连接恢复失败，请重新启动 CarPlay。") }
     }
 
     // The UI locks these settings while running. Also detect edits to the saved selection
@@ -152,7 +152,7 @@ final class Kove450RRRecovery: @unchecked Sendable {
                 // Invalidate even if the previous attempt failed after its OK.
                 suspendInput()
                 let start = episode ?? detected
-                if episode == nil { state(CWL("仪表连接中断，正在自动恢复…")) }
+                if episode == nil { state(CWL("车机连接中断，正在自动恢复…")) }
                 episode = start
                 streamingSince = nil
                 lastWrite = nil
@@ -164,7 +164,7 @@ final class Kove450RRRecovery: @unchecked Sendable {
                 attempts += 1
                 log("KOVE450RR recovery attempt=\(attempts)/\(policy.delays.count) delay=\(delay)s")
                 try waitForRoute(after: delay, until: expiry, context: context)
-                state(CWL("正在重新连接仪表（{1}/{2}）…", [String(attempts), String(policy.delays.count)]))
+                state(CWL("正在重新连接车机（{1}/{2}）…", [String(attempts), String(policy.delays.count)]))
                 let next = Kove450RRConnection(log: log)
                 try install(next)
                 attemptBegan = now
@@ -178,7 +178,7 @@ final class Kove450RRRecovery: @unchecked Sendable {
                     continue
                 }
                 log("KOVE450RR gen=\(generation) handshake=OK attempt=\(attempts); requesting fresh source IDR")
-                state(CWL("仪表已重新连接，等待 CarPlay 画面…"))
+                state(CWL("车机已重新连接，等待 CarPlay 画面…"))
                 resumeInput()
                 requestKeyframe()
                 return

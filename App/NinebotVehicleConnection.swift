@@ -344,7 +344,7 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
         }
         // Complete a partially submitted frame before sending STOP on the byte stream.
         retainOnlyPartialWrite()
-        transition(.stopping, CWL("正在通知仪表停止导航…"))
+        transition(.stopping, CWL("正在通知车机停止导航…"))
         endingAfterStopWrite = true
         stopWriteSubmitted = false
         armDeadline(seconds: 2) { connection in
@@ -447,7 +447,7 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
     private func requestNavigation() {
         do {
             retries = 0
-            transition(.starting, CWL("认证成功，正在等待仪表确认开启导航…"))
+            transition(.starting, CWL("认证成功，正在等待车机确认开启导航…"))
             try send(command: 0x71, destination: 0x23, payload: Data([1]))
             scheduleHandshakeRetry(for: .starting)
         } catch { fail(CWL("开启导航失败：{1}", [error.localizedDescription]), retryable: true) }
@@ -468,13 +468,13 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
                 // An asynchronous inquiry, never a start ACK and never a timer.
                 do {
                     try send(command: 0x71, destination: 0x23, index: 0x30, payload: Data([1]))
-                } catch { fail(CWL("回复仪表导航状态失败。"), retryable: true) }
+                } catch { fail(CWL("回复车机导航状态失败。"), retryable: true) }
             } else if VehicleNavigationPolicy.isNavigationStartAcknowledgement(frame) {
                 if phase == .starting, authenticated, wantsSession {
                     retryTask?.cancel()
                     reconnectCount = 0
-                    logBLE("仪表已确认导航开启（0x71 ACK）")
-                    transition(.active, CWL("仪表已确认导航开启。"))
+                    logBLE("车机已确认导航开启（0x71 ACK）")
+                    transition(.active, CWL("车机已确认导航开启。"))
                     onNavigationConfirmed?()
                 }
                 // STOP has the same empty ACK as START. An older START ACK can
@@ -619,7 +619,7 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
             // writeNR has no protocol ACK. Give the controller a bounded flush
             // window, then release BLE without ever setting navigation to 1 again.
             endingAfterExitReply = false
-            armDeadline(seconds: 0.5) { $0.finishDisconnect(message: CWL("仪表已主动结束导航，会话已停止。")) }
+            armDeadline(seconds: 0.5) { $0.finishDisconnect(message: CWL("车机已主动结束导航，会话已停止。")) }
         } else if endingAfterStopWrite {
             endingAfterStopWrite = false
             stopWriteSubmitted = true
@@ -647,13 +647,13 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
         reconnectTask?.cancel()
         retryTask?.cancel()
         retainOnlyPartialWrite()
-        transition(.stopping, CWL("仪表已主动结束导航，正在确认退出；不会自动重新开启。"))
+        transition(.stopping, CWL("车机已主动结束导航，正在确认退出；不会自动重新开启。"))
         endingAfterExitReply = true
-        armDeadline(seconds: 2) { $0.finishDisconnect(message: CWL("仪表已主动结束导航，会话已停止。")) }
+        armDeadline(seconds: 2) { $0.finishDisconnect(message: CWL("车机已主动结束导航，会话已停止。")) }
         do {
             // M5 setNaviExit is writeNR, command 71/index FF with absent data.
             try send(command: 0x71, destination: 0x23, index: 0xff)
-        } catch { finishDisconnect(message: CWL("仪表已主动结束导航，会话已停止。")) }
+        } catch { finishDisconnect(message: CWL("车机已主动结束导航，会话已停止。")) }
     }
 
     private func scheduleWriteWatchdog() {
@@ -679,7 +679,7 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
                 if expected == .authenticating { self.authenticationFailed(CWL("车辆密钥认证超时。")) }
                 else {
                     let timeout = expected == .starting
-                        ? CWL("仪表开启导航确认超时。")
+                        ? CWL("车机开启导航确认超时。")
                         : CWL("读取车辆认证参数超时。")
                     self.fail(timeout, retryable: true)
                 }

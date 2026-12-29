@@ -161,23 +161,23 @@ final class ZeehoOutput {
         }
 
         func start() {
-            report(CWL("正在连接极核仪表…"))
+            report(CWL("正在连接极核车机…"))
             DispatchQueue.global(qos: .userInitiated).async { [self] in
                 do {
                     let size = try connection.start()
                     guard active else { return }
-                    report("仪表已连接 · \(size)，等待 CarPlay 画面…")
+                    report("车机已连接 · \(size)，等待 CarPlay 画面…")
                     if isRelaying, sourceSize != size {
                         lock.withLock { usesRelay = false }
-                        onLog("直传尺寸 \(sourceSize) 与仪表 \(size) 不同，本次改用兼容转码")
+                        onLog("直传尺寸 \(sourceSize) 与车机 \(size) 不同，本次改用兼容转码")
                         requestKeyframe()
                     }
                     if isRelaying {
-                        onLog("极核使用 H.264 原码流直传，不执行手机端解码、缩放或编码；仪表兼容性需实测")
+                        onLog("极核使用 H.264 原码流直传，不执行手机端解码、缩放或编码；车机兼容性需实测")
                         try runRelay(size: size)
                     }
                     if active {
-                        onLog("极核使用兼容转码，CarPlay 源画面 \(sourceSize)，仪表输出 \(size)")
+                        onLog("极核使用兼容转码，CarPlay 源画面 \(sourceSize)，车机输出 \(size)")
                         var first = true
                         var nextFrame = ProcessInfo.processInfo.systemUptime
                         while active {

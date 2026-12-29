@@ -28,8 +28,8 @@ public struct DisplaySettingsStore {
     public func load(defaultIconWidthMM: Int) -> Selection {
         let policy = ProjectionConfigurationPolicy.self
         return Selection(
-            resolutionIndex: min(policy.resolutions.count - 1, max(0,
-                defaults.object(forKey: "displayResolutionIndex") as? Int ?? policy.defaultResolutionIndex)),
+            resolutionIndex: min(2, max(0,
+                defaults.object(forKey: "displayResolutionTier") as? Int ?? Int(ProjectionConfigurationPolicy.ResolutionTier.standard.rawValue))),
             aspectRatioIndex: policy.aspectRatios.firstIndex { $0.title == defaults.string(forKey: "displayAspectRatio") }.map { $0 + 1 } ?? 0,
             sizeModeIndex: defaults.object(forKey: "displaySizeMode") as? Int ?? 0,
             frameRateIndex: [0: 0, 30: 1, 60: 2][defaults.object(forKey: "displayMaxFPS") as? Int ?? 60] ?? 2,
@@ -44,7 +44,7 @@ public struct DisplaySettingsStore {
     public func save(resolutionIndex: Int, aspectRatioTitle: String, sizeModeIndex: Int,
                      frameRateIndex: Int, codecIndex: Int, iconWidthMM: Int, browserPerformance: String,
                      autoRestart: Bool, showTouches: Bool, carButton: Bool) {
-        defaults.set(resolutionIndex, forKey: "displayResolutionIndex")
+        defaults.set(min(2, max(0, resolutionIndex)), forKey: "displayResolutionTier")
         defaults.set(aspectRatioTitle, forKey: "displayAspectRatio")
         defaults.set([0, 30, 60][max(0, frameRateIndex)], forKey: "displayMaxFPS")
         defaults.set(["auto", "h264", "h265"][max(0, codecIndex)], forKey: "videoCodec")

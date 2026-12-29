@@ -117,7 +117,7 @@ public enum DerPlayVehicleProfileCatalog {
         )
     ]
 
-    private static let genericInstructions = "实验：停车后退出官方投屏，加入仪表 Wi-Fi，打开仪表互联页。已知车型优先用原专用档。PXC 与自动识别档使用 Bonjour、网关/端口探测及设备信息识别；Legacy 档保留旧设备兼容。自动发现不代表识别成功。初始 CarPlay 画布默认 800×480，可在画面设置调整；输出按仪表协商；音频及触控取决于设备协议及系统路由。失败请停止后切换档位并导出日志。"
+    private static let genericInstructions = "实验：停车后退出官方投屏，加入车机 Wi-Fi，打开车机互联页。已知车型优先用原专用档。PXC 与自动识别档使用 Bonjour、网关/端口探测及设备信息识别；Legacy 档保留旧设备兼容。自动发现不代表识别成功。初始 CarPlay 画布默认 800×480，可在画面设置调整；输出按车机协商；音频及触控取决于设备协议及系统路由。失败请停止后切换档位并导出日志。"
 
     public static func definition(for rawValue: String) -> DerPlayVehicleProfileDefinition? {
         guard let id = DerPlayVehicleProfileID(rawValue: rawValue) else { return nil }

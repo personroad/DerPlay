@@ -9,7 +9,7 @@ c=(r/'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift').read_text()
 n=(r/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text()
 u=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 h=(r/'App/Protocols/CarLife/CarLifeOutput.swift').read_text()
-method=c[c.index('    func applyingCarLifeRequest('):c.index('    /// Apply only an acknowledged generic PXC canvas')]
+method=c[c.index('    func applyingCarLifeRequest('):c.index('    /// Apply only an acknowledged EasyConn capture canvas')]
 fixture='''import Foundation
 struct ProjectionVideoFormat { let width:Int; let height:Int; let fps:Int }
 enum Area:Equatable { case full, cropped }
@@ -17,6 +17,7 @@ struct ReceiverConfiguration {
  var width=1920,height=1080,maxFPS=30,rawFPS:Int?=nil
  var carLifeEnabled=true,carLifePreflightEnabled=true,carLifeAutomaticRaster=true,carLifeAutomaticFPS=true
  var carLifeCanvasDirection:ProjectionConfigurationPolicy.CarLifeCanvasDirection = .report
+ var carLifeResolutionTier:ProjectionConfigurationPolicy.ResolutionTier = .standard
  var usesRequestedFullAreas=false,viewArea:Area = .cropped,protocolAreaOverride:Int?=1,localProtocolSafeArea:Int?=1
 '''+method+'''}
 let report=ProjectionVideoFormat(width:1080,height:2210,fps:60)
@@ -26,6 +27,11 @@ func check(_ c:ReceiverConfiguration,_ w:Int,_ h:Int,_ fps:Int) {
 }
 let portrait=conf.applyingCarLifeRequest(report)
 check(portrait,1080,2210,60)
+conf.carLifeResolutionTier = .low
+check(conf.applyingCarLifeRequest(.init(width:2560,height:1440,fps:60)),1920,1080,60)
+conf.carLifeResolutionTier = .high
+check(conf.applyingCarLifeRequest(.init(width:2560,height:1440,fps:60)),3840,2160,60)
+conf.carLifeResolutionTier = .standard
 precondition(portrait.usesRequestedFullAreas && portrait.viewArea == .full && portrait.protocolAreaOverride == nil && portrait.localProtocolSafeArea == nil && portrait.rawFPS == 60)
 conf.carLifeCanvasDirection = .landscape
 check(conf.applyingCarLifeRequest(report),2210,1080,60)

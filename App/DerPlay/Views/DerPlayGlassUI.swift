@@ -264,12 +264,11 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                         value: DerPlayDashboardMeasurement(baseHeight: proxy.size.height))
                 }
             }
-            if !state.statusLines.isEmpty {
+            if !state.statusLines.isEmpty || state.browserCopyAddress != nil {
                 VStack(spacing: 0) {
                     Divider()
                     VStack(alignment: .leading, spacing: 5) {
-                    ForEach(Array(state.statusLines.enumerated()), id: \.offset) { index, line in
-                        VStack(alignment: .leading, spacing: 5) {
+                        ForEach(Array(state.statusLines.enumerated()), id: \.offset) { _, line in
                             if state.needsCertificate && line == CWL("需要导入 MFi 证书") {
                                 Button(action: importCertificate) {
                                     HStack {
@@ -288,26 +287,24 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                                     .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            if index == min(1, state.statusLines.count - 1),
-                               let address = state.browserCopyAddress,
-                               let label = state.browserCopyAddressLabel {
-                                Button {
-                                    copyBrowserAddress(address)
-                                } label: {
-                                    Text(state.browserAddressCopied ? CWL("访问地址已复制") : label)
-                                        
-                                        .font(.subheadline)
-                                        .underline(false)
-                                        .foregroundStyle(.secondary)
-                                        .multilineTextAlignment(.leading)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityHint(CWL("复制访问地址"))
-                            }
                         }
-                    }
+                        // Browser-only action follows the three canonical status rows.
+                        // Its presence is independent of whether a measurement exists yet.
+                        if let address = state.browserCopyAddress, let label = state.browserCopyAddressLabel {
+                            Button {
+                                copyBrowserAddress(address)
+                            } label: {
+                                Text(state.browserAddressCopied ? CWL("访问地址已复制") : label)
+                                    .font(.subheadline)
+                                    .underline(false)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint(CWL("复制访问地址"))
+                        }
                     }.padding(.vertical, 14)
                 }
             }

@@ -15,13 +15,13 @@ import DerPlayAutomotiveEasyConn
 import DerPlayEasyConnCore
 #endif
 
-/// 春风仪表（HUName 形如 CFMOTO-xxxxxx）的输出规格。
-/// 仪表原生像素：5 寸 800×386，6.2 寸 1024×515；H.264 4:2:0 要求偶数，
-/// 1024×515 按 1024×516 编码，协议里回给仪表的就是实际编码尺寸。
+/// 春风车机（HUName 形如 CFMOTO-xxxxxx）的输出规格。
+/// 车机原生像素：5 寸 800×386，6.2 寸 1024×515；H.264 4:2:0 要求偶数，
+/// 1024×515 按 1024×516 编码，协议里回给车机的就是实际编码尺寸。
 ///
 /// 2026-11-26 改动（对齐极核 AE2 Pro 逻辑，见 TailingDisplayProfile.zeehoAE2）：
 /// 5 寸不再写死 30 FPS / 3.5 Mbit/s，改成默认 25 FPS / 2.5 Mbit/s，
-/// 实际帧率、码率跟仪表协商结果走：码率 = 2_500_000 * fps / 25。
+/// 实际帧率、码率跟车机协商结果走：码率 = 2_500_000 * fps / 25。
 /// 尺寸也不再按 16 对齐（800×386 会被压成 800×384），
 /// 改成只保证偶数（800×386 保持 800×386，1024×515 编成 1024×516）。
 struct CfmotoProfile: Equatable {
@@ -144,7 +144,7 @@ private struct GenericEasyConnH264Relay {
                     return .incompatible("源 H.264 Profile 不在当前路径支持范围")
                 }
                 guard Self.matchesCanvas(parameters, width: width, height: height) else {
-                    return .incompatible("源 H.264 尺寸与仪表协商画布不一致")
+                    return .incompatible("源 H.264 尺寸与车机协商画布不一致")
                 }
                 validated = true
             }
@@ -393,8 +393,8 @@ final class CfmotoOutput {
         private let phone: TailingPhoneInfo
         private var encodeWidth: Int
         private var encodeHeight: Int
-        /// 极核逻辑：帧率、码率不写死，跟仪表协商结果走。
-        /// 协商前用 profile 的默认值（5 寸 25 FPS / 2.5 Mbit/s），协商后用仪表报的 fps 换算。
+        /// 极核逻辑：帧率、码率不写死，跟车机协商结果走。
+        /// 协商前用 profile 的默认值（5 寸 25 FPS / 2.5 Mbit/s），协商后用车机报的 fps 换算。
         private var effectiveFps: Int
         private var effectiveBitrate: Int
         private var connection: PxcConnection?
@@ -468,8 +468,8 @@ final class CfmotoOutput {
         func start() {
             let isVoge250RR = profile.pxcVariant == .voge250RR
             let isNWT150 = profile.pxcVariant == .nwt150Pro2025
-            report("正在连接\(profile.label)仪表…")
-            if onNegotiatedCanvas != nil { onLog("\(profile.label) · 已取得本机 Wi-Fi IPv4，开始连接仪表") }
+            report("正在连接\(profile.label)车机…")
+            if onNegotiatedCanvas != nil { onLog("\(profile.label) · 已取得本机 Wi-Fi IPv4，开始连接车机") }
             if profile.usesEasyConnCore {
                 onLog("亿连 PXC：OpenCfMoto 自动设备配置；Bonjour、网关和同网段发现")
             }
@@ -495,7 +495,7 @@ final class CfmotoOutput {
                     if profile.pxcVariant == .easyConnLegacy, let since = disconnectedSince {
                         if reconnectExpired(since: since) { break }
                         guard ReceiverConfiguration.wifiIPv4Address() == localAddress else {
-                            report("等待仪表 Wi-Fi 恢复…")
+                            report("等待车机 Wi-Fi 恢复…")
                             sleepWhileActive(retryDelays[1])
                             continue
                         }
@@ -509,7 +509,7 @@ final class CfmotoOutput {
                             ? PxcConnection.ns150laRetryAddress(initial: localAddress, current: current)
                             : current.flatMap { TailingDiscovery.isOnSameSubnet(localIP: $0, peerIP: localAddress) ? $0 : nil }
                         guard let retryAddress else {
-                            report("等待重新连接仪表 Wi-Fi…")
+                            report("等待重新连接车机 Wi-Fi…")
                             sleepWhileActive(retryDelays[0])
                             continue
                         }
@@ -518,7 +518,7 @@ final class CfmotoOutput {
                     if isVoge250RR {
                         guard let current = PxcConnection.ns150laRetryAddress(
                             initial: localAddress, current: ReceiverConfiguration.wifiIPv4Address()) else {
-                            report("等待重新连接仪表 Wi-Fi…")
+                            report("等待重新连接车机 Wi-Fi…")
                             sleepWhileActive(retryDelays[0])
                             continue
                         }
@@ -650,8 +650,8 @@ final class CfmotoOutput {
                             }
                             encodeWidth = size.width
                             encodeHeight = size.height
-                            // 极核逻辑：用仪表报的 fps，码率按 2.5 Mbit/s @25 FPS 线性换算。
-                            // 例：仪表报 25 → 2.5 Mbit/s，报 30 → 3.0 Mbit/s。
+                            // 极核逻辑：用车机报的 fps，码率按 2.5 Mbit/s @25 FPS 线性换算。
+                            // 例：车机报 25 → 2.5 Mbit/s，报 30 → 3.0 Mbit/s。
                             if let policy = profile.genericMediaPolicy(peerFPS: size.fps) {
                                 effectiveFps = policy.fps
                                 effectiveBitrate = policy.bitrate
@@ -691,8 +691,8 @@ final class CfmotoOutput {
                         } else {
                             onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，编码 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
                         }
-                        if onNegotiatedCanvas != nil { report(CWL("控制已连接，等待仪表拉帧…")) }
-                        else { report(testPattern ? CWL("仪表已连接，正在准备测试图案…") : "仪表已连接，等待 CarPlay 画面…") }
+                        if onNegotiatedCanvas != nil { report(CWL("控制已连接，等待车机拉帧…")) }
+                        else { report(testPattern ? CWL("车机已连接，正在准备测试图案…") : "车机已连接，等待 CarPlay 画面…") }
                         if recovered {
                             onLog("\(profile.label)已重新握手（本机 Wi-Fi \(attemptAddress)），等待新画面")
                             onReconnected?(attemptAddress)
@@ -713,7 +713,7 @@ final class CfmotoOutput {
                             try conn.checkHealth()
                             if onNegotiatedCanvas != nil, !reportedFirstWrite, conn.hasWrittenLegacyVideo {
                                 reportedFirstWrite = true
-                                report(CWL("正在向仪表发帧 · {1}", ["\(encodeWidth)×\(encodeHeight) · H.264"]))
+                                report(CWL("正在向车机发帧 · {1}", ["\(encodeWidth)×\(encodeHeight) · H.264"]))
                             }
                             // Native frames are submitted on arrival, not copied by a second
                             // pull-driven producer. Retain this worker for connection supervision
@@ -785,7 +785,7 @@ final class CfmotoOutput {
                                 // First-frame and real connection failure recovery remain in the core.
                                 if coreOwnsGenericPulls { continue }
                                 if respondsToEveryPull { try conn.sendEmptyFrame(); continue }
-                                // 仪表已经拉帧，这里保留请求，最多等 3 秒以容忍锁屏重建期间的编码恢复与关键帧到达。
+                                // 车机已经拉帧，这里保留请求，最多等 3 秒以容忍锁屏重建期间的编码恢复与关键帧到达。
                                 var recovered: H264EncodedFrame?
                                 for _ in 0..<(nativeRelay ? 300 : 60) where active && recovered == nil {
                                     try conn.checkHealth()
@@ -866,7 +866,7 @@ final class CfmotoOutput {
             while active {
                 if queue.sync(execute: { latest != nil }) { return active }
                 if ProcessInfo.processInfo.systemUptime >= deadline {
-                    onLog("\(profile.label)：45 秒内未收到可解码的 CarPlay 首帧，尚未连接仪表")
+                    onLog("\(profile.label)：45 秒内未收到可解码的 CarPlay 首帧，尚未连接车机")
                     report("CarPlay 未提供可用画面，请重新启动")
                     onGiveUp?()
                     return false
@@ -1019,7 +1019,7 @@ final class CfmotoOutput {
 
         private func reconnectExpired(since: TimeInterval, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
             guard now - since >= 180 else { return false }
-            onLog("\(profile.label)连续 3 分钟无法连接仪表，已自动停止以节省后台资源")
+            onLog("\(profile.label)连续 3 分钟无法连接车机，已自动停止以节省后台资源")
             report("\(profile.label)持续连接失败，已自动停止")
             onGiveUp?()
             return true

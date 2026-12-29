@@ -156,7 +156,7 @@ func tailingMediaSmoke() throws {
     output.append(accessUnit)
     try require(done.wait(timeout: .now() + 25) == .success, "转码输出超时")
     if let error = failure.get() { throw error }
-    print("PASS: 真实 H.264 → JPEG → 模拟仪表，480×272、颜色方向、静态画面三次拉取")
+    print("PASS: 真实 H.264 → JPEG → 模拟车机，480×272、颜色方向、静态画面三次拉取")
 }
 
 

@@ -117,7 +117,7 @@ final class MotorcycleOutput {
         }
 
         func start() {
-            report("正在连接\(profile.title)仪表…")
+            report("正在连接\(profile.title)车机…")
             DispatchQueue.global(qos: .userInitiated).async { [self] in
                 do {
                     let size: (Int, Int)
@@ -126,10 +126,10 @@ final class MotorcycleOutput {
                     else if let shouqu { size = try shouqu.start() }
                     else if let yunmo { size = try yunmo.start(local: localAddress, target: targetAddress) }
                     else if let thinker, let device { size = try thinker.start(local: localAddress, target: targetAddress, device: device) }
-                    else { throw ConfigurationError(CWL("请先扫描并选择仪表蓝牙。")) }
+                    else { throw ConfigurationError(CWL("请先扫描并选择车机蓝牙。")) }
                     guard active else { return }
                     queue.sync { encodeWidth = size.0; encodeHeight = size.1 }
-                    report("仪表已连接，等待 CarPlay 画面…")
+                    report("车机已连接，等待 CarPlay 画面…")
                     let ityH264 = profile == .kove650
                     let sendFPS = ityH264 ? 25 : profile.fps
                     var first = true
@@ -141,7 +141,7 @@ final class MotorcycleOutput {
                             state: { report($0) })
                         let ready = queue.sync { latest != nil }
                         if !ready {
-                            if let kove450RR, !kove450RR.waitingForRecoveryPicture { report(CWL("仪表已连接，等待有效 CarPlay 关键帧…")) }
+                            if let kove450RR, !kove450RR.waitingForRecoveryPicture { report(CWL("车机已连接，等待有效 CarPlay 关键帧…")) }
                             Thread.sleep(forTimeInterval: 0.05); continue
                         }
                         let remaining = nextFrame - ProcessInfo.processInfo.systemUptime
@@ -180,10 +180,10 @@ final class MotorcycleOutput {
                             if let kove450RR {
                                 if kove450RR.waitingForRecoveryPicture { continue }
                                 let hasPicture = queue.sync { latest != nil }
-                                report(hasPicture ? CWL("仪表已连接，等待编码器输出…") : CWL("仪表已连接，等待有效 CarPlay 关键帧…"))
+                                report(hasPicture ? CWL("车机已连接，等待编码器输出…") : CWL("车机已连接，等待有效 CarPlay 关键帧…"))
                                 continue
                             }
-                            // 仪表已经拉帧，这里保留请求，等一帧可编码画面用关键帧补上。
+                            // 车机已经拉帧，这里保留请求，等一帧可编码画面用关键帧补上。
                             var recovered: H264EncodedFrame?
                             for _ in 0..<20 where active && recovered == nil {
                                 Thread.sleep(forTimeInterval: 0.05)

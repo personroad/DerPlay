@@ -78,7 +78,7 @@ final class DeclaredJPEGOutput {
 
         func connect(local: String, target: String, control: UInt16, video: UInt16, rules: DeclaredJPEGProtocol) {
             queue.async { [self] in
-                report(CWL("正在连接自定义协议仪表…"))
+                report(CWL("正在连接自定义协议车机…"))
                 do {
                     let connection = try DeclaredJPEGConnection(local: local, target: target, controlPort: control,
                                                                 videoPort: video, rules: rules)
@@ -99,8 +99,8 @@ final class DeclaredJPEGOutput {
                     lock.withLock { ready = true }
                     let dimensions = "\(display.width)×\(display.height) · \(display.fps) FPS"
                     report(rules.udpControl == true
-                        ? CWL("仪表 UDP 已就绪，等待应答 · {1}", [dimensions])
-                        : CWL("仪表已连接 · {1}", [dimensions]))
+                        ? CWL("车机 UDP 已就绪，等待应答 · {1}", [dimensions])
+                        : CWL("车机已连接 · {1}", [dimensions]))
                     keyframe()
                 } catch { fail(error) }
             }
@@ -131,7 +131,7 @@ final class DeclaredJPEGOutput {
                         try connection.send(data, keyframe: keyframe)
                         if let format = observedPicture.observe(data) { outputPictures.record(format) }
                         waitingForKeyframe = false
-                        if !announcedFrame { announcedFrame = true; report(CWL("自定义协议仪表正在投屏")) }
+                        if !announcedFrame { announcedFrame = true; report(CWL("自定义协议车机正在投屏")) }
                         return
                     }
                     var picture: [Data] = []
@@ -176,7 +176,7 @@ final class DeclaredJPEGOutput {
                         }
                         if !announcedDecodedFrame, lock.withLock({ latest != nil }) {
                             announcedDecodedFrame = true
-                            report(CWL("自定义协议已解码首帧，等待发往仪表"))
+                            report(CWL("自定义协议已解码首帧，等待发往车机"))
                         }
                     }
                 } catch let error as NinebotSocketError where passthrough && error.isTransient {
@@ -211,7 +211,7 @@ final class DeclaredJPEGOutput {
                 try connection.checkHeartbeat()
                 if passthrough {
                     if connection.canSend && !videoWasReady {
-                        report(CWL("自定义协议收到仪表 UDP 应答"))
+                        report(CWL("自定义协议收到车机 UDP 应答"))
                         keyframe()
                     } else if !connection.canSend {
                         waitingForKeyframe = true
@@ -228,7 +228,7 @@ final class DeclaredJPEGOutput {
                     return (latest, fresh)
                 }
                 if connection.canSend && !videoWasReady && h264Bitrate != nil {
-                    report(CWL("自定义协议收到仪表 UDP 应答"))
+                    report(CWL("自定义协议收到车机 UDP 应答"))
                     lastKeyframe = -Double.infinity
                 }
                 videoWasReady = connection.canSend
@@ -253,7 +253,7 @@ final class DeclaredJPEGOutput {
                         try connection.send(frame.data, keyframe: frame.isKeyframe)
                         outputPictures.record(.init(codec: "H.264", width: width, height: height))
                         if frame.isKeyframe { lastKeyframe = now }
-                        if !announcedFrame { announcedFrame = true; report(CWL("自定义协议仪表正在投屏")) }
+                        if !announcedFrame { announcedFrame = true; report(CWL("自定义协议车机正在投屏")) }
                     }
                     return
                 }
@@ -261,7 +261,7 @@ final class DeclaredJPEGOutput {
                                                     byteLimit: frameLimit, qualities: [0.7, 0.5, 0.3, 0.1]) else { return }
                 try connection.send(jpeg)
                 outputPictures.record(.jpeg(jpeg))
-                if !announcedFrame { announcedFrame = true; report(CWL("自定义协议仪表正在投屏")) }
+                if !announcedFrame { announcedFrame = true; report(CWL("自定义协议车机正在投屏")) }
             } catch H264EncoderError.frameDropped {
                 // VideoToolbox can discard frames under bitrate pressure.
             } catch let error as NinebotSocketError where error.isTransient {
@@ -270,7 +270,7 @@ final class DeclaredJPEGOutput {
         }
 
         private func fail(_ error: Error) {
-            report(CWL("自定义协议仪表连接失败：{1}", [error.localizedDescription]))
+            report(CWL("自定义协议车机连接失败：{1}", [error.localizedDescription]))
             lock.withLock { ready = false }
             close()
         }

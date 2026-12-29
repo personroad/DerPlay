@@ -234,7 +234,7 @@ enum Kove450RRRecoverySmoke {
         f.output.append(Data([0,0,1,0x40]), codec: .h265, keyframe: false)
         try eventually("paused for the changed source codec") {
             f.states.get().contains(CWL("视频源格式已改变，等待 H.264 关键帧。")) ||
-            f.states.get().contains(CWL("仪表已连接，等待有效 CarPlay 关键帧…"))
+            f.states.get().contains(CWL("车机已连接，等待有效 CarPlay 关键帧…"))
         }
         Thread.sleep(forTimeInterval: 0.65)
         f.send(try source.frame(phase: 3, key: true))
@@ -377,7 +377,7 @@ enum Kove450RRRecoverySmoke {
             let f = try Fixture(); defer { f.shutdown() }
             let pair = try f.project(source)
             f.control.close(); f.video.close(); try pair.control.halfClose()
-            try eventually("three refused attempts exhaust budget") { f.states.get().contains(CWL("仪表连接恢复失败，请重新启动 CarPlay。")) }
+            try eventually("three refused attempts exhaust budget") { f.states.get().contains(CWL("车机连接恢复失败，请重新启动 CarPlay。")) }
             try expect(f.logCount("control TCP port=") == 4 && f.logCount("video TCP port=") == 1, "nested retries or extra TCP pair")
         }
         do {
@@ -390,7 +390,7 @@ enum Kove450RRRecoverySmoke {
                 try pair.firstColor(gen % 4)
             }
             try pair.control.halfClose()
-            try eventually("rapid successes must not reset budget") { f.states.get().contains(CWL("仪表连接恢复失败，请重新启动 CarPlay。")) }
+            try eventually("rapid successes must not reset budget") { f.states.get().contains(CWL("车机连接恢复失败，请重新启动 CarPlay。")) }
             try f.expectNoDial()
         }
         do {
@@ -398,7 +398,7 @@ enum Kove450RRRecoverySmoke {
             let f = try Fixture(policy: policy); defer { f.shutdown() }
             let pair = try f.project(source); f.wifi.set(nil); try pair.video.halfClose()
             let start = Kove450RRConnection.elapsed
-            try eventually("missing Wi-Fi expires", seconds: 1.6) { f.states.get().contains(CWL("仪表连接恢复失败，请重新启动 CarPlay。")) }
+            try eventually("missing Wi-Fi expires", seconds: 1.6) { f.states.get().contains(CWL("车机连接恢复失败，请重新启动 CarPlay。")) }
             try expect(Kove450RRConnection.elapsed - start < 1.6 && f.logCount("control TCP port=") == 1, "dialed without Wi-Fi")
         }
         do {
@@ -409,7 +409,7 @@ enum Kove450RRRecoverySmoke {
             try f.expectNoDial(150); f.wifi.set("127.0.0.1")
             let pending = try f.handshake(2)
             // No new source IDR. A valid OK alone cannot yield success.
-            try eventually("total deadline includes waiting for the first AU", seconds: 2) { f.states.get().contains(CWL("仪表连接恢复失败，请重新启动 CarPlay。")) }
+            try eventually("total deadline includes waiting for the first AU", seconds: 2) { f.states.get().contains(CWL("车机连接恢复失败，请重新启动 CarPlay。")) }
             try expect(pending.video.readable(250) && !f.hasLog("gen=2 first SPS/PPS/IDR"), "first-picture timeout")
         }
         print("PASS recovery: refused ports, rapid reconnect/reset flapping, Wi-Fi loss/return and first-picture timeout stay within the retry/time budget")

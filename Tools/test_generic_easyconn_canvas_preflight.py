@@ -10,14 +10,15 @@ receiver = (ROOT / 'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_t
 output = (ROOT / 'App/Protocols/EasyConn/EasyConnVideoOutput.swift').read_text()
 bridge = (ROOT / 'App/Protocols/EasyConn/EasyConnPxcBridge.swift').read_text()
 ui = (ROOT / 'App/DerPlay/UI/ReceiverViewController.swift').read_text()
-method = config[config.index('    func applyingGenericEasyConnCanvas('):config.index('    /// Head unit IPv4 for CarLife discovery')]
+method = config[config.index('    func applyingEasyConnNegotiatedCanvas('):config.index('    /// Head unit IPv4 for CarLife discovery')]
 
 fixture = '''import Foundation
 struct ProjectionVideoFormat { let width: Int; let height: Int; let fps: Int }
 enum Area: Equatable { case full, cropped }
 struct ReceiverConfiguration {
  var width=2016, height=752, maxFPS=60, rawFPS:Int?=nil
- var genericEasyConnCanvasPreflightEnabled=true, genericEasyConnMaxFPS=60
+ var easyConnCanvasPreflightEnabled=true, genericEasyConnMaxFPS=60
+ var easyConnResolutionTier: ProjectionConfigurationPolicy.ResolutionTier = .standard
  var usesRequestedFullAreas=false, viewArea:Area = .cropped
  var protocolAreaOverride:Int?=1, localProtocolSafeArea:Int?=1
 '''+method+'''}
@@ -25,23 +26,29 @@ func check(_ c: ReceiverConfiguration, _ w:Int, _ h:Int, _ fps:Int) {
  precondition(c.width==w && c.height==h && c.maxFPS==fps)
 }
 let report=ProjectionVideoFormat(width:1072,height:2336,fps:25)
-let auto=ReceiverConfiguration().applyingGenericEasyConnCanvas(report)
+let auto=ReceiverConfiguration().applyingEasyConnNegotiatedCanvas(report)
 check(auto,1072,2336,25)
+var lowTier=ReceiverConfiguration(); lowTier.easyConnResolutionTier = .low
+let lowRaster=lowTier.applyingEasyConnNegotiatedCanvas(.init(width:2560,height:1440,fps:30))
+check(lowRaster,1920,1080,30)
+var highTier=ReceiverConfiguration(); highTier.easyConnResolutionTier = .high
+let highRaster=highTier.applyingEasyConnNegotiatedCanvas(.init(width:2560,height:1440,fps:30))
+check(highRaster,3840,2160,30)
 precondition(auto.rawFPS==25 && auto.usesRequestedFullAreas && auto.viewArea == .full)
 precondition(auto.protocolAreaOverride == nil && auto.localProtocolSafeArea == nil)
 var capped=ReceiverConfiguration(); capped.genericEasyConnMaxFPS=30
-let cap=capped.applyingGenericEasyConnCanvas(.init(width:1072,height:2336,fps:60))
+let cap=capped.applyingEasyConnNegotiatedCanvas(.init(width:1072,height:2336,fps:60))
 check(cap,1072,2336,30); precondition(cap.rawFPS==60)
-let unknown=ReceiverConfiguration().applyingGenericEasyConnCanvas(.init(width:1072,height:2336,fps:0))
+let unknown=ReceiverConfiguration().applyingEasyConnNegotiatedCanvas(.init(width:1072,height:2336,fps:0))
 check(unknown,1072,2336,60); precondition(unknown.rawFPS == nil)
-let excessive=ReceiverConfiguration().applyingGenericEasyConnCanvas(.init(width:1072,height:2336,fps:75))
+let excessive=ReceiverConfiguration().applyingEasyConnNegotiatedCanvas(.init(width:1072,height:2336,fps:75))
 check(excessive,1072,2336,60); precondition(excessive.rawFPS == nil)
 for invalid in [(0,2336),(1072,0),(65536,2336),(4096,4096)] {
- let result=ReceiverConfiguration().applyingGenericEasyConnCanvas(.init(width:invalid.0,height:invalid.1,fps:30))
+ let result=ReceiverConfiguration().applyingEasyConnNegotiatedCanvas(.init(width:invalid.0,height:invalid.1,fps:30))
  check(result,2016,752,60); precondition(!result.usesRequestedFullAreas)
 }
-var manual=ReceiverConfiguration(); manual.genericEasyConnCanvasPreflightEnabled=false
-let fixed=manual.applyingGenericEasyConnCanvas(report)
+var manual=ReceiverConfiguration(); manual.easyConnCanvasPreflightEnabled=false
+let fixed=manual.applyingEasyConnNegotiatedCanvas(report)
 check(fixed,2016,752,60); precondition(!fixed.usesRequestedFullAreas && fixed.protocolAreaOverride==1)
 print("PASS: actual generic EasyConn canvas application policy: acknowledged rounded raster, peer FPS, max-FPS cap, unknown/excessive FPS, invalid raster and explicit-canvas protection")
 '''
@@ -58,15 +65,15 @@ assert 'let report = conn.peerVideoReport' in output
 assert 'guard !closed, let acknowledgedCanvas else { return nil }' in bridge
 assert 'width: acknowledgedCanvas.width, height: acknowledgedCanvas.height' in bridge
 assert 'requestedWidth' not in bridge[bridge.index('var peerVideoReport:'):bridge.index('var explicitlyRequestedFPS:')]
-assert 'configuration.genericEasyConnCanvasPreflightEnabled' in receiver
-assert 'self.awaitGenericEasyConnPreflight' in receiver
+assert 'configuration.easyConnCanvasPreflightEnabled' in receiver
+assert 'self.awaitEasyConnCanvasPreflight' in receiver
 assert 'motorcyclePXC.peerGenericVideoReport()' in receiver
 assert 'validPeer != nil && (!waitForInput || inputReport != nil)' in receiver
-assert 'let prepared = validPeer.map { configuration.applyingGenericEasyConnCanvas($0) } ?? configuration' in receiver
+assert 'let prepared = validPeer.map { configuration.applyingEasyConnNegotiatedCanvas($0) } ?? configuration' in receiver
 assert 'self.launch(prepared)' not in receiver  # launch is the caller-owned closure, not a hidden side effect
-assert 'genericEasyConnCanvasPreflightEnabled = modeControl.selectedSegmentIndex == 1 && autoMatch' in ui
-assert 'if self.genericEasyConnCanvasPreflightPending {' in ui
-assert 'self.genericEasyConnCanvasPreflightPending = false' in ui
-assert 'if let late = self.easyConnCurrentRequest { self.correctGenericEasyConnCanvasIfNeeded(late) }' in ui
-assert 'private func correctGenericEasyConnCanvasIfNeeded(_ format: ProjectionVideoFormat)' in ui
+assert 'easyConnCanvasPreflightEnabled = modeControl.selectedSegmentIndex == 1 && autoMatch' in ui
+assert 'if self.easyConnCanvasPreflightPending {' in ui
+assert 'self.easyConnCanvasPreflightPending = false' in ui
+assert 'if let late = self.easyConnCurrentRequest { self.correctEasyConnCanvasIfNeeded(late) }' in ui
+assert 'private func correctEasyConnCanvasIfNeeded(_ format: ProjectionVideoFormat)' in ui
 print('PASS: acknowledged REQ16-only evidence, bounded startup, same-device auto-match scope, pending correction suppression and UI handoff wiring')

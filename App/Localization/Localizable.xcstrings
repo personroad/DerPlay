@@ -1,6 +1,160 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "车机已连接：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit connected: {1}"
+          }
+        }
+      }
+    },
+    "车机已连接：{1}，正在认证": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit connected: {1}; authenticating"
+          }
+        }
+      }
+    },
+    "车机已连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit connected"
+          }
+        }
+      }
+    },
+    "正在向车机发送画面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending video to head unit"
+          }
+        }
+      }
+    },
+    "画面已进入发送队列": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frames queued for sending"
+          }
+        }
+      }
+    },
+    "浏览器已连接（{1} 台）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser connected ({1} devices)"
+          }
+        }
+      }
+    },
+    "浏览器已连接：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser connected: {1}"
+          }
+        }
+      }
+    },
+    "接收端已连接（{1} 台）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receiver connected ({1} devices)"
+          }
+        }
+      }
+    },
+    "接收端已断开（剩余 {1} 台）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receiver disconnected ({1} devices remaining)"
+          }
+        }
+      }
+    },
+    "浏览器服务已开启": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser server ready"
+          }
+        }
+      }
+    },
+    "车机已就绪": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit ready"
+          }
+        }
+      }
+    },
+    "车机已连接，等待 CarPlay 画面…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit connected; waiting for CarPlay video…"
+          }
+        }
+      }
+    },
+    "车机已回应，显示状态未知": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit responded; display state unknown"
+          }
+        }
+      }
+    },
+    "等待浏览器连接…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for browser connection…"
+          }
+        }
+      }
+    },
     "车机设置": {
       "extractionState": "manual",
       "localizations": {
@@ -56,46 +210,46 @@
         }
       }
     },
-    "加入仪表 Wi-Fi 后启动 CarPlay。车型说明和连接参数可在连接设置中查看。": {
+    "加入车机 Wi-Fi 后启动 CarPlay。车型说明和连接参数可在连接设置中查看。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the instrument Wi-Fi and start CarPlay. Vehicle instructions and connection parameters are in Connection Settings."
+            "value": "Join the head unit Wi-Fi and start CarPlay. Vehicle instructions and connection parameters are in Connection Settings."
           }
         }
       }
     },
-    "iPhone 锁定时，系统可能要求先解锁。需要自动投屏时，请在仪表设置中启用「检测到仪表后自动启动」。": {
+    "iPhone 锁定时，系统可能要求先解锁。需要自动投屏时，请在车机设置中启用「检测到车机后自动启动」。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When the iPhone is locked, iOS may require unlocking first. For automatic projection, enable automatic start on instrument detection in Instrument Settings."
+            "value": "When the iPhone is locked, iOS may require unlocking first. For automatic projection, enable automatic start on head unit detection in Head Unit Settings."
           }
         }
       }
     },
-    "默认关闭。支持的档位会在仪表设置显示此开关。加入仪表 Wi-Fi 后，退出设置并保持 App 在前台。收到仪表应答后会自动启动。手动停止后，可重新打开开关以在同一网络重试。": {
+    "默认关闭。支持的档位会在车机设置显示此开关。加入车机 Wi-Fi 后，退出设置并保持 App 在前台。收到车机应答后会自动启动。手动停止后，可重新打开开关以在同一网络重试。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off by default. Supported modes show this switch in Instrument Settings. Join the instrument Wi-Fi, exit settings and keep the app in the foreground. It starts automatically on an instrument reply. After a manual stop, re-enable the switch to retry on the same network."
+            "value": "Off by default. Supported modes show this switch in Head Unit Settings. Join the head unit Wi-Fi, exit settings and keep the app in the foreground. It starts automatically on a head unit reply. After a manual stop, re-enable the switch to retry on the same network."
           }
         }
       }
     },
-    "跟随仪表上报尺寸": {
+    "跟随车机上报尺寸": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follow reported instrument dimensions"
+            "value": "Follow reported head unit dimensions"
           }
         }
       }
@@ -249,7 +403,7 @@
         }
       }
     },
-    "收到普通仪表回应，请核对九号 5 寸或 4.3 寸档位。": {
+    "收到普通车机回应，请核对九号 5 寸或 4.3 寸档位。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -260,7 +414,7 @@
         }
       }
     },
-    "收到七寸仪表回应，请核对九号 7 寸档位。": {
+    "收到七寸车机回应，请核对九号 7 寸档位。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -293,13 +447,13 @@
         }
       }
     },
-    "仪表仍在回应，正在等待新的 CarPlay 画面。": {
+    "车机仍在回应，正在等待新的 CarPlay 画面。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard responding. Waiting for a new CarPlay frame."
+            "value": "Head Unit responding. Waiting for a new CarPlay frame."
           }
         }
       }
@@ -381,24 +535,24 @@
         }
       }
     },
-    "控制已连接，等待仪表拉帧…": {
+    "控制已连接，等待车机拉帧…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Control connected. Waiting for dashboard frame requests…"
+            "value": "Control connected. Waiting for head unit frame requests…"
           }
         }
       }
     },
-    "正在向仪表发帧 · {1}": {
+    "正在向车机发帧 · {1}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sending frames to the dashboard · {1}"
+            "value": "Sending frames to the head unit · {1}"
           }
         }
       }
@@ -414,13 +568,13 @@
         }
       }
     },
-    "停车后打开仪表的 MotoPlay 手机互联页面，让 iPhone 加入仪表提供的 Wi-Fi，结束官方 App 的投屏，再启动 CarPlay。使用 iPhone 操作，声音走 iPhone 或蓝牙。仅测试仪表热点版本，仪表触控和车把键仍待验证。": {
+    "停车后打开车机的 MotoPlay 手机互联页面，让 iPhone 加入车机提供的 Wi-Fi，结束官方 App 的投屏，再启动 CarPlay。使用 iPhone 操作，声音走 iPhone 或蓝牙。仅测试车机热点版本，车机触控和车把键仍待验证。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While parked, open MotoPlay on the dashboard, join its Wi-Fi on your iPhone, stop projection in the official app, then start CarPlay. Use the iPhone for controls and iPhone or Bluetooth for audio. Dashboard hotspot mode is experimental; dashboard touch and handlebar buttons remain unverified."
+            "value": "While parked, open MotoPlay on the head unit, join its Wi-Fi on your iPhone, stop projection in the official app, then start CarPlay. Use the iPhone for controls and iPhone or Bluetooth for audio. Head Unit hotspot mode is experimental; head unit touch and handlebar buttons remain unverified."
           }
         }
       }
@@ -458,35 +612,35 @@
         }
       }
     },
-    "打开智能扶手版仪表互联页面，加入仪表 Wi-Fi，结束原厂 App 投屏，再启动 CarPlay。此档使用 600×726 竖屏画布。": {
+    "打开智能扶手版车机互联页面，加入车机 Wi-Fi，结束原厂 App 投屏，再启动 CarPlay。此档使用 600×726 竖屏画布。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open the instrument connection page, join its Wi-Fi, stop projection in the original app, then start CarPlay. This profile uses a 600×726 portrait canvas."
+            "value": "Open the head unit connection page, join its Wi-Fi, stop projection in the original app, then start CarPlay. This profile uses a 600×726 portrait canvas."
           }
         }
       }
     },
-    "加入仪表 Wi-Fi，打开仪表投屏页面后启动 CarPlay。480×638 面板按 480×624 竖屏输出。": {
+    "加入车机 Wi-Fi，打开车机投屏页面后启动 CarPlay。480×638 面板按 480×624 竖屏输出。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the instrument Wi-Fi, open its projection page and start CarPlay. The 480×638 panel uses a 480×624 portrait output."
+            "value": "Join the head unit Wi-Fi, open its projection page and start CarPlay. The 480×638 panel uses a 480×624 portrait output."
           }
         }
       }
     },
-    "退出咕咕行投屏，打开仪表的手机互联页面，连接仪表 Wi-Fi 后启动 CarPlay。支持仪表对时，输出尺寸由仪表协商。": {
+    "退出咕咕行投屏，打开车机的手机互联页面，连接车机 Wi-Fi 后启动 CarPlay。支持车机对时，输出尺寸由车机协商。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exit GuGuXing projection, open the instrument phone connection page, join its Wi-Fi and start CarPlay. Clock synchronization is supported; output size is negotiated."
+            "value": "Exit GuGuXing projection, open the head unit phone connection page, join its Wi-Fi and start CarPlay. Clock synchronization is supported; output size is negotiated."
           }
         }
       }
@@ -783,18 +937,18 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selected instrument: {1}"
+            "value": "Selected head unit: {1}"
           }
         }
       }
     },
-    "未选择仪表车型": {
+    "未选择车机车型": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No instrument selected"
+            "value": "No head unit selected"
           }
         }
       }
@@ -865,13 +1019,13 @@
         }
       }
     },
-    "等待仪表确认导航": {
+    "等待车机确认导航": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for instrument navigation confirmation"
+            "value": "Waiting for head unit navigation confirmation"
           }
         }
       }
@@ -1424,104 +1578,104 @@
         }
       }
     },
-    "网络或仪表设置已改变，请重新启动 CarPlay。": {
+    "网络或车机设置已改变，请重新启动 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The network or cluster settings changed. Restart CarPlay."
+            "value": "The network or head unit settings changed. Restart CarPlay."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "网络或仪表设置已改变，请重新启动 CarPlay。"
+            "value": "网络或车机设置已改变，请重新启动 CarPlay。"
           }
         }
       }
     },
-    "仪表连接中断，正在自动恢复…": {
+    "车机连接中断，正在自动恢复…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cluster disconnected. Recovering projection…"
+            "value": "Head Unit disconnected. Recovering projection…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表连接中断，正在自动恢复…"
+            "value": "车机连接中断，正在自动恢复…"
           }
         }
       }
     },
-    "正在重新连接仪表（{1}/{2}）…": {
+    "正在重新连接车机（{1}/{2}）…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reconnecting to the cluster ({1}/{2})…"
+            "value": "Reconnecting to the head unit ({1}/{2})…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在重新连接仪表（{1}/{2}）…"
+            "value": "正在重新连接车机（{1}/{2}）…"
           }
         }
       }
     },
-    "仪表已重新连接，等待 CarPlay 画面…": {
+    "车机已重新连接，等待 CarPlay 画面…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cluster reconnected. Waiting for a CarPlay picture…"
+            "value": "Head Unit reconnected. Waiting for a CarPlay picture…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已重新连接，等待 CarPlay 画面…"
+            "value": "车机已重新连接，等待 CarPlay 画面…"
           }
         }
       }
     },
-    "仪表连接恢复失败，请重新启动 CarPlay。": {
+    "车机连接恢复失败，请重新启动 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not restore the cluster connection. Restart CarPlay."
+            "value": "Could not restore the head unit connection. Restart CarPlay."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表连接恢复失败，请重新启动 CarPlay。"
+            "value": "车机连接恢复失败，请重新启动 CarPlay。"
           }
         }
       }
     },
-    "请停车并退出凯越官方 App，加入仪表 Wi-Fi，在仪表打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。仪表连接中断时请稍候，自动恢复失败后请重新启动 CarPlay。": {
+    "请停车并退出凯越官方 App，加入车机 Wi-Fi，在车机打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。车机连接中断时请稍候，自动恢复失败后请重新启动 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While parked, exit the official KOVE app, join the instrument cluster's Wi-Fi, open the projection screen on the cluster, and start CarPlay. The default IP address is 192.168.13.1, with video on port 11111 and control on port 11113. Use your iPhone for interaction. Audio is played through your iPhone or a Bluetooth device. If the cluster disconnects, wait for recovery. Restart CarPlay if recovery fails."
+            "value": "While parked, exit the official KOVE app, join the head unit's Wi-Fi, open the projection screen on the head unit, and start CarPlay. The default IP address is 192.168.13.1, with video on port 11111 and control on port 11113. Use your iPhone for interaction. Audio is played through your iPhone or a Bluetooth device. If the head unit disconnects, wait for recovery. Restart CarPlay if recovery fails."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请停车并退出凯越官方 App，加入仪表 Wi-Fi，在仪表打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。仪表连接中断时请稍候，自动恢复失败后请重新启动 CarPlay。"
+            "value": "请停车并退出凯越官方 App，加入车机 Wi-Fi，在车机打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。车机连接中断时请稍候，自动恢复失败后请重新启动 CarPlay。"
           }
         }
       }
@@ -1846,12 +2000,12 @@
         }
       }
     },
-    "当前档位使用极核仪表按键。上下键移动焦点，确认键选择，长按确认唤出 Siri。": {
+    "当前档位使用极核车机按键。上下键移动焦点，确认键选择，长按确认唤出 Siri。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This profile uses ZEEHO dashboard button events. Up and Down move focus, Confirm selects, and holding Confirm opens Siri."
+            "value": "This profile uses ZEEHO head unit button events. Up and Down move focus, Confirm selects, and holding Confirm opens Siri."
           }
         }
       }
@@ -1941,30 +2095,30 @@
         }
       }
     },
-    "H.264 · 跟随仪表尺寸": {
+    "H.264 · 跟随车机尺寸": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "H.264 · Match dashboard size"
+            "value": "H.264 · Match head unit size"
           }
         }
       }
     },
-    "仪表已连接，等待编码器输出…": {
+    "车机已连接，等待编码器输出…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cluster connected. Waiting for encoder output…"
+            "value": "Head Unit connected. Waiting for encoder output…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已连接，等待编码器输出…"
+            "value": "车机已连接，等待编码器输出…"
           }
         }
       }
@@ -2003,70 +2157,70 @@
         }
       }
     },
-    "640×352 · H.264 · 目标 30 FPS · 原厂仪表": {
+    "640×352 · H.264 · 目标 30 FPS · 原厂车机": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "640×352 · H.264 · Target 30 FPS · Original cluster"
+            "value": "640×352 · H.264 · Target 30 FPS · Original head unit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "640×352 · H.264 · 目标 30 FPS · 原厂仪表"
+            "value": "640×352 · H.264 · 目标 30 FPS · 原厂车机"
           }
         }
       }
     },
-    "请停车并退出凯越官方 App，加入仪表 Wi-Fi，在仪表打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。如投屏异常中断，请重新启动 CarPlay。": {
+    "请停车并退出凯越官方 App，加入车机 Wi-Fi，在车机打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。如投屏异常中断，请重新启动 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While parked, exit the official KOVE app, join the instrument cluster's Wi-Fi, open the projection screen on the cluster, and start CarPlay. The default IP address is 192.168.13.1, with video on port 11111 and control on port 11113. Use your iPhone for interaction. Audio is played through your iPhone or a Bluetooth device. If projection is unexpectedly interrupted, restart CarPlay."
+            "value": "While parked, exit the official KOVE app, join the head unit's Wi-Fi, open the projection screen on the head unit, and start CarPlay. The default IP address is 192.168.13.1, with video on port 11111 and control on port 11113. Use your iPhone for interaction. Audio is played through your iPhone or a Bluetooth device. If projection is unexpectedly interrupted, restart CarPlay."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请停车并退出凯越官方 App，加入仪表 Wi-Fi，在仪表打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。如投屏异常中断，请重新启动 CarPlay。"
+            "value": "请停车并退出凯越官方 App，加入车机 Wi-Fi，在车机打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。如投屏异常中断，请重新启动 CarPlay。"
           }
         }
       }
     },
-    "加入仪表 Wi-Fi 后启动 CarPlay。车型说明和连接参数可在输出设置中查看。": {
+    "加入车机 Wi-Fi 后启动 CarPlay。车型说明和连接参数可在输出设置中查看。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the cluster Wi-Fi and start CarPlay. See output settings for model notes and connection details."
+            "value": "Join the head unit Wi-Fi and start CarPlay. See output settings for model notes and connection details."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入仪表 Wi-Fi 后启动 CarPlay。车型说明和连接参数可在输出设置中查看。"
+            "value": "加入车机 Wi-Fi 后启动 CarPlay。车型说明和连接参数可在输出设置中查看。"
           }
         }
       }
     },
-    "已通过原厂仪表实车投屏验证。": {
+    "已通过原厂车机实车投屏验证。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projection verified on the original instrument cluster."
+            "value": "Projection verified on the original head unit."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已通过原厂仪表实车投屏验证。"
+            "value": "已通过原厂车机实车投屏验证。"
           }
         }
       }
@@ -2105,19 +2259,19 @@
         }
       }
     },
-    "仪表已连接，等待有效 CarPlay 关键帧…": {
+    "车机已连接，等待有效 CarPlay 关键帧…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cluster connected. Waiting for a valid CarPlay keyframe…"
+            "value": "Head Unit connected. Waiting for a valid CarPlay keyframe…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已连接，等待有效 CarPlay 关键帧…"
+            "value": "车机已连接，等待有效 CarPlay 关键帧…"
           }
         }
       }
@@ -2309,53 +2463,53 @@
         }
       }
     },
-    "正在开启仪表导航": {
+    "正在开启车机导航": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starting dashboard navigation"
+            "value": "Starting head unit navigation"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在开启仪表导航"
+            "value": "正在开启车机导航"
           }
         }
       }
     },
-    "仪表导航已开启": {
+    "车机导航已开启": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard navigation active"
+            "value": "Head Unit navigation active"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表导航已开启"
+            "value": "车机导航已开启"
           }
         }
       }
     },
-    "正在停止仪表导航": {
+    "正在停止车机导航": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stopping dashboard navigation"
+            "value": "Stopping head unit navigation"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在停止仪表导航"
+            "value": "正在停止车机导航"
           }
         }
       }
@@ -2655,7 +2809,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No vehicles found yet. Power on the vehicle and stay near the dashboard."
+            "value": "No vehicles found yet. Power on the vehicle and stay near the head unit."
           }
         },
         "zh-Hans": {
@@ -2723,7 +2877,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Power on your vehicle, stay close to the dashboard, tap “Scan Nearby Vehicles”, and select it."
+            "value": "Power on your vehicle, stay close to the head unit, tap “Scan Nearby Vehicles”, and select it."
           }
         },
         "zh-Hans": {
@@ -2785,19 +2939,19 @@
         }
       }
     },
-    "配对完成后在「已配对车辆」勾选车辆，启动投屏时会自动开启仪表导航。": {
+    "配对完成后在「已配对车辆」勾选车辆，启动投屏时会自动开启车机导航。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select your vehicle under Paired Vehicles to automatically start dashboard navigation when casting."
+            "value": "Select your vehicle under Paired Vehicles to automatically start head unit navigation when casting."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "配对完成后在「已配对车辆」勾选车辆，启动投屏时会自动开启仪表导航。"
+            "value": "配对完成后在「已配对车辆」勾选车辆，启动投屏时会自动开启车机导航。"
           }
         }
       }
@@ -2972,36 +3126,36 @@
         }
       }
     },
-    "仪表已停止回应，4.3 寸投屏已结束。": {
+    "车机已停止回应，4.3 寸投屏已结束。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dashboard stopped responding. The 4.3-inch video session has ended."
+            "value": "The head unit stopped responding. The 4.3-inch video session has ended."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已停止回应，4.3 寸投屏已结束。"
+            "value": "车机已停止回应，4.3 寸投屏已结束。"
           }
         }
       }
     },
-    "仪表已回应。手机已发送画面，仪表显示状态未知。": {
+    "车机已回应。手机已发送画面，车机显示状态未知。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard replied. Video sent. Display unconfirmed."
+            "value": "Head Unit replied. Video sent. Display unconfirmed."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已回应。手机已发送画面，仪表显示状态未知。"
+            "value": "车机已回应。手机已发送画面，车机显示状态未知。"
           }
         }
       }
@@ -3305,19 +3459,19 @@
         }
       }
     },
-    "{1} 媒体协商完成，等待仪表逐帧请求": {
+    "{1} 媒体协商完成，等待车机逐帧请求": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1} media negotiation completed; waiting for per-frame requests from the dashboard"
+            "value": "{1} media negotiation completed; waiting for per-frame requests from the head unit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1} 媒体协商完成，等待仪表逐帧请求"
+            "value": "{1} 媒体协商完成，等待车机逐帧请求"
           }
         }
       }
@@ -3815,7 +3969,7 @@
         }
       }
     },
-    "480×208 · JPEG · 目标 5 FPS · 仪表逐帧拉取": {
+    "480×208 · JPEG · 目标 5 FPS · 车机逐帧拉取": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4977,7 +5131,7 @@
         }
       }
     },
-    "EasyConn / PXC · H.264 · 尺寸由仪表协商": {
+    "EasyConn / PXC · H.264 · 尺寸由车机协商": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5614,19 +5768,19 @@
         }
       }
     },
-    "iPhone 加入仪表的 Wi-Fi，打开仪表投屏，再启动本机 CarPlay。画面在仪表上显示，操作在 iPhone 上完成。": {
+    "iPhone 加入车机的 Wi-Fi，打开车机投屏，再启动本机 CarPlay。画面在车机上显示，操作在 iPhone 上完成。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect the iPhone to the dashboard’s Wi-Fi, enable screen projection on the dashboard, then start CarPlay. Video appears on the dashboard; control it from the iPhone."
+            "value": "Connect the iPhone to the head unit’s Wi-Fi, enable screen projection on the head unit, then start CarPlay. Video appears on the head unit; control it from the iPhone."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 加入仪表的 Wi-Fi，打开仪表投屏，再启动本机 CarPlay。画面在仪表上显示，操作在 iPhone 上完成。"
+            "value": "iPhone 加入车机的 Wi-Fi，打开车机投屏，再启动本机 CarPlay。画面在车机上显示，操作在 iPhone 上完成。"
           }
         }
       }
@@ -5733,36 +5887,36 @@
         }
       }
     },
-    "iPhone 连上仪表 Wi-Fi，选择对应预设，先在 DerPlay 启动本机 CarPlay。没有画面时，保持 DerPlay 运行，再到九号出行开启投屏导航。": {
+    "iPhone 连上车机 Wi-Fi，选择对应预设，先在 DerPlay 启动本机 CarPlay。没有画面时，保持 DerPlay 运行，再到九号出行开启投屏导航。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect the iPhone to the dashboard’s Wi-Fi and select the matching preset. Start CarPlay on this iPhone in DerPlay first. If no video appears, keep DerPlay running and enable navigation projection in the Ninebot app."
+            "value": "Connect the iPhone to the head unit’s Wi-Fi and select the matching preset. Start CarPlay on this iPhone in DerPlay first. If no video appears, keep DerPlay running and enable navigation projection in the Ninebot app."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 连上仪表 Wi-Fi，选择对应预设，先在 DerPlay 启动本机 CarPlay。没有画面时，保持 DerPlay 运行，再到九号出行开启投屏导航。"
+            "value": "iPhone 连上车机 Wi-Fi，选择对应预设，先在 DerPlay 启动本机 CarPlay。没有画面时，保持 DerPlay 运行，再到九号出行开启投屏导航。"
           }
         }
       }
     },
-    "iPhone 连上仪表 Wi-Fi，选择对应预设，在 DerPlay 启动 CarPlay。": {
+    "iPhone 连上车机 Wi-Fi，选择对应预设，在 DerPlay 启动 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect your iPhone to the dashboard Wi-Fi, select the matching preset, and start CarPlay in DerPlay."
+            "value": "Connect your iPhone to the head unit Wi-Fi, select the matching preset, and start CarPlay in DerPlay."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 连上仪表 Wi-Fi，选择对应预设，在 DerPlay 启动 CarPlay。"
+            "value": "iPhone 连上车机 Wi-Fi，选择对应预设，在 DerPlay 启动 CarPlay。"
           }
         }
       }
@@ -6512,7 +6666,7 @@
         }
       }
     },
-    "Yunmo · JPEG · 目标 10 FPS · 尺寸由仪表协商": {
+    "Yunmo · JPEG · 目标 10 FPS · 尺寸由车机协商": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6555,19 +6709,19 @@
         }
       }
     },
-    "七寸仪表 8 秒内未确认 KCP 视频数据，请检查仪表 Wi-Fi 和投屏状态": {
+    "七寸车机 8 秒内未确认 KCP 视频数据，请检查车机 Wi-Fi 和投屏状态": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The 7-inch dashboard did not acknowledge KCP video data within 8 seconds. Check its Wi-Fi connection and screen projection status"
+            "value": "The 7-inch head unit did not acknowledge KCP video data within 8 seconds. Check its Wi-Fi connection and screen projection status"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "七寸仪表 8 秒内未确认 KCP 视频数据，请检查仪表 Wi-Fi 和投屏状态"
+            "value": "七寸车机 8 秒内未确认 KCP 视频数据，请检查车机 Wi-Fi 和投屏状态"
           }
         }
       }
@@ -7187,19 +7341,19 @@
         }
       }
     },
-    "九号 7 寸仪表已确认收到 KCP 视频数据": {
+    "九号 7 寸车机已确认收到 KCP 视频数据": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Ninebot 7-inch dashboard acknowledged KCP video data"
+            "value": "The Ninebot 7-inch head unit acknowledged KCP video data"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "九号 7 寸仪表已确认收到 KCP 视频数据"
+            "value": "九号 7 寸车机已确认收到 KCP 视频数据"
           }
         }
       }
@@ -7238,19 +7392,19 @@
         }
       }
     },
-    "九号仪表连接": {
+    "九号车机连接": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninebot Dashboard Connection"
+            "value": "Ninebot Head Unit Connection"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "九号仪表连接"
+            "value": "九号车机连接"
           }
         }
       }
@@ -7514,207 +7668,190 @@
         }
       }
     },
-    "仪表 IP 地址": {
+    "车机{1}失败（{2}）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head Unit {1} failed ({2})"
+          }
+        }
+      }
+    },
+    "车机会话已关闭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head Unit session closed"
+          }
+        }
+      }
+    },
+    "车机出画后，可尝试从多任务界面划掉九号出行；若车机随之退出投屏，则该型号需要保留官方会话。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard IP Address"
+            "value": "Once video appears on the head unit, try swiping away the Ninebot app in the app switcher. If projection stops, this model requires the official app’s session to stay active."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表 IP 地址"
+            "value": "车机出画后，可尝试从多任务界面划掉九号出行；若车机随之退出投屏，则该型号需要保留官方会话。"
           }
         }
       }
     },
-    "仪表{1}失败（{2}）": {
+    "车机协议错误：{1}": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instrument {1} failed ({2})"
+            "value": "Head Unit protocol error: {1}"
           }
         }
       }
     },
-    "仪表会话已关闭": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instrument session closed"
-          }
-        }
-      }
-    },
-    "仪表出画后，可尝试从多任务界面划掉九号出行；若仪表随之退出投屏，则该型号需要保留官方会话。": {
+    "车机固定尺寸": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Once video appears on the dashboard, try swiping away the Ninebot app in the app switcher. If projection stops, this model requires the official app’s session to stay active."
+            "value": "Fixed Head Unit Size"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表出画后，可尝试从多任务界面划掉九号出行；若仪表随之退出投屏，则该型号需要保留官方会话。"
+            "value": "车机固定尺寸"
           }
         }
       }
     },
-    "仪表协议错误：{1}": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instrument protocol error: {1}"
-          }
-        }
-      }
-    },
-    "仪表固定尺寸": {
+    "车机在配置完成前请求媒体启动": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fixed Dashboard Size"
+            "value": "The head unit requested media startup before configuration completed"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表固定尺寸"
+            "value": "车机在配置完成前请求媒体启动"
           }
         }
       }
     },
-    "仪表在配置完成前请求媒体启动": {
+    "车机媒体尺寸 {1}×{2} 与 {3} 配置不符": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dashboard requested media startup before configuration completed"
+            "value": "Head Unit media size {1}×{2} does not match the {3} configuration"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表在配置完成前请求媒体启动"
+            "value": "车机媒体尺寸 {1}×{2} 与 {3} 配置不符"
           }
         }
       }
     },
-    "仪表媒体尺寸 {1}×{2} 与 {3} 配置不符": {
+    "车机已主动结束导航，会话已停止。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard media size {1}×{2} does not match the {3} configuration"
+            "value": "The head unit ended navigation. The session has stopped."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表媒体尺寸 {1}×{2} 与 {3} 配置不符"
+            "value": "车机已主动结束导航，会话已停止。"
           }
         }
       }
     },
-    "仪表已主动结束导航，会话已停止。": {
+    "车机已主动结束导航，正在确认退出；不会自动重新开启。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dashboard ended navigation. The session has stopped."
+            "value": "The head unit ended navigation. Acknowledging the exit and leaving navigation off."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已主动结束导航，会话已停止。"
+            "value": "车机已主动结束导航，正在确认退出；不会自动重新开启。"
           }
         }
       }
     },
-    "仪表已主动结束导航，正在确认退出；不会自动重新开启。": {
+    "车机已回应，正在发送画面": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dashboard ended navigation. Acknowledging the exit and leaving navigation off."
+            "value": "Head Unit Responded; Sending Video"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已主动结束导航，正在确认退出；不会自动重新开启。"
+            "value": "车机已回应，正在发送画面"
           }
         }
       }
     },
-    "仪表已回应，正在发送画面": {
+    "车机已回应，等待发送画面…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard Responded; Sending Video"
+            "value": "Head Unit Responded; Waiting to Send Video…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已回应，正在发送画面"
+            "value": "车机已回应，等待发送画面…"
           }
         }
       }
     },
-    "仪表已回应，等待发送画面…": {
+    "车机已确认导航开启。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard Responded; Waiting to Send Video…"
+            "value": "The head unit confirmed that navigation is on."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已回应，等待发送画面…"
+            "value": "车机已确认导航开启。"
           }
         }
       }
     },
-    "仪表已确认导航开启。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The dashboard confirmed that navigation is on."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仪表已确认导航开启。"
-          }
-        }
-      }
-    },
-    "仪表已确认收到数据，正在发送画面": {
+    "车机已确认收到数据，正在发送画面": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7726,180 +7863,163 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已确认收到数据，正在发送画面"
+            "value": "车机已确认收到数据，正在发送画面"
           }
         }
       }
     },
-    "仪表已连接，等待 CarPlay 画面…": {
+    "车机已连接，等待 CarPlay 画面。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard Connected; Waiting for CarPlay Video…"
+            "value": "Head Unit Connected; Waiting for CarPlay Video."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已连接，等待 CarPlay 画面…"
+            "value": "车机已连接，等待 CarPlay 画面。"
           }
         }
       }
     },
-    "仪表已连接，等待 CarPlay 画面。": {
+    "车机开启导航确认超时。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard Connected; Waiting for CarPlay Video."
+            "value": "Timed out waiting for the head unit to confirm navigation."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已连接，等待 CarPlay 画面。"
+            "value": "车机开启导航确认超时。"
           }
         }
       }
     },
-    "仪表开启导航确认超时。": {
+    "车机报告 HUName={1}，已回应本机 RSA2048 身份": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Timed out waiting for the dashboard to confirm navigation."
+            "value": "Head Unit reported HUName={1}; responded with the local RSA2048 identity"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表开启导航确认超时。"
+            "value": "车机报告 HUName={1}，已回应本机 RSA2048 身份"
           }
         }
       }
     },
-    "仪表报告 HUName={1}，已回应本机 RSA2048 身份": {
+    "车机报告不支持某项控制消息，继续核对必要媒体协商": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard reported HUName={1}; responded with the local RSA2048 identity"
+            "value": "The head unit reported an unsupported control message; continuing to check required media negotiation"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表报告 HUName={1}，已回应本机 RSA2048 身份"
+            "value": "车机报告不支持某项控制消息，继续核对必要媒体协商"
           }
         }
       }
     },
-    "仪表报告不支持某项控制消息，继续核对必要媒体协商": {
+    "车机未接受 iOS 投屏请求": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dashboard reported an unsupported control message; continuing to check required media negotiation"
+            "value": "The head unit did not accept the iOS screen projection request"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表报告不支持某项控制消息，继续核对必要媒体协商"
+            "value": "车机未接受 iOS 投屏请求"
           }
         }
       }
     },
-    "仪表未接受 iOS 投屏请求": {
+    "车机没有画面": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dashboard did not accept the iOS screen projection request"
+            "value": "No Video on the Head Unit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表未接受 iOS 投屏请求"
+            "value": "车机没有画面"
           }
         }
       }
     },
-    "仪表没有画面": {
+    "车机画面": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No Video on the Dashboard"
+            "value": "Head Unit Video"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表没有画面"
+            "value": "车机画面"
           }
         }
       }
     },
-    "仪表画面": {
-      "extractionState": "manual",
+    "车机目标帧率": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard Video"
+            "value": "Head Unit target frame rate"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表画面"
+            "value": "车机目标帧率"
           }
         }
       }
     },
-    "仪表目标帧率": {
+    "车机自动启动（实验）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instrument target frame rate"
+            "value": "Head Unit auto-start (experimental)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表目标帧率"
+            "value": "车机自动启动（实验）"
           }
         }
       }
     },
-    "仪表自动启动（实验）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instrument auto-start (experimental)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仪表自动启动（实验）"
-          }
-        }
-      }
-    },
-    "仪表蓝牙": {
+    "车机蓝牙": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7909,7 +8029,7 @@
         }
       }
     },
-    "仪表蓝牙写入长度不足，当前固件暂不兼容。": {
+    "车机蓝牙写入长度不足，当前固件暂不兼容。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7919,7 +8039,7 @@
         }
       }
     },
-    "仪表蓝牙已断开，请重新启动投屏。": {
+    "车机蓝牙已断开，请重新启动投屏。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7929,7 +8049,7 @@
         }
       }
     },
-    "仪表蓝牙连接失败。": {
+    "车机蓝牙连接失败。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7939,7 +8059,7 @@
         }
       }
     },
-    "仪表蓝牙通道不完整。": {
+    "车机蓝牙通道不完整。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7949,7 +8069,7 @@
         }
       }
     },
-    "仪表蓝牙配对未确认，请在仪表上确认并重试。": {
+    "车机蓝牙配对未确认，请在车机上确认并重试。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7959,83 +8079,83 @@
         }
       }
     },
-    "仪表设备资料不完整": {
+    "车机设备资料不完整": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Incomplete dashboard device information"
+            "value": "Incomplete head unit device information"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表设备资料不完整"
+            "value": "车机设备资料不完整"
           }
         }
       }
     },
-    "仪表身份长度异常": {
+    "车机身份长度异常": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unexpected dashboard identity length"
+            "value": "Unexpected head unit identity length"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表身份长度异常"
+            "value": "车机身份长度异常"
           }
         }
       }
     },
-    "仪表输出 H.264 配置不是有效的 avcC 数据": {
+    "车机输出 H.264 配置不是有效的 avcC 数据": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instrument H.264 configuration is not valid avcC data"
+            "value": "Head Unit H.264 configuration is not valid avcC data"
           }
         }
       }
     },
-    "仪表输出 H.264 配置缺少 SPS/PPS": {
+    "车机输出 H.264 配置缺少 SPS/PPS": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instrument H.264 configuration is missing SPS/PPS"
+            "value": "Head Unit H.264 configuration is missing SPS/PPS"
           }
         }
       }
     },
-    "仪表输出固定为 480×272、JPEG，最高 20 FPS。本机 CarPlay 使用 H.264、960×544、30 FPS。声音由 iPhone／蓝牙输出；仪表不回传触控。": {
+    "车机输出固定为 480×272、JPEG，最高 20 FPS。本机 CarPlay 使用 H.264、960×544、30 FPS。声音由 iPhone／蓝牙输出；车机不回传触控。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard output is fixed at 480×272 JPEG, up to 20 FPS. CarPlay on this iPhone uses H.264 at 960×544 and 30 FPS. Audio plays through the iPhone or Bluetooth; the dashboard does not send touch input back."
+            "value": "Head Unit output is fixed at 480×272 JPEG, up to 20 FPS. CarPlay on this iPhone uses H.264 at 960×544 and 30 FPS. Audio plays through the iPhone or Bluetooth; the head unit does not send touch input back."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表输出固定为 480×272、JPEG，最高 20 FPS。本机 CarPlay 使用 H.264、960×544、30 FPS。声音由 iPhone／蓝牙输出；仪表不回传触控。"
+            "value": "车机输出固定为 480×272、JPEG，最高 20 FPS。本机 CarPlay 使用 H.264、960×544、30 FPS。声音由 iPhone／蓝牙输出；车机不回传触控。"
           }
         }
       }
     },
-    "仪表连接超时：{1}": {
+    "车机连接超时：{1}": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instrument connection timed out: {1}"
+            "value": "Head Unit connection timed out: {1}"
           }
         }
       }
@@ -8694,34 +8814,34 @@
         }
       }
     },
-    "先在 DerPlay 点“启动本机 CarPlay”。若仪表没出画，保持 DerPlay 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。": {
+    "先在 DerPlay 点“启动本机 CarPlay”。若车机没出画，保持 DerPlay 运行，再去极核 APP 打开车机投屏导航。车机出画后立刻切回或划掉极核 APP。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start local CarPlay in DerPlay first. If the dashboard has no picture, keep DerPlay running and enable dashboard navigation casting in the ZEEHO app. As soon as the picture appears, switch back to DerPlay or close the ZEEHO app."
+            "value": "Start local CarPlay in DerPlay first. If the head unit has no picture, keep DerPlay running and enable head unit navigation casting in the ZEEHO app. As soon as the picture appears, switch back to DerPlay or close the ZEEHO app."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "先在 DerPlay 点“启动本机 CarPlay”。若仪表没出画，保持 DerPlay 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。"
+            "value": "先在 DerPlay 点“启动本机 CarPlay”。若车机没出画，保持 DerPlay 运行，再去极核 APP 打开车机投屏导航。车机出画后立刻切回或划掉极核 APP。"
           }
         }
       }
     },
-    "先在 DerPlay 点“启动本机 CarPlay”。若仪表没出画，保持 DerPlay 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。": {
+    "先在 DerPlay 点“启动本机 CarPlay”。若车机没出画，保持 DerPlay 运行，再去极核 APP 打开车机投屏导航。车机出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start local CarPlay in DerPlay first. If the dashboard has no picture, keep DerPlay running and enable dashboard navigation casting in the ZEEHO app. As soon as the picture appears, switch back to DerPlay or close the ZEEHO app. Audio plays on the iPhone or Bluetooth."
+            "value": "Start local CarPlay in DerPlay first. If the head unit has no picture, keep DerPlay running and enable head unit navigation casting in the ZEEHO app. As soon as the picture appears, switch back to DerPlay or close the ZEEHO app. Audio plays on the iPhone or Bluetooth."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "先在 DerPlay 点“启动本机 CarPlay”。若仪表没出画，保持 DerPlay 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。"
+            "value": "先在 DerPlay 点“启动本机 CarPlay”。若车机没出画，保持 DerPlay 运行，再去极核 APP 打开车机投屏导航。车机出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。"
           }
         }
       }
@@ -8776,7 +8896,7 @@
         }
       }
     },
-    "先扫描并选择自己的仪表蓝牙。连接会执行配对和投屏启停，请按仪表提示确认。": {
+    "先扫描并选择自己的车机蓝牙。连接会执行配对和投屏启停，请按车机提示确认。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9230,17 +9350,17 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projection was confirmed on a KOVE 625X dashboard."
+            "value": "Projection was confirmed on a KOVE 625X head unit."
           }
         }
       }
     },
-    "已收到凯越 625X 实车出画反馈。先打开仪表互联页面，让 iPhone 加入仪表 Wi-Fi，再启动 CarPlay。": {
+    "已收到凯越 625X 实车出画反馈。先打开车机互联页面，让 iPhone 加入车机 Wi-Fi，再启动 CarPlay。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projection was confirmed on a KOVE 625X dashboard. Open the dashboard connection screen, join its Wi-Fi on the iPhone, and start CarPlay."
+            "value": "Projection was confirmed on a KOVE 625X head unit. Open the head unit connection screen, join its Wi-Fi on the iPhone, and start CarPlay."
           }
         }
       }
@@ -9561,36 +9681,36 @@
         }
       }
     },
-    "加入仪表 Wi-Fi 后，先在这里启动 CarPlay，再到九号出行开启投屏导航，并让九号出行留在后台。": {
+    "加入车机 Wi-Fi 后，先在这里启动 CarPlay，再到九号出行开启投屏导航，并让九号出行留在后台。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After joining the dashboard’s Wi-Fi, start CarPlay here first, then enable navigation projection in the Ninebot app and leave that app running in the background."
+            "value": "After joining the head unit’s Wi-Fi, start CarPlay here first, then enable navigation projection in the Ninebot app and leave that app running in the background."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入仪表 Wi-Fi 后，先在这里启动 CarPlay，再到九号出行开启投屏导航，并让九号出行留在后台。"
+            "value": "加入车机 Wi-Fi 后，先在这里启动 CarPlay，再到九号出行开启投屏导航，并让九号出行留在后台。"
           }
         }
       }
     },
-    "加入仪表 Wi-Fi 后启动 CarPlay，DerPlay 将尝试连接所选车辆并开启仪表导航。失败时可选择“不自动连接”，按原方式使用九号出行。": {
+    "加入车机 Wi-Fi 后启动 CarPlay，DerPlay 将尝试连接所选车辆并开启车机导航。失败时可选择“不自动连接”，按原方式使用九号出行。": {
       "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the dashboard Wi-Fi and start CarPlay. DerPlay will try to authenticate the selected vehicle and enable dashboard navigation. If this fails, select Do not connect automatically and use the Ninebot app as before."
+            "value": "Join the head unit Wi-Fi and start CarPlay. DerPlay will try to authenticate the selected vehicle and enable head unit navigation. If this fails, select Do not connect automatically and use the Ninebot app as before."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入仪表 Wi-Fi 后启动 CarPlay，DerPlay 将尝试连接所选车辆并开启仪表导航。失败时可选择“不自动连接”，按原方式使用九号出行。"
+            "value": "加入车机 Wi-Fi 后启动 CarPlay，DerPlay 将尝试连接所选车辆并开启车机导航。失败时可选择“不自动连接”，按原方式使用九号出行。"
           }
         }
       }
@@ -9722,12 +9842,12 @@
         }
       }
     },
-    "加入升仕 150D 仪表 Wi-Fi，结束原厂投屏，打开互联页后启动 CarPlay。此实验档仍待实车确认出画。": {
+    "加入升仕 150D 车机 Wi-Fi，结束原厂投屏，打开互联页后启动 CarPlay。此实验档仍待实车确认出画。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the Zontes 150D dashboard Wi-Fi, stop the manufacturer’s projection, open the dashboard connection page, and start CarPlay. This experimental preset still needs an on-vehicle display test."
+            "value": "Join the Zontes 150D head unit Wi-Fi, stop the manufacturer’s projection, open the head unit connection page, and start CarPlay. This experimental preset still needs an on-vehicle display test."
           }
         }
       }
@@ -10100,19 +10220,19 @@
         }
       }
     },
-    "发送仪表数据": {
+    "发送车机数据": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Send dashboard data"
+            "value": "Send head unit data"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "发送仪表数据"
+            "value": "发送车机数据"
           }
         }
       }
@@ -10493,7 +10613,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not listen for the TAILG 7-inch instrument"
+            "value": "Could not listen for the TAILG 7-inch head unit"
           }
         },
         "zh-Hans": {
@@ -10504,19 +10624,19 @@
         }
       }
     },
-    "等待台铃 7 寸仪表回连": {
+    "等待台铃 7 寸车机回连": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for the TAILG 7-inch instrument to connect"
+            "value": "Waiting for the TAILG 7-inch head unit to connect"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待台铃 7 寸仪表回连"
+            "value": "等待台铃 7 寸车机回连"
           }
         }
       }
@@ -10561,7 +10681,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "CarPlay video sent to the TAILG 7-inch instrument"
+            "value": "CarPlay video sent to the TAILG 7-inch head unit"
           }
         },
         "zh-Hans": {
@@ -10589,36 +10709,36 @@
         }
       }
     },
-    "iPhone 加入仪表 Wi-Fi，启动 CarPlay，再从仪表手动进入投屏页面。": {
+    "iPhone 加入车机 Wi-Fi，启动 CarPlay，再从车机手动进入投屏页面。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the instrument Wi-Fi on iPhone, start CarPlay, then open projection on the instrument."
+            "value": "Join the head unit Wi-Fi on iPhone, start CarPlay, then open projection on the head unit."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 加入仪表 Wi-Fi，启动 CarPlay，再从仪表手动进入投屏页面。"
+            "value": "iPhone 加入车机 Wi-Fi，启动 CarPlay，再从车机手动进入投屏页面。"
           }
         }
       }
     },
-    "先加入仪表 Wi-Fi，启动 CarPlay，再从仪表手动进入投屏页面。留空时尝试当前网段的 .1；需要时填写仪表实际地址。": {
+    "先加入车机 Wi-Fi，启动 CarPlay，再从车机手动进入投屏页面。留空时尝试当前网段的 .1；需要时填写车机实际地址。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the instrument Wi-Fi, start CarPlay, then open projection on the instrument. Leave the address blank to try .1 on the current subnet, or enter the instrument address."
+            "value": "Join the head unit Wi-Fi, start CarPlay, then open projection on the head unit. Leave the address blank to try .1 on the current subnet, or enter the head unit address."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "先加入仪表 Wi-Fi，启动 CarPlay，再从仪表手动进入投屏页面。留空时尝试当前网段的 .1；需要时填写仪表实际地址。"
+            "value": "先加入车机 Wi-Fi，启动 CarPlay，再从车机手动进入投屏页面。留空时尝试当前网段的 .1；需要时填写车机实际地址。"
           }
         }
       }
@@ -11249,7 +11369,7 @@
         }
       }
     },
-    "启动 CarPlay 时将连接并配对此仪表。": {
+    "启动 CarPlay 时将连接并配对此车机。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -11529,19 +11649,19 @@
         }
       }
     },
-    "回复仪表导航状态失败。": {
+    "回复车机导航状态失败。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not send the navigation status to the dashboard."
+            "value": "Could not send the navigation status to the head unit."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "回复仪表导航状态失败。"
+            "value": "回复车机导航状态失败。"
           }
         }
       }
@@ -11784,24 +11904,24 @@
         }
       }
     },
-    "在系统设置加入 DIRECT-go-SDH- 开头的仪表 Wi-Fi。仪表 IP 留空时使用本机网段 .1。投屏窗口为 448×384，使用 iPhone 操作 CarPlay。": {
+    "在系统设置加入 DIRECT-go-SDH- 开头的车机 Wi-Fi。车机 IP 留空时使用本机网段 .1。投屏窗口为 448×384，使用 iPhone 操作 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Settings, join the instrument Wi-Fi whose name starts with DIRECT-go-SDH-. Leave its IP blank to use .1 on the current subnet. The projection area is 448×384. Use your iPhone to control CarPlay."
+            "value": "In Settings, join the head unit Wi-Fi whose name starts with DIRECT-go-SDH-. Leave its IP blank to use .1 on the current subnet. The projection area is 448×384. Use your iPhone to control CarPlay."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在系统设置加入 DIRECT-go-SDH- 开头的仪表 Wi-Fi。仪表 IP 留空时使用本机网段 .1。投屏窗口为 448×384，使用 iPhone 操作 CarPlay。"
+            "value": "在系统设置加入 DIRECT-go-SDH- 开头的车机 Wi-Fi。车机 IP 留空时使用本机网段 .1。投屏窗口为 448×384，使用 iPhone 操作 CarPlay。"
           }
         }
       }
     },
-    "在系统设置加入 DIRECT-WJMT_ 开头的仪表 Wi-Fi，并核对 Wi-Fi 预设。IP 留空尝试本机网段 .1，失败时填写仪表实际地址。首次先前台测试；480×208 是投屏区域，仪表英寸数尚待确认。": {
+    "在系统设置加入 DIRECT-WJMT_ 开头的车机 Wi-Fi，并核对 Wi-Fi 预设。IP 留空尝试本机网段 .1，失败时填写车机实际地址。首次先前台测试；480×208 是投屏区域，车机英寸数尚待确认。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -12250,19 +12370,19 @@
         }
       }
     },
-    "媒体会话未就绪，请退出官方投屏并重新开启仪表投屏": {
+    "媒体会话未就绪，请退出官方投屏并重新开启车机投屏": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The media session is not ready. Exit official screen projection and re-enable projection on the dashboard"
+            "value": "The media session is not ready. Exit official screen projection and re-enable projection on the head unit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "媒体会话未就绪，请退出官方投屏并重新开启仪表投屏"
+            "value": "媒体会话未就绪，请退出官方投屏并重新开启车机投屏"
           }
         }
       }
@@ -12403,19 +12523,19 @@
         }
       }
     },
-    "媒体身份回显校验通过，仪表报告 {1}×{2}，回应 {3} / {4}×{5}": {
+    "媒体身份回显校验通过，车机报告 {1}×{2}，回应 {3} / {4}×{5}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Media identity echo verified; dashboard reported {1}×{2}; responding with {3} / {4}×{5}"
+            "value": "Media identity echo verified; head unit reported {1}×{2}; responding with {3} / {4}×{5}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "媒体身份回显校验通过，仪表报告 {1}×{2}，回应 {3} / {4}×{5}"
+            "value": "媒体身份回显校验通过，车机报告 {1}×{2}，回应 {3} / {4}×{5}"
           }
         }
       }
@@ -12556,7 +12676,7 @@
         }
       }
     },
-    "对于需要打开九号出行才能投屏的车辆，可尝试在 DerPlay「车辆配对」中扫描并建立本机配对，选择该车辆后启动本机 CarPlay。DerPlay 会尝试代替九号出行连接车辆并发起仪表导航；这是实验性功能，不保证所有车型可用。失败时选择“不自动连接”，按原方式使用九号出行。": {
+    "对于需要打开九号出行才能投屏的车辆，可尝试在 DerPlay「车辆配对」中扫描并建立本机配对，选择该车辆后启动本机 CarPlay。DerPlay 会尝试代替九号出行连接车辆并发起车机导航；这是实验性功能，不保证所有车型可用。失败时选择“不自动连接”，按原方式使用九号出行。": {
       "extractionState": "stale",
       "localizations": {
         "en": {
@@ -13582,7 +13702,7 @@
         }
       }
     },
-    "已选择仪表：{1}": {
+    "已选择车机：{1}": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -14457,7 +14577,7 @@
         }
       }
     },
-    "扫描并选择仪表蓝牙": {
+    "扫描并选择车机蓝牙": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -14697,19 +14817,19 @@
         }
       }
     },
-    "接收仪表数据": {
+    "接收车机数据": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Receive dashboard data"
+            "value": "Receive head unit data"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "接收仪表数据"
+            "value": "接收车机数据"
           }
         }
       }
@@ -15030,7 +15150,7 @@
         }
       }
     },
-    "摩托车仪表连接": {
+    "摩托车车机连接": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -15336,7 +15456,7 @@
         }
       }
     },
-    "新增车型待实测。加入仪表 Wi-Fi 后启动 CarPlay，连接前查看当前车型的输出设置。": {
+    "新增车型待实测。加入车机 Wi-Fi 后启动 CarPlay，连接前查看当前车型的输出设置。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -15786,7 +15906,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cannot generate video for the Ninebot 4.3-inch dashboard"
+            "value": "Cannot generate video for the Ninebot 4.3-inch head unit"
           }
         },
         "zh-Hans": {
@@ -15814,7 +15934,7 @@
         }
       }
     },
-    "无法订阅仪表蓝牙通知。": {
+    "无法订阅车机蓝牙通知。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -16443,7 +16563,7 @@
         }
       }
     },
-    "未找到仪表投屏蓝牙服务。": {
+    "未找到车机投屏蓝牙服务。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -16453,7 +16573,7 @@
         }
       }
     },
-    "未找到仪表蓝牙，请打开仪表互联页面后重试。": {
+    "未找到车机蓝牙，请打开车机互联页面后重试。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -16529,19 +16649,19 @@
         }
       }
     },
-    "未收到仪表回应，请检查 Wi-Fi 和仪表 IP。": {
+    "未收到车机回应，请检查 Wi-Fi 和车机 IP。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No response from the dashboard. Check the Wi-Fi connection and dashboard IP address."
+            "value": "No response from the head unit. Check the Wi-Fi connection and head unit IP address."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未收到仪表回应，请检查 Wi-Fi 和仪表 IP。"
+            "value": "未收到车机回应，请检查 Wi-Fi 和车机 IP。"
           }
         }
       }
@@ -17366,19 +17486,19 @@
         }
       }
     },
-    "极核收到序列号校验请求，等待仪表继续媒体协商": {
+    "极核收到序列号校验请求，等待车机继续媒体协商": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ZEEHO serial number verification requested; waiting for the dashboard to continue media negotiation"
+            "value": "ZEEHO serial number verification requested; waiting for the head unit to continue media negotiation"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "极核收到序列号校验请求，等待仪表继续媒体协商"
+            "value": "极核收到序列号校验请求，等待车机继续媒体协商"
           }
         }
       }
@@ -17752,19 +17872,19 @@
         }
       }
     },
-    "如果车辆没有出现在快捷指令的蓝牙列表中，可将触发条件改为「无线局域网」，选择加入自己仪表的 Wi-Fi 时运行。": {
+    "如果车辆没有出现在快捷指令的蓝牙列表中，可将触发条件改为「无线局域网」，选择加入自己车机的 Wi-Fi 时运行。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If your bike doesn’t appear in the Bluetooth device list, choose the Wi-Fi trigger and select your dashboard’s network. The action will run when your iPhone joins it."
+            "value": "If your bike doesn’t appear in the Bluetooth device list, choose the Wi-Fi trigger and select your head unit’s network. The action will run when your iPhone joins it."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果车辆没有出现在快捷指令的蓝牙列表中，可将触发条件改为「无线局域网」，选择加入自己仪表的 Wi-Fi 时运行。"
+            "value": "如果车辆没有出现在快捷指令的蓝牙列表中，可将触发条件改为「无线局域网」，选择加入自己车机的 Wi-Fi 时运行。"
           }
         }
       }
@@ -17786,19 +17906,19 @@
         }
       }
     },
-    "iPhone 锁定时，系统可能要求先解锁。需要自动投屏时，请在输出设置中启用「检测到仪表后自动启动」。": {
+    "iPhone 锁定时，系统可能要求先解锁。需要自动投屏时，请在输出设置中启用「检测到车机后自动启动」。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You may need to unlock your iPhone to show the app. To start projection automatically, enable “Start when an instrument is detected” in Output Settings."
+            "value": "You may need to unlock your iPhone to show the app. To start projection automatically, enable “Start when a head unit is detected” in Output Settings."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 锁定时，系统可能要求先解锁。需要自动投屏时，请在输出设置中启用「检测到仪表后自动启动」。"
+            "value": "iPhone 锁定时，系统可能要求先解锁。需要自动投屏时，请在输出设置中启用「检测到车机后自动启动」。"
           }
         }
       }
@@ -17837,18 +17957,18 @@
         }
       }
     },
-    "检测到仪表后自动启动": {
+    "检测到车机后自动启动": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start when an instrument is detected"
+            "value": "Start when a head unit is detected"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "检测到仪表后自动启动"
+            "value": "检测到车机后自动启动"
           }
         }
       }
@@ -18022,7 +18142,7 @@
         }
       }
     },
-    "正在扫描仪表蓝牙，请等待 6 秒…": {
+    "正在扫描车机蓝牙，请等待 6 秒…": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18450,36 +18570,36 @@
         }
       }
     },
-    "正在连接九号仪表…": {
+    "正在连接九号车机…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting to the Ninebot Dashboard…"
+            "value": "Connecting to the Ninebot Head Unit…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在连接九号仪表…"
+            "value": "正在连接九号车机…"
           }
         }
       }
     },
-    "正在连接台铃仪表…": {
+    "正在连接台铃车机…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting to the TAILG Dashboard…"
+            "value": "Connecting to the TAILG Head Unit…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在连接台铃仪表…"
+            "value": "正在连接台铃车机…"
           }
         }
       }
@@ -18495,7 +18615,7 @@
         }
       }
     },
-    "正在连接摩托车仪表…": {
+    "正在连接摩托车车机…": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18505,53 +18625,53 @@
         }
       }
     },
-    "正在连接极核仪表…": {
+    "正在连接极核车机…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting to the ZEEHO Dashboard…"
+            "value": "Connecting to the ZEEHO Head Unit…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在连接极核仪表…"
+            "value": "正在连接极核车机…"
           }
         }
       }
     },
-    "正在连接车辆。请在系统设置加入仪表 Wi-Fi。": {
+    "正在连接车辆。请在系统设置加入车机 Wi-Fi。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting to the vehicle. Join the dashboard Wi-Fi in iOS Settings."
+            "value": "Connecting to the vehicle. Join the head unit Wi-Fi in iOS Settings."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在连接车辆。请在系统设置加入仪表 Wi-Fi。"
+            "value": "正在连接车辆。请在系统设置加入车机 Wi-Fi。"
           }
         }
       }
     },
-    "正在通知仪表停止导航…": {
+    "正在通知车机停止导航…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asking the dashboard to stop navigation…"
+            "value": "Asking the head unit to stop navigation…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在通知仪表停止导航…"
+            "value": "正在通知车机停止导航…"
           }
         }
       }
@@ -18703,7 +18823,7 @@
         }
       }
     },
-    "此车型尚未通过 DerPlay 实车验证。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。": {
+    "此车型尚未通过 DerPlay 实车验证。先让 iPhone 加入车机 Wi-Fi，启动车机互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18763,19 +18883,19 @@
         }
       }
     },
-    "没有画面时，保持 DerPlay 运行，再到九号出行开启投屏导航。仪表出画后，可尝试从多任务界面划掉九号出行；若仪表随之退出投屏，则该型号需要保留官方会话。": {
+    "没有画面时，保持 DerPlay 运行，再到九号出行开启投屏导航。车机出画后，可尝试从多任务界面划掉九号出行；若车机随之退出投屏，则该型号需要保留官方会话。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If no picture appears, keep DerPlay running, then enable navigation casting in the Ninebot app. Once the dashboard shows a picture, try closing the Ninebot app from the app switcher. If casting stops, that model requires the official app session to remain running."
+            "value": "If no picture appears, keep DerPlay running, then enable navigation casting in the Ninebot app. Once the head unit shows a picture, try closing the Ninebot app from the app switcher. If casting stops, that model requires the official app session to remain running."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有画面时，保持 DerPlay 运行，再到九号出行开启投屏导航。仪表出画后，可尝试从多任务界面划掉九号出行；若仪表随之退出投屏，则该型号需要保留官方会话。"
+            "value": "没有画面时，保持 DerPlay 运行，再到九号出行开启投屏导航。车机出画后，可尝试从多任务界面划掉九号出行；若车机随之退出投屏，则该型号需要保留官方会话。"
           }
         }
       }
@@ -19712,19 +19832,19 @@
         }
       }
     },
-    "目标报告台铃 TL-DASH-V2，请检查仪表配置": {
+    "目标报告台铃 TL-DASH-V2，请检查车机配置": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The target reports TAILG TL-DASH-V2. Check the dashboard configuration"
+            "value": "The target reports TAILG TL-DASH-V2. Check the head unit configuration"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "目标报告台铃 TL-DASH-V2，请检查仪表配置"
+            "value": "目标报告台铃 TL-DASH-V2，请检查车机配置"
           }
         }
       }
@@ -19795,19 +19915,19 @@
         }
       }
     },
-    "确认选对仪表型号、仪表已打开投屏，并在「输出设置」核对仪表 IP。先结束其他投屏。": {
+    "确认选对车机型号、车机已打开投屏，并在「输出设置」核对车机 IP。先结束其他投屏。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check that the correct dashboard model is selected, screen projection is enabled on the dashboard, and the dashboard IP is correct under “Output Settings”. End any other screen projection sessions first."
+            "value": "Check that the correct head unit model is selected, screen projection is enabled on the head unit, and the head unit IP is correct under “Output Settings”. End any other screen projection sessions first."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "确认选对仪表型号、仪表已打开投屏，并在「输出设置」核对仪表 IP。先结束其他投屏。"
+            "value": "确认选对车机型号、车机已打开投屏，并在「输出设置」核对车机 IP。先结束其他投屏。"
           }
         }
       }
@@ -20220,87 +20340,87 @@
         }
       }
     },
-    "等待九号 7 寸仪表回应…": {
+    "等待九号 7 寸车机回应…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for the Ninebot 7-inch Dashboard…"
+            "value": "Waiting for the Ninebot 7-inch Head Unit…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待九号 7 寸仪表回应…"
+            "value": "等待九号 7 寸车机回应…"
           }
         }
       }
     },
-    "等待九号仪表回应…": {
+    "等待九号车机回应…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for the Ninebot Dashboard…"
+            "value": "Waiting for the Ninebot Head Unit…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待九号仪表回应…"
+            "value": "等待九号车机回应…"
           }
         }
       }
     },
-    "等待仪表确认视频数据…": {
+    "等待车机确认视频数据…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for the Dashboard to Acknowledge Video Data…"
+            "value": "Waiting for the Head Unit to Acknowledge Video Data…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待仪表确认视频数据…"
+            "value": "等待车机确认视频数据…"
           }
         }
       }
     },
-    "等待仪表连接": {
+    "等待车机连接": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wait for the dashboard to connect"
+            "value": "Wait for the head unit to connect"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待仪表连接"
+            "value": "等待车机连接"
           }
         }
       }
     },
-    "等待启动 CarPlay · 仪表 IP：{1}": {
+    "等待启动 CarPlay · 车机 IP：{1}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for CarPlay · Dashboard IP: {1}"
+            "value": "Waiting for CarPlay · Head Unit IP: {1}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待启动 CarPlay · 仪表 IP：{1}"
+            "value": "等待启动 CarPlay · 车机 IP：{1}"
           }
         }
       }
@@ -21846,19 +21966,19 @@
         }
       }
     },
-    "认证成功，正在等待仪表确认开启导航…": {
+    "认证成功，正在等待车机确认开启导航…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authenticated. Waiting for the dashboard to confirm navigation…"
+            "value": "Authenticated. Waiting for the head unit to confirm navigation…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "认证成功，正在等待仪表确认开启导航…"
+            "value": "认证成功，正在等待车机确认开启导航…"
           }
         }
       }
@@ -21948,53 +22068,53 @@
         }
       }
     },
-    "让 iPhone 加入仪表 Wi-Fi，选择同名预设。结束其他投屏，打开仪表投屏后启动 CarPlay。声音由 iPhone 或蓝牙输出。": {
+    "让 iPhone 加入车机 Wi-Fi，选择同名预设。结束其他投屏，打开车机投屏后启动 CarPlay。声音由 iPhone 或蓝牙输出。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect the iPhone to the dashboard’s Wi-Fi and select the matching preset. End other screen projection sessions, enable projection on the dashboard, then start CarPlay. Audio plays through the iPhone or Bluetooth."
+            "value": "Connect the iPhone to the head unit’s Wi-Fi and select the matching preset. End other screen projection sessions, enable projection on the head unit, then start CarPlay. Audio plays through the iPhone or Bluetooth."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "让 iPhone 加入仪表 Wi-Fi，选择同名预设。结束其他投屏，打开仪表投屏后启动 CarPlay。声音由 iPhone 或蓝牙输出。"
+            "value": "让 iPhone 加入车机 Wi-Fi，选择同名预设。结束其他投屏，打开车机投屏后启动 CarPlay。声音由 iPhone 或蓝牙输出。"
           }
         }
       }
     },
-    "让 iPhone 加入仪表 Wi-Fi。配对并选择车辆后，DerPlay 会在启动投屏时自动开启仪表导航。": {
+    "让 iPhone 加入车机 Wi-Fi。配对并选择车辆后，DerPlay 会在启动投屏时自动开启车机导航。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the dashboard Wi-Fi. Once you pair and select a vehicle, DerPlay starts dashboard navigation when you start casting."
+            "value": "Join the head unit Wi-Fi. Once you pair and select a vehicle, DerPlay starts head unit navigation when you start casting."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "让 iPhone 加入仪表 Wi-Fi。配对并选择车辆后，DerPlay 会在启动投屏时自动开启仪表导航。"
+            "value": "让 iPhone 加入车机 Wi-Fi。配对并选择车辆后，DerPlay 会在启动投屏时自动开启车机导航。"
           }
         }
       }
     },
-    "让 iPhone 加入极核仪表 Wi-Fi，打开仪表投屏后启动 CarPlay。": {
+    "让 iPhone 加入极核车机 Wi-Fi，打开车机投屏后启动 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect the iPhone to the ZEEHO dashboard’s Wi-Fi, enable screen projection on the dashboard, then start CarPlay."
+            "value": "Connect the iPhone to the ZEEHO head unit’s Wi-Fi, enable screen projection on the head unit, then start CarPlay."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "让 iPhone 加入极核仪表 Wi-Fi，打开仪表投屏后启动 CarPlay。"
+            "value": "让 iPhone 加入极核车机 Wi-Fi，打开车机投屏后启动 CarPlay。"
           }
         }
       }
@@ -22488,7 +22608,7 @@
         }
       }
     },
-    "请先扫描并选择仪表蓝牙。": {
+    "请先扫描并选择车机蓝牙。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -22878,24 +22998,24 @@
         }
       }
     },
-    "请输入有效的九号仪表 IPv4 地址，与本机 IP 不同。": {
+    "请输入有效的九号车机 IPv4 地址，与本机 IP 不同。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter a valid Ninebot dashboard IPv4 address that differs from this device’s IP address."
+            "value": "Enter a valid Ninebot head unit IPv4 address that differs from this device’s IP address."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请输入有效的九号仪表 IPv4 地址，与本机 IP 不同。"
+            "value": "请输入有效的九号车机 IPv4 地址，与本机 IP 不同。"
           }
         }
       }
     },
-    "请输入有效的仪表 IPv4 地址。": {
+    "请输入有效的车机 IPv4 地址。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -22905,36 +23025,36 @@
         }
       }
     },
-    "请输入有效的台铃仪表 IPv4 地址，与本机 IP 不同。": {
+    "请输入有效的台铃车机 IPv4 地址，与本机 IP 不同。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter a valid TAILG dashboard IPv4 address that differs from this device’s IP address."
+            "value": "Enter a valid TAILG head unit IPv4 address that differs from this device’s IP address."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请输入有效的台铃仪表 IPv4 地址，与本机 IP 不同。"
+            "value": "请输入有效的台铃车机 IPv4 地址，与本机 IP 不同。"
           }
         }
       }
     },
-    "请输入有效的极核仪表 IPv4 地址，与本机 IP 不同。": {
+    "请输入有效的极核车机 IPv4 地址，与本机 IP 不同。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter a valid ZEEHO dashboard IPv4 address that differs from this device’s IP address."
+            "value": "Enter a valid ZEEHO head unit IPv4 address that differs from this device’s IP address."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请输入有效的极核仪表 IPv4 地址，与本机 IP 不同。"
+            "value": "请输入有效的极核车机 IPv4 地址，与本机 IP 不同。"
           }
         }
       }
@@ -23316,22 +23436,22 @@
         }
       }
     },
-    "552X 24 款通用 PXC 配置，初始画布为 800×480，实际输出尺寸由仪表协商。若无法出画，请选择「24款552x 测试2」。先加入仪表 Wi-Fi 并打开互联页面，再启动 CarPlay。": {
+    "552X 24 款通用 PXC 配置，初始画布为 800×480，实际输出尺寸由车机协商。若无法出画，请选择「24款552x 测试2」。先加入车机 Wi-Fi 并打开互联页面，再启动 CarPlay。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Generic 2024 552X PXC preset, with an initial 800×480 canvas. The dashboard negotiates the actual size. If video is unavailable, try 2024 552X Test 2. Join the dashboard Wi-Fi and open its connection page before starting CarPlay."
+            "value": "Generic 2024 552X PXC preset, with an initial 800×480 canvas. The head unit negotiates the actual size. If video is unavailable, try 2024 552X Test 2. Join the head unit Wi-Fi and open its connection page before starting CarPlay."
           }
         }
       }
     },
-    "552X EasyConn legacy 配置。先加入仪表 Wi-Fi，退出原厂互联 App 并打开仪表互联页面；默认仪表地址为 192.168.0.1，可按实际网络修改。等待 iPhone 首帧后再连接仪表，画面尺寸以仪表协商为准。此上游移植版本仍待实车复测。": {
+    "552X EasyConn legacy 配置。先加入车机 Wi-Fi，退出原厂互联 App 并打开车机互联页面；默认车机地址为 192.168.0.1，可按实际网络修改。等待 iPhone 首帧后再连接车机，画面尺寸以车机协商为准。此上游移植版本仍待实车复测。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "552X EasyConn legacy preset. Join the dashboard Wi-Fi, close the manufacturer app and open the dashboard connection page. The default dashboard address is 192.168.0.1 and can be edited. The dashboard connects after the first decoded iPhone frame; it negotiates the canvas. This upstream port still requires vehicle retesting."
+            "value": "552X EasyConn legacy preset. Join the head unit Wi-Fi, close the manufacturer app and open the head unit connection page. The default head unit address is 192.168.0.1 and can be edited. The head unit connects after the first decoded iPhone frame; it negotiates the canvas. This upstream port still requires vehicle retesting."
           }
         }
       }
@@ -23509,18 +23629,18 @@
         }
       }
     },
-    "跟随仪表上报尺寸 · 最高 2048×968 · H.264": {
+    "跟随车机上报尺寸 · 最高 2048×968 · H.264": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follow the reported instrument size · Up to 2048×968 · H.264"
+            "value": "Follow the reported head unit size · Up to 2048×968 · H.264"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "跟随仪表上报尺寸 · 最高 2048×968 · H.264"
+            "value": "跟随车机上报尺寸 · 最高 2048×968 · H.264"
           }
         }
       }
@@ -23759,23 +23879,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "车机屏幕 {1}×{2}，请求 {3} FPS；发送 {4}×{5} @ {6} FPS H.264"
-          }
-        }
-      }
-    },
-    "车机或仪表": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Head Unit or Dashboard"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "车机或仪表"
           }
         }
       }
@@ -24376,19 +24479,19 @@
         }
       }
     },
-    "连接仪表 Wi-Fi，先启动本机 CarPlay。没有画面时，再到九号出行开启投屏导航。": {
+    "连接车机 Wi-Fi，先启动本机 CarPlay。没有画面时，再到九号出行开启投屏导航。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to the dashboard’s Wi-Fi and start CarPlay on this iPhone first. If no video appears, enable navigation projection in the Ninebot app."
+            "value": "Connect to the head unit’s Wi-Fi and start CarPlay on this iPhone first. If no video appears, enable navigation projection in the Ninebot app."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接仪表 Wi-Fi，先启动本机 CarPlay。没有画面时，再到九号出行开启投屏导航。"
+            "value": "连接车机 Wi-Fi，先启动本机 CarPlay。没有画面时，再到九号出行开启投屏导航。"
           }
         }
       }
@@ -24495,7 +24598,7 @@
         }
       }
     },
-    "连接过程中，在仪表上长按向上键开启投屏。": {
+    "连接过程中，在车机上长按向上键开启投屏。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -24556,19 +24659,19 @@
         }
       }
     },
-    "适用于 TL-DASH-V2 仪表。iPhone 加入仪表 Wi-Fi，在「Wi-Fi 与网络」填写该网络信息；开启仪表投屏后启动 CarPlay。请先退出其他投屏 App。": {
+    "适用于 TL-DASH-V2 车机。iPhone 加入车机 Wi-Fi，在「Wi-Fi 与网络」填写该网络信息；开启车机投屏后启动 CarPlay。请先退出其他投屏 App。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For TL-DASH-V2 dashboards. Connect the iPhone to the dashboard’s Wi-Fi and enter its network details under “Wi-Fi & Network”. Enable screen projection on the dashboard, then start CarPlay. Close other screen projection apps first."
+            "value": "For TL-DASH-V2 head units. Connect the iPhone to the head unit’s Wi-Fi and enter its network details under “Wi-Fi & Network”. Enable screen projection on the head unit, then start CarPlay. Close other screen projection apps first."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "适用于 TL-DASH-V2 仪表。iPhone 加入仪表 Wi-Fi，在「Wi-Fi 与网络」填写该网络信息；开启仪表投屏后启动 CarPlay。请先退出其他投屏 App。"
+            "value": "适用于 TL-DASH-V2 车机。iPhone 加入车机 Wi-Fi，在「Wi-Fi 与网络」填写该网络信息；开启车机投屏后启动 CarPlay。请先退出其他投屏 App。"
           }
         }
       }
@@ -24709,7 +24812,7 @@
         }
       }
     },
-    "选择自己的仪表": {
+    "选择自己的车机": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -24786,7 +24889,7 @@
         }
       }
     },
-    "部分固件使用 Wi-Fi Direct；需先确认 iPhone 能加入仪表网络，不能保证所有固件可用。": {
+    "部分固件使用 Wi-Fi Direct；需先确认 iPhone 能加入车机网络，不能保证所有固件可用。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -25396,7 +25499,7 @@
         }
       }
     },
-    "首驱仪表投屏区域不是 480×208，请导出日志确认型号。": {
+    "首驱车机投屏区域不是 480×208，请导出日志确认型号。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -25406,7 +25509,7 @@
         }
       }
     },
-    "首驱仪表未接受 hello，请确认热点和投屏页面。": {
+    "首驱车机未接受 hello，请确认热点和投屏页面。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -25416,7 +25519,7 @@
         }
       }
     },
-    "首驱仪表未提供有效身份。": {
+    "首驱车机未提供有效身份。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -25426,7 +25529,7 @@
         }
       }
     },
-    "首驱会话内仪表身份改变。": {
+    "首驱会话内车机身份改变。": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -25619,52 +25722,52 @@
         }
       }
     },
-    "默认关闭。支持的档位会在输出设置显示此开关。加入仪表 Wi-Fi 后，退出设置并保持 App 在前台。收到仪表应答后会自动启动。手动停止后，可重新打开开关以在同一网络重试。": {
+    "默认关闭。支持的档位会在输出设置显示此开关。加入车机 Wi-Fi 后，退出设置并保持 App 在前台。收到车机应答后会自动启动。手动停止后，可重新打开开关以在同一网络重试。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off by default. This switch appears in Output Settings for supported profiles. Join the instrument Wi-Fi, exit Settings, and keep the app in the foreground. Projection starts after the instrument responds. After stopping manually, turn the switch off and on to retry on the same network."
+            "value": "Off by default. This switch appears in Output Settings for supported profiles. Join the head unit Wi-Fi, exit Settings, and keep the app in the foreground. Projection starts after the head unit responds. After stopping manually, turn the switch off and on to retry on the same network."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "默认关闭。支持的档位会在输出设置显示此开关。加入仪表 Wi-Fi 后，退出设置并保持 App 在前台。收到仪表应答后会自动启动。手动停止后，可重新打开开关以在同一网络重试。"
+            "value": "默认关闭。支持的档位会在输出设置显示此开关。加入车机 Wi-Fi 后，退出设置并保持 App 在前台。收到车机应答后会自动启动。手动停止后，可重新打开开关以在同一网络重试。"
           }
         }
       }
     },
-    "凯越仪表": {
+    "凯越车机": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "KOVE instrument"
+            "value": "KOVE head unit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "凯越仪表"
+            "value": "凯越车机"
           }
         }
       }
     },
-    "Erya · JPEG · 目标 10 FPS · 尺寸由仪表协商": {
+    "Erya · JPEG · 目标 10 FPS · 尺寸由车机协商": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erya · JPEG · Target 10 FPS · Display size negotiated with instrument"
+            "value": "Erya · JPEG · Target 10 FPS · Display size negotiated with head unit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erya · JPEG · 目标 10 FPS · 尺寸由仪表协商"
+            "value": "Erya · JPEG · 目标 10 FPS · 尺寸由车机协商"
           }
         }
       }
@@ -25720,47 +25823,47 @@
         }
       }
     },
-    "适用于官方凯越 App 的 Wi-Fi 仪表方案，尚未确认具体车型。先手动加入仪表 Wi-Fi，IP 与端口按仪表二维码填写；默认画面端口 11111、控制端口 11113。仅支持 JPEG 420，暂不包含蓝牙配网、二维码扫描和车把控制。测试后请导出诊断日志，并反馈车型、仪表固件及官方 App 是否能投屏。": {
+    "适用于官方凯越 App 的 Wi-Fi 车机方案，尚未确认具体车型。先手动加入车机 Wi-Fi，IP 与端口按车机二维码填写；默认画面端口 11111、控制端口 11113。仅支持 JPEG 420，暂不包含蓝牙配网、二维码扫描和车把控制。测试后请导出诊断日志，并反馈车型、车机固件及官方 App 是否能投屏。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Experimental Wi-Fi instrument connection based on the official KOVE app. Compatible models are unconfirmed. Join the instrument Wi-Fi manually and enter the IP and ports from its QR code; defaults are video 11111 and control 11113. JPEG 420 only. Bluetooth setup, QR scanning and handlebar controls are not included. Export diagnostic logs and report your model, instrument firmware and whether the official app can project."
+            "value": "Experimental Wi-Fi head unit connection based on the official KOVE app. Compatible models are unconfirmed. Join the head unit Wi-Fi manually and enter the IP and ports from its QR code; defaults are video 11111 and control 11113. JPEG 420 only. Bluetooth setup, QR scanning and handlebar controls are not included. Export diagnostic logs and report your model, head unit firmware and whether the official app can project."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "适用于官方凯越 App 的 Wi-Fi 仪表方案，尚未确认具体车型。先手动加入仪表 Wi-Fi，IP 与端口按仪表二维码填写；默认画面端口 11111、控制端口 11113。仅支持 JPEG 420，暂不包含蓝牙配网、二维码扫描和车把控制。测试后请导出诊断日志，并反馈车型、仪表固件及官方 App 是否能投屏。"
+            "value": "适用于官方凯越 App 的 Wi-Fi 车机方案，尚未确认具体车型。先手动加入车机 Wi-Fi，IP 与端口按车机二维码填写；默认画面端口 11111、控制端口 11113。仅支持 JPEG 420，暂不包含蓝牙配网、二维码扫描和车把控制。测试后请导出诊断日志，并反馈车型、车机固件及官方 App 是否能投屏。"
           }
         }
       }
     },
-    "首驱 480×208 已收到实车投屏成功反馈。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。": {
+    "首驱 480×208 已收到实车投屏成功反馈。先让 iPhone 加入车机 Wi-Fi，启动车机互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Successful projection has been reported on a Shouqu 480×208 instrument. Join its Wi-Fi on your iPhone, open the instrument connection page, then start CarPlay here. Audio stays on the iPhone or Bluetooth."
+            "value": "Successful projection has been reported on a Shouqu 480×208 head unit. Join its Wi-Fi on your iPhone, open the head unit connection page, then start CarPlay here. Audio stays on the iPhone or Bluetooth."
           }
         }
       }
     },
-    "只让 CarPlay 画在输出画面的一部分，其余留黑。用于只显示画面一部分的仪表或自定义仪表布局。": {
+    "只让 CarPlay 画在输出画面的一部分，其余留黑。用于只显示画面一部分的车机或自定义车机布局。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Let CarPlay draw in part of the output frame and keep the rest black. Use this for instruments that show only part of the stream or for custom dashboard layouts."
+            "value": "Let CarPlay draw in part of the output frame and keep the rest black. Use this for head units that show only part of the stream or for custom head unit layouts."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只让 CarPlay 画在输出画面的一部分，其余留黑。用于只显示画面一部分的仪表或自定义仪表布局。"
+            "value": "只让 CarPlay 画在输出画面的一部分，其余留黑。用于只显示画面一部分的车机或自定义车机布局。"
           }
         }
       }
@@ -25969,36 +26072,36 @@
         }
       }
     },
-    "已通过新大洲本田 NS150GX（25 款）实车投屏验证。先在系统设置加入 DIRECT-go-SDH- 开头的仪表 Wi-Fi 并退出原厂新大洲本田 App，打开仪表手机互联页面，再在这里启动 CarPlay。仪表 IP 留空时自动取本机网段 .1（默认 192.168.49.1）。投屏窗口为 800×350，声音沿用 iPhone 或蓝牙，使用 iPhone 操作 CarPlay。": {
+    "已通过新大洲本田 NS150GX（25 款）实车投屏验证。先在系统设置加入 DIRECT-go-SDH- 开头的车机 Wi-Fi 并退出原厂新大洲本田 App，打开车机手机互联页面，再在这里启动 CarPlay。车机 IP 留空时自动取本机网段 .1（默认 192.168.49.1）。投屏窗口为 800×350，声音沿用 iPhone 或蓝牙，使用 iPhone 操作 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verified on a real Sundiro Honda NS150GX (2025) instrument. Join the DIRECT-go-SDH- Wi-Fi in Settings, quit the official Sundiro Honda app, open the phone-link page on the instrument, then start CarPlay here. Leave IP blank to use the .1 gateway (default 192.168.49.1). Projection area is 800×350; audio stays on the iPhone or Bluetooth, and operate CarPlay on iPhone."
+            "value": "Verified on a real Sundiro Honda NS150GX (2025) head unit. Join the DIRECT-go-SDH- Wi-Fi in Settings, quit the official Sundiro Honda app, open the phone-link page on the head unit, then start CarPlay here. Leave IP blank to use the .1 gateway (default 192.168.49.1). Projection area is 800×350; audio stays on the iPhone or Bluetooth, and operate CarPlay on iPhone."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已通过新大洲本田 NS150GX（25 款）实车投屏验证。先在系统设置加入 DIRECT-go-SDH- 开头的仪表 Wi-Fi 并退出原厂新大洲本田 App，打开仪表手机互联页面，再在这里启动 CarPlay。仪表 IP 留空时自动取本机网段 .1（默认 192.168.49.1）。投屏窗口为 800×350，声音沿用 iPhone 或蓝牙，使用 iPhone 操作 CarPlay。"
+            "value": "已通过新大洲本田 NS150GX（25 款）实车投屏验证。先在系统设置加入 DIRECT-go-SDH- 开头的车机 Wi-Fi 并退出原厂新大洲本田 App，打开车机手机互联页面，再在这里启动 CarPlay。车机 IP 留空时自动取本机网段 .1（默认 192.168.49.1）。投屏窗口为 800×350，声音沿用 iPhone 或蓝牙，使用 iPhone 操作 CarPlay。"
           }
         }
       }
     },
-    "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 仪表的 MotoPlay 二维码页面，可在此页「扫码仪表二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入仪表 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
+    "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When parked, force-quit the official CFMOTO app. Use the left handlebar menu switch (press ENT → select Phone Link / MotoPlay → press ENT) to open the 800MT-X MotoPlay QR page, optionally scan the QR here to fill Wi-Fi settings, join the instrument Wi-Fi in iPhone Settings, then start CarPlay. Default canvas is 448×736 portrait (matching the bike's 460×750 aligned to 16 px, while also negotiating taller portrait panels). Use Icon Size or CarPlay View Area bottom margin in Settings if you want extra clearance above the floating speedometer bubble; audio stays on iPhone or helmet Bluetooth and CarPlay is operated on iPhone."
+            "value": "When parked, force-quit the official CFMOTO app. Use the left handlebar menu switch (press ENT → select Phone Link / MotoPlay → press ENT) to open the 800MT-X MotoPlay QR page, optionally scan the QR here to fill Wi-Fi settings, join the head unit Wi-Fi in iPhone Settings, then start CarPlay. Default canvas is 448×736 portrait (matching the bike's 460×750 aligned to 16 px, while also negotiating taller portrait panels). Use Icon Size or CarPlay View Area bottom margin in Settings if you want extra clearance above the floating speedometer bubble; audio stays on iPhone or helmet Bluetooth and CarPlay is operated on iPhone."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 仪表的 MotoPlay 二维码页面，可在此页「扫码仪表二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入仪表 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。"
+            "value": "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。"
           }
         }
       }
@@ -26014,13 +26117,13 @@
         }
       }
     },
-    "在仪表的手机互联页面选择苹果模式。在 iPhone「设置 → 无线局域网」加入仪表显示的 Wi-Fi，然后发送测试图案，或启动本机 CarPlay。仪表 IP 可留空自动查找。声音走 iPhone 或蓝牙。": {
+    "在车机的手机互联页面选择苹果模式。在 iPhone「设置 → 无线局域网」加入车机显示的 Wi-Fi，然后发送测试图案，或启动本机 CarPlay。车机 IP 可留空自动查找。声音走 iPhone 或蓝牙。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select Apple mode on the dashboard's phone connection screen. Join its Wi-Fi in Settings on your iPhone, then send a test pattern or start local CarPlay. Leave the dashboard IP blank for discovery. Audio stays on the iPhone or Bluetooth."
+            "value": "Select Apple mode on the head unit's phone connection screen. Join its Wi-Fi in Settings on your iPhone, then send a test pattern or start local CarPlay. Leave the head unit IP blank for discovery. Audio stays on the iPhone or Bluetooth."
           }
         }
       }
@@ -26058,24 +26161,24 @@
         }
       }
     },
-    "请先加入仪表 Wi-Fi，再发送测试图案。": {
+    "请先加入车机 Wi-Fi，再发送测试图案。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the dashboard Wi-Fi before sending a test pattern."
+            "value": "Join the head unit Wi-Fi before sending a test pattern."
           }
         }
       }
     },
-    "仪表已连接，正在准备测试图案…": {
+    "车机已连接，正在准备测试图案…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard connected. Preparing the test pattern…"
+            "value": "Head Unit connected. Preparing the test pattern…"
           }
         }
       }
@@ -26108,19 +26211,19 @@
         }
       }
     },
-    "协议预设仪表": {
+    "协议预设车机": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protocol Preset Dashboard"
+            "value": "Protocol Preset Head Unit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "协议预设仪表"
+            "value": "协议预设车机"
           }
         }
       }
@@ -26329,53 +26432,53 @@
         }
       }
     },
-    "加入仪表 Wi-Fi 后启动 CarPlay。": {
+    "加入车机 Wi-Fi 后启动 CarPlay。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the dashboard Wi-Fi, then start CarPlay."
+            "value": "Join the head unit Wi-Fi, then start CarPlay."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入仪表 Wi-Fi 后启动 CarPlay。"
+            "value": "加入车机 Wi-Fi 后启动 CarPlay。"
           }
         }
       }
     },
-    "仪表地址不能与本机地址相同。": {
+    "车机地址不能与本机地址相同。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dashboard address cannot be the same as this device’s address."
+            "value": "The head unit address cannot be the same as this device’s address."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表地址不能与本机地址相同。"
+            "value": "车机地址不能与本机地址相同。"
           }
         }
       }
     },
-    "正在连接仪表…": {
+    "正在连接车机…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting to dashboard…"
+            "value": "Connecting to head unit…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在连接仪表…"
+            "value": "正在连接车机…"
           }
         }
       }
@@ -26414,121 +26517,121 @@
         }
       }
     },
-    "声明式仪表协议参数无效。": {
+    "声明式车机协议参数无效。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid declarative dashboard protocol parameters."
+            "value": "Invalid declarative head unit protocol parameters."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "声明式仪表协议参数无效。"
+            "value": "声明式车机协议参数无效。"
           }
         }
       }
     },
-    "仪表应答与导入的协议预设不匹配。": {
+    "车机应答与导入的协议预设不匹配。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard reply did not match the imported protocol preset."
+            "value": "Head Unit reply did not match the imported protocol preset."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表应答与导入的协议预设不匹配。"
+            "value": "车机应答与导入的协议预设不匹配。"
           }
         }
       }
     },
-    "自定义仪表协议": {
+    "自定义车机协议": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Custom dashboard protocol"
+            "value": "Custom head unit protocol"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自定义仪表协议"
+            "value": "自定义车机协议"
           }
         }
       }
     },
-    "正在连接自定义协议仪表…": {
+    "正在连接自定义协议车机…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting to custom-protocol dashboard…"
+            "value": "Connecting to custom-protocol head unit…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在连接自定义协议仪表…"
+            "value": "正在连接自定义协议车机…"
           }
         }
       }
     },
-    "仪表 UDP 已就绪，等待应答 · {1}": {
+    "车机 UDP 已就绪，等待应答 · {1}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard UDP ready, awaiting reply · {1}"
+            "value": "Head Unit UDP ready, awaiting reply · {1}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表 UDP 已就绪，等待应答 · {1}"
+            "value": "车机 UDP 已就绪，等待应答 · {1}"
           }
         }
       }
     },
-    "仪表已连接 · {1}": {
+    "车机已连接 · {1}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard connected · {1}"
+            "value": "Head Unit connected · {1}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仪表已连接 · {1}"
+            "value": "车机已连接 · {1}"
           }
         }
       }
     },
-    "自定义协议仪表正在投屏": {
+    "自定义协议车机正在投屏": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Custom-protocol dashboard is projecting"
+            "value": "Custom-protocol head unit is projecting"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自定义协议仪表正在投屏"
+            "value": "自定义协议车机正在投屏"
           }
         }
       }
@@ -26550,7 +26653,7 @@
         }
       }
     },
-    "自定义协议已解码首帧，等待发往仪表": {
+    "自定义协议已解码首帧，等待发往车机": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -26562,7 +26665,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自定义协议已解码首帧，等待发往仪表"
+            "value": "自定义协议已解码首帧，等待发往车机"
           }
         }
       }
@@ -26584,36 +26687,36 @@
         }
       }
     },
-    "自定义协议收到仪表 UDP 应答": {
+    "自定义协议收到车机 UDP 应答": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Custom protocol received dashboard UDP reply"
+            "value": "Custom protocol received head unit UDP reply"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自定义协议收到仪表 UDP 应答"
+            "value": "自定义协议收到车机 UDP 应答"
           }
         }
       }
     },
-    "自定义协议仪表连接失败：{1}": {
+    "自定义协议车机连接失败：{1}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Custom-protocol dashboard connection failed: {1}"
+            "value": "Custom-protocol head unit connection failed: {1}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自定义协议仪表连接失败：{1}"
+            "value": "自定义协议车机连接失败：{1}"
           }
         }
       }
@@ -26635,53 +26738,53 @@
         }
       }
     },
-    "凯越需要有效仪表 IPv4 和匹配的 H.264 画面。": {
+    "凯越需要有效车机 IPv4 和匹配的 H.264 画面。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "凯越需要有效仪表 IPv4 和匹配的 H.264 画面。"
+            "value": "凯越需要有效车机 IPv4 和匹配的 H.264 画面。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kove requires a valid instrument IPv4 address and a matching H.264 picture."
+            "value": "Kove requires a valid head unit IPv4 address and a matching H.264 picture."
           }
         }
       }
     },
-    "等待凯越仪表连接": {
+    "等待凯越车机连接": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待凯越仪表连接"
+            "value": "等待凯越车机连接"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for Kove instrument connection"
+            "value": "Waiting for Kove head unit connection"
           }
         }
       }
     },
-    "仅适用于凯越 450RR 曼岛Ⅱ。加入仪表 Wi-Fi，填写真实仪表 IP，停车验证。仅视频，尚未支持触控、仪表音频及自动回连。": {
+    "仅适用于凯越 450RR 曼岛Ⅱ。加入车机 Wi-Fi，填写真实车机 IP，停车验证。仅视频，尚未支持触控、车机音频及自动回连。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅适用于凯越 450RR 曼岛Ⅱ。加入仪表 Wi-Fi，填写真实仪表 IP，停车验证。仅视频，尚未支持触控、仪表音频及自动回连。"
+            "value": "仅适用于凯越 450RR 曼岛Ⅱ。加入车机 Wi-Fi，填写真实车机 IP，停车验证。仅视频，尚未支持触控、车机音频及自动回连。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only for the Kove 450RR Isle of Man II. Join instrument Wi-Fi, enter its actual IP address and test while parked. Video only; touch, instrument audio and automatic reconnect are not supported."
+            "value": "Only for the Kove 450RR Isle of Man II. Join head unit Wi-Fi, enter its actual IP address and test while parked. Video only; touch, head unit audio and automatic reconnect are not supported."
           }
         }
       }
@@ -26720,19 +26823,19 @@
         }
       }
     },
-    "加入仪表 Wi-Fi，填写仪表真实 IP，开启投屏。停车验证；JPEG 根据仪表视区输出，声音沿用手机或蓝牙。": {
+    "加入车机 Wi-Fi，填写车机真实 IP，开启投屏。停车验证；JPEG 根据车机视区输出，声音沿用手机或蓝牙。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入仪表 Wi-Fi，填写仪表真实 IP，开启投屏。停车验证；JPEG 根据仪表视区输出，声音沿用手机或蓝牙。"
+            "value": "加入车机 Wi-Fi，填写车机真实 IP，开启投屏。停车验证；JPEG 根据车机视区输出，声音沿用手机或蓝牙。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the instrument Wi-Fi, enter its actual IP, and start projection. Test while parked; JPEG follows the negotiated viewport; audio stays on the phone or Bluetooth."
+            "value": "Join the head unit Wi-Fi, enter its actual IP, and start projection. Test while parked; JPEG follows the negotiated viewport; audio stays on the phone or Bluetooth."
           }
         }
       }
@@ -26771,47 +26874,47 @@
         }
       }
     },
-    "首驱需要有效仪表 IPv4 和匹配的 H.264 画面。": {
+    "首驱需要有效车机 IPv4 和匹配的 H.264 画面。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "首驱需要有效仪表 IPv4 和匹配的 H.264 画面。"
+            "value": "首驱需要有效车机 IPv4 和匹配的 H.264 画面。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shouqu requires a valid instrument IPv4 and matching H.264 raster."
+            "value": "Shouqu requires a valid head unit IPv4 and matching H.264 raster."
           }
         }
       }
     },
-    "等待首驱仪表连接": {
+    "等待首驱车机连接": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待首驱仪表连接"
+            "value": "等待首驱车机连接"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for Shouqu instrument"
+            "value": "Waiting for Shouqu head unit"
           }
         }
       }
     },
-    "首驱仪表已连接，等待 CarPlay 画面": {
+    "首驱车机已连接，等待 CarPlay 画面": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "首驱仪表已连接，等待 CarPlay 画面"
+            "value": "首驱车机已连接，等待 CarPlay 画面"
           }
         },
         "en": {
@@ -26856,53 +26959,53 @@
         }
       }
     },
-    "加入仪表 Wi-Fi，填写仪表真实 IP，开启投屏。停车验证；当前只支持固定尺寸 H.264，声音沿用手机或蓝牙。": {
+    "加入车机 Wi-Fi，填写车机真实 IP，开启投屏。停车验证；当前只支持固定尺寸 H.264，声音沿用手机或蓝牙。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入仪表 Wi-Fi，填写仪表真实 IP，开启投屏。停车验证；当前只支持固定尺寸 H.264，声音沿用手机或蓝牙。"
+            "value": "加入车机 Wi-Fi，填写车机真实 IP，开启投屏。停车验证；当前只支持固定尺寸 H.264，声音沿用手机或蓝牙。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the instrument Wi-Fi, enter its actual IP and enable projection. Test while parked. Fixed-size H.264 only; audio remains on the phone or Bluetooth."
+            "value": "Join the head unit Wi-Fi, enter its actual IP and enable projection. Test while parked. Fixed-size H.264 only; audio remains on the phone or Bluetooth."
           }
         }
       }
     },
-    "台铃仪表连接": {
+    "台铃车机连接": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "台铃仪表连接"
+            "value": "台铃车机连接"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "TAILG instrument connection"
+            "value": "TAILG head unit connection"
           }
         }
       }
     },
-    "台铃 7 寸需要有效仪表 IPv4 和 1024×600 H.264 画面。": {
+    "台铃 7 寸需要有效车机 IPv4 和 1024×600 H.264 画面。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "台铃 7 寸需要有效仪表 IPv4 和 1024×600 H.264 画面。"
+            "value": "台铃 7 寸需要有效车机 IPv4 和 1024×600 H.264 画面。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "TAILG 7-inch requires a valid instrument IPv4 address and 1024×600 H.264 video."
+            "value": "TAILG 7-inch requires a valid head unit IPv4 address and 1024×600 H.264 video."
           }
         }
       }
@@ -26958,19 +27061,19 @@
         }
       }
     },
-    "加入仪表 Wi-Fi，填写真实仪表 IP，开启仪表投屏后启动 CarPlay。停车验证。仅视频，触控和仪表音频尚未支持。": {
+    "加入车机 Wi-Fi，填写真实车机 IP，开启车机投屏后启动 CarPlay。停车验证。仅视频，触控和车机音频尚未支持。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入仪表 Wi-Fi，填写真实仪表 IP，开启仪表投屏后启动 CarPlay。停车验证。仅视频，触控和仪表音频尚未支持。"
+            "value": "加入车机 Wi-Fi，填写真实车机 IP，开启车机投屏后启动 CarPlay。停车验证。仅视频，触控和车机音频尚未支持。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the instrument Wi-Fi, enter its actual IP, enable casting, then start CarPlay. Test while parked. Video only; touch and instrument audio are not supported."
+            "value": "Join the head unit Wi-Fi, enter its actual IP, enable casting, then start CarPlay. Test while parked. Video only; touch and head unit audio are not supported."
           }
         }
       }
@@ -27451,13 +27554,13 @@
         }
       }
     },
-    "仅在前台扫描15秒，不保存广播内容。首次配对为实验功能，仪表唤醒尚未启用。": {
+    "仅在前台扫描15秒，不保存广播内容。首次配对为实验功能，车机唤醒尚未启用。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅在前台扫描15秒，不保存广播内容。首次配对为实验功能，仪表唤醒尚未启用。"
+            "value": "仅在前台扫描15秒，不保存广播内容。首次配对为实验功能，车机唤醒尚未启用。"
           }
         },
         "en": {
@@ -27791,19 +27894,19 @@
         }
       }
     },
-    "仅在前台扫描15秒，不保存广播内容。新配对及仪表唤醒尚未启用。": {
+    "仅在前台扫描15秒，不保存广播内容。新配对及车机唤醒尚未启用。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅在前台扫描15秒，不保存广播内容。新配对及仪表唤醒尚未启用。"
+            "value": "仅在前台扫描15秒，不保存广播内容。新配对及车机唤醒尚未启用。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scans for up to 15 seconds in the foreground, without saving advertisements. New pairing and dashboard wake are not enabled."
+            "value": "Scans for up to 15 seconds in the foreground, without saving advertisements. New pairing and head unit wake are not enabled."
           }
         }
       }
@@ -28199,19 +28302,19 @@
         }
       }
     },
-    "当前仪表协议要求音频通道；全局设置仍会保存并应用于其他设备。": {
+    "当前车机协议要求音频通道；全局设置仍会保存并应用于其他设备。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前仪表协议要求音频通道；全局设置仍会保存并应用于其他设备。"
+            "value": "当前车机协议要求音频通道；全局设置仍会保存并应用于其他设备。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This instrument protocol requires the audio channel. The global preference is still saved and applies to other devices."
+            "value": "This head unit protocol requires the audio channel. The global preference is still saved and applies to other devices."
           }
         }
       }
@@ -29406,19 +29509,19 @@
         }
       }
     },
-    "确认选对仪表型号、仪表已打开投屏，并在「互联模式 → 仪表设置」核对仪表 IP。先结束其他投屏。": {
+    "确认选对车机型号、车机已打开投屏，并在「互联模式 → 车机设置」核对车机 IP。先结束其他投屏。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirm the correct instrument model is selected, casting is enabled on the instrument, and its IP address is correct under Interconnection mode → Instrument settings. End any other casting sessions first."
+            "value": "Confirm the correct head unit model is selected, casting is enabled on the head unit, and its IP address is correct under Interconnection mode → Head Unit settings. End any other casting sessions first."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "确认选对仪表型号、仪表已打开投屏，并在「互联模式 → 仪表设置」核对仪表 IP。先结束其他投屏。"
+            "value": "确认选对车机型号、车机已打开投屏，并在「互联模式 → 车机设置」核对车机 IP。先结束其他投屏。"
           }
         }
       }
@@ -31064,16 +31167,6 @@
         }
       }
     },
-    "仪表设置": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instrument Settings"
-          }
-        }
-      }
-    },
     "回到 DerPlay，在「连接设置 → Wi-Fi 网络」选择网络，编辑后点击保存。": {
       "localizations": {
         "en": {
@@ -31124,12 +31217,12 @@
         }
       }
     },
-    "确认选对仪表型号、仪表已打开投屏，并在「连接设置 → 仪表设置」核对仪表 IP。先结束其他投屏。": {
+    "确认选对车机型号、车机已打开投屏，并在「连接设置 → 车机设置」核对车机 IP。先结束其他投屏。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirm the instrument model and that projection is enabled. Check its IP in Connection Settings → Instrument Settings. Stop other projection sessions first."
+            "value": "Confirm the head unit model and that projection is enabled. Check its IP in Connection Settings → Head Unit Settings. Stop other projection sessions first."
           }
         }
       }
@@ -31246,30 +31339,30 @@
         }
       }
     },
-    "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 仪表的 MotoPlay 二维码页面，可在此页「扫码仪表二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入仪表 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
+    "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When parked, force-quit the official CFMOTO app. Use the left handlebar menu switch (press ENT → select Phone Link / MotoPlay → press ENT) to open the 800MT-X MotoPlay QR page, optionally scan the QR here to fill Wi-Fi settings, join the instrument Wi-Fi in iPhone Settings, then start CarPlay. Source canvas is 672×1104 portrait (exact 1.5× of the bike's 16-px-aligned 448×736 output for clean icon spacing across iOS 16+ with zero black bars, while also negotiating taller portrait panels). Use Icon Size or CarPlay View Area bottom margin in Settings if you want extra clearance above the floating speedometer bubble; audio stays on iPhone or helmet Bluetooth and CarPlay is operated on iPhone."
+            "value": "When parked, force-quit the official CFMOTO app. Use the left handlebar menu switch (press ENT → select Phone Link / MotoPlay → press ENT) to open the 800MT-X MotoPlay QR page, optionally scan the QR here to fill Wi-Fi settings, join the head unit Wi-Fi in iPhone Settings, then start CarPlay. Source canvas is 672×1104 portrait (exact 1.5× of the bike's 16-px-aligned 448×736 output for clean icon spacing across iOS 16+ with zero black bars, while also negotiating taller portrait panels). Use Icon Size or CarPlay View Area bottom margin in Settings if you want extra clearance above the floating speedometer bubble; audio stays on iPhone or helmet Bluetooth and CarPlay is operated on iPhone."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 仪表的 MotoPlay 二维码页面，可在此页「扫码仪表二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入仪表 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。"
+            "value": "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。"
           }
         }
       }
     },
-    "停车后打开仪表的手机互联页面，让 iPhone 连接仪表 Wi-Fi。结束五羊本田 App 的投屏后，启动 CarPlay。仪表 IP 可留空自动查找，或填写同网段内的实际 IP。": {
+    "停车后打开车机的手机互联页面，让 iPhone 连接车机 Wi-Fi。结束五羊本田 App 的投屏后，启动 CarPlay。车机 IP 可留空自动查找，或填写同网段内的实际 IP。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Park the motorcycle and open Phone Link on the dashboard. Join the dashboard Wi-Fi on iPhone. Stop projection in the Wuyang Honda app before starting CarPlay. Leave Dashboard IP blank for automatic discovery, or enter the dashboard address on the same subnet."
+            "value": "Park the motorcycle and open Phone Link on the head unit. Join the head unit Wi-Fi on iPhone. Stop projection in the Wuyang Honda app before starting CarPlay. Leave Head Unit IP blank for automatic discovery, or enter the head unit address on the same subnet."
           }
         }
       }
@@ -31760,24 +31853,24 @@
         }
       }
     },
-    "请先连接仪表 Wi-Fi。": {
+    "请先连接车机 Wi-Fi。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to the instrument Wi-Fi first."
+            "value": "Connect to the head unit Wi-Fi first."
           }
         }
       }
     },
-    "正在通过 Bonjour 扫描仪表…": {
+    "正在通过 Bonjour 扫描车机…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scanning for instruments via Bonjour…"
+            "value": "Scanning for head units via Bonjour…"
           }
         }
       }
@@ -31793,13 +31886,13 @@
         }
       }
     },
-    "未发现仪表，请确认已连接仪表 Wi-Fi。": {
+    "未发现车机，请确认已连接车机 Wi-Fi。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No instrument found. Make sure you are connected to its Wi-Fi."
+            "value": "No head unit found. Make sure you are connected to its Wi-Fi."
           }
         }
       }
@@ -31815,13 +31908,13 @@
         }
       }
     },
-    "选择仪表": {
+    "选择车机": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose instrument"
+            "value": "Choose head unit"
           }
         }
       }
@@ -31832,40 +31925,40 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selecting an instrument will use its fixed address."
+            "value": "Selecting a head unit will use its fixed address."
           }
         }
       }
     },
-    "已选择仪表 ": {
+    "已选择车机 ": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selected instrument "
+            "value": "Selected head unit "
           }
         }
       }
     },
-    "扫描仪表（Bonjour）": {
+    "扫描车机（Bonjour）": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scan instruments (Bonjour)"
+            "value": "Scan head units (Bonjour)"
           }
         }
       }
     },
-    "上次极核仪表能力": {
+    "上次极核车机能力": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last Zeeho instrument capabilities"
+            "value": "Last Zeeho head unit capabilities"
           }
         }
       }
@@ -31892,29 +31985,29 @@
         }
       }
     },
-    "恢复仪表投屏页": {
+    "恢复车机投屏页": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore dashboard mirroring"
+            "value": "Restore head unit mirroring"
           }
         }
       }
     },
-    "请求已发送，请查看仪表": {
+    "请求已发送，请查看车机": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Request sent. Check the dashboard."
+            "value": "Request sent. Check the head unit."
           }
         }
       }
     },
-    "未能发送，请检查仪表连接": {
+    "未能发送，请检查车机连接": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -31925,24 +32018,24 @@
         }
       }
     },
-    "已请求恢复仪表投屏页": {
+    "已请求恢复车机投屏页": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requested instrument mirror page"
+            "value": "Requested head unit mirror page"
           }
         }
       }
     },
-    "暂时无法恢复仪表投屏页，请确认连接后重试": {
+    "暂时无法恢复车机投屏页，请确认连接后重试": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to restore instrument mirror page. Check the connection and try again."
+            "value": "Unable to restore head unit mirror page. Check the connection and try again."
           }
         }
       }
@@ -32321,19 +32414,19 @@
         }
       }
     },
-    "本机模式直接查看；浏览器模式打开首页显示的 HTTP 地址；车机或仪表按对应协议完成连接。": {
+    "本机模式直接查看；浏览器模式打开首页显示的 HTTP 地址；车机按对应协议完成连接。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本机模式直接查看；浏览器模式打开首页显示的 HTTP 地址；车机或仪表按对应协议完成连接。"
+            "value": "本机模式直接查看；浏览器模式打开首页显示的 HTTP 地址；车机按对应协议完成连接。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "View directly in local mode. In browser mode, open the HTTP address shown on the home screen. For head units or instruments, connect using the corresponding protocol."
+            "value": "View directly in local mode. In browser mode, open the HTTP address shown on the home screen. For head units or head units, connect using the corresponding protocol."
           }
         }
       }
@@ -32464,6 +32557,277 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video stuttering: adjust clarity, frame rate and codec in Connection Settings.\n\nAudio stuttering: disable Native Audio, open iPhone Control Center and select a Bluetooth device."
+          }
+        }
+      }
+    },
+    "低清": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低清"
+          }
+        }
+      }
+    },
+    "标准": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准"
+          }
+        }
+      }
+    },
+    "高清": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高清"
+          }
+        }
+      }
+    },
+    "正在向车机发送 CarPlay 画面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending CarPlay video to head unit"
+          }
+        }
+      }
+    },
+    "车机连接中断，正在重新连接…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit connection interrupted; reconnecting…"
+          }
+        }
+      }
+    },
+    "车机连接中断，正在重新连接…（{1}）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit connection interrupted; reconnecting… ({1})"
+          }
+        }
+      }
+    },
+    "车机连接失败：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit connection failed: {1}"
+          }
+        }
+      }
+    },
+    "车机已回应，画面显示状态未知": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit responded; display state unknown"
+          }
+        }
+      }
+    },
+    "车机已确认接收画面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit confirmed receipt of video"
+          }
+        }
+      }
+    },
+    "正在等待接收端连接…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for receiver connection…"
+          }
+        }
+      }
+    },
+    "接收端已连接，等待 CarPlay 画面…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receiver connected; waiting for CarPlay video…"
+          }
+        }
+      }
+    },
+    "正在向接收端发送 CarPlay 画面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending CarPlay video to receiver"
+          }
+        }
+      }
+    },
+    "接收端连接失败：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receiver connection failed: {1}"
+          }
+        }
+      }
+    },
+    "正在向车机发送测试画面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending test pattern to head unit"
+          }
+        }
+      }
+    },
+    "CarPlay 画面源异常：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay video source error: {1}"
+          }
+        }
+      }
+    },
+    "车机连接异常：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head unit connection issue: {1}"
+          }
+        }
+      }
+    },
+    "当前版本未包含此连接方式。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build does not include this connection mode."
+          }
+        }
+      }
+    },
+    "多次连接失败，{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeated connection attempts failed; {1}"
+          }
+        }
+      }
+    },
+    "多次连接失败，已自动停止": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeated connection attempts failed; stopped automatically."
+          }
+        }
+      }
+    },
+    "配对端口被拒绝，请确认车机已在当前 Wi-Fi 开启。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing port was refused. Confirm the head unit is enabled on the current Wi-Fi."
+          }
+        }
+      }
+    },
+    "连接超时，请核对当前 Wi-Fi 和车机 IP。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection timed out. Check the current Wi-Fi and head unit IP."
+          }
+        }
+      }
+    },
+    "无法打开配对存储。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to open pairing storage."
+          }
+        }
+      }
+    },
+    "请检查车机连接和 Wi-Fi。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the head unit connection and Wi-Fi."
           }
         }
       }

@@ -27,6 +27,19 @@ assert 'interruptionGate.removeResumeObserver(id)' in a
 assert 'options.protectTelephonyLaneFromProgram = true' in bridge
 assert l.index('if WiFiAudioLaneAdmission.programBlocked') < l.index('let sameFormat = wifiAudio[type]')
 assert 'callOwnsPlayback' in l
+# Audio category observability must not infer a peer volume domain from SETUP/ACK.
+assert 'CarPlay audio role SETUP:' in m and 'admission only, vehicle volume unverified' in m
+assert 'let observedRole = ["compatibility", "default", "media", "alert", "navigation", "telephony", "speechrecognition"]' in m
+assert 'audioRoleEvidence.updateValue(observedRole, forKey: streamType)' in m
+assert 'audioRoleEvidence.removeValue(forKey: type.intValue)' in m and 'audioRoleEvidence.removeAll()' in m
+assert 'reason=replaced' in m and 'reason=teardown' in m and 'reason=session-stop' in m
+control=(r/'App/Protocols/CarPlay/Session/CarPlayControlSession.swift').read_text()
+assert 'if audioEnabled || nativeAccessoryInputUnavailable != nil' in control
+assert 'telephony, channel=3 shared media lane; TCP write completed, vehicle call volume unverified' in c
+assert 'Siri/VR, channel=5; format queued, vehicle voice volume unverified' in c
+assert 'let localRole = audio.telephony ? "telephony" : (type == 1 ? "prompt" : "media")' in l
+assert 'vehicle volume unverified' in l
+print('PASS: native category lifecycle and existing protocol lane evidence (static only)')
 src='import Foundation\n'+a[a.index('final class MediaAudioInterruptionGate'):a.index('// Local render backlog')]+"\n"
 src+='enum CarLifeError: Error { case protocolViolation(String) }\nfunc require(_ condition: Bool, _ reason: String) throws { if !condition { throw CarLifeError.protocolViolation(reason) } }\n'
 src+=c[c.index('struct CarLifeProto {'):c.index('// MARK: - Crypto')]

@@ -101,15 +101,15 @@ final class ShouquConnection: @unchecked Sendable {
         let reply = try readControl(probe, timeout: 4)
         guard reply.command == 0x70000011,
               (try TailingProtocol.object(reply.payload)["status"] as? Bool) == true else {
-            throw TailingError.protocolFailure(CWL("首驱仪表未接受 hello，请确认热点和投屏页面。"))
+            throw TailingError.protocolFailure(CWL("首驱车机未接受 hello，请确认热点和投屏页面。"))
         }
-        log("首驱 hello 已确认，等待仪表反向连接")
+        log("首驱 hello 已确认，等待车机反向连接")
     }
     private func accept(_ listener: TailingSocket, port: UInt16) {
         do {
             while true {
                 let socket = try tracked(listener.accept(remoteIP: target))
-                log("首驱仪表回连 TCP\(port)")
+                log("首驱车机回连 TCP\(port)")
                 if port == ports.image {
                     condition.lock()
                     let previous = imageSocket
@@ -221,7 +221,7 @@ final class ShouquConnection: @unchecked Sendable {
             case 0x10010:
                 let object = try TailingProtocol.object(request.payload)
                 guard let newHUID = object["HUID"] as? String, !newHUID.isEmpty, newHUID.utf8.count <= 128 else {
-                    throw TailingError.protocolFailure(CWL("首驱仪表未提供有效身份。"))
+                    throw TailingError.protocolFailure(CWL("首驱车机未提供有效身份。"))
                 }
                 condition.lock()
                 let mismatch = huid != nil && huid != newHUID
@@ -229,7 +229,7 @@ final class ShouquConnection: @unchecked Sendable {
                 let identity = self.identity
                 condition.broadcast()
                 condition.unlock()
-                guard !mismatch, let identity else { throw TailingError.protocolFailure(CWL("首驱会话内仪表身份改变。")) }
+                guard !mismatch, let identity else { throw TailingError.protocolFailure(CWL("首驱会话内车机身份改变。")) }
                 if first { try send(socket, 0x70000020, seq: request.identifier) }
                 if !capsSent {
                     capsSent = true
@@ -318,7 +318,7 @@ final class ShouquConnection: @unchecked Sendable {
         condition.unlock()
         timer?.cancel()
         socket.close()
-        log("首驱控制连接断开，保留图像通道并等待仪表回连：\(cause.localizedDescription)")
+        log("首驱控制连接断开，保留图像通道并等待车机回连：\(cause.localizedDescription)")
         probeControlRecovery(recovery, remaining: 3)
     }
 
@@ -330,7 +330,7 @@ final class ShouquConnection: @unchecked Sendable {
             self.condition.unlock()
             guard waiting else { return }
             guard remaining > 0 else {
-                self.log("首驱控制连接未恢复，图像通道继续响应仪表轮询")
+                self.log("首驱控制连接未恢复，图像通道继续响应车机轮询")
                 return
             }
             do { try self.probeHandshake() }
@@ -363,14 +363,14 @@ final class ShouquConnection: @unchecked Sendable {
                     condition.lock()
                     if let previous = negotiatedSize, previous.width != width || previous.height != height {
                         condition.unlock()
-                        throw TailingError.protocolFailure("首驱 SQ 投屏期间仪表尺寸改变")
+                        throw TailingError.protocolFailure("首驱 SQ 投屏期间车机尺寸改变")
                     }
                     negotiatedSize = (width, height)
                     viewReady = true
                     condition.broadcast()
                     condition.unlock()
                     accepted = true
-                    log("首驱 SQ：仪表尺寸 \(width)×\(height) 已确认")
+                    log("首驱 SQ：车机尺寸 \(width)×\(height) 已确认")
                     continue
                 }
                 condition.lock()
@@ -479,7 +479,7 @@ final class ShouquConnection: @unchecked Sendable {
         condition.lock(); defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(5)
         while pending != nil && !closed && error == nil {
-            if !condition.wait(until: deadline) { throw TailingError.timeout("等待首驱 SQ 仪表拉帧") }
+            if !condition.wait(until: deadline) { throw TailingError.timeout("等待首驱 SQ 车机拉帧") }
         }
         try checkLocked()
     }

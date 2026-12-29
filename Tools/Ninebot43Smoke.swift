@@ -296,7 +296,7 @@ struct Ninebot43Smoke {
         defer { output.stop() }
         let suggested = DispatchSemaphore(value: 0)
         output.start(localAddress: localAddress, targetAddress: "127.0.0.1", mode: .fiveInch,
-                     onState: { _ in }, onLog: { if $0.contains("七寸仪表回应") { suggested.signal() } }, requestKeyframe: {})
+                     onState: { _ in }, onLog: { if $0.contains("七寸车机回应") { suggested.signal() } }, requestKeyframe: {})
         var pictureTimestamp: UInt32 = 0
         func readPicture(timeout: Int32) throws -> Data {
             guard try video.hasDatagram(timeoutMilliseconds: timeout) else {
@@ -659,7 +659,7 @@ struct Ninebot43Smoke {
         }
         // A repeated acknowledgement must not extend the four-second deadline.
         let deadline = ProcessInfo.processInfo.systemUptime + 2
-        let lostContact = CWL("仪表已停止回应，4.3 寸投屏已结束。")
+        let lostContact = CWL("车机已停止回应，4.3 寸投屏已结束。")
         while NinebotOutput.lastProjectionReport?.contains(lostContact) != true,
               ProcessInfo.processInfo.systemUptime < deadline { usleep(10_000) }
         try require(NinebotOutput.lastProjectionReport?.contains(lostContact) == true, "Missing timeout report")

@@ -144,7 +144,7 @@ final class ZxMotoOutput {
         stableWork = nil
         guard let configuration, error != nil else { return }
         guard retryAttempt < Self.maxRetries else {
-            configuration.onState("ZxMoto 重连失败 5 次，请检查仪表 Wi-Fi")
+            configuration.onState("ZxMoto 重连失败 5 次，请检查车机 Wi-Fi")
             return
         }
         retryAttempt += 1
@@ -248,7 +248,7 @@ final class ZxMotoOutput {
         }
 
         func start() {
-            report("正在连接 ZxMoto 仪表 \(targetAddress):\(port)…")
+            report("正在连接 ZxMoto 车机 \(targetAddress):\(port)…")
             DispatchQueue.global(qos: .userInitiated).async { [self] in
                 var failure: Error?
                 do {
@@ -262,7 +262,7 @@ final class ZxMotoOutput {
                     encodeHeight = size.height
                     encodeFPS = size.fps
                     encodeBitrate = highBitrate ? 4_000_000 : size.bitrate
-                    report("仪表已连接 · \(size.width)×\(size.height)@\(size.fps)，等待 CarPlay 画面…")
+                    report("车机已连接 · \(size.width)×\(size.height)@\(size.fps)，等待 CarPlay 画面…")
                     onConnected()
                     lock.withLock { readyForVideo = true }
                     lastMetricsReport = ProcessInfo.processInfo.systemUptime
@@ -572,7 +572,7 @@ final class ZxMotoOutput {
             if let zx = error as? ZxMotoError { return zx.localizedDescription }
             if let socketError = error as? ZxMotoSocketError {
                 switch socketError {
-                case .timeout(let text): return "等待仪表响应超时（\(text)）"
+                case .timeout(let text): return "等待车机响应超时（\(text)）"
                 case .closed: return "连接已关闭"
                 case .system(let text, let code): return "\(text)失败（\(code)）"
                 case .protocolFailure(let text): return "协议错误：\(text)"
@@ -688,7 +688,7 @@ final class ZxMotoConnection: @unchecked Sendable {
             }
         }
         guard let size = negotiated else {
-            throw ZxMotoError.timeout("仪表未返回画面参数")
+            throw ZxMotoError.timeout("车机未返回画面参数")
         }
         let now = ProcessInfo.processInfo.systemUptime
         condition.lock()

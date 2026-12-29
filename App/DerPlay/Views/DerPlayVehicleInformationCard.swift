@@ -40,7 +40,7 @@ final class DerPlayVehicleInformationCard: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func update(profileName: String?, pairedName: String?, sessionTitle: String?) {
-        profile.text = profileName.map { CWL("所选车型：{1}", [$0]) } ?? CWL("未选择仪表车型")
+        profile.text = profileName.map { CWL("所选车型：{1}", [$0]) } ?? CWL("未选择车机车型")
         pairing.isHidden = pairedName == nil
         pairing.text = pairedName.map { CWL("已配对：{1}", [$0]) }
         status.isHidden = pairedName == nil || sessionTitle == nil

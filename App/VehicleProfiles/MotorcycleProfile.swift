@@ -53,7 +53,7 @@ enum MotorcycleProfile: String, CaseIterable {
             .benelliTRK: "贝纳利 TRK 502/702/702X", .vogeDS800X: "无极 DS800X", .voge250RR: "无极 250RR", .zontes150D: "升仕 150D", .zontes368E: "升仕 368E",
             .zontes368G: "升仕 368G", .zontes703RR: "升仕 703RR", .qjSRT550: "钱江 SRT550",
             .kove625X: "凯越 625X", .moriniXCape1200: "摩托莫里尼 X-Cape 1200",
-            .kove450Rally: "凯越 450 Rally", .kove800X: "凯越 800X", .shouqu: "首驱4.3寸", .shouqu5: "首驱5寸 H.264", .shouqu5JPEG: "首驱5寸 JPEG", .shouqu62: "首驱6.2寸", .koveInstrument: "凯越仪表",
+            .kove450Rally: "凯越 450 Rally", .kove800X: "凯越 800X", .shouqu: "首驱4.3寸", .shouqu5: "首驱5寸 H.264", .shouqu5JPEG: "首驱5寸 JPEG", .shouqu62: "首驱6.2寸", .koveInstrument: "凯越车机",
             .ns150la: "新大洲本田 NS150LA",
             .sundiroNS125LA: "本田 NS125LA 5 寸",
             .ns150gx25: "NS150GX（25 款）",
@@ -152,77 +152,77 @@ enum MotorcycleProfile: String, CaseIterable {
         if let definition = derPlayDefinition { return definition.detail }
         if self == .shouqu62 { return "H.264 · TCP 10920" }
         if self == .shouqu5JPEG { return "JPEG · TCP 10710" }
-        if shouquVideoSize != nil { return CWL("H.264 · 跟随仪表尺寸") }
+        if shouquVideoSize != nil { return CWL("H.264 · 跟随车机尺寸") }
         if self == .kove650 { return "ITY · H.264 · 1280×640 · 25 FPS" }
         switch transport {
         case .kove800XEY: return "592×800 · H.264 · 30 FPS"
-        case .kove450RRH264: return CWL("640×352 · H.264 · 目标 30 FPS · 原厂仪表")
-        case .erya: return CWL("Erya · JPEG · 目标 10 FPS · 尺寸由仪表协商")
-        case .shouqu: return CWL("480×208 · JPEG · 目标 5 FPS · 仪表逐帧拉取")
-        case .easyConn: return CWL("EasyConn / PXC · H.264 · 尺寸由仪表协商")
-        case .yunmo: return CWL("Yunmo · JPEG · 目标 10 FPS · 尺寸由仪表协商")
+        case .kove450RRH264: return CWL("640×352 · H.264 · 目标 30 FPS · 原厂车机")
+        case .erya: return CWL("Erya · JPEG · 目标 10 FPS · 尺寸由车机协商")
+        case .shouqu: return CWL("480×208 · JPEG · 目标 5 FPS · 车机逐帧拉取")
+        case .easyConn: return CWL("EasyConn / PXC · H.264 · 尺寸由车机协商")
+        case .yunmo: return CWL("Yunmo · JPEG · 目标 10 FPS · 尺寸由车机协商")
         case .kove24: return "ThinkerRide · H.264 · 600×1024"
         case .thinkerRide: return "ThinkerRide · H.264 · \(width)×\(height) · 30 FPS"
         }
     }
     var instructions: String {
         if motoplayInitialCanvas != nil {
-            return CWL("停车后打开仪表的 MotoPlay 手机互联页面，让 iPhone 加入仪表提供的 Wi-Fi，结束官方 App 的投屏，再启动 CarPlay。使用 iPhone 操作，声音走 iPhone 或蓝牙。仅测试仪表热点版本，仪表触控和车把键仍待验证。")
+            return CWL("停车后打开车机的 MotoPlay 手机互联页面，让 iPhone 加入车机提供的 Wi-Fi，结束官方 App 的投屏，再启动 CarPlay。使用 iPhone 操作，声音走 iPhone 或蓝牙。仅测试车机热点版本，车机触控和车把键仍待验证。")
         }
         if let definition = derPlayDefinition { return definition.instructions }
-        if self == .wuyangNWF150 { return CWL("打开智能扶手版仪表互联页面，加入仪表 Wi-Fi，结束原厂 App 投屏，再启动 CarPlay。此档使用 600×726 竖屏画布。") }
-        if self == .storr500 { return CWL("加入仪表 Wi-Fi，打开仪表投屏页面后启动 CarPlay。480×638 面板按 480×624 竖屏输出。") }
-        if self == .vogeDS625X { return CWL("退出咕咕行投屏，打开仪表的手机互联页面，连接仪表 Wi-Fi 后启动 CarPlay。支持仪表对时，输出尺寸由仪表协商。") }
-        if self == .zontes150D { return CWL("加入升仕 150D 仪表 Wi-Fi，结束原厂投屏，打开互联页后启动 CarPlay。此实验档仍待实车确认出画。") }
+        if self == .wuyangNWF150 { return CWL("打开智能扶手版车机互联页面，加入车机 Wi-Fi，结束原厂 App 投屏，再启动 CarPlay。此档使用 600×726 竖屏画布。") }
+        if self == .storr500 { return CWL("加入车机 Wi-Fi，打开车机投屏页面后启动 CarPlay。480×638 面板按 480×624 竖屏输出。") }
+        if self == .vogeDS625X { return CWL("退出咕咕行投屏，打开车机的手机互联页面，连接车机 Wi-Fi 后启动 CarPlay。支持车机对时，输出尺寸由车机协商。") }
+        if self == .zontes150D { return CWL("加入升仕 150D 车机 Wi-Fi，结束原厂投屏，打开互联页后启动 CarPlay。此实验档仍待实车确认出画。") }
         if self == .benelli552X2024 {
-            return CWL("552X 24 款通用 PXC 配置，初始画布为 800×480，实际输出尺寸由仪表协商。若无法出画，请选择「24款552x 测试2」。先加入仪表 Wi-Fi 并打开互联页面，再启动 CarPlay。")
+            return CWL("552X 24 款通用 PXC 配置，初始画布为 800×480，实际输出尺寸由车机协商。若无法出画，请选择「24款552x 测试2」。先加入车机 Wi-Fi 并打开互联页面，再启动 CarPlay。")
         }
         if [.benelli552X2024Test2, .benelli552X2025, .benelli552X2026].contains(self) {
-            return CWL("552X EasyConn legacy 配置。先加入仪表 Wi-Fi，退出原厂互联 App 并打开仪表互联页面；默认仪表地址为 192.168.0.1，可按实际网络修改。等待 iPhone 首帧后再连接仪表，画面尺寸以仪表协商为准。此上游移植版本仍待实车复测。")
+            return CWL("552X EasyConn legacy 配置。先加入车机 Wi-Fi，退出原厂互联 App 并打开车机互联页面；默认车机地址为 192.168.0.1，可按实际网络修改。等待 iPhone 首帧后再连接车机，画面尺寸以车机协商为准。此上游移植版本仍待实车复测。")
         }
         if self == .cfmoto800MTX {
-            return CWL("停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 仪表的 MotoPlay 二维码页面，可在此页「扫码仪表二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入仪表 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。")
+            return CWL("停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。")
         }
-        if self == .nwt150Pro2025 { return CWL("停车后打开仪表的手机互联页面，让 iPhone 连接仪表 Wi-Fi。结束五羊本田 App 的投屏后，启动 CarPlay。仪表 IP 可留空自动查找，或填写同网段内的实际 IP。") }
+        if self == .nwt150Pro2025 { return CWL("停车后打开车机的手机互联页面，让 iPhone 连接车机 Wi-Fi。结束五羊本田 App 的投屏后，启动 CarPlay。车机 IP 可留空自动查找，或填写同网段内的实际 IP。") }
         if self == .wuyangNWG150 {
-            return CWL("停车后打开仪表手机互联页面，让 iPhone 加入 NWG150- 开头的仪表 Wi-Fi，结束五羊本田 App 的投屏后，在这里启动 CarPlay。源画面为 1024×600，持续出画和延迟仍待实车复测。")
+            return CWL("停车后打开车机手机互联页面，让 iPhone 加入 NWG150- 开头的车机 Wi-Fi，结束五羊本田 App 的投屏后，在这里启动 CarPlay。源画面为 1024×600，持续出画和延迟仍待实车复测。")
         }
         if self == .ufr150vvl {
-            return CWL("加入仪表 Wi-Fi，打开仪表互联页面，再启动 CarPlay。")
+            return CWL("加入车机 Wi-Fi，打开车机互联页面，再启动 CarPlay。")
         }
-        if self == .kove800XHard { return CWL("加入仪表 Wi-Fi 后启动 CarPlay，再按仪表 ESC 键进入投屏页。使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。") }
+        if self == .kove800XHard { return CWL("加入车机 Wi-Fi 后启动 CarPlay，再按车机 ESC 键进入投屏页。使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。") }
         if self == .kove450RRManIsland2 {
-            return CWL("请停车并退出凯越官方 App，加入仪表 Wi-Fi，在仪表打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。仪表连接中断时请稍候，自动恢复失败后请重新启动 CarPlay。")
+            return CWL("请停车并退出凯越官方 App，加入车机 Wi-Fi，在车机打开互联页面后启动 CarPlay。默认 IP 为 192.168.13.1，视频端口为 11111，控制端口为 11113。请使用 iPhone 操作，声音由 iPhone 或蓝牙设备输出。车机连接中断时请稍候，自动恢复失败后请重新启动 CarPlay。")
         }
         if self == .voge250RR {
-            return CWL("在仪表的手机互联页面选择苹果模式。在 iPhone「设置 → 无线局域网」加入仪表显示的 Wi-Fi，然后发送测试图案，或启动本机 CarPlay。仪表 IP 可留空自动查找。声音走 iPhone 或蓝牙。")
+            return CWL("在车机的手机互联页面选择苹果模式。在 iPhone「设置 → 无线局域网」加入车机显示的 Wi-Fi，然后发送测试图案，或启动本机 CarPlay。车机 IP 可留空自动查找。声音走 iPhone 或蓝牙。")
         }
-        var text = self == .shouqu ? CWL("首驱 480×208 已收到实车投屏成功反馈。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。") : CWL("此车型尚未通过 DerPlay 实车验证。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。")
+        var text = self == .shouqu ? CWL("首驱 480×208 已收到实车投屏成功反馈。先让 iPhone 加入车机 Wi-Fi，启动车机互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。") : CWL("此车型尚未通过 DerPlay 实车验证。先让 iPhone 加入车机 Wi-Fi，启动车机互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。")
         if self == .kove625X {
-            return CWL("已收到凯越 625X 实车出画反馈。先打开仪表互联页面，让 iPhone 加入仪表 Wi-Fi，再启动 CarPlay。")
+            return CWL("已收到凯越 625X 实车出画反馈。先打开车机互联页面，让 iPhone 加入车机 Wi-Fi，再启动 CarPlay。")
         }
         if self == .koveInstrument {
-            text += "\n" + CWL("适用于官方凯越 App 的 Wi-Fi 仪表方案，尚未确认具体车型。先手动加入仪表 Wi-Fi，IP 与端口按仪表二维码填写；默认画面端口 11111、控制端口 11113。仅支持 JPEG 420，暂不包含蓝牙配网、二维码扫描和车把控制。测试后请导出诊断日志，并反馈车型、仪表固件及官方 App 是否能投屏。")
+            text += "\n" + CWL("适用于官方凯越 App 的 Wi-Fi 车机方案，尚未确认具体车型。先手动加入车机 Wi-Fi，IP 与端口按车机二维码填写；默认画面端口 11111、控制端口 11113。仅支持 JPEG 420，暂不包含蓝牙配网、二维码扫描和车把控制。测试后请导出诊断日志，并反馈车型、车机固件及官方 App 是否能投屏。")
         }
         if self == .shouqu {
-            text += "\n" + CWL("在系统设置加入 DIRECT-WJMT_ 开头的仪表 Wi-Fi，并核对 Wi-Fi 预设。IP 留空尝试本机网段 .1，失败时填写仪表实际地址。首次先前台测试；480×208 是投屏区域，仪表英寸数尚待确认。")
+            text += "\n" + CWL("在系统设置加入 DIRECT-WJMT_ 开头的车机 Wi-Fi，并核对 Wi-Fi 预设。IP 留空尝试本机网段 .1，失败时填写车机实际地址。首次先前台测试；480×208 是投屏区域，车机英寸数尚待确认。")
         }
         if self == .ns150la {
-            text += "\n" + CWL("在系统设置加入 DIRECT-go-SDH- 开头的仪表 Wi-Fi。仪表 IP 留空时使用本机网段 .1。投屏窗口为 448×384，使用 iPhone 操作 CarPlay。")
+            text += "\n" + CWL("在系统设置加入 DIRECT-go-SDH- 开头的车机 Wi-Fi。车机 IP 留空时使用本机网段 .1。投屏窗口为 448×384，使用 iPhone 操作 CarPlay。")
         }
         if self == .sundiroNS125LA {
-            text += "\n" + CWL("适用 2025/2026 款 NS125LA ABS 版 5 寸 TFT；CBS 版是普通液晶仪表，没有视频通道，不适用。先在系统「设置 → WLAN」加入仪表热点 DIRECT-LA-xxxxxx（默认密码 12345678），在仪表上打开投屏页面，再在这里启动 CarPlay。仪表地址 192.168.13.1，画面按 800×480@30 协商。若连上就断，先强制退出官方「新大洲本田」App：它常驻占用 10920–10922 端口。iOS 没有 Wi-Fi Direct，只能加入车机热点，不能静默 P2P。")
+            text += "\n" + CWL("适用 2025/2026 款 NS125LA ABS 版 5 寸 TFT；CBS 版是普通液晶车机，没有视频通道，不适用。先在系统「设置 → WLAN」加入车机热点 DIRECT-LA-xxxxxx（默认密码 12345678），在车机上打开投屏页面，再在这里启动 CarPlay。车机地址 192.168.13.1，画面按 800×480@30 协商。若连上就断，先强制退出官方「新大洲本田」App：它常驻占用 10920–10922 端口。iOS 没有 Wi-Fi Direct，只能加入车机热点，不能静默 P2P。")
         }
         if self == .ns150gx25 {
-            return CWL("已通过新大洲本田 NS150GX（25 款）实车投屏验证。先在系统设置加入 DIRECT-go-SDH- 开头的仪表 Wi-Fi 并退出原厂新大洲本田 App，打开仪表手机互联页面，再在这里启动 CarPlay。仪表 IP 留空时自动取本机网段 .1（默认 192.168.49.1）。投屏窗口为 800×350，声音沿用 iPhone 或蓝牙，使用 iPhone 操作 CarPlay。")
+            return CWL("已通过新大洲本田 NS150GX（25 款）实车投屏验证。先在系统设置加入 DIRECT-go-SDH- 开头的车机 Wi-Fi 并退出原厂新大洲本田 App，打开车机手机互联页面，再在这里启动 CarPlay。车机 IP 留空时自动取本机网段 .1（默认 192.168.49.1）。投屏窗口为 800×350，声音沿用 iPhone 或蓝牙，使用 iPhone 操作 CarPlay。")
         }
         if self == .zongshenRT150E {
-            text += "\n" + CWL("赛科龙 RT150E（宗申 RT1E 5 寸 TFT）：加入仪表热点 ZS_xxxx，仪表停在二维码互联页约 10 秒，强杀赛科龙 App 后启动。画面按仪表上报的 480×720@24 竖屏输出。")
+            text += "\n" + CWL("赛科龙 RT150E（宗申 RT1E 5 寸 TFT）：加入车机热点 ZS_xxxx，车机停在二维码互联页约 10 秒，强杀赛科龙 App 后启动。画面按车机上报的 480×720@24 竖屏输出。")
         }
-        if transport == .kove24 { text += "\n" + CWL("打开仪表互联页面并加入仪表 Wi-Fi，启动后会自动搜索仪表蓝牙。") }
-        if transport == .thinkerRide { text += "\n" + CWL("先扫描并选择自己的仪表蓝牙。连接会执行配对和投屏启停，请按仪表提示确认。") }
-        if self == .kove450Rally || self == .kove450R { text += "\n" + CWL("连接过程中，在仪表上长按向上键开启投屏。") }
-        if self == .cfmoto675SRR { text += "\n" + CWL("部分固件使用 Wi-Fi Direct；需先确认 iPhone 能加入仪表网络，不能保证所有固件可用。") }
+        if transport == .kove24 { text += "\n" + CWL("打开车机互联页面并加入车机 Wi-Fi，启动后会自动搜索车机蓝牙。") }
+        if transport == .thinkerRide { text += "\n" + CWL("先扫描并选择自己的车机蓝牙。连接会执行配对和投屏启停，请按车机提示确认。") }
+        if self == .kove450Rally || self == .kove450R { text += "\n" + CWL("连接过程中，在车机上长按向上键开启投屏。") }
+        if self == .cfmoto675SRR { text += "\n" + CWL("部分固件使用 Wi-Fi Direct；需先确认 iPhone 能加入车机网络，不能保证所有固件可用。") }
         if self == .zontes368G || self == .zontes703RR || self == .kove800X { text += "\n" + CWL("上游仍有部分功能或车型兼容性未确认，车把控制尚未接入。") }
         return text
     }

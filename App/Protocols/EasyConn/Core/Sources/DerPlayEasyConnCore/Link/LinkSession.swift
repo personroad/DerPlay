@@ -847,6 +847,8 @@ final class LinkSession: @unchecked Sendable {
         }
         guard let (type, audio) = matched else { return }
         Log.i("LINK", "EasyConn Wi-Fi PCM: start acknowledgment token=\(frame.token) accepted=\(accepted)")
+        let localRole = audio.telephony ? "telephony" : (type == 1 ? "prompt" : "media")
+        Log.i("LINK", "EasyConn audio role evidence: local=\(localRole), wireType=\(type), startAccepted=\(accepted); vehicle volume unverified")
         if accepted && !audio.telephony {
             offerWiFiAudio(Data(), sampleRate: audio.sampleRate, channels: audio.channels,
                            source: audio.source, navigation: type == 1, isCurrent: audio.isCurrent)

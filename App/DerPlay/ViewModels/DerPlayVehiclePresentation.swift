@@ -11,7 +11,7 @@ enum DerPlayVehicleSessionPresentation {
         case "connecting", "discovering", "preparing": return "正在连接车辆"
         case "needsPairing", "pairing": return "等待车辆配对"
         case "authenticating": return "正在认证车辆"
-        case "starting": return "等待仪表确认导航"
+        case "starting": return "等待车机确认导航"
         case "active": return "导航已确认"
         case "reconnecting": return "正在重新连接车辆"
         case "stopping": return "正在结束车辆会话"

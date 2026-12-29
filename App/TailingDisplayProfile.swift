@@ -4,7 +4,7 @@ import CoreGraphics
 enum ZeehoFrameRate: Int, CaseIterable, Sendable {
     case fps25 = 25
     case fps30 = 30
-    /// 贴着仪表拉帧上限跑的两档：波动比「目标 60、实际 40–55」更均匀。
+    /// 贴着车机拉帧上限跑的两档：波动比「目标 60、实际 40–55」更均匀。
     case fps45 = 45
     case fps50 = 50
     case fps60 = 60
@@ -31,8 +31,8 @@ enum ZeehoCanvas: Int, CaseIterable, Sendable {
     }
 }
 
-/// 仪表输出的编码码率。自动档按 profile 的像素倍率从 2.5 Mbit/s 起算并随帧率放大；
-/// 手动档直接给定值。码率越高越清晰，也越吃仪表 Wi-Fi 和解码能力。
+/// 车机输出的编码码率。自动档按 profile 的像素倍率从 2.5 Mbit/s 起算并随帧率放大；
+/// 手动档直接给定值。码率越高越清晰，也越吃车机 Wi-Fi 和解码能力。
 enum ZeehoBitrate: Int, CaseIterable, Sendable {
     case auto = 0, m12 = 12, m15 = 15, m18 = 18, m24 = 24, m30 = 30
 
@@ -111,13 +111,13 @@ enum TailingDisplayProfile: Equatable, Sendable {
     case zeeho62
     case zeehoSEPlus
     case zeehoAE2
-    /// 2026 款极核 AE4i Pro+ 这类新一代 6.2 寸仪表：面板像素 2048×968
+    /// 2026 款极核 AE4i Pro+ 这类新一代 6.2 寸车机：面板像素 2048×968
     /// （1024×484 的 2 倍），媒体配置阶段就上报这个尺寸。
     case zeehoAE4i
-    /// 极核 AE5i/AE5i Pro 6.2 寸仪表：媒体协商上报 1024×600，上下状态栏各遮挡约 58 px；
+    /// 极核 AE5i/AE5i Pro 6.2 寸车机：媒体协商上报 1024×600，上下状态栏各遮挡约 58 px；
     /// 按 1024×484 全屏请求 CarPlay 后居中补黑输出 1024×600，可贴边满铺且避免 viewArea 圆角内缩。
     case zeehoAE5i
-    /// 极核 AE3 / AE3i 5 寸仪表：媒体协商上报 1600×770，按该尺寸原样编码。
+    /// 极核 AE3 / AE3i 5 寸车机：媒体协商上报 1600×770，按该尺寸原样编码。
     case zeehoAE3
 
     var isZeeho: Bool { self != .tailing43 }
@@ -135,7 +135,7 @@ enum TailingDisplayProfile: Equatable, Sendable {
         }
     }
 
-    /// 仪表典型协商面板尺寸；默认与 `preferredSize` 一致。
+    /// 车机典型协商面板尺寸；默认与 `preferredSize` 一致。
     /// AE5i/AE5i Pro 面板为 1024×600，上下状态栏各遮挡约 58 px，因此源画布 `preferredSize` 为 1024×484。
     var panelSize: InstrumentFrameSize {
         switch self {
@@ -144,7 +144,7 @@ enum TailingDisplayProfile: Equatable, Sendable {
         }
     }
 
-    /// 编码码率随仪表输出像素数放大。旧款 6.2 寸 1024×480 用 2.5 Mbit/s 实测可用，
+    /// 编码码率随车机输出像素数放大。旧款 6.2 寸 1024×480 用 2.5 Mbit/s 实测可用，
     /// 2048×968 的像素数是它的 4 倍；再留一点余量给文字边缘，取 6 倍。
     var bitrateScale: Double {
         switch self {
@@ -176,7 +176,7 @@ enum TailingDisplayProfile: Equatable, Sendable {
                   reported.height.isMultiple(of: 2) else { return nil }
             return reported
         case .zeehoAE4i, .zeehoAE5i, .zeehoAE3:
-            // 仪表上报的多半就是它自己解码缓冲区的尺寸：2048×968 是 1024×484 面板的
+            // 车机上报的多半就是它自己解码缓冲区的尺寸：2048×968 是 1024×484 面板的
             // 2 倍上报，AE5i Pro 上报 1024×600。按上报尺寸原样编码。
             guard (1024...2048).contains(reported.width), (480...1080).contains(reported.height),
                   reported.width >= reported.height, reported.width.isMultiple(of: 2),

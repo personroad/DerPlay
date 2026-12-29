@@ -85,7 +85,7 @@ final class TailingSevenOutput {
                 sockets.append(listener)
                 return (channel, port, listener)
             }
-            state(CWL("等待台铃 7 寸仪表回连"))
+            state(CWL("等待台铃 7 寸车机回连"))
             for (channel, port, listener) in listeners {
                 DispatchQueue.global(qos: .userInitiated).async { [self] in accept(listener, channel: channel, port: port) }
             }
@@ -107,7 +107,7 @@ final class TailingSevenOutput {
                     return true
                 }
                 guard accepted else { socket.close(); return }
-                log("台铃 7 寸仪表已回连 TCP\(port)")
+                log("台铃 7 寸车机已回连 TCP\(port)")
                 do {
                     switch channel {
                     case .video: try sendVideo(socket)

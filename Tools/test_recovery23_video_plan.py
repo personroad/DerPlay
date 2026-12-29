@@ -11,7 +11,7 @@ h=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 dock=(r/'Tools/DerPlayDockSmoke.swift').read_text()
 def part(text,a,b):
     i=text.index(a);return text[i:text.index(b,i)]
-plan=part(h,'        let cap = selectedResolution()','    private func refreshScreenMenu()')
+plan=part(h,'        let cap = selectedResolution()','    private func correctEasyConnCanvasIfNeeded')
 choice=part(h,'    private var carLifeCanvasPreferenceKey:', '    private func planDisplay(')
 plan_type=part(h,'    struct DisplayPlan:','    /// Local frames')
 config=part(dock,'struct ReceiverConfiguration {','@main struct DerPlayDockSmoke')
@@ -50,6 +50,8 @@ struct Host {
  var outputMode=Mode.browser, isLocalCarPlayOnly=false, usesLocalPhoneAutoGeometry=false, followsCarScreen=true
  var reportedH264:Bool?=true, reportedH265:Bool?=true, reportedScreen:CarScreen?
  var carLifeCurrentRequest:ProjectionVideoFormat?
+ var carLifeCanvasDirection:ProjectionConfigurationPolicy.CarLifeCanvasDirection = .report
+ var selectedResolutionTier:ProjectionConfigurationPolicy.ResolutionTier = .standard
  var ssidField=Field(text:UUID().uuidString),carLifeAddressField=Field(text:"192.168.1.2")
  var orientationControl=Control(),frameRateControl=Control(),codecControl=Control(),iconSizeControl=Control()
  var selectedAspectRatio:ProjectionConfigurationPolicy.AspectRatio? = .init(width:16,height:9)
@@ -110,6 +112,16 @@ let nativeLocal=local.planDisplay(for:nil)
 precondition(nativeLocal.width==2556 && nativeLocal.height==1178 && nativeLocal.fps==60)
 var car = Host(); car.outputMode = .carLife; car.record(1080,2210,60)
 let tall=car.planDisplay(for:nil); precondition(tall.width==1080 && tall.height==2210 && tall.fps==60)
+var lowCar = Host(); lowCar.outputMode = .carLife; lowCar.selectedResolutionTier = .low
+precondition(lowCar.record(2560,1440,60)); let lowCarPlan=lowCar.planDisplay(for:nil)
+precondition(lowCarPlan.width==1920 && lowCarPlan.height==1080)
+var highCar = Host(); highCar.outputMode = .carLife; highCar.selectedResolutionTier = .high
+precondition(highCar.record(2560,1440,60)); let highCarPlan=highCar.planDisplay(for:nil)
+precondition(highCarPlan.width==3840 && highCarPlan.height==2160)
+var highBrowser = Host(); highBrowser.outputMode = .browser; highBrowser.selectedResolutionTier = .high
+let browser2K=CarScreen(width:2560,height:1440,refreshHz:60,supportsH265:true,iconWidthMM:nil)
+let highBrowserPlan=highBrowser.planDisplay(for:browser2K)
+precondition(highBrowserPlan.width==3840 && highBrowserPlan.height==2160)
 let tallInfo=try car.native(tall); let tallDisplay=(tallInfo["displays"] as! [[String:Any]])[0]
 precondition(tallDisplay["heightPixels"] as? Int==2210)
 // Same session: a valid landscape report replaces a portrait report; unknown

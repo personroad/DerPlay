@@ -590,11 +590,11 @@ final class ANTBMSController: NSObject {
                 }
             ])]
             if self.bmsCardConfiguration.customSize != nil {
-                sections.append(SettingsSection("自定义尺寸", footer: "宽度、高度为可用区域的百分比。普通悬浮及仪表卡片等比缩放，不拉伸；本机预留区按尺寸及独立位置重新排版、不越界，最小44点。选择小、中、大恢复原有布局。", [
+                sections.append(SettingsSection("自定义尺寸", footer: "宽度、高度为可用区域的百分比。普通悬浮及车机卡片等比缩放，不拉伸；本机预留区按尺寸及独立位置重新排版、不越界，最小44点。选择小、中、大恢复原有布局。", [
                     .control("宽度上限", self.bmsWidthControl), .control("高度上限", self.bmsHeightControl)
                 ]))
             }
-            sections.append(SettingsSection("布局预览", footer: "拖动虚线框内的卡片调整位置，松手保存；也可用位置菜单与微调。背景为普通悬浮卡片布局示意，比例随所选仪表变化；本机预留区不使用此位置预览。没有实时读数时使用示例数据，示例不会写入电池记录或投屏画面。", [
+            sections.append(SettingsSection("布局预览", footer: "拖动虚线框内的卡片调整位置，松手保存；也可用位置菜单与微调。背景为普通悬浮卡片布局示意，比例随所选车机变化；本机预留区不使用此位置预览。没有实时读数时使用示例数据，示例不会写入电池记录或投屏画面。", [
                 .note(self.bmsCardPreviewStatus), .view(self.bmsCardPreview)
             ]))
             if let operation = self.reservedPreviewOperation?() {
@@ -898,7 +898,7 @@ final class ANTBMSController: NSObject {
                 if choice.id == nil { row.subtitle = { "旧记录按保存时的车辆名称匹配" } }
                 return row
             }
-            return [SettingsSection(footer: "记录按启动时的仪表名称归类；有车辆标识时优先按标识匹配。BMS 设备筛选可进一步区分同名车辆，旧记录仍按保存时的名称匹配。", [all] + rows)]
+            return [SettingsSection(footer: "记录按启动时的车机名称归类；有车辆标识时优先按标识匹配。BMS 设备筛选可进一步区分同名车辆，旧记录仍按保存时的名称匹配。", [all] + rows)]
         }
     }
 

@@ -57,7 +57,7 @@ enum EryaProtocol {
             func u16(_ i: Int) -> Int { Int(b[i]) | Int(b[i + 1]) << 8 }
             let w = (u16(4) + 1) & ~1, h = (u16(6) + 1) & ~1
             guard (16...2560).contains(w), (16...2560).contains(h), w * h <= 4_194_304 else {
-                throw TailingError.protocolFailure("Erya 仪表尺寸异常")
+                throw TailingError.protocolFailure("Erya 车机尺寸异常")
             }
             return .parameters(Parameters(width: w, height: h, encoding: u16(9)))
         }

@@ -80,7 +80,7 @@ final class KoveOutput {
         }
 
         func start() {
-            report("正在连接凯越 800X 蓝牙与仪表…")
+            report("正在连接凯越 800X 蓝牙与车机…")
             DispatchQueue.global(qos: .userInitiated).async { [self] in
                 connection.start()
                 var first = true

@@ -78,7 +78,7 @@ struct MockVolumeChange {
 }
 let AVAudioSessionInterruptionTypeKey = "interruption"
 final class AVAudioSession {
-    enum Port: String { case bluetoothA2DP, bluetoothHFP, builtInSpeaker, builtInMic }
+    enum Port: String { case bluetoothA2DP, bluetoothHFP, builtInSpeaker, builtInMic, carAudio }
     struct PortDescription {
         let uid: String
         let portType: Port
@@ -264,6 +264,43 @@ extension HandlebarBluetoothControl {
         handleVolumeTap(up: false)
         precondition(siriProbe != nil && pendingVolumeTap == nil && controls == [.siri])
         stop()
+        // A vehicle-owned CarAudio route is never a volume gesture source, even
+        // with the same BT UID present. Stale taps and writes must fail closed
+        // before update() sees the route change; Siri's transient sampler too.
+        audio.currentRoute = .init(outputs: [media])
+        audio.outputVolume = 0.5
+        controls = []
+        submittedVolumeWrites = []
+        onControl = { controls.append($0) }
+        update(volume: true, actions: .navigation, restoreVolume: true, host: host)
+        audio.outputVolume = 0.625
+        volumeChanged(from: 0.5, to: 0.625)
+        let vehicleStaleTap = pendingVolumeTap!.work
+        let writesBeforeCarAudio = submittedVolumeWrites
+        let carAudio = AVAudioSession.PortDescription(uid: "car", portType: .carAudio)
+        audio.currentRoute = .init(outputs: [media, carAudio])
+        precondition(!hasCurrentRoute && !canRestoreVolume && !canHandleVolumeGesture)
+        audio.outputVolume = 0.75
+        restore(to: 0.5)
+        volumeChanged(from: 0.625, to: 0.75)
+        vehicleStaleTap.perform()
+        precondition(controls.isEmpty && submittedVolumeWrites == writesBeforeCarAudio)
+        update(volume: true, actions: .navigation, restoreVolume: true, host: host)
+        precondition(volumeObservation == nil && pendingVolumeTap == nil && volumeView == nil)
+        audio.currentRoute = .init(outputs: [carAudio])
+        update(volume: true, actions: .navigation, restoreVolume: true, host: host)
+        precondition(volumeObservation == nil && submittedVolumeWrites == writesBeforeCarAudio)
+        audio.currentRoute = .init(outputs: [media])
+        audio.outputVolume = 0.5
+        update(volume: true, actions: .siriHome, restoreVolume: false, host: host)
+        siriRequested()
+        precondition(siriProbe != nil)
+        audio.currentRoute = .init(outputs: [carAudio])
+        audio.outputVolume = 0.375
+        sampleSiriVolume(source: "fixture vehicle volume")
+        precondition(siriProbe == nil && controls.isEmpty && submittedVolumeWrites == writesBeforeCarAudio)
+        stop()
+        print("PASS: CarAudio-only and mixed routes, stale tap/write, Siri route transition isolation")
         print("PASS: actual controller logic; same-UID transition, stale tap/write, paired interruption, Siri echo/rebase/Home, restore toggle and reentrant custom Siri")
     }
 }

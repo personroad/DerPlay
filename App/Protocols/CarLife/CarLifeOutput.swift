@@ -2053,6 +2053,7 @@ private final class Session {
         guard active, callPlaybackID == callID, !reportedCallPlayback else { return }
         reportedCallPlayback = true
         log?("CarLife 通话下行首批 PCM 已写入车机播放通道")
+        log?("CarLife audio role evidence: telephony, channel=3 shared media lane; TCP write completed, vehicle call volume unverified")
     }
 
     func endCallPlayback(_ callID: UUID) {
@@ -2121,6 +2122,7 @@ private final class Session {
             if voiceFormat != nil { send(5, 0x00050004); voiceFormat = nil }
             guard send(5, 0x00050002, format.declaration) else { return }
             voiceFormat = format
+            log?("CarLife audio role evidence: Siri/VR, channel=5; format queued, vehicle voice volume unverified")
         }
         send(5, 0x00050003, pcm.data)
     }

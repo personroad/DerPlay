@@ -79,8 +79,8 @@ struct DeclaredJPEGProtocol: Codable, Equatable {
         case invalid, unexpectedReply
         var errorDescription: String? {
             switch self {
-            case .invalid: return CWL("声明式仪表协议参数无效。")
-            case .unexpectedReply: return CWL("仪表应答与导入的协议预设不匹配。")
+            case .invalid: return CWL("声明式车机协议参数无效。")
+            case .unexpectedReply: return CWL("车机应答与导入的协议预设不匹配。")
             }
         }
     }

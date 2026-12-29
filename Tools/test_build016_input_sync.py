@@ -11,10 +11,10 @@ b=r/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore'
 l=(b/'Link/LinkSession.swift').read_text();i=(b/'Protocol/ClientInfo.swift').read_text()
 for x in ['easyConnStarted = true\n                self.startEasyConnOutput','self.awaitNativeInputReport(run: startupRun, carLife: false, timeout: 4.0) { launch(configuration) }','if !easyConnAlreadyStarted {','configuration.carLifeEnabled && !carLifeAlreadyStarted','self.runtime.isCurrent(startupRun), !launched','self.awaitNativeInputReport(run: run, carLife: true, timeout: 2.0) { launch(chosen) }','self.awaitNativeInputReport(run: startupRun, carLife: true, timeout: 4.0) { launch(configuration) }','guard runtime.isCurrent(run) else { return nil }','id == previousSession ? previousPolicy : NativeInputSynchronization()','voiceActive: control.hasActiveNativeVoice']:
  assert x in h,x
-assert 'configuration.genericEasyConnCanvasPreflightEnabled' in h
-assert 'self.awaitGenericEasyConnPreflight' in h
+assert 'configuration.easyConnCanvasPreflightEnabled' in h
+assert 'self.awaitEasyConnCanvasPreflight' in h
 assert 'motorcyclePXC.peerGenericVideoReport()' in h
-assert 'genericEasyConnCanvasPreflightEnabled = modeControl.selectedSegmentIndex == 1 && autoMatch' in u
+assert 'easyConnCanvasPreflightEnabled = modeControl.selectedSegmentIndex == 1 && autoMatch' in u
 assert 'media?.acceptedAudioEvidence.contains { $0.category == "call" || $0.category == "siri" }' in c
 assert 'declaredAccessoryInputUnavailable: Bool? { nativeInputPolicy.declaredUnavailable }' in c
 assert 'let report = unavailable()' in c and 'let live = report == true' in c and 'currentReport=' in c

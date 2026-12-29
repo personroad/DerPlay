@@ -177,7 +177,7 @@ final class NativeReceiver {
     var onCarLifeH264Request: ((Bool) -> Void)?
     var onGenericH264Request: ((Bool?) -> Void)?
     var onCarLifePreparedConfiguration: ((ReceiverConfiguration) -> Void)?
-    var onGenericEasyConnPreparedConfiguration: ((ReceiverConfiguration, ProjectionVideoFormat?) -> Void)?
+    var onEasyConnPreparedConfiguration: ((ReceiverConfiguration, ProjectionVideoFormat?) -> Void)?
     var onNativeInputRenegotiationNeeded: ((Bool) -> Void)?
     var onCarLifeVideoNegotiation: ((ProjectionVideoFormat, ProjectionVideoFormat) -> Void)?
     var onGenericEasyConnVideoNegotiation: ((ProjectionVideoFormat) -> Void)?
@@ -249,9 +249,9 @@ final class NativeReceiver {
                 guard let self, self.instrumentRecovery.reportStale(probe, generation: self.generation,
                     address: ReceiverConfiguration.wifiIPv4Address()) else { return }
                 if instrument == .ninebot {
-                    self.log(CWL("九号仪表已重新回应，但本机 CarPlay 未恢复新画面"))
+                    self.log(CWL("九号车机已重新回应，但本机 CarPlay 未恢复新画面"))
                 } else {
-                    self.log("\(instrument.displayName)仪表已回连，但本机 CarPlay 未恢复新画面")
+                    self.log("\(instrument.displayName)车机已回连，但本机 CarPlay 未恢复新画面")
                 }
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.generation == run else { return }
@@ -368,14 +368,14 @@ final class NativeReceiver {
                 carLifeStarted = true
                 self.startCarLifeOutput(configuration: configuration, run: startupRun)
                 self.awaitNativeInputReport(run: startupRun, carLife: true, timeout: 4.0) { launch(configuration) }
-            } else if configuration.genericEasyConnCanvasPreflightEnabled,
+            } else if configuration.easyConnCanvasPreflightEnabled,
                       let profile = configuration.motorcycleProfile {
-                // Auto-match must use the current, acknowledged REQ16 canvas on the very first
-                // native /info. Start PXC first, then wait for its real canvas (and CLIENT_INFO
-                // when audio preflight is enabled) within the existing bounded startup window.
+                // Both EasyConn profiles share the PXC capture negotiation, but retain
+                // separate UI/profile configuration. Auto-match waits for the acknowledged
+                // capture canvas before the first native /info.
                 easyConnStarted = true
                 self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: startupRun)
-                self.awaitGenericEasyConnPreflight(run: startupRun, configuration: configuration,
+                self.awaitEasyConnCanvasPreflight(run: startupRun, configuration: configuration,
                     timeout: 4.0, waitForInput: scopedInput && configuration.nativeInputPreflightEnabled) { launch($0) }
             } else if scopedInput && configuration.nativeInputPreflightEnabled && configuration.usesGenericEasyConnAudio,
                       let profile = configuration.motorcycleProfile {
@@ -395,16 +395,16 @@ final class NativeReceiver {
         return motorcyclePXC.reportedGenericCarMicrophoneAdmission().map { !$0 }
     }
 
-    private func awaitGenericEasyConnPreflight(run: UUID, configuration: ReceiverConfiguration,
+    private func awaitEasyConnCanvasPreflight(run: UUID, configuration: ReceiverConfiguration,
                                                timeout: TimeInterval, waitForInput: Bool,
                                                launch: @escaping (ReceiverConfiguration) -> Void) {
         let started = ProcessInfo.processInfo.systemUptime
-        log("EasyConn auto-match preflight: waiting for acknowledged PXC REQ16 canvas\(waitForInput ? " and CLIENT_INFO" : ""); timeout=\(timeout)s")
-        pollGenericEasyConnPreflight(run: run, configuration: configuration, started: started,
+        log("EasyConn auto-match preflight: waiting for acknowledged capture canvas (PXC REQ16)\(waitForInput ? " and CLIENT_INFO" : ""); timeout=\(timeout)s")
+        pollEasyConnCanvasPreflight(run: run, configuration: configuration, started: started,
             timeout: timeout, waitForInput: waitForInput, launch: launch)
     }
 
-    private func pollGenericEasyConnPreflight(run: UUID, configuration: ReceiverConfiguration,
+    private func pollEasyConnCanvasPreflight(run: UUID, configuration: ReceiverConfiguration,
                                               started: TimeInterval, timeout: TimeInterval,
                                               waitForInput: Bool,
                                               launch: @escaping (ReceiverConfiguration) -> Void) {
@@ -420,22 +420,22 @@ final class NativeReceiver {
         let timedOut = elapsed >= timeout
         guard (validPeer != nil && (!waitForInput || inputReport != nil)) || timedOut else {
             queue.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-                self?.pollGenericEasyConnPreflight(run: run, configuration: configuration, started: started,
+                self?.pollEasyConnCanvasPreflight(run: run, configuration: configuration, started: started,
                     timeout: timeout, waitForInput: waitForInput, launch: launch)
             }
             return
         }
 
-        let prepared = validPeer.map { configuration.applyingGenericEasyConnCanvas($0) } ?? configuration
+        let prepared = validPeer.map { configuration.applyingEasyConnNegotiatedCanvas($0) } ?? configuration
         if let validPeer {
-            log("EasyConn auto-match preflight completed: acknowledged canvas=\(validPeer.width)x\(validPeer.height), peerFPS=\(validPeer.fps > 0 ? String(validPeer.fps) : "unknown"); native source uses this canvas before first /info")
+            log("EasyConn auto-match preflight completed: peer reported=\(validPeer.width)x\(validPeer.height), native selected=\(prepared.width)x\(prepared.height), peerFPS=\(validPeer.fps > 0 ? String(validPeer.fps) : "unknown"); native source uses selected canvas before first /info")
         } else {
             log("EasyConn auto-match preflight timed out or received an unusable canvas after \(Int(elapsed * 1000)) ms; retaining configured fallback \(configuration.width)x\(configuration.height)")
         }
         if waitForInput {
             log("EasyConn CLIENT_INFO preflight: \(inputReport.map { $0 ? "system-input fallback" : "vehicle-input available" } ?? "unknown (bounded wait expired)")")
         }
-        let callback = onGenericEasyConnPreparedConfiguration
+        let callback = onEasyConnPreparedConfiguration
         DispatchQueue.main.async { [weak self] in
             guard let self, self.runtime.isCurrent(run) else { return }
             callback?(prepared, validPeer)
@@ -487,7 +487,7 @@ final class NativeReceiver {
         let address = configuration.motorcycleAddress ?? ""
         let state: (String) -> Void = self.makeOutputStateCallback(run: outputRun) { $0.onMotorcycleState?($1) }
         let log: (String) -> Void = { [weak self] in self?.log($0) }
-        let keyframe: () -> Void = { [weak self] in self?.requestExternalKeyFrame(reason: "摩托车仪表解码恢复", expectedGeneration: outputRun) }
+        let keyframe: () -> Void = { [weak self] in self?.requestExternalKeyFrame(reason: "摩托车车机解码恢复", expectedGeneration: outputRun) }
         let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "DerPlay",
             versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
             model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
@@ -510,15 +510,15 @@ final class NativeReceiver {
                 self?.queue.async { [weak self] in
                     guard let self, self.generation == generation else { return }
                     self.fail(profile.pxcProfile.pxcVariant == .easyConnLegacy
-                        ? "\(profile.title) 未能建立或恢复仪表视频连接，已停止 CarPlay，请查看前面的日志"
-                        : "NS150LA 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
+                        ? "\(profile.title) 未能建立或恢复车机视频连接，已停止 CarPlay，请查看前面的日志"
+                        : "NS150LA 车机持续连接失败超过 3 分钟，已停止 CarPlay")
                 }
             }
         } else if profile == .cfmoto800MTX {
             onGiveUp = { [weak self] in
                 self?.queue.async { [weak self] in
                     guard let self, self.generation == generation else { return }
-                    self.fail("春风 800MT-X 仪表持续连接失败超过 3 分钟，已停止 CarPlay")
+                    self.fail("春风 800MT-X 车机持续连接失败超过 3 分钟，已停止 CarPlay")
                 }
             }
         } else {
@@ -686,7 +686,7 @@ final class NativeReceiver {
     private func expireInstrumentRecovery(_ instrument: ReconnectingInstrument, run: UUID) {
         queue.async { [weak self] in
             guard let self, self.generation == run else { return }
-            self.log("\(instrument.displayName)仪表持续连接失败超过 3 分钟，停止当前投屏")
+            self.log("\(instrument.displayName)车机持续连接失败超过 3 分钟，停止当前投屏")
             self.stopOnQueue()
             let retiredRun = self.generation
             DispatchQueue.main.async { [weak self] in
@@ -880,7 +880,7 @@ final class NativeReceiver {
                 let address = configuration.motorcycleAddress ?? ""
                 let state: (String) -> Void = self.makeOutputStateCallback(run: outputRun) { $0.onMotorcycleState?($1) }
                 let log: (String) -> Void = { [weak self] in self?.log($0) }
-                let keyframe: () -> Void = { [weak self] in self?.requestExternalKeyFrame(reason: "摩托车仪表解码恢复", expectedGeneration: outputRun) }
+                let keyframe: () -> Void = { [weak self] in self?.requestExternalKeyFrame(reason: "摩托车车机解码恢复", expectedGeneration: outputRun) }
                 if profile.transport == .kove800XEY {
                     self.kove800XEY.start(targetAddress: address.isEmpty ? profile.defaultAddress : address,
                                           width: profile.width, height: profile.height, onState: state, onLog: log, requestKeyframe: keyframe)
@@ -911,7 +911,7 @@ final class NativeReceiver {
         }
         providers[.eylink] = {
             if let profile = configuration.eylinkProfile {
-                // 仪表 IP 默认取手机所在网段的网关（.1）：ZXMOTO 仪表热点常见 192.168.43.x，
+                // 车机 IP 默认取手机所在网段的网关（.1）：ZXMOTO 车机热点常见 192.168.43.x，
                 // 部分车机为 192.168.21.x。
                 let target = configuration.eylinkAddress.flatMap({ $0.isEmpty ? nil : $0 })
                     ?? PxcConnection.gateway(for: configuration.address) ?? "192.168.43.1"
@@ -946,7 +946,7 @@ final class NativeReceiver {
                         receiver.log(message)
                         receiver.onTailingState?(message)
                     },
-                    keyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("自定义仪表协议"), expectedGeneration: outputRun) })
+                    keyframe: { [weak self] in self?.requestExternalKeyFrame(reason: CWL("自定义车机协议"), expectedGeneration: outputRun) })
             }
         }
         providers[.tailingSeven] = {
@@ -1252,7 +1252,7 @@ final class NativeReceiver {
                 control = .siri
             default: return
             }
-            self.log("极核仪表按键 → " + control.title)
+            self.log("极核车机按键 → " + control.title)
             self.pressOnQueue(control)
         }
     }

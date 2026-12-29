@@ -46,7 +46,7 @@ final class Kove800XEYOutput {
             self.onLog = onLog
             self.requestKeyframe = requestKeyframe
             self.running = true
-            self.log("凯越：连接 \(targetAddress):11113/11111；启动后在仪表按 ESC 切到导航页")
+            self.log("凯越：连接 \(targetAddress):11113/11111；启动后在车机按 ESC 切到导航页")
             self.startControl()
             self.startVideo()
         }
@@ -126,7 +126,7 @@ final class Kove800XEYOutput {
                 self.receiveVideo(c)
             case .failed(let error):
                 self.log("凯越：11111 连接失败 \(error.localizedDescription)")
-                self.report("视频连接失败，请检查仪表 Wi-Fi。")
+                self.report("视频连接失败，请检查车机 Wi-Fi。")
                 self.videoReady = false
                 self.video = nil
             case .cancelled:
@@ -296,7 +296,7 @@ final class Kove800XEYOutput {
         frameCount = 0
         startedAt = DispatchTime.now()
         log("凯越：车机 OK \(width)×\(height) @\(fps)fps \(bitrate)kbps，开始推流")
-        report("仪表已回应，正在发送画面。")
+        report("车机已回应，正在发送画面。")
         requestKeyframe?()
     }
 

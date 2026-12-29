@@ -73,7 +73,7 @@ enum Zeeho62Legacy {
                             } else {
                                 owner.output.stop()
                                 if owner.reconnectSince == nil { owner.reconnectSince = ProcessInfo.processInfo.systemUptime }
-                                onLog("极核 6.2 寸输出中断，等待重新连接仪表")
+                                onLog("极核 6.2 寸输出中断，等待重新连接车机")
                                 retry(owner)
                             }
                         }
@@ -179,13 +179,13 @@ enum Zeeho62Legacy {
             }
 
             func start() {
-                report("正在连接极核仪表…")
+                report("正在连接极核车机…")
                 DispatchQueue.global(qos: .userInitiated).async { [self] in
                     do {
                         try connection.start()
                         guard active else { return }
                         onConnectionChanged(true)
-                        report("仪表已连接，等待 CarPlay 画面…")
+                        report("车机已连接，等待 CarPlay 画面…")
                         var first = true
                         var nextFrame = ProcessInfo.processInfo.systemUptime
                         while active {
@@ -471,14 +471,14 @@ enum Zeeho62Legacy {
             condition.lock(); identity = loaded; condition.unlock()
             var discoveredSocket: TailingSocket?
             if targetIP.isEmpty {
-                log("极核 6.2 寸正在自动查找仪表 IP，本机 Wi-Fi 地址 \(localIP)")
+                log("极核 6.2 寸正在自动查找车机 IP，本机 Wi-Fi 地址 \(localIP)")
                 let discovered = try TailingDiscovery.connect(localIP: localIP, port: ports.announcement,
                     track: { [self] in try tracked($0) }, check: { [self] in try checkHealth() })
                 targetIP = discovered.address
                 discoveredSocket = discovered.socket
                 log("极核 6.2 寸发现候选地址 \(targetIP)，继续使用原版协商")
             }
-            // 先全部监听，再请求仪表反向连接；不使用所有网卡的通配地址。
+            // 先全部监听，再请求车机反向连接；不使用所有网卡的通配地址。
             var listeners: [(UInt16, TailingSocket)] = []
             for port in [ports.control, ports.auxiliary, ports.video] {
                 let server = try tracked(TailingSocket.create())
@@ -502,17 +502,17 @@ enum Zeeho62Legacy {
             let reply = try TailingProtocol.readControl { try announcement.readExactly($0, timeout: 3) }
             guard reply.command == 0x70000011,
                   try TailingProtocol.object(reply.payload)["status"] as? Bool == true else {
-                throw TailingError.protocolFailure("仪表未接受 iOS 投屏请求")
+                throw TailingError.protocolFailure("车机未接受 iOS 投屏请求")
             }
             let deadline = Date().addingTimeInterval(20)
             condition.lock()
             defer { condition.unlock() }
             while !closed && failure == nil && (signedHUID == nil || video == nil || !mediaStarted || (isZeeho && reverseControl == nil)) {
-                if !condition.wait(until: deadline) { throw TailingError.timeout("媒体会话未就绪，请退出官方投屏并重新开启仪表投屏") }
+                if !condition.wait(until: deadline) { throw TailingError.timeout("媒体会话未就绪，请退出官方投屏并重新开启车机投屏") }
             }
             try checkLocked()
             UserDefaults.standard.set(targetIP, forKey: TailingDiscovery.savedAddressKey)
-            log("\(dashboard) 媒体协商完成，等待仪表逐帧请求")
+            log("\(dashboard) 媒体协商完成，等待车机逐帧请求")
         }
 
         @discardableResult
@@ -662,15 +662,15 @@ enum Zeeho62Legacy {
                     break
                 case 0x103e0 where isZeeho:
                     // 0x103e1 是收件确认。序列号校验结果使用独立命令。
-                    log("极核收到序列号校验请求，等待仪表继续媒体协商")
+                    log("极核收到序列号校验请求，等待车机继续媒体协商")
                 case 0x10010:
                     let object = try TailingProtocol.object(request.payload)
                     guard let name = object["HUName"] as? String, !name.isEmpty, name.utf8.count <= 128,
                           let huid = object["HUID"] as? String, !huid.isEmpty else {
-                        throw TailingError.protocolFailure("仪表设备资料不完整")
+                        throw TailingError.protocolFailure("车机设备资料不完整")
                     }
                     if isZeeho && name == "TL-DASH-V2" {
-                        throw TailingError.protocolFailure("目标报告台铃 TL-DASH-V2，请检查仪表配置")
+                        throw TailingError.protocolFailure("目标报告台铃 TL-DASH-V2，请检查车机配置")
                     }
                     if !isZeeho && name != "TL-DASH-V2" {
                         throw TailingError.protocolFailure("目标能力不是已支持的 TL-DASH-V2")
@@ -691,7 +691,7 @@ enum Zeeho62Legacy {
                     condition.lock()
                     self.huid = huid; signedHUID = signature; condition.broadcast()
                     condition.unlock()
-                    log("仪表报告 HUName=\(name.debugDescription)，已回应本机 RSA2048 身份")
+                    log("车机报告 HUName=\(name.debugDescription)，已回应本机 RSA2048 身份")
                     continue
                 case 0x10450:
                     let time = Int64(Date().timeIntervalSince1970 * 1_000)
@@ -704,7 +704,7 @@ enum Zeeho62Legacy {
                     // 仍等待身份、媒体配置与启动三个必要条件，不触发额外状态发送。
                     if !reportedUnsupported {
                         reportedUnsupported = true
-                        log("仪表报告不支持某项控制消息，继续核对必要媒体协商")
+                        log("车机报告不支持某项控制消息，继续核对必要媒体协商")
                     }
                     continue
                 case 0x20021, 0x20031, 0x204c1, 0x20491, 0x20051, 0x20591, 0x205a1, 0x70000001:
@@ -811,10 +811,10 @@ enum Zeeho62Legacy {
                     payload.appendLE(UInt16(dimensions.height))
                     response = 0x11
                     condition.lock(); negotiatedDimensions = dimensions; configured = true; condition.unlock()
-                    log("媒体身份回显校验通过，仪表报告 \(width)×\(height)，回应 \(isZeeho ? "H.264" : "JPEG") / \(dimensions.width)×\(dimensions.height)")
+                    log("媒体身份回显校验通过，车机报告 \(width)×\(height)，回应 \(isZeeho ? "H.264" : "JPEG") / \(dimensions.width)×\(dimensions.height)")
                 case 0x70:
                     condition.lock(); let ready = configured; condition.unlock()
-                    guard ready else { throw TailingError.protocolFailure("仪表在配置完成前请求媒体启动") }
+                    guard ready else { throw TailingError.protocolFailure("车机在配置完成前请求媒体启动") }
                     try socket.write(TailingProtocol.auxiliary(0x71, token: request.token))
                     condition.lock(); mediaStarted = true; condition.broadcast(); condition.unlock()
                     continue
@@ -948,11 +948,11 @@ enum Zeeho62Legacy {
 
         var errorDescription: String? {
             switch self {
-            case .protocolFailure(let text): return CWL("仪表协议错误：{1}", [text])
-            case .timeout(let text): return CWL("仪表连接超时：{1}", [text])
-            case .closed: return CWL("仪表会话已关闭")
+            case .protocolFailure(let text): return CWL("车机协议错误：{1}", [text])
+            case .timeout(let text): return CWL("车机连接超时：{1}", [text])
+            case .closed: return CWL("车机会话已关闭")
             case .channel(let name, let error): return "\(name)：\(error.localizedDescription)"
-            case .system(let text, let code): return CWL("仪表{1}失败（{2}）", [text, String(code)])
+            case .system(let text, let code): return CWL("车机{1}失败（{2}）", [text, String(code)])
             }
         }
     }

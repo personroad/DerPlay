@@ -24,7 +24,7 @@ final class Kove450RRConnection: @unchecked Sendable {
         var errorDescription: String? {
             switch reason {
             case .sourceEnded: return CWL("CarPlay 视频源已断开，等待重新连接。")
-            case .configurationChanged: return CWL("网络或仪表设置已改变，请重新启动 CarPlay。")
+            case .configurationChanged: return CWL("网络或车机设置已改变，请重新启动 CarPlay。")
             default: return diagnostic
             }
         }
@@ -90,7 +90,7 @@ final class Kove450RRConnection: @unchecked Sendable {
             condition.unlock()
             if let problem { throw problem }
             if stopped { throw TailingError.closed }
-            guard ready != nil else { throw TailingError.timeout("450RR 未返回 OK 参数，请检查仪表互联页面") }
+            guard ready != nil else { throw TailingError.timeout("450RR 未返回 OK 参数，请检查车机互联页面") }
             log("KOVE450RR selected H264 Main@3.0 640x352 fps=30 encoderTarget=2000000 (local policy); per-NAL framing; no application ACK gate")
             DispatchQueue.global(qos: .utility).async { [self] in periodicLoop(v) }
             return (Kove450RRProtocol.width, Kove450RRProtocol.height)
@@ -115,7 +115,7 @@ final class Kove450RRConnection: @unchecked Sendable {
                 guard case TailingError.system(_, let code) = error, code == ECONNREFUSED else { throw error }
                 if limit == 1 { throw error }
                 if attempt == limit {
-                    throw TailingError.protocolFailure("450RR 端口 \(port) 拒绝连接，请先退出官方 App 投屏并检查仪表互联页面")
+                    throw TailingError.protocolFailure("450RR 端口 \(port) 拒绝连接，请先退出官方 App 投屏并检查车机互联页面")
                 }
                 condition.lock()
                 if !closed && failure == nil { _ = condition.wait(until: Date().addingTimeInterval(0.5)) }

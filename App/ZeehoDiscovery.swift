@@ -1,7 +1,7 @@
 import Foundation
 
-/// 极核仪表在 Wi-Fi 热点上通过 Bonjour 公告自己的服务名（`_EasyConn._tcp`）。
-/// TXT 记录里带设备标识，用于在多个公告之间挑选仪表。
+/// 极核车机在 Wi-Fi 热点上通过 Bonjour 公告自己的服务名（`_EasyConn._tcp`）。
+/// TXT 记录里带设备标识，用于在多个公告之间挑选车机。
 struct ZeehoDiscoveredDash: Equatable {
     let serviceName: String
     let host: String

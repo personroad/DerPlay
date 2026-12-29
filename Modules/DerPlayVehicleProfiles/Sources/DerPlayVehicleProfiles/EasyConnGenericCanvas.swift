@@ -102,5 +102,5 @@ public enum EasyConnGenericCanvas: Int, CaseIterable, Sendable {
         return dimensions
     }
 
-    public var title: String { self == .autoMatch ? "自动匹配上次仪表画布" : "\(dimensions.width)×\(dimensions.height)" }
+    public var title: String { self == .autoMatch ? "自动匹配上次车机画布" : "\(dimensions.width)×\(dimensions.height)" }
 }

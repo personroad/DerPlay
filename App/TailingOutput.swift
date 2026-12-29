@@ -84,13 +84,13 @@ final class TailingOutputSession: @unchecked Sendable {
     private var isActive: Bool { condition.lock(); defer { condition.unlock() }; return !closed && !failed }
 
     func start() {
-        onState?(CWL("正在连接台铃仪表…"))
+        onState?(CWL("正在连接台铃车机…"))
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             var lastSentJPEGBytes: Int?
             do {
                 try connection.start()
                 guard !isClosed else { return }
-                onState?(CWL("仪表已连接，等待 CarPlay 画面。"))
+                onState?(CWL("车机已连接，等待 CarPlay 画面。"))
                 onLog?(CWL("台铃 JPEG 转码使用 CPU，锁屏后继续转换新画面"))
                 var statistics = TailingDeliveryStatistics()
                 var nextSend = Date.distantPast

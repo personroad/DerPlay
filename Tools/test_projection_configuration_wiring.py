@@ -22,6 +22,12 @@ for key in ('displayResolutionIndex','displayAspectRatio','displayMaxFPS','video
 assert not (ROOT/'App/DerPlay/Models/DisplayGeometry.swift').exists()
 assert 'path = "App/DerPlay/Models/DisplayGeometry.swift"' not in project
 assert 'productName = DerPlayCore;' in project
+assert 'displayResolutionTier' in (ROOT/'Modules/DerPlayCore/Sources/DerPlayCore/DisplaySettingsStore.swift').read_text()
+assert 'tieredRaster(width:' in controller and 'selectedResolutionTier' in controller
+assert 'Local CarPlay has no remote head-unit report' in controller
+assert 'tier: selectedResolutionTier) ?? raster' in controller
+assert '本机模式：标准档使用本机屏幕实际像素尺寸' in controller
+assert 'ChoiceMenu(items: [CWL("低清"), CWL("标准"), CWL("高清")])' in controller
 with tempfile.TemporaryDirectory() as tmp:
     binary=Path(tmp)/'geometry'
     subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors',

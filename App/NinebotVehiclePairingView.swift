@@ -81,11 +81,11 @@ struct NinebotVehiclePairingView: View {
         case .reconnecting:
             return CWL("正在自动重连车辆")
         case .starting:
-            return CWL("正在开启仪表导航")
+            return CWL("正在开启车机导航")
         case .active:
-            return CWL("仪表导航已开启")
+            return CWL("车机导航已开启")
         case .stopping:
-            return CWL("正在停止仪表导航")
+            return CWL("正在停止车机导航")
         case .unavailable:
             return CWL("蓝牙暂不可用")
         case .failed:
@@ -424,7 +424,7 @@ struct NinebotVehiclePairingView: View {
             )
             guideRow(
                 CWL("3. 选中自动连接"),
-                description: CWL("配对完成后在「已配对车辆」勾选车辆，启动投屏时会自动开启仪表导航。"),
+                description: CWL("配对完成后在「已配对车辆」勾选车辆，启动投屏时会自动开启车机导航。"),
                 icon: ("checkmark.circle.fill", .systemTeal)
             )
         } header: {

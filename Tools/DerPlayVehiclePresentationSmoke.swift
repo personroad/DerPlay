@@ -5,7 +5,7 @@ import Foundation
         let expected: [String: String] = [
             "idle": "车辆会话未启动", "scanning": "正在查找车辆", "connecting": "正在连接车辆",
             "discovering": "正在连接车辆", "preparing": "正在连接车辆", "needsPairing": "等待车辆配对",
-            "pairing": "等待车辆配对", "authenticating": "正在认证车辆", "starting": "等待仪表确认导航",
+            "pairing": "等待车辆配对", "authenticating": "正在认证车辆", "starting": "等待车机确认导航",
             "active": "导航已确认", "reconnecting": "正在重新连接车辆", "stopping": "正在结束车辆会话",
             "unavailable": "蓝牙暂不可用", "failed": "车辆会话失败"
         ]

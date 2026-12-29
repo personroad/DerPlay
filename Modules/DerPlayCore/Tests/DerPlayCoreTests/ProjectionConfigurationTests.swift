@@ -22,6 +22,55 @@ final class ProjectionConfigurationTests: XCTestCase {
         }
     }
 
+    func testResolutionTierSupportsLocalPhoneCanvasAsStandardBaseline() {
+        typealias P = ProjectionConfigurationPolicy
+        // iPhone-class native raster after even-pixel alignment.
+        let native = P.alignedReportedRaster(width: 1179, height: 2556)!
+        let low = P.tieredRaster(width: native.width, height: native.height, tier: .low)!
+        let standard = P.tieredRaster(width: native.width, height: native.height, tier: .standard)!
+        let high = P.tieredRaster(width: native.width, height: native.height, tier: .high)!
+        XCTAssertEqual(standard.width, native.width)
+        XCTAssertEqual(standard.height, native.height)
+        XCTAssertLessThan(low.width * low.height, standard.width * standard.height)
+        XCTAssertGreaterThan(high.width * high.height, standard.width * standard.height)
+        XCTAssertEqual(Double(low.width) / Double(low.height), Double(native.width) / Double(native.height), accuracy: 0.002)
+        XCTAssertEqual(Double(high.width) / Double(high.height), Double(native.width) / Double(native.height), accuracy: 0.002)
+    }
+
+    func testResolutionTierUsesPeerRasterAsStandardAndPreservesAspect() {
+        typealias P = ProjectionConfigurationPolicy
+        let landscape2K = (2560, 1440)
+        XCTAssertEqual(P.tieredRaster(width: landscape2K.0, height: landscape2K.1, tier: .low)?.width, 1920)
+        XCTAssertEqual(P.tieredRaster(width: landscape2K.0, height: landscape2K.1, tier: .low)?.height, 1080)
+        XCTAssertEqual(P.tieredRaster(width: landscape2K.0, height: landscape2K.1, tier: .standard)?.width, 2560)
+        XCTAssertEqual(P.tieredRaster(width: landscape2K.0, height: landscape2K.1, tier: .standard)?.height, 1440)
+        XCTAssertEqual(P.tieredRaster(width: landscape2K.0, height: landscape2K.1, tier: .high)?.width, 3840)
+        XCTAssertEqual(P.tieredRaster(width: landscape2K.0, height: landscape2K.1, tier: .high)?.height, 2160)
+
+        let portrait = (1080, 2210)
+        let low = P.tieredRaster(width: portrait.0, height: portrait.1, tier: .low)!
+        let standard = P.tieredRaster(width: portrait.0, height: portrait.1, tier: .standard)!
+        let high = P.tieredRaster(width: portrait.0, height: portrait.1, tier: .high)!
+        XCTAssertEqual(standard.width, 1080); XCTAssertEqual(standard.height, 2210)
+        XCTAssertEqual(low.width, 720); XCTAssertEqual(high.width, 1440)
+        XCTAssertEqual(low.height % 2, 0); XCTAssertEqual(high.height % 2, 0)
+        XCTAssertEqual(Double(low.width) / Double(low.height), Double(portrait.0) / Double(portrait.1), accuracy: 0.001)
+        XCTAssertEqual(Double(high.width) / Double(high.height), Double(portrait.0) / Double(portrait.1), accuracy: 0.001)
+
+        let fourK = P.tieredRaster(width: 3840, height: 2160, tier: .high)!
+        XCTAssertEqual(fourK.width, 3840); XCTAssertEqual(fourK.height, 2160)
+        XCTAssertEqual(P.fallbackRaster(tier: .low).width, 800)
+        XCTAssertEqual(P.fallbackRaster(tier: .standard).width, 1280)
+        XCTAssertEqual(P.fallbackRaster(tier: .high).width, 1920)
+        XCTAssertNil(P.tieredRaster(width: 0, height: 1080, tier: .standard))
+        let nonStandardPeer = P.tieredRaster(width: 1024, height: 600, tier: .standard)!
+        XCTAssertEqual(nonStandardPeer.width, 1024); XCTAssertEqual(nonStandardPeer.height, 600)
+        let nonStandardLow = P.tieredRaster(width: 1024, height: 600, tier: .low)!
+        XCTAssertEqual(nonStandardLow.width, 820); XCTAssertEqual(nonStandardLow.height, 480)
+        let nonStandardHigh = P.tieredRaster(width: 1024, height: 600, tier: .high)!
+        XCTAssertEqual(nonStandardHigh.width, 1844); XCTAssertEqual(nonStandardHigh.height, 1080)
+    }
+
     func testValidationAndUTF8Credentials() {
         typealias P = ProjectionConfigurationPolicy
         XCTAssertTrue(P.supportsDisplay(width: 3840, height: 2160, fps: 60, physicalWidthMM: 200))
@@ -66,6 +115,8 @@ final class ProjectionConfigurationTests: XCTestCase {
         let store = DisplaySettingsStore(defaults: defaults)
         let initial = store.load(defaultIconWidthMM: 200)
         XCTAssertEqual(initial.resolutionIndex, 1); XCTAssertEqual(initial.aspectRatioIndex, 0)
+        defaults.set(4, forKey: "displayResolutionIndex")
+        XCTAssertEqual(store.load(defaultIconWidthMM: 200).resolutionIndex, 1, "legacy fixed-pixel index must not be misread as a new quality tier")
         XCTAssertEqual(initial.frameRateIndex, 2); XCTAssertEqual(initial.codecIndex, 1)
         XCTAssertEqual(initial.iconWidthMM, 200); XCTAssertTrue(initial.carButton)
         defaults.set(30, forKey: "displayMaxFPS")
@@ -75,7 +126,7 @@ final class ProjectionConfigurationTests: XCTestCase {
         store.save(resolutionIndex: 3, aspectRatioTitle: "9:16", sizeModeIndex: 1, frameRateIndex: 1, codecIndex: 2,
                    iconWidthMM: 250, browserPerformance: "quality", autoRestart: true, showTouches: true, carButton: false)
         store.applyBrowserDefaultIfNeeded()
-        XCTAssertEqual(defaults.integer(forKey: "displayResolutionIndex"), 3)
+        XCTAssertEqual(defaults.integer(forKey: "displayResolutionTier"), 2)
         XCTAssertEqual(defaults.string(forKey: "displayAspectRatio"), "9:16")
         XCTAssertEqual(defaults.integer(forKey: "displayMaxFPS"), 30)
         XCTAssertEqual(defaults.string(forKey: "videoCodec"), "h265")
@@ -84,10 +135,10 @@ final class ProjectionConfigurationTests: XCTestCase {
         XCTAssertEqual(loaded.aspectRatioIndex, 11); XCTAssertEqual(loaded.frameRateIndex, 1)
         XCTAssertEqual(loaded.codecIndex, 2); XCTAssertEqual(loaded.iconWidthMM, 250)
         XCTAssertEqual(loaded.browserPerformance, "quality"); XCTAssertTrue(loaded.autoRestart); XCTAssertTrue(loaded.showTouches); XCTAssertFalse(loaded.carButton)
-        defaults.set(99, forKey: "displayResolutionIndex"); defaults.set("unknown", forKey: "displayAspectRatio")
+        defaults.set(99, forKey: "displayResolutionTier"); defaults.set("unknown", forKey: "displayAspectRatio")
         defaults.set(99, forKey: "displayMaxFPS"); defaults.set("unknown", forKey: "videoCodec")
         let fallback = store.load(defaultIconWidthMM: 200)
-        XCTAssertEqual(fallback.resolutionIndex, 4); XCTAssertEqual(fallback.aspectRatioIndex, 0)
+        XCTAssertEqual(fallback.resolutionIndex, 2); XCTAssertEqual(fallback.aspectRatioIndex, 0)
         XCTAssertEqual(fallback.frameRateIndex, 2); XCTAssertEqual(fallback.codecIndex, 1)
     }
 }

@@ -48,7 +48,7 @@ final class ThinkerRideConnection: @unchecked Sendable {
             condition.lock(); defer { condition.unlock() }
             let deadline = Date().addingTimeInterval(90)
             while !closed && error == nil && (video == nil || !paired) {
-                if !condition.wait(until: deadline) { throw TailingError.timeout("等待仪表回连视频；450 Rally 请在仪表上长按向上键") }
+                if !condition.wait(until: deadline) { throw TailingError.timeout("等待车机回连视频；450 Rally 请在车机上长按向上键") }
             }
             try checkLocked(); return (profile.width, profile.height)
         } catch { close(); throw error }
@@ -66,7 +66,7 @@ final class ThinkerRideConnection: @unchecked Sendable {
                 guard try socket.readExactly(1)[0] == 255 else { throw TailingError.protocolFailure("ThinkerRide 控制尾标记异常") }
                 if let object = try JSONSerialization.jsonObject(with: payload) as? [String: Any],
                    object["func"] as? String == "TUC", let active = object["tucs"] as? NSNumber, active.intValue != 1 {
-                    throw TailingError.protocolFailure("仪表互联尚未激活，请先通过官方应用完成激活")
+                    throw TailingError.protocolFailure("车机互联尚未激活，请先通过官方应用完成激活")
                 }
             } else if head == [2, 1], count == 0 {
                 try socket.write(ThinkerRideProtocol.keepalive)

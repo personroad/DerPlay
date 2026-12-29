@@ -259,6 +259,13 @@ import Foundation
                 DerPlayGeometryAdapter.safeAreaPreview(area: area, override: override, local: measured, width: 1920, height: 1080)
             }
             precondition(crop() == nil)
+            // Actual local iPhone declaration from the 2556x1178 diagnostic.
+            let phoneCrop = DerPlayGeometryAdapter.safeAreaPreview(area: .full, override: nil,
+                local: .init(x: 177, y: 0, width: 2202, height: 1178), width: 2556, height: 1178)!
+            precondition(phoneCrop.operation == .init(x: 177, y: 0, width: 2202, height: 1178))
+            precondition(phoneCrop.matches(raster: .init(width: 2556, height: 1178), presentation: .init(width: 2556, height: 1178)))
+            precondition(!phoneCrop.matches(raster: .init(width: 1920, height: 1080), presentation: .init(width: 1920, height: 1080)))
+            precondition(abs(phoneCrop.previewAspect - 1178.0 / 2202.0) < 0.000001)
             let physical = crop(.full, nil, local)!
             precondition(physical.operation == .init(x: 144, y: 8, width: 1656, height: 1064))
             precondition(crop(.full, stale, local) == physical)

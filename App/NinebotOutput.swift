@@ -209,7 +209,7 @@ final class NinebotOutput {
             guard lock.withLock({ !cancelled && acceptingFrames }) else { return }
             do {
                 try openTransport(local)
-                report(sevenInch ? CWL("等待九号 7 寸仪表回应…") : CWL("等待九号仪表回应…"))
+                report(sevenInch ? CWL("等待九号 7 寸车机回应…") : CWL("等待九号车机回应…"))
                 switch mode {
                 case .fourThreeInch: onLog(CWL("九号 4.3 寸：JPEG/RTP UDP 5012 · RTCP UDP 5013 · 480×272 · 最高 10 FPS"))
                 case .sevenInch: onLog(CWL("九号 7 寸：KCP/UDP 5012 · RTCP/UDP 5013 · 1024×600 · H.264 Baseline 3.1 · 25 FPS"))
@@ -222,12 +222,12 @@ final class NinebotOutput {
                 if startupRetries == 1 {
                     onLog(error.localizedDescription)
                 }
-                report(error.isAddressInUse ? CWL("九号投屏端口被占用，请退出其他投屏应用，正在重试…") : CWL("未收到仪表回应，请检查 Wi-Fi 和仪表 IP。"))
+                report(error.isAddressInUse ? CWL("九号投屏端口被占用，请退出其他投屏应用，正在重试…") : CWL("未收到车机回应，请检查 Wi-Fi 和车机 IP。"))
                 queue.asyncAfter(deadline: .now() + 1) { [weak self] in
                     guard let self else { return }
                     if !self.usesJPEG, let currentWiFiAddress = self.currentWiFiAddress {
                         guard let address = currentWiFiAddress() else {
-                            self.beginTransportRecovery("等待仪表 Wi-Fi 恢复")
+                            self.beginTransportRecovery("等待车机 Wi-Fi 恢复")
                             self.scheduleTicks()
                             return
                         }
@@ -281,7 +281,7 @@ final class NinebotOutput {
             let delay = delays[recoveryAttempt]
             recoveryAttempt = min(recoveryAttempt + 1, delays.count - 1)
             onLog("九号 UDP 暂停：\(reason)，\(delay) 秒后检查连接")
-            report(CWL("仪表连接中断，正在等待恢复…"))
+            report(CWL("车机连接中断，正在等待恢复…"))
             recoveryAt = ProcessInfo.processInfo.systemUptime + delay
         }
 
@@ -315,8 +315,8 @@ final class NinebotOutput {
             lastFrame = -.infinity
             lastKeyframe = -.infinity
             nextVideoFrame = 0
-            onLog("九号 UDP 已重新绑定 5012/5013（本机 Wi-Fi \(local)），等待仪表回应")
-            report(CWL("等待九号仪表回应…"))
+            onLog("九号 UDP 已重新绑定 5012/5013（本机 Wi-Fi \(local)），等待车机回应")
+            report(CWL("等待九号车机回应…"))
         }
 
         private var active: Bool { lock.withLock { !cancelled } }
@@ -471,8 +471,8 @@ final class NinebotOutput {
                     if let other = sevenInch ? standard : wide?.counter,
                        lastReply == nil, let sent = pendingHeartbeats[other], now - sent < Self.replyTimeout {
                         if mismatchAt == nil {
-                            let hint = sevenInch ? CWL("收到普通仪表回应，请核对九号 5 寸或 4.3 寸档位。")
-                                                : CWL("收到七寸仪表回应，请核对九号 7 寸档位。")
+                            let hint = sevenInch ? CWL("收到普通车机回应，请核对九号 5 寸或 4.3 寸档位。")
+                                                : CWL("收到七寸车机回应，请核对九号 7 寸档位。")
                             onLog(hint)
                             report(hint)
                         }
@@ -543,7 +543,7 @@ final class NinebotOutput {
                             if waitsForNavigationAfterLoss && waitingForRecoveryReply {
                                 beginTransportRecovery("4.3 寸重绑后未收到 RTCP", needsNavigation: true)
                             } else {
-                                report(CWL("未收到仪表回应，请检查 Wi-Fi 和仪表 IP。"))
+                                report(CWL("未收到车机回应，请检查 Wi-Fi 和车机 IP。"))
                             }
                         }
                         return
@@ -553,7 +553,7 @@ final class NinebotOutput {
                             beginTransportRecovery("4.3 寸 RTCP 超时", needsNavigation: needsNavigationForRecovery)
                             return
                         }
-                        let message = CWL("仪表已停止回应，4.3 寸投屏已结束。")
+                        let message = CWL("车机已停止回应，4.3 寸投屏已结束。")
                         onLog(message)
                         report(message)
                         close()
@@ -567,9 +567,9 @@ final class NinebotOutput {
                     }
                     if !jpegSendScheduled { try sendJPEGFrame(to: video, at: now) }
                     if jpegRecoveryAttempts > 0 {
-                        report(CWL("仪表仍在回应，正在等待新的 CarPlay 画面。"))
+                        report(CWL("车机仍在回应，正在等待新的 CarPlay 画面。"))
                     } else {
-                        report(sentPicture ? CWL("仪表已回应。手机已发送画面，仪表显示状态未知。") : CWL("仪表已回应，等待发送画面…"))
+                        report(sentPicture ? CWL("车机已回应。手机已发送画面，车机显示状态未知。") : CWL("车机已回应，等待发送画面…"))
                     }
                     return
                 }
@@ -580,18 +580,18 @@ final class NinebotOutput {
                 }
                 if sevenInch, waitingForRecoveryReply, waitsForNavigationAfterLoss,
                    now - origin >= Self.replyTimeout {
-                    beginTransportRecovery("7 寸重新连接后仍未收到仪表回应", needsNavigation: true)
+                    beginTransportRecovery("7 寸重新连接后仍未收到车机回应", needsNavigation: true)
                     return
                 }
                 if let lastReply, now - lastReply < 4 {
                     if sevenInch, !acknowledgedVideo {
-                        report(sentPicture ? CWL("等待仪表确认视频数据…") : CWL("仪表已回应，等待发送画面…"))
+                        report(sentPicture ? CWL("等待车机确认视频数据…") : CWL("车机已回应，等待发送画面…"))
                     } else {
-                        report(sevenInch ? CWL("仪表已确认收到数据，正在发送画面") :
-                               sentPicture ? CWL("仪表已回应，正在发送画面") : CWL("仪表已回应，等待发送画面…"))
+                        report(sevenInch ? CWL("车机已确认收到数据，正在发送画面") :
+                               sentPicture ? CWL("车机已回应，正在发送画面") : CWL("车机已回应，等待发送画面…"))
                     }
                 } else if now - origin > 4 {
-                    report(CWL("未收到仪表回应，请检查 Wi-Fi 和仪表 IP。"))
+                    report(CWL("未收到车机回应，请检查 Wi-Fi 和车机 IP。"))
                 }
                 if sevenInch {
                     guard let kcp, let lastReply, now - lastReply < Self.replyTimeout else { return }
@@ -601,11 +601,11 @@ final class NinebotOutput {
                         sentPicture = false
                         lastFrame = -.infinity
                         lastKeyframe = -.infinity
-                        onLog("九号 7 寸沿用 KCP 会话，按仪表序号 \(sequence) 重发关键帧")
+                        onLog("九号 7 寸沿用 KCP 会话，按车机序号 \(sequence) 重发关键帧")
                         return
                     case .acknowledged where !acknowledgedVideo:
                         acknowledgedVideo = true
-                        onLog(CWL("九号 7 寸仪表已确认收到 KCP 视频数据"))
+                        onLog(CWL("九号 7 寸车机已确认收到 KCP 视频数据"))
                     default: break
                     }
                     guard kcp.canAcceptFrame(at: now), now >= nextVideoFrame else { return }

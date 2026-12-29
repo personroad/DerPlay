@@ -23,8 +23,15 @@ assert "override.isApplicable(to: config.viewArea, width: config.width, height: 
 assert "if let rect = override.safeArea" in wire
 assert host.count("captureSessionPreviewCrop(config)") == 2
 assert "sessionPreviewCrop = nil" in host
+assert host.count("captureSessionPreviewCrop(prepared)") == 2
+first_frame = host.split("if !self.displayedVideo, queuedPicture", 1)[1].split("if geometryChanged", 1)[0]
+assert "self.sessionPreviewCrop == nil ||" in first_frame
+assert "self.eligibleInlineOperation != nil && self.appliedInlineOperation == self.eligibleInlineOperation" in first_frame
+assert "self.derPlayShell.setLivePreviewVisible(cropReady)" in first_frame
+assert "self.inlineVideoContainer.isHidden = !cropReady" in first_frame
+assert "setLivePreviewVisible(true)" not in first_frame
 capture = host.split("private func captureSessionPreviewCrop(",1)[1].split("private func configureDisplay",1)[0]
-assert all(x in capture for x in ("config.viewArea", "config.protocolAreaOverride", "local: nil", "config.width", "config.height"))
+assert all(x in capture for x in ("config.viewArea", "config.protocolAreaOverride", "local: measured", "config.localProtocolSafeArea.flatMap", "local.isValid(canvasWidth: config.width, canvasHeight: config.height)", "x: local.x, y: local.y, width: local.width, height: local.height", "config.width", "config.height"))
 eligible = host.split("private var eligibleInlineOperation:",1)[1].split("// Waiting-card",1)[0]
 assert "let operation = sessionPreviewCrop" in eligible
 assert "operation.matches(raster: videoSurface.reportedVideoRaster" in eligible
@@ -50,7 +57,7 @@ print("PASS: both session start paths, all-mode Safe Area, wire precedence, mism
 # Independent geometry oracle: inverse-transform all four card corners into the
 # full-raster coordinate system. They must land on the Safe Area, not on margins.
 rng = random.Random(171)
-cases = [(1920,1080,144,0,1632,1080), (1920,1080,100,40,1700,980),
+cases = [(2556,1178,177,0,2202,1178), (1920,1080,144,0,1632,1080), (1920,1080,100,40,1700,980),
          (1886,870,142,0,1602,870), (1000,1600,20,80,960,1440),
          (848,480,0,0,848,450)]
 for _ in range(1000):

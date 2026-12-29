@@ -47,6 +47,8 @@ final class CarPlayMediaSession {
     private var video: MediaTCPConnection?
     private var timing: MediaTiming?
     private var audio: [Int: CarPlayAudio] = [:]
+    // Diagnostic metadata only; never consulted for media routing or audio focus.
+    private var audioRoleEvidence: [Int: String] = [:]
     var audioEvidenceEnabled = false
     var carLifeVoiceEvidenceEnabled = false
     var acceptedAudioEvidence: [ReceiverAudioStreamEvidence] {
@@ -288,6 +290,14 @@ final class CarPlayMediaSession {
                             outputRoute: voice != nil ? "directed" : browser != nil ? "forwarded" : "system",
                             inputRequested: microphone.requested, initialInputRoute: inputRoute))
                     }
+                    // Preserve the real SETUP category and the selected admission path, not
+                    // an inferred physical volume domain or a claim of remote playback.
+                    let observedRole = ["compatibility", "default", "media", "alert", "navigation", "telephony", "speechrecognition"].contains(voiceType) ? voiceType : (voiceType.isEmpty ? "absent" : "unknown")
+                    let selectedRoute = voice != nil ? "directed" : (mediaAAC != nil ? "native-aac" : (browser != nil ? "forwarded" : "system"))
+                    if let previous = self.audioRoleEvidence.updateValue(observedRole, forKey: streamType) {
+                        self.onLog?("CarPlay audio role retired: stream=\(streamType) role=\(previous) reason=replaced")
+                    }
+                    self.onLog?("CarPlay audio role SETUP: stream=\(streamType) role=\(observedRole) category=\(ReceiverAudioStreamEvidence.category(stream: streamType, type: voiceType)) route=\(selectedRoute); admission only, vehicle volume unverified")
                     self.audio.updateValue(output, forKey: streamType)?.stop()
                     self.hadAudio = true
                     if self.carLifeVoiceEvidenceEnabled, privateVehicleVoice {
@@ -584,6 +594,10 @@ final class CarPlayMediaSession {
     func stop() {
         guard verifiedStreams == nil || eventListener != nil || timing != nil else { return }
         stopMap(resume: false)
+        for (stream, role) in audioRoleEvidence.sorted(by: { $0.key < $1.key }) {
+            onLog?("CarPlay audio role retired: stream=\(stream) role=\(role) reason=session-stop")
+        }
+        audioRoleEvidence.removeAll()
         audio.values.forEach { $0.stop() }; audio.removeAll()
         // A video-only session never created an audio stream. Its teardown must not
         // release the shared system audio session; keep cleanup for any session that
@@ -606,6 +620,9 @@ final class CarPlayMediaSession {
             guard let type = stream["type"] as? NSNumber else { continue }
             if type.intValue == 110 { stopVideoSource() }
             if type.intValue == 111 { stopMap() }
+            if let role = audioRoleEvidence.removeValue(forKey: type.intValue) {
+                onLog?("CarPlay audio role retired: stream=\(type.intValue) role=\(role) reason=teardown")
+            }
             audio.removeValue(forKey: type.intValue)?.stop()
         }
         return false

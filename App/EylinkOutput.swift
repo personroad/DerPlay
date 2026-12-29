@@ -6,14 +6,14 @@ import Network
 import UIKit
 import VideoToolbox
 
-/// ZXMOTO 仪表（EYLink / EryaNet）的输出规格。
+/// ZXMOTO 车机（EYLink / EryaNet）的输出规格。
 ///
-/// 820R 的「投屏导航」走 EYLink：手机加入仪表热点（`iteAP` 或 `ZXMOTO-…`）后直连仪表网关 `.1`：
+/// 820R 的「投屏导航」走 EYLink：手机加入车机热点（`iteAP` 或 `ZXMOTO-…`）后直连车机网关 `.1`：
 /// - TCP 11111：镜像通道（官方 Android App 在无蓝牙/手动连热点时走 TCP），
 ///   收 `OK` 画面参数、发 `MIRROR_START` 与 H.264 帧；
 /// - TCP 11113：控制通道，收发 `EY` JSON 帧（可选，本实现只用来读日志）。
 ///
-/// 仪表尺寸由 `OK` 包协商，默认值只用于 MIRROR_START 的初始请求。
+/// 车机尺寸由 `OK` 包协商，默认值只用于 MIRROR_START 的初始请求。
 struct EylinkProfile: Equatable {
     let width: Int
     let height: Int
@@ -21,9 +21,9 @@ struct EylinkProfile: Equatable {
     let bitrate: Int
     let label: String
 
-    /// 820R 仪表 `OK` 包实测：镜像窗口 **800×368** @ 30 FPS、3000 kbps。
+    /// 820R 车机 `OK` 包实测：镜像窗口 **800×368** @ 30 FPS、3000 kbps。
     /// 这里声明的是 CarPlay 画布：按镜像窗口等比放大 2 倍为 **1600×736**，手机以超宽布局
-    /// 原生渲染，再精确缩小 0.5 交给仪表；避免出现左右黑边。真实编码尺寸始终以仪表
+    /// 原生渲染，再精确缩小 0.5 交给车机；避免出现左右黑边。真实编码尺寸始终以车机
     /// `OK` 包回报值为准。
     ///
     /// 这套 EYLink 输出只服务 820R；500RR 使用 `ZxMotoOutput` 的 25/26 款预设。
@@ -31,7 +31,7 @@ struct EylinkProfile: Equatable {
                                           label: "张雪 820R")
 
     /// MIRROR_START 携带的是手机屏幕像素尺寸（官方 Android 用 WindowUtil 的值，
-    /// 长边压到 2560 以内）；仪表据此选择镜像布局，真正编码尺寸由 `OK` 包决定。
+    /// 长边压到 2560 以内）；车机据此选择镜像布局，真正编码尺寸由 `OK` 包决定。
     static func mirrorRequest(width: Int, height: Int) -> (width: Int, height: Int) {
         var w = width
         var h = height
@@ -106,7 +106,7 @@ private enum EylinkPacket {
     }
 }
 
-/// ZXMOTO 投屏输出：把 CarPlay 的 H.264 解回像素，缩放成仪表协商尺寸重新编码，
+/// ZXMOTO 投屏输出：把 CarPlay 的 H.264 解回像素，缩放成车机协商尺寸重新编码，
 /// 再按 EYLink 的镜像协议逐帧发送。
 ///
 /// 网络层使用 BSD socket（`TailingSocket`）而不是 `NWConnection`：iOS 18/26 上
@@ -224,7 +224,7 @@ final class EylinkOutput {
         private var lastStatsLog: TimeInterval = 0
         private var lastMemoryCheck: TimeInterval = 0
         private var lastPipelineRebuild: TimeInterval = -Double.infinity
-        /// 仪表心跳与视频发送统计，用于定位“仪表画面卡死/心跳变慢”。
+        /// 车机心跳与视频发送统计，用于定位“车机画面卡死/心跳变慢”。
         private var lastDashHeartbeat: TimeInterval = -Double.infinity
         private var dashHeartbeatCount = 0
         private var lastGapHintLog: TimeInterval = -Double.infinity
@@ -263,11 +263,11 @@ final class EylinkOutput {
         }
 
         func start() {
-            report("正在连接\(profile.label)仪表…")
+            report("正在连接\(profile.label)车机…")
             let localText = localAddress ?? "未检测到"
             onLog("EYLink 目标 \(targetAddress)：镜像 TCP 11111、控制 TCP 11113；本机 Wi-Fi 地址 \(localText)")
             if localAddress?.isEmpty != false {
-                onLog("未检测到本机 Wi-Fi 地址：请先在 设置 → Wi-Fi 加入仪表热点（iteAP 或 ZXMOTO-…）再启动")
+                onLog("未检测到本机 Wi-Fi 地址：请先在 设置 → Wi-Fi 加入车机热点（iteAP 或 ZXMOTO-…）再启动")
             }
             networkQueue.async { [self] in runMirror() }
             controlQueue.async { [self] in runControl() }
@@ -276,7 +276,7 @@ final class EylinkOutput {
             }
             queue.asyncAfter(deadline: .now() + 12) { [weak self] in
                 guard let self, self.active, !self.mirrorReady, !self.configured else { return }
-                self.report("ZXMOTO 仪表未连接：请确认已加入仪表热点（iteAP 或 ZXMOTO-…），并查看连接日志里的 errno 提示")
+                self.report("ZXMOTO 车机未连接：请确认已加入车机热点（iteAP 或 ZXMOTO-…），并查看连接日志里的 errno 提示")
             }
         }
 
@@ -327,7 +327,7 @@ final class EylinkOutput {
                     try socket.connect(localIP: bindAddress, remoteIP: targetAddress, port: 11111, timeout: 3)
                     mirrorAttempts = 0
                     mirrorReady = true
-                    report("EYLink 镜像通道已连接，正在请求仪表开启投屏…")
+                    report("EYLink 镜像通道已连接，正在请求车机开启投屏…")
                     onLog("EYLink 镜像 TCP 11111 已连接")
                     beginStartTimer()
                     readMirror(socket)
@@ -338,7 +338,7 @@ final class EylinkOutput {
                     onLog("EYLink 镜像连接失败：\(describeSocketError(error))")
                     if Self.isPermissionError(error) { noteLocalNetworkBlocked() }
                     if mirrorAttempts >= 3 {
-                        report("ZXMOTO 仪表 11111 连接失败：\(describeSocketError(error))")
+                        report("ZXMOTO 车机 11111 连接失败：\(describeSocketError(error))")
                         mirrorAttempts = 0
                     }
                 }
@@ -371,7 +371,7 @@ final class EylinkOutput {
                         queue.async { [weak self] in self?.handleOK(packet) }
                     } else if head[0] == 0x54, head[1] == 0x50 {
                         _ = try mirrorNext(socket, count: 13)
-                        onLog("EYLink 仪表使用 TP 旧格式，暂不支持")
+                        onLog("EYLink 车机使用 TP 旧格式，暂不支持")
                     } else if head[0] == 0xAA, head[1] == 0xBB {
                         let tail = try mirrorNext(socket, count: 2)
                         guard tail[0] == 0xCC, tail[1] == 0x0F else { continue }
@@ -463,7 +463,7 @@ final class EylinkOutput {
 
         private static func errnoText(_ code: Int32) -> String {
             switch code {
-            case ECONNREFUSED: return "仪表端口未开放或被拒绝，可能需官方 App/BLE 先触发投屏"
+            case ECONNREFUSED: return "车机端口未开放或被拒绝，可能需官方 App/BLE 先触发投屏"
             case ETIMEDOUT: return "连接超时，目标 IP 无响应"
             case EHOSTUNREACH: return "主机不可达"
             case ENETUNREACH, ENETDOWN: return "网络不可达，请检查热点、网段与本地网络权限"
@@ -499,7 +499,7 @@ final class EylinkOutput {
             let width = landscapeWidth > 0 && landscapeHeight > 0 ? landscapeWidth : portraitWidth
             let height = landscapeWidth > 0 && landscapeHeight > 0 ? landscapeHeight : portraitHeight
             guard width >= 160, height >= 160, fps > 0 else {
-                onLog("EYLink 仪表返回了无效画面参数：\(width)×\(height) @ \(fps) FPS")
+                onLog("EYLink 车机返回了无效画面参数：\(width)×\(height) @ \(fps) FPS")
                 return
             }
             guard !configured else { return }
@@ -514,8 +514,8 @@ final class EylinkOutput {
             encoder?.invalidate()
             encoder = nil
             stopStartTimer()
-            report("仪表已就绪 · \(encodeWidth)×\(encodeHeight) · \(encodedFPS) FPS")
-            onLog("EYLink 编码参数：\(encodeWidth)×\(encodeHeight) @ \(encodedFPS) FPS，\(encodedBitrate) bps（CarPlay 画布 \(profile.width)×\(profile.height) → 仪表窗口 \(encodeWidth)×\(encodeHeight)，缩放 \(String(format: "%.3f", Double(encodeWidth) / Double(max(1, profile.width))))×）")
+            report("车机已就绪 · \(encodeWidth)×\(encodeHeight) · \(encodedFPS) FPS")
+            onLog("EYLink 编码参数：\(encodeWidth)×\(encodeHeight) @ \(encodedFPS) FPS，\(encodedBitrate) bps（CarPlay 画布 \(profile.width)×\(profile.height) → 车机窗口 \(encodeWidth)×\(encodeHeight)，缩放 \(String(format: "%.3f", Double(encodeWidth) / Double(max(1, profile.width))))×）")
             requestKeyframe()
         }
 
@@ -538,7 +538,7 @@ final class EylinkOutput {
                 let gap = now - lastDashHeartbeat
                 if gap > 6, now - lastGapHintLog > 10 {
                     lastGapHintLog = now
-                    onLog(String(format: "EYLink 仪表心跳间隔异常：%.1f 秒（正常约 2 秒），仪表侧可能卡顿", gap))
+                    onLog(String(format: "EYLink 车机心跳间隔异常：%.1f 秒（正常约 2 秒），车机侧可能卡顿", gap))
                 }
             }
             lastDashHeartbeat = now
@@ -553,7 +553,7 @@ final class EylinkOutput {
                 lastCarTimeAt = ProcessInfo.processInfo.systemUptime
             }
             if let version = json["ver"] as? String, !version.isEmpty {
-                onLog("EYLink 仪表心跳 ver=\(version)")
+                onLog("EYLink 车机心跳 ver=\(version)")
             }
         }
 
@@ -578,14 +578,14 @@ final class EylinkOutput {
             startAttempts += 1
             if startAttempts > 15 {
                 stopStartTimer()
-                report("仪表未响应投屏请求（已重发 15 次 MIRROR_START），请确认仪表在投屏导航页面")
+                report("车机未响应投屏请求（已重发 15 次 MIRROR_START），请确认车机在投屏导航页面")
                 return
             }
             if startAttempts == 1 {
-                report("正在请求仪表开启投屏…")
+                report("正在请求车机开启投屏…")
             }
             // 官方 App 在每次 sendStartMirror 时都重置 startTime；视频时间戳必须与
-            // 仪表心跳里的 carTime 用同一条时间轴，否则会永久进入“只发关键帧”的追帧模式。
+            // 车机心跳里的 carTime 用同一条时间轴，否则会永久进入“只发关键帧”的追帧模式。
             startTime = ProcessInfo.processInfo.systemUptime
             waitingForKeyFrameAfterLag = false
             let packet = EylinkPacket.mirrorStart(width: requestWidth, height: requestHeight)
@@ -595,7 +595,7 @@ final class EylinkOutput {
                 catch { self.onLog("EYLink MIRROR_START 发送失败：\(self.describeSocketError(error))") }
             }
             if startAttempts == 1 {
-                onLog("EYLink 已发送 MIRROR_START（\(requestWidth)×\(requestHeight)，等待仪表 OK）")
+                onLog("EYLink 已发送 MIRROR_START（\(requestWidth)×\(requestHeight)，等待车机 OK）")
             }
         }
 
@@ -639,12 +639,12 @@ final class EylinkOutput {
             if let carTime, carTime != 0 {
                 let lag = abs(Int(timestamp) - carTime)
                 if lag > 60_000 {
-                    // 仪表的 timestamp 可能是另一个时钟域（例如 epoch 秒/毫秒）。
+                    // 车机的 timestamp 可能是另一个时钟域（例如 epoch 秒/毫秒）。
                     // 此时按官方“延迟 >2s 只发关键帧”会永久卡在关键帧，直接关闭追帧判断。
                     self.carTime = nil
-                    onLog("EYLink 仪表时间戳与本地时间轴不同，已关闭追帧判断（仪表值 \(carTime)）")
+                    onLog("EYLink 车机时间戳与本地时间轴不同，已关闭追帧判断（车机值 \(carTime)）")
                 } else if lag > 2000 {
-                    // 仪表时钟已经跑远：先丢非关键帧，等下一个 IDR 再恢复。
+                    // 车机时钟已经跑远：先丢非关键帧，等下一个 IDR 再恢复。
                     waitingForKeyFrameAfterLag = true
                 }
             }
@@ -664,7 +664,7 @@ final class EylinkOutput {
                 return
             }
             // 官方 Android 每 2 秒补一个 WIDTH_HEIGHT，参考实现也把它放在首个 IDR 前。
-            // 这里按横屏（长边在前）上报手机窗口尺寸，便于仪表决定镜像区域的摆放。
+            // 这里按横屏（长边在前）上报手机窗口尺寸，便于车机决定镜像区域的摆放。
             let now = ProcessInfo.processInfo.systemUptime
             if now - lastSizeReport >= 2 {
                 lastSizeReport = now
@@ -821,9 +821,9 @@ final class EylinkOutput {
             }
         }
 
-        /// 把 CarPlay 解码帧缩放成仪表协商尺寸。
+        /// 把 CarPlay 解码帧缩放成车机协商尺寸。
         ///
-        /// 正常路径：CarPlay 画布 1600×736 与仪表窗口 800×368 宽高比完全一致，
+        /// 正常路径：CarPlay 画布 1600×736 与车机窗口 800×368 宽高比完全一致，
         /// 直接用 Accelerate（vImage）做 0.5 倍缩放，目标 buffer 从 CVPixelBufferPool 复用。
         /// 旧实现每帧 `CVPixelBufferCreate` + 软件 `CIContext.render`，在实车上观察到内存
         /// 以约 70–100 MB/s 增长（iOS 27，被 jetsam 杀掉），因此改为池化 + vImage。
@@ -895,7 +895,7 @@ final class EylinkOutput {
             return pool
         }
 
-        /// 仅当 CarPlay 画布与仪表窗口宽高比不一致时使用的旧 CoreImage 路径。
+        /// 仅当 CarPlay 画布与车机窗口宽高比不一致时使用的旧 CoreImage 路径。
         private func fittedImageCompat(_ image: CVPixelBuffer, width: Int, height: Int) throws -> CVPixelBuffer {
             var buffer: CVPixelBuffer?
             let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA,
@@ -930,7 +930,7 @@ final class EylinkOutput {
                 let (skipped, sent, megabytes, writeErrors) = lock.withLock {
                     (skipCount, sentFrames, Double(sentBytes) / 1_048_576, sendErrors)
                 }
-                var heartbeat = "，仪表心跳 \(dashHeartbeatCount) 次"
+                var heartbeat = "，车机心跳 \(dashHeartbeatCount) 次"
                 if mirrorReady, lastDashHeartbeat > 0 {
                     heartbeat += String(format: "（最近 %.1f 秒前）", now - lastDashHeartbeat)
                 }
@@ -940,8 +940,8 @@ final class EylinkOutput {
             }
             if mirrorReady, configured, lastDashHeartbeat > 0,
                now - lastDashHeartbeat > 60, now - lastReconnect > 30 {
-                onLog("EYLink 仪表心跳已停止 \(Int(now - lastDashHeartbeat)) 秒，重建镜像连接…")
-                reconnectStream(reason: "仪表心跳超时")
+                onLog("EYLink 车机心跳已停止 \(Int(now - lastDashHeartbeat)) 秒，重建镜像连接…")
+                reconnectStream(reason: "车机心跳超时")
                 return
             }
             if footprint > 1200, now - lastPipelineRebuild > 10 {

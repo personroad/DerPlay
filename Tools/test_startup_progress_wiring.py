@@ -80,7 +80,7 @@ assert all(label not in general_rows for label in ("关注作者", "请我喝杯
 assert general_rows.index('CWL("使用说明")') < general_rows.index('CWL("深色模式")')
 assert "SettingsSection(appearanceRows + generalRows)" in general_rows
 assert general_rows.index('CWL("画中画")') < general_rows.index('] + projectionActivitySettingsRow() + [') < general_rows.index('CWL("MFi 证书管理")') < general_rows.index('CWL("关于")')
-assert 'CWL("仪表自动启动（实验）")' not in general_rows
+assert 'CWL("车机自动启动（实验）")' not in general_rows
 activity = host.split("private func projectionActivitySettingsRow()", 1)[1].split("private func projectionActivityBatterySections()", 1)[0]
 assert '#available(iOS 16.2, *)' in activity and 'return []' in activity
 assert '.control(CWL("灵动岛与实时活动")' in activity and '.page(' not in activity
@@ -105,7 +105,7 @@ assert "SettingsSection([batterySettingsRow()])" in root_settings
 assert "batterySettingsRow()" not in connection_rows
 assert "if supportsInstrumentAutoStart {\n                sections.append(instrumentAutoStartSection(control: connectionAutoStartSwitch))" in connection_rows
 instrument = host.split("private func instrumentAutoStartSection(control: UISwitch)", 1)[1].split("private func aboutDeviceSection()", 1)[0]
-assert 'CWL("仪表自动启动（实验）")' in instrument and 'CWL("检测到仪表后自动启动")' in instrument
+assert 'CWL("车机自动启动（实验）")' in instrument and 'CWL("检测到车机后自动启动")' in instrument
 assert 'for control in [instrumentAutoStartSwitch, connectionAutoStartSwitch]' in host
 assert 'control.addTarget(self, action: #selector(instrumentAutoStartChanged(_:)), for: .valueChanged)' in host
 vehicle_rows = root_settings.split("let vehicleRows: [SettingsRow] = [", 1)[1].split("var upstreamNetwork", 1)[0]

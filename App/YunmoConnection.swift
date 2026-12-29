@@ -45,10 +45,10 @@ final class YunmoConnection: @unchecked Sendable {
             try checkLocked()
             log("Yunmo handshake state modeConfirmed=\(confirmed) dimensions=\(size.map { "\($0.0)×\($0.1)" } ?? "missing")")
             guard let size, confirmed || kove625X else {
-                throw TailingError.timeout("Yunmo 仪表未确认显示模式或尺寸，请确认仪表处于互联页面")
+                throw TailingError.timeout("Yunmo 车机未确认显示模式或尺寸，请确认车机处于互联页面")
             }
             if !confirmed {
-                log("Yunmo 625X 未收到显示模式确认，按仪表报告的 \(size.0)×\(size.1) 尝试发送 JPEG")
+                log("Yunmo 625X 未收到显示模式确认，按车机报告的 \(size.0)×\(size.1) 尝试发送 JPEG")
             }
             log("Yunmo 协商 \(size.0)×\(size.1)，JPEG，发送窗口2")
             return size
@@ -70,12 +70,12 @@ final class YunmoConnection: @unchecked Sendable {
                     }
                 case 0xa0:
                     if f.payload.first == 6 { confirmed = true }
-                    else if f.payload.first == 5 || f.payload.first == 2 { error = TailingError.protocolFailure("仪表已退出画面投屏") }
+                    else if f.payload.first == 5 || f.payload.first == 2 { error = TailingError.protocolFailure("车机已退出画面投屏") }
                     else if let id = YunmoProtocol.ack(f.payload), Int64(id) <= sent, Int64(id) > acked {
                         if kove625X && acked < 0 { log("Yunmo 625X 收到首个 JPEG ACK，帧号 \(id)") }
                         acked = Int64(id); lastAck = ProcessInfo.processInfo.systemUptime
                     }
-                case 0x34: error = TailingError.protocolFailure("Yunmo 仪表拒绝显示请求")
+                case 0x34: error = TailingError.protocolFailure("Yunmo 车机拒绝显示请求")
                 default: break
                 }
                 condition.broadcast(); let failed = error != nil; condition.unlock()

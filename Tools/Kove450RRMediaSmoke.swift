@@ -190,7 +190,7 @@ final class VideoPeer {
             try expect(peer.observations.get().count == count, label)
         }
         output.append(Data([0x44,0x22]), codec: .h264, keyframe: false)
-        try peer.wait("decode failure requests IDR") { requests.get() > 0 && state.get() == CWL("仪表已连接，等待有效 CarPlay 关键帧…") }
+        try peer.wait("decode failure requests IDR") { requests.get() > 0 && state.get() == CWL("车机已连接，等待有效 CarPlay 关键帧…") }
         try assertPaused("decode failure stops cached frames")
         Thread.sleep(forTimeInterval: 0.15) // allow decoder's existing 0.5 s retry backoff
         append(try source.frame(phase: 1, key: true))

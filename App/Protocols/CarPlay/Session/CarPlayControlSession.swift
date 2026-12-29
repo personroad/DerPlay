@@ -182,7 +182,7 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 if type == "modesChanged", let params = command["params"] as? [String: Any] {
                     // Observe documented resource ownership and app-state transitions only.
                     // No invented changeModes request, route selection, or acknowledgement.
-                    if nativeAccessoryInputUnavailable != nil {
+                    if audioEnabled || nativeAccessoryInputUnavailable != nil {
                         for state in params["appStates"] as? [[String: Any]] ?? [] {
                             let evidence = ["appStateID", "state", "speechMode", "entity"].compactMap { key -> String? in
                                 guard let value = state[key] as? NSNumber else { return nil }

@@ -170,7 +170,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         let policy = EasyConnPeerPolicy(localIP: localIP, expectedHost: targetIP,
                                         allowLoopbackForTesting: allowLoopbackForTesting)
         guard targetIP.isEmpty || policy.allows(targetIP) else {
-            throw TailingError.protocolFailure("指定仪表地址不在当前 Wi-Fi 子网")
+            throw TailingError.protocolFailure("指定车机地址不在当前 Wi-Fi 子网")
         }
         let signer: any HuidSigner
         switch Self.processSigner {
@@ -249,7 +249,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                 self?.handle(event)
             }
         }
-        log("[EasyConn] 启动：本机=\(localIP)，网关=\(gateway ?? "子网推导")，仪表=\(targetIP.isEmpty ? "自动发现" : targetIP)，Bonjour + 网关探测 + 同网段备用端口扫描，profile=\(Self.profileOverride(automatic: automaticProfile, advanced: usesAdvancedEasyConnProfile)?.rawValue ?? "auto")")
+        log("[EasyConn] 启动：本机=\(localIP)，网关=\(gateway ?? "子网推导")，车机=\(targetIP.isEmpty ? "自动发现" : targetIP)，Bonjour + 网关探测 + 同网段备用端口扫描，profile=\(Self.profileOverride(automatic: automaticProfile, advanced: usesAdvancedEasyConnProfile)?.rawValue ?? "auto")")
         engine.start()
         let deadline = Date().addingTimeInterval(45)
         while !closed && failure == nil && (canvas == nil || !started) {
@@ -321,9 +321,9 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                     format: "H.264 \(canvas.width)x\(canvas.height) submittedToTransport",
                     now: ProcessInfo.processInfo.systemUptime)
             }
-            message = "[OpenCfMoto PXC 发送统计] 已写入TCP=\(stats.framesSent)帧 / \(stats.bytesSent)字节，关键帧=\(stats.keyframesSent)，空拉帧=\(stats.missedPulls)；TCP写入不等于仪表已显示"
+            message = "[OpenCfMoto PXC 发送统计] 已写入TCP=\(stats.framesSent)帧 / \(stats.bytesSent)字节，关键帧=\(stats.keyframesSent)，空拉帧=\(stats.missedPulls)；TCP写入不等于车机已显示"
         case .dashIdentified(let info):
-            message = "[OpenCfMoto PXC 仪表] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
+            message = "[OpenCfMoto PXC 车机] \(info.huName)，channel=\(info.channel)，profile=\(info.profile.rawValue)"
         }
         condition.broadcast(); condition.unlock()
         if let learnedCanvas, remembersGenericCanvas {
@@ -349,11 +349,11 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         // Keep the shared per-edge + total-pixel safety budget, but do not apply the
         // landscape 2160-pixel height cap to portrait sessions (e.g. 1072×2336).
         if automaticProfile && !AutomotiveEasyConnAdapter.allowsOutput(width: next.width, height: next.height) {
-            failure = TailingError.protocolFailure("亿连仪表协商画布尺寸超出安全范围（单边 240–4096，总像素不超过 3840×2160）")
+            failure = TailingError.protocolFailure("亿连车机协商画布尺寸超出安全范围（单边 240–4096，总像素不超过 3840×2160）")
             condition.broadcast(); condition.unlock(); return
         }
         if let previous = canvas, previous.width != next.width || previous.height != next.height {
-            failure = TailingError.protocolFailure("仪表会话内修改画布，请重新开启输出")
+            failure = TailingError.protocolFailure("车机会话内修改画布，请重新开启输出")
         }
         canvas = next
         if !closed, failure == nil, let provider = startupPictureProvider,
@@ -478,7 +478,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             // terminal failures still wake this worker immediately.
             if automaticProfile { condition.wait() }
             else if !condition.wait(until: deadline) {
-                throw TailingError.timeout("OpenCfMoto PXC 未收到仪表114拉帧请求，阶段：\(stateText)")
+                throw TailingError.timeout("OpenCfMoto PXC 未收到车机114拉帧请求，阶段：\(stateText)")
             }
         }
         try checkLocked()
