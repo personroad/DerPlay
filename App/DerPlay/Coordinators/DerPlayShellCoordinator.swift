@@ -73,9 +73,9 @@ final class PersistentVideoHost: UIView {
     private var homeLayoutTransactionActive = false
     var isAnimatingHomePreview: Bool { homePreviewAnimationID != nil }
     // Transient status text must not resize/rotate the preview above it. Use
-    // the two permanent menu rows for the portrait fitting calculation; the
-    // scroll view accommodates any extra status rows beneath them.
-    var dashboardBaseHeight: CGFloat { dashboardHost?.baseHeight ?? 117 }
+    // a stable reserve for the mode and ordinary status lines; the scroll view
+    // accommodates longer messages without changing preview orientation.
+    var dashboardBaseHeight: CGFloat { max(96, dashboardHost?.baseHeight ?? 0) }
 
     func finishDashboardHeightAnimation() { dashboardHost?.finishHeightAnimation() }
     func setDashboardRootTransitionActive(_ active: Bool) { dashboardHost?.setRootTransitionActive(active) }
@@ -317,8 +317,6 @@ final class PersistentVideoHost: UIView {
 
     func makeDashboard(on owner: UIViewController, canAnimate: @escaping () -> Bool, actions: DerPlayHomeActions) -> UIHostingController<DerPlayGlassDashboard> {
         let host = HomeDashboardHostingController(rootView: DerPlayGlassDashboard(state: dashboardState,
-            settings: { DerPlayHaptics.lightImpact(); actions.settings() },
-            connection: { DerPlayHaptics.lightImpact(); actions.connection() },
             importCertificate: actions.importCertificate,
             copyBrowserAddress: actions.copyBrowserAddress,
             onMeasured: { [weak self] in self?.dashboardHost?.receiveMeasurement($0) }))
@@ -333,6 +331,18 @@ final class PersistentVideoHost: UIView {
         host.sizingOptions = []
         host.view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         host.installHeightConstraint()
+        return host
+    }
+
+    func makeHomeSettingsDock(on owner: UIViewController, connection: @escaping () -> Void,
+                              settings: @escaping () -> Void) -> UIHostingController<DerPlayHomeSettingsDock> {
+        let host = UIHostingController(rootView: DerPlayHomeSettingsDock(state: dashboardState,
+            connection: connection, settings: settings))
+        owner.addChild(host)
+        if #available(iOS 16.4, macCatalyst 16.4, *) { host.safeAreaRegions = [] }
+        host.view.backgroundColor = .clear
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        host.sizingOptions = []
         return host
     }
 
@@ -432,13 +442,13 @@ final class PersistentVideoHost: UIView {
 // second intrinsicContentSize animator, snapshots, or replacement glass view.
 @MainActor private final class HomeDashboardHostingController: UIHostingController<DerPlayGlassDashboard> {
     var canAnimate: () -> Bool = { false }
-    private(set) var baseHeight: CGFloat = 117
+    private(set) var baseHeight: CGFloat = 24
     private var heightConstraint: NSLayoutConstraint?
     private var pendingMeasurement: DerPlayDashboardMeasurement?
     private var measurementScheduled = false
     private var rootTransitionActive = false
     private var measuredWidth: CGFloat?
-    private var targetHeight: CGFloat = 117
+    private var targetHeight: CGFloat = 96
     private var motion: DerPlayDashboardHeightMotion?
     private var startedAt: CFTimeInterval = 0
     private var displayLink: CADisplayLink?

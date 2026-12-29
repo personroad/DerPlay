@@ -258,7 +258,9 @@ assert 'if self.running {' in summary and '— FPS' not in summary
 assert 'startupHint.text' not in summary, 'home card contains only the canonical status rows and browser address'
 assert 'self.videoOutputSwitch.isOn && self.running' in summary
 view=read('App/DerPlay/Views/DerPlayGlassUI.swift')
-assert 'if !state.statusLines.isEmpty || state.browserCopyAddress != nil' in view
+status_view = view.split('struct DerPlayGlassDashboard: View', 1)[1].split('// A bar item', 1)[0]
+assert 'ForEach(Array(state.statusLines.enumerated())' in status_view
+assert 'glassEffect' not in status_view and 'menuRow' not in status_view
 assert view.index('ForEach(Array(state.statusLines.enumerated())') < view.index('if let address = state.browserCopyAddress, let label = state.browserCopyAddressLabel')
 assert 'index == min(1, state.statusLines.count - 1)' not in view
 assert 'copyBrowserAddress(address)' in view

@@ -22,8 +22,8 @@ import SwiftUI
     static let accent = UIColor { t in
         t.userInterfaceStyle == .dark ? UIColor(white: 0.94, alpha: 1) : UIColor(white: 0.23, alpha: 1)
     }
-    static let startGreen = UIColor(red: 52.0 / 255, green: 199.0 / 255, blue: 89.0 / 255, alpha: 1)
-    static let stopRed = UIColor(red: 255.0 / 255, green: 59.0 / 255, blue: 48.0 / 255, alpha: 1)
+    static let startGreen = UIColor.systemGreen
+    static let stopRed = UIColor.systemRed
     // Keep old SDKs and iOS 16–25 on the original controls.
     static var usesNativeButtonGlass: Bool {
         #if compiler(>=6.2)
@@ -226,97 +226,128 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     }
 }
 
-@MainActor struct DerPlayGlassDashboard: View {
+// The status and the two navigation actions are deliberately separate surfaces.
+// Status belongs to the scroll column; the compact glass dock belongs to the
+// root safe area. Neither owns the live video or the projection session.
+@MainActor struct DerPlayHomeSettingsDock: View {
     @ObservedObject var state: DerPlayGlassDashboardState
-    let settings: () -> Void
     let connection: () -> Void
-    let importCertificate: () -> Void
-    let copyBrowserAddress: (String) -> Void
-    let onMeasured: (DerPlayDashboardMeasurement) -> Void
-    @Environment(\.colorScheme) private var scheme
+    let settings: () -> Void
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private func menuRow(_ title: String, symbol: String, value: String = "", action: @escaping () -> Void) -> some View {
+    private func entry(_ title: String, symbol: String, identifier: String,
+                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).font(.system(size: 19)).frame(width: 24)
-                Text(title).font(.body).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 6)
-                if !value.isEmpty { Text(value).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true) }
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            VStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 24, weight: .medium))
+                    .accessibilityHidden(true)
+                Text(title).font(.caption).fontWeight(.medium)
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
-            .padding(.vertical, 4)
-            .frame(minHeight: 58)
+            .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity, minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
     }
+
+    private var entries: some View {
+        HStack(spacing: 0) {
+            entry(CWL("连接"), symbol: "car.fill", identifier: "derplay.home.connection", action: connection)
+                .accessibilityValue(Text(state.mode))
+            entry(CWL("设置"), symbol: "gearshape.fill", identifier: "derplay.home.settings", action: settings)
+        }
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, minHeight: 64, maxHeight: 64)
+        // Keep labels inside this compact control at large text sizes. VoiceOver
+        // retains the full labels and the current mode; the settings pages retain Dynamic Type.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    @ViewBuilder var body: some View {
+        if reduceTransparency {
+            entries.background(Color(uiColor: .secondarySystemBackground), in: Capsule())
+        } else {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, macCatalyst 26.0, *) {
+                // One system material, two independent accessible Buttons. No
+                // fake highlights, selected tab, custom border or glass per item.
+                entries.glassEffect(.regular.interactive(), in: .capsule)
+            } else {
+                entries.background(.regularMaterial, in: Capsule())
+            }
+            #else
+            entries.background(.regularMaterial, in: Capsule())
+            #endif
+        }
+    }
+}
+
+@MainActor struct DerPlayGlassDashboard: View {
+    @ObservedObject var state: DerPlayGlassDashboardState
+    let importCertificate: () -> Void
+    let copyBrowserAddress: (String) -> Void
+    let onMeasured: (DerPlayDashboardMeasurement) -> Void
+
     private var rows: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                menuRow(CWL("通用"), symbol: "gearshape", action: settings)
-                Divider()
-                menuRow(CWL("连接设置"), symbol: "car", value: state.mode, action: connection)
-            }
-            .background {
-                GeometryReader { proxy in
-                    Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
-                        value: DerPlayDashboardMeasurement(baseHeight: proxy.size.height))
+        VStack(alignment: .leading, spacing: 5) {
+            // Keep the selected mode visible after removing the old settings row.
+            Text(state.mode).font(.headline).foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
+                            value: DerPlayDashboardMeasurement(baseHeight: proxy.size.height))
+                    }
+                }
+            ForEach(Array(state.statusLines.enumerated()), id: \.offset) { _, line in
+                if state.needsCertificate && line == CWL("需要导入 MFi 证书") {
+                    Button(action: importCertificate) {
+                        HStack {
+                            Text(line).font(.subheadline)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            if !state.statusLines.isEmpty || state.browserCopyAddress != nil {
-                VStack(spacing: 0) {
-                    Divider()
-                    VStack(alignment: .leading, spacing: 5) {
-                        ForEach(Array(state.statusLines.enumerated()), id: \.offset) { _, line in
-                            if state.needsCertificate && line == CWL("需要导入 MFi 证书") {
-                                Button(action: importCertificate) {
-                                    HStack {
-                                        Text(line).font(.subheadline)
-                                        Spacer()
-                                        Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                                    }
-                                    .foregroundStyle(.secondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                            } else {
-                                Text(line).font(.subheadline).foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                        // Browser-only action follows the three canonical status rows.
-                        // Its presence is independent of whether a measurement exists yet.
-                        if let address = state.browserCopyAddress, let label = state.browserCopyAddressLabel {
-                            Button {
-                                copyBrowserAddress(address)
-                            } label: {
-                                Text(state.browserAddressCopied ? CWL("访问地址已复制") : label)
-                                    .font(.subheadline)
-                                    .underline(false)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(CWL("复制访问地址"))
-                        }
-                    }.padding(.vertical, 14)
+            // Browser-only action follows the three canonical status rows.
+            if let address = state.browserCopyAddress, let label = state.browserCopyAddressLabel {
+                Button {
+                    copyBrowserAddress(address)
+                } label: {
+                    Text(state.browserAddressCopied ? CWL("访问地址已复制") : label)
+                        .font(.subheadline)
+                        .underline(false)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityHint(CWL("复制访问地址"))
             }
         }
-        .padding(.horizontal, 16)
-        .foregroundStyle(.primary)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 4)
     }
-    // Measure ideal row height before applying the fixed visible viewport.
-    // The frame accepts exactly the hosting view's height, anchors all rows
-    // at the top, and clips content to the same rounded rectangle as the glass.
-    // In particular, fixedSize on the rows must not escape this viewport.
-    private var expandedRows: some View {
+
+    var body: some View {
+        // Measure the unclipped rows before applying the single UIKit-owned
+        // viewport. No card/material or separate intrinsic height animation.
         rows.fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background {
@@ -327,39 +358,12 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
             }
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
                    alignment: .topLeading)
-            .clipShape(RoundedRectangle(cornerRadius: 23))
-            .contentShape(RoundedRectangle(cornerRadius: 23))
-    }
-    @ViewBuilder var body: some View {
-        Group {
-            // Compile old SDKs without referencing the iOS 26 API. Reduced transparency gets solid fill.
-            if reduceTransparency {
-                expandedRows.background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 23))
-                    .shadow(color: .black.opacity(scheme == .dark ? 0.60 : 0.25), radius: 20, x: 0, y: 12)
-            } else {
-                #if compiler(>=6.2)
-                if #available(iOS 26.0, macCatalyst 26.0, *) {
-                    // Regular glass keeps the menu text legible over the varying backdrop.
-                    // Let the system supply depth; do not add another large drop shadow.
-                    expandedRows.glassEffect(.regular, in: .rect(cornerRadius: 23))
-                } else {
-                    fallback
-                }
-                #else
-                fallback
-                #endif
+            .clipped()
+            .transaction { transaction in
+                transaction.animation = nil
+                transaction.disablesAnimations = true
             }
-        }
-        .transaction { transaction in
-            transaction.animation = nil
-            transaction.disablesAnimations = true
-        }
-        .onPreferenceChange(DerPlayDashboardMeasurementKey.self, perform: onMeasured)
-    }
-    private var fallback: some View {
-        expandedRows.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 23))
-            .overlay(RoundedRectangle(cornerRadius: 23).strokeBorder(.white.opacity(0.18), lineWidth: 0.8))
-            .shadow(color: .black.opacity(scheme == .dark ? 0.65 : 0.25), radius: 20, x: 0, y: 12)
+            .onPreferenceChange(DerPlayDashboardMeasurementKey.self, perform: onMeasured)
     }
 }
 

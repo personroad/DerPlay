@@ -1163,7 +1163,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         refreshHomePlaybackMaterial()
         startButton.configuration?.image = UIImage(systemName: "play.fill")
         startButton.configuration?.imagePadding = 8
-        startButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 18, leading: 24, bottom: 18, trailing: 24)
+        startButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 24)
         startButton.translatesAutoresizingMaskIntoConstraints = false
 
         let browserIcon = UIImageView(image: UIImage(systemName: "globe"))
@@ -1352,7 +1352,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         logView.heightAnchor.constraint(equalToConstant: 220).isActive = true
         transportProbeButton.addTarget(self, action: #selector(testSameDeviceTransport), for: .touchUpInside)
         stack.axis = .vertical; stack.alignment = .fill; stack.distribution = .fill
-        stack.spacing = 24; stack.setCustomSpacing(24, after: previewRow)
+        stack.spacing = 24; stack.setCustomSpacing(20, after: previewRow)
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.setContentHuggingPriority(.defaultLow, for: .horizontal)
         stack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -1366,9 +1366,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeContainer.addSubview(scroll); scroll.addSubview(stack)
         playbackHomeSlot.translatesAutoresizingMaskIntoConstraints = false
         homeContainer.addSubview(playbackHomeSlot)
+        let settingsDockHost = derPlayShell.makeHomeSettingsDock(on: self,
+            connection: { [weak self] in self?.openConnectionLayer() },
+            settings: { [weak self] in self?.revealSettings() })
+        let settingsDock = settingsDockHost.view!
+        homeContainer.addSubview(settingsDock)
+        settingsDockHost.didMove(toParent: self)
         homeVideoScroll = scroll
         let homeColumnWidth = stack.widthAnchor.constraint(equalToConstant: min(max(0, view.bounds.width - 32), 720))
         homeDashboardWidthConstraint = homeColumnWidth
+        let playbackWidth = playbackHomeSlot.widthAnchor.constraint(equalToConstant: 260)
+        playbackWidth.priority = .defaultHigh
+        let dockWidth = settingsDock.widthAnchor.constraint(equalToConstant: 180)
+        dockWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
             derPlayTitle.topAnchor.constraint(equalTo: homeSafeAreaGuide.topAnchor),
             derPlayTitle.leadingAnchor.constraint(equalTo: homeSafeAreaGuide.leadingAnchor, constant: 16),
@@ -1376,10 +1386,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             derPlayTitle.heightAnchor.constraint(equalToConstant: 44),
             scroll.topAnchor.constraint(equalTo: derPlayTitle.bottomAnchor),
             scroll.bottomAnchor.constraint(equalTo: playbackHomeSlot.topAnchor, constant: -8),
-            playbackHomeSlot.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -8),
-            playbackHomeSlot.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
-            playbackHomeSlot.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80),
+            playbackHomeSlot.bottomAnchor.constraint(equalTo: settingsDock.topAnchor, constant: -18),
+            playbackHomeSlot.centerXAnchor.constraint(equalTo: homeSafeAreaGuide.centerXAnchor),
+            playbackHomeSlot.widthAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.widthAnchor, constant: -32),
+            playbackWidth,
+            playbackHomeSlot.heightAnchor.constraint(equalToConstant: 56),
+            settingsDock.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -8),
+            settingsDock.centerXAnchor.constraint(equalTo: homeSafeAreaGuide.centerXAnchor),
+            settingsDock.widthAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.widthAnchor, constant: -24),
+            dockWidth,
+            settingsDock.heightAnchor.constraint(equalToConstant: 64),
             scroll.leadingAnchor.constraint(equalTo: homeContainer.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: homeContainer.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 16),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -32),
@@ -2349,7 +2365,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if let scroll = homeVideoScroll, scroll.bounds.height > 0 {
             let measured = derPlayShell.dashboardBaseHeight
             let dashboardHeight = measured.isFinite && measured > 0 ? measured : 220
-            available = scroll.bounds.height - dashboardHeight - 16 - 32 - 24
+            available = scroll.bounds.height - dashboardHeight - 16 - 32 - 20
         }
         return DerPlayShellCoordinator.homePreviewPresentation(width: 1, height: ratio,
             columnWidth: width, availableHeight: available)
@@ -5973,7 +5989,7 @@ extension ReceiverViewController {
     // MARK: Root
 
     fileprivate func rootSettingsPage(connectionOnly: Bool = false) -> SettingsPageController {
-        SettingsPageController(title: connectionOnly ? CWL("连接设置") : CWL("通用"),
+        SettingsPageController(title: connectionOnly ? CWL("连接设置") : CWL("设置"),
                                balancesRootHeader: true) { [unowned self] in
             if connectionOnly {
                 let selector = SettingsRow.page(CWL("互联模式"), icon: ("car", .systemBlue), detail: { [unowned self] in
@@ -6282,8 +6298,6 @@ extension ReceiverViewController {
         derPlayShell.makeDashboard(on: self, canAnimate: { [weak self] in
             self?.homeDashboardCanAnimateContent == true
         }, actions: DerPlayHomeActions(
-            settings: { [weak self] in self?.revealSettings() },
-            connection: { [weak self] in self?.openConnectionLayer() },
             importCertificate: { [weak self] in self?.revealSettings(certificate: true) },
             copyBrowserAddress: { [weak self] address in
                 guard let self, self.running, self.outputMode == .browser,
