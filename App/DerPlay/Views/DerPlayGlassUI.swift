@@ -11,7 +11,15 @@ import SwiftUI
 @MainActor enum DerPlayGlassPalette {
     // The home canvas follows the approved deep-crimson player reference in
     // both appearance modes; settings sheets keep their separate neutral tint.
-    static let canvas = UIColor(red: 0.50, green: 0.14, blue: 0.14, alpha: 1)
+    static let canvas = UIColor.black
+    // One palette for the SwiftUI canvas and the window rotation backing.
+    static let homeGradientColors: [UIColor] = [
+        .black,
+        UIColor(red: 0.13, green: 0.025, blue: 0.035, alpha: 1),
+        UIColor(red: 0.37, green: 0.045, blue: 0.075, alpha: 1),
+        UIColor(red: 0.57, green: 0.065, blue: 0.10, alpha: 1)
+    ]
+    static let homeGradientLocations: [CGFloat] = [0, 0.28, 0.68, 1]
     // A single tint over the native sheet material; no separate navigation blur.
     static let sheetTint = UIColor { t in
         t.userInterfaceStyle == .dark ? UIColor(white: 0.18, alpha: 1) : UIColor(red: 0.90, green: 0.92, blue: 0.94, alpha: 1)
@@ -68,8 +76,8 @@ import SwiftUI
     }
     // R161: preview cards only; leave other glass surfaces unchanged.
     static func previewShadow(_ view: UIView) {
-        shadow(view, radius: 8, offset: 10)
-        view.layer.shadowOpacity = 0.22
+        shadow(view, radius: 18, offset: 10)
+        view.layer.shadowOpacity = 0.60
     }
     static func styleAction(_ button: UIButton, radius: CGFloat = 23) {
         button.configuration?.cornerStyle = .fixed
@@ -98,7 +106,6 @@ import SwiftUI
 /// UIWindow's flat fallback color at the edges.
 @MainActor final class DerPlayWindowBackdropView: UIView {
     private let baseGradient = CAGradientLayer()
-    private let radialGlow = CAGradientLayer()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -109,10 +116,7 @@ import SwiftUI
         backgroundColor = DerPlayGlassPalette.canvas
         baseGradient.startPoint = CGPoint(x: 0, y: 0)
         baseGradient.endPoint = CGPoint(x: 0, y: 1)
-        radialGlow.type = .radial
-        radialGlow.startPoint = CGPoint(x: 0.08, y: 0.78)
         layer.addSublayer(baseGradient)
-        layer.addSublayer(radialGlow)
         updateGradientColors()
     }
 
@@ -123,8 +127,6 @@ import SwiftUI
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         baseGradient.frame = bounds
-        radialGlow.frame = bounds
-        radialGlow.endPoint = CGPoint(x: 380 / max(1, bounds.width), y: 0.78)
         updateGradientColors()
         CATransaction.commit()
     }
@@ -137,16 +139,8 @@ import SwiftUI
     }
 
     private func updateGradientColors() {
-        let top = UIColor(red: 0.49, green: 0.14, blue: 0.14, alpha: 1)
-        let middle = UIColor(red: 0.54, green: 0.18, blue: 0.17, alpha: 1)
-        let bottom = UIColor(red: 0.58, green: 0.24, blue: 0.23, alpha: 1)
-        baseGradient.colors = [top.cgColor, middle.cgColor, bottom.cgColor]
-        baseGradient.locations = [0, 0.58, 1]
-        radialGlow.colors = [
-            UIColor(red: 0.83, green: 0.30, blue: 0.28, alpha: 0.18).cgColor,
-            UIColor(red: 0.83, green: 0.30, blue: 0.28, alpha: 0).cgColor
-        ]
-        radialGlow.locations = [0, 1]
+        baseGradient.colors = DerPlayGlassPalette.homeGradientColors.map { $0.cgColor }
+        baseGradient.locations = DerPlayGlassPalette.homeGradientLocations.map { NSNumber(value: Double($0)) }
     }
 }
 
@@ -162,18 +156,12 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
     }
 }
 
-struct DerPlayGlassBackdrop: View {
+@MainActor struct DerPlayGlassBackdrop: View {
     var body: some View {
-        ZStack {
-            LinearGradient(stops: [
-                .init(color: Color(red: 0.49, green: 0.14, blue: 0.14), location: 0),
-                .init(color: Color(red: 0.54, green: 0.18, blue: 0.17), location: 0.58),
-                .init(color: Color(red: 0.58, green: 0.24, blue: 0.23), location: 1)
-            ], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [
-                Color(red: 0.83, green: 0.30, blue: 0.28).opacity(0.18), .clear
-            ], center: .bottomLeading, startRadius: 8, endRadius: 520)
-        }
+        LinearGradient(stops: zip(DerPlayGlassPalette.homeGradientColors,
+                                  DerPlayGlassPalette.homeGradientLocations).map { pair in
+            Gradient.Stop(color: Color(uiColor: pair.0), location: pair.1)
+        }, startPoint: .top, endPoint: .bottom)
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
@@ -235,24 +223,20 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     let connection: () -> Void
     let settings: () -> Void
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    private var dockForeground: Color {
-        if reduceTransparency { return Color(uiColor: .label) }
-        if #available(iOS 26.0, macCatalyst 26.0, *) { return .white }
-        return Color(uiColor: .label)
-    }
+    private var dockForeground: Color { .white }
 
     private func entry(_ title: String, symbol: String, identifier: String,
                        action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 Image(systemName: symbol)
-                    .font(.system(size: 24, weight: .medium))
+                    .font(.system(size: 22, weight: .medium))
                     .accessibilityHidden(true)
-                Text(title).font(.caption).fontWeight(.medium)
+                Text(title).font(.caption2).fontWeight(.medium)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(dockForeground)
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -266,7 +250,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
             entry(CWL("设置"), symbol: "gearshape.fill", identifier: "derplay.home.settings", action: settings)
         }
         .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, minHeight: 64, maxHeight: 64)
+        .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
         // Keep labels inside this compact control at large text sizes. VoiceOver
         // retains the full labels and the current mode; the settings pages retain Dynamic Type.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -280,12 +264,12 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
             if #available(iOS 26.0, macCatalyst 26.0, *) {
                 // One system material, two independent accessible Buttons. No
                 // fake highlights, selected tab, custom border or glass per item.
-                entries.glassEffect(.regular.interactive(), in: .capsule)
+                entries.glassEffect(.clear.interactive(), in: .capsule)
             } else {
-                entries.background(.regularMaterial, in: Capsule())
+                entries.background(.ultraThinMaterial, in: Capsule())
             }
             #else
-            entries.background(.regularMaterial, in: Capsule())
+            entries.background(.ultraThinMaterial, in: Capsule())
             #endif
         }
     }
@@ -298,9 +282,9 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     let onMeasured: (DerPlayDashboardMeasurement) -> Void
 
     private var rows: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 6) {
             // Keep the selected mode visible after removing the old settings row.
-            Text(state.mode).font(.headline).foregroundStyle(.white)
+            Text(state.mode).font(.headline.weight(.medium)).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                 .background {
@@ -317,13 +301,13 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                         }
-                        .foregroundStyle(.white.opacity(0.88))
+                        .foregroundStyle(.white.opacity(0.78))
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Text(line).font(.subheadline).foregroundStyle(.white.opacity(0.88))
+                    Text(line).font(.subheadline).foregroundStyle(.white.opacity(0.78))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -337,7 +321,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
                     Text(state.browserAddressCopied ? CWL("访问地址已复制") : label)
                         .font(.subheadline)
                         .underline(false)
-                        .foregroundStyle(.white.opacity(0.88))
+                        .foregroundStyle(.white.opacity(0.78))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static wiring and layout model for the adaptive deep-red Liquid Glass home."""
+"""Static wiring and layout model for the adaptive black-to-crimson Liquid Glass home."""
 from pathlib import Path
 import json
 
@@ -14,13 +14,13 @@ backdrop = view.split('struct DerPlayGlassBackdrop: View', 1)[1].split('@MainAct
 
 # Bottom dock: one un-tinted native capsule with two independent actions.
 assert dock.count('.glassEffect(') == 1
-assert '.glassEffect(.regular.interactive(), in: .capsule)' in dock
+assert '.glassEffect(.clear.interactive(), in: .capsule)' in dock
 assert 'if #available(iOS 26.0, macCatalyst 26.0, *)' in dock and '#if compiler(>=6.2)' in dock
-assert 'if reduceTransparency' in dock and '.regularMaterial' in dock and '.secondarySystemBackground' in dock
-assert 'HStack(spacing: 0)' in dock and 'VStack(spacing: 4)' in dock
+assert 'if reduceTransparency' in dock and '.ultraThinMaterial' in dock and '.secondarySystemBackground' in dock
+assert 'HStack(spacing: 0)' in dock and 'VStack(spacing: 2)' in dock
 assert dock.index('Image(systemName: symbol)') < dock.index('Text(title)')
 assert 'entry(CWL("连接"), symbol: "car.fill"' in dock and 'entry(CWL("设置"), symbol: "gearshape.fill"' in dock
-assert 'minHeight: 56' in dock and 'minHeight: 64, maxHeight: 64' in dock
+assert 'minHeight: 44' in dock and 'minHeight: 52, maxHeight: 52' in dock
 assert 'Button(action: action)' in dock and '.accessibilityValue(Text(state.mode))' in dock
 assert 'dockForeground' in dock and '.white' in dock
 assert all(x not in dock for x in ('strokeBorder', '.shadow(', 'LinearGradient', 'Divider()', 'selectedIndex'))
@@ -30,21 +30,31 @@ assert all(x not in status for x in ('glassEffect', 'Material', 'RoundedRectangl
 assert 'Text(state.mode)' in status and 'state.statusLines.enumerated()' in status
 assert 'copyBrowserAddress(address)' in status and 'importCertificate' in status
 assert 'rowsSize: proxy.size' in status and '.clipped()' in status
-assert '.foregroundStyle(.white)' in status and '.white.opacity(0.88)' in status
+assert '.foregroundStyle(.white)' in status and '.white.opacity(0.78)' in status
 
-# Deep-red gradient is consistent between SwiftUI and the window fallback.
-assert 'Color(red: 0.49, green: 0.14, blue: 0.14)' in backdrop
-assert 'Color(red: 0.58, green: 0.24, blue: 0.23)' in backdrop
-assert 'UIColor(red: 0.50, green: 0.14, blue: 0.14, alpha: 1)' in view
-assert 'UIColor(red: 0.58, green: 0.24, blue: 0.23, alpha: 1)' in view
+# One vertical palette: black at the top, deep crimson at the bottom.
+assert 'static let canvas = UIColor.black' in view
+assert 'static let homeGradientLocations: [CGFloat] = [0, 0.28, 0.68, 1]' in view
+assert 'UIColor(red: 0.57, green: 0.065, blue: 0.10, alpha: 1)' in view
+assert 'startPoint: .top, endPoint: .bottom' in backdrop
+assert 'DerPlayGlassPalette.homeGradientColors' in backdrop
+assert 'DerPlayGlassPalette.homeGradientLocations' in backdrop
+assert 'baseGradient.colors = DerPlayGlassPalette.homeGradientColors' in view
+assert 'baseGradient.locations = DerPlayGlassPalette.homeGradientLocations' in view
+assert 'radialGlow' not in view
+assert 'derPlayTitle.text = "DerPlay"' in shell
+assert 'UIFont(name: "Georgia-BoldItalic", size: 44)' in shell
 assert 'derPlayTitle.textColor = .white' in shell
+assert 'host.overrideUserInterfaceStyle = .dark' in shell.split('func makeHomeSettingsDock', 1)[1].split('func updateVehicleCard', 1)[0]
+assert 'shadow(view, radius: 18, offset: 10)' in view and 'view.layer.shadowOpacity = 0.60' in view
+assert 'inlineVideoShadow.layer.shadowPath' in shell
 
-# Playback is an icon-only 76pt native tinted glass circle; no visible title label.
+# Playback is an icon-only 80pt native tinted glass capsule; no visible title label.
 assert 'startButton.configuration?.title = nil' in vc
 assert 'startButton.configuration?.image = nil' in vc
 assert 'startButton.configuration?.contentInsets = .zero' in vc
 assert 'playbackHomeSlot.widthAnchor.constraint(equalToConstant: 260)' in vc
-assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: 56)' in vc
+assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80)' in vc
 assert 'private let playbackTitle' not in view and 'playbackTitle' not in playback
 assert 'pointSize: 36' in playback and 'let iconSize = 36 - 12 * p' in playback
 assert 'button.accessibilityLabel = active ? CWL("停止 CarPlay") : CWL("启动 CarPlay")' in playback
@@ -77,11 +87,25 @@ preview_declaration = 'let previewWidth = previewRow.widthAnchor.constraint(equa
 assert vc.count(column_declaration) == vc.count(preview_declaration) == 1
 assert vc.index(column_declaration) < vc.index(preview_declaration), 'homeColumnWidth must be declared before previewWidth'
 assert vc.index(preview_declaration) < vc.index('homeDashboardWidthConstraint = homeColumnWidth')
-assert 'settingsDock.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -8)' in vc
-assert 'playbackHomeSlot.bottomAnchor.constraint(equalTo: settingsDock.topAnchor, constant: -18)' in vc
+assert 'settingsDock.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -2)' in vc
+assert 'playbackHomeSlot.bottomAnchor.constraint(equalTo: settingsDock.topAnchor, constant: -16)' in vc
 assert 'settingsDock.widthAnchor.constraint(equalToConstant: 180)' in vc
-assert 'settingsDock.heightAnchor.constraint(equalToConstant: 64)' in vc
+assert 'settingsDock.heightAnchor.constraint(equalToConstant: 52)' in vc
 assert 'settingsDock.widthAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.widthAnchor, constant: -24)' in vc
+
+assert 'titleTop.priority = .defaultHigh' in vc
+assert 'scrollMinimum.priority = UILayoutPriority(999)' in vc
+assert 'homeSafeAreaGuide.topAnchor, constant: 24' in vc
+assert 'derPlayTitle.heightAnchor.constraint(equalToConstant: 52)' in vc
+# Layout budget model including short landscape safe areas. Prefer 24pt top
+# gap, shrink toward 4pt if the scroll viewport would otherwise be too short.
+for safe_height in (240, 260, 280, 300, 320, 375, 600, 700, 800, 1000):
+    fixed = 52 + 80 + 16 + 52 + 2
+    top = max(4, min(24, safe_height - fixed - 80))
+    viewport = safe_height - fixed - top
+    assert viewport > 0
+    assert top == 24 if safe_height >= fixed + 80 + 24 else top <= 24
+    assert 52 < 80
 
 # Preserve the existing connection/settings callbacks, localization and sheet ownership.
 assert 'homeContainer.addSubview(settingsDock)' in vc
@@ -115,4 +139,4 @@ for viewport in (220, 260, 320, 420, 520, 640, 760, 900):
                     assert preview_width >= 120 and preview_width <= width
                 assert abs(preview_height / preview_width - aspect) < 1e-9
 
-print('PASS: native glass dock; icon-only tinted playback; deep-red canvas; three equal flexible gaps; aspect-preserving preview fit; 1,344 layout cases (model only)')
+print('PASS: native clear glass dock; icon-only 80pt tinted playback; vertical black-to-crimson canvas; three equal flexible gaps; aspect-preserving preview fit; 1,344 layout cases (model only)')

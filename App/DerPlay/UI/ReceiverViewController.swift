@@ -1409,23 +1409,31 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         playbackWidth.priority = .defaultHigh
         let dockWidth = settingsDock.widthAnchor.constraint(equalToConstant: 180)
         dockWidth.priority = .defaultHigh
+        // The portrait title gets breathing room; short landscape viewports
+        // may reclaim that spacing before compressing the scroll viewport.
+        let titleTop = derPlayTitle.topAnchor.constraint(equalTo: homeSafeAreaGuide.topAnchor, constant: 24)
+        titleTop.priority = .defaultHigh
+        let scrollMinimum = scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 80)
+        scrollMinimum.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
-            derPlayTitle.topAnchor.constraint(equalTo: homeSafeAreaGuide.topAnchor),
+            titleTop,
+            derPlayTitle.topAnchor.constraint(greaterThanOrEqualTo: homeSafeAreaGuide.topAnchor, constant: 4),
+            scrollMinimum,
             derPlayTitle.leadingAnchor.constraint(equalTo: homeSafeAreaGuide.leadingAnchor, constant: 16),
             derPlayTitle.trailingAnchor.constraint(equalTo: homeSafeAreaGuide.trailingAnchor, constant: -16),
-            derPlayTitle.heightAnchor.constraint(equalToConstant: 44),
+            derPlayTitle.heightAnchor.constraint(equalToConstant: 52),
             scroll.topAnchor.constraint(equalTo: derPlayTitle.bottomAnchor),
             scroll.bottomAnchor.constraint(equalTo: playbackHomeSlot.topAnchor),
-            playbackHomeSlot.bottomAnchor.constraint(equalTo: settingsDock.topAnchor, constant: -18),
+            playbackHomeSlot.bottomAnchor.constraint(equalTo: settingsDock.topAnchor, constant: -16),
             playbackHomeSlot.centerXAnchor.constraint(equalTo: homeSafeAreaGuide.centerXAnchor),
             playbackHomeSlot.widthAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.widthAnchor, constant: -32),
             playbackWidth,
-            playbackHomeSlot.heightAnchor.constraint(equalToConstant: 56),
-            settingsDock.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -8),
+            playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80),
+            settingsDock.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -2),
             settingsDock.centerXAnchor.constraint(equalTo: homeSafeAreaGuide.centerXAnchor),
             settingsDock.widthAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.widthAnchor, constant: -24),
             dockWidth,
-            settingsDock.heightAnchor.constraint(equalToConstant: 64),
+            settingsDock.heightAnchor.constraint(equalToConstant: 52),
             scroll.leadingAnchor.constraint(equalTo: homeContainer.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: homeContainer.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),

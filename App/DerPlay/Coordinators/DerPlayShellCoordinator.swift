@@ -270,7 +270,9 @@ final class PersistentVideoHost: UIView {
     func makeHomeTitle() -> UILabel {
         let derPlayTitle = UILabel()
         derPlayTitle.text = "DerPlay"
-        derPlayTitle.font = UIFont.systemFont(ofSize: 36, weight: .bold)
+        // Georgia is supplied by iOS; no bundled font or custom text raster.
+        derPlayTitle.font = UIFont(name: "Georgia-BoldItalic", size: 44)
+            ?? UIFont.systemFont(ofSize: 44, weight: .bold)
         derPlayTitle.textColor = .white
         derPlayTitle.adjustsFontSizeToFitWidth = true
         derPlayTitle.minimumScaleFactor = 0.75
@@ -344,6 +346,9 @@ final class PersistentVideoHost: UIView {
             connection: connection, settings: settings))
         owner.addChild(host)
         if #available(iOS 16.4, macCatalyst 16.4, *) { host.safeAreaRegions = [] }
+        // The home gradient is always dark, independent of the settings theme.
+        // Keep only this host dark so native glass does not become a light pink pill.
+        host.overrideUserInterfaceStyle = .dark
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false
         host.sizingOptions = []
