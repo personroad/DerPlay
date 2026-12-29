@@ -109,7 +109,7 @@ import SwiftUI
 }
 
 // Player-style control card: a native material backing below the existing
-// interactive Liquid Glass controls, not another overlapping Liquid Glass lens.
+// icon-only side actions and tinted playback control, not another glass lens.
 // It never participates in hit testing or the playback button's panel motion.
 @MainActor final class DerPlayHomeControlCard: UIView {
     private let material = UIVisualEffectView(effect: nil)
@@ -280,50 +280,25 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     }
 }
 
-// The status and the two navigation actions are deliberately separate surfaces.
-// Status belongs to the scroll column; the compact glass dock belongs to the
-// root safe area. Neither owns the live video or the projection session.
+// The status belongs to the scroll column; the icon-only navigation actions
+// sit on the shared player material card. No extra glass or visible labels.
 @MainActor struct DerPlayHomeSettingsDock: View {
     @ObservedObject var state: DerPlayGlassDashboardState
     let isConnection: Bool
     let action: () -> Void
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    private var dockForeground: Color { .white }
 
-    private var entry: some View {
+    var body: some View {
         Button(action: action) {
-            VStack(spacing: 2) {
-                Image(systemName: isConnection ? "car.fill" : "gearshape.fill")
-                    .font(.system(size: 22, weight: .medium))
-                    .accessibilityHidden(true)
-                Text(isConnection ? CWL("连接") : CWL("设置"))
-                    .font(.caption2).fontWeight(.medium)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(dockForeground)
-            .frame(width: 52, height: 52)
-            .contentShape(Circle())
+            Image(systemName: isConnection ? "car.fill" : "gearshape.fill")
+                .font(.system(size: 26, weight: .medium))
+                .foregroundStyle(Color.white)
+                .frame(width: 52, height: 52)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(isConnection ? CWL("连接") : CWL("设置")))
         .accessibilityIdentifier(isConnection ? "derplay.home.connection" : "derplay.home.settings")
         .accessibilityValue(Text(isConnection ? state.mode : ""))
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-    }
-
-    @ViewBuilder var body: some View {
-        if reduceTransparency {
-            entry.background(Color(uiColor: .secondarySystemBackground), in: Circle())
-        } else {
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, macCatalyst 26.0, *) {
-                entry.glassEffect(.clear.interactive(), in: .circle)
-            } else {
-                entry.background(.ultraThinMaterial, in: Circle())
-            }
-            #else
-            entry.background(.ultraThinMaterial, in: Circle())
-            #endif
-        }
     }
 }
 

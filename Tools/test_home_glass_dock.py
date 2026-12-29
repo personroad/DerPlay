@@ -12,17 +12,18 @@ status = view.split('struct DerPlayGlassDashboard: View', 1)[1].split('// A bar 
 playback = view.split('final class ConnectionControlLayer:', 1)[1].split('final class DerPlayPreviewMark', 1)[0]
 backdrop = view.split('struct DerPlayGlassBackdrop: View', 1)[1].split('@MainActor final class DerPlayGlassDashboardState', 1)[0]
 
-# Each 52pt circle is its own native clear glass button.
-assert dock.count('.glassEffect(') == 1
-assert '.glassEffect(.clear.interactive(), in: .circle)' in dock
-assert 'if #available(iOS 26.0, macCatalyst 26.0, *)' in dock and '#if compiler(>=6.2)' in dock
-assert 'if reduceTransparency' in dock and '.ultraThinMaterial' in dock and '.secondarySystemBackground' in dock
-assert 'VStack(spacing: 2)' in dock and '.frame(width: 52, height: 52)' in dock
-assert dock.index('Image(systemName:') < dock.index('Text(isConnection ? CWL')
-assert '"car.fill" : "gearshape.fill"' in dock and 'CWL("连接") : CWL("设置")' in dock
-assert 'Button(action: action)' in dock and '.accessibilityValue(Text(isConnection ? state.mode : ""))' in dock
-assert 'dockForeground' in dock and '.white' in dock
-assert all(x not in dock for x in ('strokeBorder', '.shadow(', 'LinearGradient', 'Divider()', 'selectedIndex'))
+# Icon-only side actions share the player material backing; no nested glass,
+# fallback fill, border or visible text. Preserve full hit targets and a11y.
+assert 'Image(systemName: isConnection ? "car.fill" : "gearshape.fill")' in dock
+assert '.font(.system(size: 26, weight: .medium))' in dock
+assert '.frame(width: 52, height: 52)' in dock and '.contentShape(Rectangle())' in dock
+assert 'Button(action: action)' in dock and '.buttonStyle(.plain)' in dock
+assert '.accessibilityLabel(Text(isConnection ? CWL("连接") : CWL("设置")))' in dock
+assert '.accessibilityValue(Text(isConnection ? state.mode : ""))' in dock
+assert 'derplay.home.connection' in dock and 'derplay.home.settings' in dock
+assert '.foregroundStyle(Color.white)' in dock
+assert all(x not in dock for x in ('glassEffect', '.background(', '.overlay(', 'Material', 'VStack', 'Circle()', 'strokeBorder', '.shadow(', 'LinearGradient', 'Divider()', 'selectedIndex'))
+assert dock.count('Text(') == 2  # accessibility only
 
 # Plain single-line status, exact content, scroll only for overflow.
 marquee = view.split('struct DerPlayHomeMarquee: View', 1)[1].split('// Fixed-height', 1)[0]
@@ -200,4 +201,4 @@ for safe_width in (240, 280, 320, 375, 393, 430, 600, 720):
     card_width = primary + 2*52 + 2*12 + 2*12
     assert primary >= 44 and card_width <= safe_width - 32
     assert 80 + 2*15 == 110
-print('PASS: player material card, two native clear circles, aligned playback, single-line status, portrait split and 1,344 layout cases (static/model only)')
+print('PASS: player material card, two icon-only side actions, aligned playback, single-line status, portrait split and 1,344 layout cases (static/model only)')
