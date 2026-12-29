@@ -180,6 +180,7 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
 @MainActor final class DerPlayGlassDashboardState: ObservableObject {
     struct Content: Equatable {
         var statusLines: [String] = []
+        var showsIdleLyrics = false
         var needsCertificate = false
         var browserCopyAddress: String?
         var browserCopyAddressLabel: String?
@@ -285,6 +286,53 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     }
 }
 
+// Fixed-height, purely presentational lyric viewport. Time determines positions
+// directly, so the dashboard's existing no-layout-animation transaction stays intact.
+@MainActor private struct DerPlayIdleLyrics: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var startedAt = Date()
+    private let rowHeight: CGFloat = 44
+    static let viewportHeight: CGFloat = 88
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: reduceMotion ? DerPlayHomeViewModel.idleLyricInterval : 1.0 / 30.0,
+                                paused: scenePhase != .active)) { context in
+            let position = DerPlayHomeViewModel.idleLyricPosition(elapsed: context.date.timeIntervalSince(startedAt))
+            let lyrics = DerPlayHomeViewModel.idleLyrics
+            let progress = reduceMotion ? 0 : CGFloat(position.progress)
+            ZStack {
+                ForEach(-1..<3, id: \.self) { relative in
+                    let index = (position.index + relative + lyrics.count) % lyrics.count
+                    let distance = CGFloat(relative) - progress
+                    Text(lyrics[index])
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: rowHeight)
+                        .opacity(reduceMotion ? (relative == 0 ? 1 : 0) : Double(max(0, 1 - abs(distance) * 0.72)))
+                        .offset(y: distance * rowHeight)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.viewportHeight)
+            .clipped()
+            .mask {
+                LinearGradient(stops: [.init(color: .clear, location: 0),
+                                       .init(color: .black, location: 0.25),
+                                       .init(color: .black, location: 0.75),
+                                       .init(color: .clear, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(DerPlayHomeViewModel.idleLyrics.joined()))
+    }
+}
+
 @MainActor struct DerPlayGlassDashboard: View {
     @ObservedObject var state: DerPlayGlassDashboardState
     let importCertificate: () -> Void
@@ -348,7 +396,22 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     var body: some View {
         // Measure the unclipped rows before applying the single UIKit-owned
         // viewport. No card/material or separate intrinsic height animation.
-        rows.fixedSize(horizontal: false, vertical: true)
+        Group {
+            if state.content.showsIdleLyrics {
+                DerPlayIdleLyrics()
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 4)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
+                                value: DerPlayDashboardMeasurement(baseHeight: 24, rowsSize: proxy.size))
+                        }
+                    }
+            } else {
+                rows
+            }
+        }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background {
                 GeometryReader { proxy in

@@ -57,6 +57,22 @@ check(segments.written(sequence: UInt32.max) == nil, "retransmission not a new f
 check(segments.written(sequence: 3) == jpeg, "second completed frame")
 check(segments.written(sequence: 99) == nil, "unrelated control/retired segment")
 print("PASS: output telemetry persistence, pause/resume, format/session reset, FPS and KCP completion")
+// Exercise the real idle-lyric phase model, including the seamless wrap.
+let lyrics = DerPlayHomeViewModel.idleLyrics
+check(lyrics.joined() == "鲁迅说过。能连CarPlay的车才叫车。现在请启动您那辆不能连CarPlay的废铁。打开它的彩电。打开能玩游戏的麒麟科技CarLife或亿连。接着在本软件“连接中”选择相应的麒麟科技。添加您废铁上的wifi。回到主页。启动老年人采用的CarPlay", "exact user text")
+let interval = DerPlayHomeViewModel.idleLyricInterval
+let travel = DerPlayHomeViewModel.idleLyricTravel
+for i in 0..<lyrics.count {
+    let start = Double(i) * interval
+    let held = DerPlayHomeViewModel.idleLyricPosition(elapsed: start + 0.5)
+    let moving = DerPlayHomeViewModel.idleLyricPosition(elapsed: start + interval - travel / 2)
+    check(held.index == i && held.progress == 0, "line hold")
+    check(moving.index == i && abs(moving.progress - 0.5) < 0.000001, "upward phase midpoint")
+    let next = DerPlayHomeViewModel.idleLyricPosition(elapsed: start + interval + 0.01)
+    check(next.index == (i + 1) % lyrics.count && next.progress == 0, "next line and wrap")
+}
+check(DerPlayHomeViewModel.idleLyricPosition(elapsed: -.infinity).index == 0, "invalid elapsed")
+print("PASS: exact idle lyrics, nine lines, hold/travel/loop timing")
 // Exercise the production dashboard presentation, including the actual English catalog.
 let catalog = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! [String: Any]
 let strings = catalog["strings"] as! [String: Any]

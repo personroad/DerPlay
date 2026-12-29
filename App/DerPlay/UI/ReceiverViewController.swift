@@ -137,7 +137,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var carLifeSourceRecoveryAttempted = false
     private let wifiPathMonitor = NWPathMonitor(requiredInterfaceType: .wifi)
     private var networkStartupTask: Task<Void, Never>?
-    private var waitingForNetwork = false { didSet { refreshHomePlaybackMaterial() } }
+    private var waitingForNetwork = false { didSet { refreshHomePlaybackMaterial(); scheduleDashboardRefresh() } }
     private var networkStartupRecovery = NetworkStartupRecovery()
     private var localStartupID: UUID?
     private let aspectRatioControl = ChoiceMenu(items: [CWL("预设比例")] + ReceiverConfiguration.aspectRatios.map(\.title))
@@ -6327,11 +6327,19 @@ extension ReceiverViewController {
 
     private func scheduleDashboardRefresh() {
         derPlayShell.scheduleDashboardStatus { [weak self] in
-            guard let self else { return ([], nil, false) }
+            guard let self else { return ([], nil, false, false) }
             let needsCertificate = self.projectionAvailable && self.requiresProjectionIdentity && self.identity == nil && !self.derPlayIdentityImporting && !self.running && !self.waitingForNetwork
-            if !self.projectionAvailable { return ([self.projectionUnavailableMessage], nil, false) }
-            if self.derPlayIdentityImporting { return ([CWL("验证中…")], nil, false) }
-            if needsCertificate { return ([CWL("需要导入 MFi 证书")], nil, true) }
+            if !self.projectionAvailable { return ([self.projectionUnavailableMessage], nil, false, false) }
+            if self.derPlayIdentityImporting { return ([CWL("验证中…")], nil, false, false) }
+            if needsCertificate { return ([CWL("需要导入 MFi 证书")], nil, true, false) }
+
+            // Idle-only copy replaces all ordinary rows, never startup/network
+            // diagnostics or the certificate action. An explicit start resumes status.
+            let idleMessages = [CWL("已停止"), CWL("准备就绪"), CWL("可以开始连接"), CWL("请选择接收端")]
+            let idleMessage = self.statusLabel.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !self.running && !self.waitingForNetwork && (idleMessage.isEmpty || idleMessages.contains(idleMessage)) {
+                return ([], nil, false, true)
+            }
 
             // Canonical order: CarPlay, selected peer, actual output. A network wait
             // must not show a previous run's peer or output values.
@@ -6346,7 +6354,7 @@ extension ReceiverViewController {
             }
             let address = self.outputMode == .browser && self.videoOutputSwitch.isOn && self.running
                 ? self.browserURL : nil
-            return (lines, address, false)
+            return (lines, address, false, false)
         }
     }
 

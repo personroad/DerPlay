@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 view = (root / 'App/DerPlay/Views/DerPlayGlassUI.swift').read_text()
 vc = (root / 'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 shell = (root / 'App/DerPlay/Coordinators/DerPlayShellCoordinator.swift').read_text()
-dock = view.split('struct DerPlayHomeSettingsDock: View', 1)[1].split('struct DerPlayGlassDashboard: View', 1)[0]
+dock = view.split('struct DerPlayHomeSettingsDock: View', 1)[1].split('struct DerPlayIdleLyrics: View', 1)[0]
 status = view.split('struct DerPlayGlassDashboard: View', 1)[1].split('// A bar item', 1)[0]
 playback = view.split('final class ConnectionControlLayer:', 1)[1].split('final class DerPlayPreviewMark', 1)[0]
 backdrop = view.split('struct DerPlayGlassBackdrop: View', 1)[1].split('@MainActor final class DerPlayGlassDashboardState', 1)[0]
@@ -31,6 +31,17 @@ assert 'Text(state.mode)' in status and 'state.statusLines.enumerated()' in stat
 assert 'copyBrowserAddress(address)' in status and 'importCertificate' in status
 assert 'rowsSize: proxy.size' in status and '.clipped()' in status
 assert '.foregroundStyle(.white)' in status and '.white.opacity(0.78)' in status
+
+# Idle lyrics replace the entire ordinary status region without changing its 96pt budget.
+lyrics = view.split('struct DerPlayIdleLyrics: View', 1)[1].split('struct DerPlayIdleLyrics: View', 1)[0]
+assert 'state.content.showsIdleLyrics' in status and 'DerPlayIdleLyrics()' in status
+assert 'viewportHeight: CGFloat = 88' in lyrics and '.padding(.vertical, 4)' in status
+assert 'TimelineView(.animation' in lyrics and 'scenePhase != .active' in lyrics
+assert '.offset(y: distance * rowHeight)' in lyrics and '.clipped()' in lyrics and '.mask {' in lyrics
+assert 'accessibilityReduceMotion' in lyrics and 'accessibilityLabel' in lyrics
+assert 'if !self.running && !self.waitingForNetwork' in vc and 'return ([], nil, false, true)' in vc
+assert 'content.showsIdleLyrics = showsIdleLyrics' in shell
+assert vc.index('if needsCertificate { return ([CWL("需要导入 MFi 证书")], nil, true, false) }') < vc.index('return ([], nil, false, true)')
 
 # One vertical palette with a tinted top and stable lower field, shared by both renderers.
 import re

@@ -284,16 +284,17 @@ final class PersistentVideoHost: UIView {
 
     // The original R518 dashboard publishes its status region atomically.
     // Read the latest labels on the next turn, not the first notification's value.
-    func scheduleDashboardStatus(readContent: @escaping () -> ([String?], String?, Bool)) {
+    func scheduleDashboardStatus(readContent: @escaping () -> ([String?], String?, Bool, Bool)) {
         guard !dashboardStatusRefreshPending else { return }
         dashboardStatusRefreshPending = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.dashboardStatusRefreshPending = false
-            let (lines, address, needsCertificate) = readContent()
+            let (lines, address, needsCertificate, showsIdleLyrics) = readContent()
             var content = self.dashboardState.content
             content.statusLines = self.model.statusLines(lines)
             content.needsCertificate = needsCertificate
+            content.showsIdleLyrics = showsIdleLyrics
             if content.browserCopyAddress != address {
                 self.browserCopyFeedbackGeneration = UUID()
                 content.browserAddressCopied = false

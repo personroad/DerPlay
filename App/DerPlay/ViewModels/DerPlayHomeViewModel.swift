@@ -15,6 +15,30 @@ struct DerPlayHomeViewModel {
         return lines
     }
 
+    // User-authored playful copy, displayed only in the idle home status region.
+    static let idleLyrics = [
+        "鲁迅说过。",
+        "能连CarPlay的车才叫车。",
+        "现在请启动您那辆不能连CarPlay的废铁。",
+        "打开它的彩电。",
+        "打开能玩游戏的麒麟科技CarLife或亿连。",
+        "接着在本软件“连接中”选择相应的麒麟科技。",
+        "添加您废铁上的wifi。",
+        "回到主页。",
+        "启动老年人采用的CarPlay"
+    ]
+    static let idleLyricInterval: TimeInterval = 3.2
+    static let idleLyricTravel: TimeInterval = 0.65
+
+    static func idleLyricPosition(elapsed: TimeInterval) -> (index: Int, progress: Double) {
+        let time = elapsed.isFinite ? max(0, elapsed) : 0
+        let cycle = time.truncatingRemainder(dividingBy: idleLyricInterval * Double(idleLyrics.count))
+        let index = min(idleLyrics.count - 1, Int(cycle / idleLyricInterval))
+        let phase = cycle - Double(index) * idleLyricInterval
+        let t = max(0, min(1, (phase - idleLyricInterval + idleLyricTravel) / idleLyricTravel))
+        return (index, t * t * (3 - 2 * t))
+    }
+
     enum ConnectionKind: Equatable { case browser, carLife, carLink, easyConn, instrument }
 
     /// Presentation only: collapse protocol-specific status strings into one
