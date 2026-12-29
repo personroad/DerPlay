@@ -119,6 +119,20 @@ assert vc.index(preview_declaration) < vc.index('homeDashboardWidthConstraint = 
 assert 'playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -2)' in vc
 assert 'UIStackView(arrangedSubviews: [connectionButton, playbackHomeSlot, settingsButton])' in vc
 assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 12' in vc
+# A noninteractive native material backing surrounds the three controls.
+card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
+assert 'UIVisualEffectView(effect: nil)' in card
+assert 'UIBlurEffect(style: .systemUltraThinMaterialDark)' in card
+assert 'UIAccessibility.reduceTransparencyStatusDidChangeNotification' in card
+assert 'material.effect = reduced ? nil' in card and 'UIColor(white: 0.19, alpha: 1)' in card
+assert 'isUserInteractionEnabled = false' in card and 'accessibilityElementsHidden = true' in card
+assert 'layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath' in card
+assert 'playbackRow.isLayoutMarginsRelativeArrangement = true' in vc
+assert 'playbackRow.insetsLayoutMarginsFromSafeArea = false' in vc
+assert 'NSDirectionalEdgeInsets(top: 15, leading: 12, bottom: 15, trailing: 12)' in vc
+assert vc.index('homeContainer.addSubview(controlCard)') < vc.index('homeContainer.addSubview(playbackRow)')
+for edge in ('top', 'bottom', 'leading', 'trailing'):
+    assert f'controlCard.{edge}Anchor.constraint(equalTo: playbackRow.{edge}Anchor)' in vc
 for button in ('connectionButton', 'settingsButton'):
     assert f'{button}.widthAnchor.constraint(equalToConstant: 52)' in vc
     assert f'{button}.heightAnchor.constraint(equalToConstant: 52)' in vc
@@ -132,7 +146,7 @@ assert 'derPlayTitle.heightAnchor.constraint(equalToConstant: 52)' in vc
 # Layout budget model including short landscape safe areas. Prefer 24pt top
 # gap, shrink toward 4pt if the scroll viewport would otherwise be too short.
 for safe_height in (240, 260, 280, 300, 320, 375, 600, 700, 800, 1000):
-    fixed = 52 + 80 + 2
+    fixed = 52 + 80 + 2*15 + 2
     top = max(4, min(24, safe_height - fixed - 80))
     viewport = safe_height - fixed - top
     assert viewport > 0
@@ -182,6 +196,8 @@ for viewport in (220, 260, 320, 420, 520, 640, 760, 900):
                     gap = (viewport - content_height + gaps * 12) / gaps
                     assert gap >= 12 - 1e-9
 for safe_width in (240, 280, 320, 375, 393, 430, 600, 720):
-    primary = min(260, safe_width - 32 - 2*52 - 2*12)
-    assert primary >= 44 and primary + 2*52 + 24 <= safe_width - 32
-print('PASS: two native clear circles, aligned playback, single-line status, portrait split and 1,344 layout cases (model only)')
+    primary = min(260, safe_width - 32 - 2*52 - 2*12 - 2*12)
+    card_width = primary + 2*52 + 2*12 + 2*12
+    assert primary >= 44 and card_width <= safe_width - 32
+    assert 80 + 2*15 == 110
+print('PASS: player material card, two native clear circles, aligned playback, single-line status, portrait split and 1,344 layout cases (static/model only)')

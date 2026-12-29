@@ -108,6 +108,59 @@ import SwiftUI
     }
 }
 
+// Player-style control card: a native material backing below the existing
+// interactive Liquid Glass controls, not another overlapping Liquid Glass lens.
+// It never participates in hit testing or the playback button's panel motion.
+@MainActor final class DerPlayHomeControlCard: UIView {
+    private let material = UIVisualEffectView(effect: nil)
+    private let radius: CGFloat = 32
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        accessibilityElementsHidden = true
+        overrideUserInterfaceStyle = .dark
+        layer.cornerRadius = radius
+        layer.cornerCurve = .continuous
+        layer.masksToBounds = false
+        layer.borderColor = UIColor.white.withAlphaComponent(0.16).cgColor
+        layer.borderWidth = 0.7
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.24
+        layer.shadowRadius = 12
+        layer.shadowOffset = CGSize(width: 0, height: 4)
+        material.isUserInteractionEnabled = false
+        material.layer.cornerRadius = radius
+        material.layer.cornerCurve = .continuous
+        material.clipsToBounds = true
+        material.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(material)
+        NSLayoutConstraint.activate([
+            material.topAnchor.constraint(equalTo: topAnchor),
+            material.bottomAnchor.constraint(equalTo: bottomAnchor),
+            material.leadingAnchor.constraint(equalTo: leadingAnchor),
+            material.trailingAnchor.constraint(equalTo: trailingAnchor)
+        ])
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        refreshMaterial()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    @objc private func refreshMaterial() {
+        let reduced = UIAccessibility.isReduceTransparencyEnabled
+        material.effect = reduced ? nil : UIBlurEffect(style: .systemUltraThinMaterialDark)
+        backgroundColor = reduced ? UIColor(white: 0.19, alpha: 1) : .clear
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
+    }
+}
+
 /// The app preference must not override UIWindow or its navigation controller:
 /// their traits remain the unmodified system appearance source for CarPlay.
 /// A window-level copy of the home canvas. During native scene rotation the

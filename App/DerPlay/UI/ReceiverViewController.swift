@@ -1426,8 +1426,22 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         playbackRow.alignment = .center
         playbackRow.distribution = .fill
         playbackRow.spacing = 12
+        // One player-style card surrounds the three controls. Keep the existing
+        // playbackHomeSlot as the single geometry source for the moving button.
+        playbackRow.isLayoutMarginsRelativeArrangement = true
+        playbackRow.insetsLayoutMarginsFromSafeArea = false
+        playbackRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 15, leading: 12, bottom: 15, trailing: 12)
         playbackRow.translatesAutoresizingMaskIntoConstraints = false
+        let controlCard = DerPlayHomeControlCard(frame: .zero)
+        controlCard.translatesAutoresizingMaskIntoConstraints = false
+        homeContainer.addSubview(controlCard)
         homeContainer.addSubview(playbackRow)
+        NSLayoutConstraint.activate([
+            controlCard.topAnchor.constraint(equalTo: playbackRow.topAnchor),
+            controlCard.bottomAnchor.constraint(equalTo: playbackRow.bottomAnchor),
+            controlCard.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor),
+            controlCard.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor)
+        ])
         connectionHost.didMove(toParent: self)
         settingsHost.didMove(toParent: self)
         homeVideoScroll = scroll
