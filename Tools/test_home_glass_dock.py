@@ -70,6 +70,13 @@ assert 'dashboardLayoutHeight' in shell and 'homePreviewWidthConstraint' in vc
 assert 'let fittedWidth = min(width, max(120, maximumHeight / max(0.001, presentation.rowAspect)))' in vc
 assert 'homePreviewWidthConstraint?.constant = presentation.rowWidth' in vc
 assert 'homeColumnWidth' in vc and 'previewWidth' in vc
+# Build025 Hotfix1: parsing alone misses use-before-declaration diagnostics.
+# Keep the width constraint declaration ahead of the preview's first use.
+column_declaration = 'let homeColumnWidth = stack.widthAnchor.constraint(equalToConstant: min(max(0, view.bounds.width - 32), 720))'
+preview_declaration = 'let previewWidth = previewRow.widthAnchor.constraint(equalToConstant: homeColumnWidth.constant)'
+assert vc.count(column_declaration) == vc.count(preview_declaration) == 1
+assert vc.index(column_declaration) < vc.index(preview_declaration), 'homeColumnWidth must be declared before previewWidth'
+assert vc.index(preview_declaration) < vc.index('homeDashboardWidthConstraint = homeColumnWidth')
 assert 'settingsDock.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -8)' in vc
 assert 'playbackHomeSlot.bottomAnchor.constraint(equalTo: settingsDock.topAnchor, constant: -18)' in vc
 assert 'settingsDock.widthAnchor.constraint(equalToConstant: 180)' in vc

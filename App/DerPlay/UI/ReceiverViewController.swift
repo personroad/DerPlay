@@ -1352,6 +1352,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         videoHeight.isActive = true
         derPlayShell.installHomePreview(in: inlineVideoContainer, cornerRadius: 22)
         stack.insertArrangedSubview(previewRow, at: 1)
+        let homeColumnWidth = stack.widthAnchor.constraint(equalToConstant: min(max(0, view.bounds.width - 32), 720))
         let previewWidth = previewRow.widthAnchor.constraint(equalToConstant: homeColumnWidth.constant)
         previewWidth.priority = UILayoutPriority(999)
         previewWidth.isActive = true
@@ -1403,7 +1404,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeContainer.addSubview(settingsDock)
         settingsDockHost.didMove(toParent: self)
         homeVideoScroll = scroll
-        let homeColumnWidth = stack.widthAnchor.constraint(equalToConstant: min(max(0, view.bounds.width - 32), 720))
         homeDashboardWidthConstraint = homeColumnWidth
         let playbackWidth = playbackHomeSlot.widthAnchor.constraint(equalToConstant: 260)
         playbackWidth.priority = .defaultHigh
