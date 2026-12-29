@@ -11,15 +11,22 @@ import SwiftUI
 @MainActor enum DerPlayGlassPalette {
     // The home canvas follows the approved deep-crimson player reference in
     // both appearance modes; settings sheets keep their separate neutral tint.
-    static let canvas = UIColor.black
-    // One palette for the SwiftUI canvas and the window rotation backing.
+    // Player-reference tone curve: dark tinted top (not pure black), a
+    // smooth rise through the preview, then a stable muted crimson lower field.
+    // Fixed theme, independent of the live video; no frame sampling or blur.
+    static let canvas = UIColor(red: 0.15, green: 0.045, blue: 0.05, alpha: 1)
+    // Shared by SwiftUI and the window rotation backing. The lower plateau
+    // keeps the controls on one quiet color rather than a continuously brightening ramp.
     static let homeGradientColors: [UIColor] = [
-        .black,
-        UIColor(red: 0.13, green: 0.025, blue: 0.035, alpha: 1),
-        UIColor(red: 0.37, green: 0.045, blue: 0.075, alpha: 1),
-        UIColor(red: 0.57, green: 0.065, blue: 0.10, alpha: 1)
+        canvas,
+        UIColor(red: 0.19, green: 0.055, blue: 0.065, alpha: 1),
+        UIColor(red: 0.29, green: 0.075, blue: 0.09, alpha: 1),
+        UIColor(red: 0.43, green: 0.10, blue: 0.12, alpha: 1),
+        UIColor(red: 0.54, green: 0.125, blue: 0.145, alpha: 1),
+        UIColor(red: 0.58, green: 0.14, blue: 0.16, alpha: 1),
+        UIColor(red: 0.58, green: 0.14, blue: 0.16, alpha: 1)
     ]
-    static let homeGradientLocations: [CGFloat] = [0, 0.28, 0.68, 1]
+    static let homeGradientLocations: [CGFloat] = [0, 0.12, 0.25, 0.40, 0.53, 0.64, 1]
     // A single tint over the native sheet material; no separate navigation blur.
     static let sheetTint = UIColor { t in
         t.userInterfaceStyle == .dark ? UIColor(white: 0.18, alpha: 1) : UIColor(red: 0.90, green: 0.92, blue: 0.94, alpha: 1)
@@ -76,8 +83,11 @@ import SwiftUI
     }
     // R161: preview cards only; leave other glass surfaces unchanged.
     static func previewShadow(_ view: UIView) {
-        shadow(view, radius: 18, offset: 10)
-        view.layer.shadowOpacity = 0.60
+        // Use a broad, soft dark shadow like the reference album cover.
+        // The existing rounded shadowPath tracks the preview geometry; the
+        // video stays clipped independently, without a glow, outline or bezel.
+        shadow(view, radius: 16, offset: 8)
+        view.layer.shadowOpacity = 0.68
     }
     static func styleAction(_ button: UIButton, radius: CGFloat = 23) {
         button.configuration?.cornerStyle = .fixed

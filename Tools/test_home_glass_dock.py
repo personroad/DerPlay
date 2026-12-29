@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static wiring and layout model for the adaptive black-to-crimson Liquid Glass home."""
+"""Static wiring and layout model for the adaptive tinted-to-crimson Liquid Glass home."""
 from pathlib import Path
 import json
 
@@ -32,10 +32,23 @@ assert 'copyBrowserAddress(address)' in status and 'importCertificate' in status
 assert 'rowsSize: proxy.size' in status and '.clipped()' in status
 assert '.foregroundStyle(.white)' in status and '.white.opacity(0.78)' in status
 
-# One vertical palette: black at the top, deep crimson at the bottom.
-assert 'static let canvas = UIColor.black' in view
-assert 'static let homeGradientLocations: [CGFloat] = [0, 0.28, 0.68, 1]' in view
-assert 'UIColor(red: 0.57, green: 0.065, blue: 0.10, alpha: 1)' in view
+# One vertical palette with a tinted top and stable lower field, shared by both renderers.
+import re
+palette = view.split('static let homeGradientColors: [UIColor] = [', 1)[1].split(']', 1)[0]
+canvas = view.split('static let canvas = ', 1)[1].splitlines()[0]
+def rgb(line):
+    return tuple(float(v) for v in re.search(r'red: ([0-9.]+), green: ([0-9.]+), blue: ([0-9.]+)', line).groups())
+colors = [rgb(canvas)] + [rgb(line) for line in palette.splitlines() if 'UIColor(' in line]
+locations = [float(x) for x in view.split('static let homeGradientLocations: [CGFloat] = [', 1)[1].split(']', 1)[0].split(',')]
+assert len(colors) == len(locations) == 7
+assert locations[0] == 0 and locations[-1] == 1
+assert all(a < b for a, b in zip(locations, locations[1:]))
+assert all(0 <= c <= 1 for color in colors for c in color)
+assert all(r > g and r > b > g for r, g, b in colors)
+assert all(all(a <= b for a, b in zip(left, right)) for left, right in zip(colors, colors[1:]))
+assert 0.20 <= colors[0][0] / colors[-1][0] <= 0.30
+assert 0.60 <= locations[-2] <= 0.68 and colors[-2] == colors[-1]
+assert colors[3][0] / colors[-1][0] >= 0.70
 assert 'startPoint: .top, endPoint: .bottom' in backdrop
 assert 'DerPlayGlassPalette.homeGradientColors' in backdrop
 assert 'DerPlayGlassPalette.homeGradientLocations' in backdrop
@@ -46,7 +59,9 @@ assert 'derPlayTitle.text = "DerPlay"' in shell
 assert 'UIFont(name: "Georgia-BoldItalic", size: 44)' in shell
 assert 'derPlayTitle.textColor = .white' in shell
 assert 'host.overrideUserInterfaceStyle = .dark' in shell.split('func makeHomeSettingsDock', 1)[1].split('func updateVehicleCard', 1)[0]
-assert 'shadow(view, radius: 18, offset: 10)' in view and 'view.layer.shadowOpacity = 0.60' in view
+assert 'shadow(view, radius: 16, offset: 8)' in view and 'view.layer.shadowOpacity = 0.68' in view
+assert 'view.layer.masksToBounds = false' in view
+assert 'view.layer.shadowColor = UIColor.black.cgColor' in view
 assert 'inlineVideoShadow.layer.shadowPath' in shell
 
 # Playback is an icon-only 80pt native tinted glass capsule; no visible title label.
@@ -139,4 +154,4 @@ for viewport in (220, 260, 320, 420, 520, 640, 760, 900):
                     assert preview_width >= 120 and preview_width <= width
                 assert abs(preview_height / preview_width - aspect) < 1e-9
 
-print('PASS: native clear glass dock; icon-only 80pt tinted playback; vertical black-to-crimson canvas; three equal flexible gaps; aspect-preserving preview fit; 1,344 layout cases (model only)')
+print('PASS: native clear glass dock; icon-only 80pt tinted playback; reference-tone vertical crimson canvas with lower plateau; three equal flexible gaps; aspect-preserving preview fit; 1,344 layout cases (model only)')
