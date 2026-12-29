@@ -124,7 +124,7 @@ import SwiftUI
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
         layer.masksToBounds = false
-        layer.borderColor = UIColor.white.withAlphaComponent(0.16).cgColor
+        layer.borderColor = UIColor.white.withAlphaComponent(0.24).cgColor
         layer.borderWidth = 0.7
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.24
@@ -153,6 +153,8 @@ import SwiftUI
         let reduced = UIAccessibility.isReduceTransparencyEnabled
         material.effect = reduced ? nil : UIBlurEffect(style: .systemUltraThinMaterialDark)
         backgroundColor = reduced ? UIColor(white: 0.19, alpha: 1) : .clear
+        // A quiet highlight over the one native material, not another glass lens.
+        material.contentView.backgroundColor = reduced ? .clear : UIColor.white.withAlphaComponent(0.04)
     }
 
     override func layoutSubviews() {
@@ -434,15 +436,8 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Keep the selected mode visible after removing the old settings row.
-            DerPlayHomeMarquee(text: state.mode, font: .headline.weight(.medium), color: .white)
-                .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
-                            value: DerPlayDashboardMeasurement(baseHeight: proxy.size.height))
-                    }
-                }
+            // The selected mode now lives in the player control card; avoid
+            // repeating it in the status area, including split portrait mode.
             ForEach(Array(state.statusLines.enumerated()), id: \.offset) { _, line in
                 if state.needsCertificate && line == CWL("需要导入 MFi 证书") {
                     Button(action: importCertificate) {
@@ -476,6 +471,11 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 4)
+        .frame(minHeight: 24, alignment: .topLeading)
+        .background {
+            Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
+                value: DerPlayDashboardMeasurement(baseHeight: 24))
+        }
     }
 
     var body: some View {

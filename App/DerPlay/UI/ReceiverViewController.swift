@@ -414,6 +414,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var homeGeometryFrozen = false
     private var homeScrollWasEnabled = true
     private let playbackHomeSlot = UIView()
+    private let homeControlModeLabel = UILabel()
+    private weak var homePlaybackRow: UIStackView?
     private static let homeFlexibleGapMinimum: CGFloat = 12
     private var connectionControlLayer: ConnectionControlLayer?
     private var pendingFullscreenAfterConnectionClose = false
@@ -1421,22 +1423,51 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             action: { [weak self] in self?.revealSettings() })
         let connectionButton = connectionHost.view!
         let settingsButton = settingsHost.view!
-        let playbackRow = UIStackView(arrangedSubviews: [connectionButton, playbackHomeSlot, settingsButton])
+        let leftControlGap = UIView()
+        let rightControlGap = UIView()
+        leftControlGap.isUserInteractionEnabled = false
+        rightControlGap.isUserInteractionEnabled = false
+        let playbackRow = UIStackView(arrangedSubviews: [connectionButton, leftControlGap, playbackHomeSlot, rightControlGap, settingsButton])
+        homePlaybackRow = playbackRow
         playbackRow.axis = .horizontal
         playbackRow.alignment = .center
         playbackRow.distribution = .fill
-        playbackRow.spacing = 12
+        playbackRow.spacing = 0
         // One player-style card surrounds the three controls. Keep the existing
         // playbackHomeSlot as the single geometry source for the moving button.
         playbackRow.isLayoutMarginsRelativeArrangement = true
         playbackRow.insetsLayoutMarginsFromSafeArea = false
-        playbackRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 15, leading: 12, bottom: 15, trailing: 12)
+        playbackRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 55, leading: 12, bottom: 15, trailing: 12)
         playbackRow.translatesAutoresizingMaskIntoConstraints = false
         let controlCard = DerPlayHomeControlCard(frame: .zero)
         controlCard.translatesAutoresizingMaskIntoConstraints = false
         homeContainer.addSubview(controlCard)
         homeContainer.addSubview(playbackRow)
+        // Display the same resolved mode used by the connection settings,
+        // independently of the idle lyrics and status viewport. The backing
+        // is deliberately noninteractive; the header is its own accessible label.
+        homeControlModeLabel.translatesAutoresizingMaskIntoConstraints = false
+        homeControlModeLabel.font = .systemFont(ofSize: 20, weight: .semibold)
+        homeControlModeLabel.textColor = .white
+        homeControlModeLabel.textAlignment = .center
+        homeControlModeLabel.numberOfLines = 1
+        homeControlModeLabel.adjustsFontSizeToFitWidth = true
+        homeControlModeLabel.minimumScaleFactor = 0.65
+        homeControlModeLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        homeControlModeLabel.lineBreakMode = .byTruncatingTail
+        homeControlModeLabel.accessibilityIdentifier = "derplay.home.controlMode"
+        homeControlModeLabel.isUserInteractionEnabled = false
+        homeContainer.addSubview(homeControlModeLabel)
         NSLayoutConstraint.activate([
+            homeControlModeLabel.topAnchor.constraint(equalTo: playbackRow.topAnchor, constant: 10),
+            homeControlModeLabel.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 16),
+            homeControlModeLabel.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -16),
+            homeControlModeLabel.heightAnchor.constraint(equalToConstant: 28),
+            homeControlModeLabel.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -3),
+            leftControlGap.heightAnchor.constraint(equalToConstant: 1),
+            rightControlGap.heightAnchor.constraint(equalToConstant: 1),
+            leftControlGap.widthAnchor.constraint(greaterThanOrEqualToConstant: 12),
+            rightControlGap.widthAnchor.constraint(equalTo: leftControlGap.widthAnchor),
             controlCard.topAnchor.constraint(equalTo: playbackRow.topAnchor),
             controlCard.bottomAnchor.constraint(equalTo: playbackRow.bottomAnchor),
             controlCard.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor),
@@ -1446,8 +1477,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         settingsHost.didMove(toParent: self)
         homeVideoScroll = scroll
         homeDashboardWidthConstraint = homeColumnWidth
-        let playbackWidth = playbackHomeSlot.widthAnchor.constraint(equalToConstant: 260)
-        playbackWidth.priority = .defaultHigh
+        let playbackWidth = playbackHomeSlot.widthAnchor.constraint(equalToConstant: 180)
+        playbackWidth.priority = UILayoutPriority(751)
+        let controlCardWidth = playbackRow.widthAnchor.constraint(equalToConstant: 412)
+        controlCardWidth.priority = .defaultHigh
         // The portrait title gets breathing room; short landscape viewports
         // may reclaim that spacing before compressing the scroll viewport.
         let titleTop = derPlayTitle.topAnchor.constraint(equalTo: homeSafeAreaGuide.topAnchor, constant: 24)
@@ -1467,6 +1500,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             playbackRow.centerXAnchor.constraint(equalTo: homeSafeAreaGuide.centerXAnchor),
             playbackRow.widthAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.widthAnchor, constant: -32),
             playbackHomeSlot.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            playbackHomeSlot.widthAnchor.constraint(lessThanOrEqualToConstant: 180),
+            controlCardWidth,
             playbackWidth,
             playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80),
             connectionButton.widthAnchor.constraint(equalToConstant: 52),
@@ -2427,6 +2462,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard !homeGeometryFrozen else { return }
         if homeContainer.frame != view.bounds { homeContainer.frame = view.bounds }
         let insets = view.safeAreaInsets
+        // Compact landscape keeps the header and touch targets, but returns
+        // surplus vertical padding to the preview/status scroll viewport.
+        let compactControls = view.bounds.height - insets.top - insets.bottom < 300
+        let controlMargins = NSDirectionalEdgeInsets(top: compactControls ? 43 : 55,
+            leading: 12, bottom: compactControls ? 8 : 15, trailing: 12)
+        if let row = homePlaybackRow, row.directionalLayoutMargins != controlMargins {
+            row.directionalLayoutMargins = controlMargins
+        }
         let constants = [insets.top, insets.left, -insets.bottom, -insets.right]
         for (constraint, constant) in zip(homeSafeAreaConstraints, constants) {
             if constraint.constant != constant { constraint.constant = constant }
@@ -2742,6 +2785,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : modeControl.selectedSegmentIndex == 0 ? CWL("CarPlay 接收屏")
             : outputMode == .browser && !videoOutputSwitch.isOn ? CWL("本机 CarPlay") : headUnitOutput.selectedTitle
         derPlayShell.updateOutputTitle(modeTitle)
+        if homeControlModeLabel.text != modeTitle { homeControlModeLabel.text = modeTitle }
         sizeModeControl.setTitle(usesLocalPhysicalSafeArea && DisplayViewArea.load(output: outputMode.rawValue, instrument: motoplaySettingsKey).isFull ? CWL("自动适配") : CWL("跟随车机"), forSegmentAt: 0)
         scheduleDashboardRefresh()
         browserMapSwitch.isEnabled = !running

@@ -28,7 +28,8 @@ assert dock.count('Text(') == 2  # accessibility only
 # Plain single-line status, exact content, scroll only for overflow.
 marquee = view.split('struct DerPlayHomeMarquee: View', 1)[1].split('// Fixed-height', 1)[0]
 assert all(x not in status for x in ('glassEffect', 'Material', 'RoundedRectangle', 'menuRow', 'Divider()'))
-assert 'DerPlayHomeMarquee(text: state.mode' in status and 'state.statusLines.enumerated()' in status
+assert 'DerPlayHomeMarquee(text: state.mode' not in status and 'state.statusLines.enumerated()' in status
+assert 'DerPlayDashboardMeasurement(baseHeight: 24)' in status and '.frame(minHeight: 24' in status
 assert 'copyBrowserAddress(address)' in status and 'importCertificate' in status
 assert 'rowsSize: proxy.size' in status and '.clipped()' in status
 assert '.lineLimit(1)' in marquee and '.fixedSize(horizontal: true, vertical: false)' in marquee
@@ -83,7 +84,7 @@ assert 'inlineVideoShadow.layer.shadowPath' in shell
 assert 'startButton.configuration?.title = nil' in vc
 assert 'startButton.configuration?.image = nil' in vc
 assert 'startButton.configuration?.contentInsets = .zero' in vc
-assert 'playbackHomeSlot.widthAnchor.constraint(equalToConstant: 260)' in vc
+assert 'playbackHomeSlot.widthAnchor.constraint(equalToConstant: 180)' in vc
 assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80)' in vc
 assert 'private let playbackTitle' not in view and 'playbackTitle' not in playback
 assert 'pointSize: 36' in playback and 'let iconSize = 36 - 12 * p' in playback
@@ -118,8 +119,8 @@ assert vc.count(column_declaration) == vc.count(preview_declaration) == 1
 assert vc.index(column_declaration) < vc.index(preview_declaration), 'homeColumnWidth must be declared before previewWidth'
 assert vc.index(preview_declaration) < vc.index('homeDashboardWidthConstraint = homeColumnWidth')
 assert 'playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -2)' in vc
-assert 'UIStackView(arrangedSubviews: [connectionButton, playbackHomeSlot, settingsButton])' in vc
-assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 12' in vc
+assert 'UIStackView(arrangedSubviews: [connectionButton, leftControlGap, playbackHomeSlot, rightControlGap, settingsButton])' in vc
+assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in vc
 # A noninteractive native material backing surrounds the three controls.
 card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
 assert 'UIVisualEffectView(effect: nil)' in card
@@ -130,7 +131,7 @@ assert 'isUserInteractionEnabled = false' in card and 'accessibilityElementsHidd
 assert 'layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath' in card
 assert 'playbackRow.isLayoutMarginsRelativeArrangement = true' in vc
 assert 'playbackRow.insetsLayoutMarginsFromSafeArea = false' in vc
-assert 'NSDirectionalEdgeInsets(top: 15, leading: 12, bottom: 15, trailing: 12)' in vc
+assert 'NSDirectionalEdgeInsets(top: 55, leading: 12, bottom: 15, trailing: 12)' in vc
 assert vc.index('homeContainer.addSubview(controlCard)') < vc.index('homeContainer.addSubview(playbackRow)')
 for edge in ('top', 'bottom', 'leading', 'trailing'):
     assert f'controlCard.{edge}Anchor.constraint(equalTo: playbackRow.{edge}Anchor)' in vc
@@ -138,7 +139,23 @@ for button in ('connectionButton', 'settingsButton'):
     assert f'{button}.widthAnchor.constraint(equalToConstant: 52)' in vc
     assert f'{button}.heightAnchor.constraint(equalToConstant: 52)' in vc
 assert 'playbackRow.widthAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.widthAnchor, constant: -32)' in vc
-assert 'playbackWidth.priority = .defaultHigh' in vc
+assert 'playbackWidth.priority = UILayoutPriority(751)' in vc
+assert 'controlCardWidth.priority = .defaultHigh' in vc
+assert 'playbackRow.widthAnchor.constraint(equalToConstant: 412)' in vc
+assert 'playbackHomeSlot.widthAnchor.constraint(lessThanOrEqualToConstant: 180)' in vc
+assert 'leftControlGap.widthAnchor.constraint(greaterThanOrEqualToConstant: 12)' in vc
+assert 'rightControlGap.widthAnchor.constraint(equalTo: leftControlGap.widthAnchor)' in vc
+assert 'homeControlModeLabel.text = modeTitle' in vc
+assert 'derPlayShell.updateOutputTitle(modeTitle)' in vc
+assert 'homeControlModeLabel.textAlignment = .center' in vc
+assert 'homeControlModeLabel.numberOfLines = 1' in vc
+assert 'homeControlModeLabel.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -3)' in vc
+assert 'homeControlModeLabel.heightAnchor.constraint(equalToConstant: 28)' in vc
+assert 'homeContainer.addSubview(homeControlModeLabel)' in vc
+assert 'material.contentView.backgroundColor = reduced ? .clear : UIColor.white.withAlphaComponent(0.04)' in card
+assert 'compactControls = view.bounds.height - insets.top - insets.bottom < 300' in vc
+assert 'top: compactControls ? 43 : 55' in vc
+assert 'bottom: compactControls ? 8 : 15' in vc
 
 assert 'titleTop.priority = .defaultHigh' in vc
 assert 'scrollMinimum.priority = UILayoutPriority(999)' in vc
@@ -147,7 +164,10 @@ assert 'derPlayTitle.heightAnchor.constraint(equalToConstant: 52)' in vc
 # Layout budget model including short landscape safe areas. Prefer 24pt top
 # gap, shrink toward 4pt if the scroll viewport would otherwise be too short.
 for safe_height in (240, 260, 280, 300, 320, 375, 600, 700, 800, 1000):
-    fixed = 52 + 80 + 2*15 + 2
+    card_height = 80 + (43 + 8 if safe_height < 300 else 55 + 15)
+    fixed = 52 + card_height + 2
+    assert card_height == (131 if safe_height < 300 else 150)
+    assert 10 + 28 + 3 <= (43 if safe_height < 300 else 55)
     top = max(4, min(24, safe_height - fixed - 80))
     viewport = safe_height - fixed - top
     assert viewport > 0
@@ -197,8 +217,10 @@ for viewport in (220, 260, 320, 420, 520, 640, 760, 900):
                     gap = (viewport - content_height + gaps * 12) / gaps
                     assert gap >= 12 - 1e-9
 for safe_width in (240, 280, 320, 375, 393, 430, 600, 720):
-    primary = min(260, safe_width - 32 - 2*52 - 2*12 - 2*12)
-    card_width = primary + 2*52 + 2*12 + 2*12
-    assert primary >= 44 and card_width <= safe_width - 32
-    assert 80 + 2*15 == 110
-print('PASS: player material card, two icon-only side actions, aligned playback, single-line status, portrait split and 1,344 layout cases (static/model only)')
+    card_width = min(412, safe_width - 32)
+    primary = min(180, card_width - 2*52 - 2*12 - 2*12)
+    gap = (card_width - primary - 2*52 - 2*12)/2
+    assert 44 <= primary <= 180 and card_width <= safe_width - 32
+    assert gap >= 12 and abs(12 + 52 + gap + primary / 2 - card_width / 2) < 1e-9
+    assert 80 + 55 + 15 == 150
+print('PASS: taller player card with live mode heading, short primary and two icon-only side actions, aligned playback, single-line status, portrait split and 1,344 layout cases (static/model only)')
