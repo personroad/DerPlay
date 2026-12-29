@@ -11,7 +11,7 @@ workflow = (root / '.github/workflows/ios-build.yml').read_text()
 runner = (root / 'Tools/ci_run.py').read_text()
 carlink = (root / 'Tools/build_carlink_direct.sh').read_text()
 
-for job in ('preflight:', 'carlink:', 'build:', 'validation:', 'full:', 'summary:'):
+for job in ('preflight:', 'carlink:', 'build:', 'media-validation:', 'validation:', 'full:', 'summary:'):
     assert job in workflow, job
 for value in (
     'macos-26', 'macos-26-intel', 'profile', 'carlink_native', 'xcode_cache',
@@ -19,7 +19,8 @@ for value in (
     'CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', '-showBuildTimingSummary',
     'name: DerPlay-xcode-compile-logs-attempt-', 'name: DerPlay-build-logs-attempt-',
     'DerPlay-unsigned-ipa', 'DERPLAY_F04_SHARD', 'generic-easyconn-canvas-preflight',
-    'carlife-discovery-diagnostics',
+    'carlife-discovery-diagnostics', 'derplay-ffmpeg-static-v1-',
+    'Tools/prepare_ci_ffmpeg.py', 'Tools/test_build011_media.py', 'Tools/test_recovery20_carlife_video.py',
 ):
     assert value in workflow, value
 assert 'if: ${{ inputs.carlink_native }}' in workflow

@@ -1,70 +1,185 @@
 #!/usr/bin/env python3
-"""Verify the media dependency policy without installing packages on the host."""
+"""Offline tests for the pinned, architecture-aware media-tool preparation."""
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 from unittest.mock import patch
+import zipfile
 import prepare_ci_ffmpeg as media
 
-TOOLS = ('/native/opt/ffmpeg/bin/ffmpeg', '/native/opt/ffmpeg/bin/ffprobe')
-with tempfile.TemporaryDirectory() as tmp:
-    pathfile = Path(tmp) / 'github-path'
-    env = {'PATH': '/host/bin', 'GITHUB_PATH': str(pathfile)}
-    with patch.object(media, 'probe', return_value=TOOLS), patch.object(media.subprocess, 'run') as install:
-        assert media.prepare(env, 'Darwin') == TOOLS
-        install.assert_not_called()
-        assert pathfile.read_text().splitlines() == ['/native/opt/ffmpeg/bin']
-    print('PASS existing working tools: no install; verified paths exported')
-    for installed, action in [('', 'install'), ('ffmpeg 7.1\n', 'reinstall')]:
-        with patch.object(media, 'probe', side_effect=[RuntimeError('missing'), RuntimeError('missing'), TOOLS]) as probe, \
-             patch.object(media.shutil, 'which', return_value='/host/bin/brew'), \
-             patch.object(media, 'run', side_effect=['/native\n', installed]), \
-             patch.object(media.subprocess, 'run') as install:
-            assert media.prepare(env, 'Darwin') == TOOLS
-            install.assert_called_once()
-            assert install.call_args.args[0] == ['/host/bin/brew', action, 'ffmpeg']
-            assert install.call_args.kwargs['check']
-            assert probe.call_args.args[0]['PATH'].startswith('/native/opt/ffmpeg/bin:/native/bin:')
-        print(f'PASS missing/broken tools: {action} then mandatory probe')
-    with patch.object(media, 'probe', side_effect=[RuntimeError('missing'), TOOLS]), \
-         patch.object(media.shutil, 'which', return_value='/host/bin/brew'), \
-         patch.object(media, 'run', return_value='/native\n'), patch.object(media.subprocess, 'run') as install:
-        assert media.prepare(env, 'Darwin') == TOOLS
-        install.assert_not_called()
-    print('PASS installed tools outside PATH: recover without package install')
-    for host, brew in [('Linux', None), ('Darwin', None), ('Darwin', '/host/bin/brew')]:
-        pathfile.unlink(missing_ok=True)
-        with patch.object(media, 'probe', side_effect=RuntimeError('missing')), \
-             patch.object(media.shutil, 'which', return_value=brew), \
-             patch.object(media, 'run', side_effect=['/native\n', '']), \
-             patch.object(media.subprocess, 'run'):
-            try:
-                media.prepare(env, host)
-            except RuntimeError:
-                pass
-            else:
-                raise AssertionError('broken tools reported success')
-            assert not pathfile.exists()
-    print('PASS missing Homebrew/non-macOS/repeated probe failure: fail closed')
-    with patch.object(media, 'probe', side_effect=RuntimeError('missing')), \
-         patch.object(media.shutil, 'which', return_value='/host/bin/brew'), \
-         patch.object(media, 'run', side_effect=['/native\n', '']), \
-         patch.object(media.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'brew')):
+
+def test_signature_parser():
+    primary = media.EVERMEET_PRIMARY_FINGERPRINT
+    output = (
+        '[GNUPG:] GOODSIG 1A660874 Test Signer\n'
+        f'[GNUPG:] VALIDSIG {"A" * 40} 2026-11-20 1 0 4 0 1 10 00 {primary}\n'
+    )
+    assert media.valid_signature_pairs(output) == [('A' * 40, primary)]
+    assert media.valid_signature_pairs('[GNUPG:] BADSIG 1A660874 nope\n') == []
+    print('PASS GPG VALIDSIG parser pins primary key fingerprint')
+
+
+def test_safe_zip_extract():
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / 'ffmpeg.zip'
+        binary = Path(tmp) / 'bin' / 'ffmpeg'
+        with zipfile.ZipFile(archive, 'w') as zf:
+            zf.writestr('nested/ffmpeg', b'\xcf\xfa\xed\xfe' + b'fixture')
+            zf.writestr('../escape', b'not extracted')
+        result = media.extract_single_binary(archive, 'ffmpeg', binary)
+        assert result == binary and binary.read_bytes().startswith(b'\xcf\xfa\xed\xfe')
+        assert os.access(binary, os.X_OK)
+        assert not (Path(tmp) / 'escape').exists()
+        bad = Path(tmp) / 'bad.zip'
+        with zipfile.ZipFile(bad, 'w') as zf:
+            zf.writestr('ffmpeg', b'not-mach-o')
         try:
-            media.prepare(env, 'Darwin')
-        except subprocess.CalledProcessError:
+            media.extract_single_binary(bad, 'ffmpeg', Path(tmp) / 'bad-bin')
+        except RuntimeError:
             pass
         else:
-            raise AssertionError('brew failure reported success')
-        assert not pathfile.exists()
-    print('PASS installation failure propagates')
+            raise AssertionError('non-Mach-O archive entry was accepted')
+    print('PASS safe single-binary ZIP extraction and Mach-O header check')
+
+
+def test_intel_install_plan():
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {'RUNNER_TEMP': tmp, 'PATH': '/usr/bin'}
+        downloads, signatures, architectures = [], [], []
+
+        def fake_download(url, destination):
+            downloads.append(url)
+            Path(destination).parent.mkdir(parents=True, exist_ok=True)
+            Path(destination).write_bytes(b'fixture')
+
+        def fake_verify(archive, signature, key, home):
+            signatures.append((Path(archive).name, Path(signature).name, Path(key).name))
+
+        def fake_extract(archive, name, destination):
+            Path(destination).parent.mkdir(parents=True, exist_ok=True)
+            Path(destination).write_bytes(b'\xcf\xfa\xed\xfe' + name.encode())
+            Path(destination).chmod(0o755)
+            return Path(destination)
+
+        with patch.object(media, 'download_file', side_effect=fake_download), \
+             patch.object(media, 'verify_openpgp_signature', side_effect=fake_verify), \
+             patch.object(media, 'extract_single_binary', side_effect=fake_extract), \
+             patch.object(media, 'verify_macho_arch', side_effect=lambda path, arch: architectures.append((Path(path).name, arch))):
+            tools = media.install_intel_static(env)
+
+        assert len(downloads) == 5
+        assert downloads[0] == media.EVERMEET_KEY_URL
+        assert 'https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip' in downloads
+        assert 'https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip.sig' in downloads
+        assert 'https://evermeet.cx/ffprobe/ffprobe-9.1.zip' in downloads
+        assert 'https://evermeet.cx/ffprobe/ffprobe-9.1.zip.sig' in downloads
+        assert len(signatures) == 2 and len(architectures) == 2
+        assert all(arch == 'x86_64' for _, arch in architectures)
+        assert all(Path(tool).is_file() for tool in tools)
+        assert env['PATH'].startswith(str(Path(tmp) / 'derplay-ffmpeg-9.1-intel' / 'bin'))
+    print('PASS Intel installer pins version, verifies both signatures, checks x86_64 and exports PATH')
+
+
+def test_prepare_architecture_routing():
+    with patch.object(media, 'probe', side_effect=[RuntimeError('missing'), ('/intel/ffmpeg', '/intel/ffprobe')]), \
+         patch.object(media, 'install_intel_static', return_value=('/intel/ffmpeg', '/intel/ffprobe')) as intel, \
+         patch.object(media, 'install_apple_silicon_bottles') as arm:
+        assert media.prepare({'PATH': '/bin'}, 'Darwin', 'x86_64') == ('/intel/ffmpeg', '/intel/ffprobe')
+        intel.assert_called_once()
+        arm.assert_not_called()
+
+    with patch.object(media, 'probe', side_effect=[RuntimeError('missing')]), \
+         patch.object(media, 'install_intel_static') as intel, \
+         patch.object(media, 'install_apple_silicon_bottles', return_value=('/arm/ffmpeg', '/arm/ffprobe')) as arm:
+        assert media.prepare({'PATH': '/bin'}, 'Darwin', 'arm64') == ('/arm/ffmpeg', '/arm/ffprobe')
+        arm.assert_called_once()
+        intel.assert_not_called()
+
+    with patch.object(media, 'probe', side_effect=RuntimeError('missing')), \
+         patch.object(media, 'install_intel_static') as intel, \
+         patch.object(media, 'install_apple_silicon_bottles') as arm:
+        try:
+            media.prepare({'PATH': '/bin'}, 'Darwin', 'i386')
+        except RuntimeError as exc:
+            assert 'Unsupported macOS architecture' in str(exc)
+        else:
+            raise AssertionError('unsupported macOS architecture was accepted')
+        intel.assert_not_called()
+        arm.assert_not_called()
+    print('PASS Intel and Apple Silicon route to separate preparation paths; unsupported arch fails closed')
+
+
+def test_arm_bottle_only():
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {'PATH': '/host/bin', 'RUNNER_TEMP': tmp}
+        with patch.object(media.shutil, 'which', return_value='/host/bin/brew'), \
+             patch.object(media, 'run', side_effect=['/opt/homebrew\n', '']), \
+             patch.object(media, 'probe', side_effect=[RuntimeError('missing'), ('/opt/homebrew/opt/ffmpeg/bin/ffmpeg', '/opt/homebrew/opt/ffmpeg/bin/ffprobe')]), \
+             patch.object(media.subprocess, 'run') as install:
+            tools = media.install_apple_silicon_bottles(env)
+            assert tools[0].endswith('/ffmpeg')
+            install.assert_called_once()
+            command = install.call_args.args[0]
+            assert command == ['/host/bin/brew', 'install', '--force-bottle', 'ffmpeg']
+            assert install.call_args.kwargs['check'] is True
+            assert env['HOMEBREW_NO_AUTO_UPDATE'] == '1'
+    print('PASS Apple Silicon Homebrew is bottle-only; source compilation is prohibited')
+
+
+def test_existing_tools_and_path_export():
+    with tempfile.TemporaryDirectory() as tmp:
+        pathfile = Path(tmp) / 'github-path'
+        env = {'PATH': '/host/bin', 'GITHUB_PATH': str(pathfile)}
+        with patch.object(media, 'probe', return_value=('/existing/bin/ffmpeg', '/existing/bin/ffprobe')), \
+             patch.object(media, 'install_intel_static') as intel, \
+             patch.object(media, 'install_apple_silicon_bottles') as arm:
+            assert media.prepare(env, 'Darwin', 'x86_64') == ('/existing/bin/ffmpeg', '/existing/bin/ffprobe')
+            intel.assert_not_called()
+            arm.assert_not_called()
+            assert pathfile.read_text().splitlines() == ['/existing/bin']
+    print('PASS already verified tools are reused without installation; GITHUB_PATH exported')
+
+
+def test_cached_intel_path():
+    with tempfile.TemporaryDirectory() as tmp:
+        pathfile = Path(tmp) / 'github-path'
+        cached_bin = Path(tmp) / f'derplay-ffmpeg-{media.FFMPEG_VERSION}-intel' / 'bin'
+        cached_bin.mkdir(parents=True)
+        (cached_bin / 'ffmpeg').write_text('cached fixture')
+        (cached_bin / 'ffprobe').write_text('cached fixture')
+        env = {'PATH': '/host/bin', 'RUNNER_TEMP': tmp, 'GITHUB_PATH': str(pathfile)}
+        seen = []
+        def cached_probe(probe_env):
+            seen.append(probe_env['PATH'])
+            assert probe_env['PATH'].startswith(str(cached_bin))
+            return (str(cached_bin / 'ffmpeg'), str(cached_bin / 'ffprobe'))
+        with patch.object(media, 'probe', side_effect=cached_probe), \
+             patch.object(media, 'install_intel_static') as intel:
+            assert media.prepare(env, 'Darwin', 'x86_64') == (str(cached_bin / 'ffmpeg'), str(cached_bin / 'ffprobe'))
+            intel.assert_not_called()
+        assert pathfile.read_text().splitlines() == [str(cached_bin)]
+    print('PASS pinned Intel cache is probed and reused before any download')
+
+
 workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/ios-build.yml').read_text()
+assert '  media-validation:\n' in workflow
+media_job = workflow.split('  media-validation:\n', 1)[1].split('  validation:\n', 1)[0]
+assert media_job.count('Tools/prepare_ci_ffmpeg.py') == 1
+assert media_job.index('Tools/prepare_ci_ffmpeg.py') < media_job.index('Tools/test_build011_media.py') < media_job.index('Tools/test_recovery20_carlife_video.py')
 validation = workflow.split('  validation:\n', 1)[1].split('  full:\n', 1)[0]
-assert validation.count('media_tools: true') == 2
-for gate in ('build011-media', 'carlife-video-relay'):
-    assert any(f'gate: {gate},' in line and 'media_tools: true' in line for line in validation.splitlines())
-assert validation.index('Tools/prepare_ci_ffmpeg.py') < validation.index('独立门禁（版本IPA为测试夹具）')
-assert 'if: ${{ matrix.media_tools == true }}' in validation
-assert 'continue-on-error' not in validation and 'if: ${{ always() }}' in validation
-print('PASS both media gates prepare dependencies before required tests; failure logs retained')
+assert 'media_tools: true' not in validation
+assert 'gate: build011-media,' not in validation
+assert 'gate: carlife-video-relay,' not in validation
+summary = workflow.split('  summary:\n', 1)[1]
+assert 'media-validation' in summary
+print('PASS workflow prepares FFmpeg once and runs both media gates sequentially outside the matrix')
+
+test_signature_parser()
+test_safe_zip_extract()
+test_intel_install_plan()
+test_prepare_architecture_routing()
+test_arm_bottle_only()
+test_existing_tools_and_path_export()
+test_cached_intel_path()
+print('PASS all FFmpeg CI preparation policy tests')
