@@ -143,7 +143,7 @@ import SwiftUI
         #if compiler(>=6.2)
         if #available(iOS 26.0, macCatalyst 26.0, *), !reduced {
             material.clipsToBounds = false
-            material.cornerConfiguration = .fixed(radius)
+            material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))
             material.effect = UIGlassEffect()
             return
         }

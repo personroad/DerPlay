@@ -125,7 +125,7 @@ assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in 
 card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
 assert 'UIVisualEffectView(effect: nil)' in card
 assert 'material.effect = UIGlassEffect()' in card
-assert 'material.cornerConfiguration = .fixed(radius)' in card
+assert 'material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))' in card
 assert 'UIBlurEffect(style: .systemThinMaterialDark)' in card  # legacy fallback only
 assert 'glossLayer' not in card and 'innerStroke' not in card and 'layer.borderWidth' not in card
 assert 'UIAccessibility.reduceTransparencyStatusDidChangeNotification' in card
