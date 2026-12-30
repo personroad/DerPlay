@@ -574,6 +574,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let playbackHomeSlot = UIView()
     private let homeControlModeLabel = UILabel()
     private weak var homePlaybackRow: UIStackView?
+    private var homePlaybackHeight: NSLayoutConstraint?
+
+    // Equal halves about the progress track: center the controls in the lower half.
+    private static func homeControlMetrics(compact: Bool) -> (buttonHeight: CGFloat, margins: NSDirectionalEdgeInsets) {
+        let buttonHeight: CGFloat = compact ? 64 : 80
+        let padding: CGFloat = compact ? 6 : 8
+        return (buttonHeight, NSDirectionalEdgeInsets(top: buttonHeight + 3 * padding, leading: 12, bottom: padding, trailing: 12))
+    }
     private static let homeFlexibleGapMinimum: CGFloat = 12
     private var connectionControlLayer: ConnectionControlLayer?
     private var pendingFullscreenAfterConnectionClose = false
@@ -1596,7 +1604,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         // playbackHomeSlot as the sole geometry source for the primary action.
         playbackRow.isLayoutMarginsRelativeArrangement = true
         playbackRow.insetsLayoutMarginsFromSafeArea = false
-        playbackRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 76, leading: 12, bottom: 18, trailing: 12)
+        playbackRow.directionalLayoutMargins = Self.homeControlMetrics(compact: false).margins
         playbackRow.translatesAutoresizingMaskIntoConstraints = false
         let controlCard = DerPlayHomeControlCard(frame: .zero)
         controlCard.translatesAutoresizingMaskIntoConstraints = false
@@ -1605,7 +1613,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         // The control card mirrors the lock-screen player hierarchy: current
         // mode title, connection progress line, then three primary controls.
         homeControlModeLabel.translatesAutoresizingMaskIntoConstraints = false
-        homeControlModeLabel.font = .systemFont(ofSize: 21, weight: .semibold)
+        homeControlModeLabel.font = .systemFont(ofSize: 17, weight: .semibold)
         homeControlModeLabel.textColor = .white
         homeControlModeLabel.textAlignment = .center
         homeControlModeLabel.numberOfLines = 1
@@ -1626,20 +1634,26 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeContainer.addSubview(homeControlModeLabel)
         homeContainer.addSubview(homeControlProgressView)
         homeContainer.addSubview(homeControlModeTapButton)
+        let modeHalf = UILayoutGuide()
+        homeContainer.addLayoutGuide(modeHalf)
         NSLayoutConstraint.activate([
-            homeControlModeLabel.topAnchor.constraint(equalTo: playbackRow.topAnchor, constant: 10),
+            modeHalf.topAnchor.constraint(equalTo: playbackRow.topAnchor),
+            modeHalf.bottomAnchor.constraint(equalTo: homeControlProgressView.centerYAnchor),
+            modeHalf.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor),
+            modeHalf.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor),
+            homeControlModeLabel.centerYAnchor.constraint(equalTo: modeHalf.centerYAnchor),
             homeControlModeLabel.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 18),
             homeControlModeLabel.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -18),
             homeControlModeLabel.heightAnchor.constraint(equalToConstant: 28),
-            homeControlProgressView.topAnchor.constraint(equalTo: homeControlModeLabel.bottomAnchor, constant: 8),
+            homeControlProgressView.centerYAnchor.constraint(equalTo: playbackRow.centerYAnchor),
             homeControlProgressView.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 22),
             homeControlProgressView.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -22),
             homeControlProgressView.heightAnchor.constraint(equalToConstant: 6),
-            homeControlProgressView.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -10),
-            homeControlModeTapButton.topAnchor.constraint(equalTo: homeControlModeLabel.topAnchor, constant: -4),
+            homeControlProgressView.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -3),
+            homeControlModeTapButton.centerYAnchor.constraint(equalTo: homeControlModeLabel.centerYAnchor),
             homeControlModeTapButton.leadingAnchor.constraint(equalTo: homeControlModeLabel.leadingAnchor),
             homeControlModeTapButton.trailingAnchor.constraint(equalTo: homeControlModeLabel.trailingAnchor),
-            homeControlModeTapButton.bottomAnchor.constraint(equalTo: homeControlProgressView.bottomAnchor, constant: 4),
+            homeControlModeTapButton.heightAnchor.constraint(equalToConstant: 44),
             leftControlGap.heightAnchor.constraint(equalToConstant: 1),
             rightControlGap.heightAnchor.constraint(equalToConstant: 1),
             leftControlGap.widthAnchor.constraint(greaterThanOrEqualToConstant: 12),
@@ -1653,6 +1667,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         settingsHost.didMove(toParent: self)
         homeVideoScroll = scroll
         homeDashboardWidthConstraint = homeColumnWidth
+        let playbackHeight = playbackHomeSlot.heightAnchor.constraint(equalToConstant: Self.homeControlMetrics(compact: false).buttonHeight)
+        homePlaybackHeight = playbackHeight
         let playbackWidth = playbackHomeSlot.widthAnchor.constraint(equalToConstant: 150)
         playbackWidth.priority = UILayoutPriority(751)
         let controlCardWidth = playbackRow.widthAnchor.constraint(equalToConstant: 376)
@@ -1679,7 +1695,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             playbackHomeSlot.widthAnchor.constraint(lessThanOrEqualToConstant: 150),
             controlCardWidth,
             playbackWidth,
-            playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80),
+            playbackHeight,
             connectionButton.widthAnchor.constraint(equalToConstant: 52),
             connectionButton.heightAnchor.constraint(equalToConstant: 52),
             settingsButton.widthAnchor.constraint(equalToConstant: 52),
@@ -2642,8 +2658,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         // Compact landscape keeps the header and touch targets, but returns
         // surplus vertical padding to the preview/status scroll viewport.
         let compactControls = view.bounds.height - insets.top - insets.bottom < 300
-        let controlMargins = NSDirectionalEdgeInsets(top: compactControls ? 62 : 76,
-            leading: 12, bottom: compactControls ? 8 : 18, trailing: 12)
+        let metrics = Self.homeControlMetrics(compact: compactControls)
+        let controlMargins = metrics.margins
+        if homePlaybackHeight?.constant != metrics.buttonHeight { homePlaybackHeight?.constant = metrics.buttonHeight }
         if let row = homePlaybackRow, row.directionalLayoutMargins != controlMargins {
             row.directionalLayoutMargins = controlMargins
         }

@@ -432,7 +432,7 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
             Image(systemName: isConnection ? "star" : "gearshape")
                 .font(.system(size: 22, weight: .regular))
                 .foregroundStyle(Color.white)
-                .frame(width: 44, height: 44)
+                .frame(width: 52, height: 52)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

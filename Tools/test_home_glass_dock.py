@@ -15,7 +15,7 @@ backdrop = view.split('struct DerPlayGlassBackdrop: View', 1)[1].split('@MainAct
 # Icon-only side actions share the player material backing; no nested glass,
 # fallback fill, border or visible text. Preserve full hit targets and a11y.
 assert 'Image(systemName: isConnection ? "star" : "gearshape")' in dock
-assert '.font(.system(size: 24, weight: .medium))' in dock
+assert '.font(.system(size: 22, weight: .regular))' in dock
 assert '.frame(width: 52, height: 52)' in dock and '.contentShape(Rectangle())' in dock
 assert 'Button(action: action)' in dock and '.buttonStyle(.plain)' in dock
 assert '.accessibilityLabel(Text(isConnection ? CWL("连接") : CWL("设置")))' in dock
@@ -85,7 +85,7 @@ assert 'startButton.configuration?.title = nil' in vc
 assert 'startButton.configuration?.image = nil' in vc
 assert 'startButton.configuration?.contentInsets = .zero' in vc
 assert 'playbackHomeSlot.widthAnchor.constraint(equalToConstant: 150)' in vc
-assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80)' in vc
+assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: Self.homeControlMetrics(compact: false).buttonHeight)' in vc
 assert 'private let playbackTitle' not in view and 'playbackTitle' not in playback
 assert 'pointSize: 36' in playback and 'let iconSize = 36 - 12 * p' in playback
 assert 'button.accessibilityLabel = active ? CWL("停止 CarPlay") : CWL("启动 CarPlay")' in playback
@@ -124,14 +124,14 @@ assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in 
 # A noninteractive native material backing surrounds the three controls.
 card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
 assert 'UIVisualEffectView(effect: nil)' in card
-assert 'UIBlurEffect(style: .systemUltraThinMaterialDark)' in card
+assert 'UIBlurEffect(style: .systemThinMaterialDark)' in card
 assert 'UIAccessibility.reduceTransparencyStatusDidChangeNotification' in card
-assert 'material.effect = reduced ? nil' in card and 'UIColor(white: 0.19, alpha: 1)' in card
+assert 'material.effect = reduced ? nil' in card and 'UIColor(white: 0.22, alpha: 1)' in card
 assert 'isUserInteractionEnabled = false' in card and 'accessibilityElementsHidden = true' in card
 assert 'layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath' in card
 assert 'playbackRow.isLayoutMarginsRelativeArrangement = true' in vc
 assert 'playbackRow.insetsLayoutMarginsFromSafeArea = false' in vc
-assert 'NSDirectionalEdgeInsets(top: 76, leading: 12, bottom: 18, trailing: 12)' in vc
+assert 'playbackRow.directionalLayoutMargins = Self.homeControlMetrics(compact: false).margins' in vc
 assert vc.index('homeContainer.addSubview(controlCard)') < vc.index('homeContainer.addSubview(playbackRow)')
 for edge in ('top', 'bottom', 'leading', 'trailing'):
     assert f'controlCard.{edge}Anchor.constraint(equalTo: playbackRow.{edge}Anchor)' in vc
@@ -149,13 +149,19 @@ assert 'homeControlModeLabel.text = modeTitle' in vc
 assert 'derPlayShell.updateOutputTitle(modeTitle)' in vc
 assert 'homeControlModeLabel.textAlignment = .center' in vc
 assert 'homeControlModeLabel.numberOfLines = 1' in vc
-assert 'homeControlProgressView.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -10)' in vc
+assert 'homeControlProgressView.centerYAnchor.constraint(equalTo: playbackRow.centerYAnchor)' in vc
 assert 'homeControlModeLabel.heightAnchor.constraint(equalToConstant: 28)' in vc
+assert 'homeControlModeLabel.font = .systemFont(ofSize: 17, weight: .semibold)' in vc
+assert 'homeControlModeLabel.centerYAnchor.constraint(equalTo: modeHalf.centerYAnchor)' in vc
+assert 'modeHalf.bottomAnchor.constraint(equalTo: homeControlProgressView.centerYAnchor)' in vc
+assert 'homeControlModeTapButton.heightAnchor.constraint(equalToConstant: 44)' in vc
+assert 'top: buttonHeight + 3 * padding' in vc
+assert 'homePlaybackHeight?.constant = metrics.buttonHeight' in vc
 assert 'homeContainer.addSubview(homeControlModeLabel)' in vc
-assert 'material.contentView.backgroundColor = reduced ? .clear : UIColor.white.withAlphaComponent(0.04)' in card
+assert 'material.contentView.backgroundColor = reduced ? .clear : UIColor.white.withAlphaComponent(0.035)' in card
 assert 'compactControls = view.bounds.height - insets.top - insets.bottom < 300' in vc
-assert 'top: compactControls ? 62 : 76' in vc
-assert 'bottom: compactControls ? 8 : 18' in vc
+assert 'let buttonHeight: CGFloat = compact ? 64 : 80' in vc
+assert 'let padding: CGFloat = compact ? 6 : 8' in vc
 
 assert 'titleTop.priority = .defaultHigh' in vc
 assert 'scrollMinimum.priority = UILayoutPriority(999)' in vc
@@ -164,10 +170,16 @@ assert 'derPlayTitle.heightAnchor.constraint(equalToConstant: 52)' in vc
 # Layout budget model including short landscape safe areas. Prefer 24pt top
 # gap, shrink toward 4pt if the scroll viewport would otherwise be too short.
 for safe_height in (240, 260, 280, 300, 320, 375, 600, 700, 800, 1000):
-    card_height = 80 + (62 + 8 if safe_height < 300 else 76 + 18)
+    button, padding = (64, 6) if safe_height < 300 else (80, 8)
+    upper = button + 3 * padding
+    card_height = upper + button + padding
     fixed = 52 + card_height + 2
-    assert card_height == (150 if safe_height < 300 else 174)
-    assert 10 + 28 + 8 + 6 + 10 <= (62 if safe_height < 300 else 76)
+    assert card_height == (152 if safe_height < 300 else 192)
+    midpoint = card_height / 2
+    assert upper + button / 2 == midpoint * 1.5
+    assert upper - midpoint == padding >= 6
+    assert midpoint / 2 - 22 >= 0  # full title tap target within upper half
+    assert midpoint / 2 + 22 <= midpoint - 3
     top = max(4, min(24, safe_height - fixed - 80))
     viewport = safe_height - fixed - top
     assert viewport > 0
@@ -222,7 +234,7 @@ for safe_width in (240, 280, 320, 375, 393, 430, 600, 720):
     gap = (card_width - primary - 2*52 - 2*12)/2
     assert 44 <= primary <= 150 and card_width <= safe_width - 32
     assert gap >= 12 and abs(12 + 52 + gap + primary / 2 - card_width / 2) < 1e-9
-    assert 80 + 76 + 18 == 174
+    assert 80 + 104 + 8 == 192
 print('PASS: taller player card with live mode heading, short primary and two icon-only side actions, aligned playback, single-line status, portrait split and 1,344 layout cases (static/model only)')
 
 # Lock-screen card wiring and source-limited artwork fallback.

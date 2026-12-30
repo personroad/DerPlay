@@ -55,7 +55,8 @@ assert "scroll.isScrollEnabled = false" in rotate and "homeContainer.isUserInter
 layout=part(host,"private func layoutPersistentVideoCard()", "private func refreshInlineInteraction")
 assert "guard isViewLoaded, !homeGeometryFrozen, host.superview === homeContainer" in layout
 assert "host.frame = homeContainer.bounds" in layout
-didlayout=part(host,"override func viewDidLayoutSubviews()", "@objc private func connectionPlaybackTapped")
+receiver=host.split("final class ReceiverViewController:",1)[1]
+didlayout=part(receiver,"override func viewDidLayoutSubviews()", "@objc private func connectionPlaybackTapped")
 assert didlayout.index("guard !homeGeometryFrozen") < didlayout.index("syncHomeContainerGeometry()") < didlayout.index("layoutPersistentVideoCard()")
 assert "self?.finishHomeRootTransition(id, cancelled: context.isCancelled)" in rotate
 reconcile=part(host,"private func reconcileHomeRootLayout(", "// Preview-only Safe Area")
