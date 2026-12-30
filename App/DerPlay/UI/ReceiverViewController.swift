@@ -231,10 +231,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let toggle = UISwitch()
         let vehicle = audioPreferenceVehicle
         let local = isLocalCarPlayOnly
-        toggle.isOn = carPlayAudioChannelEnabled
-        toggle.isEnabled = connectionSettingsEditable
+        let current = carPlayAudioChannelEnabled
+        let key = "nativeAudio.\(outputMode.rawValue).\(local)"
+        toggle.isOn = usesPendingConnectionSettings ? pendingConnectionSettings.value(key, fallback: current) : current
+        toggle.isEnabled = canEditNextConnectionSettings
         toggle.addAction(UIAction { [weak self, weak toggle] _ in
             guard let self, let toggle else { return }
+            if self.usesPendingConnectionSettings, self.canStageConnectionSettings,
+               vehicle == self.audioPreferenceVehicle, local == self.isLocalCarPlayOnly {
+                self.stageConnectionSetting(key, current: current, value: toggle.isOn) { [weak self] value in
+                    guard let self else { return }
+                    if local { UserDefaults.standard.set(value, forKey: "derplay.localCarPlay.receiveAudio") }
+                    else { self.soundSettings.setCarPlayAudioChannelEnabled(value, for: vehicle) }
+                }
+                return
+            }
             guard self.connectionSettingsEditable, vehicle == self.audioPreferenceVehicle, local == self.isLocalCarPlayOnly else {
                 toggle.isOn = self.carPlayAudioChannelEnabled
                 return
@@ -262,7 +273,182 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var wifiAddSavePending = false
     private var wifiJoinPending = false
     private let wifiAddSaveQueue = DispatchQueue(label: "derplay.wifi.add-save", qos: .userInitiated)
-    private var connectionSettingsEditable: Bool { !running && !waitingForNetwork && !derPlayIdentityImporting && !automotiveTestActive }
+    private var connectionSettingsEditable: Bool { !running && !waitingForNetwork && pendingConnectionSettings.isEmpty && pendingSettingsRefreshID == nil && !derPlayIdentityImporting && !automotiveTestActive }
+    private var pendingConnectionSettings = DerPlayPendingConnectionSettings()
+    private var pendingSettingsRefreshID: UUID?
+    private struct PendingOutputChoice: Equatable {
+        let rawMode: Int?
+        let presetID: String?
+        let browser: Bool
+    }
+    private func outputChoice(index: Int, browser: Bool?) -> PendingOutputChoice? {
+        if HeadUnitOutput.menuOrder.indices.contains(index) {
+            let mode = HeadUnitOutput.menuOrder[index]
+            return .init(rawMode: mode.rawValue, presetID: nil, browser: mode == .browser ? (browser ?? videoOutputSwitch.isOn) : false)
+        }
+        let offset = index - HeadUnitOutput.menuOrder.count
+        guard vehiclePresets.indices.contains(offset) else { return nil }
+        return .init(rawMode: nil, presetID: vehiclePresets[offset].id, browser: false)
+    }
+    private func outputChoiceIndex(_ choice: PendingOutputChoice) -> Int? {
+        if let raw = choice.rawMode { return HeadUnitOutput.menuOrder.firstIndex { $0.rawValue == raw } }
+        guard let id = choice.presetID, let offset = vehiclePresets.firstIndex(where: { $0.id == id }) else { return nil }
+        return HeadUnitOutput.menuOrder.count + offset
+    }
+    private var liveOutputChoice: PendingOutputChoice? { outputChoice(index: headUnitOutput.selectedSegmentIndex, browser: nil) }
+    private var pendingOutputChoice: PendingOutputChoice? { pendingConnectionSettings.value("outputMode", fallback: liveOutputChoice) }
+    private func applyOutputChoice(_ choice: PendingOutputChoice) {
+        guard let index = outputChoiceIndex(choice) else { return }
+        headUnitOutput.selectedSegmentIndex = index
+        if choice.rawMode == HeadUnitOutput.browser.rawValue { videoOutputSwitch.isOn = choice.browser }
+        headUnitOutputChanged()
+        if choice.rawMode == HeadUnitOutput.browser.rawValue { videoOutputToggled() }
+    }
+    private var pendingOutputTitle: String {
+        guard let choice = pendingOutputChoice, choice != liveOutputChoice else {
+            return outputMode == .browser && !videoOutputSwitch.isOn ? CWL("本机 CarPlay") : headUnitOutput.selectedTitle
+        }
+        let title: String
+        if let raw = choice.rawMode, let mode = HeadUnitOutput(rawValue: raw) {
+            title = mode == .browser && !choice.browser ? CWL("本机 CarPlay") : mode.title
+        } else { title = vehiclePresets.first(where: { $0.id == choice.presetID })?.displayName ?? headUnitOutput.selectedTitle }
+        return title + " · " + CWL("待生效")
+    }
+    private var pendingWiFiPreset: WiFiPreset? { pendingConnectionSettings.value("wifiPreset", fallback: WiFiPresetStore.selected()) }
+    private var pendingBrowserScreenKey: String? { pendingConnectionSettings.value("browserScreen", fallback: CarScreenStore.defaultKeyValue) }
+    private var pendingVehicleIcon: Data? { pendingConnectionSettings.value("vehicleIcon", fallback: customVehicleIcon) }
+    private func setNextVehicleIcon(_ png: Data?) {
+        guard canEditNextConnectionSettings else { return }
+        if usesPendingConnectionSettings {
+            stageConnectionSetting("vehicleIcon", current: customVehicleIcon, value: png) { data in
+                UserDefaults.standard.set(data, forKey: Self.customVehicleIconKey)
+            }
+        } else { UserDefaults.standard.set(png, forKey: Self.customVehicleIconKey); reloadVisibleSettings() }
+    }
+    private var usesPendingConnectionSettings: Bool { modeControl.selectedSegmentIndex == 1 && (running || !pendingConnectionSettings.isEmpty || pendingSettingsRefreshID != nil) }
+    private var canStageConnectionSettings: Bool {
+        modeControl.selectedSegmentIndex == 1 && !waitingForNetwork && pendingSettingsRefreshID == nil &&
+            !derPlayIdentityImporting && !automotiveTestActive && !wifiJoinPending && !wifiAddSavePending && !physicalSafeArea.isCalibrating
+    }
+    private var canEditNextConnectionSettings: Bool { usesPendingConnectionSettings ? canStageConnectionSettings : connectionSettingsEditable }
+    private var showsPendingRefresh: Bool { pendingSettingsRefreshID != nil || (running && !waitingForNetwork && !pendingConnectionSettings.isEmpty) }
+    private func pendingKey(_ control: UIControl) -> String { "control.\(ObjectIdentifier(control))" }
+    private func pendingSettingsChanged(reload: Bool = true) {
+        refreshHomePlaybackMaterial()
+        if reload { reloadVisibleSettings() }
+    }
+    private func stageConnectionSetting<T: Equatable>(_ key: String, current: T, value: T, priority: Int = 0,
+        reload: Bool = true, prepare: @escaping (T) -> Void = { _ in }, commit: @escaping (T) -> Void) {
+        guard canStageConnectionSettings else { return }
+        pendingConnectionSettings.stage(key, current: current, value: value, priority: priority, prepare: prepare, commit: commit)
+        pendingSettingsChanged(reload: reload)
+    }
+    private func pendingChoice(_ live: ChoiceMenu, key explicitKey: String? = nil) -> ChoiceMenu {
+        guard usesPendingConnectionSettings else { return live }
+        let key = explicitKey ?? pendingKey(live)
+        let current = live.selectedSegmentIndex
+        let draft = live.pendingCopy(selection: pendingConnectionSettings.value(key, fallback: current))
+        draft.isEnabled = canStageConnectionSettings
+        draft.addAction(UIAction { [weak self, weak draft] _ in
+            guard let self, let draft, self.usesPendingConnectionSettings else { return }
+            self.stageConnectionSetting(key, current: current, value: draft.selectedSegmentIndex,
+                prepare: { live.selectedSegmentIndex = $0 }, commit: { _ in live.sendActions(for: .valueChanged) })
+        }, for: .valueChanged)
+        return draft
+    }
+    private func pendingSwitch(_ live: UISwitch) -> UISwitch {
+        guard usesPendingConnectionSettings else { return live }
+        let key = pendingKey(live), current = live.isOn
+        let draft = UISwitch()
+        draft.isOn = pendingConnectionSettings.value(key, fallback: current)
+        draft.isEnabled = canStageConnectionSettings
+        draft.addAction(UIAction { [weak self, weak draft] _ in
+            guard let self, let draft, self.usesPendingConnectionSettings else { return }
+            self.stageConnectionSetting(key, current: current, value: draft.isOn,
+                prepare: { live.isOn = $0 }, commit: { _ in live.sendActions(for: .valueChanged) })
+        }, for: .valueChanged)
+        return draft
+    }
+    private func pendingField(_ live: UITextField) -> UITextField {
+        guard usesPendingConnectionSettings else { return live }
+        let key = pendingKey(live), current = live.text ?? ""
+        let draft = UITextField()
+        draft.text = pendingConnectionSettings.value(key, fallback: current)
+        draft.placeholder = live.placeholder; draft.keyboardType = live.keyboardType
+        draft.returnKeyType = .done; draft.isEnabled = canStageConnectionSettings
+        draft.addTarget(draft, action: #selector(UIResponder.resignFirstResponder), for: .editingDidEndOnExit)
+        let toolbar = UIToolbar()
+        toolbar.items = [.flexibleSpace(), UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak draft] _ in draft?.resignFirstResponder() })]
+        toolbar.sizeToFit(); draft.inputAccessoryView = toolbar
+        draft.addAction(UIAction { [weak self, weak draft] _ in
+            guard let self, let draft, draft.markedTextRange == nil, self.usesPendingConnectionSettings else { return }
+            self.stageConnectionSetting(key, current: current, value: draft.text ?? "", reload: false,
+                prepare: { live.text = $0 }, commit: { _ in live.sendActions(for: .editingDidEnd) })
+        }, for: [.editingChanged, .editingDidEnd])
+        draft.addAction(UIAction { [weak self] _ in DispatchQueue.main.async { self?.reloadVisibleSettings() } }, for: .editingDidEnd)
+        return draft
+    }
+    private func pendingDockPosition(output: Int) -> DerPlayDockPosition {
+        pendingConnectionSettings.value("dock.\(output)", fallback: DerPlayDockPosition.saved(output: output))
+    }
+    private func pendingAreaKey(output: Int, instrument: String?) -> String { "area.\(output).\(instrument ?? "")" }
+    private func pendingSettingsError() -> String? {
+        if let choice = pendingOutputChoice, outputChoiceIndex(choice) == nil { return CWL("待应用的互联模式已不存在，请重新选择或取消修改。") }
+        if let preset = pendingWiFiPreset, !WiFiPresetStore.presets().contains(preset) { return CWL("待应用的 Wi-Fi 配置已变化，请重新选择或取消修改。") }
+        if pendingBrowserScreenKey != CarScreenStore.defaultKeyValue, let key = pendingBrowserScreenKey,
+           !CarScreenStore.screens().contains(where: { $0.key == key }) { return CWL("待应用的车机屏幕已不存在，请重新选择或取消修改。") }
+        // Validate the combined browser port pair before stopping the old session.
+        let http = pendingConnectionSettings.value(pendingKey(videoOutputPortField), fallback: videoOutputPortField.text ?? "")
+        let https = pendingConnectionSettings.value(pendingKey(secureVideoOutputPortField), fallback: secureVideoOutputPortField.text ?? "")
+        if http != (videoOutputPortField.text ?? "") || https != (secureVideoOutputPortField.text ?? "") {
+            guard let a = portNumber(http) else { return CWL("HTTP 端口请输入 1–65535。") }
+            let b = https.isEmpty ? (a < UInt16.max ? a + 1 : 9889) : portNumber(https)
+            guard let b else { return CWL("HTTPS 端口请输入 1–65535，或留空使用默认值。") }
+            guard a != b else { return CWL("HTTP 和 HTTPS 端口不能相同。") }
+        }
+        return nil
+    }
+    private func applyPendingConnectionSettings() {
+        guard !running, !waitingForNetwork, !pendingConnectionSettings.isEmpty else { return }
+        let count = pendingConnectionSettings.count
+        let apply = pendingConnectionSettings.take()
+        apply()
+        log("Deferred connection preferences applied: count=\(count)")
+        updateVideoAspect()
+        refreshConnectionProfilePresentation()
+        pendingSettingsChanged()
+    }
+    private func refreshCarPlayWithPendingSettings() {
+        guard running, !waitingForNetwork, pendingSettingsRefreshID == nil,
+              canStageConnectionSettings, !importingVehicleIcon, !pendingConnectionSettings.isEmpty else { return }
+        guard !isCallTransitionProtected else { alert(CWL("刷新 CarPlay"), CWL("通话结束后再刷新 CarPlay。")); return }
+        if let error = pendingSettingsError() { alert(CWL("刷新 CarPlay"), error); return }
+        log("Deferred connection refresh requested: count=\(pendingConnectionSettings.count)")
+        stop(reason: "settings-refresh")
+        let token = UUID()
+        pendingSettingsRefreshID = token
+        localStartupID = token
+        startButton.isEnabled = false
+        statusLabel.text = CWL("正在刷新 CarPlay…")
+        pendingSettingsChanged()
+        // Same settling interval as the existing automatic restart, but manual
+        // refresh uses a fresh normal start, never automatic-recovery state.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, self.pendingSettingsRefreshID == token else { return }
+            self.pendingSettingsRefreshID = nil
+            self.startButton.isEnabled = self.projectionAvailable && !self.derPlayIdentityImporting
+            guard !self.running, !self.waitingForNetwork, self.localStartupID == token,
+                  self.canStageConnectionSettings, !self.isCallTransitionProtected, UIApplication.shared.applicationState == .active else {
+                self.pendingSettingsChanged(); return
+            }
+            if let error = self.pendingSettingsError() {
+                self.pendingSettingsChanged(); self.alert(CWL("刷新 CarPlay"), error); return
+            }
+            self.applyPendingConnectionSettings()
+            self.toggleReceiver()
+            self.pendingSettingsChanged()
+        }
+    }
     private var fetchingNetwork = false
     private var canDetectWiFiName: Bool { (Bundle.main.object(forInfoDictionaryKey: "TDSWiFiNameDetection") as? String) == "YES" }
     /// The settings sheet while it is shown.
@@ -2263,7 +2449,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             self.updateVideoAspect()
             self.reloadVisibleSettings()
         }, for: .valueChanged)
-        return menu
+        return pendingChoice(menu, key: "genericCanvas.\(mode.rawValue)")
     }
 
     private var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas {
@@ -2384,7 +2570,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             self.updateVideoAspect()
             self.reloadVisibleSettings()
         }, for: .valueChanged)
-        return menu
+        return pendingChoice(menu, key: "automotiveCanvas.\(canvas)")
     }
 
     // CarLife reports its requested raster after the source has started on
@@ -3110,7 +3296,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         videoOutputPortField.isEnabled = !running && outputMode == .browser && videoOutputSwitch.isOn
         secureVideoOutputPortField.isEnabled = videoOutputPortField.isEnabled
         secureVideoOutputPortField.placeholder = String(defaultSecurePort)
-        portStatus.text = browserPortError ?? (running ? CWL("停止 CarPlay 后可修改端口。") : CWL("启动 CarPlay 后即可打开上方地址。"))
+        portStatus.text = browserPortError ?? (running ? CWL("刷新 CarPlay 后修改生效。") : CWL("启动 CarPlay 后即可打开上方地址。"))
         let showsLocalOutput = modeControl.selectedSegmentIndex != 2
         zeehoCard.isHidden = !showsLocalOutput || outputMode.zeehoProfile == nil
         if !running {
@@ -4482,13 +4668,25 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         guard connectionControlLayer?.acceptsPlaybackTap == true,
               presentedViewController == nil,
               settingsNavigation?.presentedViewController == nil else { return }
+        guard pendingSettingsRefreshID == nil else { return }
+        settingsNavigation?.view.endEditing(true)
+        view.endEditing(true)
         DerPlayHaptics.lightImpact()
+        if running && !pendingConnectionSettings.isEmpty {
+            refreshCarPlayWithPendingSettings()
+            return
+        }
+        if !running && !waitingForNetwork && !pendingConnectionSettings.isEmpty {
+            guard canStageConnectionSettings, !importingVehicleIcon else { return }
+            if let error = pendingSettingsError() { alert(CWL("刷新 CarPlay"), error); return }
+            applyPendingConnectionSettings()
+        }
         toggleReceiver()
         reloadVisibleSettings()
     }
 
     @objc private func toggleReceiver() {
-        guard !physicalSafeArea.isCalibrating, !derPlayIdentityImporting, derPlayIdentityPicker == nil else { return }
+        guard pendingSettingsRefreshID == nil, !physicalSafeArea.isCalibrating, !derPlayIdentityImporting, derPlayIdentityPicker == nil else { return }
         if running || waitingForNetwork { stop(reason: "playback-toggle"); return }
         guard !wifiAddSavePending, !wifiJoinPending else { return }
         // Remote iPad projection uses its existing separate client path.
@@ -5268,6 +5466,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
     }
     @objc private func modeChanged() {
+        if !pendingConnectionSettings.isEmpty || pendingSettingsRefreshID != nil {
+            modeControl.selectedSegmentIndex = 1
+        }
         stopVogeTestPattern()
         ensureInstrumentAutoStartTimer()
         if UIDevice.current.userInterfaceIdiom == .phone { modeControl.selectedSegmentIndex = 1 }
@@ -6234,7 +6435,7 @@ extension ReceiverViewController {
 
     // MARK: - Connection configuration favourites (presentation/preferences only)
     private var canRestoreConnectionProfile: Bool {
-        connectionSettingsEditable && !wifiJoinPending && !wifiAddSavePending && !easyConnCanvasPreflightPending &&
+        connectionSettingsEditable && pendingConnectionSettings.isEmpty && !wifiJoinPending && !wifiAddSavePending && !easyConnCanvasPreflightPending &&
         easyConnDiscoveryToken == nil && !physicalSafeArea.isCalibrating && fullscreenContainer == nil &&
         pendingProjectionCommand == nil && ninebotVehicle?.isPairing != true &&
         (ninebotVehicle?.canChooseVehicle ?? true) && antBMS.canRestoreConnectionPreferences
@@ -6602,7 +6803,7 @@ extension ReceiverViewController {
         refreshConnectionProfilePresentation()
     }
 
-    private var editingLockedFooter: String? { running ? CWL("CarPlay 运行中，停止后才能修改这些设置。") : nil }
+    private var editingLockedFooter: String? { running ? CWL("运行中可记录支持的配置；刷新 CarPlay 后修改生效。配对、证书及即时网络操作仍需停止连接。") : nil }
     private func page(_ title: String, _ build: @escaping () -> [SettingsSection]) -> SettingsPageController {
         SettingsPageController(title: title, build: build)
     }
@@ -6808,21 +7009,32 @@ extension ReceiverViewController {
                                balancesRootHeader: true) { [unowned self] in
             if connectionOnly {
                 let selector = SettingsRow.page(CWL("互联模式"), icon: ("car", .systemBlue), detail: { [unowned self] in
-                    self.outputMode == .browser && !self.videoOutputSwitch.isOn ? CWL("本机 CarPlay") : self.headUnitOutput.selectedTitle
+                    self.pendingOutputTitle
                 }) { [unowned self] in self.interconnectPage() }
                 let networkRows: [SettingsRow] = [selector,
-                    .page(CWL("Wi-Fi 网络"), icon: ("wifi", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() }
+                    .page(CWL("Wi-Fi 网络"), icon: ("wifi", .systemBlue), detail: { [unowned self] in
+                        let title = self.pendingWiFiPreset?.ssid ?? CWL("未选择")
+                        return self.pendingWiFiPreset != WiFiPresetStore.selected() ? title + " · " + CWL("待生效") : title
+                    }) { [unowned self] in self.presetsPage() }
                 ]
                 let localOnly = outputMode == .browser && !videoOutputSwitch.isOn
                 var carPlayRows: [SettingsRow] = [
                     .control(CWL("原生音频"), icon: ("speaker.wave.2", .systemBlue), self.carPlayAudioChannelSwitch()),
                     .page(CWL("Dock 栏"), icon: ("rectangle.bottomthird.inset.filled", .systemIndigo), detail: { [unowned self] in
-                        CWL(DerPlayDockPosition.saved(output: self.outputMode.rawValue).title)
+                        CWL(self.pendingDockPosition(output: self.outputMode.rawValue).title)
                     }) { [unowned self] in self.dockPositionPage() },
                     .page(CWL("CarPlay 区域定义"), icon: ("rectangle.inset.filled", .systemIndigo)) { [unowned self] in self.viewAreaPage() }
                 ]
                 if !localOnly {
-                    carPlayRows.append(.control(CWL("副屏地图"), icon: ("map", .systemGreen), browserMapSwitch))
+                    carPlayRows.append(.control(CWL("副屏地图"), icon: ("map", .systemGreen), pendingSwitch(browserMapSwitch)))
+                }
+                if !pendingConnectionSettings.isEmpty {
+                    carPlayRows.append(.action(CWL("取消待应用的修改"), icon: ("arrow.uturn.backward", .systemGray), detail: { [weak self] in
+                        self.map { String($0.pendingConnectionSettings.count) }
+                    }) { [weak self] in
+                        guard let self, self.pendingSettingsRefreshID == nil else { return }
+                        self.pendingConnectionSettings.clear(); self.pendingSettingsChanged()
+                    }.enabledWhen { [weak self] in self?.pendingSettingsRefreshID == nil })
                 }
                 let pictureSections = displaySettingsSections()
                 carPlayRows.append(contentsOf: pictureSections.flatMap(\.rows))
@@ -6843,7 +7055,7 @@ extension ReceiverViewController {
                     }) { [unowned self] in self.ninebotVehiclePage() })
                 }
                 // BMS configuration has one entry, separate from output-specific controls.
-                let footers = [editingLockedFooter, localOnly ? nil : CWL("停止投屏后可切换。纯地图只影响外接画面，请在手机上操作。等待副屏或副屏断开时显示主屏。"), CWL("显示缩放请在原生 CarPlay 设置中调节智能显示缩放（如系统支持）。")].compactMap { $0 } + pictureSections.compactMap { $0.footer }
+                let footers = [editingLockedFooter, localOnly ? nil : CWL("刷新 CarPlay 后切换。纯地图只影响外接画面，请在手机上操作。等待副屏或副屏断开时显示主屏。"), CWL("显示缩放请在原生 CarPlay 设置中调节智能显示缩放（如系统支持）。")].compactMap { $0 } + pictureSections.compactMap { $0.footer }
                 var seenFooters = Set<String>()
                 let carPlayFooter = footers.filter { !$0.isEmpty && seenFooters.insert($0).inserted }.joined(separator: "\n")
                 var sections = [SettingsSection(networkRows),
@@ -6899,19 +7111,21 @@ extension ReceiverViewController {
     private func interconnectPage() -> SettingsPageController {
         page(CWL("互联模式")) { [unowned self] in
             let select: (Int, Bool?) -> Void = { [weak self] index, browser in
-                guard let self, !self.running, !self.waitingForNetwork, let navigation = self.settingsNavigation,
-                      navigation.transitionCoordinator == nil, navigation.viewControllers.count > 1 else { return }
-                self.headUnitOutput.selectedSegmentIndex = index
-                if let browser { self.videoOutputSwitch.isOn = browser }
-                self.headUnitOutputChanged()
-                if browser != nil { self.videoOutputToggled() }
+                guard let self, self.canEditNextConnectionSettings, let navigation = self.settingsNavigation,
+                      navigation.transitionCoordinator == nil, navigation.viewControllers.count > 1,
+                      let choice = self.outputChoice(index: index, browser: browser) else { return }
+                if self.usesPendingConnectionSettings {
+                    self.stageConnectionSetting("outputMode", current: self.liveOutputChoice, value: Optional(choice), priority: 100) { [weak self] value in
+                        if let value { self?.applyOutputChoice(value) }
+                    }
+                } else { self.applyOutputChoice(choice) }
                 navigation.popViewController(animated: true)
             }
             func row(_ title: String, index: Int, browser: Bool? = nil, icon: (String, UIColor)) -> SettingsRow {
-                let selected = self.headUnitOutput.selectedSegmentIndex == index && (browser == nil || browser == self.videoOutputSwitch.isOn)
+                let selected = self.pendingOutputChoice == self.outputChoice(index: index, browser: browser)
                 var row = SettingsRow.action(title, icon: icon) { select(index, browser) }
                 row.checked = { selected }
-                return row.enabledWhen { [weak self] in self?.running == false && self?.waitingForNetwork == false }
+                return row.enabledWhen { [weak self] in self?.canEditNextConnectionSettings == true }
             }
             let browserIndex = HeadUnitOutput.browser.menuIndex
             var rows = [row(CWL("本机 CarPlay"), index: browserIndex, browser: false, icon: ("iphone", .systemOrange)),
@@ -6947,14 +7161,14 @@ extension ReceiverViewController {
                     let choices = HeadUnitOutput.menuOrder.filter { brand.2.contains($0) }
                     let menu = ChoiceMenu(items: choices.map(\.title), wrapsTitle: true)
                     menu.unselectedTitle = CWL("请选择")
-                    menu.selectedSegmentIndex = choices.firstIndex(where: { $0.menuIndex == self.headUnitOutput.selectedSegmentIndex }) ?? -1
-                    menu.isEnabled = !self.running && !self.waitingForNetwork
+                    menu.selectedSegmentIndex = choices.firstIndex(where: { $0.rawValue == self.pendingOutputChoice?.rawMode }) ?? -1
+                    menu.isEnabled = self.canEditNextConnectionSettings
                     menu.addAction(UIAction { [weak menu] _ in
                         guard let menu, choices.indices.contains(menu.selectedSegmentIndex) else { return }
                         select(choices[menu.selectedSegmentIndex].menuIndex, nil)
                     }, for: .valueChanged)
                     rows.append(SettingsRow.control(CWL(brand.0), icon: brand.1, menu)
-                        .enabledWhen { [weak self] in self?.running == false && self?.waitingForNetwork == false })
+                        .enabledWhen { [weak self] in self?.canEditNextConnectionSettings == true })
                 } else {
                     rows.append(row(mode.title, index: mode.menuIndex, icon: ("display", .systemOrange)))
                 }
@@ -6962,7 +7176,7 @@ extension ReceiverViewController {
             for (index, entry) in self.vehiclePresets.enumerated() {
                 rows.append(row(entry.preset.displayName, index: HeadUnitOutput.menuOrder.count + index, icon: ("display", .systemBlue)))
             }
-            return [SettingsSection(rows)]
+            return [SettingsSection(footer: usesPendingConnectionSettings ? CWL("互联模式在刷新时切换；刷新前其余设置仍属于当前运行的模式。") : nil, rows)]
         }
     }
 
@@ -6978,7 +7192,7 @@ extension ReceiverViewController {
             if menu.selectedSegmentIndex > 0 { self.aspectRatioControl.selectedSegmentIndex = menu.selectedSegmentIndex - 1 }
             self.displaySettingChanged()
         }, for: .valueChanged)
-        return menu
+        return pendingChoice(menu, key: "pictureRatio")
     }
 
     // Publish the home dashboard's current connection and browser status.
@@ -7136,6 +7350,7 @@ extension ReceiverViewController {
 
     private func setPlaybackActionTitle(_ title: String) {
         derPlayShell.setPlaybackActionTitle(title, button: startButton)
+        if showsPendingRefresh { refreshHomePlaybackMaterial() }
     }
 
     @objc private func playbackTransparencyChanged() {
@@ -7152,7 +7367,7 @@ extension ReceiverViewController {
         var configuration = glass ?? .filled()
         configuration.cornerStyle = .capsule
         configuration.baseForegroundColor = .white
-        configuration.baseBackgroundColor = (running || waitingForNetwork) ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
+        configuration.baseBackgroundColor = showsPendingRefresh ? DerPlayGlassPalette.refreshBlue : ((running || waitingForNetwork) ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen)
         configuration.title = nil
         configuration.image = nil
         configuration.imagePadding = 0
@@ -7164,7 +7379,7 @@ extension ReceiverViewController {
     private func refreshHomePlaybackMaterial() {
         guard isViewLoaded else { return }
         derPlayShell.refreshPlayback(button: startButton, layer: connectionControlLayer,
-                                     running: running, waitingForNetwork: waitingForNetwork)
+                                     running: running, waitingForNetwork: waitingForNetwork, refreshPending: showsPendingRefresh)
         refreshHomeControlProgress()
     }
 
@@ -7227,6 +7442,9 @@ extension ReceiverViewController {
     }
 
     private func refreshHomeControlProgress() {
+        let title = pendingSettingsRefreshID != nil ? CWL("正在刷新 CarPlay…") : !pendingConnectionSettings.isEmpty ? CWL("刷新 CarPlay 后修改生效") :
+            (modeControl.selectedSegmentIndex == 2 ? CWL("连接到 iPad") : modeControl.selectedSegmentIndex == 0 ? CWL("CarPlay 接收屏") : outputMode == .browser && !videoOutputSwitch.isOn ? CWL("本机 CarPlay") : headUnitOutput.selectedTitle)
+        if homeControlModeLabel.text != title { homeControlModeLabel.text = title }
         refreshHomeOutputLabel()
         let state = currentHomeConnectionProgress()
         homeControlProgressView.set(progress: state.progress, connected: state.connected, animated: true)
@@ -7332,8 +7550,13 @@ extension ReceiverViewController {
         },
         editable: { [weak self] in
             guard let self else { return false }
-            return !self.running && !self.waitingForNetwork && self.modeControl.selectedSegmentIndex != 2 && self.outputMode.rawValue == output
-        }, onChange: { [weak self] in self?.reloadVisibleSettings() })
+            return self.canEditNextConnectionSettings && self.modeControl.selectedSegmentIndex != 2 && self.outputMode.rawValue == output
+        }, selection: { [weak self] in self?.pendingDockPosition(output: output) ?? DerPlayDockPosition.saved(output: output) }, onChange: { [weak self] value in
+            guard let self, self.outputMode.rawValue == output, self.canEditNextConnectionSettings else { return }
+            if self.usesPendingConnectionSettings {
+                self.stageConnectionSetting("dock.\(output)", current: DerPlayDockPosition.saved(output: output), value: value) { $0.save(output: output) }
+            } else { value.save(output: output); self.reloadVisibleSettings() }
+        })
     }
 
     private func displaySettingsSections() -> [SettingsSection] {
@@ -7352,7 +7575,7 @@ extension ReceiverViewController {
                 rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), genericEasyConnCanvasMenu()))
             }
             if profile == .easyConnGeneric {
-                rows.append(.control("亿连协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), easyConnFPSControl))
+                rows.append(.control("亿连协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), pendingChoice(easyConnFPSControl)))
             }
             return [SettingsSection(profile.title, footer: profile.isAutomotiveEasyConn ? CWL("自动画布在首次协商后、下次正常启动时生效。") : nil, rows)]
         }
@@ -7373,14 +7596,14 @@ extension ReceiverViewController {
             }
             var rows: [SettingsRow] = [.info(CWL("车机画面"), size.contains("H.264") ? size : size + " · H.264")]
             if outputMode == .zeehoAE4i || outputMode == .zeehoAE6 || outputMode == .zeehoAE3 {
-                rows.append(.control(CWL("车机目标帧率"), icon: ("gauge.with.dots.needle.67percent", .systemGreen), zeehoAE4iFrameRateControl))
-                rows.append(.control(CWL("编码码率"), icon: ("speedometer", .systemOrange), zeehoAE4iBitrateControl))
-                rows.append(.control(CWL("编码档位"), icon: ("film", .systemIndigo), zeehoAE4iEncodeProfileControl))
+                rows.append(.control(CWL("车机目标帧率"), icon: ("gauge.with.dots.needle.67percent", .systemGreen), pendingChoice(zeehoAE4iFrameRateControl)))
+                rows.append(.control(CWL("编码码率"), icon: ("speedometer", .systemOrange), pendingChoice(zeehoAE4iBitrateControl)))
+                rows.append(.control(CWL("编码档位"), icon: ("film", .systemIndigo), pendingChoice(zeehoAE4iEncodeProfileControl)))
             }
             if outputMode == .zeehoSEPlus {
-                rows.append(.control(CWL("车机目标帧率"), icon: ("gauge.with.dots.needle.67percent", .systemGreen), zeehoSEPlusFrameRateControl))
-                rows.append(.control("CarPlay 画面", icon: ("aspectratio", .systemGreen), zeehoSEPlusCanvasControl))
-                rows.append(.control("视频发送方式", icon: ("film", .systemIndigo), zeehoSEPlusVideoModeControl))
+                rows.append(.control(CWL("车机目标帧率"), icon: ("gauge.with.dots.needle.67percent", .systemGreen), pendingChoice(zeehoSEPlusFrameRateControl)))
+                rows.append(.control("CarPlay 画面", icon: ("aspectratio", .systemGreen), pendingChoice(zeehoSEPlusCanvasControl)))
+                rows.append(.control("视频发送方式", icon: ("film", .systemIndigo), pendingChoice(zeehoSEPlusVideoModeControl)))
                 rows.append(.info("当前发送方式", selectedZeehoVideoMode.title))
                 rows.append(.info(CWL("使用说明"), "全宽适合本机 1600×770 车机。直传兼容性待实测，黑屏时改回兼容转码。25 FPS 或启用 BMS 卡片时自动使用转码。锁屏时暂停手机预览，后台保持需开启。"))
             }
@@ -7420,25 +7643,25 @@ extension ReceiverViewController {
             return [SettingsSection(outputMode.title, [.info(CWL("车机画面"), "800×400 · H.264 · 30 FPS")])]
         }
         var size: [SettingsRow] = [.control(CWL("画面比例"), icon: ("aspectratio.fill", .systemGreen), originalPictureRatioMenu())]
-        if followsCarScreen && outputMode == .browser && videoOutputSwitch.isOn {
+        if pendingConnectionSettings.value("pictureRatio", fallback: followsCarScreen ? 0 : aspectRatioControl.selectedSegmentIndex + 1) == 0 && outputMode == .browser && videoOutputSwitch.isOn {
             size.append(.page(CWL("车机屏幕"), icon: ("display", .systemGreen), detail: { [unowned self] in
                 self.targetScreen?.title ?? CWL("尚未记录")
             }) { [unowned self] in self.screensPage() })
         }
-        size.append(.control(CWL("分辨率"), icon: ("arrow.up.left.and.arrow.down.right", .systemGreen), resolutionControl))
+        size.append(.control(CWL("分辨率"), icon: ("arrow.up.left.and.arrow.down.right", .systemGreen), pendingChoice(resolutionControl)))
         if UIDevice.current.userInterfaceIdiom == .pad, modeControl.selectedSegmentIndex != 2 {
-            size.append(.control(CWL("CarPlay 方向"), icon: ("rotate.right.fill", .systemGreen), orientationControl))
+            size.append(.control(CWL("CarPlay 方向"), icon: ("rotate.right.fill", .systemGreen), pendingChoice(orientationControl)))
         }
         var videoRows: [SettingsRow] = []
         if outputMode == .browser {
-            videoRows.append(.control(CWL("视频编码"), icon: ("film.fill", .systemIndigo), codecControl))
+            videoRows.append(.control(CWL("视频编码"), icon: ("film.fill", .systemIndigo), pendingChoice(codecControl)))
         } else {
             videoRows.append(.info(CWL("视频编码"), "H.264"))
         }
         if outputMode == .carLinkDirect {
             videoRows.append(.info(CWL("视频帧率"), CWL("最高 30 FPS")))
         } else {
-            videoRows.append(.control(CWL("视频帧率"), icon: ("gauge.with.dots.needle.67percent", .systemOrange), frameRateControl))
+            videoRows.append(.control(CWL("视频帧率"), icon: ("gauge.with.dots.needle.67percent", .systemOrange), pendingChoice(frameRateControl)))
         }
         var sections = [
             SettingsSection(footer: (isLocalCarPlayOnly
@@ -7465,7 +7688,8 @@ extension ReceiverViewController {
     private func currentAreaEditSnapshot() -> DerPlayGeometryAdapter.EditSnapshot {
         let scope = outputMode.rawValue
         let plan = planDisplay(for: targetScreen)
-        let settings = DisplayViewArea.loadSettings(output: scope, instrument: motoplaySettingsKey)
+        let live = DisplayViewArea.loadSettings(output: scope, instrument: motoplaySettingsKey)
+        let settings = pendingConnectionSettings.value(pendingAreaKey(output: scope, instrument: motoplaySettingsKey), fallback: live)
         return .init(output: scope, width: plan.width, height: plan.height, saved: settings.area, protocolOverride: settings.protocolOverride, localSplit: settings.localSplit, instrument: motoplaySettingsKey)
     }
 
@@ -7475,11 +7699,18 @@ extension ReceiverViewController {
                 physicalDisplay: DerPlayGeometryAdapter.physicalDisplay((self.view.window?.screen ?? UIScreen.main).nativeBounds.size),
                 statusEnabled: self.antBMS.localStatusEnabled, isCurrent: { [weak self] snapshot in
                 guard let self else { return false }
-                return snapshot.accepts(current: self.currentAreaEditSnapshot(), editable: self.connectionSettingsEditable)
-            }, isEditable: { [weak self] in self?.connectionSettingsEditable == true }, present: { [weak self] alert in
+                return snapshot.accepts(current: self.currentAreaEditSnapshot(), editable: self.canEditNextConnectionSettings)
+            }, isEditable: { [weak self] in self?.canEditNextConnectionSettings == true }, present: { [weak self] alert in
                 guard let self else { return }
                 (self.settingsNavigation ?? self).present(alert, animated: true)
-            }, didSave: { [weak self] in self?.updateVideoAspect(); self?.reloadVisibleSettings() }, showError: { [weak self] title, message in self?.alert(title, message) })
+            }, save: { [weak self] settings in
+                guard let self, self.canEditNextConnectionSettings else { return }
+                let output = self.outputMode.rawValue, instrument = self.motoplaySettingsKey
+                if self.usesPendingConnectionSettings {
+                    let current = DisplayViewArea.loadSettings(output: output, instrument: instrument)
+                    self.stageConnectionSetting(self.pendingAreaKey(output: output, instrument: instrument), current: current, value: settings) { $0.save(output: output, instrument: instrument) }
+                } else { settings.save(output: output, instrument: instrument); self.updateVideoAspect(); self.reloadVisibleSettings() }
+            }, showError: { [weak self] title, message in self?.alert(title, message) })
         }
     }
 
@@ -7492,12 +7723,13 @@ extension ReceiverViewController {
             }
             var rows: [SettingsRow] = screens.map { screen in
                 var row = SettingsRow.action(screen.title) { [unowned self] in
-                    guard self.connectionSettingsEditable else { return }
-                    CarScreenStore.setDefault(screen.key)
-                    self.updateVideoAspect()
-                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
+                    guard self.canEditNextConnectionSettings else { return }
+                    if self.usesPendingConnectionSettings {
+                        self.stageConnectionSetting("browserScreen", current: CarScreenStore.defaultKeyValue, value: Optional(screen.key)) { CarScreenStore.setDefault($0) }
+                    } else { CarScreenStore.setDefault(screen.key); self.updateVideoAspect() }
+                }.enabledWhen { [weak self] in self?.canEditNextConnectionSettings == true }
                 row.subtitle = { screen.subtitle }
-                row.checked = { CarScreenStore.defaultKeyValue == screen.key }
+                row.checked = { [weak self] in self?.pendingBrowserScreenKey == screen.key }
                 if connectionSettingsEditable {
                     row.onDelete = { [unowned self] in
                         guard self.connectionSettingsEditable else { return }
@@ -7509,11 +7741,12 @@ extension ReceiverViewController {
                 return row
             }
             var latest = SettingsRow.action(CWL("不勾选，使用最近一次")) { [unowned self] in
-                guard self.connectionSettingsEditable else { return }
-                CarScreenStore.setDefault(nil)
-                self.updateVideoAspect()
-            }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
-            latest.checked = { CarScreenStore.defaultKeyValue == nil }
+                guard self.canEditNextConnectionSettings else { return }
+                if self.usesPendingConnectionSettings {
+                    self.stageConnectionSetting("browserScreen", current: CarScreenStore.defaultKeyValue, value: Optional<String>.none) { CarScreenStore.setDefault($0) }
+                } else { CarScreenStore.setDefault(nil); self.updateVideoAspect() }
+            }.enabledWhen { [weak self] in self?.canEditNextConnectionSettings == true }
+            latest.checked = { [weak self] in self?.pendingBrowserScreenKey == nil }
             rows.append(latest)
             return [SettingsSection(footer: CWL("启动时使用勾选的屏幕。左滑可删除。"), rows)]
         }
@@ -7692,11 +7925,11 @@ extension ReceiverViewController {
             var sections: [SettingsSection] = []
             if modeControl.selectedSegmentIndex != 2 {
                 sections.append(SettingsSection(footer: CWL("车辆名称显示在 iPhone 的 CarPlay 车辆列表中。"), [
-                    .field(CWL("车辆名称"), nameField, placeholder: "DerPlay")
+                    .field(CWL("车辆名称"), pendingField(nameField), placeholder: "DerPlay")
                 ]))
             }
             var button: [SettingsRow] = []
-            if let data = customVehicleIcon ?? defaultVehicleIcon(), let image = UIImage(data: data) {
+            if let data = pendingVehicleIcon ?? defaultVehicleIcon(), let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image.withRenderingMode(.alwaysOriginal))
                 // R518: legible transparent OEM artwork without altering the transmitted PNG.
                 thumbnail.backgroundColor = UIColor(white: 0.17, alpha: 1)
@@ -7707,7 +7940,7 @@ extension ReceiverViewController {
                 thumbnail.widthAnchor.constraint(equalToConstant: 32).isActive = true
                 thumbnail.heightAnchor.constraint(equalToConstant: 32).isActive = true
                 let preview = UILabel()
-                preview.text = customVehicleIcon == nil ? CWL("当前图标 · 默认") : CWL("当前图标 · 自选图片")
+                preview.text = pendingVehicleIcon == nil ? CWL("当前图标 · 默认") : CWL("当前图标 · 自选图片")
                 preview.font = .preferredFont(forTextStyle: .body)
                 let row = UIStackView(arrangedSubviews: [thumbnail, preview])
                 row.spacing = 12; row.alignment = .center
@@ -7715,26 +7948,25 @@ extension ReceiverViewController {
             }
             if importingVehicleIcon {
                 button.append(.info(CWL("正在读取照片…"), ""))
-            } else if !running && !waitingForNetwork {
+            } else if canEditNextConnectionSettings {
                 button.append(.action(CWL("从照片选择图标"), icon: ("photo", .systemBlue)) { [unowned self] in
                     self.pickVehicleIcon()
                 })
-                if customVehicleIcon != nil {
+                if pendingVehicleIcon != nil {
                     button.append(.action(CWL("恢复默认图标"), icon: ("arrow.counterclockwise", .systemGray)) { [unowned self] in
-                        guard !self.running, !self.waitingForNetwork else { return }
-                        UserDefaults.standard.removeObject(forKey: Self.customVehicleIconKey)
-                        self.reloadVisibleSettings()
+                        guard self.canEditNextConnectionSettings else { return }
+                        self.setNextVehicleIcon(nil)
                     })
                 }
             }
-            let footer = (running || waitingForNetwork) ? CWL("停止 CarPlay 后可更换图标。") : CWL("图片会居中裁成正方形，下次启动 CarPlay 时生效。")
+            let footer = (running || waitingForNetwork) ? CWL("运行中修改车辆图标，刷新 CarPlay 后生效。") : CWL("图片会居中裁成正方形，下次启动 CarPlay 时生效。")
             sections.append(SettingsSection(CWL("CarPlay 车辆按钮"), footer: footer, button))
             return sections
         }
     }
 
     private func pickVehicleIcon() {
-        guard !running, !waitingForNetwork, !importingVehicleIcon else { return }
+        guard canEditNextConnectionSettings, !importingVehicleIcon else { return }
         photoImportPurpose = .vehicleIcon
         var configuration = PHPickerConfiguration()
         configuration.filter = .images
@@ -7930,17 +8162,20 @@ extension ReceiverViewController {
                 && !self.wifiJoinPending
             let rows = WiFiPresetStore.presets().map { preset in
                 var row = SettingsRow.action(preset.ssid, icon: ("wifi", .systemBlue)) { [weak self] in
-                    guard let self, self.connectionSettingsEditable, !self.wifiAddSavePending,
-                          !self.wifiJoinPending else { return }
-                    self.applyWiFiPreset(preset)
+                    guard let self, self.canEditNextConnectionSettings, !self.wifiAddSavePending, !self.wifiJoinPending else { return }
+                    if self.usesPendingConnectionSettings {
+                        self.stageConnectionSetting("wifiPreset", current: WiFiPresetStore.selected(), value: Optional(preset), priority: 110) { [weak self] value in
+                            if let value { self?.applyWiFiPreset(value) }
+                        }
+                    } else { self.applyWiFiPreset(preset) }
                 }
-                row.checked = { WiFiPresetStore.selected()?.ssid == preset.ssid }
-                row.subtitle = { WiFiPresetStore.selected()?.ssid == preset.ssid ? CWL("已选用") : (preset.isOpen ? CWL("开放网络") : nil) }
+                row.checked = { [weak self] in self?.pendingWiFiPreset?.ssid == preset.ssid }
+                row.subtitle = { [weak self] in self?.pendingWiFiPreset?.ssid == preset.ssid ? CWL("已选用") : (preset.isOpen ? CWL("开放网络") : nil) }
                 if editable {
                     row.onDetail = { [unowned self] in self.wifiEditorPage(preset: preset) }
                     row.onDelete = { [weak self] in self?.deleteWiFiPreset(preset.ssid) }
                 }
-                return row.enabledWhen { editable }
+                return row.enabledWhen { [weak self] in self?.canEditNextConnectionSettings == true }
             }
             var sections = [SettingsSection(CWL("已保存的网络"), footer: CWL("轻点选用，点击信息按钮编辑，左滑后确认删除。"), rows)]
             sections.append(SettingsSection([.page(CWL("添加 Wi-Fi"), icon: ("plus", .systemGreen)) { [unowned self] in
@@ -8456,12 +8691,12 @@ extension ReceiverViewController {
         case .tailing: return tailingOutputSections()
         case .tailingSeven:
             return [SettingsSection(outputMode.title, footer: CWL("先加入车机 Wi-Fi，启动 CarPlay，再从车机手动进入投屏页面。留空时尝试当前网段的 .1；需要时填写车机实际地址。"), [
-                .field(CWL("车机 IP 地址"), tailingSevenAddressField, placeholder: CWL("留空自动发现")),
+                .field(CWL("车机 IP 地址"), pendingField(tailingSevenAddressField), placeholder: CWL("留空自动发现")),
                 .note(tailingStatus)
             ])]
         case .zxmoto820r:
             return [SettingsSection(outputMode.title, footer: "iPhone 加入 ZXMOTO 车机 Wi-Fi（热点名一般是 iteAP 或 ZXMOTO-…），在车机打开投屏导航后启动 CarPlay。820R 走 EYLink 协议：镜像走 TCP 11111（BSD socket 直连，失败会打印 errno），控制 TCP 11113；网关默认取手机 IP 网段的 .1（常见 192.168.21.1 或 192.168.43.1）。车机 OK 实测镜像窗口 800×368 @ 30 FPS；CarPlay 画布按 1600×736 声明后精确缩小 0.5，画面铺满无黑边。500RR 请改用「张雪 500RR（25）/（26）」预设（ZxMoto 实现）。BLE 扫码握手暂未实现，若手动连接无画面请提交日志。锁屏续投需在 iOS 的 CarPlay 设置中开启「锁定时允许 CarPlay」。", [
-                .field(CWL("车机 IP 地址"), eylinkAddressField, placeholder: "192.168.43.1"),
+                .field(CWL("车机 IP 地址"), pendingField(eylinkAddressField), placeholder: "192.168.43.1"),
                 .action(CWL("重置 EYLink 连接"), icon: ("arrow.clockwise", .systemOrange)) { [unowned self] in
                     self.receiver.reconnectEylinkLink()
                     self.updateEylinkStatus(CWL("已手动重置 EYLink 链路，正在重连…"))
@@ -8471,8 +8706,8 @@ extension ReceiverViewController {
         case .zxmoto25, .zxmoto26:
             return [SettingsSection(outputMode.title,
                 footer: CWL("25款500RR 预设 192.168.13.1，26款500RR 预设 192.168.21.1，可手动修改。"), [
-                .field(CWL("车机 IP 地址"), zxmotoAddressField, placeholder: "192.168.21.1"),
-                .field(CWL("镜像端口"), zxmotoPortField, placeholder: "11111"),
+                .field(CWL("车机 IP 地址"), pendingField(zxmotoAddressField), placeholder: "192.168.21.1"),
+                .field(CWL("镜像端口"), pendingField(zxmotoPortField), placeholder: "11111"),
                 .note(zxmotoStatus)
             ])]
         case .zeeho, .zeehoAE4i, .zeehoAE6, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE3, .qjSaisai450:
@@ -8489,7 +8724,7 @@ extension ReceiverViewController {
             }
             var rows: [SettingsRow] = []
             if outputMode != .zeehoAE5i && outputMode != .qjSaisai450 {
-                rows.append(.control("自动查找车机 IP", icon: ("network", .systemBlue), outputMode == .zeehoSEPlus ? zeehoSEPlusAutomaticSwitch : zeeho62AutomaticSwitch))
+                rows.append(.control("自动查找车机 IP", icon: ("network", .systemBlue), pendingSwitch(outputMode == .zeehoSEPlus ? zeehoSEPlusAutomaticSwitch : zeeho62AutomaticSwitch)))
             }
             if outputMode != .qjSaisai450 {
                 if outputMode != .zeehoAE5i && !running && !waitingForNetwork {
@@ -8501,10 +8736,10 @@ extension ReceiverViewController {
                     rows.append(.info(CWL("上次极核车机能力"), caps))
                 }
             }
-            if usesAutomaticZeehoAddress {
+            if pendingConnectionSettings.value(pendingKey(outputMode == .zeehoSEPlus ? zeehoSEPlusAutomaticSwitch : zeeho62AutomaticSwitch), fallback: usesAutomaticZeehoAddress) {
                 rows.append(.info("车机 IP", "连接时自动匹配，结果见日志"))
             } else {
-                rows.append(.field(CWL("车机 IP 地址"), activeZeehoAddressField, placeholder: "192.168.0.1"))
+                rows.append(.field(CWL("车机 IP 地址"), pendingField(activeZeehoAddressField), placeholder: "192.168.0.1"))
             }
             rows.append(.note(zeehoStatus))
             if outputMode == .qjSaisai450 {
@@ -8513,7 +8748,7 @@ extension ReceiverViewController {
             return [SettingsSection(name, footer: CWL("先在 DerPlay 点“启动本机 CarPlay”。若车机没出画，保持 DerPlay 运行，再去极核 APP 打开车机投屏导航。车机出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。"), rows)]
         case .cfmoto5, .cfmoto62:
             return [SettingsSection(headUnitOutput.selectedTitle, footer: "iPhone 加入春风车机 Wi-Fi 并开启车机投屏，TCP 10920/10921/10922，探测 10930。留空 IP 时尝试同网段 .1，失败请填写实际车机 IP。", [
-                .field(CWL("车机 IP 地址"), cfmotoAddressField, placeholder: "留空尝试 .1"),
+                .field(CWL("车机 IP 地址"), pendingField(cfmotoAddressField), placeholder: "留空尝试 .1"),
                 .note(cfmotoStatus)
             ] + instrumentQRRows())]
         case .ninebot, .ninebotSeven, .ninebot43:
@@ -8549,16 +8784,16 @@ extension ReceiverViewController {
             }
             return [
                 SettingsSection(headUnitOutput.selectedTitle, [
-                    .field(CWL("车机 IP 地址"), activeNinebotAddressField, placeholder: outputMode == .ninebot43 ? "192.168.169.1" : "192.168.1.1"),
+                    .field(CWL("车机 IP 地址"), pendingField(activeNinebotAddressField), placeholder: outputMode == .ninebot43 ? "192.168.169.1" : "192.168.1.1"),
                     .note(ninebotStatus)
                 ]),
                 SettingsSection(CWL("使用说明"), instructions)
             ]
         default:
             guard let profile = outputMode.motorcycleProfile else { return [] }
-            var rows: [SettingsRow] = [.field(CWL("车机 IP 地址"), motorcycleAddressField, placeholder: profile.defaultAddress.isEmpty ? CWL("留空自动查找") : profile.defaultAddress), .note(motorcycleStatus)]
+            var rows: [SettingsRow] = [.field(CWL("车机 IP 地址"), pendingField(motorcycleAddressField), placeholder: profile.defaultAddress.isEmpty ? CWL("留空自动查找") : profile.defaultAddress), .note(motorcycleStatus)]
             if profile.isAutomotiveEasyConn {
-                rows = [.field("车机 IP 地址", motorcycleAddressField, placeholder: CWL("留空自动查找")), .note(motorcycleStatus)]
+                rows = [.field("车机 IP 地址", pendingField(motorcycleAddressField), placeholder: CWL("留空自动查找")), .note(motorcycleStatus)]
                 rows.append(.action(automotiveTestActive ? "停止车机测试图案" : "独立连接车机并发送测试图案", icon: ("display", .systemBlue)) { [weak self] in self?.toggleVogeTestPattern() }.enabledWhen { [weak self] in
                     guard let self else { return false }; return self.automotiveTestActive || self.connectionSettingsEditable && !self.wifiJoinPending && !self.wifiAddSavePending
                 })
@@ -8580,8 +8815,8 @@ extension ReceiverViewController {
                 }.enabledWhen { [weak self] in self?.running == true && self?.outputMode == .sundiroNS125LA })
             }
             if profile.usesEryaPorts {
-                rows.append(.field(CWL("画面 TCP 端口"), eryaVideoPortField, placeholder: "11111"))
-                rows.append(.field(CWL("控制 TCP 端口"), eryaControlPortField, placeholder: "11113"))
+                rows.append(.field(CWL("画面 TCP 端口"), pendingField(eryaVideoPortField), placeholder: "11111"))
+                rows.append(.field(CWL("控制 TCP 端口"), pendingField(eryaControlPortField), placeholder: "11113"))
             }
             rows += instrumentQRRows()
             if profile.transport == .thinkerRide {
@@ -8673,7 +8908,7 @@ extension ReceiverViewController {
     private func tailingOutputSections() -> [SettingsSection] {
         [
             SettingsSection(CWL("台铃 4.3 寸"), footer: CWL("适用于 TL-DASH-V2 车机。iPhone 加入车机 Wi-Fi，在「Wi-Fi 与网络」填写该网络信息；开启车机投屏后启动 CarPlay。请先退出其他投屏 App。"), [
-                .field(CWL("车机 IP 地址"), tailingAddressField, placeholder: "192.168.1.1")
+                .field(CWL("车机 IP 地址"), pendingField(tailingAddressField), placeholder: "192.168.1.1")
             ]),
             SettingsSection(footer: CWL("车机输出固定为 480×272、JPEG，最高 20 FPS。本机 CarPlay 使用 H.264、960×544、30 FPS。声音由 iPhone／蓝牙输出；车机不回传触控。"), [.note(tailingStatus)])
         ]
@@ -8682,8 +8917,8 @@ extension ReceiverViewController {
     private func carLifeOutputSections() -> [SettingsSection] {
         [
             SettingsSection("CarLife", footer: CWL("车机与 iPhone 连同一个 Wi-Fi，打开车机上的 CarLife 后启动 CarPlay。H.264。本机自动尺寸/帧率先等待已认证车机 INIT。方向默认为车机请求；若车机横屏仍报告竖屏宽高，可停止后选择横屏，再连接。此选择仅设置原生画布，不是车机实际方向上报。"), [
-                .field(CWL("车机 IP 地址"), carLifeAddressField, placeholder: CWL("留空自动发现")),
-                .control(CWL("自动尺寸方向"), icon: ("rotate.right.fill", .systemGreen), carLifeDirectionControl)
+                .field(CWL("车机 IP 地址"), pendingField(carLifeAddressField), placeholder: CWL("留空自动发现")),
+                .control(CWL("自动尺寸方向"), icon: ("rotate.right.fill", .systemGreen), pendingChoice(carLifeDirectionControl))
             ]),
             SettingsSection(CWL("连接状态"), footer: CWL("CarLife 传输画面和触控。原生音频开启时使用已协商的 CarPlay 音频通道，关闭时由 iPhone 系统音频路由负责。"), [.note(carLifeStatus)])
         ]
@@ -8692,7 +8927,7 @@ extension ReceiverViewController {
     private func carLinkDirectSections() -> [SettingsSection] {
         [
             SettingsSection(HeadUnitOutput.carLinkDirect.title, footer: CWL("使用车机热点时可以留空。共用路由器时请填写车机 IP。自动取得的网关地址仅用于尝试连接。"), [
-                .field(CWL("车机 IP 地址"), carLinkHeadUnitAddressField, placeholder: CWL("留空使用 Wi-Fi 网关")),
+                .field(CWL("车机 IP 地址"), pendingField(carLinkHeadUnitAddressField), placeholder: CWL("留空使用 Wi-Fi 网关")),
                 .info(manualCarLinkAddress.isEmpty ? CWL("Wi-Fi 网关（自动）") : CWL("连接地址"),
                        carLinkAddress.isEmpty ? CWL("未取得 IPv4 地址") : carLinkAddress)
             ]),
@@ -8732,7 +8967,7 @@ extension ReceiverViewController {
 
     private func browserOutputSections() -> [SettingsSection] {
         guard videoOutputSwitch.isOn else { return [] }
-        var httpRows: [SettingsRow] = [.field(CWL("HTTP 端口"), videoOutputPortField), browserAddressRow(secure: false)]
+        var httpRows: [SettingsRow] = [.field(CWL("HTTP 端口"), pendingField(videoOutputPortField)), browserAddressRow(secure: false)]
         httpRows.append(.action(CWL("刷新地址"), icon: ("arrow.clockwise", .systemBlue)) { [unowned self] in
                 self.refreshNetworkAddresses()
                 self.reloadVisibleSettings()
@@ -8747,9 +8982,9 @@ extension ReceiverViewController {
         return [
             SettingsSection(CWL("HTTP · 兼容模式"), httpRows),
             SettingsSection(CWL("高级"), footer: CWL("浏览器性能默认自动。低延迟频繁跳帧时会回到兼容模式。") + "\n" + CWL("浏览器画面持续卡顿时，自动以更轻的画面重启 CarPlay（先降到 30 FPS，再降到 720P），每次连接最多两次。"), [
-                .control(CWL("浏览器性能"), icon: ("speedometer", .systemBlue), performanceControl),
-                .control(CWL("显示触摸点"), icon: ("hand.tap.fill", .systemOrange), showTouchesSwitch),
-                .control(CWL("卡顿自动降级"), icon: ("arrow.clockwise", .systemGreen), autoRestartSwitch)
+                .control(CWL("浏览器性能"), icon: ("speedometer", .systemBlue), pendingChoice(performanceControl)),
+                .control(CWL("显示触摸点"), icon: ("hand.tap.fill", .systemOrange), pendingSwitch(showTouchesSwitch)),
+                .control(CWL("卡顿自动降级"), icon: ("arrow.clockwise", .systemGreen), pendingSwitch(autoRestartSwitch))
             ]),
             SettingsSection([.page(CWL("浏览器播放统计"), icon: ("chart.bar.xaxis", .systemBlue)) { [unowned self] in self.browserPlayerStatsPage() }])
         ]
@@ -8801,7 +9036,7 @@ extension ReceiverViewController {
             self.httpsTokenField.isEnabled = self.connectionSettingsEditable
             var sections = [SettingsSection(CWL("地址与证书"), footer: self.editingLockedFooter ?? CWL("本地 IP 和 sslip.io 使用这台设备的本地根证书。DuckDNS 可使用自行申请的公开 CA 证书。"), [
                 .control(CWL("地址方案"), icon: ("globe", .systemTeal), self.httpsMode),
-                .field(CWL("HTTPS 端口"), self.secureVideoOutputPortField), self.browserAddressRow(secure: true),
+                .field(CWL("HTTPS 端口"), self.pendingField(self.secureVideoOutputPortField)), self.browserAddressRow(secure: true),
                 .action(CWL("复制证书配置地址")) { [unowned self] in
                     guard self.running, self.videoOutputSwitch.isOn, let address = self.browserURL else {
                         self.alert(CWL("无法复制地址"), CWL("请先启动 CarPlay 并连接 Wi-Fi。")); return
@@ -9382,7 +9617,7 @@ extension ReceiverViewController: PHPickerViewControllerDelegate {
                     self.alert(CWL("无法读取图片"), CWL("请选择另一张照片再试。"))
                     return
                 }
-                UserDefaults.standard.set(png, forKey: Self.customVehicleIconKey)
+                self.setNextVehicleIcon(png)
             }
         }
     }

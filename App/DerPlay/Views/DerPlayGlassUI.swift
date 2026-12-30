@@ -28,9 +28,15 @@ import CoreImage
         UIColor(red: 0.58, green: 0.14, blue: 0.16, alpha: 1)
     ]
     static let homeGradientLocations: [CGFloat] = [0, 0.12, 0.25, 0.40, 0.53, 0.64, 1]
-    // A single tint over the native sheet material; no separate navigation blur.
-    static let sheetTint = UIColor { t in
-        t.userInterfaceStyle == .dark ? UIColor(white: 0.18, alpha: 1) : UIColor(red: 0.90, green: 0.92, blue: 0.94, alpha: 1)
+    // System material is owned by the outer presentation, not each row/page.
+    // Opaque fallback is semantic and follows appearance/accessibility.
+    static var settingsNeedsOpaqueSurface: Bool { UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled }
+    static var settingsSurface: UIColor { settingsNeedsOpaqueSurface ? .systemGroupedBackground : .clear }
+    static var nativeSettingsNavigation: Bool {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macCatalyst 26.0, *) { return true }
+        #endif
+        return false
     }
     static let card = UIColor { t in
         t.userInterfaceStyle == .dark ? UIColor(white: 0.35, alpha: 0.28) : UIColor(white: 1, alpha: 0.32)
@@ -40,6 +46,7 @@ import CoreImage
     }
     static let startGreen = UIColor.systemGreen
     static let stopRed = UIColor.systemRed
+    static let refreshBlue = UIColor.systemBlue
     // Keep old SDKs and iOS 16–25 on the original controls.
     static var usesNativeButtonGlass: Bool {
         #if compiler(>=6.2)
@@ -924,33 +931,29 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         super.viewDidLoad()
         delegate = self
         NotificationCenter.default.addObserver(self, selector: #selector(refreshNavigationMaterials), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshNavigationMaterials), name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
         if viewControllers.count > 1 { heightLocked = true }
-        view.tintColor = DerPlayGlassPalette.accent
-        navigationBar.tintColor = DerPlayGlassPalette.accent
+        view.tintColor = .label
+        navigationBar.tintColor = .label
         navigationBar.prefersLargeTitles = false
         additionalSafeAreaInsets.top = 8
         interactivePopGestureRecognizer?.delegate = self
-        // UIKit owns the native sheet material. Tint the navigation root once,
-        // rather than compositing independent blur views during push/pop.
-        view.backgroundColor = DerPlayGlassPalette.sheetTint
-        // Opaque content prevents underlying dashboard text from bleeding through.
+        // UIKit owns the modal sheet material. The embedded connection sheet
+        // owns one system content material below this transparent navigation.
+        view.backgroundColor = DerPlayGlassPalette.settingsSurface
         interactivePopGestureRecognizer?.isEnabled = viewControllers.count > 1
         navigationBar.isTranslucent = true
-        let appearance = sharedBarAppearance()
-        navigationBar.standardAppearance = appearance
-        navigationBar.scrollEdgeAppearance = appearance
-        navigationBar.compactAppearance = appearance
-        navigationBar.compactScrollEdgeAppearance = appearance
+        configureLegacyBarAppearance()
         if let topViewController {
             applySharedAppearance(to: topViewController)
             clearTrailingPlaybackControls(on: topViewController)
             installBack(on: topViewController)
         }
     }
-    // Native navigation animations and interactive edge-back, with opaque pages.
+    // Native navigation animations and interactive edge-back in the shared material.
     override func pushViewController(_ viewController: UIViewController, animated: Bool) {
         heightLocked = true
-        viewController.view.backgroundColor = DerPlayGlassPalette.sheetTint
+        viewController.view.backgroundColor = DerPlayGlassPalette.settingsSurface
         super.pushViewController(viewController, animated: animated)
     }
     func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {
@@ -965,17 +968,32 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         clearTrailingPlaybackControls(on: viewController)
         installBack(on: viewController)
     }
+    private func configureLegacyBarAppearance() {
+        // iOS 26 owns the default bar appearance and its scroll edge effect.
+        // A custom UINavigationBarAppearance can mask that system effect.
+        guard !DerPlayGlassPalette.nativeSettingsNavigation else { return }
+        let appearance = sharedBarAppearance()
+        navigationBar.standardAppearance = appearance
+        navigationBar.scrollEdgeAppearance = appearance
+        navigationBar.compactAppearance = appearance
+        navigationBar.compactScrollEdgeAppearance = appearance
+    }
     private func sharedBarAppearance() -> UINavigationBarAppearance {
 
         let appearance = UINavigationBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = DerPlayGlassPalette.sheetTint
+        if DerPlayGlassPalette.settingsNeedsOpaqueSurface {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = .systemGroupedBackground
+        } else {
+            appearance.configureWithTransparentBackground()
+        }
         appearance.shadowColor = .clear
         appearance.titleTextAttributes = [.foregroundColor: UIColor.label]
         return appearance
     }
     private func applySharedAppearance(to page: UIViewController) {
-        page.view.backgroundColor = DerPlayGlassPalette.sheetTint
+        page.view.backgroundColor = DerPlayGlassPalette.settingsSurface
+        guard !DerPlayGlassPalette.nativeSettingsNavigation else { return }
         let appearance = sharedBarAppearance()
         page.navigationItem.standardAppearance = appearance
         page.navigationItem.scrollEdgeAppearance = appearance
@@ -986,7 +1004,10 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         viewControllers.count > 1 && transitionCoordinator == nil
     }
     @objc private func refreshNavigationMaterials() {
+        view.backgroundColor = DerPlayGlassPalette.settingsSurface
+        configureLegacyBarAppearance()
         for page in viewControllers {
+            if page.isViewLoaded { applySharedAppearance(to: page) }
             let items = (page.navigationItem.leftBarButtonItems ?? []) + (page.navigationItem.rightBarButtonItems ?? [])
             for item in items {
                 guard let button = item.customView as? UIButton,
@@ -1104,6 +1125,7 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
 /// Persistent L2 layer. The button and panel are siblings; neither is reparented.
 final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     let panel = UIView()
+    private let panelMaterial = UIVisualEffectView(effect: nil)
     let backdrop = UIControl()
     private let backdropTint = UIView()
     let grabber = UIView()
@@ -1134,6 +1156,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     }
     private var motionGeometry: MotionGeometry?
     var active = false { didSet { if active != oldValue { updateButtonAppearance() } } }
+    var refreshPending = false { didSet { if refreshPending != oldValue { updateButtonAppearance() } } }
+    private var playbackSymbol: String { refreshPending ? "arrow.clockwise" : (active ? "stop.fill" : "play.fill") }
+
     private let playbackContent = UIView()
     private let playbackIcon = UIImageView()
     private var pendingLayout = false
@@ -1157,7 +1182,16 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         backdropTint.isUserInteractionEnabled = false
         backdropTint.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         backdrop.addSubview(backdropTint)
-        panel.backgroundColor = DerPlayGlassPalette.sheetTint
+        panel.backgroundColor = DerPlayGlassPalette.settingsSurface
+        panelMaterial.isUserInteractionEnabled = false
+        panelMaterial.frame = panel.bounds
+        panelMaterial.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        panel.addSubview(panelMaterial)
+        refreshPanelMaterial()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshPanelMaterial),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshPanelMaterial),
+            name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
         panel.layer.cornerRadius = 34
         panel.layer.cornerCurve = .continuous
         panel.clipsToBounds = true
@@ -1180,7 +1214,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         button.configuration?.title = nil
         button.configurationUpdateHandler = { [weak self] button in
             guard let self else { return }
-            let color = self.active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
+            let color = self.refreshPending ? DerPlayGlassPalette.refreshBlue : (self.active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen)
             if var configuration = button.configuration, configuration.baseBackgroundColor != color {
                 configuration.baseBackgroundColor = color
                 button.configuration = configuration
@@ -1200,6 +1234,10 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         button.accessibilityIdentifier = "derplay.connection.playback"
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    @objc private func refreshPanelMaterial() {
+        panel.backgroundColor = DerPlayGlassPalette.settingsSurface
+        panelMaterial.effect = DerPlayGlassPalette.settingsNeedsOpaqueSurface ? nil : UIBlurEffect(style: .systemMaterial)
+    }
     var acceptsPlaybackTap: Bool { !layoutReconciliationSuspended && animator == nil && !dragging }
     var isExpandedOrMoving: Bool { targetOpen || progress > 0 || animator != nil || dragging }
 
@@ -1219,6 +1257,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         layoutIfNeeded()
         reconcileSettledLayout()
     }
+    // Match the inset appearance of a floating sheet without moving the shared
+    // playback button into a second controller or changing vertical drag travel.
+    private var settingsPanelInset: CGFloat { min(8, max(0, bounds.width / 40)) }
     private var effectiveHeight: CGFloat {
         let maximum = max(1, bounds.height - safeAreaInsets.top - 8)
         return min(maximum, max(1, panelHeight > 0 ? panelHeight : maximum * 0.86))
@@ -1268,6 +1309,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         return hit
     }
     func installContent(_ content: UIView) {
+        panel.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
         panel.insertSubview(content, belowSubview: grabber)
         content.translatesAutoresizingMaskIntoConstraints = false
         let bottom = content.bottomAnchor.constraint(equalTo: panel.bottomAnchor)
@@ -1306,9 +1348,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     func updateButtonAppearance() {
         updatePlaybackBacking()
         button.setNeedsUpdateConfiguration()
-        playbackIcon.image = UIImage(systemName: active ? "stop.fill" : "play.fill",
+        playbackIcon.image = UIImage(systemName: playbackSymbol,
                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 30, weight: .semibold))
-        button.accessibilityLabel = active ? CWL("停止 CarPlay") : CWL("启动 CarPlay")
+        button.accessibilityLabel = refreshPending ? CWL("刷新 CarPlay") : (active ? CWL("停止 CarPlay") : CWL("启动 CarPlay"))
         // Model progress is already the destination during a property animation.
         // Do not overwrite in-flight foreground geometry on a network state update.
         if animator == nil { layoutPlaybackContent(progress) }
@@ -1320,7 +1362,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         let width = playbackContent.bounds.width
         let height = playbackContent.bounds.height
         let iconSize = 30 - 6 * p
-        playbackIcon.image = UIImage(systemName: active ? "stop.fill" : "play.fill",
+        playbackIcon.image = UIImage(systemName: playbackSymbol,
             withConfiguration: UIImage.SymbolConfiguration(pointSize: iconSize, weight: .semibold))
         playbackIcon.frame = CGRect(x: (width - iconSize) / 2,
                                     y: (height - iconSize) / 2,
@@ -1335,7 +1377,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         guard home.minX.isFinite, home.minY.isFinite,
               bounds.insetBy(dx: -1, dy: -1).contains(home) else { return nil }
         let height = effectiveHeight
-        let fallback = CGRect(x: bounds.width - safeAreaInsets.right - 16 - 44,
+        let inset = settingsPanelInset
+        let fallback = CGRect(x: bounds.width - max(inset, safeAreaInsets.right) - 16 - 44,
                               y: bounds.maxY - height + 20, width: 44, height: 44)
         var end = fallback
         if let slot = playbackSlot?(), slot.window === window {
@@ -1343,7 +1386,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             let local = slot.convert(slot.bounds, to: panel)
             if local.width > 0, local.height > 0, local.midX.isFinite, local.midY.isFinite,
                panel.bounds.contains(CGPoint(x: local.midX, y: local.midY)) {
-                end = CGRect(x: local.midX - 22, y: bounds.maxY - height + local.midY - 22,
+                end = CGRect(x: inset + local.midX - 22, y: bounds.maxY - height + local.midY - 22,
                              width: 44, height: 44)
             }
         }
@@ -1358,8 +1401,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         let top = geometry.bounds.maxY - height * progress
         backdrop.frame = geometry.bounds
         backdropTint.frame = backdrop.bounds
-        backdropTint.alpha = 0.24 * progress
-        panel.frame = CGRect(x: 0, y: top, width: geometry.bounds.width, height: height)
+        backdropTint.alpha = 0.12 * progress
+        let inset = min(8, max(0, geometry.bounds.width / 40))
+        panel.frame = CGRect(x: inset, y: top, width: max(0, geometry.bounds.width - 2 * inset), height: height)
         grabber.frame = CGRect(x: (panel.bounds.width - 40) / 2, y: 6, width: 40, height: 4)
         let home = geometry.home
         let end = geometry.end
@@ -1371,8 +1415,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private func preparePanelGeometry() {
         guard motionGeometry == nil else { return }
         // Establish the actual navigation bar layout before freezing motion endpoints.
-        panel.frame = CGRect(x: 0, y: bounds.maxY - effectiveHeight * progress,
-                             width: bounds.width, height: effectiveHeight)
+        let inset = settingsPanelInset
+        panel.frame = CGRect(x: inset, y: bounds.maxY - effectiveHeight * progress,
+                             width: max(0, bounds.width - 2 * inset), height: effectiveHeight)
         panel.setNeedsLayout()
         panel.layoutIfNeeded()
     }

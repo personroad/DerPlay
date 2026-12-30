@@ -32828,6 +32828,156 @@
           }
         }
       }
+    },
+    "待生效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending"
+          }
+        }
+      }
+    },
+    "待应用的互联模式已不存在，请重新选择或取消修改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pending connection mode no longer exists. Select it again or cancel changes."
+          }
+        }
+      }
+    },
+    "待应用的 Wi-Fi 配置已变化，请重新选择或取消修改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pending Wi-Fi profile has changed. Select it again or cancel changes."
+          }
+        }
+      }
+    },
+    "待应用的车机屏幕已不存在，请重新选择或取消修改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pending display profile no longer exists. Select it again or cancel changes."
+          }
+        }
+      }
+    },
+    "刷新 CarPlay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh CarPlay"
+          }
+        }
+      }
+    },
+    "通话结束后再刷新 CarPlay。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh CarPlay after the call ends."
+          }
+        }
+      }
+    },
+    "正在刷新 CarPlay…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshing CarPlay…"
+          }
+        }
+      }
+    },
+    "刷新 CarPlay 后修改生效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh CarPlay to apply changes"
+          }
+        }
+      }
+    },
+    "刷新 CarPlay 后修改生效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh CarPlay to apply changes."
+          }
+        }
+      }
+    },
+    "运行中可记录支持的配置；刷新 CarPlay 后修改生效。配对、证书及即时网络操作仍需停止连接。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supported settings can be staged while running; refresh CarPlay to apply them. Pairing, certificates and immediate network operations still require stopping."
+          }
+        }
+      }
+    },
+    "取消待应用的修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard pending changes"
+          }
+        }
+      }
+    },
+    "刷新 CarPlay 后切换。纯地图只影响外接画面，请在手机上操作。等待副屏或副屏断开时显示主屏。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh CarPlay to switch. Map-only affects the external display; use the phone to interact. The main screen appears while the secondary screen is unavailable."
+          }
+        }
+      }
+    },
+    "互联模式在刷新时切换；刷新前其余设置仍属于当前运行的模式。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection mode changes on refresh; other settings belong to the current mode until then."
+          }
+        }
+      }
+    },
+    "运行中修改车辆图标，刷新 CarPlay 后生效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit the vehicle icon while running; refresh CarPlay to apply."
+          }
+        }
+      }
+    },
+    "按当前输出保存；运行中修改需刷新 CarPlay 后生效。实际布局由 CarPlay 决定；若不兼容，请恢复自动。左右选项也可能影响驾驶侧布局。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved per output. Refresh CarPlay to apply changes while running. CarPlay determines the actual layout; revert to Auto if incompatible. Left and right can also affect driving-side layout."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

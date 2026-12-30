@@ -475,18 +475,20 @@ struct DerPlayHomeElasticLayout: Equatable {
         button.accessibilityLabel = title
     }
 
-    func refreshPlayback(button: UIButton, layer: ConnectionControlLayer?, running: Bool, waitingForNetwork: Bool) {
+    func refreshPlayback(button: UIButton, layer: ConnectionControlLayer?, running: Bool, waitingForNetwork: Bool, refreshPending: Bool = false) {
         idlePreviewMessage.text = CWL(model.idlePreviewMessageKey(running: running, waitingForNetwork: waitingForNetwork))
         refreshIdleArtworkVisibility()
         guard button.configuration != nil else { return }
         let active = model.playbackIsActive(running: running, waitingForNetwork: waitingForNetwork)
-        let color = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
+        let color = refreshPending ? DerPlayGlassPalette.refreshBlue : (active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen)
         button.configuration?.baseBackgroundColor = color
         // Tint the existing configuration without replacing the native material
         // or painting an opaque rectangular UIView background.
         button.tintColor = color
         layer?.active = active
-        if !model.playbackActionTitle.isEmpty { button.accessibilityLabel = model.playbackActionTitle }
+        layer?.refreshPending = refreshPending
+        if refreshPending { button.accessibilityLabel = CWL("刷新 CarPlay") }
+        else if !model.playbackActionTitle.isEmpty { button.accessibilityLabel = model.playbackActionTitle }
     }
 
     func installConnectionLayer(in homeContainer: UIView, button: UIButton, homeSlot: UIView) -> ConnectionControlLayer {
@@ -510,9 +512,10 @@ struct DerPlayHomeElasticLayout: Equatable {
         if let sheet = navigation.sheetPresentationController {
             sheet.detents = [.custom(identifier: .init("derplay-floating")) { [weak navigation] context in
                 navigation?.resolvedHeight(maximum: context.maximumDetentValue) ?? context.maximumDetentValue * 0.86
-            }]
+            }, .large()]
             sheet.prefersGrabberVisible = true
-            sheet.preferredCornerRadius = 34
+            // Leave the native iOS 26 sheet corners to UIKit.
+            if !DerPlayGlassPalette.nativeSettingsNavigation { sheet.preferredCornerRadius = 34 }
             sheet.prefersScrollingExpandsWhenScrolledToEdge = false
             sheet.prefersEdgeAttachedInCompactHeight = true
         }

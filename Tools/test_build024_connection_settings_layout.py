@@ -35,7 +35,7 @@ assert 'let localOnly = outputMode == .browser && !videoOutputSwitch.isOn' in ma
 assert 'if !localOnly {\n                    carPlayRows.append(.control(CWL("副屏地图")' in main
 assert 'if !localOnly {\n                    upstreamNetwork.append' in main
 assert 'if outputMode == .browser {\n                        upstreamNetwork.append(.page(CWL("HTTPS 设置")' in main
-assert 'if followsCarScreen && outputMode == .browser && videoOutputSwitch.isOn' in video
+assert 'pendingConnectionSettings.value("pictureRatio", fallback: followsCarScreen ? 0 : aspectRatioControl.selectedSegmentIndex + 1) == 0 && outputMode == .browser && videoOutputSwitch.isOn' in video
 assert 'if outputMode == .browser {\n            videoRows.append(.control(CWL("视频编码")' in video
 assert 'if outputMode == .carLinkDirect {\n            videoRows.append(.info(CWL("视频帧率")' in video
 assert 'videoRows.append(.info(CWL("视频编码"), "H.264"))' in video
@@ -46,7 +46,8 @@ assert 'self.ninebotVehiclePage()' not in head and 'batterySettingsRow(' not in 
 assert 'supportsInstrumentAutoStart' in head and 'connectionAutoStartSwitch' in head
 assert 'autoRestartSwitch' in browser and browser.count('autoRestartSwitch') == 1
 assert '.control(CWL("局域网接收页")' not in browser
-assert 'self.videoOutputToggled()' in mode and 'browser: false' in mode and 'browser: true' in mode
+assert 'self.applyOutputChoice(choice)' in mode and 'browser: false' in mode and 'browser: true' in mode
+assert 'if choice.rawMode == HeadUnitOutput.browser.rawValue { videoOutputToggled() }' in host
 for control in ('zeehoAE4iFrameRateControl', 'zeehoAE4iBitrateControl', 'zeehoAE4iEncodeProfileControl', 'zeehoSEPlusFrameRateControl', 'zeehoSEPlusCanvasControl', 'zeehoSEPlusVideoModeControl'):
     assert video.count(control) == 1 and control not in output, control
 for token in ('automotiveAutoStartMenu()', 'automotiveSentProfilesPage()', 'toggleVogeTestPattern()', 'matchAutomotiveNetwork()', 'confirmAutomotiveWiFiJoin()', 'instrumentQRRows()', 'eryaVideoPortField', 'eryaControlPortField', 'scanMotorcycleBluetooth()', 'ninebotVehicleAutoWakeSwitch', 'scanZeehoDashes()', 'restoreHondaMirror()', 'zxmotoPortField', 'reconnectEylinkLink()'):
@@ -80,3 +81,7 @@ strings = json.loads((root / 'App/Localization/Localizable.xcstrings').read_text
 for key in ('车机设置', '配对说明', '画面设置', '连接与输出', '车辆设置', '视频帧率', '分辨率'):
     assert strings[key]['localizations']['en']['stringUnit']['value'], key
 print('PASS: canonical settings groups, inline picture sections, unique edit routes, mode-scoped display/connection entries, fixed-protocol labels, retained dedicated controls and English labels (static).')
+
+# Build260: preserve the original layout gate and run the actual deferred-settings model.
+import subprocess, sys
+subprocess.run([sys.executable, str(root/'Tools/test_settings_refresh260.py')], check=True)

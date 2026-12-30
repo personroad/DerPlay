@@ -35,6 +35,7 @@ final class ChoiceMenu: UIControl {
         configuration.baseForegroundColor = .secondaryLabel
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)
         button.configuration = configuration
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
         button.titleLabel?.numberOfLines = wrapsTitle ? 2 : 1
         if wrapsTitle { button.contentHorizontalAlignment = .trailing }
         button.showsMenuAsPrimaryAction = true
@@ -45,6 +46,15 @@ final class ChoiceMenu: UIControl {
         refresh()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func pendingCopy(selection: Int) -> ChoiceMenu {
+        let copy = ChoiceMenu(items: items, wrapsTitle: wrapsTitle)
+        copy.leadingGroups = leadingGroups; copy.groups = groups
+        copy.unselectedTitle = unselectedTitle; copy.reappliesSelection = reappliesSelection
+        for index in disabledItems { copy.setEnabled(false, forSegmentAt: index) }
+        copy.selectedSegmentIndex = selection
+        return copy
+    }
 
     func replaceItems(_ titles: [String]) {
         items = titles
@@ -173,11 +183,11 @@ enum SettingsIcon {
             cache[key] = image
             return image
         }
-        // Preserve the approved bright system palette in every settings tile.
-        // Resolve against the active appearance before rendering and caching.
-        let resolved = color.resolvedColor(with: traits)
-        let fill = resolved
-        let key = "\(symbol)|\(fill.description)|\(traits.displayScale)"
+        // Keep brand artwork above; ordinary SF Symbols use semantic ink on
+        // a quiet system tile instead of competing with the playback state colors.
+        let ink = UIColor.label.resolvedColor(with: traits)
+        let fill = UIColor.tertiarySystemFill.resolvedColor(with: traits)
+        let key = "quiet|\(symbol)|\(ink.description)|\(fill.description)|\(traits.displayScale)"
         if let cached = cache[key] { return cached }
         let size = CGSize(width: 32, height: 32)
         let format = UIGraphicsImageRendererFormat()
@@ -186,7 +196,7 @@ enum SettingsIcon {
             fill.setFill()
             UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 8).fill()
             let configuration = UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
-            if let glyph = (UIImage(systemName: symbol, withConfiguration: configuration) ?? UIImage(systemName: "gearshape", withConfiguration: configuration))?.withTintColor(.white, renderingMode: .alwaysOriginal) {
+            if let glyph = (UIImage(systemName: symbol, withConfiguration: configuration) ?? UIImage(systemName: "gearshape", withConfiguration: configuration))?.withTintColor(ink, renderingMode: .alwaysOriginal) {
                 let fitted = glyph.size.width > 22 ? CGSize(width: 22, height: glyph.size.height * 22 / glyph.size.width) : glyph.size
                 glyph.draw(in: CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height))
             }
@@ -255,8 +265,13 @@ struct SettingsRow {
     /// "Title ............ [text field]" as a full-width row.
     static func field(_ title: String, _ field: UITextField, placeholder: String? = nil, icon: (String, UIColor) = ("square.and.pencil", .systemBlue)) -> Self {
         let label = UILabel(); label.text = title
-        label.setContentHuggingPriority(.required, for: .horizontal)
-        label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        label.font = .preferredFont(forTextStyle: .body)
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        label.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        label.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        field.font = .preferredFont(forTextStyle: .body)
+        field.adjustsFontForContentSizeCategory = true
         field.borderStyle = .none; field.textAlignment = .right; field.clearButtonMode = .whileEditing
         // Keep the input inline to avoid squeezing long addresses on compact screens.
         if !field.constraints.contains(where: { $0.identifier == "DerPlayInlineFieldMinimumHeight" }) {
@@ -281,6 +296,7 @@ struct SettingsRow {
     /// Secondary text shown as its own row (live status lines).
     static func note(_ label: UILabel) -> Self {
         label.font = .preferredFont(forTextStyle: .footnote); label.textColor = .secondaryLabel; label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
         return .view(label)
     }
 }
@@ -461,7 +477,10 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             tableView.estimatedSectionHeaderHeight = 0
             tableView.estimatedSectionFooterHeight = 0
         }
-        let top = tableView.topAnchor.constraint(equalTo: safe.topAnchor)
+        // Extend the content beneath the native navigation bar on iOS 26 so
+        // UIKit can provide the scroll-edge treatment. Older systems keep the safe inset.
+        let nativeEdge = navigationController is DerPlayGlassNavigationController && DerPlayGlassPalette.nativeSettingsNavigation
+        let top = tableView.topAnchor.constraint(equalTo: nativeEdge ? view.topAnchor : safe.topAnchor)
         rootContentTop = top
         NSLayoutConstraint.activate([
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -473,6 +492,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         navigationItem.largeTitleDisplayMode = .never
         applyGlassSurface()
         NotificationCenter.default.addObserver(self, selector: #selector(refreshCardMaterial), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshCardMaterial), name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(statusChanged(_:)), name: StatusLabel.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(editingEnded(_:)), name: UITextField.textDidEndEditingNotification, object: nil)
     }
@@ -486,7 +506,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         balanceRootHeader()
     }
     private func balanceRootHeader() {
-        guard let constraint = rootContentTop,
+        guard !DerPlayGlassPalette.nativeSettingsNavigation, let constraint = rootContentTop,
               let navigation = navigationController as? DerPlayGlassNavigationController,
               navigation.topViewController === self else { return }
         let bar = navigation.navigationBar.convert(navigation.navigationBar.bounds, to: view)
@@ -506,28 +526,37 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     // of UITableView.contentSize and must be counted exactly once.
     var rootHeaderInset: CGFloat { rootContentTop?.constant ?? 0 }
     private var settingsCardColor: UIColor {
-        if UIAccessibility.isReduceTransparencyEnabled { return .secondarySystemGroupedBackground }
-        return DerPlayGlassPalette.card
+        if DerPlayGlassPalette.settingsNeedsOpaqueSurface { return .secondarySystemGroupedBackground }
+        return .clear
     }
     @objc private func refreshCardMaterial() {
         guard isViewLoaded, navigationController is DerPlayGlassNavigationController else { return }
         // Update existing cells without reparenting editing fields.
-        for cell in cells.values { cell.backgroundColor = settingsCardColor }
+        applyGlassSurface()
+        for cell in cells.values { applyRowSurface(to: cell) }
+    }
+    private func applyRowSurface(to cell: UITableViewCell) {
+        cell.backgroundColor = settingsCardColor
+        var background = UIBackgroundConfiguration.clear()
+        background.backgroundColor = settingsCardColor
+        cell.backgroundConfiguration = background
     }
     private func applyGlassSurface() {
         if navigationController is DerPlayGlassNavigationController {
-            tableView.backgroundColor = DerPlayGlassPalette.sheetTint
+            view.backgroundColor = DerPlayGlassPalette.settingsSurface
+            tableView.backgroundColor = .clear
             tableView.backgroundView = nil
             tableView.clipsToBounds = true
-            tableView.tintColor = DerPlayGlassPalette.accent
+            tableView.tintColor = .label
+            tableView.separatorColor = .separator
             tableView.contentInsetAdjustmentBehavior = .automatic
-            edgesForExtendedLayout = []
+            edgesForExtendedLayout = DerPlayGlassPalette.nativeSettingsNavigation ? [.top, .bottom] : []
             extendedLayoutIncludesOpaqueBars = false
         }
     }
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        if isViewLoaded, previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle { reload() }
+        if isViewLoaded, previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle || previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory { reload() }
     }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -616,7 +645,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
 
     func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
         if navigationController is DerPlayGlassNavigationController, section == 0, sections[section].header == nil { return .leastNormalMagnitude }
-        return sections[section].centered ? UIFont.systemFont(ofSize: 15, weight: .medium).lineHeight + 24 : UITableView.automaticDimension
+        return sections[section].centered ? UIFont.preferredFont(forTextStyle: .subheadline).lineHeight + 24 : UITableView.automaticDimension
     }
     func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
         if navigationController is DerPlayGlassNavigationController, section == 0, sections[section].header == nil { return UIView() }
@@ -625,7 +654,8 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         let label = UILabel()
         label.text = title
         label.textColor = .secondaryLabel
-        label.font = .systemFont(ofSize: 15, weight: .medium)
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .center
         label.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(label)
@@ -659,7 +689,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         cell.selectionStyle = .none
         if navigationController is DerPlayGlassNavigationController {
-            cell.backgroundColor = settingsCardColor
+            applyRowSurface(to: cell)
         }
         if case .view(let custom) = row.kind {
             custom.removeFromSuperview()
@@ -673,6 +703,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             let subtitle = row.subtitle?()
             var content = subtitle == nil ? UIListContentConfiguration.valueCell() : UIListContentConfiguration.subtitleCell()
             content.text = row.title
+            content.textProperties.numberOfLines = 0
             content.secondaryText = subtitle ?? row.detail?()
             if subtitle != nil {
                 content.secondaryTextProperties.color = .secondaryLabel

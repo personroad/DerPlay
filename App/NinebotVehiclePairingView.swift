@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 struct NinebotVehiclePairingView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @ObservedObject var connection: NinebotVehicleConnection
     let locked: Bool
     @State private var vehicleToForget: NinebotVehicle?
@@ -107,6 +109,7 @@ struct NinebotVehiclePairingView: View {
                 pairingGuideSection
             }
         }
+        .scrollContentBackground(reduceTransparency || colorSchemeContrast == .increased ? .visible : .hidden)
         .navigationTitle(CWL("车辆配对"))
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { if !locked { connection.cancelPairing() } }
@@ -482,6 +485,8 @@ struct NinebotVehiclePairingView: View {
 }
 
 struct NinebotVehicleDiagnosticsLogView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @ObservedObject var connection: NinebotVehicleConnection
     @State private var copiedLogs = false
 
@@ -545,6 +550,7 @@ struct NinebotVehicleDiagnosticsLogView: View {
                 }
             }
         }
+        .scrollContentBackground(reduceTransparency || colorSchemeContrast == .increased ? .visible : .hidden)
         .navigationTitle(CWL("九号蓝牙日志"))
         .navigationBarTitleDisplayMode(.inline)
     }

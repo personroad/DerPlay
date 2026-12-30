@@ -93,7 +93,7 @@ assert 'playbackHomeSlot.widthAnchor.constraint(equalToConstant: 150)' in vc
 assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: Self.homeControlMetrics(compact: false).buttonHeight)' in vc
 assert 'private let playbackTitle' not in view and 'playbackTitle' not in playback
 assert 'pointSize: 30' in playback and 'let iconSize = 30 - 6 * p' in playback
-assert 'button.accessibilityLabel = active ? CWL("停止 CarPlay") : CWL("启动 CarPlay")' in playback
+assert 'button.accessibilityLabel = refreshPending ? CWL("刷新 CarPlay") : (active ? CWL("停止 CarPlay") : CWL("启动 CarPlay"))' in playback
 assert 'button.backgroundColor = .clear' in playback and 'startButton.configuration = .filled()' in vc
 assert 'UIColor.systemGreen' in view and 'UIColor.systemRed' in view
 

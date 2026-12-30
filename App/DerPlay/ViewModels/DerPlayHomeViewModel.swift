@@ -245,3 +245,42 @@ struct DerPlayDashboardHeightMotion {
         return from + (to - from) * eased
     }
 }
+
+
+/// An in-memory transaction for next-connection preferences. Editing never calls
+/// the live setter. All original controls are populated before any save callback.
+struct DerPlayPendingConnectionSettings {
+    private struct Entry {
+        let value: Any
+        let prepare: () -> Void
+        let commit: () -> Void
+        let priority: Int
+    }
+    private var entries: [String: Entry] = [:]
+    private var order: [String] = []
+    var isEmpty: Bool { entries.isEmpty }
+    var count: Int { entries.count }
+    func value<T>(_ key: String, fallback: T) -> T { entries[key]?.value as? T ?? fallback }
+    mutating func stage<T: Equatable>(_ key: String, current: T, value: T, priority: Int = 0,
+                                      prepare: @escaping (T) -> Void = { _ in }, commit: @escaping (T) -> Void) {
+        if current == value {
+            entries.removeValue(forKey: key); order.removeAll { $0 == key }; return
+        }
+        if entries[key] == nil { order.append(key) }
+        entries[key] = Entry(value: value, prepare: { prepare(value) }, commit: { commit(value) }, priority: priority)
+    }
+    mutating func clear() { entries.removeAll(); order.removeAll() }
+    mutating func take() -> (() -> Void) {
+        var indexed: [(index: Int, entry: Entry)] = []
+        for (index, key) in order.enumerated() {
+            if let entry = entries[key] { indexed.append((index, entry)) }
+        }
+        indexed.sort { lhs, rhs in
+            if lhs.entry.priority == rhs.entry.priority { return lhs.index < rhs.index }
+            return lhs.entry.priority < rhs.entry.priority
+        }
+        let batch = indexed.map { $0.entry }
+        clear()
+        return { batch.forEach { $0.prepare() }; batch.forEach { $0.commit() } }
+    }
+}
