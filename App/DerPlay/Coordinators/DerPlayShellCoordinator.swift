@@ -65,6 +65,9 @@ final class PersistentVideoHost: UIView {
     private var browserCopyFeedbackGeneration = UUID()
     private var backdropController: UIHostingController<DerPlayGlassBackdrop>?
     private let idlePreview = UIView()
+    private let idlePreviewArtwork = UIImageView()
+    private let idlePreviewDim = UIView()
+    private let idlePreviewMark = DerPlayPreviewMark(frame: .zero)
     private let idlePreviewMessage = UILabel()
     let inlineVideoShadow = PreviewGeometryAnchor()
     let persistentVideoHost = PersistentVideoHost()
@@ -87,10 +90,9 @@ final class PersistentVideoHost: UIView {
     // R518 configureDerPlayPreview: retain its mark, text and centered content.
     // R518: one permanent arranged row owns the placeholder and live host geometry.
     func installHomePreview(in container: UIView, cornerRadius: CGFloat) {
-        let image = DerPlayPreviewMark(frame: .zero)
-        image.translatesAutoresizingMaskIntoConstraints = false
-        let iconWidth = image.widthAnchor.constraint(equalToConstant: 64)
-        let iconHeight = image.heightAnchor.constraint(equalToConstant: 64)
+        idlePreviewMark.translatesAutoresizingMaskIntoConstraints = false
+        let iconWidth = idlePreviewMark.widthAnchor.constraint(equalToConstant: 64)
+        let iconHeight = idlePreviewMark.heightAnchor.constraint(equalToConstant: 64)
         iconWidth.priority = .defaultHigh; iconHeight.priority = .defaultHigh
         NSLayoutConstraint.activate([iconWidth, iconHeight])
         idlePreviewMessage.text = CWL("正在启动 CarPlay")
@@ -99,13 +101,22 @@ final class PersistentVideoHost: UIView {
         idlePreviewMessage.font = .preferredFont(forTextStyle: .headline)
         idlePreviewMessage.adjustsFontForContentSizeCategory = true
         idlePreviewMessage.numberOfLines = 0
-        let content = UIStackView(arrangedSubviews: [image, idlePreviewMessage])
+        let content = UIStackView(arrangedSubviews: [idlePreviewMark, idlePreviewMessage])
         content.axis = .vertical; content.alignment = .center; content.spacing = 12
         content.translatesAutoresizingMaskIntoConstraints = false
+        idlePreviewArtwork.translatesAutoresizingMaskIntoConstraints = false
+        idlePreviewArtwork.contentMode = .scaleAspectFill
+        idlePreviewArtwork.clipsToBounds = true
+        idlePreviewArtwork.isHidden = true
+        idlePreviewDim.translatesAutoresizingMaskIntoConstraints = false
+        idlePreviewDim.backgroundColor = UIColor.black.withAlphaComponent(0.18)
+        idlePreviewDim.isHidden = true
         idlePreview.backgroundColor = .black
         idlePreview.layer.cornerRadius = cornerRadius
         idlePreview.layer.cornerCurve = .continuous
         idlePreview.clipsToBounds = true
+        idlePreview.addSubview(idlePreviewArtwork)
+        idlePreview.addSubview(idlePreviewDim)
         idlePreview.addSubview(content)
         // The stack may temporarily collapse a hidden arranged view to zero.
         // Let its internal content constraints yield to that collapse.
@@ -114,6 +125,14 @@ final class PersistentVideoHost: UIView {
         let contentWidth = content.widthAnchor.constraint(lessThanOrEqualTo: idlePreview.widthAnchor, constant: -24)
         contentWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
+            idlePreviewArtwork.leadingAnchor.constraint(equalTo: idlePreview.leadingAnchor),
+            idlePreviewArtwork.trailingAnchor.constraint(equalTo: idlePreview.trailingAnchor),
+            idlePreviewArtwork.topAnchor.constraint(equalTo: idlePreview.topAnchor),
+            idlePreviewArtwork.bottomAnchor.constraint(equalTo: idlePreview.bottomAnchor),
+            idlePreviewDim.leadingAnchor.constraint(equalTo: idlePreview.leadingAnchor),
+            idlePreviewDim.trailingAnchor.constraint(equalTo: idlePreview.trailingAnchor),
+            idlePreviewDim.topAnchor.constraint(equalTo: idlePreview.topAnchor),
+            idlePreviewDim.bottomAnchor.constraint(equalTo: idlePreview.bottomAnchor),
             content.centerXAnchor.constraint(equalTo: idlePreview.centerXAnchor),
             content.centerYAnchor.constraint(equalTo: idlePreview.centerYAnchor),
             contentWidth, contentHeight
@@ -376,6 +395,16 @@ final class PersistentVideoHost: UIView {
     func updateBackdrop(image: UIImage?, colors: [UIColor]) {
         dashboardState.backdropImage = image
         dashboardState.backdropColors = colors
+    }
+
+    func updateIdlePreviewArtwork(_ image: UIImage?) {
+        idlePreviewArtwork.image = image
+        let hasArtwork = image != nil
+        idlePreviewArtwork.isHidden = !hasArtwork
+        idlePreviewDim.isHidden = !hasArtwork
+        idlePreviewMark.isHidden = hasArtwork
+        idlePreviewMessage.textColor = hasArtwork ? .white.withAlphaComponent(0.92) : .lightGray
+        idlePreviewMessage.numberOfLines = hasArtwork ? 2 : 0
     }
 
     func setPlaybackActionTitle(_ title: String, button: UIButton) {

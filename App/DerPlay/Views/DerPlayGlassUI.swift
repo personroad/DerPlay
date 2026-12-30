@@ -113,6 +113,8 @@ import SwiftUI
 // It never participates in hit testing or the playback button's panel motion.
 @MainActor final class DerPlayHomeControlCard: UIView {
     private let material = UIVisualEffectView(effect: nil)
+    private let glossLayer = CAGradientLayer()
+    private let innerStroke = CALayer()
     private let radius: CGFloat = 32
 
     override init(frame: CGRect) {
@@ -124,12 +126,12 @@ import SwiftUI
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
         layer.masksToBounds = false
-        layer.borderColor = UIColor.white.withAlphaComponent(0.24).cgColor
-        layer.borderWidth = 0.7
+        layer.borderColor = UIColor.white.withAlphaComponent(0.14).cgColor
+        layer.borderWidth = 0.8
         layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.24
-        layer.shadowRadius = 12
-        layer.shadowOffset = CGSize(width: 0, height: 4)
+        layer.shadowOpacity = 0.18
+        layer.shadowRadius = 22
+        layer.shadowOffset = CGSize(width: 0, height: 12)
         material.isUserInteractionEnabled = false
         material.layer.cornerRadius = radius
         material.layer.cornerCurve = .continuous
@@ -142,6 +144,16 @@ import SwiftUI
             material.leadingAnchor.constraint(equalTo: leadingAnchor),
             material.trailingAnchor.constraint(equalTo: trailingAnchor)
         ])
+        glossLayer.colors = [UIColor.white.withAlphaComponent(0.16).cgColor,
+                             UIColor.white.withAlphaComponent(0.05).cgColor,
+                             UIColor.clear.cgColor]
+        glossLayer.locations = [0, 0.18, 0.45]
+        glossLayer.startPoint = CGPoint(x: 0.5, y: 0)
+        glossLayer.endPoint = CGPoint(x: 0.5, y: 1)
+        material.contentView.layer.addSublayer(glossLayer)
+        innerStroke.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
+        innerStroke.borderWidth = 0.6
+        material.contentView.layer.addSublayer(innerStroke)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial),
             name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         refreshMaterial()
@@ -151,15 +163,19 @@ import SwiftUI
 
     @objc private func refreshMaterial() {
         let reduced = UIAccessibility.isReduceTransparencyEnabled
-        material.effect = reduced ? nil : UIBlurEffect(style: .systemUltraThinMaterialDark)
-        backgroundColor = reduced ? UIColor(white: 0.19, alpha: 1) : .clear
-        // A quiet highlight over the one native material, not another glass lens.
-        material.contentView.backgroundColor = reduced ? .clear : UIColor.white.withAlphaComponent(0.04)
+        material.effect = reduced ? nil : UIBlurEffect(style: .systemThinMaterialDark)
+        backgroundColor = reduced ? UIColor(white: 0.22, alpha: 1) : .clear
+        material.contentView.backgroundColor = reduced ? .clear : UIColor.white.withAlphaComponent(0.035)
+        glossLayer.isHidden = reduced
+        innerStroke.isHidden = reduced
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
+        glossLayer.frame = material.contentView.bounds
+        innerStroke.frame = material.contentView.bounds.insetBy(dx: 0.5, dy: 0.5)
+        innerStroke.cornerRadius = radius - 0.5
     }
 }
 
@@ -414,9 +430,9 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
     var body: some View {
         Button(action: action) {
             Image(systemName: isConnection ? "star" : "gearshape")
-                .font(.system(size: 24, weight: .medium))
+                .font(.system(size: 22, weight: .regular))
                 .foregroundStyle(Color.white)
-                .frame(width: 52, height: 52)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

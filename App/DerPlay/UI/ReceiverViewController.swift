@@ -19,6 +19,153 @@ import Combine
 import VideoToolbox
 import AudioToolbox
 import AVFoundation
+
+@MainActor private final class DerPlayImageCropViewController: UIViewController, UIScrollViewDelegate {
+    private let sourceImage: UIImage
+    private let aspectRatio: CGFloat
+    private let onFinish: (UIImage?) -> Void
+    private let scrollView = UIScrollView()
+    private let imageView = UIImageView()
+    private let overlayView = DerPlayCropOverlayView()
+    private var configured = false
+
+    init(image: UIImage, aspectRatio: CGFloat, onFinish: @escaping (UIImage?) -> Void) {
+        self.sourceImage = image
+        self.aspectRatio = max(0.5, min(2.2, aspectRatio))
+        self.onFinish = onFinish
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = CWL("调整预览位置")
+        view.backgroundColor = .systemBackground
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: CWL("完成"), style: .done, target: self, action: #selector(done))
+
+        scrollView.translatesAutoresizingMaskIntoConstraints = true
+        scrollView.showsVerticalScrollIndicator = false
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.delegate = self
+        scrollView.bouncesZoom = true
+        scrollView.clipsToBounds = true
+        scrollView.layer.cornerRadius = 24
+        scrollView.layer.cornerCurve = .continuous
+        scrollView.backgroundColor = .black
+        view.addSubview(scrollView)
+
+        imageView.image = sourceImage
+        imageView.contentMode = .scaleAspectFill
+        scrollView.addSubview(imageView)
+
+        overlayView.translatesAutoresizingMaskIntoConstraints = false
+        overlayView.isUserInteractionEnabled = false
+        view.addSubview(overlayView)
+        NSLayoutConstraint.activate([
+            overlayView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            overlayView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            overlayView.topAnchor.constraint(equalTo: view.topAnchor),
+            overlayView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
+        let tip = UILabel()
+        tip.translatesAutoresizingMaskIntoConstraints = false
+        tip.text = CWL("拖动和缩放图片，确定主页未连接时预览窗的显示位置。")
+        tip.textColor = .secondaryLabel
+        tip.font = .preferredFont(forTextStyle: .footnote)
+        tip.numberOfLines = 0
+        tip.textAlignment = .center
+        view.addSubview(tip)
+        NSLayoutConstraint.activate([
+            tip.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+            tip.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            tip.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -18)
+        ])
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let safe = view.safeAreaInsets
+        let availableTop = safe.top + 24
+        let availableBottom = view.bounds.height - safe.bottom - 92
+        let maxWidth = view.bounds.width - 32
+        var cropWidth = maxWidth
+        var cropHeight = cropWidth / aspectRatio
+        if cropHeight > (availableBottom - availableTop) {
+            cropHeight = max(120, availableBottom - availableTop)
+            cropWidth = cropHeight * aspectRatio
+        }
+        let cropRect = CGRect(x: (view.bounds.width - cropWidth) / 2,
+                              y: availableTop + max(0, (availableBottom - availableTop - cropHeight) * 0.42),
+                              width: cropWidth,
+                              height: cropHeight)
+        scrollView.frame = cropRect.integral
+        overlayView.cropRect = scrollView.frame
+        overlayView.setNeedsDisplay()
+        configureImageIfNeeded()
+    }
+
+    private func configureImageIfNeeded() {
+        guard !configured, scrollView.bounds.width > 0, scrollView.bounds.height > 0 else { return }
+        configured = true
+        let imageSize = sourceImage.size
+        let widthScale = scrollView.bounds.width / max(imageSize.width, 1)
+        let heightScale = scrollView.bounds.height / max(imageSize.height, 1)
+        let fillScale = max(widthScale, heightScale)
+        let fittedSize = CGSize(width: imageSize.width * fillScale, height: imageSize.height * fillScale)
+        imageView.frame = CGRect(origin: .zero, size: fittedSize)
+        scrollView.contentSize = fittedSize
+        scrollView.minimumZoomScale = 1
+        scrollView.maximumZoomScale = 4
+        scrollView.zoomScale = 1
+        centerImage()
+    }
+
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { centerImage() }
+
+    private func centerImage() {
+        let offsetX = max((scrollView.bounds.width - scrollView.contentSize.width) * 0.5, 0)
+        let offsetY = max((scrollView.bounds.height - scrollView.contentSize.height) * 0.5, 0)
+        imageView.center = CGPoint(x: scrollView.contentSize.width * 0.5 + offsetX,
+                                   y: scrollView.contentSize.height * 0.5 + offsetY)
+    }
+
+    @objc private func cancel() {
+        dismiss(animated: true) { self.onFinish(nil) }
+    }
+
+    @objc private func done() {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = UIScreen.main.scale
+        let renderer = UIGraphicsImageRenderer(size: scrollView.bounds.size, format: format)
+        let result = renderer.image { _ in
+            scrollView.drawHierarchy(in: CGRect(origin: .zero, size: scrollView.bounds.size), afterScreenUpdates: true)
+        }
+        dismiss(animated: true) { self.onFinish(result) }
+    }
+}
+
+private final class DerPlayCropOverlayView: UIView {
+    var cropRect: CGRect = .zero
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        context.setFillColor(UIColor.black.withAlphaComponent(0.45).cgColor)
+        context.fill(bounds)
+        let cutout = UIBezierPath(roundedRect: cropRect, cornerRadius: 24)
+        context.setBlendMode(.clear)
+        context.addPath(cutout.cgPath)
+        context.fillPath()
+        context.setBlendMode(.normal)
+        UIColor.white.withAlphaComponent(0.24).setStroke()
+        cutout.lineWidth = 1
+        cutout.stroke()
+    }
+}
+
 #if !targetEnvironment(macCatalyst)
 import VisionKit
 #endif
@@ -154,8 +301,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let showTouchesSwitch = UISwitch()
     private static let customVehicleIconKey = "customVehicleButtonPNG"
     private static let customHomeBackdropKey = "derplay.homeBackdropPNG"
+    private static let customHomePreviewImageKey = "derplay.homePreviewIdlePNG"
     private var customVehicleIcon: Data? { UserDefaults.standard.data(forKey: Self.customVehicleIconKey) }
     private var customHomeBackdrop: Data? { UserDefaults.standard.data(forKey: Self.customHomeBackdropKey) }
+    private var customHomePreviewImage: Data? { UserDefaults.standard.data(forKey: Self.customHomePreviewImageKey) }
     private var importingVehicleIcon = false
     private var importingHomeBackdrop = false
     private enum PhotoImportPurpose { case vehicleIcon, homeBackdrop }
@@ -6581,13 +6730,23 @@ extension ReceiverViewController {
     private func refreshHomeBackdrop(force: Bool = false) {
         guard UIApplication.shared.applicationState == .active else { return }
         let source = resolvedHomeBackdropSource()
-        guard force || homeBackdropSignature != source.signature else { return }
-        homeBackdropSignature = source.signature
+        let previewImage = resolvedIdleHomePreviewImage()
+        let previewSignature = previewImage.map { "|preview|\(Int($0.size.width))x\(Int($0.size.height))" } ?? "|preview|nil"
+        let compositeSignature = source.signature + previewSignature
+        guard force || homeBackdropSignature != compositeSignature else { return }
+        homeBackdropSignature = compositeSignature
         if let image = source.image {
             derPlayShell.updateBackdrop(image: image, colors: Self.homeBackdropGradient(from: image))
         } else {
             derPlayShell.updateBackdrop(image: nil, colors: DerPlayGlassPalette.homeGradientColors)
         }
+        derPlayShell.updateIdlePreviewArtwork(previewImage)
+    }
+
+    private func resolvedIdleHomePreviewImage() -> UIImage? {
+        if let data = customHomePreviewImage, let image = UIImage(data: data) { return image }
+        if let data = customHomeBackdrop, let image = UIImage(data: data) { return image }
+        return nil
     }
 
     private func resolvedHomeBackdropSource() -> (image: UIImage?, signature: String) {
@@ -6607,13 +6766,35 @@ extension ReceiverViewController {
     }
 
     private static func homeBackdropGradient(from image: UIImage) -> [UIColor] {
-        guard let average = averageColor(from: image) else { return DerPlayGlassPalette.homeGradientColors }
-        let top = adjust(average, saturation: 1.05, brightnessMultiplier: 0.28)
-        let upperMid = adjust(average, saturation: 1.06, brightnessMultiplier: 0.40)
-        let middle = adjust(average, saturation: 1.08, brightnessMultiplier: 0.54)
-        let lower = adjust(average, saturation: 1.00, brightnessMultiplier: 0.68)
-        let bottom = adjust(average, saturation: 0.96, brightnessMultiplier: 0.62)
+        let overall = averageColor(from: image)
+        let topSample = regionAverageColor(from: image, normalizedRect: CGRect(x: 0.12, y: 0.02, width: 0.76, height: 0.28))
+        let middleSample = regionAverageColor(from: image, normalizedRect: CGRect(x: 0.10, y: 0.32, width: 0.80, height: 0.34))
+        let bottomSample = regionAverageColor(from: image, normalizedRect: CGRect(x: 0.08, y: 0.68, width: 0.84, height: 0.24))
+        guard let base = overall ?? middleSample ?? topSample ?? bottomSample else {
+            return DerPlayGlassPalette.homeGradientColors
+        }
+        let topBase = blend(topSample ?? base, with: base, amount: 0.35)
+        let middleBase = blend(middleSample ?? base, with: base, amount: 0.28)
+        let bottomBase = blend(bottomSample ?? base, with: middleBase, amount: 0.22)
+        let top = adjust(topBase, saturation: 1.02, brightnessMultiplier: 0.22)
+        let upperMid = adjust(topBase, saturation: 1.04, brightnessMultiplier: 0.36)
+        let middle = adjust(middleBase, saturation: 1.05, brightnessMultiplier: 0.50)
+        let lower = adjust(bottomBase, saturation: 1.00, brightnessMultiplier: 0.62)
+        let bottom = adjust(bottomBase, saturation: 0.95, brightnessMultiplier: 0.55)
         return [top, top, upperMid, middle, lower, bottom, bottom]
+    }
+
+    private static func regionAverageColor(from image: UIImage, normalizedRect: CGRect) -> UIColor? {
+        guard let cgImage = image.cgImage else { return nil }
+        let width = CGFloat(cgImage.width)
+        let height = CGFloat(cgImage.height)
+        let rect = CGRect(x: max(0, normalizedRect.minX) * width,
+                          y: max(0, normalizedRect.minY) * height,
+                          width: min(1, normalizedRect.width) * width,
+                          height: min(1, normalizedRect.height) * height).integral
+        guard rect.width > 1, rect.height > 1,
+              let cropped = cgImage.cropping(to: rect) else { return nil }
+        return averageColor(from: UIImage(cgImage: cropped, scale: image.scale, orientation: image.imageOrientation))
     }
 
     private static func averageColor(from image: UIImage) -> UIColor? {
@@ -6631,6 +6812,18 @@ extension ReceiverViewController {
                        green: CGFloat(pixel[1]) / 255 / alpha,
                        blue: CGFloat(pixel[2]) / 255 / alpha,
                        alpha: 1)
+    }
+
+    private static func blend(_ a: UIColor, with b: UIColor, amount: CGFloat) -> UIColor {
+        var ar: CGFloat = 0, ag: CGFloat = 0, ab: CGFloat = 0, aa: CGFloat = 0
+        var br: CGFloat = 0, bg: CGFloat = 0, bb: CGFloat = 0, ba: CGFloat = 0
+        guard a.getRed(&ar, green: &ag, blue: &ab, alpha: &aa),
+              b.getRed(&br, green: &bg, blue: &bb, alpha: &ba) else { return a }
+        let t = max(0, min(1, amount))
+        return UIColor(red: ar * (1 - t) + br * t,
+                       green: ag * (1 - t) + bg * t,
+                       blue: ab * (1 - t) + bb * t,
+                       alpha: aa * (1 - t) + ba * t)
     }
 
     private static func adjust(_ color: UIColor, saturation: CGFloat, brightnessMultiplier: CGFloat) -> UIColor {
@@ -7086,7 +7279,7 @@ extension ReceiverViewController {
         page(CWL("主页背景")) { [unowned self] in
             var rows: [SettingsRow] = [
                 .guide(CWL("锁屏风格背景"), icon: ("music.note", .systemPurple),
-                       CWL("主页背景优先使用本应用可读取的正在播放专辑图；其他音乐 App 的封面可能无法读取，此时使用自定义默认图片。"))
+                       CWL("主页背景会优先使用当前可读取的音乐专辑图进行锁屏风格取色；未播放或无法读取时，会回退到你自定义的默认背景。"))
             ]
             if let data = customHomeBackdrop, let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image)
@@ -7106,6 +7299,22 @@ extension ReceiverViewController {
             } else {
                 rows.append(.info(CWL("当前默认背景"), CWL("未设置，未播放音乐时使用默认渐变")))
             }
+            if let data = customHomePreviewImage, let image = UIImage(data: data) {
+                let thumbnail = UIImageView(image: image)
+                thumbnail.contentMode = .scaleAspectFill
+                thumbnail.layer.cornerRadius = 10
+                thumbnail.layer.cornerCurve = .continuous
+                thumbnail.clipsToBounds = true
+                thumbnail.widthAnchor.constraint(equalToConstant: 48).isActive = true
+                thumbnail.heightAnchor.constraint(equalToConstant: 48).isActive = true
+                let label = UILabel()
+                label.text = CWL("未连接预览窗图片")
+                label.font = .preferredFont(forTextStyle: .body)
+                let row = UIStackView(arrangedSubviews: [thumbnail, label])
+                row.spacing = 12
+                row.alignment = .center
+                rows.append(.view(row))
+            }
             if importingHomeBackdrop {
                 rows.append(.info(CWL("正在读取照片…"), ""))
             } else {
@@ -7113,15 +7322,50 @@ extension ReceiverViewController {
                     self.pickHomeBackdrop()
                 })
                 if customHomeBackdrop != nil {
+                    rows.append(.action(CWL("调整未连接预览窗图片位置"), icon: ("crop", .systemTeal)) { [unowned self] in
+                        self.editHomePreviewCrop()
+                    })
                     rows.append(.action(CWL("移除默认背景"), icon: ("arrow.counterclockwise", .systemGray)) { [unowned self] in
                         UserDefaults.standard.removeObject(forKey: Self.customHomeBackdropKey)
+                        UserDefaults.standard.removeObject(forKey: Self.customHomePreviewImageKey)
+                        self.refreshHomeBackdrop(force: true)
+                        self.reloadVisibleSettings()
+                    })
+                }
+                if customHomePreviewImage != nil {
+                    rows.append(.action(CWL("移除未连接预览窗图片"), icon: ("xmark.circle", .systemGray)) { [unowned self] in
+                        UserDefaults.standard.removeObject(forKey: Self.customHomePreviewImageKey)
                         self.refreshHomeBackdrop(force: true)
                         self.reloadVisibleSettings()
                     })
                 }
             }
-            return [SettingsSection(CWL("背景来源"), footer: CWL("仅在可读取正在播放的专辑图时自动取色，否则使用这里设置的默认图片。"), rows)]
+            return [SettingsSection(CWL("背景来源"), footer: CWL("说明：Apple 锁屏的封面取色与玻璃材质属于系统私有实现，这里做的是尽量接近的公开接口复刻。"), rows)]
         }
+    }
+
+    private func editHomePreviewCrop() {
+        guard let data = customHomeBackdrop, let image = UIImage(data: data) else { return }
+        presentHomePreviewCropEditor(for: image)
+    }
+
+    private func presentHomePreviewCropEditor(for image: UIImage) {
+        let aspect = max(0.45, min(2.2, 1 / max(0.1, displayAspectHeight)))
+        let editor = DerPlayImageCropViewController(image: image, aspectRatio: aspect) { [weak self] cropped in
+            guard let self else { return }
+            if let cropped, let png = cropped.pngData() {
+                UserDefaults.standard.set(png, forKey: Self.customHomePreviewImageKey)
+            }
+            self.refreshHomeBackdrop(force: true)
+            self.reloadVisibleSettings()
+        }
+        let nav = UINavigationController(rootViewController: editor)
+        nav.modalPresentationStyle = .formSheet
+        if let sheet = nav.sheetPresentationController {
+            sheet.detents = [.large()]
+            sheet.prefersGrabberVisible = true
+        }
+        (settingsNavigation ?? self).present(nav, animated: true)
     }
 
     private func pickHomeBackdrop() {
@@ -8651,12 +8895,13 @@ extension ReceiverViewController: PHPickerViewControllerDelegate {
                 guard let self else { return }
                 self.importingHomeBackdrop = false
                 defer { self.reloadVisibleSettings() }
-                guard let png else {
+                guard let png, let image = UIImage(data: png) else {
                     self.alert(CWL("无法读取图片"), CWL("请选择另一张照片再试。"))
                     return
                 }
                 UserDefaults.standard.set(png, forKey: Self.customHomeBackdropKey)
                 self.refreshHomeBackdrop(force: true)
+                self.presentHomePreviewCropEditor(for: image)
             }
         }
     }
