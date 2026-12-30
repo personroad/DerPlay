@@ -163,17 +163,13 @@ def test_cached_intel_path():
 
 
 workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/ios-build.yml').read_text()
-assert '  media-validation:\n' in workflow
-media_job = workflow.split('  media-validation:\n', 1)[1].split('  validation:\n', 1)[0]
-assert media_job.count('Tools/prepare_ci_ffmpeg.py') == 1
-assert media_job.index('Tools/prepare_ci_ffmpeg.py') < media_job.index('Tools/test_build011_media.py') < media_job.index('Tools/test_recovery20_carlife_video.py')
-validation = workflow.split('  validation:\n', 1)[1].split('  full:\n', 1)[0]
-assert 'media_tools: true' not in validation
-assert 'gate: build011-media,' not in validation
-assert 'gate: carlife-video-relay,' not in validation
-summary = workflow.split('  summary:\n', 1)[1]
-assert 'media-validation' in summary
-print('PASS workflow prepares FFmpeg once and runs both media gates sequentially outside the matrix')
+mac_job = workflow.split('  build:\n', 1)[1].split('  summary:\n', 1)[0]
+assert mac_job.count('Tools/prepare_ci_ffmpeg.py') == 1
+assert mac_job.index('Tools/prepare_ci_ffmpeg.py') < mac_job.index('Tools/test_build011_media.py') < mac_job.index('Tools/test_recovery20_carlife_video.py')
+assert mac_job.count('Tools/test_build011_media.py') == 1 and mac_job.count('Tools/test_recovery20_carlife_video.py') == 1
+assert 'Checkpoint media regression logs' in mac_job
+assert 'verify_ci256_results.py' in mac_job
+print('PASS unified Mac workflow prepares FFmpeg once and runs both required media gates')
 
 test_signature_parser()
 test_safe_zip_extract()

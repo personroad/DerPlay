@@ -1,3 +1,9 @@
+# Build256 最新交付索引
+
+CI 单 Mac Runner 架构及排队诊断：详见 `docs/Build256-Tasks.md`。版本 0.9.9 Build256；一键包 `DerPlay0.9.9bulid256.zip`。真实 macOS 编译及云端耗时待用户执行。原历史记录如下。
+
+---
+
 # Build025 LockScreenUI
 
 - Lock-screen-inspired control card: 174pt regular / 150pt compact; 32pt corner radius. Mode title opens existing mode selection, star and gear actions retain their 52pt targets, 150pt target width and 80pt height red/green center capsule. Preview/status retain adaptive geometry.

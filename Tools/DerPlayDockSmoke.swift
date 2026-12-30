@@ -273,6 +273,7 @@ struct ReceiverConfiguration {
         print("PASS \(count - beforeExplicit) explicit protocol Safe Area/draw assertions (binary plist, unchanged HID)")
         let beforeEvidence = count
         config.width = 1920; config.height = 1080; config.viewArea = .full
+        config.widthPhysicalMM = 200
         config.localProtocolSafeArea = nil
         config.protocolAreaOverride = .init(width: 1920, height: 1080, safeArea: .init(x: 480, y: 0, width: 1440, height: 1080), drawOutside: true)
         config.name = "PRIVATE_NAME_SENTINEL"; config.deviceID = "PRIVATE_ID_SENTINEL"
@@ -282,11 +283,11 @@ struct ReceiverConfiguration {
         check(NSDictionary(dictionary: sharedWire).isEqual(to: try decode(PropertyListSerialization.propertyList(from: body, options: [], format: nil) as! [String: Any])), "local shared intent does not alter wire fields")
         config.protocolAreaOverride?.sharedWallpaper = false
         let evidenceLine = CarPlayInfo.declarationEvidence(body)
-        check(evidenceLine == "displayXYWH=0,0,1920,1080 areas=1 initial=0 viewXYWH=0,0,1920,1080 safeXYWH=480,0,1440,1080 drawOutside=true", "actual serialized shared wallpaper preset evidence")
+        check(evidenceLine == "displayXYWH=0,0,1920,1080 physicalMM=200x113 areas=1 initial=0 viewXYWH=0,0,1920,1080 safeXYWH=480,0,1440,1080 drawOutside=true", "actual serialized shared wallpaper preset evidence")
         check(!evidenceLine.contains("PRIVATE"), "no identifiers in evidence")
         check(CarPlayInfo.declarationEvidence(Data()) == "unavailable", "invalid plist evidence")
         let malformed = try PropertyListSerialization.data(fromPropertyList: ["displays": [["widthPixels": 1920, "heightPixels": 1080, "viewAreas": [], "initialViewArea": 5]]], format: .binary, options: 0)
-        check(CarPlayInfo.declarationEvidence(malformed) == "displayXYWH=0,0,1920,1080 areas=0 initial=unknown", "invalid initial area evidence")
+        check(CarPlayInfo.declarationEvidence(malformed) == "displayXYWH=0,0,1920,1080 physicalMM=unknownxunknown areas=0 initial=unknown", "invalid initial area evidence")
         config.protocolAreaOverride = .init(width: 1920, height: 1080, safeArea: nil, drawOutside: false)
         let noDraw = try PropertyListSerialization.data(fromPropertyList: CarPlayInfoBuilder.build(config), format: .binary, options: 0)
         check(CarPlayInfo.declarationEvidence(noDraw).hasSuffix("drawOutside=false"), "disabled outside drawing evidence")

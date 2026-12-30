@@ -1,0 +1,85 @@
+{
+  "independent": {
+    "version": "test_derplay_build_version.py",
+    "peer-report": "test_build002_peer_report.py",
+    "carlife-geometry": "test_carlife_geometry.py",
+    "carlife-control": "test_recovery26_carlife_feature_order.py",
+    "deployment": "test_build002_deploy.py",
+    "ci-tools": "test_build006_ci.py",
+    "build007-tools": "test_build007_tools.py",
+    "build008-native": "test_build008_native_paths.py",
+    "build009-native": "test_build009_native_paths.py",
+    "build010-ci": "test_build010_ci.py",
+    "build012-carlife": "test_build012_carlife.py",
+    "build013-carlife": "test_build013_carlife.py",
+    "build014-voice": "test_build014_voice.py",
+    "build015-native-input": "test_build015_native_input.py",
+    "build016-input-sync": "test_build016_input_sync.py",
+    "generic-easyconn-canvas-preflight": "test_generic_easyconn_canvas_preflight.py",
+    "carlife-discovery-diagnostics": "test_carlife_discovery_diagnostics.py",
+    "build018-system-audio": "test_build018_system_audio.py",
+    "build019-transparent": "test_build019_transparent.py",
+    "build020-single-fifo": "test_build020_single_fifo.py",
+    "carlife-audio-progress": "test_build023_audio_progress.py",
+    "connection-settings-layout": "test_build024_connection_settings_layout.py"
+  },
+  "f04": {
+    "projection-policy": "python3 Tools/verify_projection_audio_policy.py",
+    "session-dispatch": "python3 Tools/test_audio_session_dispatch.py",
+    "pip-lease": "python3 Tools/test_pip_audio_lease.py",
+    "browser-precision": "python3 Tools/test_browser_pcm_precision.py",
+    "browser-pcm-wire": "python3 Tools/test_browser_run_retirement.py",
+    "browser-audio-receive": "python3 Tools/test_browser_audio_receive.py",
+    "handlebar-volume": "python3 Tools/test_handlebar_volume_context.py",
+    "capability-admission": "python3 Tools/test_audio_capability_admission.py",
+    "browser-audio-restart-budget": "python3 Tools/test_browser_audio_restart_budget.py",
+    "browser-audio-negotiation": "python3 Tools/test_browser_audio_negotiation.py",
+    "carlife-audio-negotiation": "python3 Tools/test_carlife_audio_negotiation.py",
+    "projection-session-ownership": "python3 Tools/test_projection_session_ownership.py",
+    "media-preflight": "python3 Tools/test_media_setup_preflight.py",
+    "browser-native-pcm": "python3 Tools/test_browser_native_pcm_path.py",
+    "audio-privacy": "python3 Tools/test_audio_policy_privacy.py",
+    "negotiated-info": "bash Tools/test_derplay_dock.sh",
+    "apple-codec-smoke": "bash Tools/test_audio.sh",
+    "apple-media-setup": "bash Tools/test_kove450rr_source.sh",
+    "apple-pxc-session": "swift test --package-path App/Protocols/EasyConn/Core --filter LinkEndToEndTests"
+  },
+  "portable": [
+    "environment-portable",
+    "architecture",
+    "bms-mode-display",
+    "carlink-resources",
+    "bonjour",
+    "ci-efficiency",
+    "ci-queue256"
+  ],
+  "mac_preflight": [
+    "environment",
+    "output-picture-telemetry",
+    "home-glass-dock",
+    "connection-profiles",
+    "native-corner-mask",
+    "carlink-picture-bridge",
+    "ninebot-picture-bridge",
+    "swift-semantics"
+  ],
+  "media": [
+    "media-tools",
+    "build011-media",
+    "carlife-video-relay"
+  ],
+  "build": [
+    "project",
+    "xcodebuild",
+    "ipa-package"
+  ],
+  "rust": [
+    "rust-environment",
+    "carlink-build",
+    "carlink-stage"
+  ],
+  "rust_full": [
+    "carlink-check",
+    "carlink-picture-tests"
+  ]
+}

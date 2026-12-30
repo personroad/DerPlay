@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the current Build025 workflow's observable, artifact-backed build stages."""
+"""Verify the current Build256 workflow's observable, artifact-backed build stages."""
 import json
 import pathlib
 import subprocess
@@ -11,7 +11,7 @@ workflow = (root / '.github/workflows/ios-build.yml').read_text()
 runner = (root / 'Tools/ci_run.py').read_text()
 carlink = (root / 'Tools/build_carlink_direct.sh').read_text()
 
-for job in ('preflight:', 'carlink:', 'build:', 'media-validation:', 'validation:', 'full:', 'summary:'):
+for job in ('preflight:', 'build:', 'summary:'):
     assert job in workflow, job
 for value in (
     'macos-26', 'macos-26-intel', 'profile', 'carlink_native', 'xcode_cache',

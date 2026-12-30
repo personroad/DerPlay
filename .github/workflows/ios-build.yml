@@ -8,7 +8,7 @@ on:
         required: true
         type: choice
         default: macos-26
-        options: [macos-26, macos-26-intel]
+        options: [macos-26, macos-26-intel, self-hosted-macos-arm64, self-hosted-macos-intel]
       profile:
         description: Quick source build or full regression
         required: true
@@ -37,22 +37,80 @@ env:
   PYTHONUNBUFFERED: '1'
 jobs:
   preflight:
-    name: 01 · 环境与轻量预检
-    runs-on: ${{ inputs.runner }}
-    timeout-minutes: 12
+    name: 01 · Ubuntu 平台无关预检
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: 环境与提交校验
-        timeout-minutes: 4
-        run: python3 -u Tools/ci_run.py --name environment --timeout 120 --log build/ci/environment.log -- bash -c 'git rev-parse HEAD; uname -m; xcodebuild -version; swift --version; test "$(git rev-parse HEAD)" = "$GITHUB_SHA"'
+      - name: 源码提交及自托管安全检查
+        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name environment-portable --timeout 120 --log build/ci/environment-portable.log -- bash -ec 'test "$(git rev-parse HEAD)" = "$GITHUB_SHA"; python3 --version; uname -m'
+      - name: 自托管仅允许私有仓库主分支
+        if: ${{ startsWith(inputs.runner, 'self-hosted-') }}
+        env:
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+        run: test "$PRIVATE_REPO" = true && test "$GITHUB_REF" = refs/heads/main
       - name: 源码架构检查
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name architecture --timeout 120 --log build/ci/architecture.log -- python3 -u Tools/test_build001_architecture.py
       - name: BMS显示模式隔离及遥测保留
         timeout-minutes: 2
         run: python3 -u Tools/ci_run.py --name bms-mode-display --timeout 60 --log build/ci/bms-mode-display.log -- python3 -u Tools/test_bms_mode_display_policy.py
+      - name: CarLink资源完整性预检
+        timeout-minutes: 2
+        run: python3 -u Tools/ci_run.py --name carlink-resources --timeout 60 --log build/ci/carlink-resources.log -- python3 -u Tools/test_carlink_resources.py
+      - name: Bonjour及隐私配置
+        timeout-minutes: 4
+        run: python3 -u Tools/ci_run.py --name bonjour --timeout 120 --log build/ci/bonjour.log -- python3 -u Tools/test_bonjour_privacy_configuration.py
+      - name: CI门禁清单与调度架构检查
+        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name ci-efficiency --timeout 120 --log build/ci/ci-efficiency.log -- python3 -u Tools/test_ci_efficiency.py
+      - name: CI排队诊断及门禁证据回归
+        timeout-minutes: 2
+        run: python3 -u Tools/ci_run.py --name ci-queue256 --timeout 60 --log build/ci/ci-queue256.log -- python3 -u Tools/test_ci_queue256.py
+      - name: 核对Ubuntu预检证据
+        timeout-minutes: 2
+        run: python3 -u Tools/verify_ci256_results.py --profile "${{ inputs.profile }}" --carlink "${{ inputs.carlink_native }}" --root build/ci --portable
+      - name: Upload DerPlay-preflight-logs
+        if: ${{ always() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-preflight-logs-attempt-${{ github.run_attempt }}
+          path: build/ci/
+          if-no-files-found: error
+  build:
+    name: 02 · 统一 macOS 编译与回归
+    needs: preflight
+    runs-on: ${{ fromJSON(inputs.runner == 'self-hosted-macos-arm64' && '["self-hosted","macOS","ARM64","derplay"]' || inputs.runner == 'self-hosted-macos-intel' && '["self-hosted","macOS","X64","derplay"]' || format('["{0}"]', inputs.runner)) }}
+    timeout-minutes: 330
+    outputs:
+      ipa: ${{ steps.ipa-upload.outcome }}
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/.local/carlink-direct/target
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Mac环境及提交校验
+        timeout-minutes: 4
+        run: python3 -u Tools/ci_run.py --name environment --timeout 120 --log build/ci/environment.log -- bash -ec 'git rev-parse HEAD; uname -m; xcodebuild -version; swift --version; test "$(git rev-parse HEAD)" = "$GITHUB_SHA"; test "$(uname -s)" = Darwin'
+      - name: 验证Runner实际架构
+        timeout-minutes: 1
+        env:
+          REQUESTED_RUNNER: ${{ inputs.runner }}
+        run: |
+          case "$REQUESTED_RUNNER" in
+            macos-26|self-hosted-macos-arm64) test "$(uname -m)" = arm64 ;;
+            macos-26-intel|self-hosted-macos-intel) test "$(uname -m)" = x86_64 ;;
+            *) exit 2 ;;
+          esac
+      - name: 清除上次本地编译产物
+        if: ${{ startsWith(inputs.runner, 'self-hosted-') }}
+        timeout-minutes: 2
+        run: rm -rf build/source build/artifacts build/ci/f04 .local/carlink-direct/output.xcconfig .local/carlink-direct/target/aarch64-apple-ios/release/libderplay_carlink.a
       - name: 实际画面输出统计
         timeout-minutes: 2
         run: python3 -u Tools/ci_run.py --name output-picture-telemetry --timeout 90 --log build/ci/output-picture-telemetry.log -- python3 -u Tools/test_output_picture_telemetry.py
@@ -74,41 +132,21 @@ jobs:
       - name: Swift语义类型检查（PXC声明）
         timeout-minutes: 3
         run: python3 -u Tools/ci_run.py --name swift-semantics --timeout 90 --log build/ci/swift-semantics.log -- python3 -u Tools/test_build021_swift_semantics.py
-      - name: CarLink资源完整性预检
-        timeout-minutes: 2
-        run: python3 -u Tools/ci_run.py --name carlink-resources --timeout 60 --log build/ci/carlink-resources.log -- python3 -u Tools/test_carlink_resources.py
-      - name: Bonjour及隐私配置
-        timeout-minutes: 4
-        run: python3 -u Tools/ci_run.py --name bonjour --timeout 120 --log build/ci/bonjour.log -- python3 -u Tools/test_bonjour_privacy_configuration.py
-      - name: Upload DerPlay-preflight-logs
-        if: ${{ always() }}
-        timeout-minutes: 3
-        uses: actions/upload-artifact@v7
-        with:
-          name: DerPlay-preflight-logs-attempt-${{ github.run_attempt }}
-          path: build/ci/
-          if-no-files-found: warn
-  carlink:
-    name: 02 · CarLink Rust（可选）
-    needs: preflight
-    if: ${{ inputs.carlink_native }}
-    runs-on: ${{ inputs.runner }}
-    timeout-minutes: 42
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
       - name: Rust工具链及目标
+        if: ${{ inputs.carlink_native }}
         timeout-minutes: 5
         run: python3 -u Tools/ci_run.py --name rust-environment --timeout 180 --log build/ci/rust-environment.log -- bash -ec 'rustc -Vv; cargo -V; rustup target add aarch64-apple-ios'
       - name: Rust cache identity
+        if: ${{ inputs.carlink_native }}
         id: rust-cache
         timeout-minutes: 1
         run: |
           set -eo pipefail
-          fingerprint=$({ uname -m; xcodebuild -version; xcrun --sdk iphoneos --show-sdk-build-version; rustc -Vv; } | shasum -a 256 | cut -d ' ' -f 1)
+          fingerprint=$({ uname -m; xcodebuild -version; xcrun --sdk iphoneos --show-sdk-build-version; rustc -Vv; cargo -V; printf "%s\n" "${RUSTFLAGS:-}" "${CARGO_ENCODED_RUSTFLAGS:-}"; } | shasum -a 256 | cut -d ' ' -f 1)
           echo "key=$fingerprint" >> "$GITHUB_OUTPUT"
       - name: Restore locked Rust dependency cache
+        id: rust-deps-cache
+        if: ${{ inputs.carlink_native && !startsWith(inputs.runner, 'self-hosted-') }}
         continue-on-error: true
         uses: actions/cache@v4
         timeout-minutes: 3
@@ -118,70 +156,43 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
           key: derplay-rust-deps-v1-${{ steps.rust-cache.outputs.key }}-${{ hashFiles('App/Protocols/CarLink/Native/Cargo.lock') }}
+      - name: Restore exact Rust iOS target cache (locked source and SDK)
+        id: rust-target-cache
+        if: ${{ inputs.carlink_native && !startsWith(inputs.runner, 'self-hosted-') }}
+        continue-on-error: true
+        uses: actions/cache@v4
+        timeout-minutes: 3
+        with:
+          path: .local/carlink-direct/target
+          key: derplay-rust-target-v2-${{ steps.rust-cache.outputs.key }}-${{ hashFiles('App/Protocols/CarLink/Native/**', 'Tools/build_carlink_direct.sh', '.cargo/**', 'rust-toolchain*') }}
       - name: 锁定依赖主机检查（完整模式）
-        if: ${{ inputs.profile == 'full' }}
+        if: ${{ inputs.carlink_native && inputs.profile == 'full' }}
         timeout-minutes: 10
         run: python3 -u Tools/ci_run.py --name carlink-check --timeout 480 --log build/ci/carlink-check.log -- cargo check --locked --manifest-path App/Protocols/CarLink/Native/Cargo.toml
       - name: CarLink完整画面发送统计测试（完整模式）
-        if: ${{ inputs.profile == 'full' }}
+        if: ${{ inputs.carlink_native && inputs.profile == 'full' }}
         timeout-minutes: 10
         run: python3 -u Tools/ci_run.py --name carlink-picture-tests --timeout 480 --log build/ci/carlink-picture-tests.log -- cargo test --locked --manifest-path App/Protocols/CarLink/Native/Cargo.toml --lib picture_tests
       - name: Checkpoint Rust preparation logs
+        if: ${{ always() && inputs.carlink_native }}
         continue-on-error: true
-        if: ${{ always() }}
         timeout-minutes: 2
         uses: actions/upload-artifact@v7
         with:
           name: DerPlay-rust-preparation-logs-attempt-${{ github.run_attempt }}
-          path: build/ci/
+          path: |
+            build/ci/rust-environment.log*
+            build/ci/carlink-check.log*
+            build/ci/carlink-picture-tests.log*
           if-no-files-found: warn
       - name: iOS Rust静态库编译
+        if: ${{ inputs.carlink_native }}
         timeout-minutes: 20
         run: python3 -u Tools/ci_run.py --name carlink-build --timeout 1080 --log build/ci/carlink-build.log -- bash Tools/build_carlink_direct.sh
-      - name: 验证并准备静态库
-        timeout-minutes: 3
-        run: python3 -u Tools/ci_run.py --name carlink-stage --timeout 60 --log build/ci/carlink-stage.log -- bash -ec 'mkdir -p build/carlink-transfer; cp .local/carlink-direct/output.xcconfig build/carlink-transfer/; cp .local/carlink-direct/target/aarch64-apple-ios/release/libderplay_carlink.a build/carlink-transfer/; cd build/carlink-transfer; test -s libderplay_carlink.a; xcrun lipo libderplay_carlink.a -verify_arch arm64; git rev-parse HEAD > commit.txt; shasum -a 256 output.xcconfig libderplay_carlink.a commit.txt > SHA256.txt'
-      - name: Upload DerPlay-carlink-static
-        if: ${{ success() }}
-        timeout-minutes: 3
-        uses: actions/upload-artifact@v7
-        with:
-          name: DerPlay-carlink-static
-          overwrite: true
-          path: build/carlink-transfer/
-          if-no-files-found: error
-      - name: Upload DerPlay-carlink-logs
-        if: ${{ always() }}
-        timeout-minutes: 3
-        uses: actions/upload-artifact@v7
-        with:
-          name: DerPlay-carlink-logs-attempt-${{ github.run_attempt }}
-          path: build/ci/
-          if-no-files-found: warn
-  build:
-    name: 03 · 正式Xcode编译及IPA
-    needs: [preflight, carlink]
-    if: ${{ always() && !cancelled() && needs.preflight.result == 'success' && (needs.carlink.result == 'success' || (needs.carlink.result == 'skipped' && !inputs.carlink_native)) }}
-    runs-on: ${{ inputs.runner }}
-    timeout-minutes: 42
-    steps:
-      - name: 记录Job时间预算起点
-        timeout-minutes: 1
-        run: python3 -c 'import time; print("DERPLAY_BUILD_START_MONOTONIC="+str(time.monotonic()))' >> "$GITHUB_ENV"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Download verified CarLink library
+      - name: 验证本地Rust静态库及当前提交
         if: ${{ inputs.carlink_native }}
         timeout-minutes: 3
-        uses: actions/download-artifact@v8
-        with:
-          name: DerPlay-carlink-static
-          path: build/carlink-transfer
-      - name: 安装本次CarLink静态库
-        if: ${{ inputs.carlink_native }}
-        timeout-minutes: 3
-        run: python3 -u Tools/ci_run.py --name carlink-install --timeout 60 --log build/ci/carlink-install.log -- bash -ec 'cd build/carlink-transfer; shasum -a 256 -c SHA256.txt; test "$(cat commit.txt)" = "$GITHUB_SHA"; xcrun lipo libderplay_carlink.a -verify_arch arm64; cd ../..; mkdir -p .local/carlink-direct/target/aarch64-apple-ios/release; cp build/carlink-transfer/output.xcconfig .local/carlink-direct/; cp build/carlink-transfer/libderplay_carlink.a .local/carlink-direct/target/aarch64-apple-ios/release/'
+        run: python3 -u Tools/ci_run.py --name carlink-stage --timeout 60 --log build/ci/carlink-stage.log -- bash -ec 'cd .local/carlink-direct; test -s output.xcconfig; test -s target/aarch64-apple-ios/release/libderplay_carlink.a; xcrun lipo target/aarch64-apple-ios/release/libderplay_carlink.a -verify_arch arm64; git rev-parse HEAD > commit.txt; test "$(cat commit.txt)" = "$GITHUB_SHA"; shasum -a 256 output.xcconfig target/aarch64-apple-ios/release/libderplay_carlink.a commit.txt > SHA256.txt; shasum -a 256 -c SHA256.txt'
       - name: 生成工程与身份检查
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name project --timeout 120 --log build/ci/project.log -- bash -ec 'python3 -u Tools/generate_project.py; python3 -u Tools/verify_derplay_identity.py'
@@ -194,24 +205,30 @@ jobs:
           fingerprint=$({ uname -m; sw_vers; xcodebuild -version; xcrun swiftc --version; xcrun --sdk iphoneos --show-sdk-build-version; } | shasum -a 256 | cut -d ' ' -f 1)
           echo "key=$fingerprint" >> "$GITHUB_OUTPUT"
       - name: Restore Xcode content-addressed compilation cache (not App)
-        if: ${{ inputs.xcode_cache }}
+        id: cas-restore
+        if: ${{ inputs.xcode_cache && !startsWith(inputs.runner, 'self-hosted-') }}
         continue-on-error: true
         uses: actions/cache@v4
         timeout-minutes: 3
         with:
           path: build/compilation-cas
-          key: derplay-build010-cas-${{ steps.xcode-cache.outputs.key }}-${{ inputs.carlink_native }}-${{ github.sha }}
+          key: derplay-build256-cas-${{ steps.xcode-cache.outputs.key }}-${{ inputs.carlink_native }}-${{ github.sha }}
           restore-keys: |
-            derplay-build010-cas-${{ steps.xcode-cache.outputs.key }}-${{ inputs.carlink_native }}-
+            derplay-build256-cas-${{ steps.xcode-cache.outputs.key }}-${{ inputs.carlink_native }}-
       - name: 本次编译诊断标识
         timeout-minutes: 1
         env:
           XCODE_CACHE: ${{ inputs.xcode_cache }}
+          CAS_CACHE_HIT: ${{ steps.cas-restore.outputs.cache-hit }}
+          CAS_TOOLCHAIN_ID: ${{ steps.xcode-cache.outputs.key }}
+          RUST_DEPS_HIT: ${{ steps.rust-deps-cache.outputs.cache-hit }}
+          RUST_TOOLCHAIN_ID: ${{ steps.rust-cache.outputs.key }}
+          RUST_TARGET_HIT: ${{ steps.rust-target-cache.outputs.cache-hit }}
         run: |
           mkdir -p build/ci
           python3 - <<'PYMETA'
           import os,json,pathlib
-          keys=['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','RUNNER_ARCH','RUNNER_OS','XCODE_CACHE']
+          keys=['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','RUNNER_ARCH','RUNNER_OS','XCODE_CACHE','CAS_CACHE_HIT','CAS_TOOLCHAIN_ID','RUST_DEPS_HIT','RUST_TOOLCHAIN_ID','RUST_TARGET_HIT']
           pathlib.Path('build/ci/build-context.json').write_text(json.dumps({k:os.environ.get(k) for k in keys},indent=2))
           PYMETA
       - name: Checkpoint Xcode preparation logs
@@ -221,7 +238,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: DerPlay-xcode-preparation-logs-attempt-${{ github.run_attempt }}
-          path: build/ci/
+          path: |
+            build/ci/project.log*
+            build/ci/build-context.json
+            build/ci/carlink-build.log*
+            build/ci/carlink-stage.log*
           if-no-files-found: warn
       - name: 正式iPhoneOS编译（不是测试IPA）
         timeout-minutes: 27
@@ -234,11 +255,9 @@ jobs:
             mkdir -p build/compilation-cas
             cache=(COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$PWD/build/compilation-cas")
           fi
-          # Keep the existing 42m Job and 27m step ceilings. Reserve the
-          # upload/packaging tail instead of spending the whole Job on compile.
-          limit=$(python3 -c 'import os,time; print(min(1500, int(42*60-12*60-(time.monotonic()-float(os.environ["DERPLAY_BUILD_START_MONOTONIC"])))))')
-          echo "Xcode compile budget: ${limit}s (max 1500s; reserve 12m for tail)" | tee build/ci/xcode-budget.log
-          if (( limit <= 0 )); then echo 'Preparation exhausted compile budget' >&2; exit 124; fi
+          # Each compile retains its independent deadline; the unified Job has its own ceiling.
+          limit=1500
+          echo "Xcode compile budget: ${limit}s" | tee build/ci/xcode-budget.log
           python3 -u Tools/ci_run.py --name xcodebuild --timeout "$limit" --log build/ci/xcodebuild.log -- xcodebuild -project DerPlay.xcodeproj -scheme DerPlay -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO "DERPLAY_SOURCE_COMMIT=$GITHUB_SHA" "${cache[@]}" -showBuildTimingSummary build
       - name: Checkpoint Xcode compile logs (including timeout)
         if: ${{ always() }}
@@ -247,12 +266,15 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: DerPlay-xcode-compile-logs-attempt-${{ github.run_attempt }}
-          path: build/ci/
+          path: |
+            build/ci/xcodebuild.log*
+            build/ci/xcode-budget.log
           if-no-files-found: warn
       - name: 验证真实可执行文件及正式IPA打包
         timeout-minutes: 4
         run: python3 -u Tools/ci_run.py --name ipa-package --timeout 120 --log build/ci/ipa-package.log -- bash -ec 'app=build/source/Build/Products/Release-iphoneos/DerPlay.app; test -s "$app/DerPlay"; xcrun lipo "$app/DerPlay" -verify_arch arm64; python3 Tools/verify_build_commit.py "$app/Info.plist" "$GITHUB_SHA"; bash Tools/package_unsigned_ipa.sh "$app" build/artifacts SHA256.txt'
       - name: Upload DerPlay-unsigned-ipa
+        id: ipa-upload
         if: ${{ success() }}
         timeout-minutes: 3
         uses: actions/upload-artifact@v7
@@ -261,26 +283,8 @@ jobs:
           overwrite: true
           path: build/artifacts/
           if-no-files-found: error
-      - name: Upload DerPlay-build-logs
-        if: ${{ always() }}
-        timeout-minutes: 3
-        uses: actions/upload-artifact@v7
-        with:
-          name: DerPlay-build-logs-attempt-${{ github.run_attempt }}
-          path: build/ci/
-          if-no-files-found: warn
-  media-validation:
-    name: 04 · FFmpeg及CarLife视频专项预检
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
-    runs-on: ${{ inputs.runner }}
-    timeout-minutes: 32
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
       - name: Restore pinned Intel FFmpeg cache
-        if: ${{ runner.arch == 'X64' }}
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && runner.arch == 'X64' && !startsWith(inputs.runner, 'self-hosted-') }}
         continue-on-error: true
         timeout-minutes: 3
         uses: actions/cache@v4
@@ -288,117 +292,242 @@ jobs:
           path: ${{ runner.temp }}/derplay-ffmpeg-9.1-intel
           key: derplay-ffmpeg-static-v1-${{ runner.os }}-${{ runner.arch }}-9.1
       - name: 一次性准备并验证FFmpeg（Intel使用签名静态包）
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 7
         run: python3 -u Tools/ci_run.py --name media-tools --timeout 360 --log build/ci/media-tools.log -- python3 -u Tools/prepare_ci_ffmpeg.py
       - name: Build011真实H.264媒体门禁
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 11
         run: python3 -u Tools/ci_run.py --name build011-media --timeout 600 --log build/ci/build011-media.log -- python3 -u Tools/test_build011_media.py
       - name: CarLife真实视频转发门禁
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 11
         run: python3 -u Tools/ci_run.py --name carlife-video-relay --timeout 600 --log build/ci/carlife-video-relay.log -- python3 -u Tools/test_recovery20_carlife_video.py
-      - name: Upload DerPlay-media-validation
-        if: ${{ always() }}
-        timeout-minutes: 3
+      - name: Checkpoint media regression logs
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-media-validation-attempt-${{ github.run_attempt }}
-          path: build/ci/
+          name: DerPlay-media-logs-attempt-${{ github.run_attempt }}
+          path: |
+            build/ci/media-tools.log*
+            build/ci/build011-media.log*
+            build/ci/carlife-video-relay.log*
           if-no-files-found: warn
-  validation:
-    name: 05 · 独立协议预检
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { gate: version, script: test_derplay_build_version.py }
-          - { gate: peer-report, script: test_build002_peer_report.py }
-          - { gate: carlife-geometry, script: test_carlife_geometry.py }
-          - { gate: carlife-control, script: test_recovery26_carlife_feature_order.py }
-          - { gate: deployment, script: test_build002_deploy.py }
-          - { gate: ci-tools, script: test_build006_ci.py }
-          - { gate: build007-tools, script: test_build007_tools.py }
-          - { gate: build008-native, script: test_build008_native_paths.py }
-          - { gate: build009-native, script: test_build009_native_paths.py }
-          - { gate: build010-ci, script: test_build010_ci.py }
-          - { gate: build012-carlife, script: test_build012_carlife.py }
-          - { gate: build013-carlife, script: test_build013_carlife.py }
-          - { gate: build014-voice, script: test_build014_voice.py }
-          - { gate: build015-native-input, script: test_build015_native_input.py }
-          - { gate: build016-input-sync, script: test_build016_input_sync.py }
-          - { gate: generic-easyconn-canvas-preflight, script: test_generic_easyconn_canvas_preflight.py }
-          - { gate: carlife-discovery-diagnostics, script: test_carlife_discovery_diagnostics.py }
-          - { gate: build018-system-audio, script: test_build018_system_audio.py }
-          - { gate: build019-transparent, script: test_build019_transparent.py }
-          - { gate: build020-single-fifo, script: test_build020_single_fifo.py }
-          - { gate: carlife-audio-progress, script: test_build023_audio_progress.py }
-          - { gate: connection-settings-layout, script: test_build024_connection_settings_layout.py }
-    runs-on: ${{ inputs.runner }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: 独立门禁（版本IPA为测试夹具）
+      - name: 独立协议门禁 · version
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name ${{ matrix.gate }} --timeout 600 --log build/ci/${{ matrix.gate }}.log -- python3 -u Tools/${{ matrix.script }}
-      - name: Upload DerPlay-validation-${{ matrix.gate }}
-        if: ${{ always() }}
-        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name version --timeout 600 --log build/ci/version.log -- python3 -u Tools/test_derplay_build_version.py
+      - name: 独立协议门禁 · peer-report
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name peer-report --timeout 600 --log build/ci/peer-report.log -- python3 -u Tools/test_build002_peer_report.py
+      - name: 独立协议门禁 · carlife-geometry
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name carlife-geometry --timeout 600 --log build/ci/carlife-geometry.log -- python3 -u Tools/test_carlife_geometry.py
+      - name: 独立协议门禁 · carlife-control
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name carlife-control --timeout 600 --log build/ci/carlife-control.log -- python3 -u Tools/test_recovery26_carlife_feature_order.py
+      - name: 独立协议门禁 · deployment
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name deployment --timeout 600 --log build/ci/deployment.log -- python3 -u Tools/test_build002_deploy.py
+      - name: 独立协议门禁 · ci-tools
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name ci-tools --timeout 600 --log build/ci/ci-tools.log -- python3 -u Tools/test_build006_ci.py
+      - name: 独立协议门禁 · build007-tools
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build007-tools --timeout 600 --log build/ci/build007-tools.log -- python3 -u Tools/test_build007_tools.py
+      - name: 独立协议门禁 · build008-native
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build008-native --timeout 600 --log build/ci/build008-native.log -- python3 -u Tools/test_build008_native_paths.py
+      - name: 独立协议门禁 · build009-native
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build009-native --timeout 600 --log build/ci/build009-native.log -- python3 -u Tools/test_build009_native_paths.py
+      - name: 独立协议门禁 · build010-ci
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build010-ci --timeout 600 --log build/ci/build010-ci.log -- python3 -u Tools/test_build010_ci.py
+      - name: 独立协议门禁 · build012-carlife
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build012-carlife --timeout 600 --log build/ci/build012-carlife.log -- python3 -u Tools/test_build012_carlife.py
+      - name: 独立协议门禁 · build013-carlife
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build013-carlife --timeout 600 --log build/ci/build013-carlife.log -- python3 -u Tools/test_build013_carlife.py
+      - name: 独立协议门禁 · build014-voice
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build014-voice --timeout 600 --log build/ci/build014-voice.log -- python3 -u Tools/test_build014_voice.py
+      - name: 独立协议门禁 · build015-native-input
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build015-native-input --timeout 600 --log build/ci/build015-native-input.log -- python3 -u Tools/test_build015_native_input.py
+      - name: 独立协议门禁 · build016-input-sync
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build016-input-sync --timeout 600 --log build/ci/build016-input-sync.log -- python3 -u Tools/test_build016_input_sync.py
+      - name: 独立协议门禁 · generic-easyconn-canvas-preflight
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name generic-easyconn-canvas-preflight --timeout 600 --log build/ci/generic-easyconn-canvas-preflight.log -- python3 -u Tools/test_generic_easyconn_canvas_preflight.py
+      - name: 独立协议门禁 · carlife-discovery-diagnostics
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name carlife-discovery-diagnostics --timeout 600 --log build/ci/carlife-discovery-diagnostics.log -- python3 -u Tools/test_carlife_discovery_diagnostics.py
+      - name: 独立协议门禁 · build018-system-audio
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build018-system-audio --timeout 600 --log build/ci/build018-system-audio.log -- python3 -u Tools/test_build018_system_audio.py
+      - name: 独立协议门禁 · build019-transparent
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build019-transparent --timeout 600 --log build/ci/build019-transparent.log -- python3 -u Tools/test_build019_transparent.py
+      - name: 独立协议门禁 · build020-single-fifo
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name build020-single-fifo --timeout 600 --log build/ci/build020-single-fifo.log -- python3 -u Tools/test_build020_single_fifo.py
+      - name: 独立协议门禁 · carlife-audio-progress
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name carlife-audio-progress --timeout 600 --log build/ci/carlife-audio-progress.log -- python3 -u Tools/test_build023_audio_progress.py
+      - name: 独立协议门禁 · connection-settings-layout
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python3 -u Tools/ci_run.py --name connection-settings-layout --timeout 600 --log build/ci/connection-settings-layout.log -- python3 -u Tools/test_build024_connection_settings_layout.py
+      - name: Checkpoint independent regression logs
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-validation-${{ matrix.gate }}-attempt-${{ github.run_attempt }}
-          path: build/ci/
+          name: DerPlay-independent-logs-attempt-${{ github.run_attempt }}
+          path: |
+            build/ci/version.log*
+            build/ci/peer-report.log*
+            build/ci/carlife-geometry.log*
+            build/ci/carlife-control.log*
+            build/ci/deployment.log*
+            build/ci/ci-tools.log*
+            build/ci/build007-tools.log*
+            build/ci/build008-native.log*
+            build/ci/build009-native.log*
+            build/ci/build010-ci.log*
+            build/ci/build012-carlife.log*
+            build/ci/build013-carlife.log*
+            build/ci/build014-voice.log*
+            build/ci/build015-native-input.log*
+            build/ci/build016-input-sync.log*
+            build/ci/generic-easyconn-canvas-preflight.log*
+            build/ci/carlife-discovery-diagnostics.log*
+            build/ci/build018-system-audio.log*
+            build/ci/build019-transparent.log*
+            build/ci/build020-single-fifo.log*
+            build/ci/carlife-audio-progress.log*
+            build/ci/connection-settings-layout.log*
           if-no-files-found: warn
-  full:
-    name: 06 · 完整回归分片
-    needs: build
-    if: ${{ inputs.profile == 'full' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    runs-on: ${{ inputs.runner }}
-    timeout-minutes: 42
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: F04 Apple gates (each gate runs exactly once)
+      - name: F04 完整回归分片 1/4
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && inputs.profile == 'full' }}
         timeout-minutes: 38
         env:
-          DERPLAY_F04_SHARD: ${{ matrix.shard }}/4
-        run: bash Tools/test_f04_regressions.sh build/ci/f04 --apple
-      - name: Upload DerPlay-f04-${{ matrix.shard }}
+          DERPLAY_F04_SHARD: 1/4
+        run: bash Tools/test_f04_regressions.sh build/ci/f04/1 --apple
+      - name: Checkpoint f04-1 regression logs
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && inputs.profile == 'full' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-f04-1-logs-attempt-${{ github.run_attempt }}
+          path: build/ci/f04/1/
+          if-no-files-found: warn
+      - name: F04 完整回归分片 2/4
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && inputs.profile == 'full' }}
+        timeout-minutes: 38
+        env:
+          DERPLAY_F04_SHARD: 2/4
+        run: bash Tools/test_f04_regressions.sh build/ci/f04/2 --apple
+      - name: Checkpoint f04-2 regression logs
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && inputs.profile == 'full' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-f04-2-logs-attempt-${{ github.run_attempt }}
+          path: build/ci/f04/2/
+          if-no-files-found: warn
+      - name: F04 完整回归分片 3/4
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && inputs.profile == 'full' }}
+        timeout-minutes: 38
+        env:
+          DERPLAY_F04_SHARD: 3/4
+        run: bash Tools/test_f04_regressions.sh build/ci/f04/3 --apple
+      - name: Checkpoint f04-3 regression logs
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && inputs.profile == 'full' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-f04-3-logs-attempt-${{ github.run_attempt }}
+          path: build/ci/f04/3/
+          if-no-files-found: warn
+      - name: F04 完整回归分片 4/4
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && inputs.profile == 'full' }}
+        timeout-minutes: 38
+        env:
+          DERPLAY_F04_SHARD: 4/4
+        run: bash Tools/test_f04_regressions.sh build/ci/f04/4 --apple
+      - name: Checkpoint f04-4 regression logs
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' && inputs.profile == 'full' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: DerPlay-f04-4-logs-attempt-${{ github.run_attempt }}
+          path: build/ci/f04/4/
+          if-no-files-found: warn
+      - name: 核对每项门禁实际结果
+        if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
+        timeout-minutes: 3
+        run: python3 -u Tools/verify_ci256_results.py --profile "${{ inputs.profile }}" --carlink "${{ inputs.carlink_native }}" --root build/ci
+      - name: Upload DerPlay-build-logs
         if: ${{ always() }}
         timeout-minutes: 3
         uses: actions/upload-artifact@v7
         with:
-          name: DerPlay-f04-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          name: DerPlay-build-logs-attempt-${{ github.run_attempt }}
           path: build/ci/
-          if-no-files-found: warn
+          if-no-files-found: error
   summary:
-    name: 07 · 最终验收汇总
-    needs: [preflight, carlink, build, media-validation, validation, full]
+    name: 03 · Ubuntu 最终验收汇总
+    needs: [preflight, build]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Separate build result from validation result
         env:
-          RESULTS: ${{ toJSON(needs) }}
-          PROFILE: ${{ inputs.profile }}
-          CARLINK: ${{ inputs.carlink_native }}
+          PREFLIGHT: ${{ needs.preflight.result }}
+          MAC: ${{ needs.build.result }}
+          IPA: ${{ needs.build.outputs.ipa }}
         run: |
           python3 - <<'PY'
-          import json, os
-          results = json.loads(os.environ['RESULTS'])
-          expected = {'preflight':'success', 'carlink':'success' if os.environ['CARLINK']=='true' else 'skipped', 'build':'success', 'media-validation':'success', 'validation':'success', 'full':'success' if os.environ['PROFILE']=='full' else 'skipped'}
-          lines = ['## DerPlay 编译与验收汇总', '|阶段|实际结果|期望|', '|---|---|---|']
-          for job, want in expected.items(): lines.append(f"|{job}|{results[job]['result']}|{want}|")
-          lines.append('正式IPA只来自 build 阶段；有IPA不代表完整回归通过，也不代表已经签名或真机验收。')
-          text='\n'.join(lines)+'\n'
+          import os
+          lines = ['## DerPlay 编译与验收汇总', '|阶段|结果|', '|---|---|',
+                   '|Ubuntu 预检|'+os.environ['PREFLIGHT']+'|',
+                   '|正式 IPA 上传|'+(os.environ['IPA'] or '未执行')+'|',
+                   '|Mac 编译及全部门禁|'+os.environ['MAC']+'|',
+                   '有 IPA 不代表完整回归通过，也不代表签名或真机验收。']
+          text = '\n'.join(lines)+'\n'
           print(text)
-          with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as f: f.write(text)
-          raise SystemExit(int(any(results[job]['result']!=want for job,want in expected.items())))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f: f.write(text)
+          raise SystemExit(int(any(os.environ[k]!='success' for k in ('PREFLIGHT','MAC','IPA'))))
           PY

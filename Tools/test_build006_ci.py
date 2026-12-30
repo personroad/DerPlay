@@ -57,7 +57,7 @@ else: raise SystemExit(3)
         z.writestr(base+'Info.plist',plistlib.dumps(info));z.writestr(base+'PlugIns/ProjectionWidget.appex/Info.plist',plistlib.dumps(dict(info,CFBundleIdentifier='com.derplay.app.ProjectionWidget')))
     (fixtures/'SHA256.txt').write_text(f'{d.sha256(ipa)}  {ipa.name}\n')
     dep=d.Deploy(t,'owner/repo')
-    with patch.dict(os.environ,{'PATH':str(t/'bin')+os.pathsep+os.environ['PATH'],'FIXTURE_IPA':str(fixtures)}):
+    with patch.dict(os.environ,{'PATH':str(t/'bin')+os.pathsep+os.environ['PATH'],'FIXTURE_IPA':str(fixtures)}), patch.object(d,'github_status',return_value={'status':{'description':'fixture only'}}):
         for mode in ('missing','api-failure','ipa','running'):
             with patch.dict(os.environ,{'FIXTURE_GH_MODE':mode}): dest=dep.download('51951011780')
             assert (dest/'jobs.json').is_file() and (dest/'run-info.json').is_file()
@@ -65,7 +65,7 @@ else: raise SystemExit(3)
             with zipfile.ZipFile(archive) as packed:
                 assert packed.testzip() is None and {'jobs.json','run-info.json'}.issubset(packed.namelist())
                 assert not any(n.lower().endswith('.ipa') for n in packed.namelist())
-                assert 'download-summary.json' in packed.namelist()
+                assert {'download-summary.json','timing-report.json'}.issubset(packed.namelist())
                 if mode=='missing': assert 'run-raw.zip.invalid' in packed.namelist()
             summary=json.loads((dest/'download-summary.json').read_text());assert summary['conclusion']=='failure'
             if mode=='running':
@@ -89,12 +89,13 @@ else: raise SystemExit(3)
     except ValueError:pass
     print('PASS: explicit Run ID, failed/no-artifact and empty-ZIP recovery, API fallback, jobs evidence, running status, IPA SHA and identity fixture')
 workflow=(R/'.github/workflows/ios-build.yml').read_text();f04=(R/'Tools/test_f04_regressions.sh').read_text()
-assert workflow.index('  build:') < workflow.index('  validation:') < workflow.index('  full:')
-assert 'needs: build' in workflow and 'cancel-in-progress: false' in workflow
+assert workflow.index('  build:') < workflow.index('独立协议门禁 · version') < workflow.index('F04 完整回归分片 1/4')
+assert 'needs: preflight' in workflow and 'cancel-in-progress: false' in workflow
 assert workflow.count('test_derplay_build_version.py')==1 and workflow.count('LinkEndToEndTests')==0 and f04.count('LinkEndToEndTests')==1
-assert 'shard: [1, 2, 3, 4]' in workflow and len(re.findall(r'^\s*run_gate [\w-]+ ',f04,re.M))==19
-assert workflow.index('Upload DerPlay-unsigned-ipa')<workflow.index('  validation:') and 'if-no-files-found: error' in workflow
+assert all(f'DERPLAY_F04_SHARD: {i}/4' in workflow for i in range(1,5)) and len(re.findall(r'^\s*run_gate [\w-]+ ',f04,re.M))==19
+assert workflow.index('Upload DerPlay-unsigned-ipa')<workflow.index('独立协议门禁 · version') and 'if-no-files-found: error' in workflow
 assert 'COMPILATION_CACHE_CAS_PATH' in workflow and 'build/compilation-cas' in workflow and 'hashFiles(' in workflow
 assert 'test -s "$app/DerPlay"' in workflow and 'shasum -a 256 -c SHA256.txt' in workflow
 assert 'DerPlay-xcode-preparation-logs' in workflow and 'DerPlay-rust-preparation-logs' in workflow
-print('PASS: source-level build-before-validation graph, one PXC gate, all 19 Apple gates, artifact checkpoints and cache isolation')
+assert 'verify_ci256_results.py' in workflow and 'DerPlay-carlink-static' not in workflow
+print('PASS: single Mac build-before-validation graph, one PXC gate, all 19 Apple gates, artifact checkpoints and cache isolation')

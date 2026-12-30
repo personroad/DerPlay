@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as td:
     (t/'Windows').mkdir();(t/'Workspace/DerPlay').mkdir(parents=True)
     sha='a'*40;(t/'Windows/deployment-manifest.json').write_text(json.dumps({'version':'0.9.9 Build010','sourceCommit':sha}))
     dep=d.Deploy(t,'owner/repo')
-    for runner,profile in d.MENUS.values():
+    for runner,profile in [*d.MENUS.values(), *((d.SELF_HOSTED[r],p) for r,p in d.MENUS.values())]:
         for rust in (False,True):
             for cache in (False,True):
                 state={}
@@ -77,11 +77,11 @@ with tempfile.TemporaryDirectory() as td:
         archive=dep.archive_logs(dest,dict(base,run_attempt=attempt),'same-stamp')
         assert f'-Attempt{attempt}-' in archive.name
     assert len(list(t.glob('*Attempt*-Logs.zip')))==2
-    print('PASS: 16 dispatch combinations and distinct Run Attempt archives',flush=True)
+    print('PASS: 32 hosted/self-hosted dispatch combinations and distinct Run Attempt archives',flush=True)
 workflow=(R/'.github/workflows/ios-build.yml').read_text()
 assert 'COMPILATION_CACHE_ENABLE_CACHING=NO' in workflow and 'if: ${{ inputs.xcode_cache }}' in workflow
-assert '42*60-12*60' in workflow and 'min(1500' in workflow
+assert 'timeout-minutes: 330' in workflow and 'limit=1500' in workflow and 'timeout-minutes: 27' in workflow
 assert workflow.index('Checkpoint Xcode compile logs')<workflow.index('验证真实可执行文件及正式IPA打包')
-assert 'DerPlay-carlink-static\n          overwrite: true' in workflow
-print('PASS: cache off/on, reserved Job tail, post-compile checkpoint and stable Rust artifact name',flush=True)
+assert 'DerPlay-carlink-static' not in workflow and 'derplay-rust-target-v2-' in workflow and 'CAS_CACHE_HIT' in workflow
+print('PASS: cache off/on, independent compile deadline, post-compile checkpoint and same-runner Rust target cache',flush=True)
 subprocess.run([sys.executable, '-u', str(R/'Tools/test_ci_ffmpeg_preparation.py')], check=True, timeout=30)

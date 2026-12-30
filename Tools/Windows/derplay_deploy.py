@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Build002+ private handover deployment; no force push, no guessed run ID."""
 import argparse, datetime, hashlib, json, pathlib, plistlib, re, shutil, subprocess, sys, tempfile, time, uuid, zipfile
+import urllib.request
 
 WORKFLOW = 'ios-build.yml'
 MENUS = {'1': ('macos-26-intel', 'quick'), '2': ('macos-26', 'quick'),
          '6': ('macos-26-intel', 'full'), '7': ('macos-26', 'full')}
+SELF_HOSTED = {'macos-26-intel': 'self-hosted-macos-intel', 'macos-26': 'self-hosted-macos-arm64'}
 
 def run(args, cwd=None, capture=True, timeout=180):
     started=time.monotonic(); title=' '.join(str(x) for x in args[:3]); status='失败'
@@ -181,6 +183,7 @@ class Deploy:
             attempt=detail.get('run_attempt')
             if type(attempt) is not int or attempt<1: raise ValueError('Run attempt unavailable')
             info['run_attempt']=attempt
+            info['created_at']=detail.get('created_at'); info['run_started_at']=detail.get('run_started_at')
         except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
             attempt_error=str(exc); info['run_attempt']=None
         print(f"Run Attempt：{info['run_attempt'] if info['run_attempt'] is not None else '未知'}")
@@ -192,14 +195,17 @@ class Deploy:
         print('[步骤 01/05] 获取真实Job及各阶段状态')
         jobs=None
         try:
-            jobs=json.loads(run(['gh','api',f'repos/{self.repo}/actions/runs/{rid}/jobs?per_page=100']))
+            jobs=fetch_jobs(self.repo,rid,info.get('run_attempt'))
             (dest/'jobs.json').write_text(json.dumps(jobs,ensure_ascii=False,indent=2),encoding='utf-8')
             if jobs.get('total_count',0)>len(jobs.get('jobs',[])): print('[警告] Job记录超过单页范围，仅保存了第一页。')
             for job in jobs.get('jobs',[]):
-                print(f"  Job {job['id']} | {job['name']} | {job['status']} / {job.get('conclusion')} | {job.get('started_at')} → {job.get('completed_at')} | 耗时 {duration(job.get('started_at'),job.get('completed_at'))}")
-                for step in job.get('steps',[]): print(f"    {step['number']:02} {step['name']} | {step['status']} / {step.get('conclusion')} | {step.get('started_at')} → {step.get('completed_at')} | 耗时 {duration(step.get('started_at'),step.get('completed_at'))}")
+                print(f"  Job {job['id']} | {job['name']} | {job['status']} / {job.get('conclusion')} | {job.get('started_at')} → {job.get('completed_at')} | API Job时间字段（非实际编译耗时）")
+                for step in job.get('steps',[]): print(f"    {step.get('number','?')} {step.get('name','?')} | {step.get('status','?')} / {step.get('conclusion')} | {step.get('started_at')} → {step.get('completed_at')} | 耗时 {duration(step.get('started_at'),step.get('completed_at'))}")
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             (dest/'jobs-error.txt').write_text(str(exc),encoding='utf-8'); print(f'[警告] Job状态获取失败：{exc}')
+        report=queue_report(info,jobs or {},diagnostic_messages(self.repo,jobs or {}),github_status())
+        (dest/'timing-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+        print_queue_report(report)
         complete=info['status']=='completed'
         if not complete:
             print('任务尚未结束：下载目前已上传的产物和已完成Job日志，生成阶段性日志ZIP；未完成部分请在结束后再次下载。')
@@ -247,6 +253,7 @@ class Deploy:
                 print(f'[警告] IPA不可用：{ipa}：{exc}')
                 ipa.with_name(ipa.name+'.error.txt').write_text(str(exc),encoding='utf-8')
         summary={'run_id':rid,'run_attempt':info.get('run_attempt'),'status':info['status'],'partial':not complete,'conclusion':info['conclusion'],'artifact_downloads':artifacts,'raw_text':raw_text,'raw_zip':raw_zip,'jobs_saved':jobs is not None,'verified_ipas':ipas}
+        summary['timing_report']='timing-report.json'
         (dest/'download-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
         print(f'{"最终" if complete else "阶段性"}工作流结果：{info["status"]}/{info["conclusion"]}；校验通过的IPA：{len(ipas)}；原始日志文本/ZIP：{raw_text}/{raw_zip}；Job状态：{jobs is not None}')
         if not ipas: print('未取得有效IPA。请将日志及Job状态交给开发者，不要视作编译成功。')
@@ -263,8 +270,8 @@ class Deploy:
         rid=str(info['databaseId'])
         version=self.manifest.get('version','') if info.get('headSha')==self.manifest.get('sourceCommit') else ''
         version=version.replace(' ','-') if re.fullmatch(r'(?:DerPlay)?[0-9]+\.[0-9]+\.[0-9]+(?: ?Build|bulid)[0-9]+',version) else 'HistoricalRun'
-        m=re.match(r'^DerPlay \((quick|full), (macos-26(?:-intel)?)\)',info.get('displayTitle',''))
-        mode=('-'+('Intel' if m[2]=='macos-26-intel' else 'AppleSilicon')+'-'+m[1].capitalize()) if m else ''
+        m=re.match(r'^DerPlay \((quick|full), (macos-26(?:-intel)?|self-hosted-macos-(?:intel|arm64))\)',info.get('displayTitle',''))
+        mode=('-'+('Intel' if m[2].endswith('intel') else 'AppleSilicon')+'-'+m[1].capitalize()) if m else ''
         phase='-Partial' if info.get('status') and info['status']!='completed' else ''
         attempt=f"-Attempt{info['run_attempt']}" if info.get('run_attempt') else ''
         prefix=version if re.fullmatch(r'(?:DerPlay)?[0-9]+\.[0-9]+\.[0-9]+(?:Build|bulid)[0-9]+',version) else f'DerPlay-{version}'
@@ -293,6 +300,148 @@ def archive_logs(dest,target):
     print(f'[通过] 日志已自动压缩并校验：{target.name} | {target.stat().st_size:,} bytes | {len(files)}个文件')
     print(f'日志ZIP完整路径：{target}\n请直接上传此ZIP；IPA仍单独保存在下载目录。')
     return target
+
+
+def fetch_jobs(repo, rid, attempt=None):
+    # Historical runs retain original route when attempt metadata is unavailable.
+    base=f'repos/{repo}/actions/runs/{rid}'
+    if type(attempt) is int and attempt>0: base+=f'/attempts/{attempt}'
+    return json.loads(run(['gh','api',base+'/jobs?per_page=100'],timeout=30))
+
+
+def github_status():
+    # Public official Statuspage, no repo or account data sent. Failure is nonfatal.
+    try:
+        req=urllib.request.Request('https://www.githubstatus.com/api/v2/summary.json',headers={'User-Agent':'DerPlay-CI-Diagnostics/256'})
+        with urllib.request.urlopen(req,timeout=5) as response:
+            data=json.load(response)
+        actions=[{'name':c.get('name'),'status':c.get('status')} for c in data.get('components',[]) if 'actions' in str(c.get('name','')).lower()]
+        return {'source':'GitHub Status (global only)','status':data.get('status',{}),'actions':actions,'incidents':[{'name':i.get('name'),'status':i.get('status'),'impact':i.get('impact')} for i in data.get('incidents',[])]}
+    except (OSError,ValueError,TypeError) as e:
+        return {'source':'GitHub Status (global only)','error':str(e)}
+
+
+def diagnostic_messages(repo, listing):
+    # Check-run summaries are GitHub-provided evidence, not inferred from a queue delay.
+    result={}; requests=0
+    for job in listing.get('jobs',[]):
+        if job.get('status') not in ('queued','waiting','pending','requested') and job.get('conclusion') not in ('failure','cancelled','timed_out','startup_failure','action_required'):
+            continue
+        url=str(job.get('check_run_url',''))
+        m=re.fullmatch(r'https://api\.github\.com/repos/'+re.escape(repo)+r'/check-runs/([1-9][0-9]*)',url,re.I)
+        if not m or requests>=4: continue
+        requests+=1
+        try:
+            check=json.loads(run(['gh','api',f'repos/{repo}/check-runs/{m[1]}'],timeout=12))
+            output=check.get('output') or {}
+            message='\n'.join(str(output.get(k) or '') for k in ('title','summary'))
+            if output.get('annotations_count'):
+                try:
+                    annotations=json.loads(run(['gh','api',f'repos/{repo}/check-runs/{m[1]}/annotations?per_page=30'],timeout=12))
+                    message+='\n'+'\n'.join(str(x.get('message','')) for x in annotations if isinstance(x,dict))
+                except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):pass
+            result[str(job.get('id'))]=message[:4000]
+        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):
+            pass
+    return result
+
+
+def instant(value):
+    try:
+        dt=datetime.datetime.fromisoformat(value.replace('Z','+00:00'))
+        return dt if dt.tzinfo else None
+    except (ValueError,AttributeError,TypeError):return None
+
+
+def elapsed(start,end):
+    return round((end-start).total_seconds(),1) if start is not None and end is not None and end>=start else None
+
+
+def queue_reason(job, message):
+    status=job.get('status'); conclusion=job.get('conclusion'); m=message.casefold()
+    # Only explicit platform evidence can confirm an abnormal reason.
+    for phrases,code,label in [
+        (('capacity constraints','insufficient capacity','capacity shortage'),'capacity','平台提示Runner容量不足'),
+        (('spending limit','billing limit','payment failed','account is past due'),'billing','平台提示账户额度或费用限制'),
+        (('waiting for concurrency','concurrency limit reached','blocked by concurrency'),'concurrency','平台提示并发限制'),
+        (('was not acquired by runner','failed to acquire a runner','runner was not acquired'),'allocation','平台提示Runner分配失败')]:
+        if any(x in m for x in phrases):return code,label
+    if status in ('queued','requested','pending'):
+        return 'queued','等待Runner/调度；具体原因平台未公开'
+    if status=='waiting':return 'waiting','等待执行条件或审批；具体原因平台未公开'
+    if conclusion=='timed_out':return 'timeout','平台报告超时；需查看具体阶段日志'
+    if status=='in_progress':return 'running','任务执行中' if job.get('runner_name') or job.get('runner_id') else '平台报告执行中，Runner身份未公开'
+    if status=='completed':return str(conclusion or 'unknown'),'任务结束：'+str(conclusion or '未知')
+    return 'unknown','平台未提供具体原因'
+
+
+def queue_report(info, listing, messages=None, platform=None, now=None):
+    now=now or datetime.datetime.now(datetime.timezone.utc)
+    messages=messages or {}; jobs=listing.get('jobs',[]); records=[]
+    # Current single-Mac graph has known dependencies; old runs have unknown graph.
+    def find(prefix):return next((j for j in jobs if str(j.get('name','')).startswith(prefix)),None)
+    pre=find('01 · Ubuntu 平台无关预检'); mac=find('02 · 统一 macOS 编译与回归'); final=find('03 · Ubuntu 最终验收汇总')
+    unified=pre is not None and (mac is not None or final is not None)
+    for job in jobs:
+        steps=job.get('steps') or []; status=job.get('status'); conclusion=job.get('conclusion')
+        starts=[instant(x.get('started_at')) for x in steps if x.get('conclusion')!='skipped' and x.get('status') in ('in_progress','completed')]
+        starts=[x for x in starts if x is not None]
+        # A queued Job's started_at may be its scheduling time. Never count it as execution.
+        first=min(starts) if starts and status not in ('queued','waiting','pending','requested') else None
+        end=instant(job.get('completed_at')) if status=='completed' else now
+        run_seconds=elapsed(first,end)
+        if first is None and status in ('queued','waiting','pending','requested'):run_seconds=0
+        origin=instant(job.get('created_at')); basis='job.created_at 至首个执行步骤（可能含调度初始化）' if origin else None
+        if job is mac and unified and pre.get('conclusion')=='success':
+            dep=instant(pre.get('completed_at'))
+            if dep is not None:
+                origin=max(dep,origin) if origin else dep; basis='Ubuntu预检完成/Job创建至首个执行步骤（调度等待估算）'
+        elif job is final and unified and mac is not None:
+            dep=instant(mac.get('completed_at'))
+            if dep is not None:
+                origin=max(dep,origin) if origin else dep; basis='Mac结束/Job创建至首个执行步骤（调度等待估算）'
+        elif job is pre and not origin and info.get('run_attempt')==1:
+            origin=instant(info.get('created_at')); basis='Run创建至首个执行步骤（调度等待估算）'
+        # API might provide only scheduling started_at; valid for elapsed queued observation,
+        # not necessarily true queue entry. No inference for completed jobs without a known boundary.
+        if origin is None and status in ('queued','waiting','pending','requested'):
+            origin=instant(job.get('started_at')); basis='Job API started_at 至当前（等待观察值，非精确排队起点）' if origin else None
+        wait=elapsed(origin,first or end) if first or status in ('queued','waiting','pending','requested') else None
+        if conclusion=='skipped':wait=run_seconds=None
+        message=messages.get(str(job.get('id')),'')
+        code,label=queue_reason(job,message)
+        records.append({'id':job.get('id'),'name':job.get('name'),'status':status,'conclusion':conclusion,'labels':job.get('labels') or [],'runner_id':job.get('runner_id'),'runner_name':job.get('runner_name'),'queue_estimate_s':wait,'queue_basis':basis if wait is not None else None,'execution_s':run_seconds,'execution_basis':'首个实际步骤至Job结束/当前','reason_code':code,'reason':label,'platform_message':message or None,'long_wait':wait is not None and wait>=600 and status in ('queued','waiting','pending','requested'),'steps':[{'name':x.get('name'),'status':x.get('status'),'conclusion':x.get('conclusion'),'elapsed_s':elapsed(instant(x.get('started_at')),instant(x.get('completed_at')) if x.get('status')=='completed' else now) if x.get('status') in ('in_progress','completed') and x.get('conclusion')!='skipped' else None} for x in steps]})
+    mac_records=[r for r in records if r['name']=='02 · 统一 macOS 编译与回归' or any('macos' in str(x).lower() for x in r['labels'])]
+    # For old parallel workflows these are job-seconds, not wall-clock sums.
+    def sum_known(rows,k):return round(sum(r[k] for r in rows),1) if rows and all(r[k] is not None for r in rows) else None
+    run_origin=instant(info.get('created_at')) if info.get('run_attempt')==1 else instant(info.get('run_started_at'))
+    complete_times=[instant(j.get('completed_at')) for j in jobs]; complete_times=[x for x in complete_times if x]
+    wall=elapsed(run_origin,max(complete_times) if complete_times and info.get('status')=='completed' else now) if info.get('status')!='completed' or complete_times else None
+    return {'observed_at':now.isoformat(),'status':info.get('status'),'attempt':info.get('run_attempt'),'unified_mac_graph':unified,'jobs_complete':bool(listing) and listing.get('total_count',len(jobs))==len(jobs),'mac_jobs':len(mac_records),'mac_queue_job_seconds_estimate':sum_known(mac_records,'queue_estimate_s'),'mac_execution_job_seconds':sum_known(mac_records,'execution_s'),'workflow_wall_seconds_estimate':wall,'notes':'排队为可观察时间戳估算，历史并行Job之和非墙钟时间；未公开字段为null；全球状态不证明本次原因。','jobs':records,'github_status':platform or {}}
+
+
+def print_queue_report(report):
+    def fmt(value):return '未知' if value is None else str(datetime.timedelta(seconds=int(value)))
+    print(f'\n[调度诊断] Mac Job {report["mac_jobs"]} | 排队估算 {fmt(report["mac_queue_job_seconds_estimate"])} | 实际执行 {fmt(report["mac_execution_job_seconds"])}')
+    for j in report['jobs']:
+        print(f'  {j["name"]} | Runner：{j["runner_name"] or "/".join(j["labels"]) or "未公开"} | {j["reason"]} | 等待 {fmt(j["queue_estimate_s"])} | 执行 {fmt(j["execution_s"])}')
+        if j['queue_basis']: print('    时间依据：'+j['queue_basis'])
+        if j['long_wait']:print('    [提示] 已观察到长期等待；未取得明确容量/并发/费用证据时不推断原因。')
+        for x in j['steps']:
+            if x['elapsed_s'] is not None:print(f'    {x["name"]}：{fmt(x["elapsed_s"])} | {x["status"]}/{x["conclusion"]}')
+    print('工作流墙钟耗时估算：'+fmt(report['workflow_wall_seconds_estimate']))
+    gs=report['github_status'];print('GitHub官方全球状态：'+str(gs.get('error') or gs.get('status') or '未知')+'；Actions组件：'+str(gs.get('actions',[])))
+    for incident in gs.get('incidents',[]):print('  官方事件：'+str(incident.get('name'))+' / '+str(incident.get('status')))
+    print(report['notes'])
+
+
+def live_status(repo,rid):
+    detail=json.loads(run(['gh','api',f'repos/{repo}/actions/runs/{rid}'],timeout=30))
+    if str(detail.get('id'))!=rid:raise RuntimeError('Run identity mismatch')
+    info={k:detail.get(k) for k in ('created_at','run_started_at','run_attempt','status','conclusion')}
+    jobs=fetch_jobs(repo,rid,info['run_attempt'])
+    print_queue_report(queue_report(info,jobs,diagnostic_messages(repo,jobs),github_status()))
+    return info['status']
 
 
 def duration(start,end):
@@ -384,9 +533,21 @@ def verify_ipa(path, expected_commit=None):
 def main():
     for stream in (sys.stdout,sys.stderr):
         if hasattr(stream,'reconfigure'): stream.reconfigure(errors='replace',line_buffering=True)
-    p=argparse.ArgumentParser(); p.add_argument('--root',type=pathlib.Path,default=pathlib.Path(__file__).resolve().parents[1]); p.add_argument('--repo',default='personroad/DerPlay'); p.add_argument('--verify',action='store_true'); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--root',type=pathlib.Path,default=pathlib.Path(__file__).resolve().parents[1]); p.add_argument('--repo',default='personroad/DerPlay'); p.add_argument('--verify',action='store_true'); p.add_argument('--self-hosted',action='store_true',help='explicitly select dedicated private-repo macOS runner'); modes=p.add_mutually_exclusive_group(); modes.add_argument('--status-only',metavar='RUN_ID'); modes.add_argument('--watch-run',metavar='RUN_ID'); a=p.parse_args()
     d=Deploy(a.root,a.repo)
     if a.verify: d.verify(); return
+    if a.status_only or a.watch_run:
+        rid=a.status_only or a.watch_run
+        if not re.fullmatch(r'[1-9][0-9]{0,19}',rid):p.error('Run ID必须为正整数')
+        try:
+            while True:
+                status=live_status(d.repo,rid)
+                if not a.watch_run or status=='completed':break
+                time.sleep(30)
+        except KeyboardInterrupt:print('已停止本地查询；没有取消远程任务。')
+        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+            print(f'[错误] 状态查询失败：{exc}；没有取消或重新提交远程任务。'); return 1
+        return
     print('请确保已安装 Python 3、Git、GitHub CLI；首次登录使用 gh auth login / gh auth setup-git。')
     while True:
         print(f"\n{'='*64}\nDerPlay 一键编译与部署 | {d.manifest['version']} | {d.repo}\n{'='*64}\n[1] Intel 快速编译（正式IPA + 独立基础验证）\n[2] Apple Silicon 快速编译（正式IPA + 独立基础验证）\n[3] 查看编译进度 / 下载IPA及自动打包日志到脚本目录\n[4] 校验交接Bundle完整性\n[5] 离线恢复源码（不上传）\n[6] Intel 完整编译（另含F04全组回归）\n[7] Apple Silicon 完整编译（另含F04全组回归）\n[0] 退出\n{'='*64}")
@@ -399,10 +560,11 @@ def main():
             elif choice=='3': d.download(input('请输入Run ID（直接回车使用本地最近一次编译）：').strip() or None)
             elif choice in MENUS:
                 runner,profile=MENUS[choice]
+                if a.self_hosted: runner=SELF_HOSTED[runner]; print('[提示] 显式自托管Mac：需专用私有仓库Runner及derplay标签；不自动回退。')
                 print(f'目标：{d.repo}/main | Runner：{runner} | 模式：{profile}；不会删除或强推远端分支。')
                 if input('确认上传并触发编译？[y/N] ').strip().lower() not in ('y','yes'): continue
                 default=profile=='full'
-                answer=input(f'编译本地CarLink Rust（启用后增加独立静态库编译及链接步骤）？[{"Y/n" if default else "y/N"}] ').strip().lower()
+                answer=input(f'编译本地CarLink Rust（启用后在同一Mac编译静态库及链接）？[{"Y/n" if default else "y/N"}] ').strip().lower()
                 if answer not in ('','y','yes','n','no'): print('输入无效，已取消本次提交。');continue
                 cache=input('启用Xcode CAS编译缓存（首次诊断建议关闭）？[y/N] ').strip().lower()
                 if cache not in ('','y','yes','n','no'): print('输入无效，已取消本次提交。');continue
@@ -412,4 +574,4 @@ def main():
         except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
             print(f'[错误] {e}\n请检查工具安装、网络、gh登录或远端分支；保留本地状态，不自动重复提交。菜单3可输入Run ID恢复日志。')
 
-if __name__=='__main__': main()
+if __name__=='__main__': sys.exit(main())
