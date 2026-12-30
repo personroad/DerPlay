@@ -34,11 +34,12 @@ let modes:[Int]=MODEIDS
 var assertions=0
 for mode in modes {
  d.set(mode,forKey:"headUnitOutputV2"); d.set(1,forKey:"connectionMode"); d.set(true,forKey:"videoOutputEnabled")
- d.set(60,forKey:"displayMaxFPS"); d.set("h264",forKey:"videoCodec"); d.set("16:9",forKey:"displayAspectRatio")
+ d.set(325,forKey:"widthPhysicalMM"); d.set(60,forKey:"displayMaxFPS"); d.set("h264",forKey:"videoCodec"); d.set("16:9",forKey:"displayAspectRatio")
  d.set([1,2,3,4],forKey:"carPlayViewArea.\(mode)"); d.set(0,forKey:"carPlayInstrumentAudioChannel.\(mode)")
  d.set("10.0.0.1",forKey:"motorcycleIP-test"); d.set(9888,forKey:"videoOutputPort")
  let captured=try snap(); let values=try captured.decodedValues()
  check(values["headUnitOutputV2"] as? Int == mode,"mode retained")
+ check(values["widthPhysicalMM"] as? Int == 325,"custom physical width")
  check(privateKeys.allSatisfy{values[$0]==nil},"private settings excluded")
  check(values["bmsFamily."+unrelated]==nil,"inactive BMS family excluded")
  d.set(30,forKey:"displayMaxFPS"); d.set("h265",forKey:"videoCodec"); d.set("new",forKey:"receiverName")
@@ -48,8 +49,19 @@ for mode in modes {
  check(captured.matches(try snap()),"roundtrip equality mode \(mode)")
  check(privateKeys.allSatisfy{d.string(forKey:$0)=="SECRET-FIXTURE"},"shared data untouched")
  check(d.string(forKey:"bmsFamily."+unrelated)=="shared","other BMS preserved")
- assertions += 8
+ assertions += 9
 }
+// Old generic snapshots remain readable but cannot reactivate the removed observer.
+let legacyKeys = [0,1,203,204,205,206].map { "handlebarBluetooth.\($0).volume" }
+for key in legacyKeys { d.set(true,forKey:key) }
+d.set(true,forKey:"handlebarBluetooth.51.volume"); d.set(true,forKey:"handlebarBluetooth.201.volume")
+var migrated = try snap()
+for key in legacyKeys { check(migrated.values[key]==nil,"legacy capture excluded"); migrated.values[key]=try DerPlayConnectionSnapshot.encode(true) }
+try migrated.apply(to:d)
+for key in legacyKeys { check(d.object(forKey:key)==nil,"legacy apply removed"); d.set(true,forKey:key) }
+DerPlayConnectionSnapshot.removeRetiredGenericHandlebarPreferences(from:d)
+check(legacyKeys.allSatisfy{d.object(forKey:$0)==nil},"startup cleanup")
+check(d.bool(forKey:"handlebarBluetooth.51.volume") && d.bool(forKey:"handlebarBluetooth.201.volume"),"dedicated and CarLink retained")
 let a=try snap(); try store.add(name:"车辆 A",summary:"A",snapshot:a)
 let aid=try store.load().activeID!; d.set(30,forKey:"displayMaxFPS")
 let b=try snap(otherNet); try store.add(name:"车辆 B",summary:"B",snapshot:b,activate:false)

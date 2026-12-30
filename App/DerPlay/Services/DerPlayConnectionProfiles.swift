@@ -37,6 +37,18 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
         }
         return false
     }
+    // Legacy generic volume mappings are recognized for migration, never applied.
+    static func retiredGenericHandlebar(_ key: String) -> Bool {
+        guard key.hasPrefix("handlebarBluetooth."),
+              let id = key.dropFirst("handlebarBluetooth.".count).split(separator: ".").first,
+              let mode = Int(id) else { return false }
+        return [0, 1, 203, 204, 205, 206].contains(mode)
+    }
+    static func removeRetiredGenericHandlebarPreferences(from defaults: UserDefaults) {
+        for key in defaults.dictionaryRepresentation().keys where retiredGenericHandlebar(key) {
+            defaults.removeObject(forKey: key)
+        }
+    }
     static func encode(_ value: Any) throws -> Data {
         try PropertyListSerialization.data(fromPropertyList: ["value": value], format: .binary, options: 0)
     }
@@ -50,7 +62,7 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
         var values: [String: Data] = [:]
         // Filter before encoding. No data from excluded keys is ever serialized.
         let activeBMSFamily = defaults.string(forKey: "antBMSPeripheral").map { "bmsFamily." + $0 }
-        for key in defaults.dictionaryRepresentation().keys where allows(key) {
+        for key in defaults.dictionaryRepresentation().keys where allows(key) && !retiredGenericHandlebar(key) {
             if key.hasPrefix("bmsFamily."), key != activeBMSFamily { continue }
             if let value = defaults.object(forKey: key) { values[key] = try encode(value) }
         }
@@ -67,6 +79,7 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
         var result: [String: Any] = [:]
         for (key, data) in values {
             guard Self.allows(key) else { throw DerPlayProfileError.invalid }
+            if Self.retiredGenericHandlebar(key) { continue }
             let value = try Self.decode(data)
             if key == "customVehicleButtonPNG" {
                 guard value is Data else { throw DerPlayProfileError.invalid }
@@ -84,6 +97,8 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
                 guard let n = value as? Int, (0...2).contains(n) else { throw DerPlayProfileError.invalid }
             case "antBMSPeripheral":
                 guard let s = value as? String, UUID(uuidString: s) != nil else { throw DerPlayProfileError.invalid }
+            case "widthPhysicalMM":
+                guard let n = value as? Int, (50...1000).contains(n) else { throw DerPlayProfileError.invalid }
             case "displaySizeMode":
                 guard let n = value as? Int, (0...1).contains(n) else { throw DerPlayProfileError.invalid }
             case "displayMaxFPS":

@@ -262,12 +262,12 @@ class Deploy:
         """One verified log ZIP in the launcher directory; never include IPA/static library binaries."""
         rid=str(info['databaseId'])
         version=self.manifest.get('version','') if info.get('headSha')==self.manifest.get('sourceCommit') else ''
-        version=version.replace(' ','-') if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+ ?Build[0-9]+',version) else 'HistoricalRun'
+        version=version.replace(' ','-') if re.fullmatch(r'(?:DerPlay)?[0-9]+\.[0-9]+\.[0-9]+(?: ?Build|bulid)[0-9]+',version) else 'HistoricalRun'
         m=re.match(r'^DerPlay \((quick|full), (macos-26(?:-intel)?)\)',info.get('displayTitle',''))
         mode=('-'+('Intel' if m[2]=='macos-26-intel' else 'AppleSilicon')+'-'+m[1].capitalize()) if m else ''
         phase='-Partial' if info.get('status') and info['status']!='completed' else ''
         attempt=f"-Attempt{info['run_attempt']}" if info.get('run_attempt') else ''
-        prefix=version if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+Build[0-9]+',version) else f'DerPlay-{version}'
+        prefix=version if re.fullmatch(r'(?:DerPlay)?[0-9]+\.[0-9]+\.[0-9]+(?:Build|bulid)[0-9]+',version) else f'DerPlay-{version}'
         target=self.root/f'{prefix}{mode}-{rid}{attempt}-{stamp}{phase}-Logs.zip'
         return archive_logs(dest,target)
 
@@ -375,7 +375,7 @@ def verify_ipa(path, expected_commit=None):
             raise ValueError('主可执行文件不是Mach-O格式')
         app=plistlib.loads(z.read(main+'Info.plist')); ext=plistlib.loads(z.read(widget))
         version=app.get('CFBundleShortVersionString','');build=app.get('CFBundleVersion','')
-        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version) or not re.fullmatch(r'[1-9][0-9]*',build) or app.get('CFBundleIdentifier')!='com.derplay.app' or ext.get('CFBundleIdentifier')!='com.derplay.app.ProjectionWidget' or ext.get('CFBundleShortVersionString')!=version or ext.get('CFBundleVersion')!=build or path.name not in ({f'DerPlay{int(build):03d}.ipa'} if int(build) >= 253 else {f'{version}Build{int(build):03d}.ipa'} if int(build) >= 251 else {f'DerPlay-{version}-Build{int(build):03d}-unsigned.ipa', f'{version}Build{int(build):03d}.ipa'}):
+        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version) or not re.fullmatch(r'[1-9][0-9]*',build) or app.get('CFBundleIdentifier')!='com.derplay.app' or ext.get('CFBundleIdentifier')!='com.derplay.app.ProjectionWidget' or ext.get('CFBundleShortVersionString')!=version or ext.get('CFBundleVersion')!=build or path.name not in ({f'DerPlay{version}bulid{int(build):03d}.ipa'} if int(build) >= 255 else {f'DerPlay{int(build):03d}.ipa'} if int(build) >= 253 else {f'{version}Build{int(build):03d}.ipa'} if int(build) >= 251 else {f'DerPlay-{version}-Build{int(build):03d}-unsigned.ipa', f'{version}Build{int(build):03d}.ipa'}):
             raise ValueError('IPA名称、App/Widget身份或版本不匹配')
         if int(build)>=251 and expected_commit and app.get('DerPlaySourceCommit') != expected_commit:
             raise ValueError('IPA内嵌Git提交与选定Run不一致')

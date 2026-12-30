@@ -81,7 +81,9 @@ assert 'host.overrideUserInterfaceStyle = .dark' in shell.split('func makeHomeSe
 assert 'shadow(view, radius: 16, offset: 8)' in view and 'view.layer.shadowOpacity = 0.68' in view
 assert 'view.layer.masksToBounds = false' in view
 assert 'view.layer.shadowColor = UIColor.black.cgColor' in view
-assert 'inlineVideoShadow.layer.shadowPath' in shell
+assert 'inlineVideoShadow.layer.shadowPath' not in shell
+assert 'surface.layer.shadowPath = UIBezierPath' in shell
+assert 'homeContainer.insertSubview(derPlayShell.homePreviewShadowSurface, belowSubview: derPlayTitle)' in vc
 
 # Playback is an icon-only native filled capsule above the glass card.
 assert 'startButton.configuration?.title = nil' in vc

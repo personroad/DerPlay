@@ -195,12 +195,15 @@ enum CarPlayInfo {
             guard let w = fields["widthPixels"] as? Int, let h = fields["heightPixels"] as? Int else { return "unknown" }
             return "\(fields["originXPixels"] as? Int ?? 0),\(fields["originYPixels"] as? Int ?? 0),\(w),\(h)"
         }
+        let physicalWidth = display["widthPhysical"] as? Int
+        let physicalHeight = display["heightPhysical"] as? Int
+        let physical = " physicalMM=\(physicalWidth.map(String.init) ?? "unknown")x\(physicalHeight.map(String.init) ?? "unknown")"
         let initial = display["initialViewArea"] as? Int ?? -1
-        guard areas.indices.contains(initial) else { return "displayXYWH=\(rect(display)) areas=\(areas.count) initial=unknown" }
+        guard areas.indices.contains(initial) else { return "displayXYWH=\(rect(display))\(physical) areas=\(areas.count) initial=unknown" }
         let view = areas[initial]
         let safe = (view["safeArea"] as? [String: Any]).map(rect) ?? "unknown"
         let draw = (view["safeArea"] as? [String: Any])?["drawUIOutsideSafeArea"] as? Bool
-        return "displayXYWH=\(rect(display)) areas=\(areas.count) initial=\(initial) viewXYWH=\(rect(view)) safeXYWH=\(safe) drawOutside=\(draw.map { $0 ? "true" : "false" } ?? "unknown")"
+        return "displayXYWH=\(rect(display))\(physical) areas=\(areas.count) initial=\(initial) viewXYWH=\(rect(view)) safeXYWH=\(safe) drawOutside=\(draw.map { $0 ? "true" : "false" } ?? "unknown")"
     }
 
     private static func hidDevice(_ uuid: String, name: String, descriptor: Data) -> [String: Any] {

@@ -396,7 +396,7 @@ final class ANTBMSController: NSObject {
         }
         bmsStructureKey = key
     }
-    func settingsPage() -> SettingsPageController {
+    func settingsPage(extraDisplayRow: SettingsRow? = nil) -> SettingsPageController {
         let root = page("电池与 BMS") { [unowned self] in
             [SettingsSection(CWL("电池与保护板"), [
                 .control(CWL("读取 BMS 数据"), self.bmsEnabledSwitch),
@@ -407,7 +407,7 @@ final class ANTBMSController: NSObject {
             ]),
             SettingsSection(CWL("数据显示"), [
                 .control(CWL("在悬浮窗显示 BMS"), icon: ("rectangle.topthird.inset.filled", .systemBlue), self.bmsOverlaySwitch)
-            ]),
+            ] + (extraDisplayRow.map { [$0] } ?? [])),
             SettingsSection("实时电池", footer: self.bmsClient.selectedFamily == .xiaoha
                 ? "小哈仅从 HBB 名称广播读取电量，不建立 GATT 连接。后台更新受 iOS 广播限制，超过 5 秒没有有效广播会清空旧值。"
                 : "只显示最近 5 秒内的有效数据，断开后自动清空旧值。总容量为设备报告的额定或配置容量，不代表实测健康容量；陆行剩余容量按 SOC × 额定容量计算。未提供的容量显示 --。", [.view(self.bmsLiveSummary)]),

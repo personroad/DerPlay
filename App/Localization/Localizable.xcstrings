@@ -1,6 +1,72 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "自定义屏幕物理宽度（实验）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom display width (experimental)"
+          }
+        }
+      }
+    },
+    "输入 50–1000 mm。仅改变 CarPlay 物理尺寸声明，不保证图标大小变化。浏览器独立屏幕设置优先。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter 50–1000 mm. Changes only the CarPlay physical size declaration; icon size changes are not guaranteed. Browser per-screen preferences take priority."
+          }
+        }
+      }
+    },
+    "无效尺寸": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid size"
+          }
+        }
+      }
+    },
+    "请输入 50–1000 mm。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter 50–1000 mm."
+          }
+        }
+      }
+    },
+    "图标大小通过声明屏幕物理尺寸间接影响原生布局，停止并重新连接后生效；系统可能使用相同布局。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon size indirectly affects native layout through the physical display size declaration. Stop and reconnect; the system may choose the same layout."
+          }
+        }
+      }
+    },
+    "计划声明宽度": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned declared width"
+          }
+        }
+      }
+    },
     "透明玻璃": {
       "extractionState": "manual",
       "localizations": {

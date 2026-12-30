@@ -93,7 +93,7 @@ assert 'savedSwitch(projectionBatteryOutputKey, defaultValue: projectsBatteryToA
 assert 'projectionBatteryFields.map' in battery and 'savedSwitch("projectionActivityBMS." + field.rawValue)' in battery
 assert 'SettingsSection(CWL("BMS 显示内容")' in battery and '.control(CWL("在实时活动显示 BMS")' in battery
 root_settings = host.split("fileprivate func rootSettingsPage(", 1)[1].split("// R518 checked list", 1)[0]
-assert root_settings.index('if connectionOnly {') < root_settings.index('sections.append(contentsOf: projectionActivityBatterySections())') < root_settings.index('return sections') < root_settings.index('let appearanceRows: [SettingsRow]')
+assert root_settings.index('if connectionOnly {') < root_settings.index('batterySettingsRow(includeDeviceSettings: batteryDeviceSettings)') < root_settings.index('return sections') < root_settings.index('let appearanceRows: [SettingsRow]')
 assert 'projectionActivityBatterySections()' not in general_rows and 'projectionActivitySettingsPage' not in host
 assert 'liveActivityRows' not in host and 'liveActivityRows' not in text('App/ANTBMSController.swift')
 saved_switch = host.split('private func savedSwitch(', 1)[1].split('private func projectionActivitySettingsRow()', 1)[0]
@@ -101,14 +101,17 @@ assert 'let control = UISwitch()' in saved_switch and 'UserDefaults.standard.obj
 assert 'UserDefaults.standard.set(control.isOn, forKey: key)' in saved_switch
 connection_rows = host.split("fileprivate func headUnitPage()", 1)[1].split("private func reloadVehiclePresets()", 1)[0]
 assert "outputMode.usesInstrumentWiFi && outputMode != .automotiveEasyConn" in root_settings
-assert "SettingsSection([batterySettingsRow()])" in root_settings
+assert "SettingsSection([batterySettingsRow(includeDeviceSettings: batteryDeviceSettings)])" in root_settings
+assert "sections.append(contentsOf: projectionActivityBatterySections())" not in root_settings
+assert 'self.page(CWL("BMS 显示内容"))' in host
+assert "extraDisplayRow" in text("App/ANTBMSController.swift")
 assert "batterySettingsRow()" not in connection_rows
 assert "if supportsInstrumentAutoStart {\n                sections.append(instrumentAutoStartSection(control: connectionAutoStartSwitch))" in connection_rows
 instrument = host.split("private func instrumentAutoStartSection(control: UISwitch)", 1)[1].split("private func aboutDeviceSection()", 1)[0]
 assert 'CWL("车机自动启动（实验）")' in instrument and 'CWL("检测到车机后自动启动")' in instrument
 assert 'for control in [instrumentAutoStartSwitch, connectionAutoStartSwitch]' in host
 assert 'control.addTarget(self, action: #selector(instrumentAutoStartChanged(_:)), for: .valueChanged)' in host
-vehicle_rows = root_settings.split("let vehicleRows: [SettingsRow] = [", 1)[1].split("var upstreamNetwork", 1)[0]
+vehicle_rows = root_settings.split("carPlayRows.append(contentsOf: pictureSections.flatMap", 1)[1].split("var upstreamNetwork", 1)[0]
 assert vehicle_rows.index('CWL("车辆名称")') < vehicle_rows.index('CWL("车辆按键")')
 coordinator = text("App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift")
 connection_additions = coordinator.split("static func connection(", 1)[1].split("static func region(", 1)[0]

@@ -124,6 +124,7 @@ struct DerPlayHomeElasticLayout: Equatable {
     private let idlePreviewMark = DerPlayPreviewMark(frame: .zero)
     private let idlePreviewMessage = UILabel()
     let inlineVideoShadow = PreviewGeometryAnchor()
+    let homePreviewShadowSurface = UIView()
     let persistentVideoHost = PersistentVideoHost()
     private var homeLayoutAnimator: UIViewPropertyAnimator?
     private var homePreviewAnimationID: UUID?
@@ -197,7 +198,11 @@ struct DerPlayHomeElasticLayout: Equatable {
         inlineVideoShadow.backgroundColor = .clear
         inlineVideoShadow.layer.cornerRadius = cornerRadius
         inlineVideoShadow.layer.cornerCurve = .circular
-        DerPlayGlassPalette.previewShadow(inlineVideoShadow)
+        homePreviewShadowSurface.isUserInteractionEnabled = false
+        homePreviewShadowSurface.accessibilityElementsHidden = true
+        homePreviewShadowSurface.backgroundColor = .clear
+        homePreviewShadowSurface.isHidden = true
+        DerPlayGlassPalette.previewShadow(homePreviewShadowSurface)
         inlineVideoShadow.addSubview(idlePreview)
         NSLayoutConstraint.activate([
             idlePreview.leadingAnchor.constraint(equalTo: inlineVideoShadow.leadingAnchor),
@@ -284,9 +289,23 @@ struct DerPlayHomeElasticLayout: Equatable {
                                                  maximumRadius: homePreviewMaximumRadius)
         if idlePreview.layer.cornerRadius != rowRadius { idlePreview.layer.cornerRadius = rowRadius }
         if inlineVideoShadow.layer.cornerRadius != rowRadius { inlineVideoShadow.layer.cornerRadius = rowRadius }
-        inlineVideoShadow.layer.shadowPath = inlineVideoShadow.bounds.isEmpty ? nil :
-            UIBezierPath(roundedRect: inlineVideoShadow.bounds, cornerRadius: rowRadius).cgPath
+
         return radius
+    }
+
+    func updateHomePreviewShadow(target: CGRect, viewport: CGRect) {
+        let surface = homePreviewShadowSurface
+        guard !target.isEmpty, target.minX.isFinite, target.minY.isFinite,
+              target.width.isFinite, target.height.isFinite else { surface.isHidden = true; return }
+        let visible = target.intersection(viewport)
+        // The scroll view clips content, not this shadow. Fade the single shadow
+        // out as its card leaves the viewport; do not introduce a rectangular clip.
+        let fraction = visible.isNull ? 0 : min(1, visible.width * visible.height / (target.width * target.height))
+        surface.isHidden = fraction <= 0
+        surface.alpha = max(0, min(1, (fraction - 0.92) / 0.08))
+        surface.frame = target
+        let radius = Self.previewCornerRadius(cardSize: target.size, maximumRadius: homePreviewMaximumRadius)
+        surface.layer.shadowPath = UIBezierPath(roundedRect: surface.bounds, cornerRadius: radius).cgPath
     }
 
     func setLivePreviewVisible(_ visible: Bool) {

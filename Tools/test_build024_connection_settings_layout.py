@@ -17,8 +17,13 @@ head = section('fileprivate func headUnitPage()', 'private func reloadVehiclePre
 browser = section('private func browserOutputSections()', 'private func browserPlayerStatsPage()')
 car_life = section('private func carLifeOutputSections()', 'private func carLinkDirectSections()')
 mode = section('private func interconnectPage()', 'private func originalPictureRatioMenu()')
-assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(CWL("CarPlay 设置")') < main.index('sections.append(contentsOf: pictureSections)') < main.index('SettingsSection(CWL("车辆设置")') < main.index('SettingsSection(CWL("连接与输出")') < main.index('projectionActivityBatterySections()')
-for token in ['displaySettingsSections()', 'self.viewAreaPage()', 'iconSizeControl', 'self.dockPositionPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow()']:
+assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(CWL("CarPlay 设置")') < main.index('SettingsSection(CWL("连接与输出")') < main.index('batterySettingsRow(includeDeviceSettings:')
+assert 'carPlayRows.append(contentsOf: pictureSections.flatMap(\\.rows))' in main
+assert 'pictureSections.compactMap { $0.footer }' in main
+assert 'SettingsSection(CWL("车辆设置")' not in main
+assert 'if permitsLegacyHandlebar {' in main
+
+for token in ['displaySettingsSections()', 'self.viewAreaPage()', 'iconSizeControl', 'self.dockPositionPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow(']:
     assert main.count(token) == 1, token
 for token in ['self.viewAreaPage()', 'iconSizeControl', 'autoRestartSwitch', 'browserOriginalExperimentsPage', 'carLifeAddressField']:
     assert token not in video, token
@@ -35,7 +40,7 @@ assert 'videoRows.append(.info(CWL("视频编码"), "H.264"))' in video
 assert 'importedVehicle.engine.usesDeclaredProtocol' in video
 assert 'if let profile = eylinkProfile' in video
 assert 'carLifeAddressField' in car_life and 'carLifeDirectionControl' in car_life
-assert 'self.ninebotVehiclePage()' not in head and 'batterySettingsRow()' not in head
+assert 'self.ninebotVehiclePage()' not in head and 'batterySettingsRow(' not in head
 assert 'supportsInstrumentAutoStart' in head and 'connectionAutoStartSwitch' in head
 assert 'autoRestartSwitch' in browser and browser.count('autoRestartSwitch') == 1
 assert '.control(CWL("局域网接收页")' not in browser
@@ -46,8 +51,8 @@ for token in ('automotiveAutoStartMenu()', 'automotiveSentProfilesPage()', 'togg
     assert token in output, token
 assert '.page(CWL("画面设置")' not in host
 assert 'func displayPage()' not in host
-assert 'pictureSections[0].header = CWL("画面设置")' in main
-assert 'sections.append(contentsOf: pictureSections)' in main
+assert 'pictureSections[0].header' not in main
+assert 'sections.append(contentsOf: pictureSections)' not in main
 assert 'return sections' in video
 # Every selectable output reaches the same migrated section factory. Verify the
 # current routing categories, including dedicated/declared presets and browser-off local mode.

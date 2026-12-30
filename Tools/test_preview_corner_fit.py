@@ -11,7 +11,10 @@ assert 'return min(maximumRadius, min(width, height) * 0.07)' in fit
 frame=shell.split('func updatePreviewCornerRadius(',1)[1].split('func setLivePreviewVisible(',1)[0]
 assert 'sourceSize' not in frame and 'maximumRadius: homePreviewMaximumRadius' in frame
 assert 'idlePreview.layer.cornerRadius = rowRadius' in frame and 'inlineVideoShadow.layer.cornerRadius = rowRadius' in frame
-assert 'UIBezierPath(roundedRect: inlineVideoShadow.bounds, cornerRadius: rowRadius)' in frame
+assert 'UIBezierPath(roundedRect: surface.bounds, cornerRadius: radius)' in frame
+assert 'inlineVideoShadow.layer.shadowPath' not in shell
+assert 'target.intersection(viewport)' in frame
+assert 'surface.alpha = max(0, min(1, (fraction - 0.92) / 0.08))' in frame
 assert 'idlePreview.layer.cornerCurve = .circular' in shell and 'inlineVideoShadow.layer.cornerCurve = .circular' in shell
 layout=host.split('private func layoutPersistentVideoCard()',1)[1].split('private func refreshInlineInteraction',1)[0]
 for item in ('let radius = derPlayShell.updatePreviewCornerRadius(cardSize: target.size)', 'inlineVideoContainer.layer.cornerRadius = radius','inlineVideoContainer.bounds = CGRect(origin: .zero, size: target.size)','inlineVideoContainer.center = CGPoint(x: target.midX, y: target.midY)', '.centerOffset(cardSize: inlineVideoContainer.bounds.size)', 'host.visibleRect(of: inlineVideoContainer)', 'host.convert($0, to: inlineVideoContainer).intersection(inlineVideoContainer.bounds)', 'let width = min(target.width, target.height / aspect)'):
