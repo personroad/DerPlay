@@ -258,7 +258,7 @@ final class PersistentVideoHost: UIView {
     }
 
     func installBackdrop(on owner: UIViewController, in homeContainer: UIView) {
-        let backdrop = UIHostingController(rootView: DerPlayGlassBackdrop())
+        let backdrop = UIHostingController(rootView: DerPlayGlassBackdrop(state: dashboardState))
         backdropController = backdrop
         owner.addChild(backdrop)
         backdrop.view.backgroundColor = .clear
@@ -371,6 +371,11 @@ final class PersistentVideoHost: UIView {
 
     func updateOutputTitle(_ title: String) {
         if dashboardState.mode != title { dashboardState.mode = title }
+    }
+
+    func updateBackdrop(image: UIImage?, colors: [UIColor]) {
+        dashboardState.backdropImage = image
+        dashboardState.backdropColors = colors
     }
 
     func setPlaybackActionTitle(_ title: String, button: UIButton) {

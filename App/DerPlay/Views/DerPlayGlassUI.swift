@@ -163,6 +163,103 @@ import SwiftUI
     }
 }
 
+@MainActor final class DerPlayHomeConnectionProgressView: UIView {
+    private let trackView = UIView()
+    private let fillView = UIView()
+    private let shimmer = CAGradientLayer()
+    private var fillWidthConstraint: NSLayoutConstraint?
+    private var shimmerAnimationKey = "derplay.home.progress.shimmer"
+    private(set) var progress: CGFloat = 0
+    private(set) var connected = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        accessibilityElementsHidden = true
+        translatesAutoresizingMaskIntoConstraints = false
+        trackView.translatesAutoresizingMaskIntoConstraints = false
+        fillView.translatesAutoresizingMaskIntoConstraints = false
+        trackView.backgroundColor = UIColor.white.withAlphaComponent(0.16)
+        trackView.layer.cornerRadius = 3
+        trackView.layer.cornerCurve = .continuous
+        trackView.clipsToBounds = true
+        fillView.backgroundColor = UIColor.white.withAlphaComponent(0.78)
+        fillView.layer.cornerRadius = 3
+        fillView.layer.cornerCurve = .continuous
+        fillView.clipsToBounds = true
+        addSubview(trackView)
+        trackView.addSubview(fillView)
+        fillView.layer.addSublayer(shimmer)
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 6),
+            trackView.topAnchor.constraint(equalTo: topAnchor),
+            trackView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            trackView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            trackView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            fillView.topAnchor.constraint(equalTo: trackView.topAnchor),
+            fillView.bottomAnchor.constraint(equalTo: trackView.bottomAnchor),
+            fillView.leadingAnchor.constraint(equalTo: trackView.leadingAnchor)
+        ])
+        let fillWidthConstraint = fillView.widthAnchor.constraint(equalToConstant: 0)
+        fillWidthConstraint.isActive = true
+        self.fillWidthConstraint = fillWidthConstraint
+        shimmer.colors = [UIColor.clear.cgColor, UIColor.white.withAlphaComponent(0.95).cgColor, UIColor.clear.cgColor]
+        shimmer.locations = [0, 0.5, 1]
+        shimmer.startPoint = CGPoint(x: 0, y: 0.5)
+        shimmer.endPoint = CGPoint(x: 1, y: 0.5)
+        layer.cornerRadius = 3
+        layer.cornerCurve = .continuous
+        clipsToBounds = false
+        alpha = 0.94
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func set(progress: CGFloat, connected: Bool, animated: Bool) {
+        let clamped = max(0, min(1, progress.isFinite ? progress : 0))
+        guard self.progress != clamped || self.connected != connected else { return }
+        self.progress = clamped
+        self.connected = connected
+        let apply = {
+            self.fillWidthConstraint?.constant = self.trackView.bounds.width * clamped
+            self.fillView.alpha = clamped <= 0.001 ? 0 : 1
+            self.fillView.backgroundColor = connected
+                ? UIColor.white.withAlphaComponent(0.48)
+                : UIColor.white.withAlphaComponent(0.78)
+            self.layoutIfNeeded()
+        }
+        if animated {
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut], animations: apply)
+        } else {
+            UIView.performWithoutAnimation(apply)
+        }
+        updateShimmer()
+        accessibilityValue = connected ? CWL("连接完成") : (clamped == 0 ? CWL("未连接") : CWL("连接中"))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        trackView.layer.cornerRadius = bounds.height / 2
+        fillView.layer.cornerRadius = bounds.height / 2
+        shimmer.frame = CGRect(x: -bounds.width, y: 0, width: bounds.width * 2.2, height: bounds.height)
+        fillWidthConstraint?.constant = trackView.bounds.width * progress
+    }
+
+    private func updateShimmer() {
+        shimmer.removeAnimation(forKey: shimmerAnimationKey)
+        shimmer.isHidden = !connected || progress < 0.99 || UIAccessibility.isReduceMotionEnabled
+        guard !shimmer.isHidden else { return }
+        let animation = CABasicAnimation(keyPath: "transform.translation.x")
+        animation.fromValue = -bounds.width
+        animation.toValue = bounds.width
+        animation.duration = 1.1
+        animation.repeatCount = .infinity
+        animation.timingFunction = CAMediaTimingFunction(name: .linear)
+        shimmer.add(animation, forKey: shimmerAnimationKey)
+    }
+}
+
 /// The app preference must not override UIWindow or its navigation controller:
 /// their traits remain the unmodified system appearance source for CarPlay.
 /// A window-level copy of the home canvas. During native scene rotation the
@@ -222,11 +319,34 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
 }
 
 @MainActor struct DerPlayGlassBackdrop: View {
+    @ObservedObject var state: DerPlayGlassDashboardState
+
+    private var colors: [UIColor] {
+        let palette = state.backdropColors
+        return palette.isEmpty ? DerPlayGlassPalette.homeGradientColors : palette
+    }
+
     var body: some View {
-        LinearGradient(stops: zip(DerPlayGlassPalette.homeGradientColors,
-                                  DerPlayGlassPalette.homeGradientLocations).map { pair in
-            Gradient.Stop(color: Color(uiColor: pair.0), location: pair.1)
-        }, startPoint: .top, endPoint: .bottom)
+        ZStack {
+            if let image = state.backdropImage {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 38)
+                    .saturation(1.15)
+                    .overlay(Color.black.opacity(0.10))
+                    .transition(.opacity)
+            }
+            LinearGradient(stops: zip(colors,
+                                      DerPlayGlassPalette.homeGradientLocations).map { pair in
+                Gradient.Stop(color: Color(uiColor: pair.0), location: pair.1)
+            }, startPoint: .top, endPoint: .bottom)
+            .opacity(state.backdropImage == nil ? 1 : 0.86)
+            LinearGradient(colors: [Color.black.opacity(state.backdropImage == nil ? 0.0 : 0.18),
+                                    Color.clear,
+                                    Color.black.opacity(state.backdropImage == nil ? 0.0 : 0.12)],
+                           startPoint: .top, endPoint: .bottom)
+        }
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
@@ -245,6 +365,8 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
     @Published var splitPreview = false
     @Published var locked = false
     @Published var content = Content()
+    @Published var backdropImage: UIImage?
+    @Published var backdropColors: [UIColor] = DerPlayGlassPalette.homeGradientColors
     var statusLines: [String] { content.statusLines }
     var needsCertificate: Bool { content.needsCertificate }
     var browserCopyAddress: String? { content.browserCopyAddress }
@@ -291,8 +413,8 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: isConnection ? "car.fill" : "gearshape.fill")
-                .font(.system(size: 26, weight: .medium))
+            Image(systemName: isConnection ? "star" : "gearshape")
+                .font(.system(size: 24, weight: .medium))
                 .foregroundStyle(Color.white)
                 .frame(width: 52, height: 52)
                 .contentShape(Rectangle())

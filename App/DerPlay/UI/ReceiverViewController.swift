@@ -153,8 +153,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let performanceControl = ChoiceMenu(items: BrowserPerformance.allCases.map(\.title))
     private let showTouchesSwitch = UISwitch()
     private static let customVehicleIconKey = "customVehicleButtonPNG"
+    private static let customHomeBackdropKey = "derplay.homeBackdropPNG"
     private var customVehicleIcon: Data? { UserDefaults.standard.data(forKey: Self.customVehicleIconKey) }
+    private var customHomeBackdrop: Data? { UserDefaults.standard.data(forKey: Self.customHomeBackdropKey) }
     private var importingVehicleIcon = false
+    private var importingHomeBackdrop = false
+    private enum PhotoImportPurpose { case vehicleIcon, homeBackdrop }
+    private var photoImportPurpose: PhotoImportPurpose?
+    private var homeBackdropTimer: Timer?
+    private var homeBackdropSignature = ""
     // R518: the native switch controls automatic PiP on leaving the app.
     private let pictureInPictureSwitch = UISwitch()
     /// What the running session was started with; compared against what the head unit reports.
@@ -406,6 +413,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let bluetoothSetupSwitch = UISwitch()
     private var needsNetworkDetails: Bool { modeControl.selectedSegmentIndex != 0 || bluetoothSetupSwitch.isOn }
     private let startButton = UIButton(type: .system)
+    private let homeControlProgressView = DerPlayHomeConnectionProgressView()
+    private let homeControlModeTapButton = UIButton(type: .system)
     // One real, live home composition. UIKit rotates its ancestor; only its
     // center moves during the transition, never its internal viewport size.
     private let homeContainer = UIView()
@@ -1046,6 +1055,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         physicalSafeArea.scheduleLocalCalibrationResumeIfNeeded()
         runPendingProjectionCommand()
+        startHomeBackdropObservation()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             self?.checkForUpdates(manual: false)
             self?.checkForVehiclePresetUpdates()
@@ -1433,21 +1443,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         playbackRow.alignment = .center
         playbackRow.distribution = .fill
         playbackRow.spacing = 0
-        // One player-style card surrounds the three controls. Keep the existing
-        // playbackHomeSlot as the single geometry source for the moving button.
+        // One lock-screen-style player card surrounds the three controls. Keep
+        // playbackHomeSlot as the sole geometry source for the primary action.
         playbackRow.isLayoutMarginsRelativeArrangement = true
         playbackRow.insetsLayoutMarginsFromSafeArea = false
-        playbackRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 55, leading: 12, bottom: 15, trailing: 12)
+        playbackRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 76, leading: 12, bottom: 18, trailing: 12)
         playbackRow.translatesAutoresizingMaskIntoConstraints = false
         let controlCard = DerPlayHomeControlCard(frame: .zero)
         controlCard.translatesAutoresizingMaskIntoConstraints = false
         homeContainer.addSubview(controlCard)
         homeContainer.addSubview(playbackRow)
-        // Display the same resolved mode used by the connection settings,
-        // independently of the idle lyrics and status viewport. The backing
-        // is deliberately noninteractive; the header is its own accessible label.
+        // The control card mirrors the lock-screen player hierarchy: current
+        // mode title, connection progress line, then three primary controls.
         homeControlModeLabel.translatesAutoresizingMaskIntoConstraints = false
-        homeControlModeLabel.font = .systemFont(ofSize: 20, weight: .semibold)
+        homeControlModeLabel.font = .systemFont(ofSize: 21, weight: .semibold)
         homeControlModeLabel.textColor = .white
         homeControlModeLabel.textAlignment = .center
         homeControlModeLabel.numberOfLines = 1
@@ -1457,13 +1466,31 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeControlModeLabel.lineBreakMode = .byTruncatingTail
         homeControlModeLabel.accessibilityIdentifier = "derplay.home.controlMode"
         homeControlModeLabel.isUserInteractionEnabled = false
+        homeControlProgressView.accessibilityIdentifier = "derplay.home.connectionProgress"
+        homeControlModeTapButton.translatesAutoresizingMaskIntoConstraints = false
+        homeControlModeTapButton.configuration = nil
+        homeControlModeTapButton.backgroundColor = .clear
+        homeControlModeTapButton.tintColor = .clear
+        homeControlModeTapButton.accessibilityIdentifier = "derplay.home.controlMode.button"
+        homeControlModeTapButton.accessibilityHint = CWL("打开互联模式设置")
+        homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openInterconnectSettingsFromHomeCard() }, for: .touchUpInside)
         homeContainer.addSubview(homeControlModeLabel)
+        homeContainer.addSubview(homeControlProgressView)
+        homeContainer.addSubview(homeControlModeTapButton)
         NSLayoutConstraint.activate([
             homeControlModeLabel.topAnchor.constraint(equalTo: playbackRow.topAnchor, constant: 10),
-            homeControlModeLabel.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 16),
-            homeControlModeLabel.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -16),
+            homeControlModeLabel.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 18),
+            homeControlModeLabel.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -18),
             homeControlModeLabel.heightAnchor.constraint(equalToConstant: 28),
-            homeControlModeLabel.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -3),
+            homeControlProgressView.topAnchor.constraint(equalTo: homeControlModeLabel.bottomAnchor, constant: 8),
+            homeControlProgressView.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 22),
+            homeControlProgressView.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -22),
+            homeControlProgressView.heightAnchor.constraint(equalToConstant: 6),
+            homeControlProgressView.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -10),
+            homeControlModeTapButton.topAnchor.constraint(equalTo: homeControlModeLabel.topAnchor, constant: -4),
+            homeControlModeTapButton.leadingAnchor.constraint(equalTo: homeControlModeLabel.leadingAnchor),
+            homeControlModeTapButton.trailingAnchor.constraint(equalTo: homeControlModeLabel.trailingAnchor),
+            homeControlModeTapButton.bottomAnchor.constraint(equalTo: homeControlProgressView.bottomAnchor, constant: 4),
             leftControlGap.heightAnchor.constraint(equalToConstant: 1),
             rightControlGap.heightAnchor.constraint(equalToConstant: 1),
             leftControlGap.widthAnchor.constraint(greaterThanOrEqualToConstant: 12),
@@ -1477,9 +1504,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         settingsHost.didMove(toParent: self)
         homeVideoScroll = scroll
         homeDashboardWidthConstraint = homeColumnWidth
-        let playbackWidth = playbackHomeSlot.widthAnchor.constraint(equalToConstant: 180)
+        let playbackWidth = playbackHomeSlot.widthAnchor.constraint(equalToConstant: 150)
         playbackWidth.priority = UILayoutPriority(751)
-        let controlCardWidth = playbackRow.widthAnchor.constraint(equalToConstant: 412)
+        let controlCardWidth = playbackRow.widthAnchor.constraint(equalToConstant: 376)
         controlCardWidth.priority = .defaultHigh
         // The portrait title gets breathing room; short landscape viewports
         // may reclaim that spacing before compressing the scroll viewport.
@@ -1500,7 +1527,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             playbackRow.centerXAnchor.constraint(equalTo: homeSafeAreaGuide.centerXAnchor),
             playbackRow.widthAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.widthAnchor, constant: -32),
             playbackHomeSlot.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
-            playbackHomeSlot.widthAnchor.constraint(lessThanOrEqualToConstant: 180),
+            playbackHomeSlot.widthAnchor.constraint(lessThanOrEqualToConstant: 150),
             controlCardWidth,
             playbackWidth,
             playbackHomeSlot.heightAnchor.constraint(equalToConstant: 80),
@@ -1889,6 +1916,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         ae6MemoryTimer?.invalidate()
         fullscreenFadeTimer?.invalidate()
         homeOutputTimer?.invalidate()
+        homeBackdropTimer?.invalidate()
         wifiPathMonitor.cancel()
         networkStartupTask?.cancel()
         updateCheckTask?.cancel()
@@ -2465,8 +2493,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         // Compact landscape keeps the header and touch targets, but returns
         // surplus vertical padding to the preview/status scroll viewport.
         let compactControls = view.bounds.height - insets.top - insets.bottom < 300
-        let controlMargins = NSDirectionalEdgeInsets(top: compactControls ? 43 : 55,
-            leading: 12, bottom: compactControls ? 8 : 15, trailing: 12)
+        let controlMargins = NSDirectionalEdgeInsets(top: compactControls ? 62 : 76,
+            leading: 12, bottom: compactControls ? 8 : 18, trailing: 12)
         if let row = homePlaybackRow, row.directionalLayoutMargins != controlMargins {
             row.directionalLayoutMargins = controlMargins
         }
@@ -2786,6 +2814,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : outputMode == .browser && !videoOutputSwitch.isOn ? CWL("本机 CarPlay") : headUnitOutput.selectedTitle
         derPlayShell.updateOutputTitle(modeTitle)
         if homeControlModeLabel.text != modeTitle { homeControlModeLabel.text = modeTitle }
+        refreshHomeControlProgress()
         sizeModeControl.setTitle(usesLocalPhysicalSafeArea && DisplayViewArea.load(output: outputMode.rawValue, instrument: motoplaySettingsKey).isFull ? CWL("自动适配") : CWL("跟随车机"), forSegmentAt: 0)
         scheduleDashboardRefresh()
         browserMapSwitch.isEnabled = !running
@@ -5065,6 +5094,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         refreshProjectionActivity()
         physicalSafeArea.scheduleLocalCalibrationResumeIfNeeded()
         runPendingProjectionCommand()
+        startHomeBackdropObservation()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             self?.checkForUpdates(manual: false)
             self?.checkForVehiclePresetUpdates()
@@ -6231,6 +6261,9 @@ extension ReceiverViewController {
             }
             let appearanceRows: [SettingsRow] = [
                 .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() },
+                .page(CWL("主页背景"), icon: ("photo.on.rectangle.angled", .systemPurple), detail: { [unowned self] in
+                    self.customHomeBackdrop == nil ? CWL("跟随音乐专辑") : CWL("跟随音乐专辑 · 无音乐时使用自定义图片")
+                }) { [unowned self] in self.homeBackgroundPage() },
                 .control(CWL("深色模式"), icon: ("moon.stars.fill", .systemBlue), self.derPlayAppearance.softwareAppearanceMenu { [weak self] in self?.applySoftwareAppearance() })
             ]
             let generalRows: [SettingsRow] = [
@@ -6437,6 +6470,7 @@ extension ReceiverViewController {
     }
 
     private func scheduleDashboardRefresh() {
+        refreshHomeControlProgress()
         derPlayShell.scheduleDashboardStatus { [weak self] in
             guard let self else { return ([], nil, false, false) }
             let needsCertificate = self.projectionAvailable && self.requiresProjectionIdentity && self.identity == nil && !self.derPlayIdentityImporting && !self.running && !self.waitingForNetwork
@@ -6493,6 +6527,125 @@ extension ReceiverViewController {
         guard isViewLoaded else { return }
         derPlayShell.refreshPlayback(button: startButton, layer: connectionControlLayer,
                                      running: running, waitingForNetwork: waitingForNetwork)
+        refreshHomeControlProgress()
+    }
+
+    private func refreshHomeControlProgress() {
+        let state = currentHomeConnectionProgress()
+        homeControlProgressView.set(progress: state.progress, connected: state.connected, animated: true)
+        homeControlModeTapButton.accessibilityLabel = (homeControlModeLabel.text ?? CWL("互联模式")) + CWL("，点击进入互联模式设置")
+        homeControlModeTapButton.accessibilityValue = state.connected ? CWL("已连接") : (state.progress == 0 ? CWL("未连接") : CWL("连接中"))
+    }
+
+    private func currentHomeConnectionProgress() -> (progress: CGFloat, connected: Bool) {
+        guard running || waitingForNetwork else { return (0, false) }
+        if waitingForNetwork { return (0.22, false) }
+        if outputMode == .browser && !videoOutputSwitch.isOn {
+            return displayedVideo ? (1, true) : (0.46, false)
+        }
+        let status = homeConnectionLine() ?? ""
+        // Progress is a presentation of observed phases, not a measured percentage.
+        if status.contains(CWL("失败")) || status.contains(CWL("中断")) || status.contains(CWL("异常")) { return (0.22, false) }
+        if status == CWL("正在等待接收端连接…") || status == CWL("正在等待车机连接…") || status == CWL("正在连接车机…") { return (0.46, false) }
+        if running, let picture = homeOutputPicture, picture.format != nil, picture.fps != nil { return (1, true) }
+        if status == CWL("车机已确认接收画面") { return (1, true) }
+        if status == CWL("车机已连接，等待 CarPlay 画面…") || status == CWL("接收端已连接，等待 CarPlay 画面…") { return (0.74, false) }
+        return (0.46, false)
+    }
+
+    private func openInterconnectSettingsFromHomeCard() {
+        guard !physicalSafeArea.isCalibrating, fullscreenContainer == nil else { return }
+        if let navigation = settingsNavigation, navigation.parent === self, navigation.presentedViewController == nil, navigation.transitionCoordinator == nil {
+            navigation.view.endEditing(true)
+            navigation.popToRootViewController(animated: false)
+            navigation.pushViewController(interconnectPage(), animated: true)
+            if navigation.parent === self { connectionControlLayer?.setExpanded(true) }
+            return
+        }
+        guard prepareConnectionLayer(), let navigation = settingsNavigation else { return }
+        navigation.pushViewController(interconnectPage(), animated: false)
+        connectionControlLayer?.setExpanded(true)
+    }
+
+    private func startHomeBackdropObservation() {
+        if homeBackdropTimer == nil {
+            let timer = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in
+                self?.refreshHomeBackdrop()
+            }
+            homeBackdropTimer = timer
+            RunLoop.main.add(timer, forMode: .common)
+        }
+        refreshHomeBackdrop(force: true)
+    }
+
+    private func refreshHomeBackdrop(force: Bool = false) {
+        guard UIApplication.shared.applicationState == .active else { return }
+        let source = resolvedHomeBackdropSource()
+        guard force || homeBackdropSignature != source.signature else { return }
+        homeBackdropSignature = source.signature
+        if let image = source.image {
+            derPlayShell.updateBackdrop(image: image, colors: Self.homeBackdropGradient(from: image))
+        } else {
+            derPlayShell.updateBackdrop(image: nil, colors: DerPlayGlassPalette.homeGradientColors)
+        }
+    }
+
+    private func resolvedHomeBackdropSource() -> (image: UIImage?, signature: String) {
+        if let info = MPNowPlayingInfoCenter.default().nowPlayingInfo,
+           let rate = info[MPNowPlayingInfoPropertyPlaybackRate] as? NSNumber, rate.doubleValue > 0 {
+            let title = info[MPMediaItemPropertyTitle] as? String ?? ""
+            let artist = info[MPMediaItemPropertyArtist] as? String ?? ""
+            if let artwork = info[MPMediaItemPropertyArtwork] as? MPMediaItemArtwork,
+               let image = artwork.image(at: CGSize(width: 900, height: 900)) {
+                return (image, "nowPlaying|\(title)|\(artist)|\(Int(image.size.width))x\(Int(image.size.height))")
+            }
+        }
+        if let data = customHomeBackdrop, let image = UIImage(data: data) {
+            return (image, "custom|\(data.count)")
+        }
+        return (nil, "default")
+    }
+
+    private static func homeBackdropGradient(from image: UIImage) -> [UIColor] {
+        guard let average = averageColor(from: image) else { return DerPlayGlassPalette.homeGradientColors }
+        let top = adjust(average, saturation: 1.05, brightnessMultiplier: 0.28)
+        let upperMid = adjust(average, saturation: 1.06, brightnessMultiplier: 0.40)
+        let middle = adjust(average, saturation: 1.08, brightnessMultiplier: 0.54)
+        let lower = adjust(average, saturation: 1.00, brightnessMultiplier: 0.68)
+        let bottom = adjust(average, saturation: 0.96, brightnessMultiplier: 0.62)
+        return [top, top, upperMid, middle, lower, bottom, bottom]
+    }
+
+    private static func averageColor(from image: UIImage) -> UIColor? {
+        guard let cgImage = image.cgImage else { return nil }
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        var pixel: [UInt8] = [0, 0, 0, 0]
+        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8,
+                                      bytesPerRow: 4, space: colorSpace,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .low
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        guard pixel[3] > 0 else { return nil }
+        let alpha = CGFloat(pixel[3]) / 255
+        return UIColor(red: CGFloat(pixel[0]) / 255 / alpha,
+                       green: CGFloat(pixel[1]) / 255 / alpha,
+                       blue: CGFloat(pixel[2]) / 255 / alpha,
+                       alpha: 1)
+    }
+
+    private static func adjust(_ color: UIColor, saturation: CGFloat, brightnessMultiplier: CGFloat) -> UIColor {
+        var hue: CGFloat = 0
+        var sat: CGFloat = 0
+        var bright: CGFloat = 0
+        var alpha: CGFloat = 0
+        if color.getHue(&hue, saturation: &sat, brightness: &bright, alpha: &alpha) {
+            return UIColor(hue: hue, saturation: min(1, sat * saturation), brightness: min(1, max(0.08, bright * brightnessMultiplier)), alpha: 1)
+        }
+        var white: CGFloat = 0
+        if color.getWhite(&white, alpha: &alpha) {
+            return UIColor(white: min(1, max(0.08, white * brightnessMultiplier)), alpha: 1)
+        }
+        return color
     }
 
     // MARK: CarPlay 画面
@@ -6920,12 +7073,84 @@ extension ReceiverViewController {
 
     private func pickVehicleIcon() {
         guard !running, !waitingForNetwork, !importingVehicleIcon else { return }
+        photoImportPurpose = .vehicleIcon
         var configuration = PHPickerConfiguration()
         configuration.filter = .images
         configuration.selectionLimit = 1
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = self
         (settingsNavigation ?? self).present(picker, animated: true)
+    }
+
+    private func homeBackgroundPage() -> SettingsPageController {
+        page(CWL("主页背景")) { [unowned self] in
+            var rows: [SettingsRow] = [
+                .guide(CWL("锁屏风格背景"), icon: ("music.note", .systemPurple),
+                       CWL("主页背景优先使用本应用可读取的正在播放专辑图；其他音乐 App 的封面可能无法读取，此时使用自定义默认图片。"))
+            ]
+            if let data = customHomeBackdrop, let image = UIImage(data: data) {
+                let thumbnail = UIImageView(image: image)
+                thumbnail.contentMode = .scaleAspectFill
+                thumbnail.layer.cornerRadius = 10
+                thumbnail.layer.cornerCurve = .continuous
+                thumbnail.clipsToBounds = true
+                thumbnail.widthAnchor.constraint(equalToConstant: 48).isActive = true
+                thumbnail.heightAnchor.constraint(equalToConstant: 48).isActive = true
+                let label = UILabel()
+                label.text = CWL("当前默认背景 · 自定义图片")
+                label.font = .preferredFont(forTextStyle: .body)
+                let row = UIStackView(arrangedSubviews: [thumbnail, label])
+                row.spacing = 12
+                row.alignment = .center
+                rows.append(.view(row))
+            } else {
+                rows.append(.info(CWL("当前默认背景"), CWL("未设置，未播放音乐时使用默认渐变")))
+            }
+            if importingHomeBackdrop {
+                rows.append(.info(CWL("正在读取照片…"), ""))
+            } else {
+                rows.append(.action(CWL("从照片选择默认背景"), icon: ("photo", .systemBlue)) { [unowned self] in
+                    self.pickHomeBackdrop()
+                })
+                if customHomeBackdrop != nil {
+                    rows.append(.action(CWL("移除默认背景"), icon: ("arrow.counterclockwise", .systemGray)) { [unowned self] in
+                        UserDefaults.standard.removeObject(forKey: Self.customHomeBackdropKey)
+                        self.refreshHomeBackdrop(force: true)
+                        self.reloadVisibleSettings()
+                    })
+                }
+            }
+            return [SettingsSection(CWL("背景来源"), footer: CWL("仅在可读取正在播放的专辑图时自动取色，否则使用这里设置的默认图片。"), rows)]
+        }
+    }
+
+    private func pickHomeBackdrop() {
+        guard !importingHomeBackdrop else { return }
+        photoImportPurpose = .homeBackdrop
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = self
+        (settingsNavigation ?? self).present(picker, animated: true)
+    }
+
+    private static func homeBackdropPNG(at url: URL) -> Data? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 1600,
+                kCGImageSourceShouldCacheImmediately: true
+              ] as CFDictionary) else { return nil }
+        let image = UIImage(cgImage: thumbnail)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let size = image.size
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
     }
 
     private static func vehicleIconPNG(at url: URL) -> Data? {
@@ -8380,6 +8605,8 @@ extension ReceiverViewController: UIAdaptivePresentationControllerDelegate {
 
 extension ReceiverViewController: PHPickerViewControllerDelegate {
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        let purpose = photoImportPurpose
+        photoImportPurpose = nil
         guard let provider = results.first?.itemProvider else {
             picker.dismiss(animated: true)
             return
@@ -8387,7 +8614,13 @@ extension ReceiverViewController: PHPickerViewControllerDelegate {
         let identifier = provider.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true }
             ?? UTType.image.identifier
         picker.dismiss(animated: true) { [weak self] in
-            self?.importVehicleIcon(from: provider, typeIdentifier: identifier)
+            guard let self else { return }
+            switch purpose {
+            case .homeBackdrop:
+                self.importHomeBackdrop(from: provider, typeIdentifier: identifier)
+            case .vehicleIcon, .none:
+                self.importVehicleIcon(from: provider, typeIdentifier: identifier)
+            }
         }
     }
 
@@ -8405,6 +8638,25 @@ extension ReceiverViewController: PHPickerViewControllerDelegate {
                     return
                 }
                 UserDefaults.standard.set(png, forKey: Self.customVehicleIconKey)
+            }
+        }
+    }
+
+    private func importHomeBackdrop(from provider: NSItemProvider, typeIdentifier: String) {
+        importingHomeBackdrop = true
+        reloadVisibleSettings()
+        provider.loadFileRepresentation(forTypeIdentifier: typeIdentifier) { [weak self] url, _ in
+            let png = url.flatMap(Self.homeBackdropPNG(at:))
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.importingHomeBackdrop = false
+                defer { self.reloadVisibleSettings() }
+                guard let png else {
+                    self.alert(CWL("无法读取图片"), CWL("请选择另一张照片再试。"))
+                    return
+                }
+                UserDefaults.standard.set(png, forKey: Self.customHomeBackdropKey)
+                self.refreshHomeBackdrop(force: true)
             }
         }
     }
