@@ -59,7 +59,6 @@ final class PersistentVideoHost: UIView {
 @MainActor final class DerPlayShellCoordinator {
     private let dashboardState = DerPlayGlassDashboardState()
     private var homePreviewMaximumRadius: CGFloat = 22
-    private var lastPreviewSourceSize: CGSize?
     private var model = DerPlayHomeViewModel()
     let vehicleCard = DerPlayVehicleInformationCard(frame: .zero)
     private var dashboardHost: HomeDashboardHostingController?
@@ -237,36 +236,23 @@ final class PersistentVideoHost: UIView {
         interaction()
     }
 
-    // Screenshot-calibrated approximation, not an Apple-defined radius.
-    // The source UI corners measured about 52–56 source pixels, with about
-    // 11–12 pixels of surrounding wallpaper. Use a conservative 62-pixel
-    // concentric outer radius, scaled through the actual presentation size.
-    // The reference 870-pixel short edge limits curvature on smaller rasters.
-    static func previewCornerRadius(cardSize: CGSize, sourceSize: CGSize?, maximumRadius: CGFloat) -> CGFloat {
+    // A local design radius in points: no source-raster or protocol dependency.
+    // Keep the short-edge proportion on small/landscape/portrait preview cards.
+    static func previewCornerRadius(cardSize: CGSize, maximumRadius: CGFloat) -> CGFloat {
         let width = cardSize.width, height = cardSize.height
         guard width.isFinite, height.isFinite, maximumRadius.isFinite,
               width > 0, height > 0, maximumRadius > 0 else { return 0 }
-        let shorter = min(width, height)
-        let limit = min(maximumRadius, shorter / 2)
-        guard let sourceSize, sourceSize.width.isFinite, sourceSize.height.isFinite,
-              sourceSize.width > 0, sourceSize.height > 0 else {
-            // Conservative transitional fallback until the live format is known.
-            return min(limit, shorter * 0.05)
-        }
-        let sourceRadius = 62 * min(1, min(sourceSize.width, sourceSize.height) / 870)
-        let scale = min(width / sourceSize.width, height / sourceSize.height)
-        return min(limit, sourceRadius * scale)
+        return min(maximumRadius, min(width, height) * 0.07)
     }
 
     // The same circular radius is used for the video mask and the outer shadow.
-    // There is no inner frame, extra black backing, or change to video bounds.
+    // Both use the same policy on their respective presentation bounds; during
+    // row resize a transient aspect-fit viewport can be smaller than the row.
     @discardableResult
-    func updatePreviewCornerRadius(cardSize: CGSize, sourceSize: CGSize?) -> CGFloat {
-        lastPreviewSourceSize = sourceSize
-        let radius = Self.previewCornerRadius(cardSize: cardSize, sourceSize: sourceSize,
-                                              maximumRadius: homePreviewMaximumRadius)
+    func updatePreviewCornerRadius(cardSize: CGSize) -> CGFloat {
+        let radius = Self.previewCornerRadius(cardSize: cardSize, maximumRadius: homePreviewMaximumRadius)
         let rowRadius = Self.previewCornerRadius(cardSize: inlineVideoShadow.bounds.size,
-                                                 sourceSize: sourceSize, maximumRadius: homePreviewMaximumRadius)
+                                                 maximumRadius: homePreviewMaximumRadius)
         if idlePreview.layer.cornerRadius != rowRadius { idlePreview.layer.cornerRadius = rowRadius }
         if inlineVideoShadow.layer.cornerRadius != rowRadius { inlineVideoShadow.layer.cornerRadius = rowRadius }
         inlineVideoShadow.layer.shadowPath = inlineVideoShadow.bounds.isEmpty ? nil :
@@ -278,7 +264,7 @@ final class PersistentVideoHost: UIView {
         idlePreview.isHidden = visible
         inlineVideoShadow.backgroundColor = .clear
         inlineVideoShadow.layer.cornerCurve = .circular
-        if !visible { updatePreviewCornerRadius(cardSize: inlineVideoShadow.bounds.size, sourceSize: lastPreviewSourceSize) }
+        if !visible { updatePreviewCornerRadius(cardSize: inlineVideoShadow.bounds.size) }
     }
 
     func installBackdrop(on owner: UIViewController, in homeContainer: UIView) {

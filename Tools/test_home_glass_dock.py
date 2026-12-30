@@ -316,14 +316,10 @@ assert 'homeBackdropGradient' not in vc and 'brightnessMultiplier' not in vc
 assert 'let side = 8' in backdrop and 'DerPlayArtworkColorField.normalized(pixels)' in backdrop
 assert 'artwork.contentMode = .scaleToFill' in backdrop and 'CIGaussianBlur' in backdrop
 assert 'UIColor(white: 0.32, alpha: 1)' in backdrop
-# Per-mode native request, opt-in only; never drives home clip geometry.
-intent = vc.split('private var nativeCornerPreferenceKey:', 1)[1].split('private func displaySettingsSections()', 1)[0]
-assert 'sections.append(nativeCornerPreferenceSection())' in vc
-assert 'preset.id' in intent and 'scope = "local"' in intent and 'outputMode.rawValue' in intent
-assert 'object(forKey: key) == nil' in intent and '实验性请求直角' in intent
-assert 'UserDefaults.standard.set(control.isOn, forKey: key)' in intent
-assert 'config.nativeRectangularOutputRequested = !prefersNativeRoundedOutput' in vc
-assert 'prefersNativeRoundedOutput' not in vc.split('private func layoutPersistentVideoCard()',1)[1].split('private func refreshInlineInteraction',1)[0]
+# Build252: the removed experiment must not return through settings or startup.
+for removed in ('nativeCornerPreferenceSection', 'nativeRectangularOutputRequested', 'prefersNativeRoundedOutput', 'derplay.nativeCarPlayCornerIntent'):
+    assert removed not in vc
+assert 'updatePreviewCornerRadius(cardSize: target.size)' in vc
 # Compile and exercise production color arithmetic (not UIKit / CoreImage).
 import shutil, subprocess, tempfile
 if shutil.which('swiftc'):

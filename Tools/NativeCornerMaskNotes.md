@@ -1,3 +1,6 @@
+> **Build252 已撤销实验。以下仅为 Build025/251 历史记录，不是当前行为或开发建议。**
+> 现行协议恢复至 5da1165；新的回归门禁见 test_native_corner_mask.py。
+
 # Build025 · BalancedArtworkCorners (UI-01, UI-03–17)
 
 基线 5da1165；UI-02取消；原38项任务不改。

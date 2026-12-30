@@ -1,53 +1,56 @@
 #!/usr/bin/env python3
-"""Actual Foundation plist transformation, static connection gating; no device claim."""
+"""Build252: replace retired experiment gate with exact baseline/actual plist regression.
+No Git history required in CI. Explicit protocol changes must update this pinned baseline
+with evidence, not silently revive the retired experiment. No device pixel claim.
+"""
 from pathlib import Path
-import subprocess,tempfile,shutil
+import hashlib, subprocess, tempfile, shutil
 r=Path(__file__).resolve().parents[1]
-control=(r/'App/Protocols/CarPlay/Session/CarPlayControlSession.swift').read_text()
-config=(r/'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift').read_text()
-assert 'nativeRectangularOutputRequested && viewArea.isFull && protocolAreaOverride == nil' in config
-assert 'localProtocolSafeArea == nil && !externalMapEnabled' in config
-assert 'allowsNativeCornerMasks && !hasVerifiedInfo && initialFeatures.contains("cornerMasks")' in control
-assert 'nativeCornerInfo = candidate' in control and 'let baseline = try (nativeCornerInfo ?? makeInfo())' in control
-assert control.index('let baseReply = try self.media!.setup(request.body)') < control.index('nativeCornerInfo = candidate')
-assert 'topLeftCornerMask' in control and 'data.count <= 262_144' in control
-assert 'CGImageSourceCreateImageAtIndex(source, 0, nil) != nil' in control
-assert 'nativeCornerMaskPNG = nil' in control and 'not applied to rectangular output' in control
+# Recorded from pre-experiment Git 5da1165.
+expected = {'App/DerPlay/Adapters/ReceiverAppHost.swift': '6aa25a86c625a143314951edd9312d03b9f055b2965834988a1a97cee959727f', 'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': '01176e817a5a345b85bd3d75fd97ff8ab5922aa412663fc2bb442765b17d0c13', 'App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift': '0fec54b7add3167c78f5277d8d3f3423ed0b13556c25bed771d0abc25dce28f7', 'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift': '96a46b34683f3b457e2813183cf378dbb56bfdc761452211abf6c38f02c1791f', 'App/Protocols/CarPlay/Session/CarPlayControlSession.swift': 'a0e29e65a393f25132431e2c8050c508ea16517695f95c6623a1c0afa8a135dd', 'App/Protocols/CarPlay/Session/CarPlayReceiverEngine.swift': '78dbdf7bba40e11a9c0717fee6f6c2101cca4b24f51ecde4f2ca438726883659'}
+for path, digest in expected.items():
+    assert hashlib.sha256((r/path).read_bytes()).hexdigest()==digest, path
+print('PASS: 6 protocol/builder files exactly match pre-experiment 5da1165')
+vc=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
+for removed in ('nativeCornerPreferenceSection','nativeRectangularOutputRequested','prefersNativeRoundedOutput','derplay.nativeCarPlayCornerIntent'):
+    assert removed not in vc, removed
+print('PASS: no active setting or saved preference read')
 if not shutil.which('swiftc'):
-    raise SystemExit('swiftc required for native corner policy test')
-fixture=r'''
-import Foundation
-func pack(_ p: [String:Any]) throws -> Data { try PropertyListSerialization.data(fromPropertyList:p,format:.binary,options:0) }
-func unpack(_ p: Data) throws -> [String:Any] { try PropertyListSerialization.propertyList(from:p,format:nil) as! [String:Any] }
-func check(_ value: Bool, _ message: String) { precondition(value,message) }
-let base: [String:Any] = ["originXPixels":0,"originYPixels":0,"widthPixels":1280,"heightPixels":720]
-var safe=base; safe["drawUIOutsideSafeArea"]=true
-var view=base; view["safeArea"]=safe; view["viewAreaStatusBarEdge"]=2
-let info=CarPlayInfo.build(.init(width:1280,height:720,widthPhysicalMM:160,maxFPS:60,audioEnabled:true,deviceID:"fixture",name:"fixture",rightHandDrive:false,hevc:true,oemIconPNG:nil,oemIconLabel:"fixture",view:view))
-let baseline=try pack(info)
-let accepted=try NativeCornerMaskPolicy.declaration(from:baseline)!
-var expected=info; var displays=expected["displays"] as! [[String:Any]]
-var views=displays[0]["viewAreas"] as! [[String:Any]]; views[0].removeValue(forKey:"safeArea")
-displays[0]["viewAreas"]=views; displays[0]["cornerMasks"]=true; expected["displays"]=displays
-check(NSDictionary(dictionary:expected).isEqual(to:try unpack(accepted)),"only the two expected mutations")
-for field in ["originXPixels","originYPixels","widthPixels","heightPixels","drawUIOutsideSafeArea"] {
- var bad=info; var ds=bad["displays"] as! [[String:Any]]; var vs=ds[0]["viewAreas"] as! [[String:Any]]
- var ss=vs[0]["safeArea"] as! [String:Any]; ss[field]=field == "drawUIOutsideSafeArea" ? false as Any : 1 as Any
- vs[0]["safeArea"]=ss; ds[0]["viewAreas"]=vs; bad["displays"]=ds
- check(try NativeCornerMaskPolicy.declaration(from:pack(bad)) == nil,"reject nonfull safe rectangle")
+    raise SystemExit('swiftc required for restored native protocol test')
+fixture=r'''import Foundation
+var n=0
+for (w,h) in [(1280,720),(2210,1080),(800,480),(720,1280)] {
+ for inset in [0,20] {
+  for draw in [true,false] {
+   for secondary in [true,false] {
+    let area:[String:Any] = ["originXPixels":0,"originYPixels":0,"widthPixels":w,"heightPixels":h]
+    let safe:[String:Any] = ["originXPixels":inset,"originYPixels":inset,"widthPixels":w-2*inset,"heightPixels":h-2*inset,"drawUIOutsideSafeArea":draw]
+    var view=area; view["safeArea"]=safe; view["viewAreaStatusBarEdge"]=2
+    let info=CarPlayInfo.build(.init(width:w,height:h,widthPhysicalMM:160,maxFPS:60,audioEnabled:true,deviceID:"fixture",name:"fixture",rightHandDrive:false,hevc:true,oemIconPNG:nil,oemIconLabel:"fixture",view:view,externalMapEnabled:secondary))
+    let encoded=try PropertyListSerialization.data(fromPropertyList:info,format:.binary,options:0)
+    let decoded=try PropertyListSerialization.propertyList(from:encoded,format:nil) as! [String:Any]
+    let displays=decoded["displays"] as! [[String:Any]]
+    precondition(displays.count == (secondary ? 2 : 1))
+    for d in displays {
+      precondition(d["cornerMasks"] == nil)
+      let views=d["viewAreas"] as! [[String:Any]]
+      precondition(views.count==1)
+      let actual=views[0]
+      let actualSafe=actual["safeArea"] as! [String:Any]
+      for key in ["originXPixels","originYPixels","widthPixels","heightPixels"] {
+       precondition(actual[key] as? Int == area[key] as? Int)
+       precondition(actualSafe[key] as? Int == safe[key] as? Int)
+      }
+      precondition(actualSafe["drawUIOutsideSafeArea"] as? Bool == draw)
+      precondition(actual["viewAreaStatusBarEdge"] as? Int == 2)
+      precondition(d["widthPixels"] as? Int == w && d["heightPixels"] as? Int == h)
+    }
+    n += 1
+   }
+  }
+ }
 }
-var bad=info; var ds=bad["displays"] as! [[String:Any]]; var vs=ds[0]["viewAreas"] as! [[String:Any]]
-vs[0]["widthPixels"]=1000; ds[0]["viewAreas"]=vs; bad["displays"]=ds
-check(try NativeCornerMaskPolicy.declaration(from:pack(bad)) == nil,"reject nonfull view")
-bad=info; ds=bad["displays"] as! [[String:Any]]; bad["displays"]=ds+ds
-check(try NativeCornerMaskPolicy.declaration(from:pack(bad)) == nil,"reject multiple displays")
-check(NativeCornerMaskPolicy.initialFeatures(try pack(["features":["hevc","cornerMasks"]])) == ["hevc","cornerMasks"],"offer")
-check(NativeCornerMaskPolicy.initialFeatures(try pack(["streams":[]])) == nil,"not initial setup")
-check(NativeCornerMaskPolicy.initialFeatures(try pack(["timingPort":10])) == [],"missing feature")
-let reply=try NativeCornerMaskPolicy.enable(in:pack(["eventPort":123,"timingPort":456,"enabledFeatures":["hevc","viewAreas"]]))
-check(NSDictionary(dictionary:["eventPort":123,"timingPort":456,"enabledFeatures":["hevc","viewAreas","cornerMasks"]]).isEqual(to:try unpack(reply)),"only append known feature")
-check(NSDictionary(dictionary:try unpack(reply)).isEqual(to:try unpack(NativeCornerMaskPolicy.enable(in:reply))),"idempotence")
-print("PASS: actual Swift native-corner plist policy, full-canvas declaration, 7 geometry refusals, offer separation, reply and idempotence")
+print("PASS: actual Swift /info serialization \(n) combinations, full/inset Safe Area, drawOutside, portrait, secondary display")
 '''
 with tempfile.TemporaryDirectory() as d:
     t=Path(d); (t/'main.swift').write_text(fixture)

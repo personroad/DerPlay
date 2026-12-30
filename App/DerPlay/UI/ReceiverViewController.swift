@@ -1537,7 +1537,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         inlineVideoContainer.isHidden = true
         inlineVideoContainer.clipsToBounds = true
         inlineVideoContainer.backgroundColor = .black
-        // Match the calibrated live corner and shadow using the original
+        // Match the home-only corner and shadow using the original
         // viewport. Do not add a bezel or shrink CarPlay to fit a backing.
         inlineVideoContainer.layer.cornerRadius = 0
         inlineVideoContainer.layer.cornerCurve = .circular
@@ -2854,25 +2854,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         host.setPreviewViewport(inlineVideoContainer.isHidden || viewport.isNull ? .zero : viewport)
         guard target.width.isFinite, target.height.isFinite, target.midX.isFinite, target.midY.isFinite,
               target.width >= 0, target.height >= 0 else { return }
-        // The visible source area may be a configured crop or a quarter-turn.
-        // Scale the measured source radius in that same presentation geometry.
-        var sourceSize = videoSurface.reportedVideoPresentationSize
-        if let operation = appliedInlineOperation {
-            sourceSize = CGSize(width: operation.operation.width, height: operation.operation.height)
-        }
-        if !running || !displayedVideo || sourceSize == nil || inlineVideoContainer.isHidden {
-            let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
-            let operation = running ? startupOperation : plannedHomePreviewOperation(for: plan)
-            sourceSize = operation.map { CGSize(width: $0.operation.width, height: $0.operation.height) }
-                ?? CGSize(width: plan.width, height: plan.height)
-        }
-        if inlinePreviewRotated, let source = sourceSize {
-            sourceSize = CGSize(width: source.height, height: source.width)
-        }
-        let radius = derPlayShell.updatePreviewCornerRadius(cardSize: target.size, sourceSize: sourceSize)
-        // Geometry only; never assert that a locally estimated corner is a native mask.
-        if running && displayedVideo, let sourceSize, target.width > 0, target.height > 0 {
-            let diagnostic = String(format: "Preview corner v251: source=%.0fx%.0f view=%.1fx%.1f radius=%.2f estimated", Double(sourceSize.width), Double(sourceSize.height), Double(target.width), Double(target.height), Double(radius))
+        // Home-only geometry. The receiver, shared renderer and outgoing video
+        // never use this radius. Keep original Aspect Fit and Safe Area placement.
+        let radius = derPlayShell.updatePreviewCornerRadius(cardSize: target.size)
+        if running && displayedVideo, let sourceSize = videoSurface.reportedVideoRaster,
+           target.width > 0, target.height > 0 {
+            let diagnostic = String(format: "Preview corner v252: source=%.0fx%.0f view=%.1fx%.1f homeClip=%.2f pt; source corner pixels unverified", Double(sourceSize.width), Double(sourceSize.height), Double(target.width), Double(target.height), Double(radius))
             if diagnostic != lastHomeCornerDiagnostic {
                 lastHomeCornerDiagnostic = diagnostic
                 log(diagnostic)
@@ -3248,11 +3235,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : followsCarScreen ? (screen.map { CWL("车机屏幕 {1}", [String(describing: $0.title)]) } ?? CWL("尚无车机屏幕，用固定分辨率")) : CWL("固定尺寸")
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
         config.externalMapEnabled = browserMapSwitch.isOn && (outputMode != .browser || config.videoOutputPort != nil)
-        config.nativeRectangularOutputRequested = !prefersNativeRoundedOutput && modeControl.selectedSegmentIndex != 2
-        log("Native corner preference: rounded=\(prefersNativeRoundedOutput) eligible=\(config.allowsNativeCornerMasks) full=\(config.viewArea.isFull) measuredSafeArea=\(config.localProtocolSafeArea != nil) override=\(config.protocolAreaOverride != nil) secondary=\(config.externalMapEnabled)")
-        if config.nativeRectangularOutputRequested {
-            log("CarPlay native rectangular request: \(config.allowsNativeCornerMasks ? "eligible for experimental negotiation" : "blocked by geometry or secondary display"); original output until accepted")
-        }
         config.browserAudio = outputMode == .browser
         let browserAudioReport = config.browserAudio && primaryViewer != nil ? reportedBrowserDisplay : nil
         config.browserMusicSampleRate = browserAudioReport?.nativeMusicRate
@@ -3720,6 +3702,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             videoSurface.removeFromSuperview()
             let container = UIView(); container.backgroundColor = .black; container.translatesAutoresizingMaskIntoConstraints = false
             fullscreenContainer = container; view.addSubview(container); container.addSubview(videoSurface)
+            log("Fullscreen v252: root container radius=\(container.layer.cornerRadius) shared surface radius=\(videoSurface.layer.cornerRadius); home clip not inherited")
             videoSurface.isUserInteractionEnabled = true
             videoSurface.translatesAutoresizingMaskIntoConstraints = false
             fullscreenConstraints = [container.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -3808,6 +3791,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         videoSurface.transform = .identity
         videoSurface.removeFromSuperview()
         container.addSubview(videoSurface)
+        log("Fullscreen v252: native container radius=\(container.layer.cornerRadius) shared surface radius=\(videoSurface.layer.cornerRadius); home clip not inherited")
         videoSurface.translatesAutoresizingMaskIntoConstraints = false
         fullscreenSurfaceConstraints = [videoSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             videoSurface.trailingAnchor.constraint(equalTo: container.trailingAnchor),
@@ -6482,7 +6466,6 @@ extension ReceiverViewController {
                         pictureSections[0].header = CWL("画面设置")
                     }
                 }
-                sections.append(nativeCornerPreferenceSection())
                 sections.append(contentsOf: pictureSections)
                 sections.append(SettingsSection(CWL("车辆设置"), vehicleRows))
                 if !upstreamNetwork.isEmpty {
@@ -6938,36 +6921,6 @@ extension ReceiverViewController {
             guard let self else { return false }
             return !self.running && !self.waitingForNetwork && self.modeControl.selectedSegmentIndex != 2 && self.outputMode.rawValue == output
         }, onChange: { [weak self] in self?.reloadVisibleSettings() })
-    }
-
-    // Local-only and browser share a legacy output ID but keep independent
-    // corner preferences. Imported presets retain their own scope as well.
-    private var nativeCornerPreferenceKey: String {
-        let scope: String
-        if let preset = importedVehicle { scope = "preset.\(preset.id)" }
-        else if outputMode == .browser && !videoOutputSwitch.isOn { scope = "local" }
-        else { scope = "output.\(outputMode.rawValue)" }
-        return "derplay.nativeCarPlayCornerIntent.\(scope)"
-    }
-    private var prefersNativeRoundedOutput: Bool {
-        let key = nativeCornerPreferenceKey
-        return UserDefaults.standard.object(forKey: key) == nil || UserDefaults.standard.bool(forKey: key)
-    }
-    private func nativeCornerPreferenceSection() -> SettingsSection {
-        let key = nativeCornerPreferenceKey
-        let control = UISwitch()
-        control.isOn = prefersNativeRoundedOutput
-        control.isEnabled = !running && !waitingForNetwork && modeControl.selectedSegmentIndex != 2
-        control.accessibilityLabel = CWL("CarPlay 原生画面圆角")
-        control.accessibilityHint = CWL("关闭时下次连接实验性请求原生直角；不支持时保留原输出")
-        control.addAction(UIAction { [weak control] _ in
-            guard let control else { return }
-            UserDefaults.standard.set(control.isOn, forKey: key)
-        }, for: .valueChanged)
-        return SettingsSection(CWL("原生画面圆角"), footer: CWL("开启保留原生圆角。关闭在下次连接实验性请求直角：仅完整画布、无自定义或测量 Safe Area、无副屏且对端支持时尝试；其他情况保留原输出。首页预览始终圆角。"), [
-            .control(CWL("CarPlay 原生画面圆角"), icon: ("rectangle", .systemIndigo), control),
-            .info(CWL("协议状态"), CWL("实验 · 实际协商见运行日志"))
-        ])
     }
 
     private func displaySettingsSections() -> [SettingsSection] {
@@ -7808,7 +7761,6 @@ extension ReceiverViewController {
     fileprivate func headUnitPage() -> SettingsPageController {
         page(connectionOutputPageTitle) { [unowned self] in
             var sections = headUnitConnectionSections()
-            sections.insert(nativeCornerPreferenceSection(), at: 0)
             if supportsInstrumentAutoStart {
                 sections.append(instrumentAutoStartSection(control: connectionAutoStartSwitch))
             }
