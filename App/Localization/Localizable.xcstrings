@@ -1,6 +1,39 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "透明玻璃": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparent glass"
+          }
+        }
+      }
+    },
+    "标准玻璃": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard glass"
+          }
+        }
+      }
+    },
+    "主页玻璃材质": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home glass style"
+          }
+        }
+      }
+    },
     "车机已连接：{1}": {
       "extractionState": "manual",
       "localizations": {

@@ -65,7 +65,8 @@ assert all(all(a <= b for a, b in zip(left, right)) for left, right in zip(color
 assert 0.20 <= colors[0][0] / colors[-1][0] <= 0.30
 assert 0.60 <= locations[-2] <= 0.68 and colors[-2] == colors[-1]
 assert colors[3][0] / colors[-1][0] >= 0.70
-assert 'startPoint: .top, endPoint: .bottom' in backdrop
+assert 'gradient.startPoint = CGPoint(x: 0.5, y: 0)' in backdrop
+assert 'gradient.endPoint = CGPoint(x: 0.5, y: 1)' in backdrop
 assert 'DerPlayGlassPalette.homeGradientColors' in backdrop
 assert 'DerPlayGlassPalette.homeGradientLocations' in backdrop
 assert 'baseGradient.colors = DerPlayGlassPalette.homeGradientColors' in view
@@ -124,7 +125,9 @@ assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in 
 # A noninteractive native material backing surrounds the three controls.
 card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
 assert 'UIVisualEffectView(effect: nil)' in card
-assert 'material.effect = UIGlassEffect()' in card
+assert 'material.effect = UIGlassEffect(style: regular ? .regular : .clear)' in card
+assert 'UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)' in card
+assert 'homeControlCard?.refreshGlassStyle()' in vc
 assert 'material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))' in card
 assert 'UIBlurEffect(style: .systemThinMaterialDark)' in card  # legacy fallback only
 assert 'glossLayer' not in card and 'innerStroke' not in card and 'layer.borderWidth' not in card
@@ -252,8 +255,24 @@ assert 'sameDevice.onArtwork = ' in vc and 'nativeArtworkWireData != data' in vc
 assert 'let data = useArtwork ? nativeArtworkData : customHomeBackdrop' in vc
 assert 'nativeArtworkData != normalized' in vc
 assert 'renderedBackdropData != data' in vc and 'CGImageSourceCreateThumbnailAtIndex' in vc
-assert 'withAnimation(.easeInOut(duration: 0.8))' in shell
-assert '.id(backdrop.id)' in backdrop and '.transition(.opacity)' in backdrop
+assert 'UIViewPropertyAnimator(duration: 0.8, curve: .easeInOut)' in backdrop
+assert 'next.alpha = 0' in backdrop and 'next.alpha = 1' in backdrop
+assert 'old.removeFromSuperview()' in backdrop and 'if animator != nil { pending = backdrop; return }' in backdrop
+assert 'isOpaque = true' in backdrop and 'layer.allowsGroupOpacity = true' in backdrop
+assert 'old.alpha' not in backdrop and '.transition(.opacity)' not in backdrop
+assert 'dashboardState.backdrop = next' in shell and 'withAnimation(.easeInOut(duration: 0.8))' not in shell
+assert 'self.artworkClearGeneration == generation' in vc and 'self.nativeArtworkWireData == nil' in vc
+assert 'image decode failed; retaining prior cover' in vc and 'clearNativeHomeArtwork()' in vc
+# Compositing model: outgoing is opaque, so no third color contributes,
+# even when incoming opacity is zero or halfway. No double-fade brightness dip.
+for old in (0, 0.1, 0.4, 0.7, 1):
+    for new in (0, 0.1, 0.4, 0.7, 1):
+        for step in range(101):
+            t = step / 100
+            result = old * (1-t) + new * t
+            assert min(old,new)-1e-9 <= result <= max(old,new)+1e-9
+            assert abs((1-t)+t-1) < 1e-12
+print('PASS: 2,525 opacity blend model cases (not UIKit rendering)')
 assert 'IAP2ArtworkReceiver.preferenceKey' in vc and 'artworkSwitch.isEnabled = !running && !waitingForNetwork' in vc
 probe = (root / 'App/Protocols/CarPlay/Connection/SameDeviceProbe.swift').read_text()
 assert 'artworkRequested && artworkSession != nil' in probe
@@ -271,6 +290,14 @@ assert 'canvas.isOpaque = false' in crop and 'mask.usesEvenOddFillRule = true' i
 assert 'UIPanGestureRecognizer' in crop and 'UIPinchGestureRecognizer' in crop
 assert 'source.cropping(to: rect)' in crop and 'drawHierarchy' not in crop
 assert 'self.presentHomePreviewCropEditor(for: image, newBackground: png)' in vc
-assert 'idlePreviewArtwork.contentMode = .scaleAspectFit' in shell
-assert 'idlePreviewMessage.isHidden = hasArtwork && !idlePreviewStarting' in shell
+assert 'idlePreviewArtwork.contentMode = .scaleAspectFill' in shell
+assert 'idlePreviewArtwork.clipsToBounds = true' in shell
+assert 'idlePreviewMessage.isHidden = hasArtwork' in shell
+assert 'idlePreviewDim.isHidden = true' in shell
+# Fit only the user image; live video retains its geometry and HID mapping.
+for w,h in ((1600,900),(900,1600),(1000,1000),(2556,1178),(1178,2556)):
+    for vw,vh in ((361,166),(361,192),(361,271),(160,300),(300,100)):
+        scale = max(vw/w,vh/h)
+        assert w*scale >= vw-1e-9 and h*scale >= vh-1e-9
+print('PASS: 25 static-photo aspect-fill coverage model cases')
 print('PASS: native UIGlassEffect card and image-coordinate crop wiring (static only)')

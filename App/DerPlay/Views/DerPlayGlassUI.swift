@@ -1,6 +1,7 @@
 // DerPlay presentation layer. No transport, credentials or session ownership.
 import UIKit
 import SwiftUI
+import CoreImage
 
 @MainActor enum DerPlayHaptics {
     static func lightImpact() {
@@ -111,6 +112,7 @@ import SwiftUI
 // One native glass surface for the home controls. Do not fake optical edges.
 // The controls remain siblings so the moving playback slot retains its geometry.
 @MainActor final class DerPlayHomeControlCard: UIView {
+    static let regularGlassPreferenceKey = "derplay.homeRegularGlass"
     private let material = UIVisualEffectView(effect: nil)
     private let radius: CGFloat = 32
 
@@ -137,6 +139,8 @@ import SwiftUI
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    func refreshGlassStyle() { refreshMaterial() }
+
     @objc private func refreshMaterial() {
         let reduced = UIAccessibility.isReduceTransparencyEnabled
         backgroundColor = .clear
@@ -144,7 +148,8 @@ import SwiftUI
         if #available(iOS 26.0, macCatalyst 26.0, *), !reduced {
             material.clipsToBounds = false
             material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))
-            material.effect = UIGlassEffect()
+            let regular = UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)
+            material.effect = UIGlassEffect(style: regular ? .regular : .clear)
             return
         }
         #endif
@@ -316,35 +321,167 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
     @ObservedObject var state: DerPlayGlassDashboardState
 
     var body: some View {
-        let backdrop = state.backdrop
-        let colors = backdrop.colors.isEmpty ? DerPlayGlassPalette.homeGradientColors : backdrop.colors
-        ZStack {
-            Color(uiColor: DerPlayGlassPalette.homeGradientColors.last ?? .black)
-            ZStack {
-                if let image = backdrop.image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .blur(radius: 38)
-                        .saturation(1.15)
-                        .overlay(Color.black.opacity(0.10))
-                        .transition(.opacity)
-                }
-                LinearGradient(stops: zip(colors,
-                                          DerPlayGlassPalette.homeGradientLocations).map { pair in
-                    Gradient.Stop(color: Color(uiColor: pair.0), location: pair.1)
-                }, startPoint: .top, endPoint: .bottom)
-                .opacity(backdrop.image == nil ? 1 : 0.86)
-                LinearGradient(colors: [Color.black.opacity(backdrop.image == nil ? 0.0 : 0.18),
-                                        Color.clear,
-                                        Color.black.opacity(backdrop.image == nil ? 0.0 : 0.12)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .id(backdrop.id)
-            .transition(.opacity)
+        DerPlayBackdropBridge(backdrop: state.backdrop)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+    }
+}
+
+// Each complete backdrop is opaque before it enters the transition. Only the
+// incoming surface fades; the outgoing surface stays fully opaque underneath.
+// Avoid SwiftUI identity/opacity transitions on both surfaces (which expose the
+// fixed red canvas and dim the composite in the middle of a track change).
+@MainActor private struct DerPlayBackdropBridge: UIViewRepresentable {
+    let backdrop: DerPlayGlassDashboardState.Backdrop
+    func makeUIView(context: Context) -> DerPlayBackdropCompositor {
+        let view = DerPlayBackdropCompositor()
+        view.show(backdrop, animated: false)
+        return view
+    }
+    func updateUIView(_ uiView: DerPlayBackdropCompositor, context: Context) {
+        uiView.show(backdrop, animated: !UIAccessibility.isReduceMotionEnabled)
+    }
+}
+
+@MainActor private final class DerPlayBackdropSurface: UIView {
+    private static let imageContext = CIContext(options: [.cacheIntermediates: false])
+    private let artwork = UIImageView()
+    private let gradient = CAGradientLayer()
+    private let shade = CAGradientLayer()
+    let backdropID: UUID
+
+    init(_ backdrop: DerPlayGlassDashboardState.Backdrop) {
+        backdropID = backdrop.id
+        super.init(frame: .zero)
+        let colors = backdrop.colors.count == DerPlayGlassPalette.homeGradientLocations.count
+            ? backdrop.colors : DerPlayGlassPalette.homeGradientColors
+        backgroundColor = colors.last ?? .black
+        isOpaque = true
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        layer.allowsGroupOpacity = true
+        artwork.contentMode = .scaleAspectFill
+        artwork.clipsToBounds = true
+        artwork.image = backdrop.image.flatMap(Self.blurredArtwork)
+        addSubview(artwork)
+        let hasArtwork = artwork.image != nil
+        gradient.startPoint = CGPoint(x: 0.5, y: 0)
+        gradient.endPoint = CGPoint(x: 0.5, y: 1)
+        gradient.colors = colors.map { $0.cgColor }
+        gradient.locations = DerPlayGlassPalette.homeGradientLocations.map { NSNumber(value: Double($0)) }
+        gradient.opacity = hasArtwork ? 0.86 : 1
+        layer.addSublayer(gradient)
+        shade.startPoint = CGPoint(x: 0.5, y: 0)
+        shade.endPoint = CGPoint(x: 0.5, y: 1)
+        shade.colors = [UIColor.black.withAlphaComponent(0.18).cgColor, UIColor.clear.cgColor,
+                        UIColor.black.withAlphaComponent(0.12).cgColor]
+        shade.locations = [0, 0.5, 1]
+        shade.isHidden = !hasArtwork
+        layer.addSublayer(shade)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        artwork.frame = bounds
+        gradient.frame = bounds
+        shade.frame = bounds
+        CATransaction.commit()
+    }
+
+    private static func blurredArtwork(_ image: UIImage) -> UIImage? {
+        guard let cg = image.cgImage else { return nil }
+        let input = CIImage(cgImage: cg)
+        let largest = max(input.extent.width, input.extent.height)
+        guard largest > 0 else { return nil }
+        let scale = min(1, 512 / largest)
+        let thumbnail = input.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        // Clamp before blurring so translucent edge pixels cannot expose a
+        // third background. Render once per new cover, never per frame.
+        let result = thumbnail.clampedToExtent()
+            .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 18])
+            .cropped(to: thumbnail.extent)
+            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.15])
+        guard let output = imageContext.createCGImage(result, from: thumbnail.extent) else { return nil }
+        return UIImage(cgImage: output)
+    }
+}
+
+@MainActor private final class DerPlayBackdropCompositor: UIView {
+    private var displayed: DerPlayBackdropSurface?
+    private var incoming: DerPlayBackdropSurface?
+    private var animator: UIViewPropertyAnimator?
+    private var pending: DerPlayGlassDashboardState.Backdrop?
+    private var requestedID: UUID?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isOpaque = true
+        clipsToBounds = true
+        isUserInteractionEnabled = false
+        accessibilityElementsHidden = true
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        displayed?.frame = bounds
+        incoming?.frame = bounds
+    }
+
+    func show(_ backdrop: DerPlayGlassDashboardState.Backdrop, animated: Bool) {
+        guard requestedID != backdrop.id else { return }
+        requestedID = backdrop.id
+        if !animated || displayed == nil {
+            animator?.stopAnimation(true)
+            animator = nil; pending = nil
+            incoming?.removeFromSuperview(); incoming = nil
+            displayed?.removeFromSuperview()
+            let next = DerPlayBackdropSurface(backdrop)
+            next.frame = bounds
+            addSubview(next)
+            displayed = next
+            return
         }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        // While a transition is visible, coalesce rapid metadata changes to
+        // the latest requested cover. Do not reset opacity mid-animation.
+        if animator != nil { pending = backdrop; return }
+        beginTransition(to: backdrop)
+    }
+
+    private func beginTransition(to backdrop: DerPlayGlassDashboardState.Backdrop) {
+        guard let old = displayed, old.backdropID != backdrop.id else { return }
+        let next = DerPlayBackdropSurface(backdrop)
+        next.frame = bounds
+        next.alpha = 0
+        addSubview(next)
+        incoming = next
+        next.layoutIfNeeded()
+        let animation = UIViewPropertyAnimator(duration: 0.8, curve: .easeInOut) {
+            next.alpha = 1
+        }
+        animator = animation
+        animation.addCompletion { [weak self, weak next] _ in
+            guard let self, let next, self.incoming === next else { return }
+            next.alpha = 1
+            old.removeFromSuperview()
+            self.displayed = next
+            self.incoming = nil
+            self.animator = nil
+            if let queued = self.pending {
+                self.pending = nil
+                if UIAccessibility.isReduceMotionEnabled {
+                    self.requestedID = nil
+                    self.show(queued, animated: false)
+                } else {
+                    self.beginTransition(to: queued)
+                }
+            }
+        }
+        animation.startAnimation()
     }
 }
 

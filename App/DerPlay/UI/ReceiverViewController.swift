@@ -308,6 +308,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var nativeArtworkWireData: Data?
     private var nativeArtworkData: Data?
     private var nativeArtworkImage: UIImage?
+    private var artworkClearGeneration = UUID()
     // R518: the native switch controls automatic PiP on leaving the app.
     private let pictureInPictureSwitch = UISwitch()
     /// What the running session was started with; compared against what the head unit reports.
@@ -571,6 +572,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let playbackHomeSlot = UIView()
     private let homeControlModeLabel = UILabel()
     private weak var homePlaybackRow: UIStackView?
+    private weak var homeControlCard: DerPlayHomeControlCard?
     private var homePlaybackHeight: NSLayoutConstraint?
 
     // Equal halves about the progress track: center the controls in the lower half.
@@ -1602,6 +1604,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         playbackRow.directionalLayoutMargins = Self.homeControlMetrics(compact: false).margins
         playbackRow.translatesAutoresizingMaskIntoConstraints = false
         let controlCard = DerPlayHomeControlCard(frame: .zero)
+        homeControlCard = controlCard
         controlCard.translatesAutoresizingMaskIntoConstraints = false
         homeContainer.addSubview(controlCard)
         homeContainer.addSubview(playbackRow)
@@ -2006,14 +2009,31 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         sameDevice.onArtwork = { [weak self] data in
             guard let self, self.nativeArtworkWireData != data else { return }
             self.nativeArtworkWireData = data
-            let image = data.flatMap(Self.decodeCarPlayArtwork)
-            // Compare the normalized thumbnail, not metadata in the wire file.
-            let normalized = image?.pngData()
-            if data != nil && normalized == nil { self.log("iAP2 artwork image decode failed") }
-            guard self.nativeArtworkData != normalized else { return }
-            self.nativeArtworkData = normalized
-            self.nativeArtworkImage = normalized == nil ? nil : image
-            self.refreshHomeBackdrop()
+            if let data {
+                self.artworkClearGeneration = UUID()
+                guard let image = Self.decodeCarPlayArtwork(data), let normalized = image.pngData() else {
+                    // A malformed replacement is not an instruction to clear the
+                    // previous valid cover. Keep it until a real clear/stop.
+                    self.log("iAP2 artwork image decode failed; retaining prior cover")
+                    return
+                }
+                guard self.nativeArtworkData != normalized else { return }
+                self.nativeArtworkData = normalized
+                self.nativeArtworkImage = image
+                self.refreshHomeBackdrop()
+            } else if self.running || self.waitingForNetwork {
+                // Incremental metadata can briefly clear artwork between tracks.
+                // Allow a replacement to arrive without flashing default red.
+                let generation = UUID()
+                self.artworkClearGeneration = generation
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                    guard let self, self.artworkClearGeneration == generation,
+                          self.nativeArtworkWireData == nil else { return }
+                    self.clearNativeHomeArtwork()
+                }
+            } else {
+                self.clearNativeHomeArtwork()
+            }
         }
         sameDevice.onStage = { [weak self] message in
             guard let self, self.running, !self.displayedVideo, !self.sourceVideoReadyForAutomation else { return }
@@ -4949,6 +4969,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         displayedVideo = false
         homeOutputPicture = nil
         receiver.onListening = nil; bluetooth.stop(); sameDevice.stop(); controlBrowser.stop(); receiver.stop()
+        clearNativeHomeArtwork()
         receiverBrowser.stop()
         modeControl.isEnabled = true
         UIApplication.shared.isIdleTimerDisabled = false; setEditing(true)
@@ -6751,6 +6772,14 @@ extension ReceiverViewController {
         refreshHomeBackdrop(force: true)
     }
 
+    private func clearNativeHomeArtwork() {
+        artworkClearGeneration = UUID()
+        nativeArtworkWireData = nil
+        nativeArtworkData = nil
+        nativeArtworkImage = nil
+        refreshHomeBackdrop()
+    }
+
     private func refreshHomeBackdrop(force: Bool = false) {
         guard UIApplication.shared.applicationState == .active else { return }
         let useArtwork = nativeArtworkImage != nil
@@ -7308,6 +7337,18 @@ extension ReceiverViewController {
                 .guide(CWL("锁屏风格背景"), icon: ("music.note", .systemPurple),
                        CWL("仅从 CarPlay 原生 iAP2 会话接收专辑图；没有封面时使用自定义图片。实验开关需停止后重新启动 CarPlay 生效。"))
             ]
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, macCatalyst 26.0, *) {
+                let glass = ChoiceMenu(items: [CWL("透明玻璃") + " (Clear)", CWL("标准玻璃") + " (Regular)"], wrapsTitle: true)
+                glass.selectedSegmentIndex = UserDefaults.standard.bool(forKey: DerPlayHomeControlCard.regularGlassPreferenceKey) ? 1 : 0
+                glass.addAction(UIAction { [weak self, weak glass] _ in
+                    guard let glass else { return }
+                    UserDefaults.standard.set(glass.selectedSegmentIndex == 1, forKey: DerPlayHomeControlCard.regularGlassPreferenceKey)
+                    self?.homeControlCard?.refreshGlassStyle()
+                }, for: .valueChanged)
+                rows.append(.control(CWL("主页玻璃材质"), icon: ("square.on.square", .systemGray), glass))
+            }
+            #endif
             if let data = customHomeBackdrop, let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image)
                 thumbnail.contentMode = .scaleAspectFill
