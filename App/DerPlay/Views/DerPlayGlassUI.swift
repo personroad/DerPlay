@@ -394,7 +394,7 @@ private enum DerPlayArtworkColorField {
     private let artwork = UIImageView()
     private let gradient = CAGradientLayer()
     let backdropID: UUID
-    private(set) var titleOpacity: CGFloat = 0.88
+    private(set) var titleOpacity: CGFloat = 0.72
 
     init(_ backdrop: DerPlayGlassDashboardState.Backdrop) {
         backdropID = backdrop.id
@@ -415,7 +415,7 @@ private enum DerPlayArtworkColorField {
             Self.blurredArtwork(image) { maximumLuma in
                 // Use the actual normalized color field, not the raw cover.
                 // Higher luminance needs more opaque white for legibility.
-                self.titleOpacity = CGFloat(0.84 + 0.16 * min(1, max(0, (maximumLuma - 65) / 60)))
+                self.titleOpacity = CGFloat(0.60 + 0.20 * min(1, max(0, (maximumLuma - 55) / 65)))
             }
         }
         addSubview(artwork)
@@ -577,6 +577,7 @@ private enum DerPlayArtworkColorField {
         var browserAddressCopied = false
     }
     @Published var mode = ""
+    @Published var profileMatched = false
     @Published var splitPreview = false
     @Published var informationHeight: CGFloat = 96
     @Published var locked = false
@@ -633,16 +634,16 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: isConnection ? "star" : "gearshape")
+            Image(systemName: isConnection ? "gearshape" : (state.profileMatched ? "star.fill" : "star"))
                 .font(.system(size: 22, weight: .regular))
                 .foregroundStyle(Color.white)
                 .frame(width: 52, height: 52)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(isConnection ? CWL("连接") : CWL("设置")))
-        .accessibilityIdentifier(isConnection ? "derplay.home.connection" : "derplay.home.settings")
-        .accessibilityValue(Text(isConnection ? state.mode : ""))
+        .accessibilityLabel(Text(isConnection ? CWL("连接与软件设置") : CWL("配置收藏")))
+        .accessibilityIdentifier(isConnection ? "derplay.home.settings" : "derplay.home.profiles")
+        .accessibilityValue(Text(isConnection ? state.mode : (state.profileMatched ? CWL("已收藏") : CWL("未保存"))))
     }
 }
 
@@ -678,35 +679,36 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
     var body: some View {
         line.hidden()
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .leading) {
+            .frame(maxWidth: .infinity, alignment: .center)
+            .overlay {
                 GeometryReader { proxy in
                     let overflow = max(0, textWidth - proxy.size.width)
-                    if reduceMotion {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            line.fixedSize(horizontal: true, vertical: false)
-                        }
-                    } else {
-                        ZStack(alignment: .leading) {
-                            line.fixedSize(horizontal: true, vertical: false)
-                                .background {
-                                    GeometryReader { geometry in
-                                        Color.clear.preference(key: HomeMarqueeWidthKey.self, value: geometry.size.width)
-                                    }
+                    ZStack(alignment: .center) {
+                        line.fixedSize(horizontal: true, vertical: false)
+                            .background {
+                                GeometryReader { geometry in
+                                    Color.clear.preference(key: HomeMarqueeWidthKey.self, value: geometry.size.width)
                                 }
-                                .hidden()
-                            if overflow > 0.5 {
+                            }
+                            .hidden()
+                        if overflow > 0.5 {
+                            if reduceMotion {
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    line.fixedSize(horizontal: true, vertical: false)
+                                }
+                            } else {
                                 TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: scenePhase != .active)) { context in
                                     line.fixedSize(horizontal: true, vertical: false)
                                         .offset(x: offset(at: context.date, overflow: overflow))
+                                        .frame(width: proxy.size.width, alignment: .leading)
                                 }
-                            } else {
-                                line.fixedSize(horizontal: true, vertical: false)
                             }
+                        } else {
+                            line.fixedSize(horizontal: true, vertical: false)
                         }
-                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
-                        .clipped()
                     }
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .center)
+                    .clipped()
                 }
             }
             .onPreferenceChange(HomeMarqueeWidthKey.self) { textWidth = $0 }
@@ -743,12 +745,12 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
                             Text(lyrics[index])
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.white)
-                                .multilineTextAlignment(.leading)
+                                .multilineTextAlignment(.center)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.7)
                         }
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
                         .frame(height: rowHeight)
                         .opacity(reduceMotion ? (relative == 0 ? 1 : 0) : Double(max(0, 1 - abs(distance) * 0.72)))
                         .offset(y: distance * rowHeight)
@@ -777,25 +779,25 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
     let onMeasured: (DerPlayDashboardMeasurement) -> Void
 
     private var rows: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .center, spacing: 6) {
             // The selected mode now lives in the player control card; avoid
             // repeating it in the status area, including split portrait mode.
             ForEach(Array(state.statusLines.enumerated()), id: \.offset) { _, line in
                 if state.needsCertificate && line == CWL("需要导入 MFi 证书") {
                     Button(action: importCertificate) {
-                        HStack {
-                            DerPlayHomeMarquee(text: line, font: .subheadline)
-                            Spacer(minLength: 4)
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                        }
+                        DerPlayHomeMarquee(text: line, font: .subheadline)
+                            .padding(.horizontal, 16)
+                            .overlay(alignment: .trailing) {
+                                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                            }
                         .foregroundStyle(.white.opacity(0.78))
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 } else {
                     DerPlayHomeMarquee(text: line, font: .subheadline)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
             // Browser-only action follows the three canonical status rows.
@@ -804,7 +806,7 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
                     copyBrowserAddress(address)
                 } label: {
                     DerPlayHomeMarquee(text: state.browserAddressCopied ? CWL("访问地址已复制") : label, font: .subheadline)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -813,7 +815,7 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 4)
-        .frame(minHeight: 24, alignment: .topLeading)
+        .frame(minHeight: 24, alignment: .top)
         .background {
             Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
                 value: DerPlayDashboardMeasurement(baseHeight: 24))
@@ -841,7 +843,7 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
                 ScrollView(.vertical, showsIndicators: true) {
                     rows
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, alignment: .top)
                         .background {
                             GeometryReader { proxy in
                                 Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
@@ -852,7 +854,7 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
-               alignment: .topLeading)
+               alignment: .top)
         .clipped()
         .transaction { transaction in
             transaction.animation = nil
@@ -1298,8 +1300,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private func updatePlaybackBacking() {
         button.layer.cornerRadius = button.bounds.height / 2
         button.layer.cornerCurve = .continuous
-        // The filled semantic action sits above the one glass card.
-        // UIButton.Configuration owns the capsule; no second glass lens.
+        // UIButton.Configuration owns the semantic glass capsule or solid fallback.
         button.backgroundColor = .clear
     }
     func updateButtonAppearance() {

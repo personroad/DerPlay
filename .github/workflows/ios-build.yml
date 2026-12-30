@@ -59,6 +59,9 @@ jobs:
       - name: 首页液态玻璃布局检查
         timeout-minutes: 3
         run: python3 -u Tools/ci_run.py --name home-glass-dock --timeout 90 --log build/ci/home-glass-dock.log -- python3 -u Tools/test_home_glass_dock.py
+      - name: 连接配置收藏与隐私隔离
+        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name connection-profiles --timeout 120 --log build/ci/connection-profiles.log -- python3 -u Tools/test_connection_profiles.py
       - name: CarPlay原生协议恢复及首页圆角隔离检查
         timeout-minutes: 3
         run: python3 -u Tools/ci_run.py --name native-corner-mask --timeout 90 --log build/ci/native-corner-mask.log -- python3 -u Tools/test_native_corner_mask.py

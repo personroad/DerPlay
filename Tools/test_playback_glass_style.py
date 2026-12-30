@@ -10,7 +10,9 @@ controller = (root / "App/DerPlay/UI/ReceiverViewController.swift").read_text()
 coordinator = (root / "App/DerPlay/Coordinators/DerPlayShellCoordinator.swift").read_text()
 palette = (root / "App/DerPlay/Views/DerPlayGlassUI.swift").read_text()
 
-assert 'startButton.configuration = .filled()' in controller  # one glass card, solid primary
+assert 'startButton.configuration = .filled()' in controller  # initial/fallback configuration
+assert 'let glass =' in controller and 'var configuration = glass ?? .filled()' in controller
+assert 'nativeButtonConfiguration(prominent: true)' in controller
 assert 'startButton.tintAdjustmentMode = .normal' in controller
 assert 'startButton.backgroundColor = .clear' in controller
 assert 'startButton.configuration?.cornerStyle = .capsule' in controller
@@ -32,4 +34,4 @@ assert "playbackContent.alpha =" not in palette
 app = plistlib.loads((root / 'App/Info.plist').read_bytes())
 project = (root / 'DerPlay.xcodeproj/project.pbxproj').read_text()
 assert re.findall(r'CURRENT_PROJECT_VERSION = "([^"]+)"', project) == [app['CFBundleVersion']] * 2
-print("PASS: native filled playback above single glass card, icon-only playback, semantic colors, fallback and App/Widget build alignment (static only)")
+print("PASS: native prominent glass playback with filled fallback, icon-only playback, semantic colors, fallback and App/Widget build alignment (static only)")

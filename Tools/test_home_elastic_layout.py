@@ -8,7 +8,7 @@ vc=(root/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 model=shell.split('struct DerPlayHomeElasticLayout: Equatable {',1)[1].split('// Hosts the unchanged R518 views.',1)[0]
 assert 'homePreviewSourceAspect' in vc and 'appliedHomeElasticLayout != next' in vc
 assert 'scroll.leadingAnchor.constraint(equalTo: homeSafeAreaGuide.leadingAnchor)' in vc
-assert 'titleLabel.heightAnchor.constraint(equalToConstant: 52)' in vc
+assert 'titleLabel.heightAnchor.constraint(equalToConstant: 40)' in vc
 assert 'UIAccessibility.isReduceMotionEnabled' in vc
 assert 'setDashboardLayoutHeight(presentation.informationHeight)' in vc
 assert 'naturalInformation: derPlayShell.dashboardNaturalHeight' in vc
@@ -33,7 +33,7 @@ for (width,height,top,bottom,left,right) in screens {
  let card: CGFloat=safeH<300 ? 144 : 168
  for a in ratios { for natural in [CGFloat(52),96,120,200,400] { for minimum in [CGFloat(52),70,96] { for vehicle in [CGFloat(0),64,160] {
    let p=DerPlayHomeElasticLayout.resolve(aspect:a,columnWidth:w,safeWidth:safeW,safeHeight:safeH,cardHeight:card,naturalInformation:natural,minimumInformation:minimum,vehicleHeight:vehicle)
-   precondition((22...44).contains(p.titleSize) && p.titleHeight == p.titleSize+8)
+   precondition((20...32).contains(p.titleSize) && p.titleHeight == p.titleSize+8)
    precondition((8...24).contains(p.titleTop) && (12...48).contains(p.cardBottom))
    precondition(p.informationHeight >= minimum && p.informationHeight <= max(96,natural,minimum))
    precondition(p.rowWidth>0 && p.rowWidth <= w && !p.rotated && abs(p.rowAspect-a)<1e-9)
@@ -54,11 +54,11 @@ func portrait(_ h:CGFloat,_ a:CGFloat)->DerPlayHomeElasticLayout {
  DerPlayHomeElasticLayout.resolve(aspect:a,columnWidth:361,safeWidth:393,safeHeight:h,cardHeight:168,naturalInformation:96,minimumInformation:52,vehicleHeight:0)
 }
 let wide=portrait(759,720/1280)
-precondition(wide.titleSize==44 && wide.cardBottom==48 && wide.rowWidth==361 && !wide.split)
+precondition(wide.titleSize==32 && wide.cardBottom==48 && wide.rowWidth==361 && !wide.split)
 let tall=portrait(759,1108/830)
 precondition(tall.rowWidth>300 && !tall.split)
 let narrow=portrait(759,1280/720)
-precondition(narrow.rowWidth>174 && !narrow.split && narrow.titleSize==22 && narrow.informationHeight==52)
+precondition(narrow.rowWidth>174 && !narrow.split && narrow.titleSize==20 && narrow.informationHeight==52)
 // Progressively tighter height cannot enlarge any discretionary chrome or video.
 var prior=portrait(1000,1.78)
 for h in stride(from:CGFloat(999),through:240,by:-1) {

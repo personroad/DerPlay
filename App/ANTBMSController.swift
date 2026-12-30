@@ -131,19 +131,7 @@ final class ANTBMSController: NSObject {
         bmsPosition.reappliesSelection = true
         bmsPosition.addTarget(self, action: #selector(bmsCardPositionChanged), for: .valueChanged)
         bmsCardBackground.addTarget(self, action: #selector(bmsCardAppearanceChanged), for: .valueChanged)
-        bmsCardConfiguration = ANTBMSCardConfiguration(
-            savedFields: UserDefaults.standard.stringArray(forKey: "antBMSCardFields"),
-            sizeRawValue: UserDefaults.standard.object(forKey: "antBMSCardSize") as? Int,
-            positionRawValue: UserDefaults.standard.object(forKey: "antBMSPosition") as? Int,
-            backgroundRawValue: UserDefaults.standard.object(forKey: "antBMSCardBackground") as? Int,
-            styleRawValue: UserDefaults.standard.object(forKey: "antBMSCardStyle") as? Int,
-            lossDisplayRawValue: UserDefaults.standard.object(forKey: "antBMSCardLoss") as? Int,
-            anchorX: UserDefaults.standard.object(forKey: "antBMSCardAnchorX") as? Double,
-            anchorY: UserDefaults.standard.object(forKey: "antBMSCardAnchorY") as? Double,
-            customSizeSaved: UserDefaults.standard.array(forKey: "antBMSCardCustomSize") as? [Int],
-            reservedPositionRawValue: UserDefaults.standard.object(forKey: "antBMSReservedPosition") as? Int,
-            reservedAnchorSaved: UserDefaults.standard.array(forKey: "antBMSReservedAnchor") as? [Double],
-            reservedStatusEnabled: UserDefaults.standard.object(forKey: "antBMSReservedStatus") as? Bool ?? false)
+        loadSavedBMSCardConfiguration()
         bmsReservedPosition.reappliesSelection = true
         bmsReservedPosition.selectedSegmentIndex = bmsCardConfiguration.reservedPosition.rawValue
         bmsReservedPosition.addAction(UIAction { [weak self] _ in
@@ -203,6 +191,49 @@ final class ANTBMSController: NSObject {
         bmsClient.onLog = { [weak self] message in self?.onLog?("BMS：" + message) }
         bmsClient.onChange = { [weak self] in self?.refreshBMS() }
         if bmsEnabledSwitch.isOn { bmsClient.start() }
+        refreshBMS()
+    }
+
+    private func loadSavedBMSCardConfiguration() {
+        bmsCardConfiguration = ANTBMSCardConfiguration(
+            savedFields: UserDefaults.standard.stringArray(forKey: "antBMSCardFields"),
+            sizeRawValue: UserDefaults.standard.object(forKey: "antBMSCardSize") as? Int,
+            positionRawValue: UserDefaults.standard.object(forKey: "antBMSPosition") as? Int,
+            backgroundRawValue: UserDefaults.standard.object(forKey: "antBMSCardBackground") as? Int,
+            styleRawValue: UserDefaults.standard.object(forKey: "antBMSCardStyle") as? Int,
+            lossDisplayRawValue: UserDefaults.standard.object(forKey: "antBMSCardLoss") as? Int,
+            anchorX: UserDefaults.standard.object(forKey: "antBMSCardAnchorX") as? Double,
+            anchorY: UserDefaults.standard.object(forKey: "antBMSCardAnchorY") as? Double,
+            customSizeSaved: UserDefaults.standard.array(forKey: "antBMSCardCustomSize") as? [Int],
+            reservedPositionRawValue: UserDefaults.standard.object(forKey: "antBMSReservedPosition") as? Int,
+            reservedAnchorSaved: UserDefaults.standard.array(forKey: "antBMSReservedAnchor") as? [Double],
+            reservedStatusEnabled: UserDefaults.standard.object(forKey: "antBMSReservedStatus") as? Bool ?? false)
+    }
+
+    var canRestoreConnectionPreferences: Bool { !receiving && !bmsClient.isConfirmingSelection && !bmsClient.isScanning }
+
+    /// Reload the existing settings owner after an explicit stopped-profile switch.
+    /// No new BLE protocol, credential store, or projection audio/transport path.
+    func reloadConnectionPreferences(previousID: String?, previousFamily: String?, previousEnabled: Bool) {
+        let defaults = UserDefaults.standard
+        let id = defaults.string(forKey: "antBMSPeripheral")
+        let family = id.flatMap { defaults.string(forKey: "bmsFamily." + $0) }
+        let enabled = defaults.bool(forKey: "antBMSEnabled")
+        if previousEnabled && !enabled { bmsClient.stop() }
+        if previousID != id || previousFamily != family {
+            bmsClient.restoreSelection(id: id.flatMap(UUID.init(uuidString:)), name: defaults.string(forKey: "antBMSName"), family: family)
+        }
+        bmsEnabledSwitch.isOn = enabled
+        bmsOverlaySwitch.isOn = defaults.object(forKey: "bmsOverlayOutput") as? Bool ?? true
+        loadSavedBMSCardConfiguration()
+        bmsReservedPosition.selectedSegmentIndex = bmsCardConfiguration.reservedPosition.rawValue
+        bmsCardStyleControl.selectedSegmentIndex = bmsCardConfiguration.style.rawValue
+        bmsLossControl.selectedSegmentIndex = bmsCardConfiguration.lossDisplay.rawValue
+        bmsPosition.selectedSegmentIndex = bmsCardConfiguration.position.rawValue
+        bmsCardBackground.selectedSegmentIndex = bmsCardConfiguration.background.rawValue
+        syncBMSSizeControls()
+        for (field, control) in bmsFieldSwitches { control.isOn = bmsCardConfiguration.fields.contains(field) }
+        if enabled && !previousEnabled { bmsClient.start() }
         refreshBMS()
     }
 

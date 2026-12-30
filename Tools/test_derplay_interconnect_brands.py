@@ -16,7 +16,7 @@ assert len(order)==71 and order[:4]==['browser','carLinkDirect','carLife','autom
 assert order[-7:]==['wuyangNWF150','storr500','vogeDS625X','cfmoto450MT','cfmoto450NK','cfmoto675NK','cfmoto800NKAdvanced'] and groups['高金']==['storr500']
 assert groups['春风'][-4:]==order[-4:], 'experimental MotoPlay modes must use the existing CFMOTO brand row'
 # The quick selector and interconnect page must classify the same CFMOTO modes.
-quick=s.split('fileprivate func configureSettingsControls()',1)[1].split('headUnitOutput.groups',1)[0]
+quick=s.split('fileprivate func configureSettingsControls(installActions: Bool = true)',1)[1].split('headUnitOutput.groups',1)[0]
 quick_cfmoto=re.search(r'CWL\("春风"\), \[([^\]]+)\]',quick)
 assert quick_cfmoto and re.findall(r'\.(\w+)',quick_cfmoto[1])==groups['春风']
 assert not {'easyConnGeneric','easyConnGenericLegacy','easyConnGenericAuto'}.intersection(order)

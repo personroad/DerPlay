@@ -560,6 +560,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let bluetoothSetupSwitch = UISwitch()
     private var needsNetworkDetails: Bool { modeControl.selectedSegmentIndex != 0 || bluetoothSetupSwitch.isOn }
     private let startButton = UIButton(type: .system)
+    private var playbackUsesGlass = false
+    private let connectionProfiles = DerPlayConnectionProfileStore()
+    private var profileRefreshWork: DispatchWorkItem?
+    private weak var profileNavigation: DerPlayGlassNavigationController?
+    private var opensSoftwareAfterConnectionClose = false
     private let homeControlProgressView = DerPlayHomeConnectionProgressView()
     private let homeControlModeTapButton = UIButton(type: .system)
     // One real, live home composition. UIKit rotates its ancestor; only its
@@ -1212,6 +1217,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         logScreenCaptureDiagnostics("viewDidAppear")
         homePreviewHasAppeared = true
         if !running, !physicalSafeArea.isCalibrating { modeChanged() }
+        refreshConnectionProfilePresentation()
         if usesLocalPhysicalSafeArea, let scene = viewIfLoaded?.window?.windowScene {
             physicalSafeArea.prepareLocalDisplayGeometry(for: scene)
             updateVideoAspect()
@@ -1313,6 +1319,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         openNetworkSwitch.isOn = selectedPreset?.isOpen ?? false
         channelField.keyboardType = .numberPad
         channelField.placeholder = CWL("默认 36，一般无需修改")
+        bluetoothSetupSwitch.isOn = UserDefaults.standard.bool(forKey: "derplay.profile.bluetoothSetup")
         bluetoothSetupSwitch.addTarget(self, action: #selector(modeChanged), for: .valueChanged)
         modeControl.selectedSegmentIndex = UIDevice.current.userInterfaceIdiom == .phone ? 1 : 0
         modeControl.isHidden = UIDevice.current.userInterfaceIdiom == .phone
@@ -1376,8 +1383,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         applySoftwareAppearance()
         refreshVideoOutputSummary()
 
-        // Native filled semantic action above the single glass card.
+        // User-selected native prominent tinted glass, with the original filled fallback.
         startButton.configuration = .filled()
+        refreshPlaybackGlassConfiguration()
         startButton.tintAdjustmentMode = .normal
         setPlaybackActionTitle(CWL("启动本机 CarPlay"))
         startButton.addTarget(self, action: #selector(connectionPlaybackTapped), for: .touchUpInside)
@@ -1588,7 +1596,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             titleLabel.centerXAnchor.constraint(equalTo: derPlayTitle.centerXAnchor),
             titleLabel.centerYAnchor.constraint(equalTo: derPlayTitle.centerYAnchor),
             titleLabel.widthAnchor.constraint(equalTo: derPlayTitle.widthAnchor),
-            titleLabel.heightAnchor.constraint(equalToConstant: 52)
+            titleLabel.heightAnchor.constraint(equalToConstant: 40)
         ])
         homeContainer.addSubview(derPlayTitle)
         logView.isEditable = false; logView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
@@ -1612,7 +1620,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let connectionHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: true,
             action: { [weak self] in self?.openConnectionLayer() })
         let settingsHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: false,
-            action: { [weak self] in self?.revealSettings() })
+            action: { [weak self] in self?.openConnectionProfiles() })
         let connectionButton = connectionHost.view!
         let settingsButton = settingsHost.view!
         let leftControlGap = UIView()
@@ -1721,7 +1729,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         // may reclaim that spacing before compressing the scroll viewport.
         let titleTop = derPlayTitle.topAnchor.constraint(equalTo: homeSafeAreaGuide.topAnchor, constant: 24)
         titleTop.priority = .defaultHigh
-        let titleHeight = derPlayTitle.heightAnchor.constraint(equalToConstant: 52)
+        let titleHeight = derPlayTitle.heightAnchor.constraint(equalToConstant: 40)
         let cardBottom = playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -48)
         // In exceptionally short windows the safe-area boundary and usable
         // controls take priority over the preferred lower margin.
@@ -1775,6 +1783,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             return navigation.parent === self && navigation.presentedViewController == nil && navigation.transitionCoordinator == nil
         }
         refreshHomePlaybackMaterial()
+        NotificationCenter.default.addObserver(self, selector: #selector(playbackTransparencyChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(connectionProfilePreferencesChanged), name: UserDefaults.didChangeNotification, object: nil)
         receiver.onLog = { [weak self] in self?.log($0) }; bluetooth.onLog = { [weak self] in self?.log($0) }
         receiver.onStartupMilestone = { [weak self] in self?.sameDevice.noteStartupMilestone($0) }
         receiver.onControlVerified = { [weak self] in self?.sameDevice.didVerifyControl() }
@@ -2132,6 +2142,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         loadIdentity()
         loadWiFiPassword()
         modeChanged()
+        refreshConnectionProfilePresentation()
         #if targetEnvironment(macCatalyst)
         log(CWL("正在 Mac Catalyst 上运行原生 UIKit 接收端"))
         #elseif targetEnvironment(simulator)
@@ -2702,12 +2713,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             elasticHomeTitleTop?.constant = presentation.titleTop
             elasticHomeTitleHeight?.constant = presentation.titleHeight
             elasticHomeCardBottom?.constant = -presentation.cardBottom
-            let scale = presentation.titleSize / 44
+            let scale = presentation.titleSize / 32
             // Transform the fixed-size label rather than swapping fonts mid-
             // animation. UIKit interpolates this with the other constraints.
+            elasticHomeTitleLabel?.minimumScaleFactor = min(1, 20 / max(20, presentation.titleSize))
             elasticHomeTitleLabel?.transform = CGAffineTransform(scaleX: scale, y: scale)
             derPlayShell.setDashboardLayoutHeight(presentation.informationHeight)
-            LocalDiagnosticLog.append(String(format: "Home elastic v253 title=%.0fpt top=%.0fpt info=%.0fpt cardBottom=%.0fpt preview=%.1fx%.1fpt split=%@", Double(presentation.titleSize), Double(presentation.titleTop), Double(presentation.informationHeight), Double(presentation.cardBottom), Double(presentation.rowWidth), Double(presentation.rowWidth * presentation.rowAspect), presentation.split ? "yes" : "no"))
+            LocalDiagnosticLog.append(String(format: "Home elastic v254 title=%.0fpt top=%.0fpt info=%.0fpt cardBottom=%.0fpt preview=%.1fx%.1fpt split=%@", Double(presentation.titleSize), Double(presentation.titleTop), Double(presentation.informationHeight), Double(presentation.cardBottom), Double(presentation.rowWidth), Double(presentation.rowWidth * presentation.rowAspect), presentation.split ? "yes" : "no"))
         }
         let aspectChanged = inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
         let widthChanged = homePreviewWidthConstraint.map { abs($0.constant - presentation.rowWidth) > 0.5 } ?? false
@@ -5256,6 +5268,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         ensureInstrumentAutoStartTimer()
         if UIDevice.current.userInterfaceIdiom == .phone { modeControl.selectedSegmentIndex = 1 }
         UserDefaults.standard.set(modeControl.selectedSegmentIndex, forKey: "connectionMode")
+        UserDefaults.standard.set(bluetoothSetupSwitch.isOn, forKey: "derplay.profile.bluetoothSetup")
         let local = modeControl.selectedSegmentIndex == 1
         let remote = modeControl.selectedSegmentIndex == 2
         receiverBrowser.stop(); remoteTarget = nil
@@ -5682,7 +5695,7 @@ extension ReceiverViewController: CXCallObserverDelegate {
 extension ReceiverViewController {
     /// Initial values and change handlers for every setting control. The controls live on the
     /// settings pages; the rest of this controller reads them directly.
-    fileprivate func configureSettingsControls() {
+    fileprivate func configureSettingsControls(installActions: Bool = true) {
         let brands: [(String, [HeadUnitOutput])] = [
             (CWL("九号"), [.ninebot43, .ninebot, .ninebotSeven]),
             (CWL("台铃"), [.tailing, .tailingSeven]),
@@ -5705,16 +5718,16 @@ extension ReceiverViewController {
         let automaticStartEnabled = UserDefaults.standard.bool(forKey: "experimentalInstrumentAutoStart")
         for control in [instrumentAutoStartSwitch, connectionAutoStartSwitch] {
             control.isOn = automaticStartEnabled
-            control.addTarget(self, action: #selector(instrumentAutoStartChanged(_:)), for: .valueChanged)
+            if installActions { control.addTarget(self, action: #selector(instrumentAutoStartChanged(_:)), for: .valueChanged) }
         }
         debugModeSwitch.isOn = LocalDiagnosticLog.isDebugModeEnabled
-        debugModeSwitch.addTarget(self, action: #selector(debugModeChanged), for: .valueChanged)
+        if installActions { debugModeSwitch.addTarget(self, action: #selector(debugModeChanged), for: .valueChanged) }
         let defaults = UserDefaults.standard
         displaySettings.applyBrowserDefaultIfNeeded()
         orientationControl.selectedSegmentIndex = defaults.bool(forKey: "portraitDisplay") ? 1 : 0
-        orientationControl.addTarget(self, action: #selector(orientationChanged), for: .valueChanged)
+        if installActions { orientationControl.addTarget(self, action: #selector(orientationChanged), for: .valueChanged) }
         carLifeDirectionControl.selectedSegmentIndex = ProjectionConfigurationPolicy.CarLifeCanvasDirection(rawValue: defaults.integer(forKey: "derplay.carLife.canvasDirection"))?.rawValue ?? 0
-        carLifeDirectionControl.addTarget(self, action: #selector(carLifeDirectionChanged), for: .valueChanged)
+        if installActions { carLifeDirectionControl.addTarget(self, action: #selector(carLifeDirectionChanged), for: .valueChanged) }
         let display = displaySettings.load(defaultIconWidthMM: ProjectionDisplayCompatibility.defaultWidthPhysicalMM)
         resolutionControl.selectedSegmentIndex = display.resolutionIndex
         aspectRatioControl.selectedSegmentIndex = display.aspectRatioIndex
@@ -5722,7 +5735,7 @@ extension ReceiverViewController {
         frameRateControl.selectedSegmentIndex = display.frameRateIndex
         let savedGenericFPS = defaults.integer(forKey: "derplay.genericEasyConn.maxFPS")
         easyConnFPSControl.selectedSegmentIndex = savedGenericFPS == 0 ? 2 : (savedGenericFPS == 60 ? 1 : 0)
-        easyConnFPSControl.addTarget(self, action: #selector(easyConnFPSChanged), for: .valueChanged)
+        if installActions { easyConnFPSControl.addTarget(self, action: #selector(easyConnFPSChanged), for: .valueChanged) }
         codecControl.selectedSegmentIndex = display.codecIndex
         iconSizeControl.selectedSegmentIndex = ReceiverConfiguration.iconSizes.firstIndex { $0.widthMM == display.iconWidthMM } ?? 1
         performanceControl.selectedSegmentIndex = BrowserPerformance.allCases.firstIndex(of:
@@ -5731,26 +5744,26 @@ extension ReceiverViewController {
         showTouchesSwitch.isOn = display.showTouches
         let displayControls: [UIControl] = [resolutionControl, aspectRatioControl, sizeModeControl, frameRateControl, codecControl, iconSizeControl,
                                             performanceControl, autoRestartSwitch, showTouchesSwitch]
-        displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) }
+        if installActions { displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) } }
         passwordField.isSecureTextEntry = true
         httpsMode.selectedSegmentIndex = HTTPSConfiguration.mode.rawValue
-        httpsMode.addTarget(self, action: #selector(httpsModeChanged), for: .valueChanged)
+        if installActions { httpsMode.addTarget(self, action: #selector(httpsModeChanged), for: .valueChanged) }
         httpsDomainField.text = HTTPSConfiguration.domain
         httpsDomainField.keyboardType = .URL
         httpsTokenField.isSecureTextEntry = true
         httpsStatus.text = CWL("修改地址或证书后，重新启动 CarPlay 生效。")
         httpsTokenField.text = (try? HTTPSConfiguration.secret("duckToken")).flatMap { String(data: $0, encoding: .utf8) }
-        httpsDomainField.addTarget(self, action: #selector(saveHTTPSFields), for: .editingDidEnd)
-        httpsTokenField.addTarget(self, action: #selector(saveHTTPSFields), for: .editingDidEnd)
+        if installActions { httpsDomainField.addTarget(self, action: #selector(saveHTTPSFields), for: .editingDidEnd) }
+        if installActions { httpsTokenField.addTarget(self, action: #selector(saveHTTPSFields), for: .editingDidEnd) }
         passwordField.textContentType = .password
         ipField.keyboardType = .decimalPad
         // Older timing-only preferences still map to the existing DerPlay switch.
         let legacyPiPTiming = defaults.object(forKey: "pictureInPictureTiming") as? Int
         pictureInPictureSwitch.isOn = defaults.object(forKey: "pictureInPictureEnabled") as? Bool
             ?? legacyPiPTiming.map { $0 > 0 } ?? true
-        pictureInPictureSwitch.addTarget(self, action: #selector(pictureInPictureSwitchChanged), for: .valueChanged)
+        if installActions { pictureInPictureSwitch.addTarget(self, action: #selector(pictureInPictureSwitchChanged), for: .valueChanged) }
         automaticVehiclePresetUpdate.isOn = defaults.object(forKey: Self.vehiclePresetAutoUpdateKey) as? Bool ?? true
-        automaticVehiclePresetUpdate.addTarget(self, action: #selector(vehiclePresetUpdateSwitchChanged), for: .valueChanged)
+        if installActions { automaticVehiclePresetUpdate.addTarget(self, action: #selector(vehiclePresetUpdateSwitchChanged), for: .valueChanged) }
         reloadVehiclePresets()
         let savedOutput = defaults.object(forKey: "headUnitOutputV2") as? Int
         let previousOutput = defaults.object(forKey: "headUnitOutput") as? Int
@@ -5775,88 +5788,90 @@ extension ReceiverViewController {
             // Persist the single EasyConn entry without carrying over a retired protocol choice.
             defaults.set(HeadUnitOutput.automotiveEasyConn.rawValue, forKey: "headUnitOutputV2")
         }
-        headUnitOutput.addTarget(self, action: #selector(headUnitOutputChanged), for: .valueChanged)
+        if installActions { headUnitOutput.addTarget(self, action: #selector(headUnitOutputChanged), for: .valueChanged) }
         for (field, key) in [(zeehoAddressField, "zeehoAddress"), (zeehoSEPlusAddressField, "zeehoSEPlusAddress"), (qjZeehoAddressField, "qjZeehoAddress")] {
             field.text = defaults.string(forKey: key) ?? "192.168.0.1"
             field.keyboardType = .decimalPad
-            field.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+            if installActions { field.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         }
         zeehoSEPlusAutomaticSwitch.isOn = defaults.object(forKey: "zeehoSEPlusAutomaticAddress") as? Bool ?? true
-        zeehoSEPlusAutomaticSwitch.addTarget(self, action: #selector(zeehoAutomaticAddressChanged), for: .valueChanged)
+        if installActions { zeehoSEPlusAutomaticSwitch.addTarget(self, action: #selector(zeehoAutomaticAddressChanged), for: .valueChanged) }
         zeeho62AutomaticSwitch.isOn = defaults.object(forKey: "zeeho62AutomaticAddress") as? Bool ?? true
-        zeeho62AutomaticSwitch.addTarget(self, action: #selector(zeehoAutomaticAddressChanged), for: .valueChanged)
+        if installActions { zeeho62AutomaticSwitch.addTarget(self, action: #selector(zeehoAutomaticAddressChanged), for: .valueChanged) }
         let savedZeehoFrameRate = ZeehoFrameRate(rawValue: defaults.integer(forKey: "zeehoSEPlusFrameRate")) ?? .fps30
         zeehoSEPlusFrameRateControl.selectedSegmentIndex = ZeehoFrameRate.allCases.firstIndex(of: savedZeehoFrameRate) ?? 1
-        zeehoSEPlusFrameRateControl.addTarget(self, action: #selector(zeehoFrameRateChanged), for: .valueChanged)
+        if installActions { zeehoSEPlusFrameRateControl.addTarget(self, action: #selector(zeehoFrameRateChanged), for: .valueChanged) }
         zeehoSEPlusCanvasControl.selectedSegmentIndex = (ZeehoCanvas(rawValue: defaults.integer(forKey: "zeehoSEPlusCanvas")) ?? .wide).rawValue
-        zeehoSEPlusCanvasControl.addTarget(self, action: #selector(zeehoVideoSettingsChanged), for: .valueChanged)
+        if installActions { zeehoSEPlusCanvasControl.addTarget(self, action: #selector(zeehoVideoSettingsChanged), for: .valueChanged) }
         zeehoSEPlusVideoModeControl.selectedSegmentIndex = (ZeehoVideoMode(rawValue: defaults.integer(forKey: "zeehoSEPlusVideoMode")) ?? .transcode).rawValue
         let savedAE4iFrameRate = ZeehoFrameRate(rawValue: defaults.integer(forKey: "zeehoAE4iFrameRate")) ?? .fps25
         zeehoAE4iFrameRateControl.selectedSegmentIndex = ZeehoFrameRate.allCases.firstIndex(of: savedAE4iFrameRate) ?? 0
-        zeehoAE4iFrameRateControl.addTarget(self, action: #selector(zeehoAE4iSettingsChanged), for: .valueChanged)
+        if installActions { zeehoAE4iFrameRateControl.addTarget(self, action: #selector(zeehoAE4iSettingsChanged), for: .valueChanged) }
         let savedAE4iBitrate = ZeehoBitrate(rawValue: defaults.integer(forKey: "zeehoAE4iBitrate")) ?? .auto
         zeehoAE4iBitrateControl.selectedSegmentIndex = ZeehoBitrate.allCases.firstIndex(of: savedAE4iBitrate) ?? 0
-        zeehoAE4iBitrateControl.addTarget(self, action: #selector(zeehoAE4iSettingsChanged), for: .valueChanged)
+        if installActions { zeehoAE4iBitrateControl.addTarget(self, action: #selector(zeehoAE4iSettingsChanged), for: .valueChanged) }
         let savedAE4iProfile = ZeehoEncodeProfile(rawValue: defaults.integer(forKey: "zeehoAE4iEncodeProfile")) ?? .baseline
         zeehoAE4iEncodeProfileControl.selectedSegmentIndex = ZeehoEncodeProfile.allCases.firstIndex(of: savedAE4iProfile) ?? 0
-        zeehoAE4iEncodeProfileControl.addTarget(self, action: #selector(zeehoAE4iSettingsChanged), for: .valueChanged)
-        zeehoSEPlusVideoModeControl.addTarget(self, action: #selector(zeehoVideoSettingsChanged), for: .valueChanged)
+        if installActions { zeehoAE4iEncodeProfileControl.addTarget(self, action: #selector(zeehoAE4iSettingsChanged), for: .valueChanged) }
+        if installActions { zeehoSEPlusVideoModeControl.addTarget(self, action: #selector(zeehoVideoSettingsChanged), for: .valueChanged) }
         for field in [eryaVideoPortField, eryaControlPortField] {
             field.keyboardType = .numberPad
-            field.addTarget(self, action: #selector(saveMotorcycleAddress), for: .editingDidEnd)
+            if installActions { field.addTarget(self, action: #selector(saveMotorcycleAddress), for: .editingDidEnd) }
         }
         motorcycleAddressField.keyboardType = .decimalPad
-        motorcycleAddressField.addTarget(self, action: #selector(saveMotorcycleAddress), for: .editingDidEnd)
+        if installActions { motorcycleAddressField.addTarget(self, action: #selector(saveMotorcycleAddress), for: .editingDidEnd) }
         loadMotorcycleAddress()
         eylinkAddressField.text = defaults.string(forKey: "eylinkAddress") ?? "192.168.43.1"
         eylinkAddressField.keyboardType = .decimalPad
-        eylinkAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        if installActions { eylinkAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         cfmotoAddressField.text = defaults.string(forKey: "cfmotoAddress") ?? "192.168.0.1"
         cfmotoAddressField.keyboardType = .decimalPad
-        cfmotoAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        if installActions { cfmotoAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         ninebotAddressField.text = defaults.string(forKey: "ninebotAddress") ?? "192.168.1.1"
         ninebotAddressField.keyboardType = .decimalPad
-        ninebotAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        if installActions { ninebotAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         ninebot43AddressField.text = defaults.string(forKey: "ninebot43Address") ?? "192.168.169.1"
         ninebot43AddressField.keyboardType = .decimalPad
-        ninebot43AddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        if installActions { ninebot43AddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         tailingAddressField.text = defaults.string(forKey: "tailingAddress") ?? "192.168.1.1"
         tailingSevenAddressField.text = defaults.string(forKey: "tailingSevenAddress") ?? ""
         tailingSevenAddressField.keyboardType = .decimalPad
-        tailingSevenAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        if installActions { tailingSevenAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         tailingAddressField.keyboardType = .decimalPad
-        tailingAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        if installActions { tailingAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         defaults.register(defaults: [Self.ninebotVehicleAutoWakeKey: true])
         ninebotVehicleAutoWakeSwitch.isOn = defaults.bool(forKey: Self.ninebotVehicleAutoWakeKey)
-        ninebotVehicleAutoWakeSwitch.addTarget(self, action: #selector(ninebotVehicleAutoWakeChanged), for: .valueChanged)
+        if installActions { ninebotVehicleAutoWakeSwitch.addTarget(self, action: #selector(ninebotVehicleAutoWakeChanged), for: .valueChanged) }
         loadZXMotoSettings()
         zxmotoAddressField.keyboardType = .decimalPad
-        zxmotoAddressField.addTarget(self, action: #selector(saveZXMotoSettings), for: .editingDidEnd)
+        if installActions { zxmotoAddressField.addTarget(self, action: #selector(saveZXMotoSettings), for: .editingDidEnd) }
         zxmotoPortField.keyboardType = .numberPad
-        zxmotoPortField.addTarget(self, action: #selector(saveZXMotoSettings), for: .editingDidEnd)
+        if installActions { zxmotoPortField.addTarget(self, action: #selector(saveZXMotoSettings), for: .editingDidEnd) }
         updateZxMotoStatus(CWL("等待启动 CarPlay。"))
         carLinkHeadUnitAddressField.text = defaults.string(forKey: "carLinkHeadUnitAddress")
         carLinkHeadUnitAddressField.keyboardType = .decimalPad
-        carLinkHeadUnitAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        if installActions { carLinkHeadUnitAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         updateCarLinkStatus(CWL("等待启动 CarPlay。"))
         carLifeAddressField.text = defaults.string(forKey: "carLifeAddress")
         carLifeAddressField.keyboardType = .decimalPad
-        carLifeAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        if installActions { carLifeAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd) }
         updateCarLifeStatus(CWL("等待启动 CarPlay。"))
         browserMapSwitch.isOn = defaults.bool(forKey: "browserInstrumentMap")
-        browserMapSwitch.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            UserDefaults.standard.set(self.browserMapSwitch.isOn, forKey: "browserInstrumentMap")
-        }, for: .valueChanged)
+        if installActions {
+            browserMapSwitch.addAction(UIAction { [weak self] _ in
+                guard let self else { return }
+                UserDefaults.standard.set(self.browserMapSwitch.isOn, forKey: "browserInstrumentMap")
+            }, for: .valueChanged)
+        }
         videoOutputSwitch.isOn = defaults.object(forKey: "videoOutputEnabled") as? Bool ?? true
-        videoOutputSwitch.addTarget(self, action: #selector(videoOutputToggled), for: .valueChanged)
+        if installActions { videoOutputSwitch.addTarget(self, action: #selector(videoOutputToggled), for: .valueChanged) }
         videoOutputPortField.text = String(defaults.object(forKey: "videoOutputPort") as? Int ?? 9888)
         secureVideoOutputPortField.text = (defaults.object(forKey: "secureVideoOutputPort") as? Int).map { String($0) }
         for (field, label) in [(videoOutputPortField, CWL("HTTP 端口")), (secureVideoOutputPortField, CWL("HTTPS 端口"))] {
             field.keyboardType = .numberPad
             field.accessibilityLabel = label
-            field.addTarget(self, action: #selector(videoOutputSettingChanged), for: .editingChanged)
-            field.addTarget(self, action: #selector(saveBrowserPorts), for: .editingDidEnd)
+            if installActions { field.addTarget(self, action: #selector(videoOutputSettingChanged), for: .editingChanged) }
+            if installActions { field.addTarget(self, action: #selector(saveBrowserPorts), for: .editingDidEnd) }
             let toolbar = UIToolbar()
             toolbar.items = [.flexibleSpace(), UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak field] _ in
                 field?.resignFirstResponder()
@@ -5864,11 +5879,11 @@ extension ReceiverViewController {
             toolbar.sizeToFit()
             field.inputAccessoryView = toolbar
         }
-        nameField.addTarget(self, action: #selector(receiverNameChanged), for: .editingDidEnd)
+        if installActions { nameField.addTarget(self, action: #selector(receiverNameChanged), for: .editingDidEnd) }
         channelField.keyboardType = .numberPad
         [nameField, ipField, ssidField, passwordField, channelField, carLifeAddressField, carLinkHeadUnitAddressField, tailingAddressField, tailingSevenAddressField, zxmotoAddressField, zxmotoPortField, ninebotAddressField, ninebot43AddressField, zeehoAddressField, zeehoSEPlusAddressField, qjZeehoAddressField, cfmotoAddressField, motorcycleAddressField, eryaVideoPortField, eryaControlPortField, eylinkAddressField, videoOutputPortField, secureVideoOutputPortField, httpsDomainField, httpsTokenField].forEach {
             $0.returnKeyType = .done
-            $0.addTarget($0, action: #selector(UIResponder.resignFirstResponder), for: .editingDidEndOnExit)
+            if installActions { $0.addTarget($0, action: #selector(UIResponder.resignFirstResponder), for: .editingDidEndOnExit) }
             if $0.inputAccessoryView == nil {
                 let field = $0
                 let toolbar = UIToolbar()
@@ -5880,6 +5895,7 @@ extension ReceiverViewController {
             }
         }
     }
+
 
     @objc private func saveHeadUnitOutput() {
         UserDefaults.standard.set(importedVehicle?.id, forKey: "importedVehiclePresetID")
@@ -6213,6 +6229,329 @@ extension ReceiverViewController {
         }
     }
 
+    // MARK: - Connection configuration favourites (presentation/preferences only)
+    private var canRestoreConnectionProfile: Bool {
+        connectionSettingsEditable && !wifiJoinPending && !wifiAddSavePending && !easyConnCanvasPreflightPending &&
+        easyConnDiscoveryToken == nil && !physicalSafeArea.isCalibrating && fullscreenContainer == nil &&
+        pendingProjectionCommand == nil && ninebotVehicle?.isPairing != true &&
+        (ninebotVehicle?.canChooseVehicle ?? true) && antBMS.canRestoreConnectionPreferences
+    }
+
+    private func captureConnectionProfile() throws -> DerPlayConnectionSnapshot {
+        let defaults = UserDefaults.standard
+        let network = WiFiPresetStore.selected().map {
+            DerPlayConnectionSnapshot.Network(ssid: $0.ssid, channel: $0.channel, isOpen: $0.isOpen)
+        }
+        var screenIcons: [String: Int] = [:]
+        for screen in CarScreenStore.screens() { screenIcons[screen.key] = screen.iconWidthMM }
+        var vehicles: [String: String] = [:]
+        for suffix in ["", ".5inch", ".7inch"] {
+            let key = "ninebot.vehicle.selection" + suffix
+            if let data = defaults.data(forKey: key) {
+                let garage = try JSONDecoder().decode(NinebotVehicleSelection.self, from: data)
+                vehicles[suffix] = garage.selectedID?.uuidString ?? ""
+            } else { vehicles[suffix] = "" }
+        }
+        return try DerPlayConnectionSnapshot.capture(defaults, network: network, screenIcons: screenIcons, ninebotSelections: vehicles)
+    }
+
+    private func flushConnectionProfilePreferences() {
+        // The settings pages already commit on edit/dismiss. Normalize the same
+        // existing controls before taking a snapshot, never save a new credential.
+        guard !running, !waitingForNetwork else { return }
+        view.endEditing(true)
+        receiverNameChanged()
+        saveDisplaySettings()
+        saveBrowserPorts()
+        saveMotorcycleAddress()
+        saveZXMotoSettings()
+        saveHeadUnitOutput()
+        UserDefaults.standard.set(videoOutputSwitch.isOn, forKey: "videoOutputEnabled")
+        UserDefaults.standard.set(bluetoothSetupSwitch.isOn, forKey: "derplay.profile.bluetoothSetup")
+    }
+
+    @objc private func connectionProfilePreferencesChanged() {
+        // Defaults notifications can arrive from a protocol worker; do not read
+        // UIKit controls or publish SwiftUI state off the main queue.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.profileRefreshWork?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.refreshConnectionProfilePresentation() }
+            self.profileRefreshWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+        }
+    }
+
+    private func refreshConnectionProfilePresentation() {
+        guard let library = try? connectionProfiles.load(), let profile = library.active else {
+            derPlayShell.updateConnectionProfileTitle(nil, matched: false)
+            return
+        }
+        let matched = (try? captureConnectionProfile()).map { profile.snapshot.matches($0) } ?? false
+        derPlayShell.updateConnectionProfileTitle(profile.name, matched: matched)
+    }
+
+    private func profileSummary() -> String {
+        [homeControlModeLabel.text, configuredHomeOutputParameters()].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func profileMessage(_ error: Error) -> String {
+        switch error as? DerPlayProfileError {
+        case .duplicate: return CWL("名称已存在，请使用其他名称。")
+        case .missing: return CWL("关联的网络、屏幕或车辆记录已删除，请重新配置后保存。")
+        case .unavailable: return CWL("当前连接或设备状态不允许恢复配置。请停止连接并结束配对后重试。")
+        default: return CWL("配置数据无效或版本不兼容。未覆盖原收藏。")
+        }
+    }
+
+    private func profileAlert(_ title: String, _ message: String) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: CWL("好"), style: .default))
+        profileNavigation?.present(alert, animated: true)
+    }
+
+    private func performProfileChange(_ action: () throws -> Void) {
+        do { try action() }
+        catch { profileAlert(CWL("配置收藏"), profileMessage(error)) }
+        refreshConnectionProfilePresentation()
+        (profileNavigation?.topViewController as? SettingsPageController)?.reload()
+    }
+
+    private func promptProfileName(_ title: String, initial: String, action: @escaping (String) throws -> Void) {
+        let alert = UIAlertController(title: title, message: CWL("名称将显示在主页顶部。"), preferredStyle: .alert)
+        alert.addTextField { field in
+            field.text = initial; field.placeholder = CWL("配置名称"); field.clearButtonMode = .whileEditing
+        }
+        alert.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+        alert.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak alert] _ in
+            guard let self, let name = alert?.textFields?.first?.text else { return }
+            // UIKit is dismissing the input alert; present any validation error on the next turn.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.performProfileChange { try action(name) } }
+        })
+        profileNavigation?.present(alert, animated: true)
+    }
+
+    private func confirmProfileChange(_ title: String, message: String, destructive: Bool = false, action: @escaping () throws -> Void) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+        alert.addAction(UIAlertAction(title: CWL("确认"), style: destructive ? .destructive : .default) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.performProfileChange(action) }
+        })
+        profileNavigation?.present(alert, animated: true)
+    }
+
+    private func openConnectionProfiles() {
+        guard settingsNavigation == nil, presentedViewController == nil, fullscreenContainer == nil,
+              !physicalSafeArea.isCalibrating else { return }
+        view.endEditing(true)
+        let root = connectionProfilesPage()
+        let navigation = derPlayShell.makeSettingsSheet(root: root)
+        root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self, weak navigation] _ in
+            navigation?.dismiss(animated: true) { [weak self] in
+                self?.profileNavigation = nil
+                self?.refreshConnectionProfilePresentation()
+            }
+        })
+        profileNavigation = navigation
+        navigation.presentationController?.delegate = self
+        present(navigation, animated: true)
+    }
+
+    private func connectionProfilesPage() -> SettingsPageController {
+        page(CWL("配置收藏")) { [unowned self] in
+            guard let library = try? connectionProfiles.load() else {
+                return [SettingsSection(footer: CWL("收藏数据无法读取，已保留原始数据。"), [])]
+            }
+            let save = SettingsRow.action(CWL("保存当前连接配置"), icon: ("star.badge.plus", .systemBlue), detail: { [weak self] in self?.profileSummary() }) { [weak self] in
+                guard let self else { return }
+                self.promptProfileName(CWL("保存当前连接配置"), initial: self.homeControlModeLabel.text ?? "DerPlay") { [weak self] name in
+                    guard let self else { return }
+                    self.flushConnectionProfilePreferences()
+                    try self.connectionProfiles.add(name: name, summary: self.profileSummary(), snapshot: self.captureConnectionProfile())
+                }
+            }
+            var current: [SettingsRow] = [save]
+            if let active = library.active {
+                let matched = (try? captureConnectionProfile()).map { active.snapshot.matches($0) } ?? false
+                current.append(.info(CWL("当前收藏"), active.name + (matched ? "" : " · " + CWL("未保存修改"))))
+                current.append(.action(CWL("取消选择收藏")) { [weak self] in
+                    self?.performProfileChange {
+                        guard let self else { return }
+                        var library = try self.connectionProfiles.load()
+                        library.activeID = nil
+                        try self.connectionProfiles.save(library)
+                    }
+                })
+            }
+            let saved = library.profiles.map { profile -> SettingsRow in
+                var row = SettingsRow.page(profile.name, icon: ("star", .systemOrange), detail: { profile.summary }) { [unowned self] in
+                    self.connectionProfilePage(id: profile.id)
+                }
+                row.checked = { library.activeID == profile.id }
+                return row
+            }
+            return [SettingsSection(CWL("当前配置"), current),
+                    SettingsSection(CWL("已保存的配置"), footer: CWL("保存的是用户设置。设备发现、实测能力、密码及证书不复制；切换方案必须先停止 CarPlay。"), saved)]
+        }
+    }
+
+    private func connectionProfilePage(id: UUID) -> SettingsPageController {
+        page(CWL("配置详情")) { [unowned self] in
+            guard let library = try? connectionProfiles.load(), let profile = library.profiles.first(where: { $0.id == id }) else {
+                return [SettingsSection(footer: CWL("配置已删除。"), [])]
+            }
+            let restore = SettingsRow.action(CWL("使用此配置"), icon: ("checkmark.circle", .systemBlue)) { [weak self] in
+                guard let self else { return }
+                self.confirmProfileChange(CWL("使用此配置"), message: CWL("将恢复保存的连接设置，不会自动启动 CarPlay。未保存的修改将被替换。")) { [weak self] in
+                    try self?.activateConnectionProfile(id)
+                }
+            }.enabledWhen { [weak self] in self?.canRestoreConnectionProfile == true }
+            let rename = SettingsRow.action(CWL("重命名"), icon: ("pencil", .systemBlue)) { [weak self] in
+                self?.promptProfileName(CWL("重命名"), initial: profile.name) { [weak self] name in
+                    try self?.connectionProfiles.rename(id, name: name)
+                }
+            }
+            let update = SettingsRow.action(CWL("用当前连接设置更新"), icon: ("arrow.clockwise", .systemBlue)) { [weak self] in
+                self?.confirmProfileChange(CWL("更新收藏"), message: CWL("将用当前连接配置替换此方案中的设置。")) { [weak self] in
+                    guard let self else { return }
+                    self.flushConnectionProfilePreferences()
+                    try self.connectionProfiles.update(id, summary: self.profileSummary(), snapshot: self.captureConnectionProfile())
+                }
+            }
+            let copy = SettingsRow.action(CWL("复制配置"), icon: ("plus.square.on.square", .systemBlue)) { [weak self] in
+                self?.promptProfileName(CWL("复制配置"), initial: profile.name + " 副本") { [weak self] name in
+                    try self?.connectionProfiles.add(name: name, summary: profile.summary, snapshot: profile.snapshot, activate: false)
+                }
+            }
+            let remove = SettingsRow.action(CWL("删除收藏"), destructive: true) { [weak self] in
+                self?.confirmProfileChange(CWL("删除收藏"), message: CWL("只删除收藏，不删除网络、车辆或凭证。"), destructive: true) { [weak self] in
+                    guard let self else { return }
+                    try self.connectionProfiles.remove(id)
+                    self.profileNavigation?.popViewController(animated: true)
+                }
+            }
+            var details: [SettingsRow] = [.info(CWL("名称"), profile.name), .info(CWL("互联配置"), profile.summary)]
+            if let network = profile.snapshot.network {
+                details += [.info(CWL("Wi-Fi 网络"), network.ssid), .info(CWL("频道"), String(network.channel)), .info(CWL("开放网络"), network.isOpen ? CWL("是") : CWL("否"))]
+            }
+            let labels = ["receiverName": "车辆名称", "displayResolutionTier": "分辨率档位", "displayAspectRatio": "画面比例", "displayMaxFPS": "帧率上限", "videoCodec": "视频编码", "videoOutputPort": "HTTP 端口", "secureVideoOutputPort": "HTTPS 端口", "httpsDuckDomain": "HTTPS 域名", "widthPhysicalMM": "图标宽度 mm", "portraitDisplay": "竖屏", "browserInstrumentMap": "副屏地图", "carScreenDefault": "车机屏幕"]
+            if let values = try? profile.snapshot.decodedValues() {
+                for key in values.keys.sorted() {
+                    guard let value = values[key] else { continue }
+                    let detail = value is Data ? CWL("已保存图片") : String(describing: value)
+                    details.append(.info(labels[key].map { CWL($0) } ?? key, detail))
+                }
+            }
+            for (screen, width) in profile.snapshot.screenIcons.sorted(by: { $0.key < $1.key }) {
+                details.append(.info(CWL("屏幕图标宽度") + " · " + screen, "\(width) mm"))
+            }
+            for (suffix, vehicle) in profile.snapshot.ninebotSelections.sorted(by: { $0.key < $1.key }) where !vehicle.isEmpty {
+                details.append(.info(CWL("九号车辆引用") + suffix, vehicle))
+            }
+            return [SettingsSection(profile.name, footer: canRestoreConnectionProfile ? nil : CWL("先停止 CarPlay 或结束设备配对才能切换。"), [restore, rename, update, copy, remove]),
+                    SettingsSection(CWL("保存的设置"), footer: CWL("凭证由原有安全存储管理。未显式设置的项目使用应用默认值。"), details)]
+        }
+    }
+
+    private func validateConnectionProfile(_ snapshot: DerPlayConnectionSnapshot) throws {
+        guard canRestoreConnectionProfile else { throw DerPlayProfileError.unavailable }
+        let values = try snapshot.decodedValues()
+        if let mode = values["connectionMode"] as? Int {
+            guard mode == (UIDevice.current.userInterfaceIdiom == .phone ? 1 : 0) else { throw DerPlayProfileError.unavailable }
+        }
+        if let raw = values["headUnitOutputV2"] as? Int, raw != 2 {
+            guard let output = HeadUnitOutput(rawValue: raw), HeadUnitOutput.menuOrder.contains(output.selectableOutput) || output == .declaredProtocol else { throw DerPlayProfileError.invalid }
+        }
+        if let id = values["importedVehiclePresetID"] as? String, !vehiclePresets.contains(where: { $0.id == id }) { throw DerPlayProfileError.missing }
+        if let network = snapshot.network {
+            guard WiFiPresetStore.presets().contains(where: { $0.ssid == network.ssid }) else { throw DerPlayProfileError.missing }
+            // Never overwrite a changed shared credential with a saved open/closed flag.
+            if let password = try? WiFiCredentials.password(for: network.ssid), password.isEmpty != network.isOpen { throw DerPlayProfileError.unavailable }
+        } else if !WiFiPresetStore.presets().isEmpty { throw DerPlayProfileError.missing }
+        let screens = Set(CarScreenStore.screens().map(\.key))
+        guard Set(snapshot.screenIcons.keys).isSubset(of: screens) else { throw DerPlayProfileError.missing }
+        if let key = values["carScreenDefault"] as? String, !screens.contains(key) { throw DerPlayProfileError.missing }
+        for (suffix, id) in snapshot.ninebotSelections where !id.isEmpty {
+            guard let data = UserDefaults.standard.data(forKey: "ninebot.vehicle.selection" + suffix),
+                  let garage = try? JSONDecoder().decode(NinebotVehicleSelection.self, from: data),
+                  garage.vehicles.contains(where: { $0.id.uuidString == id }) else { throw DerPlayProfileError.missing }
+        }
+        // Global HTTPS credential slots are shared, not copied or resurrected.
+        if values["httpsMode"] as? Int == HTTPSConfiguration.Mode.duckDNS.rawValue,
+           let domain = values["httpsDuckDomain"] as? String,
+           !domain.isEmpty, HTTPSConfiguration.normalizedDomain(domain) == nil { throw DerPlayProfileError.invalid }
+    }
+
+    private func applyConnectionProfile(_ snapshot: DerPlayConnectionSnapshot) throws {
+        let defaults = UserDefaults.standard
+        let previousBMSID = defaults.string(forKey: "antBMSPeripheral")
+        let previousBMSFamily = previousBMSID.flatMap { defaults.string(forKey: "bmsFamily." + $0) }
+        let previousBMSEnabled = defaults.bool(forKey: "antBMSEnabled")
+        try snapshot.apply(to: defaults)
+        if let network = snapshot.network {
+            WiFiPresetStore.upsert(ssid: network.ssid, channel: network.channel, isOpen: network.isOpen)
+        }
+        for screen in CarScreenStore.screens() {
+            let target = snapshot.screenIcons[screen.key]
+            if screen.iconWidthMM != target { CarScreenStore.setIconWidth(target, for: screen.key) }
+        }
+        // Modify only the chosen ID in existing garages. Pairing records and
+        // Keychain keys remain authoritative and are never copied/deleted.
+        for (suffix, value) in snapshot.ninebotSelections {
+            let id = UUID(uuidString: value)
+            if let vehicle = ninebotVehicle, vehicle.profileSuffix == suffix {
+                if vehicle.garage.selectedID != id { vehicle.selectVehicle(id) }
+                guard vehicle.garage.selectedID == id else { throw DerPlayProfileError.unavailable }
+            } else {
+                let key = "ninebot.vehicle.selection" + suffix
+                if let data = defaults.data(forKey: key) {
+                    var garage = try JSONDecoder().decode(NinebotVehicleSelection.self, from: data)
+                    garage.select(id)
+                    guard garage.selectedID == id else { throw DerPlayProfileError.missing }
+                    defaults.set(try JSONEncoder().encode(garage), forKey: key)
+                } else if id != nil { throw DerPlayProfileError.missing }
+            }
+        }
+        // Rehydrate the original controls without registering a second set of targets.
+        nameField.text = defaults.string(forKey: "receiverName") ?? "DerPlay"
+        bluetoothSetupSwitch.isOn = defaults.bool(forKey: "derplay.profile.bluetoothSetup")
+        if let network = WiFiPresetStore.selected() { applyWiFiPreset(network) }
+        else { ssidField.text = nil; passwordField.text = nil; passwordLoadedForSSID = nil; channelField.text = "36"; openNetworkSwitch.isOn = false }
+        configureSettingsControls(installActions: false)
+        antBMS.reloadConnectionPreferences(previousID: previousBMSID, previousFamily: previousBMSFamily, previousEnabled: previousBMSEnabled)
+        modeChanged()
+        updateBMSDisplayPolicy()
+        updateVideoAspect()
+        refreshNetworkSummary()
+        refreshVideoOutputSummary()
+        refreshDerPlayVehicleCard()
+        refreshProjectionActivity(force: true)
+        reloadVisibleSettings()
+    }
+
+    private func activateConnectionProfile(_ id: UUID) throws {
+        guard canRestoreConnectionProfile else { throw DerPlayProfileError.unavailable }
+        deviceAutoStart.invalidate()
+        motorcycleScanGeneration += 1; motorcycleScanner?.stop(); motorcycleScanner = nil
+        flushConnectionProfilePreferences()
+        // A failed application must also restore shared Wi-Fi metadata, not
+        // just the selected preset. Keep this backup only in process memory.
+        let defaults = UserDefaults.standard
+        let familyKeys = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("bmsFamily.") && DerPlayConnectionSnapshot.allows($0) }
+        let wifiKeys = ["wifiPresets.v1", "selectedWiFiPreset", "wifiSSID", "wifiChannel"] + familyKeys
+        let wifiBefore = Dictionary(uniqueKeysWithValues: wifiKeys.compactMap { key in defaults.object(forKey: key).map { (key, $0) } })
+        do {
+            try connectionProfiles.activate(id, validate: validateConnectionProfile, capture: captureConnectionProfile, apply: applyConnectionProfile)
+        } catch {
+            for key in Set(wifiKeys).union(defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("bmsFamily.") && DerPlayConnectionSnapshot.allows($0) }) {
+                if let value = wifiBefore[key] { defaults.set(value, forKey: key) }
+                else { defaults.removeObject(forKey: key) }
+            }
+            if let network = WiFiPresetStore.selected() { applyWiFiPreset(network) }
+            throw error
+        }
+    }
+
     private func openConnectionLayer() {
         if prepareConnectionLayer() { connectionControlLayer?.setExpanded(true) }
     }
@@ -6242,6 +6581,11 @@ extension ReceiverViewController {
         derPlayShell.detachConnectionSettings(navigation, layer: connectionControlLayer)
         settingsNavigation = nil
         settingsDismissed()
+        if opensSoftwareAfterConnectionClose {
+            opensSoftwareAfterConnectionClose = false
+            revealSettings()
+            return
+        }
         if opensCertificateAfterConnectionClose {
             opensCertificateAfterConnectionClose = false
             revealSettings(certificate: true)
@@ -6262,6 +6606,7 @@ extension ReceiverViewController {
         saveHeadUnitOutput()
         refreshNetworkSummary(); refreshVideoOutputSummary(); updateVideoAspect()
         updatePictureInPicturePolicy()
+        refreshConnectionProfilePresentation()
     }
 
     private var editingLockedFooter: String? { running ? CWL("CarPlay 运行中，停止后才能修改这些设置。") : nil }
@@ -6537,6 +6882,15 @@ extension ReceiverViewController {
                 } else if modeControl.selectedSegmentIndex == 2 {
                     sections.append(SettingsSection([.view(receiverPicker)]))
                 }
+                sections.append(SettingsSection(CWL("软件设置"), [
+                    .action(CWL("软件设置"), icon: ("gearshape", .systemGray)) { [unowned self] in
+                        if self.settingsNavigation?.parent === self {
+                            guard self.settingsNavigation?.transitionCoordinator == nil, self.settingsNavigation?.presentedViewController == nil else { return }
+                            self.opensSoftwareAfterConnectionClose = true
+                            self.closeConnectionLayer()
+                        } else { self.settingsNavigation?.popToRootViewController(animated: true) }
+                    }
+                ]))
                 return sections
             }
             let appearanceRows: [SettingsRow] = [
@@ -6544,6 +6898,7 @@ extension ReceiverViewController {
                 .page(CWL("主页背景"), icon: ("photo.on.rectangle.angled", .systemPurple), detail: { [unowned self] in
                     self.customHomeBackdrop == nil ? CWL("CarPlay 封面取色") : CWL("CarPlay 封面 · 自定义回退")
                 }) { [unowned self] in self.homeBackgroundPage() },
+                .control(CWL("启动按钮玻璃"), icon: ("play.circle", .systemGreen), self.savedSwitch("derplay.homePlaybackGlass", defaultValue: true) { [weak self] _ in self?.playbackTransparencyChanged() }),
                 .control(CWL("深色模式"), icon: ("moon.stars.fill", .systemBlue), self.derPlayAppearance.softwareAppearanceMenu { [weak self] in self?.applySoftwareAppearance() })
             ]
             let generalRows: [SettingsRow] = [
@@ -6797,6 +7152,29 @@ extension ReceiverViewController {
 
     private func setPlaybackActionTitle(_ title: String) {
         derPlayShell.setPlaybackActionTitle(title, button: startButton)
+    }
+
+    @objc private func playbackTransparencyChanged() {
+        refreshPlaybackGlassConfiguration()
+        refreshHomePlaybackMaterial()
+    }
+
+    private func refreshPlaybackGlassConfiguration() {
+        let native = UserDefaults.standard.object(forKey: "derplay.homePlaybackGlass") as? Bool ?? true
+        let glass = native ? DerPlayGlassPalette.nativeButtonConfiguration(prominent: true) : nil
+        let useGlass = glass != nil
+        guard startButton.configuration == nil || playbackUsesGlass != useGlass else { return }
+        playbackUsesGlass = useGlass
+        var configuration = glass ?? .filled()
+        configuration.cornerStyle = .capsule
+        configuration.baseForegroundColor = .white
+        configuration.baseBackgroundColor = (running || waitingForNetwork) ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
+        configuration.title = nil
+        configuration.image = nil
+        configuration.imagePadding = 0
+        configuration.contentInsets = .zero
+        startButton.configuration = configuration
+        startButton.tintColor = configuration.baseBackgroundColor
     }
 
     private func refreshHomePlaybackMaterial() {
@@ -8974,6 +9352,9 @@ extension ReceiverViewController: UIAdaptivePresentationControllerDelegate {
         if presentationController.presentedViewController === updateSheet {
             if updateSheetAutomatic { AppUpdatePolicy().snooze() }
             updateSheetAutomatic = false
+        } else if presentationController.presentedViewController === profileNavigation {
+            profileNavigation = nil
+            refreshConnectionProfilePresentation()
         } else if presentationController.presentedViewController === settingsNavigation {
             settingsNavigation = nil
             settingsDismissed()

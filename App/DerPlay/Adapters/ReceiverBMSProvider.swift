@@ -27,6 +27,7 @@ protocol ReceiverBMSProvider: DerPlayProvider {
     func cancelSelection()
     func setFamily(_ family: BMSFamily)
     func saveAccess(password: String, mac: String) throws
+    func restoreSelection(id: UUID?, name: String?, family: String?)
     func forget()
 }
 

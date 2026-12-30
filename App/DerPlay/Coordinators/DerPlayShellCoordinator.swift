@@ -77,7 +77,7 @@ struct DerPlayHomeElasticLayout: Equatable {
         let w = positive(columnWidth), h = positive(safeHeight)
         let floor = max(44, positive(minimumInformation))
         var info = max(floor, 96, positive(naturalInformation))
-        var title: CGFloat = 44, top: CGFloat = 24, bottom: CGFloat = 48
+        var title: CGFloat = 32, top: CGFloat = 24, bottom: CGFloat = 48
         let fixed = positive(cardHeight) + positive(vehicleHeight) + 36 + 8
         // Try the full-width preview first. Spend slack on the preferred
         // header, information and raised card; compress them before the video.
@@ -87,7 +87,7 @@ struct DerPlayHomeElasticLayout: Equatable {
             value -= amount; deficit -= amount
         }
         reclaim(&top, minimum: 8)
-        reclaim(&title, minimum: 22)
+        reclaim(&title, minimum: 20)
         reclaim(&info, minimum: floor)
         reclaim(&bottom, minimum: 12)
         // Avoid subpixel churn when UIKit reports a slightly different fit.
@@ -132,7 +132,7 @@ struct DerPlayHomeElasticLayout: Equatable {
     // The natural measurement is independent of the compressed viewport.
     var dashboardNaturalHeight: CGFloat { max(96, dashboardHost?.naturalHeight ?? 96) }
     private weak var homeTitle: UILabel?
-    private var titleOpacity: CGFloat = 0.88
+    private var titleOpacity: CGFloat = 0.72
 
     func setDashboardLayoutHeight(_ height: CGFloat) {
         dashboardHost?.setLayoutHeight(height)
@@ -323,15 +323,17 @@ struct DerPlayHomeElasticLayout: Equatable {
         let derPlayTitle = UILabel()
         derPlayTitle.text = "DerPlay"
         // Georgia is supplied by iOS; no bundled font or custom text raster.
-        derPlayTitle.font = UIFont(name: "Georgia-BoldItalic", size: 44)
-            ?? UIFont.systemFont(ofSize: 44, weight: .bold)
+        derPlayTitle.font = UIFont(name: "Georgia-BoldItalic", size: 32)
+            ?? UIFont.systemFont(ofSize: 32, weight: .bold)
         derPlayTitle.textColor = .white
         derPlayTitle.alpha = titleOpacity
         homeTitle = derPlayTitle
         derPlayTitle.adjustsFontSizeToFitWidth = true
-        derPlayTitle.minimumScaleFactor = 0.75
+        derPlayTitle.minimumScaleFactor = 0.625
+        derPlayTitle.lineBreakMode = .byTruncatingTail
+        derPlayTitle.numberOfLines = 1
         DerPlayGlassPalette.shadow(derPlayTitle, radius: 6, offset: 3)
-        derPlayTitle.layer.shadowOpacity = 0.16
+        derPlayTitle.layer.shadowOpacity = 0.05
         derPlayTitle.textAlignment = .center; derPlayTitle.accessibilityTraits = .header
         return derPlayTitle
     }
@@ -393,6 +395,12 @@ struct DerPlayHomeElasticLayout: Equatable {
         host.view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         host.installHeightConstraint()
         return host
+    }
+
+    func updateConnectionProfileTitle(_ name: String?, matched: Bool) {
+        let title = name ?? "DerPlay"
+        if homeTitle?.text != title { homeTitle?.text = title }
+        if dashboardState.profileMatched != matched { dashboardState.profileMatched = matched }
     }
 
     func makeHomeSettingsButton(on owner: UIViewController, isConnection: Bool,

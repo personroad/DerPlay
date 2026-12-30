@@ -14,13 +14,13 @@ backdrop = view.split('struct DerPlayGlassBackdrop: View', 1)[1].split('@MainAct
 
 # Icon-only side actions share the player material backing; no nested glass,
 # fallback fill, border or visible text. Preserve full hit targets and a11y.
-assert 'Image(systemName: isConnection ? "star" : "gearshape")' in dock
+assert 'Image(systemName: isConnection ? "gearshape" : (state.profileMatched ? "star.fill" : "star"))' in dock
 assert '.font(.system(size: 22, weight: .regular))' in dock
 assert '.frame(width: 52, height: 52)' in dock and '.contentShape(Rectangle())' in dock
 assert 'Button(action: action)' in dock and '.buttonStyle(.plain)' in dock
-assert '.accessibilityLabel(Text(isConnection ? CWL("连接") : CWL("设置")))' in dock
-assert '.accessibilityValue(Text(isConnection ? state.mode : ""))' in dock
-assert 'derplay.home.connection' in dock and 'derplay.home.settings' in dock
+assert '.accessibilityLabel(Text(isConnection ? CWL("连接与软件设置") : CWL("配置收藏")))' in dock
+assert '.accessibilityValue(Text(isConnection ? state.mode : (state.profileMatched ? CWL("已收藏") : CWL("未保存"))))' in dock
+assert 'derplay.home.profiles' in dock and 'derplay.home.settings' in dock
 assert '.foregroundStyle(Color.white)' in dock
 assert all(x not in dock for x in ('glassEffect', '.background(', '.overlay(', 'Material', 'VStack', 'Circle()', 'strokeBorder', '.shadow(', 'LinearGradient', 'Divider()', 'selectedIndex'))
 assert dock.count('Text(') == 2  # accessibility only
@@ -75,7 +75,7 @@ assert 'baseGradient.colors = DerPlayGlassPalette.homeGradientColors' in view
 assert 'baseGradient.locations = DerPlayGlassPalette.homeGradientLocations' in view
 assert 'radialGlow' not in view
 assert 'derPlayTitle.text = "DerPlay"' in shell
-assert 'UIFont(name: "Georgia-BoldItalic", size: 44)' in shell
+assert 'UIFont(name: "Georgia-BoldItalic", size: 32)' in shell
 assert 'derPlayTitle.textColor = .white' in shell
 assert 'host.overrideUserInterfaceStyle = .dark' in shell.split('func makeHomeSettingsButton', 1)[1].split('func updateVehicleCard', 1)[0]
 assert 'shadow(view, radius: 16, offset: 8)' in view and 'view.layer.shadowOpacity = 0.68' in view
@@ -181,7 +181,7 @@ assert 'let padding: CGFloat = compact ? 10 : 14' in vc
 assert 'titleTop.priority = .defaultHigh' in vc
 assert 'scrollMinimum.priority = UILayoutPriority(999)' in vc
 assert 'homeSafeAreaGuide.topAnchor, constant: 24' in vc
-assert 'derPlayTitle.heightAnchor.constraint(equalToConstant: 52)' in vc
+assert 'derPlayTitle.heightAnchor.constraint(equalToConstant: 40)' in vc
 # Layout budget model including short landscape safe areas. Prefer 24pt top
 # gap, shrink toward 4pt if the scroll viewport would otherwise be too short.
 for safe_height in (240, 260, 280, 300, 320, 375, 600, 700, 800, 1000):
@@ -209,7 +209,7 @@ assert 'homeContainer.addSubview(playbackRow)' in vc
 assert vc.index('homeContainer.addSubview(playbackRow)') < vc.index('installConnectionLayer(in: homeContainer')
 assert 'connectionHost.didMove(toParent: self)' in vc and 'settingsHost.didMove(toParent: self)' in vc
 assert 'action: { [weak self] in self?.openConnectionLayer() }' in vc
-assert 'action: { [weak self] in self?.revealSettings() }' in vc
+assert 'action: { [weak self] in self?.openConnectionProfiles() }' in vc
 assert 'connectionOnly ? CWL("连接设置") : CWL("设置")' in vc
 assert 'max(96, dashboardHost?.naturalHeight ?? 96)' in shell
 
