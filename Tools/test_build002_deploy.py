@@ -90,3 +90,7 @@ if n==1:
  assert [x.name for x in dest.iterdir()]==['complete'] and (dest/'complete').read_text()=='valid'
  assert 'temporary download error' in evidence.read_text() and 'retry ok' in evidence.read_text()
  print('PASS: independent artifact retry, partial file discarded, both stderr records preserved')
+
+# Build257: preserve the existing independent deployment gate and extend it
+# with real local bare-repository and mocked GitHub upload fault scenarios.
+subprocess.run([sys.executable,str(r/'Tools/test_ci_push257.py')],check=True)

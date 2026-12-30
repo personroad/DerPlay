@@ -2,6 +2,7 @@
 """Build002+ private handover deployment; no force push, no guessed run ID."""
 import argparse, datetime, hashlib, json, pathlib, plistlib, re, shutil, subprocess, sys, tempfile, time, uuid, zipfile
 import urllib.request
+import os, shlex
 
 WORKFLOW = 'ios-build.yml'
 MENUS = {'1': ('macos-26-intel', 'quick'), '2': ('macos-26', 'quick'),
@@ -32,6 +33,54 @@ def matching_run(runs, sha, request_id, runner, profile):
         raise RuntimeError('Multiple matching runs; refusing to guess a Run ID.')
     return exact[0] if exact else None
 
+# Transport changes are per invocation, never global Git or SSH settings.
+HTTPS_OPTIONS = ['-c','http.sslVerify=true','-c','http.https://github.com.sslVerify=true',
+                 '-c','credential.helper=','-c','credential.https://github.com.helper=',
+                 '-c','credential.https://github.com.helper=!gh auth git-credential']
+COMPAT_OPTIONS = ['-c','http.version=HTTP/1.1','-c','http.postBuffer=67108864']
+
+def transport_result(args, cwd, ssh_command=None, timeout=180):
+    env=os.environ.copy()
+    # Do not let inherited debug settings print credentials or disable TLS checks.
+    for key in list(env):
+        if key.startswith('GIT_TRACE') or key in ('GIT_CURL_VERBOSE','GIT_SSL_NO_VERIFY'):
+            env.pop(key,None)
+    env.update(GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='Never', GIT_SSL_NO_VERIFY='false')
+    if ssh_command: env['GIT_SSH_COMMAND']=ssh_command
+    try:
+        result=subprocess.run(args,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                              text=True,encoding='utf-8',errors='replace',timeout=timeout)
+        return result.returncode,result.stdout or ''
+    except subprocess.TimeoutExpired:
+        return 124,'transport timeout'
+    except OSError:
+        return 125,'transport executable unavailable'
+
+def transient_push(text):
+    text=text.lower()
+    # Explicit rejection/auth errors must not be treated as network retries.
+    if any(x in text for x in ('non-fast-forward','fetch first','protected branch','repository rule',
+                               'permission denied','authentication failed','repository not found',
+                               'remote rejected','pre-receive hook declined','403','401','certificate problem',
+                               'certificate verify failed','host key verification failed')):
+        return False
+    return any(x in text for x in ('rpc failed','unable to rewind','unexpected disconnect','hung up unexpectedly',
+        'missing close_notify','unexpected eof','connection reset','connection timed out','transport timeout',
+        'could not resolve host','failed to connect','connection was closed','502','503','504','http 429'))
+
+def transport_failure_label(text):
+    text=text.lower()
+    for key,label in [('missing close_notify','TLS连接意外关闭（Schannel）'),('unexpected eof','TLS连接意外关闭（EOF）'),('unable to rewind','HTTP请求无法重发'),('permission denied','认证/权限被拒绝'),('non-fast-forward','非快进拒绝'),('certificate','证书验证问题'),('transport timeout','连接超时'),('rpc failed','RPC传输中断'),('unsupported ssl backend','当前Git不支持OpenSSL回退')]:
+        if key in text:return label
+    return '未识别的传输或远端错误'
+
+def ssh_commands():
+    base='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12'
+    key=pathlib.Path.home()/'.ssh/id_ed25519_derplay'
+    if key.is_file():
+        yield base+' -o IdentitiesOnly=yes -i '+shlex.quote(key.as_posix())
+    yield base
+
 class Deploy:
     def __init__(self, root, repo):
         if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo):
@@ -42,6 +91,8 @@ class Deploy:
         self.workspace = self.root/'Workspace/DerPlay'
         # Mutable local request/Run ID history; never include in delivery SHA256SUMS.
         self.state = self.root/'Windows/deployment-state.json'
+        self._ssh_command=None
+        self._ssh_checked=False
 
     def verify(self):
         sums=self.root/'SHA256SUMS.txt'
@@ -76,14 +127,12 @@ class Deploy:
     def restore(self):
         sha, branch = self.verify()
         self.workspace.parent.mkdir(parents=True,exist_ok=True)
-        if not self.workspace.exists():
-            run(['git','clone','-b',branch,str(self.bundle),str(self.workspace)],capture=False)
-            run(['git','branch','-M','main'],cwd=self.workspace)
-            run(['git','remote','remove','origin'],cwd=self.workspace)
+        if not self.workspace.exists(): self.clone_workspace(branch)
         # Windows working trees cannot represent POSIX executable bits. This
         # local config does not change the index, tracked content or remote.
         if sys.platform == 'win32':
             run(['git','config','--local','core.filemode','false'],cwd=self.workspace)
+        self.isolate_untracked_workspace(branch)
         self.require_clean_workspace()
         current = run(['git','rev-parse','HEAD'],cwd=self.workspace)
         if current != sha:
@@ -95,6 +144,24 @@ class Deploy:
         print(f'[通过] 源码恢复路径：{self.workspace}', flush=True)
         return sha
 
+    def clone_workspace(self, branch):
+        run(['git','clone','-b',branch,str(self.bundle),str(self.workspace)],capture=False)
+        run(['git','branch','-M','main'],cwd=self.workspace)
+        run(['git','remote','remove','origin'],cwd=self.workspace)
+        if sys.platform=='win32':
+            run(['git','config','--local','core.filemode','false'],cwd=self.workspace)
+
+    def isolate_untracked_workspace(self, branch):
+        status=run(['git','status','--porcelain','-z'],cwd=self.workspace)
+        entries=[x for x in status.split('\0') if x]
+        if not entries or any(not x.startswith('?? ') for x in entries): return
+        # Preserve the entire original tree, including ignored files and Git config.
+        backup=self.workspace.parent/'Backups'/('DerPlay-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8])
+        backup.parent.mkdir(parents=True,exist_ok=True)
+        self.workspace.rename(backup)
+        print(f'[提示] 发现未跟踪文件，原工作区完整保存在：{backup}；从已校验Bundle恢复，不删除文件。')
+        self.clone_workspace(branch)
+
     def require_clean_workspace(self):
         status = run(['git','status','--porcelain'],cwd=self.workspace)
         if status:
@@ -102,26 +169,176 @@ class Deploy:
             staged = run(['git','diff','--cached','--summary'],cwd=self.workspace)
             raise RuntimeError(f'Workspace contains changes; not overwriting them\n{status}\n{summary}\n{staged}')
 
+    def repository_info(self, expected_id=None):
+        info=json.loads(run(['gh','api',f'repos/{self.repo}']))
+        if type(info.get('id')) is not int or info['id']<=0 or info.get('full_name','').lower()!=self.repo.lower():
+            raise RuntimeError('无法确认GitHub仓库身份，停止上传')
+        if info.get('private') is not True:
+            raise RuntimeError('目标不是已确认的私有仓库，禁止上传私有源码')
+        if info.get('permissions',{}).get('push') is False or info.get('archived') is True:
+            raise RuntimeError('仓库只读或没有上传权限')
+        if expected_id is not None and info['id']!=expected_id:
+            raise RuntimeError('GitHub仓库已删除重建；旧Run ID无效，本次操作停止以免跨仓库提交')
+        return info
+
+    def require_literal_url(self,url):
+        if run(['git','ls-remote','--get-url',url],cwd=self.workspace)!=url:
+            raise RuntimeError('Git URL rewrite differs from verified private repository')
+        code,text=transport_result(['git','config','--get-regexp',r'^url\..*\.pushinsteadof$'],self.workspace,timeout=20)
+        if code not in (0,1): raise RuntimeError('Unable to verify Git push URL rewrites')
+        if code==0:
+            for line in text.splitlines():
+                parts=line.split(None,1)
+                if len(parts)!=2 or url.startswith(parts[1]):
+                    raise RuntimeError('Git pushInsteadOf may redirect the verified private repository')
+
+    def available_ssh(self, ssh_remote):
+        if self._ssh_checked: return self._ssh_command
+        self._ssh_checked=True
+        self.require_literal_url(ssh_remote)
+        for candidate in ssh_commands():
+            code,_=transport_result(['git','ls-remote','--refs',ssh_remote],self.workspace,candidate,timeout=30)
+            if code==0:
+                self._ssh_command=candidate;break
+        return self._ssh_command
+
+    def read_remote(self, remote, ssh_remote, ssh_command=None):
+        ssh_command=ssh_command or self._ssh_command
+        code,text=transport_result(['git',*HTTPS_OPTIONS,*COMPAT_OPTIONS,'ls-remote','--refs',remote],self.workspace,timeout=45)
+        if code:
+            ssh_command=ssh_command or self.available_ssh(ssh_remote)
+        if code and ssh_command:
+            code,text=transport_result(['git','ls-remote','--refs',ssh_remote],self.workspace,ssh_command,timeout=45)
+        if code: raise RuntimeError('无法确认远端分支状态；停止重试，避免盲目上传或重复触发')
+        refs={}
+        for line in text.splitlines():
+            if not line.strip(): continue
+            m=re.fullmatch(r'([0-9a-f]{40})\s+(refs/[^\s]+)',line)
+            if not m: raise RuntimeError('远端引用输出无法可靠解析；停止上传')
+            refs[m[2]]=m[1]
+        head=refs.get('refs/heads/main')
+        if not head and refs: raise RuntimeError('远端非空但无main分支；不自动创建新历史')
+        return head
+
+    def ensure_ancestor(self, remote_head, sha):
+        if remote_head and remote_head!=sha:
+            code,_=transport_result(['git','merge-base','--is-ancestor',remote_head,sha],self.workspace,timeout=30)
+            if code: raise RuntimeError('远端main不是交付提交的已知祖先；禁止覆盖或强推')
+
+    def upload_verified(self, sha, remote, repo_id):
+        ssh_remote=f'ssh://git@ssh.github.com:443/{self.repo}.git'
+        ssh_command=None
+        head=self.read_remote(remote,ssh_remote)
+        self.ensure_ancestor(head,sha)
+        if head==sha:
+            print('[通过] 远端已是目标提交，无需重复上传'); return
+        print('[提示] '+('首次完整上传（空仓库）' if head is None else '增量快进上传')+'；使用本次进程专属兼容参数及已有gh认证。')
+        attempts=[('HTTPS兼容传输', ['git',*HTTPS_OPTIONS,*COMPAT_OPTIONS],remote,None),
+                  ('HTTPS OpenSSL回退',['git',*HTTPS_OPTIONS,*COMPAT_OPTIONS,'-c','http.sslBackend=openssl'],remote,None)]
+        # Existing SSH authentication only: no key creation, registration or host trust changes.
+        for i,(label,prefix,url,command) in enumerate(attempts):
+            self.repository_info(repo_id)
+            head=self.read_remote(remote,ssh_remote,ssh_command)
+            self.ensure_ancestor(head,sha)
+            if head==sha: print('[通过] 远端提交已一致，停止重复上传'); return
+            print(f'[上传 {i+1}/最多3] {label}',flush=True)
+            code,text=transport_result([*prefix,'push','--no-follow-tags','--no-recurse-submodules',url,f'{sha}:refs/heads/main'],self.workspace,command,timeout=600)
+            # Git exit status and "Everything up-to-date" are not proof. Verify after every attempt.
+            head=self.read_remote(remote,ssh_remote,ssh_command)
+            self.ensure_ancestor(head,sha)
+            if head==sha:
+                print('[通过] 远端main已确认等于交付提交'+('（网络返回异常，实际上传成功）' if code else ''));return
+            if not code: raise RuntimeError('Git报告成功但远端提交未一致；停止，不触发编译')
+            print(f'[诊断] {transport_failure_label(text)}；Git退出码 {code}。')
+            if not transient_push(text) and not (i==1 and 'unsupported ssl backend' in text.lower()):
+                raise RuntimeError('Git明确拒绝上传或出现未识别错误；不自动重试，不强推。退出码 '+str(code))
+            print('[提示] HTTPS上传中断，远端尚未到达目标；尝试下一安全通道。')
+        ssh_command=self.available_ssh(ssh_remote)
+        if ssh_command:
+            self.repository_info(repo_id)
+            head=self.read_remote(remote,ssh_remote,ssh_command)
+            self.ensure_ancestor(head,sha)
+            if head==sha: return
+            print('[上传 3/最多3] 已有SSH认证（443端口），不会更改origin。')
+            code,text=transport_result(['git','push','--no-follow-tags','--no-recurse-submodules',ssh_remote,f'{sha}:refs/heads/main'],self.workspace,ssh_command,timeout=600)
+            head=self.read_remote(remote,ssh_remote,ssh_command)
+            self.ensure_ancestor(head,sha)
+            if head==sha: print('[通过] SSH上传完成，远端提交已核实');return
+            print(f'[诊断] SSH：{transport_failure_label(text)}；Git退出码 {code}。')
+        raise RuntimeError('HTTPS及可用SSH通道未完成上传；本地文件已保留、未触发编译。可更换网络后直接重试菜单，无需修改Git全局设置。')
+
+    def save_state(self,state):
+        tmp=self.state.with_name('deployment-state-'+uuid.uuid4().hex+'.tmp')
+        tmp.write_text(json.dumps(state,indent=2),encoding='utf-8')
+        tmp.replace(self.state)
+
+    def existing_request(self,repo_id,sha,runner,profile,carlink,xcode_cache):
+        paths=[self.state]+sorted(self.state.parent.glob('deployment-state-old-*.json'),key=lambda p:p.stat().st_mtime,reverse=True)
+        checked=set()
+        for path in paths:
+            if not path.is_file(): continue
+            old=json.loads(path.read_text(encoding='utf-8'))
+            if old.get('repo')!=self.repo: continue
+            if old.get('repository_id') not in (None,repo_id):
+                if path==self.state:
+                    backup=self.state.with_name('deployment-state-old-'+uuid.uuid4().hex+'.json')
+                    self.state.rename(backup)
+                    print(f'[提示] 检测到同名仓库已重建，旧请求记录已保留：{backup.name}')
+                continue
+            same=all(old.get(k)==v for k,v in dict(sha=sha,runner=runner,profile=profile,carlink=carlink,xcode_cache=xcode_cache).items())
+            request=old.get('request_id')
+            if not same or not request or request in checked: continue
+            checked.add(request)
+            if old.get('run_id'):
+                rid=str(old['run_id'])
+                if not re.fullmatch(r'[1-9][0-9]*',rid): raise RuntimeError('本地Run ID无效')
+                info=json.loads(run(['gh','run','view',rid,'--repo',self.repo,'--json','databaseId,displayTitle,headSha,status,conclusion']))
+                if str(info.get('databaseId'))!=rid or not matching_run([info],sha,request,runner,profile):
+                    raise RuntimeError('旧Run身份无法确认，停止自动重复提交')
+                if info.get('status')=='completed': continue
+                found=info
+            else:
+                found=self.find_run(old,persist=False)
+                if not found:
+                    raise RuntimeError('上次同配置触发结果尚未确认；为防重复提交，请通过菜单3继续查询')
+            old['run_id']=found['databaseId']
+            if path!=self.state and self.state.exists():
+                shutil.copy2(self.state,self.state.with_name('deployment-state-old-'+uuid.uuid4().hex+'.json'))
+            self.save_state(old)
+            print(f'[通过] 恢复上次请求Run ID {found["databaseId"]}，本次不重复触发');return True
+        return False
+
     def dispatch(self, runner, profile, carlink, xcode_cache=False):
         started=time.monotonic()
+        self._ssh_checked=False;self._ssh_command=None
         print('[步骤 01/08] 校验交接包并恢复源码', flush=True)
         sha = self.restore()
         print('[步骤 02/08] 检查GitHub认证（不显示明文令牌）', flush=True)
         run(['gh','auth','status'],capture=False)
         print('[步骤 03/08] 检查远程仓库及origin', flush=True)
+        info=self.repository_info(); repo_id=info['id']
         remote=f'https://github.com/{self.repo}.git'
         remotes = run(['git','remote'],cwd=self.workspace).splitlines()
         if 'origin' not in remotes:
             run(['git','remote','add','origin',remote],cwd=self.workspace)
         elif run(['git','remote','get-url','origin'],cwd=self.workspace) != remote:
             raise RuntimeError('Existing origin differs from chosen repository; refusing to push')
-        # No force, no deletion, no replacement of a divergent remote history.
+        # Never use a hidden pushurl or rewrite to redirect source to another repo.
+        if run(['git','remote','get-url','--push','--all','origin'],cwd=self.workspace)!=remote:
+            raise RuntimeError('origin push URL differs from verified private repository')
+        self.require_literal_url(remote)
+        if self.existing_request(repo_id,sha,runner,profile,carlink,xcode_cache): return
+        try:
+            policy=json.loads(run(['gh','api',f'repos/{self.repo}/actions/permissions']))
+        except (subprocess.SubprocessError,OSError,ValueError):
+            print('[提示] 无法读取Actions权限设置，后续以工作流可用性为准。');policy={}
+        if policy.get('enabled') is False: raise RuntimeError('目标仓库Actions已关闭；未上传、未触发编译')
         print('[步骤 04/08] 上传已验证源码（仅快进，不强制覆盖）', flush=True)
-        run(['git','push','origin','HEAD:refs/heads/main'],cwd=self.workspace,capture=False,timeout=600)
+        self.upload_verified(sha,remote,repo_id)
         print('[步骤 05/08] 核对远端main与本地提交', flush=True)
-        remote_head=run(['git','ls-remote','origin','refs/heads/main'],cwd=self.workspace).split()
-        if not remote_head or remote_head[0]!=sha:
-            raise RuntimeError('Remote head does not match verified source; dispatch cancelled')
+        self.repository_info(repo_id)
+        if self.read_remote(remote,f'ssh://git@ssh.github.com:443/{self.repo}.git')!=sha:
+            raise RuntimeError('远端提交未一致；不触发编译')
         print('[步骤 06/08] 检查工作流是否存在', flush=True)
         # A newly pushed default branch may take a short time to register its workflow.
         for attempt in range(6):
@@ -131,11 +348,19 @@ class Deploy:
                 if attempt==5: raise
                 time.sleep(5)
         request_id=uuid.uuid4().hex
-        state={'repo':self.repo,'sha':sha,'request_id':request_id,'runner':runner,'profile':profile,'carlink':carlink,'xcode_cache':xcode_cache}
-        self.state.write_text(json.dumps(state,indent=2),encoding='utf-8')
+        self.repository_info(repo_id)
+        if self.read_remote(remote,f'ssh://git@ssh.github.com:443/{self.repo}.git')!=sha:
+            raise RuntimeError('提交前远端main发生变化；不触发编译')
+        state={'repo':self.repo,'repository_id':repo_id,'sha':sha,'request_id':request_id,'runner':runner,'profile':profile,'carlink':carlink,'xcode_cache':xcode_cache}
+        if self.state.exists():
+            shutil.copy2(self.state,self.state.with_name('deployment-state-old-'+uuid.uuid4().hex+'.json'))
+        self.save_state(state)
         print('[步骤 07/08] 提交编译任务', flush=True)
-        run(['gh','workflow','run',WORKFLOW,'--repo',self.repo,'--ref','main','-f',f'runner={runner}',
-             '-f',f'profile={profile}','-f',f'carlink_native={str(carlink).lower()}','-f',f'request_id={request_id}','-f',f'xcode_cache={str(xcode_cache).lower()}'],capture=False)
+        try:
+            run(['gh','workflow','run',WORKFLOW,'--repo',self.repo,'--ref','main','-f',f'runner={runner}',
+                 '-f',f'profile={profile}','-f',f'carlink_native={str(carlink).lower()}','-f',f'request_id={request_id}','-f',f'xcode_cache={str(xcode_cache).lower()}'],capture=False)
+        except (subprocess.SubprocessError,OSError):
+            print('[警告] 触发请求返回异常；不会自动重复发送，继续按请求编号查询。')
         print('[步骤 08/08] 匹配实际Run ID（提交+请求编号+Runner+模式）', flush=True)
         for _ in range(20):
             found=self.find_run(state)
@@ -145,13 +370,15 @@ class Deploy:
             time.sleep(3)
         print('尚未查询到实际Run ID；请求已保存，菜单3可继续匹配。不要重复触发。')
 
-    def find_run(self, state):
+    def find_run(self, state, persist=True):
         if state['repo']!=self.repo: raise RuntimeError('Saved request belongs to a different repository')
+        if state.get('repository_id') is not None: self.repository_info(state['repository_id'])
         runs=json.loads(run(['gh','run','list','--repo',self.repo,'--workflow',WORKFLOW,'--branch','main',
                              '--event','workflow_dispatch','--limit','100','--json','databaseId,displayTitle,headSha,status,conclusion']))
         found=matching_run(runs,state['sha'],state['request_id'],state['runner'],state['profile'])
         if found:
-            state['run_id']=found['databaseId']; self.state.write_text(json.dumps(state,indent=2),encoding='utf-8')
+            state['run_id']=found['databaseId']
+            if persist: self.save_state(state)
             print(f"Run ID {state['run_id']}：{found['status']} {found.get('conclusion','')}")
         return found
 
@@ -166,6 +393,7 @@ class Deploy:
             if not self.state.exists(): raise RuntimeError('没有本地编译记录；请输入指定Run ID')
             state=json.loads(self.state.read_text(encoding='utf-8'))
             if state['repo']!=self.repo: raise RuntimeError('Saved request belongs to a different repository')
+            if state.get('repository_id') is not None: self.repository_info(state['repository_id'])
             if 'run_id' not in state and not self.find_run(state):
                 print('尚未找到精确匹配的Run ID，请稍后通过菜单3查询。'); return
             rid=str(state['run_id'])
@@ -312,7 +540,7 @@ def fetch_jobs(repo, rid, attempt=None):
 def github_status():
     # Public official Statuspage, no repo or account data sent. Failure is nonfatal.
     try:
-        req=urllib.request.Request('https://www.githubstatus.com/api/v2/summary.json',headers={'User-Agent':'DerPlay-CI-Diagnostics/256'})
+        req=urllib.request.Request('https://www.githubstatus.com/api/v2/summary.json',headers={'User-Agent':'DerPlay-CI-Diagnostics/257'})
         with urllib.request.urlopen(req,timeout=5) as response:
             data=json.load(response)
         actions=[{'name':c.get('name'),'status':c.get('status')} for c in data.get('components',[]) if 'actions' in str(c.get('name','')).lower()]
@@ -548,7 +776,7 @@ def main():
         except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
             print(f'[错误] 状态查询失败：{exc}；没有取消或重新提交远程任务。'); return 1
         return
-    print('请确保已安装 Python 3、Git、GitHub CLI；首次登录使用 gh auth login / gh auth setup-git。')
+    print('请确保已安装 Python 3、Git、GitHub CLI；首次登录使用 gh auth login；已有登录无需配置Git全局参数。')
     while True:
         print(f"\n{'='*64}\nDerPlay 一键编译与部署 | {d.manifest['version']} | {d.repo}\n{'='*64}\n[1] Intel 快速编译（正式IPA + 独立基础验证）\n[2] Apple Silicon 快速编译（正式IPA + 独立基础验证）\n[3] 查看编译进度 / 下载IPA及自动打包日志到脚本目录\n[4] 校验交接Bundle完整性\n[5] 离线恢复源码（不上传）\n[6] Intel 完整编译（另含F04全组回归）\n[7] Apple Silicon 完整编译（另含F04全组回归）\n[0] 退出\n{'='*64}")
         try:

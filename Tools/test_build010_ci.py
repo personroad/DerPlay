@@ -13,6 +13,18 @@ from unittest.mock import patch
 
 R = Path(__file__).resolve().parents[1]
 RUN = R/'Tools/ci_run.py'
+def upload_transport_fixture(args,cwd,ssh_command=None,timeout=180):
+    if args[:3]==['git','config','--get-regexp']: return 1,''
+    if 'ls-remote' in args and '--refs' in args: return 0,'a'*40+'\trefs/heads/main'
+    raise AssertionError('unexpected upload transport for already-current fixture: '+repr(args))
+
+def deployment_preflight_fixture(args):
+    if args==['gh','api','repos/owner/repo']:
+        return json.dumps({'id':42,'full_name':'owner/repo','private':True,'permissions':{'push':True},'default_branch':'main'})
+    if args==['gh','api','repos/owner/repo/actions/permissions']: return '{"enabled":true}'
+    if args[:3]==['git','remote','get-url'] or args[:3]==['git','ls-remote','--get-url']: return 'https://github.com/owner/repo.git'
+    return None
+
 with tempfile.TemporaryDirectory() as td:
     t = Path(td)
     def launch(name, code, limit=2, output=subprocess.PIPE):
@@ -62,13 +74,15 @@ with tempfile.TemporaryDirectory() as td:
             for cache in (False,True):
                 state={}
                 def fake(args,**kw):
+                    preflight=deployment_preflight_fixture(args)
+                    if preflight is not None:return preflight
                     if args[:3]==['gh','workflow','run']:
                         state.update(dict(x.split('=',1) for x in args[9::2]));return ''
                     if args[:3]==['gh','run','list']:
                         return json.dumps([{'databaseId':123,'displayTitle':f'DerPlay ({profile}, {runner}) [{state["request_id"]}]','headSha':sha,'status':'queued'}])
                     if args[:2]==['git','ls-remote']:return sha+'\trefs/heads/main'
                     return ''
-                with patch.object(dep,'restore',return_value=sha),patch.object(d,'run',side_effect=fake):dep.dispatch(runner,profile,rust,cache)
+                with patch.object(dep,'restore',return_value=sha),patch.object(d,'run',side_effect=fake),patch.object(d,'transport_result',side_effect=upload_transport_fixture):dep.dispatch(runner,profile,rust,cache)
                 assert state['xcode_cache']==str(cache).lower() and state['carlink_native']==str(rust).lower()
                 assert json.loads(dep.state.read_text())['xcode_cache']==cache
     dest=t/'evidence';dest.mkdir();(dest/'run-info.json').write_text('{}')

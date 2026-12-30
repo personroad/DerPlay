@@ -1,3 +1,9 @@
+# Build257 最新交付索引
+
+一键上传、空仓库与未跟踪文件恢复：详见 `docs/Build257-Tasks.md`。版本 0.9.9 Build257；一键包 `DerPlay0.9.9bulid257.zip`。实际 Windows 网络及云端运行待验收。
+
+---
+
 # Build256 最新交付索引
 
 CI 单 Mac Runner 架构及排队诊断：详见 `docs/Build256-Tasks.md`。版本 0.9.9 Build256；一键包 `DerPlay0.9.9bulid256.zip`。真实 macOS 编译及云端耗时待用户执行。原历史记录如下。

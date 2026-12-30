@@ -4,6 +4,18 @@ import importlib.util, json, os, pathlib, plistlib, re, subprocess, sys, tempfil
 from unittest.mock import patch
 R=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('deploy',R/'Tools/Windows/derplay_deploy.py'); d=importlib.util.module_from_spec(spec);spec.loader.exec_module(d)
+def upload_transport_fixture(args,cwd,ssh_command=None,timeout=180):
+    if args[:3]==['git','config','--get-regexp']: return 1,''
+    if 'ls-remote' in args and '--refs' in args: return 0,'a'*40+'\trefs/heads/main'
+    raise AssertionError('unexpected upload transport for already-current fixture: '+repr(args))
+
+def deployment_preflight_fixture(args):
+    if args==['gh','api','repos/owner/repo']:
+        return json.dumps({'id':42,'full_name':'owner/repo','private':True,'permissions':{'push':True},'default_branch':'main'})
+    if args==['gh','api','repos/owner/repo/actions/permissions']: return '{"enabled":true}'
+    if args[:3]==['git','remote','get-url'] or args[:3]==['git','ls-remote','--get-url']: return 'https://github.com/owner/repo.git'
+    return None
+
 with tempfile.TemporaryDirectory() as tmp:
     t=pathlib.Path(tmp);(t/'Windows').mkdir();(t/'Workspace/DerPlay').mkdir(parents=True)
     sha='a'*40;(t/'Windows/deployment-manifest.json').write_text(json.dumps({'version':'0.9.9 Build007','sourceCommit':sha}));dep=d.Deploy(t,'owner/repo')
@@ -12,6 +24,8 @@ with tempfile.TemporaryDirectory() as tmp:
             calls=[];state={}
             def strict(args,**kw):
                 calls.append(args)
+                preflight=deployment_preflight_fixture(args)
+                if preflight is not None:return preflight
                 if args[:3]==['gh','workflow','view']:
                     assert args==['gh','workflow','view','ios-build.yml','--repo','owner/repo','--ref','main','--yaml'];return 'workflow yaml'
                 if args[:3]==['gh','workflow','run']:
@@ -22,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 if args[:2]==['git','remote']:return ''
                 if args[:2]==['git','ls-remote']:return sha+'\trefs/heads/main'
                 return ''
-            with patch.object(dep,'restore',return_value=sha),patch.object(d,'run',side_effect=strict):dep.dispatch(runner,profile,rust)
+            with patch.object(dep,'restore',return_value=sha),patch.object(d,'run',side_effect=strict),patch.object(d,'transport_result',side_effect=upload_transport_fixture):dep.dispatch(runner,profile,rust)
             assert sum(x[:3]==['gh','workflow','run'] for x in calls)==1 and json.loads(dep.state.read_text())['run_id']==123
     print('PASS: all sixteen hosted/self-hosted dispatch combinations, strict workflow --ref/--yaml and exact Run ID')
     dest=t/'Downloads/123/test';dest.mkdir(parents=True);(dest/'jobs.json').write_text('{}');(dest/'raw.log').write_text('fixture');(dest/'missing.zip.invalid').write_bytes(b'PK\x05\x06'+bytes(18));(dest/'fixture.ipa').write_bytes(b'not actual IPA');(dest/'static.a').write_bytes(b'not actual archive')
