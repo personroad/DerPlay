@@ -23,11 +23,16 @@ assert "return min(limit, sourceRadius * scale)" in fit
 assert "return min(limit, shorter * 0.05)" in fit
 visible = shell.split("func setLivePreviewVisible(", 1)[1].split("func installBackdrop", 1)[0]
 assert "inlineVideoShadow.backgroundColor = .clear" in visible
-assert "inlineVideoShadow.layer.cornerCurve = visible ? .circular : .continuous" in visible
+assert "inlineVideoShadow.layer.cornerCurve = .circular" in visible
 assert "visible ? 0 :" not in visible
 frame = shell.split("func updatePreviewCornerRadius(", 1)[1].split("func setLivePreviewVisible(", 1)[0]
-assert "maximumRadius: idlePreview.layer.cornerRadius" in frame
-assert "UIBezierPath(roundedRect: inlineVideoShadow.bounds, cornerRadius: radius)" in frame
+assert "maximumRadius: homePreviewMaximumRadius" in frame
+assert "idlePreview.layer.cornerRadius = rowRadius" in frame
+assert "inlineVideoShadow.layer.cornerRadius = rowRadius" in frame
+assert "idlePreview.layer.cornerCurve = .circular" in shell
+assert "if !running || !displayedVideo || sourceSize == nil" in host
+assert "plannedHomePreviewOperation(for: plan)" in host
+assert "UIBezierPath(roundedRect: inlineVideoShadow.bounds, cornerRadius: rowRadius)" in frame
 layout = host.split("private func layoutPersistentVideoCard()", 1)[1].split("private func refreshInlineInteraction", 1)[0]
 assert "let radius = derPlayShell.updatePreviewCornerRadius(cardSize: target.size, sourceSize: sourceSize)" in layout
 assert "inlineVideoContainer.layer.cornerRadius = radius" in layout

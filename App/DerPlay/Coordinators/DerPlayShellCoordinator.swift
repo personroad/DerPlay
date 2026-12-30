@@ -58,6 +58,8 @@ final class PersistentVideoHost: UIView {
 // in the upstream controller; this class owns only UI composition/lifecycle.
 @MainActor final class DerPlayShellCoordinator {
     private let dashboardState = DerPlayGlassDashboardState()
+    private var homePreviewMaximumRadius: CGFloat = 22
+    private var lastPreviewSourceSize: CGSize?
     private var model = DerPlayHomeViewModel()
     let vehicleCard = DerPlayVehicleInformationCard(frame: .zero)
     private var dashboardHost: HomeDashboardHostingController?
@@ -112,8 +114,9 @@ final class PersistentVideoHost: UIView {
         idlePreviewDim.backgroundColor = UIColor.black.withAlphaComponent(0.18)
         idlePreviewDim.isHidden = true
         idlePreview.backgroundColor = .black
+        homePreviewMaximumRadius = cornerRadius
         idlePreview.layer.cornerRadius = cornerRadius
-        idlePreview.layer.cornerCurve = .continuous
+        idlePreview.layer.cornerCurve = .circular
         idlePreview.clipsToBounds = true
         idlePreview.addSubview(idlePreviewArtwork)
         idlePreview.addSubview(idlePreviewDim)
@@ -141,7 +144,7 @@ final class PersistentVideoHost: UIView {
         idlePreview.isUserInteractionEnabled = false
         inlineVideoShadow.backgroundColor = .clear
         inlineVideoShadow.layer.cornerRadius = cornerRadius
-        inlineVideoShadow.layer.cornerCurve = .continuous
+        inlineVideoShadow.layer.cornerCurve = .circular
         DerPlayGlassPalette.previewShadow(inlineVideoShadow)
         inlineVideoShadow.addSubview(idlePreview)
         NSLayoutConstraint.activate([
@@ -259,21 +262,23 @@ final class PersistentVideoHost: UIView {
     // There is no inner frame, extra black backing, or change to video bounds.
     @discardableResult
     func updatePreviewCornerRadius(cardSize: CGSize, sourceSize: CGSize?) -> CGFloat {
-        let live = idlePreview.isHidden
-        let radius = live ? Self.previewCornerRadius(cardSize: cardSize, sourceSize: sourceSize,
-                                                      maximumRadius: idlePreview.layer.cornerRadius)
-                          : idlePreview.layer.cornerRadius
-        if inlineVideoShadow.layer.cornerRadius != radius { inlineVideoShadow.layer.cornerRadius = radius }
+        lastPreviewSourceSize = sourceSize
+        let radius = Self.previewCornerRadius(cardSize: cardSize, sourceSize: sourceSize,
+                                              maximumRadius: homePreviewMaximumRadius)
+        let rowRadius = Self.previewCornerRadius(cardSize: inlineVideoShadow.bounds.size,
+                                                 sourceSize: sourceSize, maximumRadius: homePreviewMaximumRadius)
+        if idlePreview.layer.cornerRadius != rowRadius { idlePreview.layer.cornerRadius = rowRadius }
+        if inlineVideoShadow.layer.cornerRadius != rowRadius { inlineVideoShadow.layer.cornerRadius = rowRadius }
         inlineVideoShadow.layer.shadowPath = inlineVideoShadow.bounds.isEmpty ? nil :
-            UIBezierPath(roundedRect: inlineVideoShadow.bounds, cornerRadius: radius).cgPath
+            UIBezierPath(roundedRect: inlineVideoShadow.bounds, cornerRadius: rowRadius).cgPath
         return radius
     }
 
     func setLivePreviewVisible(_ visible: Bool) {
         idlePreview.isHidden = visible
         inlineVideoShadow.backgroundColor = .clear
-        inlineVideoShadow.layer.cornerCurve = visible ? .circular : .continuous
-        if !visible { updatePreviewCornerRadius(cardSize: inlineVideoShadow.bounds.size, sourceSize: nil) }
+        inlineVideoShadow.layer.cornerCurve = .circular
+        if !visible { updatePreviewCornerRadius(cardSize: inlineVideoShadow.bounds.size, sourceSize: lastPreviewSourceSize) }
     }
 
     func installBackdrop(on owner: UIViewController, in homeContainer: UIView) {

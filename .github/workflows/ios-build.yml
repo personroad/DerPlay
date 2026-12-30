@@ -57,8 +57,11 @@ jobs:
         timeout-minutes: 2
         run: python3 -u Tools/ci_run.py --name output-picture-telemetry --timeout 90 --log build/ci/output-picture-telemetry.log -- python3 -u Tools/test_output_picture_telemetry.py
       - name: 首页液态玻璃布局检查
-        timeout-minutes: 1
-        run: python3 -u Tools/ci_run.py --name home-glass-dock --timeout 30 --log build/ci/home-glass-dock.log -- python3 -u Tools/test_home_glass_dock.py
+        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name home-glass-dock --timeout 90 --log build/ci/home-glass-dock.log -- python3 -u Tools/test_home_glass_dock.py
+      - name: CarPlay原生圆角实验协议声明检查
+        timeout-minutes: 3
+        run: python3 -u Tools/ci_run.py --name native-corner-mask --timeout 90 --log build/ci/native-corner-mask.log -- python3 -u Tools/test_native_corner_mask.py
       - name: CarLink画面统计本地ABI检查
         timeout-minutes: 3
         run: python3 -u Tools/ci_run.py --name carlink-picture-bridge --timeout 120 --log build/ci/carlink-picture-bridge.log -- python3 -u Tools/test_carlink_picture_bridge.py

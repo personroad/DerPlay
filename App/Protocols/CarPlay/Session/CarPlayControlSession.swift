@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import DerPlayIntegrationContracts
 
 /// Integrated CarPlay control session. It owns protocol state, pairing,
@@ -25,6 +26,10 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     private let carLifeVoiceEvidenceEnabled: Bool
     private let nativeAccessoryInputUnavailable: (() -> Bool?)?
     private var nativeInputPolicy = NativeAccessoryInputPolicy()
+    private let allowsNativeCornerMasks: Bool
+    private var nativeCornerInfo: Data?
+    private var hasVerifiedInfo = false
+    private var nativeCornerMaskPNG: Data?
     // Read by the native receiver only on its owner queue and for the current verified session.
     var declaredAccessoryInputUnavailable: Bool? { nativeInputPolicy.declaredUnavailable }
     var hasActiveNativeVoice: Bool {
@@ -33,7 +38,8 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     }
     var onStartupMilestone: ((ProjectionStartupMilestone) -> Void)?
     init(credentials: AirPlayCredentials?, queue: DispatchQueue, audioEnabled: Bool,
-         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool?)? = nil) {
+         hevc: Bool, audioPolicy: any ProjectionAudioPolicy, useVerifiedStreams: Bool, tracksOpeningPicture: Bool, useUptimeClock: Bool = false, carLifeVoiceEvidenceEnabled: Bool = false, nativeAccessoryInputUnavailable: (() -> Bool?)? = nil, allowsNativeCornerMasks: Bool = false) {
+        self.allowsNativeCornerMasks = allowsNativeCornerMasks
         self.nativeAccessoryInputUnavailable = nativeAccessoryInputUnavailable
         self.carLifeVoiceEvidenceEnabled = carLifeVoiceEvidenceEnabled
         self.useUptimeClock = useUptimeClock
@@ -79,8 +85,36 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
         return true
     }
     func stopMedia(retire: Bool = false) {
+        nativeCornerMaskPNG = nil
         media?.stop()
         if retire { media = nil }
+    }
+
+    // The published type-110 SETUP trace includes one grayscale PNG. Capture
+    // only bounded, decodable masks after successful stream setup. Rectangular
+    // output deliberately does not apply it; the home clip stays local.
+    private func observeNativeCornerMask(_ body: Data, log: (String) -> Void) {
+        guard let values = (try? PropertyListSerialization.propertyList(from: body, format: nil)) as? [String: Any],
+              let streams = values["streams"] as? [[String: Any]],
+              let screen = streams.first(where: { $0["type"] as? Int == 110 }) else { return }
+        nativeCornerMaskPNG = nil
+        guard let data = screen["topLeftCornerMask"] as? Data else {
+            log("CarPlay corner masks: main SETUP has no mask; full-bleed pixels still unverified")
+            return
+        }
+        guard data.count <= 262_144, data.starts(with: [137,80,78,71,13,10,26,10]),
+              let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) == 1,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let w = properties[kCGImagePropertyPixelWidth] as? NSNumber,
+              let h = properties[kCGImagePropertyPixelHeight] as? NSNumber,
+              w.intValue > 0, w.intValue <= 512, h.intValue == w.intValue,
+              CGImageSourceCreateImageAtIndex(source, 0, nil) != nil else {
+            log("CarPlay corner masks: rejected invalid or oversized mask; not applied")
+            return
+        }
+        nativeCornerMaskPNG = data
+        log("CarPlay corner masks: received \(w.intValue)×\(h.intValue) PNG (\(data.count) bytes); not applied to rectangular output")
     }
 
     private func respond(_ request: RTSPRequest, identity: AccessoryIdentity,
@@ -93,6 +127,21 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
         case ("SETUP", _):
             guard control.isEncrypted, authenticated, let secret = verify?.mediaSecret else {
                 throw ProtocolError.malformed(CWL("在配件会话通过验证前收到 SETUP"))
+            }
+            let initialFeatures = allowsNativeCornerMasks ? NativeCornerMaskPolicy.initialFeatures(request.body) : nil
+            var candidate: Data?
+            if let initialFeatures {
+                if let accepted = nativeCornerInfo {
+                    // A re-SETUP on the same verified connection must keep its
+                    // previous declaration, or use a fresh control connection.
+                    guard initialFeatures.contains("cornerMasks") else {
+                        log("CarPlay corner masks: re-SETUP missing prior offer; reconnect required")
+                        return RTSPResponse(status: 455, reason: "Method Not Valid in This State")
+                    }
+                    candidate = accepted
+                } else if allowsNativeCornerMasks && !hasVerifiedInfo && initialFeatures.contains("cornerMasks") {
+                    candidate = try NativeCornerMaskPolicy.declaration(from: makeInfo())
+                }
             }
             if self.media == nil {
                 let media = CarPlayMediaSession(queue: queue, secret: secret, peerAddress: peerAddress,
@@ -109,7 +158,18 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 self.media = media
             }
             do {
-                return RTSPResponse(body: try self.media!.setup(request.body), contentType: "application/x-apple-binary-plist")
+                let baseReply = try self.media!.setup(request.body)
+                if let candidate {
+                    let reply = try NativeCornerMaskPolicy.enable(in: baseReply)
+                    nativeCornerInfo = candidate
+                    log("CarPlay corner masks: experimental delegation accepted; full-bleed output expected, peer pixels unverified")
+                    return RTSPResponse(body: reply, contentType: "application/x-apple-binary-plist")
+                }
+                if initialFeatures != nil && allowsNativeCornerMasks {
+                    log("CarPlay corner masks: not negotiated (missing offer, existing declaration, or incompatible geometry); original output retained")
+                }
+                if nativeCornerInfo != nil { observeNativeCornerMask(request.body, log: log) }
+                return RTSPResponse(body: baseReply, contentType: "application/x-apple-binary-plist")
             } catch let refusal as CarPlayMediaSession.VerifiedMediaStreams.Refusal {
                 log(refusal == .reusedID ? "CarPlay screen: retired stream ID; a fresh video SETUP is required"
                                          : "CarPlay screen: stream ID history full; a new verified control session is required")
@@ -142,7 +202,8 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
             guard !control.isEncrypted, let verify = verify else { throw ProtocolError.malformed(CWL("pair-verify 不可用")) }
             return RTSPResponse(body: try verify.handle(request.body), contentType: "application/pairing+tlv8")
         case ("GET", "/info"), ("POST", "/info"):
-            let baseline = try makeInfo()
+            let baseline = try (nativeCornerInfo ?? makeInfo())
+            if control.isEncrypted { hasVerifiedInfo = true }
             let body: Data
             if let unavailable = nativeAccessoryInputUnavailable {
                 let report = unavailable()
@@ -209,6 +270,12 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 log("CarPlay TEARDOWN details: keys=\(values.keys.sorted().joined(separator: ",")); streams=\(types.map { String(describing: $0) } ?? "absent (entire media session)")")
             } else {
                 log("CarPlay TEARDOWN details: no property-list dictionary; bytes=\(request.body.count)")
+            }
+            if nativeCornerInfo != nil {
+                if let values = (try? PropertyListSerialization.propertyList(from: request.body, format: nil)) as? [String: Any],
+                   let streams = values["streams"] as? [[String: Any]] {
+                    if streams.contains(where: { $0["type"] as? Int == 110 }) { nativeCornerMaskPNG = nil }
+                } else { nativeCornerMaskPNG = nil }
             }
             if try self.media?.teardown(request.body) == true {
                 self.media = nil

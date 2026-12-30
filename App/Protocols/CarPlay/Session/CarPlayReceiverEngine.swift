@@ -29,6 +29,7 @@ final class CarPlayReceiverEngine: ReceiverProjectionEngine {
         let useUptimeClock: Bool
         var carLifeVoiceEvidenceEnabled = false
         var nativeAccessoryInputUnavailable: (() -> Bool?)? = nil
+        var allowsNativeCornerMasks = false
         let makeInfo: () throws -> (body: Data, geometryEvidence: String)
     }
     private let configuration: Configuration
@@ -81,7 +82,8 @@ final class CarPlayReceiverEngine: ReceiverProjectionEngine {
             audioEnabled: configuration.audioEnabled, hevc: configuration.hevc,
             audioPolicy: audioPolicy, useVerifiedStreams: useVerifiedStreams,
             tracksOpeningPicture: configuration.tracksOpeningPicture, useUptimeClock: configuration.useUptimeClock, carLifeVoiceEvidenceEnabled: configuration.carLifeVoiceEvidenceEnabled,
-            nativeAccessoryInputUnavailable: configuration.nativeAccessoryInputUnavailable))
+            nativeAccessoryInputUnavailable: configuration.nativeAccessoryInputUnavailable,
+            allowsNativeCornerMasks: configuration.allowsNativeCornerMasks))
     }
 
     /// The host admits the session before calling this method. It retains the

@@ -29,6 +29,7 @@ enum ReceiverAppHost {
             useUptimeClock: configuration.tracksLocalOpeningPicture,
             carLifeVoiceEvidenceEnabled: configuration.carLifeEnabled && configuration.motorcycleProfile == nil && !configuration.usesCarLinkAAC,
             nativeAccessoryInputUnavailable: configuration.nativeAccessoryInputUnavailable,
+            allowsNativeCornerMasks: configuration.allowsNativeCornerMasks,
             makeInfo: {
                 let info = CarPlayInfoBuilder.build(configuration)
                 let body = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)

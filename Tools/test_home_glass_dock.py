@@ -301,3 +301,67 @@ for w,h in ((1600,900),(900,1600),(1000,1000),(2556,1178),(1178,2556)):
         assert w*scale >= vw-1e-9 and h*scale >= vh-1e-9
 print('PASS: 25 static-photo aspect-fill coverage model cases')
 print('PASS: native UIGlassEffect card and image-coordinate crop wiring (static only)')
+
+# Artwork path is a separate opaque spatial field; crimson is no-image only.
+assert 'gradient.isHidden = backdrop.image != nil' in backdrop
+assert 'private let shade' not in backdrop and 'gradient.opacity = hasArtwork' not in backdrop
+assert 'homeBackdropGradient' not in vc and 'brightnessMultiplier' not in vc
+assert 'let side = 8' in backdrop and 'DerPlayArtworkColorField.normalized(pixels)' in backdrop
+assert 'artwork.contentMode = .scaleToFill' in backdrop and 'CIGaussianBlur' in backdrop
+assert 'UIColor(white: 0.32, alpha: 1)' in backdrop
+# Per-mode native request, opt-in only; never drives home clip geometry.
+intent = vc.split('private var nativeCornerPreferenceKey:', 1)[1].split('private func displaySettingsSections()', 1)[0]
+assert 'sections.append(nativeCornerPreferenceSection())' in vc
+assert 'preset.id' in intent and 'scope = "local"' in intent and 'outputMode.rawValue' in intent
+assert 'object(forKey: key) == nil' in intent and '实验性请求直角' in intent
+assert 'UserDefaults.standard.set(control.isOn, forKey: key)' in intent
+assert 'config.nativeRectangularOutputRequested = !prefersNativeRoundedOutput' in vc
+assert 'prefersNativeRoundedOutput' not in vc.split('private func layoutPersistentVideoCard()',1)[1].split('private func refreshInlineInteraction',1)[0]
+# Compile and exercise production color arithmetic (not UIKit / CoreImage).
+import shutil, subprocess, tempfile
+if shutil.which('swiftc'):
+    model = view.split('private enum DerPlayArtworkColorField {',1)[1].split('@MainActor private final class DerPlayBackdropSurface',1)[0]
+    smoke = '''
+func field(_ values: [[UInt8]]) -> [[UInt8]] {
+    let bytes = DerPlayArtworkColorField.normalized(values.flatMap { $0 + [255] })
+    precondition(bytes.count == values.count * 4)
+    return stride(from: 0, to: bytes.count, by: 4).map { i in
+        precondition(bytes[i+3] == 255)
+        return Array(bytes[i..<i+3])
+    }
+}
+func y(_ c: [UInt8]) -> Double {
+    let p = c.map { v -> Double in let s = Double(v)/255; return s <= 0.04045 ? s/12.92 : pow((s+0.055)/1.055,2.4) }
+    return 0.2126*p[0]+0.7152*p[1]+0.0722*p[2]
+}
+var count = 0
+for r in stride(from: 0, through: 255, by: 17) {
+ for g in stride(from: 0, through: 255, by: 17) {
+  for b in stride(from: 0, through: 255, by: 17) {
+   let rgb = [UInt8(r),UInt8(g),UInt8(b)]
+   let out = field(Array(repeating: rgb, count: 4))
+   precondition(out.allSatisfy { $0 == out[0] }) // no positional bias
+   precondition((0.04...0.185).contains(y(out[0])))
+   if r == g && g == b { precondition(out[0][0] == out[0][1] && out[0][1] == out[0][2]) }
+   count += 1
+  }
+ }
+}
+let split = field([[0,0,0],[255,255,255]])
+precondition(abs(y(split[0])-y(split[1])) < 0.075)
+let mixed: [[UInt8]] = [[245,230,200],[155,90,30],[35,100,180],[12,12,12]]
+let a = field(mixed), reversed = field(Array(mixed.reversed()))
+precondition(a == Array(reversed.reversed()))
+precondition(a[1][0] > a[1][2] && a[2][2] > a[2][0])
+precondition(a.allSatisfy { (0.04...0.185).contains(y($0)) })
+precondition(DerPlayArtworkColorField.normalized([]).isEmpty)
+precondition(DerPlayArtworkColorField.normalized([1,2,3]).isEmpty)
+print("PASS: actual Swift artwork color field, \\(count) uniform RGB fixtures + mixed warm/cool, grayscale, order invariance and malformed input")
+'''
+    with tempfile.TemporaryDirectory() as tmp:
+        source=Path(tmp)/'main.swift'; executable=Path(tmp)/'test'
+        source.write_text('import Foundation\nprivate enum DerPlayArtworkColorField {'+model+smoke)
+        subprocess.run(['swiftc','-swift-version','5',str(source),'-o',str(executable)],check=True)
+        subprocess.run([str(executable)],check=True)
+else:
+    print('NOT RUN: actual Swift artwork color arithmetic; swiftc unavailable')

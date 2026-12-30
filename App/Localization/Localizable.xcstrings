@@ -1,6 +1,72 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "CarPlay 原生画面圆角": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay native picture corners"
+          }
+        }
+      }
+    },
+    "关闭时下次连接实验性请求原生直角；不支持时保留原输出": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off requests experimental native rectangular output on the next connection; existing output is retained if unsupported."
+          }
+        }
+      }
+    },
+    "开启保留原生圆角。关闭在下次连接实验性请求直角：仅完整画布、无自定义或测量 Safe Area、无副屏且对端支持时尝试；其他情况保留原输出。首页预览始终圆角。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On retains native rounded output. Off requests experimental rectangular output at the next connection only for a full canvas with no custom or measured Safe Area, no secondary screen, and a supporting peer. Otherwise existing output is retained. Home preview remains rounded."
+          }
+        }
+      }
+    },
+    "实验 · 实际协商见运行日志": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental · check the runtime log for negotiation"
+          }
+        }
+      }
+    },
+    "原生画面圆角": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native picture corners"
+          }
+        }
+      }
+    },
+    "协议状态": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protocol status"
+          }
+        }
+      }
+    },
     "透明玻璃": {
       "extractionState": "manual",
       "localizations": {

@@ -47,6 +47,51 @@ struct NativeInputSynchronization {
     }
 }
 
+/// Experimental native corner delegation. Apple WWDC23 documents the mask
+/// and Safe Area exclusion; the exact wire keys are corroborated by the OCBM
+/// published hardware trace. No new radius key, never remove an inset/override.
+/// See Tools/NativeCornerMaskNotes.md. This is not a device acceptance claim.
+enum NativeCornerMaskPolicy {
+    enum Failure: Error { case inconsistentReply }
+    static func initialFeatures(_ body: Data) -> [String]? {
+        guard let values = (try? PropertyListSerialization.propertyList(from: body, format: nil)) as? [String: Any],
+              values["streams"] == nil else { return nil }
+        return values["features"] as? [String] ?? []
+    }
+
+    static func declaration(from baseline: Data) throws -> Data? {
+        guard var info = try PropertyListSerialization.propertyList(from: baseline, format: nil) as? [String: Any],
+              var displays = info["displays"] as? [[String: Any]], displays.count == 1,
+              displays[0]["type"] as? Int == 110,
+              var areas = displays[0]["viewAreas"] as? [[String: Any]], areas.count == 1,
+              displays[0]["initialViewArea"] as? Int == 0,
+              let width = displays[0]["widthPixels"] as? Int, let height = displays[0]["heightPixels"] as? Int,
+              width > 0, height > 0,
+              let safe = areas[0]["safeArea"] as? [String: Any],
+              safe["drawUIOutsideSafeArea"] as? Bool == true else { return nil }
+        func isFull(_ rect: [String: Any]) -> Bool {
+            rect["originXPixels"] as? Int == 0 && rect["originYPixels"] as? Int == 0
+                && rect["widthPixels"] as? Int == width && rect["heightPixels"] as? Int == height
+        }
+        guard isFull(areas[0]), isFull(safe) else { return nil }
+        // A full, unmodified safe rectangle is redundant. The feature is
+        // mutually exclusive with ANY safeArea on this display.
+        areas[0].removeValue(forKey: "safeArea")
+        displays[0]["viewAreas"] = areas
+        displays[0]["cornerMasks"] = true
+        info["displays"] = displays
+        return try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+    }
+
+    static func enable(in reply: Data) throws -> Data {
+        guard var values = try PropertyListSerialization.propertyList(from: reply, format: nil) as? [String: Any],
+              var features = values["enabledFeatures"] as? [String] else { throw Failure.inconsistentReply }
+        if !features.contains("cornerMasks") { features.append("cornerMasks") }
+        values["enabledFeatures"] = features
+        return try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
+    }
+}
+
 enum CarPlayInfo {
     static let displayID = "b7e6c5a0-1111-4000-8000-000000000001"
     /// HID device uuids; reports name them in hidSendReport.

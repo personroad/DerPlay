@@ -2828,6 +2828,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if let operation = appliedInlineOperation {
             sourceSize = CGSize(width: operation.operation.width, height: operation.operation.height)
         }
+        if !running || !displayedVideo || sourceSize == nil || inlineVideoContainer.isHidden {
+            let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
+            let operation = running ? startupOperation : plannedHomePreviewOperation(for: plan)
+            sourceSize = operation.map { CGSize(width: $0.operation.width, height: $0.operation.height) }
+                ?? CGSize(width: plan.width, height: plan.height)
+        }
         if inlinePreviewRotated, let source = sourceSize {
             sourceSize = CGSize(width: source.height, height: source.width)
         }
@@ -3202,6 +3208,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             : followsCarScreen ? (screen.map { CWL("车机屏幕 {1}", [String(describing: $0.title)]) } ?? CWL("尚无车机屏幕，用固定分辨率")) : CWL("固定尺寸")
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
         config.externalMapEnabled = browserMapSwitch.isOn && (outputMode != .browser || config.videoOutputPort != nil)
+        config.nativeRectangularOutputRequested = !prefersNativeRoundedOutput && modeControl.selectedSegmentIndex != 2
+        if config.nativeRectangularOutputRequested {
+            log("CarPlay native rectangular request: \(config.allowsNativeCornerMasks ? "eligible for experimental negotiation" : "blocked by geometry or secondary display"); original output until accepted")
+        }
         config.browserAudio = outputMode == .browser
         let browserAudioReport = config.browserAudio && primaryViewer != nil ? reportedBrowserDisplay : nil
         config.browserMusicSampleRate = browserAudioReport?.nativeMusicRate
@@ -6432,6 +6442,7 @@ extension ReceiverViewController {
                     }
                 }
                 sections.append(contentsOf: pictureSections)
+                sections.append(nativeCornerPreferenceSection())
                 sections.append(SettingsSection(CWL("车辆设置"), vehicleRows))
                 if !upstreamNetwork.isEmpty {
                     sections.append(SettingsSection(CWL("连接与输出"), upstreamNetwork))
@@ -6788,7 +6799,7 @@ extension ReceiverViewController {
             homeBackdropInitialized = true
             renderedBackdropData = data
             let image = useArtwork ? nativeArtworkImage : data.flatMap { UIImage(data: $0) }
-            derPlayShell.updateBackdrop(image: image, colors: image.map(Self.homeBackdropGradient) ?? DerPlayGlassPalette.homeGradientColors)
+            derPlayShell.updateBackdrop(image: image, colors: DerPlayGlassPalette.homeGradientColors)
         }
         if force { derPlayShell.updateIdlePreviewArtwork(resolvedIdleHomePreviewImage()) }
     }
@@ -6816,82 +6827,6 @@ extension ReceiverViewController {
         return UIImage(cgImage: thumbnail)
     }
 
-    private static func homeBackdropGradient(from image: UIImage) -> [UIColor] {
-        let overall = averageColor(from: image)
-        let topSample = regionAverageColor(from: image, normalizedRect: CGRect(x: 0.12, y: 0.02, width: 0.76, height: 0.28))
-        let middleSample = regionAverageColor(from: image, normalizedRect: CGRect(x: 0.10, y: 0.32, width: 0.80, height: 0.34))
-        let bottomSample = regionAverageColor(from: image, normalizedRect: CGRect(x: 0.08, y: 0.68, width: 0.84, height: 0.24))
-        guard let base = overall ?? middleSample ?? topSample ?? bottomSample else {
-            return DerPlayGlassPalette.homeGradientColors
-        }
-        let topBase = blend(topSample ?? base, with: base, amount: 0.35)
-        let middleBase = blend(middleSample ?? base, with: base, amount: 0.28)
-        let bottomBase = blend(bottomSample ?? base, with: middleBase, amount: 0.22)
-        let top = adjust(topBase, saturation: 1.02, brightnessMultiplier: 0.22)
-        let upperMid = adjust(topBase, saturation: 1.04, brightnessMultiplier: 0.36)
-        let middle = adjust(middleBase, saturation: 1.05, brightnessMultiplier: 0.50)
-        let lower = adjust(bottomBase, saturation: 1.00, brightnessMultiplier: 0.62)
-        let bottom = adjust(bottomBase, saturation: 0.95, brightnessMultiplier: 0.55)
-        return [top, top, upperMid, middle, lower, bottom, bottom]
-    }
-
-    private static func regionAverageColor(from image: UIImage, normalizedRect: CGRect) -> UIColor? {
-        guard let cgImage = image.cgImage else { return nil }
-        let width = CGFloat(cgImage.width)
-        let height = CGFloat(cgImage.height)
-        let rect = CGRect(x: max(0, normalizedRect.minX) * width,
-                          y: max(0, normalizedRect.minY) * height,
-                          width: min(1, normalizedRect.width) * width,
-                          height: min(1, normalizedRect.height) * height).integral
-        guard rect.width > 1, rect.height > 1,
-              let cropped = cgImage.cropping(to: rect) else { return nil }
-        return averageColor(from: UIImage(cgImage: cropped, scale: image.scale, orientation: image.imageOrientation))
-    }
-
-    private static func averageColor(from image: UIImage) -> UIColor? {
-        guard let cgImage = image.cgImage else { return nil }
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        var pixel: [UInt8] = [0, 0, 0, 0]
-        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8,
-                                      bytesPerRow: 4, space: colorSpace,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        context.interpolationQuality = .low
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        guard pixel[3] > 0 else { return nil }
-        let alpha = CGFloat(pixel[3]) / 255
-        return UIColor(red: CGFloat(pixel[0]) / 255 / alpha,
-                       green: CGFloat(pixel[1]) / 255 / alpha,
-                       blue: CGFloat(pixel[2]) / 255 / alpha,
-                       alpha: 1)
-    }
-
-    private static func blend(_ a: UIColor, with b: UIColor, amount: CGFloat) -> UIColor {
-        var ar: CGFloat = 0, ag: CGFloat = 0, ab: CGFloat = 0, aa: CGFloat = 0
-        var br: CGFloat = 0, bg: CGFloat = 0, bb: CGFloat = 0, ba: CGFloat = 0
-        guard a.getRed(&ar, green: &ag, blue: &ab, alpha: &aa),
-              b.getRed(&br, green: &bg, blue: &bb, alpha: &ba) else { return a }
-        let t = max(0, min(1, amount))
-        return UIColor(red: ar * (1 - t) + br * t,
-                       green: ag * (1 - t) + bg * t,
-                       blue: ab * (1 - t) + bb * t,
-                       alpha: aa * (1 - t) + ba * t)
-    }
-
-    private static func adjust(_ color: UIColor, saturation: CGFloat, brightnessMultiplier: CGFloat) -> UIColor {
-        var hue: CGFloat = 0
-        var sat: CGFloat = 0
-        var bright: CGFloat = 0
-        var alpha: CGFloat = 0
-        if color.getHue(&hue, saturation: &sat, brightness: &bright, alpha: &alpha) {
-            return UIColor(hue: hue, saturation: min(1, sat * saturation), brightness: min(1, max(0.08, bright * brightnessMultiplier)), alpha: 1)
-        }
-        var white: CGFloat = 0
-        if color.getWhite(&white, alpha: &alpha) {
-            return UIColor(white: min(1, max(0.08, white * brightnessMultiplier)), alpha: 1)
-        }
-        return color
-    }
-
     // MARK: CarPlay 画面
 
     private func dockPositionPage() -> SettingsPageController {
@@ -6905,6 +6840,36 @@ extension ReceiverViewController {
             guard let self else { return false }
             return !self.running && !self.waitingForNetwork && self.modeControl.selectedSegmentIndex != 2 && self.outputMode.rawValue == output
         }, onChange: { [weak self] in self?.reloadVisibleSettings() })
+    }
+
+    // Local-only and browser share a legacy output ID but keep independent
+    // corner preferences. Imported presets retain their own scope as well.
+    private var nativeCornerPreferenceKey: String {
+        let scope: String
+        if let preset = importedVehicle { scope = "preset.\(preset.id)" }
+        else if outputMode == .browser && !videoOutputSwitch.isOn { scope = "local" }
+        else { scope = "output.\(outputMode.rawValue)" }
+        return "derplay.nativeCarPlayCornerIntent.\(scope)"
+    }
+    private var prefersNativeRoundedOutput: Bool {
+        let key = nativeCornerPreferenceKey
+        return UserDefaults.standard.object(forKey: key) == nil || UserDefaults.standard.bool(forKey: key)
+    }
+    private func nativeCornerPreferenceSection() -> SettingsSection {
+        let key = nativeCornerPreferenceKey
+        let control = UISwitch()
+        control.isOn = prefersNativeRoundedOutput
+        control.isEnabled = !running && !waitingForNetwork && modeControl.selectedSegmentIndex != 2
+        control.accessibilityLabel = CWL("CarPlay 原生画面圆角")
+        control.accessibilityHint = CWL("关闭时下次连接实验性请求原生直角；不支持时保留原输出")
+        control.addAction(UIAction { [weak control] _ in
+            guard let control else { return }
+            UserDefaults.standard.set(control.isOn, forKey: key)
+        }, for: .valueChanged)
+        return SettingsSection(CWL("原生画面圆角"), footer: CWL("开启保留原生圆角。关闭在下次连接实验性请求直角：仅完整画布、无自定义或测量 Safe Area、无副屏且对端支持时尝试；其他情况保留原输出。首页预览始终圆角。"), [
+            .control(CWL("CarPlay 原生画面圆角"), icon: ("rectangle", .systemIndigo), control),
+            .info(CWL("协议状态"), CWL("实验 · 实际协商见运行日志"))
+        ])
     }
 
     private func displaySettingsSections() -> [SettingsSection] {

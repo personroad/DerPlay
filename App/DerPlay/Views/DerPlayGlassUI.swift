@@ -343,11 +343,52 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
     }
 }
 
+// UI-11–15: artwork-only color field, not a fixed vertical gradient.
+// Pure arithmetic is exercised by the portable Swift regression gate.
+private enum DerPlayArtworkColorField {
+    static func normalized(_ bytes: [UInt8]) -> [UInt8] {
+        guard !bytes.isEmpty, bytes.count % 4 == 0 else { return [] }
+        func linear(_ byte: UInt8) -> Double {
+            let v = Double(byte) / 255
+            return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        func encode(_ v: Double) -> UInt8 {
+            let c = min(1, max(0, v))
+            let encoded = c <= 0.0031308 ? 12.92 * c : 1.055 * pow(c, 1 / 2.4) - 0.055
+            return UInt8(min(255, max(0, (encoded * 255).rounded())))
+        }
+        func luminance(_ c: [Double]) -> Double { 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2] }
+        let samples = stride(from: 0, to: bytes.count, by: 4).map { i in
+            [linear(bytes[i]), linear(bytes[i+1]), linear(bytes[i+2])]
+        }
+        let mean = samples.reduce(0.0) { $0 + luminance($1) } / Double(samples.count)
+        // Shared target exposure, mild local contrast; no top/bottom bias.
+        let target = 0.075 + 0.08 * sqrt(mean)
+        var output = [UInt8](); output.reserveCapacity(bytes.count)
+        for color in samples {
+            let light = luminance(color)
+            let localContrast = max(-0.035, min(0.035, 0.12 * (light - mean)))
+            let desired = min(0.18, max(0.045, target + localContrast))
+            let scaled = color.map { $0 * desired / max(light, 0.00001) }
+            // Lift extremely dark regions without dividing by zero or adding a hue.
+            let strength = min(0.88, light / 0.012)
+            var chroma = scaled.map { ($0 - desired) * strength }
+            // Compress out-of-gamut chroma around the target luminance.
+            let upper = chroma.max() ?? 0, lower = chroma.min() ?? 0
+            let gamut = min(1, min(upper > 0 ? (1 - desired) / upper : 1,
+                                   lower < 0 ? desired / -lower : 1))
+            chroma = chroma.map { $0 * gamut }
+            output.append(contentsOf: chroma.map { encode(desired + $0) })
+            output.append(255)
+        }
+        return output
+    }
+}
+
 @MainActor private final class DerPlayBackdropSurface: UIView {
     private static let imageContext = CIContext(options: [.cacheIntermediates: false])
     private let artwork = UIImageView()
     private let gradient = CAGradientLayer()
-    private let shade = CAGradientLayer()
     let backdropID: UUID
 
     init(_ backdrop: DerPlayGlassDashboardState.Backdrop) {
@@ -355,29 +396,25 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
         super.init(frame: .zero)
         let colors = backdrop.colors.count == DerPlayGlassPalette.homeGradientLocations.count
             ? backdrop.colors : DerPlayGlassPalette.homeGradientColors
-        backgroundColor = colors.last ?? .black
+        // A failed artwork render remains neutral, never reveals the red fallback.
+        backgroundColor = backdrop.image == nil ? (colors.last ?? .black) : UIColor(white: 0.32, alpha: 1)
         isOpaque = true
         isUserInteractionEnabled = false
         clipsToBounds = true
         layer.allowsGroupOpacity = true
-        artwork.contentMode = .scaleAspectFill
+        // Stretch the abstract color field (not the original photo) across the
+        // viewport so the lateral color distribution survives portrait layout.
+        artwork.contentMode = .scaleToFill
         artwork.clipsToBounds = true
         artwork.image = backdrop.image.flatMap(Self.blurredArtwork)
         addSubview(artwork)
-        let hasArtwork = artwork.image != nil
+        // Original crimson is ONLY the no-image fallback.
         gradient.startPoint = CGPoint(x: 0.5, y: 0)
         gradient.endPoint = CGPoint(x: 0.5, y: 1)
         gradient.colors = colors.map { $0.cgColor }
         gradient.locations = DerPlayGlassPalette.homeGradientLocations.map { NSNumber(value: Double($0)) }
-        gradient.opacity = hasArtwork ? 0.86 : 1
+        gradient.isHidden = backdrop.image != nil
         layer.addSublayer(gradient)
-        shade.startPoint = CGPoint(x: 0.5, y: 0)
-        shade.endPoint = CGPoint(x: 0.5, y: 1)
-        shade.colors = [UIColor.black.withAlphaComponent(0.18).cgColor, UIColor.clear.cgColor,
-                        UIColor.black.withAlphaComponent(0.12).cgColor]
-        shade.locations = [0, 0.5, 1]
-        shade.isHidden = !hasArtwork
-        layer.addSublayer(shade)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
@@ -388,24 +425,41 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
         CATransaction.setDisableActions(true)
         artwork.frame = bounds
         gradient.frame = bounds
-        shade.frame = bounds
         CATransaction.commit()
     }
 
     private static func blurredArtwork(_ image: UIImage) -> UIImage? {
-        guard let cg = image.cgImage else { return nil }
-        let input = CIImage(cgImage: cg)
-        let largest = max(input.extent.width, input.extent.height)
-        guard largest > 0 else { return nil }
-        let scale = min(1, 512 / largest)
-        let thumbnail = input.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        // Clamp before blurring so translucent edge pixels cannot expose a
-        // third background. Render once per new cover, never per frame.
-        let result = thumbnail.clampedToExtent()
-            .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 18])
-            .cropped(to: thumbnail.extent)
-            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.15])
-        guard let output = imageContext.createCGImage(result, from: thumbnail.extent) else { return nil }
+        // A bounded 8×8 color field samples both axes. Normalize UIImage
+        // orientation before extracting, with opaque neutral for alpha images.
+        let side = 8
+        let size = CGSize(width: side, height: side)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1; format.opaque = true; format.preferredRange = .standard
+        let sample = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor(white: 0.32, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+        guard let cg = sample.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn = pixels.withUnsafeMutableBytes { raw -> Bool in
+            guard let context = CGContext(data: raw.baseAddress, width: side, height: side,
+                bitsPerComponent: 8, bytesPerRow: side * 4, space: space, bitmapInfo: info) else { return false }
+            context.draw(cg, in: CGRect(origin: .zero, size: size))
+            return true
+        }
+        guard drawn else { return nil }
+        let normalized = DerPlayArtworkColorField.normalized(pixels)
+        guard let provider = CGDataProvider(data: Data(normalized) as CFData),
+              let field = CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32,
+                bytesPerRow: side * 4, space: space, bitmapInfo: CGBitmapInfo(rawValue: info),
+                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        let expanded = CIImage(cgImage: field).transformed(by: CGAffineTransform(scaleX: 32, y: 32))
+        let result = expanded.clampedToExtent()
+            .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 22])
+            .cropped(to: expanded.extent)
+        guard let output = imageContext.createCGImage(result, from: expanded.extent, format: .RGBA8, colorSpace: space) else { return nil }
         return UIImage(cgImage: output)
     }
 }

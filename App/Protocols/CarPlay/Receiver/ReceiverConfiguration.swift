@@ -37,6 +37,13 @@ struct ReceiverConfiguration {
         #endif
     }
     var externalMapEnabled = false
+    // UI-05: explicit experimental request to delegate native corners. Default
+    // preserves existing output. Evaluate on the FINAL configured raster.
+    var nativeRectangularOutputRequested = false
+    var allowsNativeCornerMasks: Bool {
+        nativeRectangularOutputRequested && viewArea.isFull && protocolAreaOverride == nil
+            && localProtocolSafeArea == nil && !externalMapEnabled
+    }
     var tracksLocalOpeningPicture = false
     var rightHandDrive = false
     // Optional R518 Dock preference; automatic preserves upstream declaration.

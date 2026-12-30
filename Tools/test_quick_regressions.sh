@@ -19,6 +19,7 @@ run_gate bms-provider python3 Tools/test_coarse_bms_provider.py
 run_gate bms-mode-display python3 Tools/test_bms_mode_display_policy.py
 run_gate output-picture-telemetry python3 Tools/test_output_picture_telemetry.py
 run_gate home-glass-dock python3 Tools/test_home_glass_dock.py
+run_gate native-corner-mask python3 Tools/test_native_corner_mask.py
 run_gate carlink-picture-bridge python3 Tools/test_carlink_picture_bridge.py
 run_gate kcp-numeric python3 Tools/test_kcp_numeric.py
 run_gate ninebot-picture-bridge python3 Tools/test_ninebot_picture_bridge.py
