@@ -32,3 +32,7 @@
 - Physical vehicle acceptance and full output-path device validation remain pending.
 
 This is a complete source and Git handover for compilation/testing, not a release-ready IPA.
+
+## BalancedArtworkCorners deployment-state packaging hotfix
+
+The runtime file `Windows/deployment-state.json` is written by dispatch and Run ID matching; it must not be shipped or listed in the immutable delivery `SHA256SUMS.txt`. The verifier now explicitly rejects incorrectly generated manifests that include this file. The exact request/SHA/runner/profile matching and non-force-push deployment remain unchanged. Regression coverage includes repeated verification and offline restore after runtime state creation, update and deletion, plus rejection of modified immutable files. No iOS code or protocol behavior changed.

@@ -14,7 +14,14 @@ with tempfile.TemporaryDirectory() as t:
  (repo/'README.md').write_text('fixture');(repo/'script.py').write_text('fixture mode');(repo/'script.py').chmod(0o755);git('add','.');git('commit','-qm','fixture');sha=git('rev-parse','HEAD')
  (root/'Git').mkdir();(root/'Windows').mkdir();bundle=root/'Git/derplay.bundle';git('bundle','create',str(bundle),'build002')
  (root/'Windows/deployment-manifest.json').write_text(json.dumps({'version':'0.9.9 Build002','branch':'build002','sourceCommit':sha,'bundleSHA256':m.sha256(bundle)}))
- d=m.Deploy(root,'owner/repo'); assert d.restore()==sha;assert d.restore()==sha
+ d=m.Deploy(root,'owner/repo')
+ # A release manifest covers immutable files only; the runtime state is absent initially.
+ sums=root/'SHA256SUMS.txt'
+ immutable=[bundle,root/'Windows/deployment-manifest.json']
+ sums.write_text(''.join(f'{m.sha256(f)}  {f.relative_to(root).as_posix()}\n' for f in immutable))
+ original_sums=sums.read_text()
+ assert not d.state.exists()
+ assert d.restore()==sha;assert d.restore()==sha
  (d.workspace/'script.py').chmod(0o644)
  if os.name!='nt':
   assert m.run(['git','status','--porcelain'],cwd=d.workspace)
@@ -41,6 +48,25 @@ with tempfile.TemporaryDirectory() as t:
  try: assert d.find_run(state)['databaseId']==321
  finally:m.run=old
  assert json.loads(d.state.read_text())['run_id']==321
+ # Real verification after both a saved request and updated Run ID.
+ (d.workspace/'README.md').write_text('fixture')
+ assert d.verify()==(sha,'build002');assert d.restore()==sha
+ d.state.write_text(json.dumps(state | {'run_id':322}))
+ assert d.verify()==(sha,'build002');assert d.restore()==sha
+ d.state.unlink();assert d.verify()==(sha,'build002')
+ assert sums.read_text()==original_sums
+ # Reject a bad package manifest instead of silently ignoring its entry.
+ d.state.write_text('{}')
+ sums.write_text(original_sums+f'{m.sha256(d.state)}  Windows/deployment-state.json\n')
+ try:d.verify();raise AssertionError('mutable state included in delivery manifest')
+ except RuntimeError as e:assert 'deployment-state.json' in str(e)
+ sums.write_text(original_sums)
+ # Immutable files remain strictly verified.
+ manifest=immutable[1]; original=manifest.read_bytes();manifest.write_bytes(original+b' ')
+ try:d.verify();raise AssertionError('modified manifest accepted')
+ except RuntimeError as e:assert 'SHA256' in str(e) and 'deployment-manifest.json' in str(e)
+ manifest.write_bytes(original)
+ print('PASS: repeat verification and restore after state create/update/delete; immutable manifest and bad packaging rejected')
  # Integrity must be checked before restore.
  with bundle.open('ab') as f:f.write(b'corrupt')
  try:d.verify();raise AssertionError('corrupt bundle accepted')

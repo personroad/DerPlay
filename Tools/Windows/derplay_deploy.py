@@ -38,6 +38,7 @@ class Deploy:
         self.bundle = self.root / 'Git/derplay.bundle'
         self.manifest = json.loads((self.root/'Windows/deployment-manifest.json').read_text(encoding='utf-8'))
         self.workspace = self.root/'Workspace/DerPlay'
+        # Mutable local request/Run ID history; never include in delivery SHA256SUMS.
         self.state = self.root/'Windows/deployment-state.json'
 
     def verify(self):
@@ -49,6 +50,8 @@ class Deploy:
                 digest, sep, name=line.partition('  ')
                 if not sep or not re.fullmatch(r'[0-9a-f]{64}',digest): raise RuntimeError('无效SHA256清单记录')
                 file=(self.root/name).resolve()
+                if file == self.state.resolve():
+                    raise RuntimeError('交接清单打包错误：deployment-state.json 是运行记录，不应列入固定 SHA256 清单；请使用修正版交接包。')
                 if self.root not in file.parents or not file.is_file() or sha256(file)!=digest:
                     raise RuntimeError(f'SHA256校验失败或文件缺失：{name}')
                 count+=1
