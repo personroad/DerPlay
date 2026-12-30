@@ -28,7 +28,6 @@ fixture='import Foundation\n'+host_contract_imports(h)+config+r'''
 // Add only configuration members used by the production plan/assignment.
 typealias VideoCodec=ReceiverConfiguration.Codec
 extension ReceiverConfiguration {
- static let iconSizes=[(title:"default",widthMM:200)]
  static func fixedDisplaySize(area:Int,ratio:ProjectionConfigurationPolicy.AspectRatio,maxWidth:Int,maxHeight:Int)->(Int,Int) {
   ProjectionConfigurationPolicy.fixedDisplaySize(area:area,ratio:ratio,maxWidth:maxWidth,maxHeight:maxHeight)
  }
@@ -44,7 +43,7 @@ struct Window { var windowScene:Scene? }
 struct View { var window:Window? }
 struct Physical { var ratio:(width:Int,height:Int)?; func canvasRatio(scene:Scene?,localOnly:Bool,viewAreaIsFull:Bool)->(width:Int,height:Int)?{ratio} }
 struct Field { var text:String? }
-struct CarScreen { let width:Int; let height:Int; let refreshHz:Int; let supportsH265:Bool; let iconWidthMM:Int? }
+struct CarScreen { let width:Int; let height:Int; let refreshHz:Int; let supportsH265:Bool; let legacyWidthMM:Int? }
 enum Mode {case browser,carLife}
 struct Host {
  var outputMode=Mode.browser, isLocalCarPlayOnly=false, usesLocalPhoneAutoGeometry=false, followsCarScreen=true
@@ -53,7 +52,7 @@ struct Host {
  var carLifeCanvasDirection:ProjectionConfigurationPolicy.CarLifeCanvasDirection = .report
  var selectedResolutionTier:ProjectionConfigurationPolicy.ResolutionTier = .standard
  var ssidField=Field(text:UUID().uuidString),carLifeAddressField=Field(text:"192.168.1.2")
- var orientationControl=Control(),frameRateControl=Control(),codecControl=Control(),iconSizeControl=Control()
+ var orientationControl=Control(),frameRateControl=Control(),codecControl=Control()
  var selectedAspectRatio:ProjectionConfigurationPolicy.AspectRatio? = .init(width:16,height:9)
  var lightLevel=0, viewIfLoaded:View?, physicalSafeArea=Physical()
  var resolution=(width:1280,height:720)
@@ -65,7 +64,7 @@ struct Host {
  func native(_ plan:DisplayPlan)throws->[String:Any] {
  var config=ReceiverConfiguration()
 '''+assign+'''
- config.widthPhysicalMM=plan.iconWidthMM
+ config.widthPhysicalMM=plan.physicalWidthMM
  let fields=CarPlayInfoBuilder.build(config)
  let encoded=try PropertyListSerialization.data(fromPropertyList:fields,format:.binary,options:0)
  return try PropertyListSerialization.propertyList(from:encoded,options:[],format:nil) as! [String:Any]
@@ -76,7 +75,7 @@ for mode in [0,1,2] { // local, browser, CarLife
  for raw in [0,1,15,24,25,29,30,31,48,53,59,60,90,120] { for manualFPS in [0,1,2] { for manualCodec in [0,1,2] { for autoSize in [false,true] {
   var h=Host();h.outputMode=mode==2 ? .carLife:.browser; h.isLocalCarPlayOnly=mode==0
   h.followsCarScreen=autoSize;h.frameRateControl.selectedSegmentIndex=manualFPS;h.codecControl.selectedSegmentIndex=manualCodec
-  let screen=CarScreen(width:2017,height:757,refreshHz:raw,supportsH265:true,iconWidthMM:nil)
+  let screen=CarScreen(width:2017,height:757,refreshHz:raw,supportsH265:true,legacyWidthMM:875)
   if mode==0 {h.viewIfLoaded=View(window:Window(windowScene:Scene(screen:Screen(maximumFramesPerSecond:raw))))}
   if mode==1 {h.reportedScreen=screen}
   if mode==2 {h.record(2017,757,raw)}
@@ -95,6 +94,7 @@ for mode in [0,1,2] { // local, browser, CarLife
   precondition((p.codec == .h265)==hevc)
   let info=try h.native(p)
   let display=(info["displays"] as! [[String:Any]])[0]
+  precondition(display["widthPhysical"] as? Int == 200)
   precondition(display["widthPixels"] as? Int==p.width && display["heightPixels"] as? Int==p.height)
   precondition(display["maxFPS"] as? Int==expectedFPS)
   precondition((info["hevcInfo"] != nil)==hevc && info["h264Info"]==nil)
@@ -119,7 +119,7 @@ var highCar = Host(); highCar.outputMode = .carLife; highCar.selectedResolutionT
 precondition(highCar.record(2560,1440,60)); let highCarPlan=highCar.planDisplay(for:nil)
 precondition(highCarPlan.width==3840 && highCarPlan.height==2160)
 var highBrowser = Host(); highBrowser.outputMode = .browser; highBrowser.selectedResolutionTier = .high
-let browser2K=CarScreen(width:2560,height:1440,refreshHz:60,supportsH265:true,iconWidthMM:nil)
+let browser2K=CarScreen(width:2560,height:1440,refreshHz:60,supportsH265:true,legacyWidthMM:875)
 let highBrowserPlan=highBrowser.planDisplay(for:browser2K)
 precondition(highBrowserPlan.width==3840 && highBrowserPlan.height==2160)
 let tallInfo=try car.native(tall); let tallDisplay=(tallInfo["displays"] as! [[String:Any]])[0]

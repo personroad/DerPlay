@@ -13,7 +13,7 @@ for token in ('ProjectionConfigurationPolicy.resolutions','ProjectionConfigurati
     assert token in config,token
 assert '320...3840' not in config and 'ssid.utf8.count' not in config
 for token in ('private let displaySettings = DisplaySettingsStore()', 'displaySettings.save(resolutionIndex:',
-              'displaySettings.load(defaultIconWidthMM:', 'displaySettings.applyBrowserDefaultIfNeeded()',
+              'displaySettings.load()', 'displaySettings.applyBrowserDefaultIfNeeded()',
               'DisplayGeometry.fitPreservingRatio('):
     assert token in controller,token
 for key in ('displayResolutionIndex','displayAspectRatio','displayMaxFPS','videoCodec','displaySizeMode',

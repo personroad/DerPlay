@@ -10,6 +10,7 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
     }
     var values: [String: Data]
     var network: Network?
+    // Legacy schema field, decoded for compatibility only; never applied.
     var screenIcons: [String: Int]
     var ninebotSelections: [String: String]
 
@@ -58,15 +59,15 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
               wrapper.count == 1, let value = wrapper["value"] else { throw DerPlayProfileError.invalid }
         return value
     }
-    static func capture(_ defaults: UserDefaults, network: Network?, screenIcons: [String: Int], ninebotSelections: [String: String]) throws -> Self {
+    static func capture(_ defaults: UserDefaults, network: Network?, ninebotSelections: [String: String]) throws -> Self {
         var values: [String: Data] = [:]
         // Filter before encoding. No data from excluded keys is ever serialized.
         let activeBMSFamily = defaults.string(forKey: "antBMSPeripheral").map { "bmsFamily." + $0 }
-        for key in defaults.dictionaryRepresentation().keys where allows(key) && !retiredGenericHandlebar(key) {
+        for key in defaults.dictionaryRepresentation().keys where allows(key) && key != "widthPhysicalMM" && !retiredGenericHandlebar(key) {
             if key.hasPrefix("bmsFamily."), key != activeBMSFamily { continue }
             if let value = defaults.object(forKey: key) { values[key] = try encode(value) }
         }
-        let result = Self(values: values, network: network, screenIcons: screenIcons, ninebotSelections: ninebotSelections)
+        let result = Self(values: values, network: network, screenIcons: [:], ninebotSelections: ninebotSelections)
         _ = try result.decodedValues()
         return result
     }
@@ -79,7 +80,7 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
         var result: [String: Any] = [:]
         for (key, data) in values {
             guard Self.allows(key) else { throw DerPlayProfileError.invalid }
-            if Self.retiredGenericHandlebar(key) { continue }
+            if key == "widthPhysicalMM" || Self.retiredGenericHandlebar(key) { continue }
             let value = try Self.decode(data)
             if key == "customVehicleButtonPNG" {
                 guard value is Data else { throw DerPlayProfileError.invalid }
@@ -97,8 +98,6 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
                 guard let n = value as? Int, (0...2).contains(n) else { throw DerPlayProfileError.invalid }
             case "antBMSPeripheral":
                 guard let s = value as? String, UUID(uuidString: s) != nil else { throw DerPlayProfileError.invalid }
-            case "widthPhysicalMM":
-                guard let n = value as? Int, (50...1000).contains(n) else { throw DerPlayProfileError.invalid }
             case "displaySizeMode":
                 guard let n = value as? Int, (0...1).contains(n) else { throw DerPlayProfileError.invalid }
             case "displayMaxFPS":
@@ -127,7 +126,7 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
         for (key, value) in decoded { defaults.set(value, forKey: key) }
     }
     func matches(_ other: Self) -> Bool {
-        guard network == other.network, screenIcons == other.screenIcons, ninebotSelections == other.ninebotSelections,
+        guard network == other.network, ninebotSelections == other.ninebotSelections,
               let a = try? decodedValues(), let b = try? other.decodedValues() else { return false }
         return NSDictionary(dictionary: a).isEqual(to: b)
     }

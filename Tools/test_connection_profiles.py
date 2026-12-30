@@ -25,7 +25,7 @@ let id=UUID().uuidString, unrelated=UUID().uuidString
 let net=DerPlayConnectionSnapshot.Network(ssid:"fixture-network",channel:36,isOpen:false)
 let otherNet=DerPlayConnectionSnapshot.Network(ssid:"other",channel:149,isOpen:true)
 func snap(_ n:DerPlayConnectionSnapshot.Network?=net) throws -> DerPlayConnectionSnapshot {
- try DerPlayConnectionSnapshot.capture(d,network:n,screenIcons:["display":45],ninebotSelections:["":id,".5inch":"",".7inch":""])
+ try DerPlayConnectionSnapshot.capture(d,network:n,ninebotSelections:["":id,".5inch":"",".7inch":""])
 }
 let privateKeys=["wifiPassword","duckToken","certificate","mfiPrivateKey","carScreens","wifiPresets.v1","ninebot.vehicle.selection","motoplayCanvas.7","derplay.automotiveEasyConn.savedInvitationAddress","derplay.automotiveEasyConn.sentProfiles","deviceCapabilities","diagnosticLog","motorcycleIP-test-password"]
 for k in privateKeys { d.set("SECRET-FIXTURE",forKey:k) }
@@ -39,7 +39,7 @@ for mode in modes {
  d.set("10.0.0.1",forKey:"motorcycleIP-test"); d.set(9888,forKey:"videoOutputPort")
  let captured=try snap(); let values=try captured.decodedValues()
  check(values["headUnitOutputV2"] as? Int == mode,"mode retained")
- check(values["widthPhysicalMM"] as? Int == 325,"custom physical width")
+ check(values["widthPhysicalMM"] == nil && captured.screenIcons.isEmpty,"retired width excluded")
  check(privateKeys.allSatisfy{values[$0]==nil},"private settings excluded")
  check(values["bmsFamily."+unrelated]==nil,"inactive BMS family excluded")
  d.set(30,forKey:"displayMaxFPS"); d.set("h265",forKey:"videoCodec"); d.set("new",forKey:"receiverName")
@@ -51,6 +51,14 @@ for mode in modes {
  check(d.string(forKey:"bmsFamily."+unrelated)=="shared","other BMS preserved")
  assertions += 9
 }
+// Old width settings are ignored without invalidating old saved profiles.
+var legacyWidth = try snap()
+legacyWidth.values["widthPhysicalMM"] = try DerPlayConnectionSnapshot.encode(875)
+legacyWidth.screenIcons = ["obsolete-screen": 333]
+d.set(125,forKey:"widthPhysicalMM")
+check(legacyWidth.matches(try snap()),"old width must not dirty profile")
+try legacyWidth.apply(to:d)
+check(d.object(forKey:"widthPhysicalMM")==nil,"old width never restored")
 // Old generic snapshots remain readable but cannot reactivate the removed observer.
 let legacyKeys = [0,1,203,204,205,206].map { "handlebarBluetooth.\($0).volume" }
 for key in legacyKeys { d.set(true,forKey:key) }

@@ -9,7 +9,6 @@ struct CarScreen: Codable, Equatable {
     var supportsH265: Bool
     var lastUsed: Date
     var profileKey: String?
-    var iconWidthMM: Int?
     var key: String { profileKey ?? "\(width)x\(height)" }
     var title: String { "\(width) × \(height)\(refreshHz > 0 ? " · \(refreshHz) Hz" : "")" }
     var subtitle: String {
@@ -45,10 +44,9 @@ enum CarScreenStore {
         let listBeforeUpdate = screens()
         let legacyKey = "\(display.width)x\(display.height)"
         let legacy = listBeforeUpdate.first { $0.profileKey == nil && $0.key == legacyKey }
-        let existing = listBeforeUpdate.first { $0.key == (profileKey ?? legacyKey) } ?? legacy
         let screen = CarScreen(width: display.width, height: display.height, devicePixelRatio: display.devicePixelRatio,
                                refreshHz: display.refreshHz, supportsH265: display.supportsH265, lastUsed: Date(),
-                               profileKey: profileKey, iconWidthMM: existing?.iconWidthMM)
+                               profileKey: profileKey)
         var list = listBeforeUpdate.filter { $0.key != screen.key && $0.key != legacy?.key }
         list.insert(screen, at: 0)
         save(Array(list.prefix(maximum)))
@@ -60,13 +58,6 @@ enum CarScreenStore {
         guard let w = display.screenWidth, let h = display.screenHeight else { return nil }
         let scale = Int((display.devicePixelRatio * 100).rounded())
         return "screen:\(min(w, h))x\(max(w, h))@\(scale)"
-    }
-
-    static func setIconWidth(_ width: Int?, for key: String) {
-        var list = screens()
-        guard let index = list.firstIndex(where: { $0.key == key }) else { return }
-        list[index].iconWidthMM = width
-        save(list)
     }
 
     static func setDefault(_ key: String?) { UserDefaults.standard.set(key, forKey: defaultKey) }

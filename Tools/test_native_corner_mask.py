@@ -20,8 +20,16 @@ for path, digest in expected.items():
         assert text[begin:end].count('\n') == 3
         assert text.count(r'\(physical)') == 2
         data=(text[:begin]+text[end:]).replace(r'\(physical)','').encode()
+    if path.endswith('/ReceiverConfiguration.swift'):
+        # Build259 removes only the old UI preset list; restore those exact
+        # lines for the historical hash, protecting every other byte.
+        text=data.decode()
+        anchor='\n    // Compatibility names keep existing UI and persisted choice indices stable.'
+        retired='    /// Choices for "CarPlay 图标大小", as declared screen widths (OpenXPlay offers the same four).\n    static let iconSizes: [(title: String, widthMM: Int)] = [(CWL("大"), 125), (CWL("默认"), 200), (CWL("较小"), 250), (CWL("最小"), 300)]\n'
+        assert text.count(anchor)==1 and 'static let iconSizes:' not in text
+        data=text.replace(anchor,retired+anchor,1).encode()
     assert hashlib.sha256(data).hexdigest()==digest, path
-print('PASS: 5 files exact; CarPlayInfo baseline exact after removing Build255 diagnostic-only additions')
+print('PASS: 4 files exact; CarPlayInfo and ReceiverConfiguration baseline exact after restoring diagnostic-only / retired UI preset differences')
 vc=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 for removed in ('nativeCornerPreferenceSection','nativeRectangularOutputRequested','prefersNativeRoundedOutput','derplay.nativeCarPlayCornerIntent'):
     assert removed not in vc, removed

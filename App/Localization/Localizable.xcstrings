@@ -1,24 +1,46 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "自定义屏幕物理宽度（实验）": {
+    "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Custom display width (experimental)"
+            "value": "When parked, force-quit the official CFMOTO app. Use the left handlebar menu switch (press ENT → select Phone Link / MotoPlay → press ENT) to open the 800MT-X MotoPlay QR page, optionally scan the QR here to fill Wi-Fi settings, join the head unit Wi-Fi in iPhone Settings, then start CarPlay. Source canvas is 672×1104 portrait (exact 1.5× of the bike's 16-px-aligned 448×736 output for clean icon spacing across iOS 16+ with zero black bars, while also negotiating taller portrait panels). Use CarPlay View Area bottom margin in Settings if you want extra clearance above the floating speedometer bubble; audio stays on iPhone or helmet Bluetooth and CarPlay is operated on iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。"
           }
         }
       }
     },
-    "输入 50–1000 mm。仅改变 CarPlay 物理尺寸声明，不保证图标大小变化。浏览器独立屏幕设置优先。": {
+    "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter 50–1000 mm. Changes only the CarPlay physical size declaration; icon size changes are not guaranteed. Browser per-screen preferences take priority."
+            "value": "When parked, force-quit the official CFMOTO app. Use the left handlebar menu switch (press ENT → select Phone Link / MotoPlay → press ENT) to open the 800MT-X MotoPlay QR page, optionally scan the QR here to fill Wi-Fi settings, join the head unit Wi-Fi in iPhone Settings, then start CarPlay. Default canvas is 448×736 portrait (matching the bike's 460×750 aligned to 16 px, while also negotiating taller portrait panels). Use CarPlay View Area bottom margin in Settings if you want extra clearance above the floating speedometer bubble; audio stays on iPhone or helmet Bluetooth and CarPlay is operated on iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。"
+          }
+        }
+      }
+    },
+    "显示缩放请在原生 CarPlay 设置中调节智能显示缩放（如系统支持）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust Smart Display Zoom in native CarPlay Settings, if supported."
           }
         }
       }
@@ -41,28 +63,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter 50–1000 mm."
-          }
-        }
-      }
-    },
-    "图标大小通过声明屏幕物理尺寸间接影响原生布局，停止并重新连接后生效；系统可能使用相同布局。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icon size indirectly affects native layout through the physical display size declaration. Stop and reconnect; the system may choose the same layout."
-          }
-        }
-      }
-    },
-    "计划声明宽度": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planned declared width"
           }
         }
       }
@@ -4834,23 +4834,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CarPlay 命令：{1}；字段：{2}"
-          }
-        }
-      }
-    },
-    "CarPlay 图标大小": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay Icon Size"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay 图标大小"
           }
         }
       }
@@ -11799,40 +11782,6 @@
         }
       }
     },
-    "图标大小": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icon Size"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图标大小"
-          }
-        }
-      }
-    },
-    "图标越小，一页放下的越多。可以在「车机屏幕」为不同屏幕保存图标大小。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smaller icons fit more items on a page. Save a different icon size for each display under “Head Unit Displays”."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图标越小，一页放下的越多。可以在「车机屏幕」为不同屏幕保存图标大小。"
-          }
-        }
-      }
-    },
     "图片会居中裁成正方形，下次启动 CarPlay 时生效。": {
       "extractionState": "manual",
       "localizations": {
@@ -14793,23 +14742,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "When starting projection through the Ninebot app, keep it in the background. Whether DerPlay pairing can fully replace it still needs testing on each model. Enable lock-screen and background operation before switching apps."
-          }
-        }
-      }
-    },
-    "按屏幕设置图标大小": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icon Size by Display"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按屏幕设置图标大小"
           }
         }
       }
@@ -26188,23 +26120,6 @@
         }
       }
     },
-    "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When parked, force-quit the official CFMOTO app. Use the left handlebar menu switch (press ENT → select Phone Link / MotoPlay → press ENT) to open the 800MT-X MotoPlay QR page, optionally scan the QR here to fill Wi-Fi settings, join the head unit Wi-Fi in iPhone Settings, then start CarPlay. Default canvas is 448×736 portrait (matching the bike's 460×750 aligned to 16 px, while also negotiating taller portrait panels). Use Icon Size or CarPlay View Area bottom margin in Settings if you want extra clearance above the floating speedometer bubble; audio stays on iPhone or helmet Bluetooth and CarPlay is operated on iPhone."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。默认画布 448×736 竖屏（匹配实车 460×750 按 16 像素对齐，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。"
-          }
-        }
-      }
-    },
     "无极 250RR": {
       "extractionState": "manual",
       "localizations": {
@@ -31434,23 +31349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wuyang Honda NWT150 Pro (2025)"
-          }
-        }
-      }
-    },
-    "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When parked, force-quit the official CFMOTO app. Use the left handlebar menu switch (press ENT → select Phone Link / MotoPlay → press ENT) to open the 800MT-X MotoPlay QR page, optionally scan the QR here to fill Wi-Fi settings, join the head unit Wi-Fi in iPhone Settings, then start CarPlay. Source canvas is 672×1104 portrait (exact 1.5× of the bike's 16-px-aligned 448×736 output for clean icon spacing across iOS 16+ with zero black bars, while also negotiating taller portrait panels). Use Icon Size or CarPlay View Area bottom margin in Settings if you want extra clearance above the floating speedometer bubble; audio stays on iPhone or helmet Bluetooth and CarPlay is operated on iPhone."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「图标大小」或「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。"
           }
         }
       }

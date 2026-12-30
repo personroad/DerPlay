@@ -22,8 +22,10 @@ assert 'carPlayRows.append(contentsOf: pictureSections.flatMap(\\.rows))' in mai
 assert 'pictureSections.compactMap { $0.footer }' in main
 assert 'SettingsSection(CWL("车辆设置")' not in main
 assert 'if permitsLegacyHandlebar {' in main
+assert 'iconSizeControl' not in host and 'screenIconSizePage' not in host
+assert '智能显示缩放' in main
 
-for token in ['displaySettingsSections()', 'self.viewAreaPage()', 'iconSizeControl', 'self.dockPositionPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow(']:
+for token in ['displaySettingsSections()', 'self.viewAreaPage()', 'self.dockPositionPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow(']:
     assert main.count(token) == 1, token
 for token in ['self.viewAreaPage()', 'iconSizeControl', 'autoRestartSwitch', 'browserOriginalExperimentsPage', 'carLifeAddressField']:
     assert token not in video, token

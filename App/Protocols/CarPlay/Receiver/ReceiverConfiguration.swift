@@ -208,8 +208,6 @@ struct ReceiverConfiguration {
     var oemIconPNG: Data?
     var oemIconLabel = "DerPlay"
 
-    /// Choices for "CarPlay 图标大小", as declared screen widths (OpenXPlay offers the same four).
-    static let iconSizes: [(title: String, widthMM: Int)] = [(CWL("大"), 125), (CWL("默认"), 200), (CWL("较小"), 250), (CWL("最小"), 300)]
 
     // Compatibility names keep existing UI and persisted choice indices stable.
     typealias Resolution = ProjectionConfigurationPolicy.Resolution

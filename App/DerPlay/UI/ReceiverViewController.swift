@@ -288,7 +288,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let codecControl = ChoiceMenu(items: [CWL("自动"), "H.264", "H.265"])
     /// 0 = follow the head unit's screen, 1 = the fixed resolution.
     private let sizeModeControl = ChoiceMenu(items: [CWL("跟随车机"), CWL("固定尺寸")])
-    private let iconSizeControl = ChoiceMenu(items: ReceiverConfiguration.iconSizes.map { $0.title })
     private let autoRestartSwitch = UISwitch()
     private let performanceControl = ChoiceMenu(items: BrowserPerformance.allCases.map(\.title))
     private let showTouchesSwitch = UISwitch()
@@ -856,7 +855,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var browserRetainedDeclaration: DisplayPlan?
     private var liveBrowserScreenKey: String?
     struct DisplayPlan: Equatable {
-        var width: Int; var height: Int; var fps: Int; var codec: VideoCodec; var iconWidthMM: Int
+        var width: Int; var height: Int; var fps: Int; var codec: VideoCodec; var physicalWidthMM: Int
         var usesRequestedFullAreas = false
         var usesReportedRaster = false
         var rawFPS: Int? = nil
@@ -2209,60 +2208,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         updateVideoAspect()
         reloadVisibleSettings()
     }
-    private var customIconWidthMM = 200
-    private var selectedIconWidthMM: Int {
-        let index = iconSizeControl.selectedSegmentIndex
-        return ReceiverConfiguration.iconSizes.indices.contains(index) ? ReceiverConfiguration.iconSizes[index].widthMM : customIconWidthMM
-    }
-    private func configureIconWidthMenu(_ width: Int) {
-        let presets = ReceiverConfiguration.iconSizes
-        if let index = presets.firstIndex(where: { $0.widthMM == width }) {
-            iconSizeControl.replaceItems(presets.map(\.title))
-            iconSizeControl.selectedSegmentIndex = index
-        } else if (50...1000).contains(width) {
-            customIconWidthMM = width
-            iconSizeControl.replaceItems(presets.map(\.title) + ["\(width) mm"])
-            iconSizeControl.selectedSegmentIndex = presets.count
-        } else {
-            iconSizeControl.replaceItems(presets.map(\.title))
-            iconSizeControl.selectedSegmentIndex = 1
-        }
-    }
-    private func editPhysicalWidth(screenKey: String? = nil) {
-        guard connectionSettingsEditable else { return }
-        let alert = UIAlertController(title: CWL("自定义屏幕物理宽度（实验）"), message: CWL("输入 50–1000 mm。仅改变 CarPlay 物理尺寸声明，不保证图标大小变化。浏览器独立屏幕设置优先。"), preferredStyle: .alert)
-        alert.addTextField { [weak self] field in
-            field.keyboardType = .numberPad
-            if let screenKey, let width = CarScreenStore.screens().first(where: { $0.key == screenKey })?.iconWidthMM {
-                field.text = String(width)
-            } else { field.text = self.map { String($0.selectedIconWidthMM) } }
-        }
-        alert.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
-        alert.addAction(UIAlertAction(title: CWL("保存"), style: .default) { [weak self, weak alert] _ in
-            guard let self, self.connectionSettingsEditable else { return }
-            guard let raw = alert?.textFields?.first?.text, let width = Int(raw), (50...1000).contains(width) else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.alert(CWL("无效尺寸"), CWL("请输入 50–1000 mm。")) }
-                return
-            }
-            if let screenKey {
-                guard CarScreenStore.screens().contains(where: { $0.key == screenKey }) else { return }
-                CarScreenStore.setIconWidth(width, for: screenKey)
-                if self.reportedScreen?.key == screenKey { self.reportedScreen?.iconWidthMM = width }
-                self.updateVideoAspect()
-                self.reloadVisibleSettings()
-            } else {
-                self.configureIconWidthMenu(width)
-                self.displaySettingChanged()
-            }
-        })
-        (settingsNavigation?.topViewController ?? self).present(alert, animated: true)
-    }
     private let displaySettings = DisplaySettingsStore()
     private func saveDisplaySettings() {
         displaySettings.save(resolutionIndex: resolutionControl.selectedSegmentIndex,
             aspectRatioTitle: aspectRatioControl.selectedTitle, sizeModeIndex: sizeModeControl.selectedSegmentIndex,
             frameRateIndex: frameRateControl.selectedSegmentIndex, codecIndex: codecControl.selectedSegmentIndex,
-            iconWidthMM: selectedIconWidthMM,
             browserPerformance: selectedPerformance.rawValue, autoRestart: autoRestartSwitch.isOn,
             showTouches: showTouchesSwitch.isOn, carButton: true)
     }
@@ -2484,21 +2434,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private func planDisplay(for screen: CarScreen?) -> DisplayPlan {
         if let importedVehicle, importedVehicle.engine.usesDeclaredProtocol {
             let canvas = importedVehicle.declaredSourceCanvas
-            let icon = selectedIconWidthMM
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
             // CarPlay requires at least 30 FPS; the instrument sender paces output separately.
-            return DisplayPlan(width: canvas.width, height: canvas.height, fps: 30, codec: .h264, iconWidthMM: icon)
+            return DisplayPlan(width: canvas.width, height: canvas.height, fps: 30, codec: .h264, physicalWidthMM: icon)
         }
         if let eylink = eylinkProfile {
-            let icon = selectedIconWidthMM
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
             return DisplayPlan(width: eylink.encodeWidth, height: eylink.encodeHeight,
-                               fps: eylink.fps, codec: .h264, iconWidthMM: icon)
+                               fps: eylink.fps, codec: .h264, physicalWidthMM: icon)
         }
         if outputMode.isZXMoto {
-            let icon = selectedIconWidthMM
-            return DisplayPlan(width: 800, height: 400, fps: 30, codec: .h264, iconWidthMM: icon)
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
+            return DisplayPlan(width: 800, height: 400, fps: 30, codec: .h264, physicalWidthMM: icon)
         }
         if let profile = outputMode.motorcycleProfile {
-            let icon = selectedIconWidthMM
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
             if profile.isAutomotiveEasyConn {
                 // Keep the peer's raw request as evidence, but match the actual PXC
                 // negotiated raster where possible to avoid a known second scaling pass.
@@ -2518,7 +2468,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                        : EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text)) : nil
                 let fpsLimit = automotiveCanvas.sourceFPS(preferred: automotiveFPS)
                 let fps = min(fpsLimit, ProjectionConfigurationPolicy.preferredReportedFPS(rawFPS, fallback: fpsLimit))
-                return DisplayPlan(width: size.width, height: size.height, fps: fps, codec: genericNativeCodecDecision().codec, iconWidthMM: icon,
+                return DisplayPlan(width: size.width, height: size.height, fps: fps, codec: genericNativeCodecDecision().codec, physicalWidthMM: icon,
                     usesRequestedFullAreas: matched != nil, rawFPS: rawFPS)
             }
             if profile.isGenericEasyConn {
@@ -2538,26 +2488,26 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                        : EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text)) : nil
                 let fpsLimit = profile == .easyConnGeneric ? genericEasyConnFPSLimit : 30
                 let fps = min(fpsLimit, ProjectionConfigurationPolicy.preferredReportedFPS(rawFPS, fallback: fpsLimit))
-                return DisplayPlan(width: size.width, height: size.height, fps: fps, codec: profile == .easyConnGeneric ? genericNativeCodecDecision().codec : .h264, iconWidthMM: icon,
+                return DisplayPlan(width: size.width, height: size.height, fps: fps, codec: profile == .easyConnGeneric ? genericNativeCodecDecision().codec : .h264, physicalWidthMM: icon,
                     usesRequestedFullAreas: matched != nil, rawFPS: rawFPS)
             }
             let learned = profile.motoplaySourceCanvas(ssid: ssidField.text ?? "")
-            return DisplayPlan(width: learned?.width ?? profile.width, height: learned?.height ?? profile.height, fps: 30, codec: .h264, iconWidthMM: icon)
+            return DisplayPlan(width: learned?.width ?? profile.width, height: learned?.height ?? profile.height, fps: 30, codec: .h264, physicalWidthMM: icon)
         }
         if let cfmoto = cfmotoProfile {
-            let icon = selectedIconWidthMM
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
             // 按偶数对齐：H.264 4:2:0 不接受 515 这样的奇数高度。
             return DisplayPlan(width: cfmoto.encodeWidth, height: cfmoto.encodeHeight,
-                               fps: cfmoto.sourceFPS, codec: .h264, iconWidthMM: icon)
+                               fps: cfmoto.sourceFPS, codec: .h264, physicalWidthMM: icon)
         }
         if let profile = outputMode.zeehoProfile {
-            let icon = selectedIconWidthMM
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
             let size = zeehoSourceSize(for: profile)
             return DisplayPlan(width: size.width, height: size.height, fps: selectedZeehoFrameRate.sourceFPS,
-                               codec: .h264, iconWidthMM: icon)
+                               codec: .h264, physicalWidthMM: icon)
         }
         if let mode = outputMode.ninebotMode {
-            let icon = selectedIconWidthMM
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
             let dimensions: (Int, Int)
             switch mode {
             case .fiveInch: dimensions = (NinebotOutput.width, NinebotOutput.height)
@@ -2565,17 +2515,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             case .fourThreeInch: dimensions = (NinebotOutput.fourThreeFormat.width * 2, NinebotOutput.fourThreeFormat.height * 2)
             }
             // CarPlay advertises at least 30 FPS. NinebotOutput limits the instrument independently.
-            return DisplayPlan(width: dimensions.0, height: dimensions.1, fps: 30, codec: .h264, iconWidthMM: icon)
+            return DisplayPlan(width: dimensions.0, height: dimensions.1, fps: 30, codec: .h264, physicalWidthMM: icon)
         }
         if outputMode == .tailingSeven {
-            let icon = selectedIconWidthMM
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
             return DisplayPlan(width: TailingSevenOutput.width, height: TailingSevenOutput.height,
-                               fps: 30, codec: .h264, iconWidthMM: icon)
+                               fps: 30, codec: .h264, physicalWidthMM: icon)
         }
         if outputMode == .tailing {
             // CarPlay requires at least 320 per side; render 2× the instrument then downsample.
-            let icon = selectedIconWidthMM
-            return DisplayPlan(width: 960, height: 544, fps: 30, codec: .h264, iconWidthMM: icon)
+            let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
+            return DisplayPlan(width: 960, height: 544, fps: 30, codec: .h264, physicalWidthMM: icon)
         }
         let cap = selectedResolution()
         let portrait = outputMode == .carLife && followsCarScreen && carLifeCanvasDirection != .report
@@ -2684,9 +2634,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if outputMode != .browser && outputMode != .carLife { fps = min(fps, 30) }
         let hasReportedFPS = rawFPS.map { $0 > 0 } ?? false
         let codec = genericNativeCodecDecision().codec
-        let defaultIconWidth = selectedIconWidthMM
-        let iconWidth = followsCarScreen && outputMode == .browser && !isLocalCarPlayOnly ? screen?.iconWidthMM ?? defaultIconWidth : defaultIconWidth
-        return DisplayPlan(width: width, height: height, fps: fps, codec: codec, iconWidthMM: iconWidth, usesRequestedFullAreas: usesRequestedFullAreas, usesReportedRaster: usesReportedRaster, rawFPS: hasReportedFPS ? rawFPS : nil)
+        let iconWidth = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
+        return DisplayPlan(width: width, height: height, fps: fps, codec: codec, physicalWidthMM: iconWidth, usesRequestedFullAreas: usesRequestedFullAreas, usesReportedRaster: usesReportedRaster, rawFPS: hasReportedFPS ? rawFPS : nil)
     }
     private func correctEasyConnCanvasIfNeeded(_ format: ProjectionVideoFormat) {
         guard !easyConnCorrectionAttempted, !isCallTransitionProtected,
@@ -3312,8 +3261,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if retainedBrowserRate == nil, let reportedFPS = plan.rawFPS {
             log("Native video FPS selection: reported=\(reportedFPS), declared=\(plan.fps), exact=\(config.rawFPS != nil)")
         }
-        config.widthPhysicalMM = plan.iconWidthMM
-        log("Native display width plan: output=\(outputMode.rawValue) configuredMM=\(selectedIconWidthMM) plannedMM=\(plan.iconWidthMM) raster=\(plan.width)x\(plan.height); peer layout unverified")
+        config.widthPhysicalMM = plan.physicalWidthMM
+        log("Native display width plan: output=\(outputMode.rawValue) policy=system-native-default plannedMM=\(plan.physicalWidthMM) raster=\(plan.width)x\(plan.height); peer layout unverified")
         if plan.usesRequestedFullAreas {
             // Full View/Safe Area follows the compatible source raster, not the raw peer size.
             config.viewArea = .full
@@ -4670,7 +4619,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             localFullCanvasActive = localFullscreenGeometryActive && config.localProtocolSafeArea != nil
             lastFullscreenGeometryEvidence = nil
             liveDisplay = DisplayPlan(width: config.width, height: config.height, fps: config.maxFPS,
-                                      codec: config.videoCodec, iconWidthMM: config.widthPhysicalMM, rawFPS: config.rawFPS)
+                                      codec: config.videoCodec, physicalWidthMM: config.widthPhysicalMM, rawFPS: config.rawFPS)
             updateVideoAspect()
             guard saveSettings(config) else { stopVehicleProjection(); return }
             captureSessionPreviewCrop(config)
@@ -4716,7 +4665,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode == .carLife else { return }
                 self.carLifePreparedConfiguration = prepared
                 self.liveDisplay = DisplayPlan(width: prepared.width, height: prepared.height, fps: prepared.maxFPS,
-                    codec: prepared.videoCodec, iconWidthMM: prepared.widthPhysicalMM, rawFPS: prepared.rawFPS)
+                    codec: prepared.videoCodec, physicalWidthMM: prepared.widthPhysicalMM, rawFPS: prepared.rawFPS)
                 self.captureSessionPreviewCrop(prepared)
                 self.startupOperation = DerPlayGeometryAdapter.startupOperation(area: prepared.viewArea, override: prepared.protocolAreaOverride,
                     width: prepared.width, height: prepared.height, localOnly: false)
@@ -4736,7 +4685,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 }
                 self.easyConnCurrentRequest = format
                 self.liveDisplay = DisplayPlan(width: prepared.width, height: prepared.height, fps: prepared.maxFPS,
-                    codec: prepared.videoCodec, iconWidthMM: prepared.widthPhysicalMM, rawFPS: prepared.rawFPS)
+                    codec: prepared.videoCodec, physicalWidthMM: prepared.widthPhysicalMM, rawFPS: prepared.rawFPS)
                 self.captureSessionPreviewCrop(prepared)
                 self.startupOperation = DerPlayGeometryAdapter.startupOperation(area: prepared.viewArea, override: prepared.protocolAreaOverride,
                     width: prepared.width, height: prepared.height, localOnly: false)
@@ -5369,7 +5318,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         frameRateControl.isEnabled = value
         easyConnFPSControl.isEnabled = value
         codecControl.isEnabled = value
-        [sizeModeControl, iconSizeControl, performanceControl].forEach { $0.isEnabled = value }
+        [sizeModeControl, performanceControl].forEach { $0.isEnabled = value }
         [autoRestartSwitch, showTouchesSwitch].forEach { $0.isEnabled = value }
         bluetoothSetupSwitch.isEnabled = value
         transportProbeButton.isEnabled = value
@@ -5546,7 +5495,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if screen.refreshHz > 0, !near(wanted.fps, live.fps) { changes.append("\(live.fps) → \(wanted.fps) FPS") }
         let codecKnown = reportedBrowserDisplay?.supportsH264 != nil || screen.supportsH265
         if wanted.codec != live.codec, codecKnown { changes.append("\(live.codec.displayName) → \(wanted.codec.displayName)") }
-        if wanted.iconWidthMM != live.iconWidthMM { changes.append(CWL("图标大小")) }
         guard !changes.isEmpty else { return }
         let reason = CWL("跟随主接收屏幕（{1}）", [String(describing: changes.joined(separator: "，"))])
         let state = UIApplication.shared.applicationState
@@ -5784,7 +5732,7 @@ extension ReceiverViewController {
         if installActions { orientationControl.addTarget(self, action: #selector(orientationChanged), for: .valueChanged) }
         carLifeDirectionControl.selectedSegmentIndex = ProjectionConfigurationPolicy.CarLifeCanvasDirection(rawValue: defaults.integer(forKey: "derplay.carLife.canvasDirection"))?.rawValue ?? 0
         if installActions { carLifeDirectionControl.addTarget(self, action: #selector(carLifeDirectionChanged), for: .valueChanged) }
-        let display = displaySettings.load(defaultIconWidthMM: ProjectionDisplayCompatibility.defaultWidthPhysicalMM)
+        let display = displaySettings.load()
         resolutionControl.selectedSegmentIndex = display.resolutionIndex
         aspectRatioControl.selectedSegmentIndex = display.aspectRatioIndex
         sizeModeControl.selectedSegmentIndex = display.sizeModeIndex
@@ -5793,12 +5741,11 @@ extension ReceiverViewController {
         easyConnFPSControl.selectedSegmentIndex = savedGenericFPS == 0 ? 2 : (savedGenericFPS == 60 ? 1 : 0)
         if installActions { easyConnFPSControl.addTarget(self, action: #selector(easyConnFPSChanged), for: .valueChanged) }
         codecControl.selectedSegmentIndex = display.codecIndex
-        configureIconWidthMenu(display.iconWidthMM)
         performanceControl.selectedSegmentIndex = BrowserPerformance.allCases.firstIndex(of:
             BrowserPerformance(rawValue: display.browserPerformance) ?? .auto) ?? 0
         autoRestartSwitch.isOn = display.autoRestart
         showTouchesSwitch.isOn = display.showTouches
-        let displayControls: [UIControl] = [resolutionControl, aspectRatioControl, sizeModeControl, frameRateControl, codecControl, iconSizeControl,
+        let displayControls: [UIControl] = [resolutionControl, aspectRatioControl, sizeModeControl, frameRateControl, codecControl,
                                             performanceControl, autoRestartSwitch, showTouchesSwitch]
         if installActions { displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) } }
         passwordField.isSecureTextEntry = true
@@ -6298,8 +6245,6 @@ extension ReceiverViewController {
         let network = WiFiPresetStore.selected().map {
             DerPlayConnectionSnapshot.Network(ssid: $0.ssid, channel: $0.channel, isOpen: $0.isOpen)
         }
-        var screenIcons: [String: Int] = [:]
-        for screen in CarScreenStore.screens() { screenIcons[screen.key] = screen.iconWidthMM }
         var vehicles: [String: String] = [:]
         for suffix in ["", ".5inch", ".7inch"] {
             let key = "ninebot.vehicle.selection" + suffix
@@ -6308,7 +6253,7 @@ extension ReceiverViewController {
                 vehicles[suffix] = garage.selectedID?.uuidString ?? ""
             } else { vehicles[suffix] = "" }
         }
-        return try DerPlayConnectionSnapshot.capture(defaults, network: network, screenIcons: screenIcons, ninebotSelections: vehicles)
+        return try DerPlayConnectionSnapshot.capture(defaults, network: network, ninebotSelections: vehicles)
     }
 
     private func flushConnectionProfilePreferences() {
@@ -6490,16 +6435,13 @@ extension ReceiverViewController {
             if let network = profile.snapshot.network {
                 details += [.info(CWL("Wi-Fi 网络"), network.ssid), .info(CWL("频道"), String(network.channel)), .info(CWL("开放网络"), network.isOpen ? CWL("是") : CWL("否"))]
             }
-            let labels = ["receiverName": "车辆名称", "displayResolutionTier": "分辨率档位", "displayAspectRatio": "画面比例", "displayMaxFPS": "帧率上限", "videoCodec": "视频编码", "videoOutputPort": "HTTP 端口", "secureVideoOutputPort": "HTTPS 端口", "httpsDuckDomain": "HTTPS 域名", "widthPhysicalMM": "图标宽度 mm", "portraitDisplay": "竖屏", "browserInstrumentMap": "副屏地图", "carScreenDefault": "车机屏幕"]
+            let labels = ["receiverName": "车辆名称", "displayResolutionTier": "分辨率档位", "displayAspectRatio": "画面比例", "displayMaxFPS": "帧率上限", "videoCodec": "视频编码", "videoOutputPort": "HTTP 端口", "secureVideoOutputPort": "HTTPS 端口", "httpsDuckDomain": "HTTPS 域名", "portraitDisplay": "竖屏", "browserInstrumentMap": "副屏地图", "carScreenDefault": "车机屏幕"]
             if let values = try? profile.snapshot.decodedValues() {
                 for key in values.keys.sorted() {
                     guard let value = values[key] else { continue }
                     let detail = value is Data ? CWL("已保存图片") : String(describing: value)
                     details.append(.info(labels[key].map { CWL($0) } ?? key, detail))
                 }
-            }
-            for (screen, width) in profile.snapshot.screenIcons.sorted(by: { $0.key < $1.key }) {
-                details.append(.info(CWL("屏幕图标宽度") + " · " + screen, "\(width) mm"))
             }
             for (suffix, vehicle) in profile.snapshot.ninebotSelections.sorted(by: { $0.key < $1.key }) where !vehicle.isEmpty {
                 details.append(.info(CWL("九号车辆引用") + suffix, vehicle))
@@ -6525,7 +6467,6 @@ extension ReceiverViewController {
             if let password = try? WiFiCredentials.password(for: network.ssid), password.isEmpty != network.isOpen { throw DerPlayProfileError.unavailable }
         } else if !WiFiPresetStore.presets().isEmpty { throw DerPlayProfileError.missing }
         let screens = Set(CarScreenStore.screens().map(\.key))
-        guard Set(snapshot.screenIcons.keys).isSubset(of: screens) else { throw DerPlayProfileError.missing }
         if let key = values["carScreenDefault"] as? String, !screens.contains(key) { throw DerPlayProfileError.missing }
         for (suffix, id) in snapshot.ninebotSelections where !id.isEmpty {
             guard let data = UserDefaults.standard.data(forKey: "ninebot.vehicle.selection" + suffix),
@@ -6546,10 +6487,6 @@ extension ReceiverViewController {
         try snapshot.apply(to: defaults)
         if let network = snapshot.network {
             WiFiPresetStore.upsert(ssid: network.ssid, channel: network.channel, isOpen: network.isOpen)
-        }
-        for screen in CarScreenStore.screens() {
-            let target = snapshot.screenIcons[screen.key]
-            if screen.iconWidthMM != target { CarScreenStore.setIconWidth(target, for: screen.key) }
         }
         // Modify only the chosen ID in existing garages. Pairing records and
         // Keychain keys remain authoritative and are never copied/deleted.
@@ -6882,9 +6819,6 @@ extension ReceiverViewController {
                     .page(CWL("Dock 栏"), icon: ("rectangle.bottomthird.inset.filled", .systemIndigo), detail: { [unowned self] in
                         CWL(DerPlayDockPosition.saved(output: self.outputMode.rawValue).title)
                     }) { [unowned self] in self.dockPositionPage() },
-                    .control(CWL("图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl),
-                    .action(CWL("自定义屏幕物理宽度（实验）"), icon: ("ruler", .systemPurple)) { [unowned self] in self.editPhysicalWidth() }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true },
-                    .info(CWL("计划声明宽度"), "\(planDisplay(for: targetScreen).iconWidthMM) mm"),
                     .page(CWL("CarPlay 区域定义"), icon: ("rectangle.inset.filled", .systemIndigo)) { [unowned self] in self.viewAreaPage() }
                 ]
                 if !localOnly {
@@ -6909,7 +6843,7 @@ extension ReceiverViewController {
                     }) { [unowned self] in self.ninebotVehiclePage() })
                 }
                 // BMS configuration has one entry, separate from output-specific controls.
-                let footers = [editingLockedFooter, localOnly ? nil : CWL("停止投屏后可切换。纯地图只影响外接画面，请在手机上操作。等待副屏或副屏断开时显示主屏。"), CWL("图标大小通过声明屏幕物理尺寸间接影响原生布局，停止并重新连接后生效；系统可能使用相同布局。")].compactMap { $0 } + pictureSections.compactMap { $0.footer }
+                let footers = [editingLockedFooter, localOnly ? nil : CWL("停止投屏后可切换。纯地图只影响外接画面，请在手机上操作。等待副屏或副屏断开时显示主屏。"), CWL("显示缩放请在原生 CarPlay 设置中调节智能显示缩放（如系统支持）。")].compactMap { $0 } + pictureSections.compactMap { $0.footer }
                 var seenFooters = Set<String>()
                 let carPlayFooter = footers.filter { !$0.isEmpty && seenFooters.insert($0).inserted }.joined(separator: "\n")
                 var sections = [SettingsSection(networkRows),
@@ -7581,41 +7515,7 @@ extension ReceiverViewController {
             }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
             latest.checked = { CarScreenStore.defaultKeyValue == nil }
             rows.append(latest)
-            let iconRows = screens.map { screen in
-                SettingsRow.page(screen.title, detail: {
-                    ReceiverConfiguration.iconSizes.first { $0.widthMM == screen.iconWidthMM }?.title ?? screen.iconWidthMM.map { "\($0) mm" } ?? CWL("跟随默认")
-                }) { [unowned self] in
-                    self.screenIconSizePage(key: screen.key, title: screen.title)
-                }
-            }
-            return [
-                SettingsSection(footer: CWL("启动时使用勾选的屏幕。左滑可删除。"), rows),
-                SettingsSection(CWL("按屏幕设置图标大小"), iconRows)
-            ]
-        }
-    }
-
-    private func screenIconSizePage(key: String, title: String) -> SettingsPageController {
-        page(title) { [unowned self] in
-            guard let screen = CarScreenStore.screens().first(where: { $0.key == key }) else { return [] }
-            var choices: [(title: String, width: Int?)] =
-                [(CWL("跟随默认"), nil)] + ReceiverConfiguration.iconSizes.map { ($0.title, Optional($0.widthMM)) }
-            if let width = screen.iconWidthMM, !ReceiverConfiguration.iconSizes.contains(where: { $0.widthMM == width }) {
-                choices.append(("\(width) mm", width))
-            }
-            var rows = choices.map { choice in
-                var row = SettingsRow.action(choice.title) { [unowned self] in
-                    guard self.connectionSettingsEditable else { return }
-                    CarScreenStore.setIconWidth(choice.width, for: key)
-                    if self.reportedScreen?.key == key { self.reportedScreen?.iconWidthMM = choice.width }
-                    self.updateVideoAspect()
-                    self.reloadVisibleSettings()
-                }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true }
-                row.checked = { screen.iconWidthMM == choice.width }
-                return row
-            }
-            rows.append(.action(CWL("自定义屏幕物理宽度（实验）"), icon: ("ruler", .systemPurple)) { [unowned self] in self.editPhysicalWidth(screenKey: key) }.enabledWhen { [weak self] in self?.connectionSettingsEditable == true })
-            return [SettingsSection(footer: CWL("设置会在下次使用这块屏幕时应用。"), rows)]
+            return [SettingsSection(footer: CWL("启动时使用勾选的屏幕。左滑可删除。"), rows)]
         }
     }
 

@@ -18,7 +18,7 @@ struct AutomotiveEasyConnAdapter {
 
 '''+canvas+'''
 }
-struct DisplayPlan { let width:Int; let height:Int; let fps:Int; let codec:Codec; let iconWidthMM:Int; var usesRequestedFullAreas=false; var rawFPS:Int?=nil }
+struct DisplayPlan { let width:Int; let height:Int; let fps:Int; let codec:Codec; let physicalWidthMM:Int; var usesRequestedFullAreas=false; var rawFPS:Int?=nil }
 enum Codec { case h264 }
 extension MotorcycleProfile {
  var isAutomotiveEasyConn:Bool { self == .automotiveEasyConn }
@@ -29,6 +29,7 @@ struct ProjectionVideoFormat { let width:Int; let height:Int; let fps:Int }
 struct Host {
  var easyConnCurrentRequest: ProjectionVideoFormat?
  var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas = .autoMatch
+ var selectedResolutionTier: ProjectionConfigurationPolicy.ResolutionTier = .standard
  var automotiveFPS=30
  var automotiveAutomaticFPS=false, genericEasyConnAutomaticFPS=false
  var genericEasyConnCanvas: EasyConnGenericCanvas = .autoMatch

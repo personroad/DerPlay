@@ -24,3 +24,6 @@ CI 单 Mac Runner 架构及排队诊断：详见 `docs/Build256-Tasks.md`。版�
 - This is a visual approximation, not Apple's private lock-screen UI implementation. On-device appearance and layout need verification.
 - Linux cannot build the full iOS project: earlier swift build stopped on missing CommonCrypto/CommonCryptor.h. Swift parsing and targeted checks do not substitute for Xcode. No IPA or remote dispatch.
 - Source version remains 0.9.9 Build025, not Build026 (the previous raw ZIP name was incorrect).
+
+## Build259
+按用户真机反馈退役无效图标大小及物理宽度调节，使用原生 CarPlay 智能显示缩放（系统支持时）。保留原有 200 mm 兼容默认声明、实际像素、Safe Area 和协议诊断；旧收藏和浏览器记录不会恢复已退役字段。详见 docs/Build259-Tasks.md。
