@@ -100,3 +100,120 @@ public struct IAP2Message: Equatable {
         return Self(id: data.be16(4), parameters: try IAP2Parameter.parse(Data(data.dropFirst(6))))
     }
 }
+
+/// Experimental receiver-side Now Playing artwork. Wire layout corroborated by
+/// public receiver implementations (see Tools/CarPlayArtworkNotes.md).
+/// No media control commands, no persistent media metadata or artwork.
+public struct IAP2ArtworkReceiver {
+    public static let preferenceKey = "derplay.carPlayArtworkExperimental"
+    public static let maxBytes = 2 * 1024 * 1024
+    public static func subscription() throws -> IAP2Message {
+        func group(_ id: UInt16, _ fields: [UInt16]) throws -> IAP2Parameter {
+            .init(id: id, value: try fields.reduce(into: Data()) { $0.append(try IAP2Parameter(id: $1, value: Data()).encoded()) })
+        }
+        return .init(id: 0x5000, parameters: [try group(0, [1, 6, 12, 26]), try group(1, [0, 7])])
+    }
+    private struct Transfer {
+        let id: UInt8
+        let length: Int
+        let deadline: TimeInterval
+        var started = false
+        var bytes = Data()
+    }
+    private var transfer: Transfer?
+    private var reference: UInt8?
+    private var referenceDeadline: TimeInterval?
+    private var track: [UInt16: Data] = [:]
+    private var app: Data?
+    private var playbackStatus: UInt8?
+    public private(set) var artwork: Data?
+    public private(set) var updates = 0
+    public private(set) var completed = 0
+    public private(set) var rejected = 0
+    public init() {}
+    public mutating func reset() { self = Self() }
+    public mutating func update(_ message: IAP2Message, now: TimeInterval = ProcessInfo.processInfo.systemUptime) throws {
+        guard message.id == 0x5001 else { return }
+        func unique(_ fields: [IAP2Parameter]) throws -> [UInt16: Data] {
+            var result: [UInt16: Data] = [:]
+            for field in fields {
+                guard result[field.id] == nil, field.value.count <= 4096 else { throw ProtocolError.malformed("Now Playing fields") }
+                result[field.id] = field.value
+            }
+            return result
+        }
+        let groups = try unique(message.parameters)
+        let media = try unique(IAP2Parameter.parse(groups[0] ?? Data()))
+        let playback = try unique(IAP2Parameter.parse(groups[1] ?? Data()))
+        if let id = media[26], id.count != 1 { throw ProtocolError.malformed("artwork reference") }
+        if let status = playback[0], status.count != 1 { throw ProtocolError.malformed("playback status") }
+        updates += 1
+        var changed = false, albumOrSourceChanged = false
+        for id: UInt16 in [1, 6, 12] {
+            if let value = media[id], track[id] != value {
+                track[id] = value; changed = true
+                if id == 6 { albumOrSourceChanged = true }
+            }
+        }
+        if let value = playback[7], app != value { app = value; changed = true; albumOrSourceChanged = true }
+        let newReference = media[26]?.first
+        if (newReference != nil && (changed || reference != newReference)) || albumOrSourceChanged {
+            transfer = nil; reference = nil; referenceDeadline = nil
+            // The protocol sends incremental updates. A title-only update may
+            // reuse the album artwork. For a new album/source with no reference,
+            // fall back rather than indefinitely display an unrelated cover.
+            if newReference == nil { referenceDeadline = now + 5 }
+        }
+        if let newReference, reference != newReference { reference = newReference; referenceDeadline = now + 30 }
+        if let status = playback[0]?.first { playbackStatus = status }
+        // Omitted fields retain; explicit empties signal the end of a stopped
+        // session even when they arrive in a subsequent incremental update.
+        if playbackStatus == 0 && (app?.allSatisfy({ $0 == 0 }) == true || track[1]?.allSatisfy({ $0 == 0 }) == true) {
+            transfer = nil; reference = nil; referenceDeadline = nil; artwork = nil
+        }
+    }
+    public mutating func expire(now: TimeInterval) -> Data? {
+        if let deadline = referenceDeadline, now >= deadline {
+            referenceDeadline = nil
+            if transfer == nil { reference = nil; artwork = nil; rejected += 1 }
+        }
+        guard let pending = transfer, now >= pending.deadline else { return nil }
+        transfer = nil; rejected += 1
+        if reference == pending.id { reference = nil; artwork = nil }
+        return Data([pending.id, 6])
+    }
+    public mutating func receive(_ payload: Data, now: TimeInterval) -> Data? {
+        let bytes = [UInt8](payload)
+        guard bytes.count >= 2 else { rejected += 1; return nil }
+        let id = bytes[0], opcode = bytes[1]
+        func reply(_ code: UInt8) -> Data { Data([id, code]) }
+        if opcode == 4 {
+            guard bytes.count >= 12 else { rejected += 1; return reply(6) }
+            let length = bytes[2..<10].reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+            guard bytes[10] == 0, bytes[11] == 2, length <= UInt64(Self.maxBytes), reference == id else {
+                rejected += 1; return reply(6)
+            }
+            referenceDeadline = nil
+            if length == 0 { transfer = nil; artwork = nil; return reply(5) }
+            transfer = Transfer(id: id, length: Int(length), deadline: now + 30)
+            return reply(1)
+        }
+        guard var pending = transfer, pending.id == id else { return nil }
+        if opcode == 2 { transfer = nil; if reference == id { artwork = nil }; return nil }
+        guard [UInt8(0), 0x40, 0x80, 0xc0].contains(opcode) else { return nil }
+        let first = opcode & 0x80 != 0, last = opcode & 0x40 != 0
+        guard now < pending.deadline, first != pending.started, bytes.count - 2 <= pending.length - pending.bytes.count else {
+            transfer = nil; rejected += 1; if reference == id { artwork = nil }; return reply(6)
+        }
+        transfer = nil // release the stored buffer before mutating its copy
+        pending.started = true
+        pending.bytes.append(contentsOf: bytes.dropFirst(2))
+        if last {
+            transfer = nil
+            guard pending.bytes.count == pending.length, reference == id else { rejected += 1; artwork = nil; return reply(6) }
+            artwork = pending.bytes; completed += 1; return reply(5)
+        }
+        transfer = pending
+        return nil
+    }
+}

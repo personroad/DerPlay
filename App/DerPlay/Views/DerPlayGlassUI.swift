@@ -108,13 +108,10 @@ import SwiftUI
     }
 }
 
-// Player-style control card: a native material backing below the existing
-// icon-only side actions and tinted playback control, not another glass lens.
-// It never participates in hit testing or the playback button's panel motion.
+// One native glass surface for the home controls. Do not fake optical edges.
+// The controls remain siblings so the moving playback slot retains its geometry.
 @MainActor final class DerPlayHomeControlCard: UIView {
     private let material = UIVisualEffectView(effect: nil)
-    private let glossLayer = CAGradientLayer()
-    private let innerStroke = CALayer()
     private let radius: CGFloat = 32
 
     override init(frame: CGRect) {
@@ -122,20 +119,9 @@ import SwiftUI
         isUserInteractionEnabled = false
         isAccessibilityElement = false
         accessibilityElementsHidden = true
-        overrideUserInterfaceStyle = .dark
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
-        layer.masksToBounds = false
-        layer.borderColor = UIColor.white.withAlphaComponent(0.14).cgColor
-        layer.borderWidth = 0.8
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.18
-        layer.shadowRadius = 22
-        layer.shadowOffset = CGSize(width: 0, height: 12)
         material.isUserInteractionEnabled = false
-        material.layer.cornerRadius = radius
-        material.layer.cornerCurve = .continuous
-        material.clipsToBounds = true
         material.translatesAutoresizingMaskIntoConstraints = false
         addSubview(material)
         NSLayoutConstraint.activate([
@@ -144,16 +130,6 @@ import SwiftUI
             material.leadingAnchor.constraint(equalTo: leadingAnchor),
             material.trailingAnchor.constraint(equalTo: trailingAnchor)
         ])
-        glossLayer.colors = [UIColor.white.withAlphaComponent(0.16).cgColor,
-                             UIColor.white.withAlphaComponent(0.05).cgColor,
-                             UIColor.clear.cgColor]
-        glossLayer.locations = [0, 0.18, 0.45]
-        glossLayer.startPoint = CGPoint(x: 0.5, y: 0)
-        glossLayer.endPoint = CGPoint(x: 0.5, y: 1)
-        material.contentView.layer.addSublayer(glossLayer)
-        innerStroke.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
-        innerStroke.borderWidth = 0.6
-        material.contentView.layer.addSublayer(innerStroke)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial),
             name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         refreshMaterial()
@@ -163,19 +139,21 @@ import SwiftUI
 
     @objc private func refreshMaterial() {
         let reduced = UIAccessibility.isReduceTransparencyEnabled
+        backgroundColor = .clear
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macCatalyst 26.0, *), !reduced {
+            material.clipsToBounds = false
+            material.cornerConfiguration = .fixed(radius)
+            material.effect = UIGlassEffect()
+            return
+        }
+        #endif
+        // Older OS / accessibility fallback only.
+        material.layer.cornerRadius = radius
+        material.layer.cornerCurve = .continuous
+        material.clipsToBounds = true
         material.effect = reduced ? nil : UIBlurEffect(style: .systemThinMaterialDark)
         backgroundColor = reduced ? UIColor(white: 0.22, alpha: 1) : .clear
-        material.contentView.backgroundColor = reduced ? .clear : UIColor.white.withAlphaComponent(0.035)
-        glossLayer.isHidden = reduced
-        innerStroke.isHidden = reduced
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
-        glossLayer.frame = material.contentView.bounds
-        innerStroke.frame = material.contentView.bounds.insetBy(dx: 0.5, dy: 0.5)
-        innerStroke.cornerRadius = radius - 0.5
     }
 }
 
@@ -337,31 +315,33 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
 @MainActor struct DerPlayGlassBackdrop: View {
     @ObservedObject var state: DerPlayGlassDashboardState
 
-    private var colors: [UIColor] {
-        let palette = state.backdropColors
-        return palette.isEmpty ? DerPlayGlassPalette.homeGradientColors : palette
-    }
-
     var body: some View {
+        let backdrop = state.backdrop
+        let colors = backdrop.colors.isEmpty ? DerPlayGlassPalette.homeGradientColors : backdrop.colors
         ZStack {
-            if let image = state.backdropImage {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .blur(radius: 38)
-                    .saturation(1.15)
-                    .overlay(Color.black.opacity(0.10))
-                    .transition(.opacity)
+            Color(uiColor: DerPlayGlassPalette.homeGradientColors.last ?? .black)
+            ZStack {
+                if let image = backdrop.image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .blur(radius: 38)
+                        .saturation(1.15)
+                        .overlay(Color.black.opacity(0.10))
+                        .transition(.opacity)
+                }
+                LinearGradient(stops: zip(colors,
+                                          DerPlayGlassPalette.homeGradientLocations).map { pair in
+                    Gradient.Stop(color: Color(uiColor: pair.0), location: pair.1)
+                }, startPoint: .top, endPoint: .bottom)
+                .opacity(backdrop.image == nil ? 1 : 0.86)
+                LinearGradient(colors: [Color.black.opacity(backdrop.image == nil ? 0.0 : 0.18),
+                                        Color.clear,
+                                        Color.black.opacity(backdrop.image == nil ? 0.0 : 0.12)],
+                               startPoint: .top, endPoint: .bottom)
             }
-            LinearGradient(stops: zip(colors,
-                                      DerPlayGlassPalette.homeGradientLocations).map { pair in
-                Gradient.Stop(color: Color(uiColor: pair.0), location: pair.1)
-            }, startPoint: .top, endPoint: .bottom)
-            .opacity(state.backdropImage == nil ? 1 : 0.86)
-            LinearGradient(colors: [Color.black.opacity(state.backdropImage == nil ? 0.0 : 0.18),
-                                    Color.clear,
-                                    Color.black.opacity(state.backdropImage == nil ? 0.0 : 0.12)],
-                           startPoint: .top, endPoint: .bottom)
+            .id(backdrop.id)
+            .transition(.opacity)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -381,8 +361,12 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
     @Published var splitPreview = false
     @Published var locked = false
     @Published var content = Content()
-    @Published var backdropImage: UIImage?
-    @Published var backdropColors: [UIColor] = DerPlayGlassPalette.homeGradientColors
+    struct Backdrop {
+        let id = UUID()
+        let image: UIImage?
+        let colors: [UIColor]
+    }
+    @Published var backdrop = Backdrop(image: nil, colors: DerPlayGlassPalette.homeGradientColors)
     var statusLines: [String] { content.statusLines }
     var needsCertificate: Bool { content.needsCertificate }
     var browserCopyAddress: String? { content.browserCopyAddress }
@@ -1077,10 +1061,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private func updatePlaybackBacking() {
         button.layer.cornerRadius = button.bounds.height / 2
         button.layer.cornerCurve = .continuous
-        let color = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen
-        // Native prominent glass owns its own translucent surface. Only the
-        // pre-iOS-26/reduced-transparency fallback receives a solid backing.
-        button.backgroundColor = DerPlayGlassPalette.usesNativeButtonGlass ? .clear : color
+        // The filled semantic action sits above the one glass card.
+        // UIButton.Configuration owns the capsule; no second glass lens.
+        button.backgroundColor = .clear
     }
     func updateButtonAppearance() {
         updatePlaybackBacking()

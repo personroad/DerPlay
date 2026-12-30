@@ -25,6 +25,50 @@ final class SameDeviceProbe {
     private var expectsLocalControl = true
     private var evidenceControlAvailable = false
     private var mediaEvidence = CarPlayMediaEvidence()
+    private var artwork = IAP2ArtworkReceiver()
+    private var artworkRequested = false
+    private var artworkSubscribed = false
+    private var artworkTimerToken = UUID()
+    private var artworkSession: UInt8?
+    private var publishedArtwork: Data?
+    var onArtwork: ((Data?) -> Void)?
+    var artworkDiagnostic: String {
+        "iAP2 artwork: enabled=\(artworkRequested) negotiated=\(artworkSession != nil) subscribed=\(artworkSubscribed) updates=\(artwork.updates) completed=\(artwork.completed) rejected=\(artwork.rejected)"
+    }
+    private func publishArtwork() {
+        guard publishedArtwork != artwork.artwork else { return }
+        publishedArtwork = artwork.artwork
+        onArtwork?(publishedArtwork)
+    }
+    private func sendArtworkReply(_ bytes: Data) {
+        guard let id = artworkSession else { return }
+        do {
+            sequence &+= 1
+            try transport.send(IAP2Packet(control: 0x40, sequence: sequence, acknowledgement: acknowledgement,
+                                          session: id, payload: bytes).encoded())
+        } catch { onLog?("iAP2 artwork reply failed") }
+    }
+    private func subscribeArtwork() {
+        guard artworkRequested, artworkSession != nil, authenticated, identified, controlVerified,
+              expectsLocalControl, !artworkSubscribed else { return }
+        do {
+            try send(IAP2ArtworkReceiver.subscription())
+            artworkSubscribed = true
+            onLog?(artworkDiagnostic)
+            artworkTimerToken = UUID()
+            scheduleArtworkExpiry(artworkTimerToken)
+        } catch { onLog?("iAP2 artwork subscription failed") }
+    }
+    private func scheduleArtworkExpiry(_ run: UUID) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            guard let self, self.artworkTimerToken == run, self.artworkSubscribed else { return }
+            let rejected = self.artwork.rejected
+            if let reply = self.artwork.expire(now: ProcessInfo.processInfo.systemUptime) { self.sendArtworkReply(reply) }
+            self.publishArtwork()
+            if rejected != self.artwork.rejected { self.onLog?(self.artworkDiagnostic) }
+            self.scheduleArtworkExpiry(run)
+        }
+    }
 
     // Explicit opt-in, bounded observation; no protocol requests are sent.
     @discardableResult
@@ -48,6 +92,8 @@ final class SameDeviceProbe {
     func didRetireControl() {
         evidenceControlAvailable = false
         mediaEvidence.reset()
+        if artworkSubscribed { try? send(IAP2Message(id: 0x5002)) }
+        artworkSubscribed = false; artworkTimerToken = UUID(); artwork.reset(); publishArtwork()
     }
     var onLog: ((String) -> Void)?
     var onFinished: ((String) -> Void)?
@@ -67,6 +113,8 @@ final class SameDeviceProbe {
     func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, expectsLocalControl: Bool = true) {
         stop(); active = true; self.identity = identity; self.configuration = configuration
         self.expectsLocalControl = expectsLocalControl
+        artworkRequested = expectsLocalControl && UserDefaults.standard.bool(forKey: IAP2ArtworkReceiver.preferenceKey)
+        artworkSession = nil
         let run = generation
         transport.onData = { [weak self] data in self?.receive(data) }
         do {
@@ -78,7 +126,7 @@ final class SameDeviceProbe {
                 guard let self, self.active, self.generation == run else { return }
                 do {
                     let syn = IAP2Packet(control: 0x80, sequence: self.sequence, acknowledgement: 0, session: 0,
-                        payload: Data([1, 5, 8, 0, 7, 0xd0, 0, 0xfa, 3, 3, 1, 0, 1]))
+                        payload: Data([1, 5, 8, 0, 7, 0xd0, 0, 0xfa, 3, 3, 1, 0, 1] + (self.artworkRequested ? [12, 1, 2] : [])))
                     try self.transport.send(syn.encoded())
                 } catch { self.finish(CWL("本机传输写入失败：{1}", [String(describing: error.localizedDescription)])) }
             }
@@ -124,7 +172,9 @@ final class SameDeviceProbe {
             mediaEvidence.reset()
             evidenceControlAvailable = true
         }
-        guard startupProgress.markVerified() else { return }
+        let newlyVerified = startupProgress.markVerified()
+        subscribeArtwork()
+        guard newlyVerified else { return }
         stage(CWL("CarPlay 控制连接已验证，等待视频"))
     }
     func didReceiveVideo() {
@@ -159,13 +209,30 @@ final class SameDeviceProbe {
                     if packet.control & 0x80 != 0 {
                         guard packet.payload.count >= 13 else { throw ProtocolError.malformed(CWL("iAP2 SYN 长度不足")) }
                         session = packet.payload[packet.payload.startIndex + 10]
+                        if artworkRequested {
+                            let sessions = Array(packet.payload.dropFirst(10))
+                            if sessions.count % 3 == 0 {
+                                for i in stride(from: 0, to: sessions.count, by: 3) where sessions[i] == 12 && sessions[i] != session && sessions[i+1] == 1 && sessions[i+2] == 2 {
+                                    artworkSession = sessions[i]
+                                }
+                            }
+                            onLog?(artworkDiagnostic)
+                        }
                         linked = true; try ack(); stage(CWL("本机 iAP2 链路已连接，正在等待配件认证"))
                         continue
                     }
-                    guard linked, packet.session == session, !packet.payload.isEmpty else { continue }
+                    guard linked, (packet.session == session || packet.session == artworkSession), !packet.payload.isEmpty else { continue }
                     try ack()
                     if lastPayloadSequence == packet.sequence { continue }
                     lastPayloadSequence = packet.sequence
+                    if packet.session == artworkSession && packet.session != session {
+                        guard artworkSubscribed, evidenceControlAvailable else { continue }
+                        let before = artwork.completed, rejected = artwork.rejected
+                        if let response = artwork.receive(packet.payload, now: ProcessInfo.processInfo.systemUptime) { sendArtworkReply(response) }
+                        publishArtwork()
+                        if artwork.completed != before || artwork.rejected != rejected { onLog?(artworkDiagnostic) }
+                        continue
+                    }
                     guard messageBytes.count + packet.payload.count <= 65535 else { throw ProtocolError.limitExceeded(CWL("iAP2 控制消息重组")) }
                     messageBytes.append(packet.payload)
                     while messageBytes.count >= 6 {
@@ -192,7 +259,7 @@ final class SameDeviceProbe {
             try send(IAP2Message(id: 0xaa03, parameters: [IAP2Parameter(id: 0, value: identity.sign(challenge: challenge))]))
         case 0xaa04: finish(CWL("iOS 拒绝了配件认证（0xAA04）"))
         case 0xaa05: authenticated = true; stage(CWL("iOS 已接受配件认证"))
-        case 0x1d00: try send(AccessoryMessages.identification(name: configuration.name, deviceID: configuration.deviceID))
+        case 0x1d00: try send(AccessoryMessages.identification(name: configuration.name, deviceID: configuration.deviceID, nowPlaying: artworkRequested && artworkSession != nil))
         case 0x1d02: identified = true; stage(CWL("iOS 已接受配件识别，正在等待 CarPlay 可用通知"))
         case 0x1d03:
             let rejected = message.parameters.map { String(format: "%04X:%@", $0.id, $0.value.prefix(32).map { String(format: "%02X", $0) }.joined()) }.joined(separator: ",")
@@ -221,6 +288,9 @@ final class SameDeviceProbe {
             stage(expectsLocalControl
                 ? CWL("已请求在 {1}:{2} 启动 CarPlay，会话正在等待 TCP 连接", [String(describing: configuration.address), String(describing: configuration.port)])
                 : CWL("已向 {1}（{2}:{3}）请求 CarPlay。请保持此 App 运行并查看 iPad 画面。", [String(describing: configuration.name), String(describing: configuration.address), String(describing: configuration.port)]))
+        case 0x5001 where artworkSubscribed && evidenceControlAvailable:
+            do { try artwork.update(message); publishArtwork(); if artwork.updates == 1 { onLog?(artworkDiagnostic) } }
+            catch { onLog?("iAP2 artwork metadata malformed") }
         default:
             if evidenceControlAvailable { mediaEvidence.observe(message) }
             onLog?(String(format: CWL("未处理的配件消息 0x%04X"), message.id))

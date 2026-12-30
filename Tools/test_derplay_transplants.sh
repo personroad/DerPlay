@@ -23,3 +23,8 @@ swiftc -swift-version 5 -warnings-as-errors "$root/App/DerPlay/Models/CarPlayMed
   "$root/Sources/DerPlayProtocolCore/IAP2.swift" "$root/Sources/DerPlayProtocolCore/Binary.swift" \
   "$root/Sources/DerPlayProtocolCore/Localization.swift" "$root/Tools/DerPlayMediaEvidenceSmoke.swift" -o "$tmp/evidence"
 "$tmp/evidence"
+# Actual Foundation-only artwork state machine with synthetic iAP2 fixtures.
+swiftc -swift-version 5 -warnings-as-errors "$root/Sources/DerPlayProtocolCore/IAP2.swift" \
+  "$root/Sources/DerPlayProtocolCore/AccessoryMessages.swift" "$root/Sources/DerPlayProtocolCore/Binary.swift" \
+  "$root/Sources/DerPlayProtocolCore/Localization.swift" "$root/Tools/CarPlayArtworkSmoke.swift" -o "$tmp/artwork"
+"$tmp/artwork"

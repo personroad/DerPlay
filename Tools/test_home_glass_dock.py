@@ -80,7 +80,7 @@ assert 'view.layer.masksToBounds = false' in view
 assert 'view.layer.shadowColor = UIColor.black.cgColor' in view
 assert 'inlineVideoShadow.layer.shadowPath' in shell
 
-# Playback is an icon-only 80pt native tinted glass capsule; no visible title label.
+# Playback is an icon-only native filled capsule above the glass card.
 assert 'startButton.configuration?.title = nil' in vc
 assert 'startButton.configuration?.image = nil' in vc
 assert 'startButton.configuration?.contentInsets = .zero' in vc
@@ -89,7 +89,7 @@ assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: Self.homeContr
 assert 'private let playbackTitle' not in view and 'playbackTitle' not in playback
 assert 'pointSize: 36' in playback and 'let iconSize = 36 - 12 * p' in playback
 assert 'button.accessibilityLabel = active ? CWL("停止 CarPlay") : CWL("启动 CarPlay")' in playback
-assert 'DerPlayGlassPalette.usesNativeButtonGlass ? .clear : color' in playback
+assert 'button.backgroundColor = .clear' in playback and 'startButton.configuration = .filled()' in vc
 assert 'UIColor.systemGreen' in view and 'UIColor.systemRed' in view
 
 # Three equal flexible gaps; scroll viewport is bounded by title and the fixed button.
@@ -124,11 +124,14 @@ assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in 
 # A noninteractive native material backing surrounds the three controls.
 card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
 assert 'UIVisualEffectView(effect: nil)' in card
-assert 'UIBlurEffect(style: .systemThinMaterialDark)' in card
+assert 'material.effect = UIGlassEffect()' in card
+assert 'material.cornerConfiguration = .fixed(radius)' in card
+assert 'UIBlurEffect(style: .systemThinMaterialDark)' in card  # legacy fallback only
+assert 'glossLayer' not in card and 'innerStroke' not in card and 'layer.borderWidth' not in card
 assert 'UIAccessibility.reduceTransparencyStatusDidChangeNotification' in card
 assert 'material.effect = reduced ? nil' in card and 'UIColor(white: 0.22, alpha: 1)' in card
 assert 'isUserInteractionEnabled = false' in card and 'accessibilityElementsHidden = true' in card
-assert 'layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath' in card
+assert 'layer.shadowPath' not in card
 assert 'playbackRow.isLayoutMarginsRelativeArrangement = true' in vc
 assert 'playbackRow.insetsLayoutMarginsFromSafeArea = false' in vc
 assert 'playbackRow.directionalLayoutMargins = Self.homeControlMetrics(compact: false).margins' in vc
@@ -158,7 +161,7 @@ assert 'homeControlModeTapButton.heightAnchor.constraint(equalToConstant: 44)' i
 assert 'top: buttonHeight + 3 * padding' in vc
 assert 'homePlaybackHeight?.constant = metrics.buttonHeight' in vc
 assert 'homeContainer.addSubview(homeControlModeLabel)' in vc
-assert 'material.contentView.backgroundColor = reduced ? .clear : UIColor.white.withAlphaComponent(0.035)' in card
+assert 'material.contentView.backgroundColor' not in card
 assert 'compactControls = view.bounds.height - insets.top - insets.bottom < 300' in vc
 assert 'let buttonHeight: CGFloat = compact ? 64 : 80' in vc
 assert 'let padding: CGFloat = compact ? 6 : 8' in vc
@@ -243,7 +246,31 @@ assert 'homeControlProgressView.set(progress:' in vc
 assert 'guard running || waitingForNetwork else { return (0, false) }' in vc
 assert 'picture.fps != nil' in vc
 assert 'refreshHomeControlProgress()\n        derPlayShell.scheduleDashboardStatus' in vc
-assert 'MPNowPlayingInfoPropertyPlaybackRate' in vc and 'rate.doubleValue > 0' in vc
+# Only the authenticated CarPlay receiver may drive album-art backgrounds.
+assert 'MPNowPlayingInfoCenter.default().nowPlayingInfo' not in vc
+assert 'sameDevice.onArtwork = ' in vc and 'nativeArtworkWireData != data' in vc
+assert 'let data = useArtwork ? nativeArtworkData : customHomeBackdrop' in vc
+assert 'nativeArtworkData != normalized' in vc
+assert 'renderedBackdropData != data' in vc and 'CGImageSourceCreateThumbnailAtIndex' in vc
+assert 'withAnimation(.easeInOut(duration: 0.8))' in shell
+assert '.id(backdrop.id)' in backdrop and '.transition(.opacity)' in backdrop
+assert 'IAP2ArtworkReceiver.preferenceKey' in vc and 'artworkSwitch.isEnabled = !running && !waitingForNetwork' in vc
+probe = (root / 'App/Protocols/CarPlay/Connection/SameDeviceProbe.swift').read_text()
+assert 'artworkRequested && artworkSession != nil' in probe
+assert 'authenticated, identified, controlVerified' in probe
+assert 'case 0x5001 where artworkSubscribed && evidenceControlAvailable:' in probe
+assert 'packet.session == artworkSession && packet.session != session' in probe
+assert 'artwork.reset(); publishArtwork()' in probe
 assert 'customHomeBackdropKey' in vc and 'self.importHomeBackdrop(from: provider' in vc
 assert 'UIAccessibility.isReduceMotionEnabled' in view
 print('PASS: lock-screen card and backdrop/progress wiring (static only)')
+
+# Selection overlay remains transparent and saves pixels, not a screenshot.
+crop = vc.split('private final class DerPlayImageCropViewController:', 1)[1].split('import VisionKit', 1)[0]
+assert 'canvas.isOpaque = false' in crop and 'mask.usesEvenOddFillRule = true' in crop
+assert 'UIPanGestureRecognizer' in crop and 'UIPinchGestureRecognizer' in crop
+assert 'source.cropping(to: rect)' in crop and 'drawHierarchy' not in crop
+assert 'self.presentHomePreviewCropEditor(for: image, newBackground: png)' in vc
+assert 'idlePreviewArtwork.contentMode = .scaleAspectFit' in shell
+assert 'idlePreviewMessage.isHidden = hasArtwork && !idlePreviewStarting' in shell
+print('PASS: native UIGlassEffect card and image-coordinate crop wiring (static only)')

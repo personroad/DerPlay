@@ -66,6 +66,7 @@ final class PersistentVideoHost: UIView {
     private var backdropController: UIHostingController<DerPlayGlassBackdrop>?
     private let idlePreview = UIView()
     private let idlePreviewArtwork = UIImageView()
+    private var idlePreviewStarting = false
     private let idlePreviewDim = UIView()
     private let idlePreviewMark = DerPlayPreviewMark(frame: .zero)
     private let idlePreviewMessage = UILabel()
@@ -105,7 +106,7 @@ final class PersistentVideoHost: UIView {
         content.axis = .vertical; content.alignment = .center; content.spacing = 12
         content.translatesAutoresizingMaskIntoConstraints = false
         idlePreviewArtwork.translatesAutoresizingMaskIntoConstraints = false
-        idlePreviewArtwork.contentMode = .scaleAspectFill
+        idlePreviewArtwork.contentMode = .scaleAspectFit
         idlePreviewArtwork.clipsToBounds = true
         idlePreviewArtwork.isHidden = true
         idlePreviewDim.translatesAutoresizingMaskIntoConstraints = false
@@ -393,18 +394,25 @@ final class PersistentVideoHost: UIView {
     }
 
     func updateBackdrop(image: UIImage?, colors: [UIColor]) {
-        dashboardState.backdropImage = image
-        dashboardState.backdropColors = colors
+        let next = DerPlayGlassDashboardState.Backdrop(image: image, colors: colors)
+        if UIAccessibility.isReduceMotionEnabled { dashboardState.backdrop = next }
+        else { withAnimation(.easeInOut(duration: 0.8)) { dashboardState.backdrop = next } }
     }
 
     func updateIdlePreviewArtwork(_ image: UIImage?) {
         idlePreviewArtwork.image = image
         let hasArtwork = image != nil
         idlePreviewArtwork.isHidden = !hasArtwork
-        idlePreviewDim.isHidden = !hasArtwork
         idlePreviewMark.isHidden = hasArtwork
         idlePreviewMessage.textColor = hasArtwork ? .white.withAlphaComponent(0.92) : .lightGray
         idlePreviewMessage.numberOfLines = hasArtwork ? 2 : 0
+        refreshIdleArtworkVisibility()
+    }
+
+    private func refreshIdleArtworkVisibility() {
+        let hasArtwork = idlePreviewArtwork.image != nil
+        idlePreviewDim.isHidden = !hasArtwork || !idlePreviewStarting
+        idlePreviewMessage.isHidden = hasArtwork && !idlePreviewStarting
     }
 
     func setPlaybackActionTitle(_ title: String, button: UIButton) {
@@ -413,7 +421,9 @@ final class PersistentVideoHost: UIView {
     }
 
     func refreshPlayback(button: UIButton, layer: ConnectionControlLayer?, running: Bool, waitingForNetwork: Bool) {
+        idlePreviewStarting = running || waitingForNetwork
         idlePreviewMessage.text = CWL(model.idlePreviewMessageKey(running: running, waitingForNetwork: waitingForNetwork))
+        refreshIdleArtworkVisibility()
         guard button.configuration != nil else { return }
         let active = model.playbackIsActive(running: running, waitingForNetwork: waitingForNetwork)
         let color = active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen

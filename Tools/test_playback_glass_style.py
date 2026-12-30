@@ -10,7 +10,7 @@ controller = (root / "App/DerPlay/UI/ReceiverViewController.swift").read_text()
 coordinator = (root / "App/DerPlay/Coordinators/DerPlayShellCoordinator.swift").read_text()
 palette = (root / "App/DerPlay/Views/DerPlayGlassUI.swift").read_text()
 
-assert 'startButton.configuration = DerPlayGlassPalette.nativeButtonConfiguration(prominent: true) ?? .filled()' in controller
+assert 'startButton.configuration = .filled()' in controller  # one glass card, solid primary
 assert 'startButton.tintAdjustmentMode = .normal' in controller
 assert 'startButton.backgroundColor = .clear' in controller
 assert 'startButton.configuration?.cornerStyle = .capsule' in controller
@@ -24,7 +24,7 @@ assert 'button.tintColor = color' in refresh
 assert 'button.backgroundColor =' not in refresh and 'button.configuration?.background.backgroundColor =' not in refresh
 assert 'layer?.active = active' in refresh
 assert "configuration.baseBackgroundColor != color" in palette
-assert "button.backgroundColor = DerPlayGlassPalette.usesNativeButtonGlass ? .clear : color" in palette
+assert "button.backgroundColor = .clear" in palette.split("private func updatePlaybackBacking()", 1)[1].split("func updateButtonAppearance()", 1)[0]
 assert "private let playbackTitle" not in palette and "playbackTitle" not in palette
 assert "let iconSize = 36 - 12 * p" in palette
 assert "button.setNeedsUpdateConfiguration()" in palette
@@ -32,4 +32,4 @@ assert "playbackContent.alpha =" not in palette
 app = plistlib.loads((root / 'App/Info.plist').read_bytes())
 project = (root / 'DerPlay.xcodeproj/project.pbxproj').read_text()
 assert re.findall(r'CURRENT_PROJECT_VERSION = "([^"]+)"', project) == [app['CFBundleVersion']] * 2
-print("PASS: native tinted glass, icon-only playback, transparent native backing, semantic colors, fallback and App/Widget build alignment (static only)")
+print("PASS: native filled playback above single glass card, icon-only playback, semantic colors, fallback and App/Widget build alignment (static only)")
