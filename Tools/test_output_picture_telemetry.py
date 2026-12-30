@@ -200,6 +200,10 @@ for (width, height) in [(nil, 2210), (1080, nil), (0, 2210), (1080, -1)] as [(In
     check(DerPlayHomeViewModel.outputLine(width: width, height: height, codec: "H.264", fps: 44.6, localize: zh) == nil, "no placeholder raster")
 }
 check(DerPlayHomeViewModel.outputLine(width: 1080, height: 2210, codec: "", fps: 44.6, localize: zh) == nil, "empty codec hidden")
+check(DerPlayHomeViewModel.outputParameters(width: 1280, height: 720, codec: "H.265", fps: 30, configured: true) == "1280×720 · H.265 · 30 FPS", "configured card parameters")
+check(DerPlayHomeViewModel.outputParameters(width: 2210, height: 1080, codec: "H.264", fps: 34.9, configured: false) == "2210×1080 · H.264 · 34.9 FPS", "measured card parameters")
+check(DerPlayHomeViewModel.outputParameters(width: 480, height: 272, codec: "JPEG", fps: 10, configured: true) == "480×272 · JPEG · 10 FPS", "JPEG target")
+check(DerPlayHomeViewModel.outputParameters(width: 1280, height: 720, codec: "H.264", fps: nil, configured: false) == nil, "unknown observation not fabricated")
 print("PASS: \(cases.count * 2 + localizedErrorDetails.count * 2) bilingual connection summaries and error details, preserved warning/queue semantics and complete measured output rows")
 '''
 with tempfile.TemporaryDirectory() as tmp:
@@ -212,7 +216,7 @@ ui=read('App/DerPlay/UI/ReceiverViewController.swift')
 model=read('App/DerPlay/ViewModels/DerPlayHomeViewModel.swift')
 assert '本机最近画面入队' not in ui and '输出：{1} · {2} · {3}' in model
 assert 'self.homeOutputReadPending = false' in ui and 'self.homeOutputReadID == readID' in ui
-assert 'let picture = self.homeOutputPicture, let format = picture.format' in ui, 'no empty output row before first successful picture'
+assert 'let picture = homeOutputPicture, let format = picture.format' in ui, 'no empty output row before first successful picture'
 assert 'homeOutputPicture = nil; scheduleDashboardRefresh()' not in ui, 'poll timeout must preserve last picture'
 assert 'case .carLinkDirect: mode = .carLinkDirect' in ui
 browser=read('App/DerPlay/Outputs/Browser/VideoOutputServer.swift')
@@ -269,7 +273,11 @@ covered=profiles(moto)|profiles(zeeho)|{'browser','carLife','carLinkDirect','nin
 assert not modes-covered, sorted(modes-covered)
 assert 'self == .tailing || self == .tailingSeven || self == .declaredProtocol' in ui
 summary=ui[ui.index('    private func scheduleDashboardRefresh()'):ui.index('    private func makeDerPlayConnectionPanel()')]
-assert summary.index('[self.statusLabel.text]') < summary.index('self.homeConnectionLine()') < summary.index('DerPlayHomeViewModel.outputLine(')
+assert summary.index('[self.statusLabel.text]') < summary.index('self.homeConnectionLine()')
+assert 'DerPlayHomeViewModel.outputLine(' not in summary
+card=ui.split('private func refreshHomeOutputLabel()',1)[1].split('private func currentHomeConnectionProgress()',1)[0]
+assert 'configuredHomeOutputParameters()' in card and 'homeOutputPicture' in card
+assert 'configured: false' in card and 'homeControlOutputLabel.text = text' in card
 assert 'if self.running {' in summary and '— FPS' not in summary
 assert 'startupHint.text' not in summary, 'home card contains only the canonical status rows and browser address'
 assert 'self.videoOutputSwitch.isOn && self.running' in summary

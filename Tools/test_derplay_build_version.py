@@ -3,7 +3,7 @@
 The IPA and unsigned-app fixtures contain only test metadata; no actual Apple app or downloading is exercised.
 """
 from pathlib import Path
-import hashlib, json, os, plistlib, shutil, subprocess, tempfile, zipfile, re
+import hashlib, importlib.util, json, os, plistlib, shutil, subprocess, tempfile, zipfile, re
 ROOT=Path(__file__).resolve().parents[1]
 app=plistlib.loads((ROOT/'App/Info.plist').read_bytes())
 version=app['CFBundleShortVersionString']; build=int(app['CFBundleVersion'])
@@ -25,9 +25,13 @@ with tempfile.TemporaryDirectory() as tmp:
     # On Linux only the Apple file-copy command is substituted; identity, zip,
     # archive membership, checksum and rejection logic are the production code.
     built=t/'DerPlay.app'; widget=built/'PlugIns/ProjectionWidget.appex'; widget.mkdir(parents=True)
-    main=dict(info, CFBundleIdentifier='com.derplay.app')
+    main=dict(info, CFBundleIdentifier='com.derplay.app', DerPlaySourceCommit="a"*40)
     ext=dict(info, CFBundleIdentifier='com.derplay.app.ProjectionWidget')
-    (built/'Info.plist').write_bytes(plistlib.dumps(main)); (widget/'Info.plist').write_bytes(plistlib.dumps(ext))
+    (built/'Info.plist').write_bytes(plistlib.dumps(main))
+    (built/'DerPlay').write_bytes(bytes.fromhex('cffaedfe')+b'fixture-not-real-mach-o')
+    subprocess.run(['python3', str(ROOT/'Tools/verify_build_commit.py'), str(built/'Info.plist'), 'a'*40], check=True)
+    assert subprocess.run(['python3', str(ROOT/'Tools/verify_build_commit.py'), str(built/'Info.plist'), 'b'*40], capture_output=True).returncode != 0
+    (widget/'Info.plist').write_bytes(plistlib.dumps(ext))
     env=os.environ.copy()
     if not shutil.which('ditto'):
         shim=t/'bin'; shim.mkdir(); copy=shim/'ditto'
@@ -36,9 +40,17 @@ with tempfile.TemporaryDirectory() as tmp:
     package=['bash',str(ROOT/'Tools/package_unsigned_ipa.sh'),str(built),str(t/'unsigned'),'SHA256.txt']
     print('TEST FIXTURE ONLY: synthetic App/Widget metadata; following IPA is NOT an installable production build',flush=True)
     subprocess.run(package,env=env,check=True)
-    name=f'DerPlay-{version}-Build{build:03d}-unsigned.ipa'; output=t/'unsigned'/name
+    name=f'{version}Build{build:03d}.ipa'; output=t/'unsigned'/name
     digest=hashlib.sha256(output.read_bytes()).hexdigest()
     assert (output.parent/'SHA256.txt').read_text().split()==[digest,name]
+    spec=importlib.util.spec_from_file_location('deploy251',ROOT/'Tools/Windows/derplay_deploy.py')
+    deploy=importlib.util.module_from_spec(spec);spec.loader.exec_module(deploy)
+    deploy.verify_ipa(output, expected_commit='a'*40)
+    try:
+        deploy.verify_ipa(output, expected_commit='b'*40)
+        raise AssertionError('wrong run accepted')
+    except ValueError as exc:
+        assert 'Git提交' in str(exc)
     with zipfile.ZipFile(output) as z:
         assert z.testzip() is None
         for path in ['Payload/DerPlay.app/Info.plist','Payload/DerPlay.app/PlugIns/ProjectionWidget.appex/Info.plist']:

@@ -88,7 +88,7 @@ assert 'startButton.configuration?.contentInsets = .zero' in vc
 assert 'playbackHomeSlot.widthAnchor.constraint(equalToConstant: 150)' in vc
 assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: Self.homeControlMetrics(compact: false).buttonHeight)' in vc
 assert 'private let playbackTitle' not in view and 'playbackTitle' not in playback
-assert 'pointSize: 36' in playback and 'let iconSize = 36 - 12 * p' in playback
+assert 'pointSize: 30' in playback and 'let iconSize = 30 - 6 * p' in playback
 assert 'button.accessibilityLabel = active ? CWL("停止 CarPlay") : CWL("启动 CarPlay")' in playback
 assert 'button.backgroundColor = .clear' in playback and 'startButton.configuration = .filled()' in vc
 assert 'UIColor.systemGreen' in view and 'UIColor.systemRed' in view
@@ -156,18 +156,22 @@ assert 'derPlayShell.updateOutputTitle(modeTitle)' in vc
 assert 'homeControlModeLabel.textAlignment = .center' in vc
 assert 'homeControlModeLabel.numberOfLines = 1' in vc
 assert 'homeControlProgressView.centerYAnchor.constraint(equalTo: playbackRow.centerYAnchor)' in vc
-assert 'homeControlModeLabel.heightAnchor.constraint(equalToConstant: 28)' in vc
+assert 'homeControlModeLabel.heightAnchor.constraint(equalToConstant: 22)' in vc
+assert 'homeControlOutputLabel.heightAnchor.constraint(equalToConstant: 19)' in vc
+assert 'UIStackView(arrangedSubviews: [homeControlModeLabel, homeControlOutputLabel])' in vc
+assert 'homeControlOutputLabel.font = .systemFont(ofSize: 15, weight: .regular)' in vc
+assert 'homeControlProgressView.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -7)' in vc
 assert 'homeControlModeLabel.font = .systemFont(ofSize: 17, weight: .semibold)' in vc
-assert 'homeControlModeLabel.centerYAnchor.constraint(equalTo: modeHalf.centerYAnchor)' in vc
+assert 'modeInfo.centerYAnchor.constraint(equalTo: modeHalf.centerYAnchor)' in vc
 assert 'modeHalf.bottomAnchor.constraint(equalTo: homeControlProgressView.centerYAnchor)' in vc
 assert 'homeControlModeTapButton.heightAnchor.constraint(equalToConstant: 44)' in vc
 assert 'top: buttonHeight + 3 * padding' in vc
 assert 'homePlaybackHeight?.constant = metrics.buttonHeight' in vc
-assert 'homeContainer.addSubview(homeControlModeLabel)' in vc
+assert 'homeContainer.addSubview(modeInfo)' in vc
 assert 'material.contentView.backgroundColor' not in card
 assert 'compactControls = view.bounds.height - insets.top - insets.bottom < 300' in vc
-assert 'let buttonHeight: CGFloat = compact ? 64 : 80' in vc
-assert 'let padding: CGFloat = compact ? 6 : 8' in vc
+assert 'let buttonHeight: CGFloat = compact ? 52 : 56' in vc
+assert 'let padding: CGFloat = compact ? 10 : 14' in vc
 
 assert 'titleTop.priority = .defaultHigh' in vc
 assert 'scrollMinimum.priority = UILayoutPriority(999)' in vc
@@ -176,21 +180,24 @@ assert 'derPlayTitle.heightAnchor.constraint(equalToConstant: 52)' in vc
 # Layout budget model including short landscape safe areas. Prefer 24pt top
 # gap, shrink toward 4pt if the scroll viewport would otherwise be too short.
 for safe_height in (240, 260, 280, 300, 320, 375, 600, 700, 800, 1000):
-    button, padding = (64, 6) if safe_height < 300 else (80, 8)
+    button, padding = (52, 10) if safe_height < 300 else (56, 14)
     upper = button + 3 * padding
     card_height = upper + button + padding
     fixed = 52 + card_height + 2
-    assert card_height == (152 if safe_height < 300 else 192)
+    assert card_height == (144 if safe_height < 300 else 168)
     midpoint = card_height / 2
     assert upper + button / 2 == midpoint * 1.5
-    assert upper - midpoint == padding >= 6
+    assert upper - midpoint == padding >= 10
+    assert upper - midpoint - 3 >= 7
+    assert midpoint / 2 - 43 / 2 >= 14
+    assert midpoint / 2 - 43 / 2 - 3 >= 11
     assert midpoint / 2 - 22 >= 0  # full title tap target within upper half
     assert midpoint / 2 + 22 <= midpoint - 3
     top = max(4, min(24, safe_height - fixed - 80))
     viewport = safe_height - fixed - top
     assert viewport > 0
     assert top == 24 if safe_height >= fixed + 80 + 24 else top <= 24
-    assert 52 < 80
+    assert button >= 52
 
 # Preserve the existing connection/settings callbacks, localization and sheet ownership.
 assert 'homeContainer.addSubview(playbackRow)' in vc
@@ -348,7 +355,7 @@ for r in stride(from: 0, through: 255, by: 17) {
  }
 }
 let split = field([[0,0,0],[255,255,255]])
-precondition(abs(y(split[0])-y(split[1])) < 0.075)
+precondition(abs(y(split[0])-y(split[1])) < 0.028)
 let mixed: [[UInt8]] = [[245,230,200],[155,90,30],[35,100,180],[12,12,12]]
 let a = field(mixed), reversed = field(Array(mixed.reversed()))
 precondition(a == Array(reversed.reversed()))

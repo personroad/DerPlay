@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build007 regressions: strict CLI fixtures for actual dispatch and all three lipo commands."""
-import importlib.util, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
+import importlib.util, json, os, pathlib, plistlib, re, subprocess, sys, tempfile, zipfile
 from unittest.mock import patch
 R=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('deploy',R/'Tools/Windows/derplay_deploy.py'); d=importlib.util.module_from_spec(spec);spec.loader.exec_module(d)
@@ -46,7 +46,12 @@ with tempfile.TemporaryDirectory() as tmp:
     local=repo/'.local/carlink-direct';lib=local/'target/aarch64-apple-ios/release/libderplay_carlink.a';lib.parent.mkdir(parents=True);lib.write_bytes(b'fixture');(local/'output.xcconfig').write_text('fixture')
     subprocess.run(['bash','-ec',bodies[0]],cwd=repo,env=env,check=True);lib.unlink();(local/'output.xcconfig').unlink();subprocess.run(['bash','-ec',bodies[1]],cwd=repo,env=env,check=True);assert lib.read_bytes()==b'fixture'
     app=repo/'build/source/Build/Products/Release-iphoneos/DerPlay.app';app.mkdir(parents=True);(app/'DerPlay').write_bytes(b'fixture');(repo/'Tools').mkdir();(repo/'Tools/package_unsigned_ipa.sh').write_text('#!/bin/bash\nset -eu\n[[ -s "$1/DerPlay" && "$2" == build/artifacts && "$3" == SHA256.txt ]]\n')
+    (repo/'Tools/verify_build_commit.py').write_bytes((R/'Tools/verify_build_commit.py').read_bytes())
+    (app/'Info.plist').write_bytes(plistlib.dumps({'DerPlaySourceCommit':env['GITHUB_SHA']}))
     subprocess.run(['bash','-ec',bodies[2]],cwd=repo,env=env,check=True)
+    (app/'Info.plist').write_bytes(plistlib.dumps({'DerPlaySourceCommit':'0'*40}))
+    assert subprocess.run(['bash','-ec',bodies[2]],cwd=repo,env=env).returncode!=0
+    print('PASS: actual workflow rejects mismatched built commit')
     # Bad original argument order must fail fixture.
     assert subprocess.run(['xcrun','lipo','-verify_arch','arm64',str(app/'DerPlay')],env=env).returncode!=0
     print('PASS: actual three workflow shell bodies accept strict lipo file-first order; original rejected; no real Apple tool invoked')

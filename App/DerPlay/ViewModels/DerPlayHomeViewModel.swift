@@ -201,6 +201,16 @@ struct DerPlayHomeViewModel {
 
     /// A single complete row, based exclusively on actual sender evidence.
     /// No placeholder or negotiated/configured FPS substitutes for measurements.
+    // Card-only parameters: configured target uses integral FPS, telemetry uses the measured decimal FPS.
+    // Missing observations stay unknown rather than being replaced with a configured value.
+    static func outputParameters(width: Int?, height: Int?, codec: String, fps: Double?, configured: Bool) -> String? {
+        guard let width, let height, width > 0, height > 0,
+              !codec.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let fps, fps.isFinite, fps > 0 else { return nil }
+        let rate = String(format: configured ? "%.0f FPS" : "%.1f FPS", fps)
+        return "\(width)×\(height) · \(codec) · \(rate)"
+    }
+
     static func outputLine(width: Int?, height: Int?, codec: String, fps: Double?,
                            localize: (String, [String]) -> String) -> String? {
         guard let width, let height, width > 0, height > 0,

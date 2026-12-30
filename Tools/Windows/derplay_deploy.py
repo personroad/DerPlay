@@ -242,7 +242,7 @@ class Deploy:
         ipas=[]
         for ipa in (dest/'Artifacts').rglob('*.ipa'):
             try:
-                verify_ipa(ipa); ipas.append(str(ipa)); print(f'[通过] IPA校验 {ipa.name} | {ipa.stat().st_size:,} bytes | {ipa}')
+                verify_ipa(ipa, expected_commit=info.get("headSha")); ipas.append(str(ipa)); print(f'[通过] IPA校验 {ipa.name} | {ipa.stat().st_size:,} bytes | {ipa}')
             except (ValueError,OSError,TypeError,plistlib.InvalidFileException,zipfile.BadZipFile) as exc:
                 print(f'[警告] IPA不可用：{ipa}：{exc}')
                 ipa.with_name(ipa.name+'.error.txt').write_text(str(exc),encoding='utf-8')
@@ -262,12 +262,13 @@ class Deploy:
         """One verified log ZIP in the launcher directory; never include IPA/static library binaries."""
         rid=str(info['databaseId'])
         version=self.manifest.get('version','') if info.get('headSha')==self.manifest.get('sourceCommit') else ''
-        version=version.replace(' ','-') if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+ Build[0-9]+',version) else 'HistoricalRun'
+        version=version.replace(' ','-') if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+ ?Build[0-9]+',version) else 'HistoricalRun'
         m=re.match(r'^DerPlay \((quick|full), (macos-26(?:-intel)?)\)',info.get('displayTitle',''))
         mode=('-'+('Intel' if m[2]=='macos-26-intel' else 'AppleSilicon')+'-'+m[1].capitalize()) if m else ''
         phase='-Partial' if info.get('status') and info['status']!='completed' else ''
         attempt=f"-Attempt{info['run_attempt']}" if info.get('run_attempt') else ''
-        target=self.root/f'DerPlay-{version}{mode}-{rid}{attempt}-{stamp}{phase}-Logs.zip'
+        prefix=version if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+Build[0-9]+',version) else f'DerPlay-{version}'
+        target=self.root/f'{prefix}{mode}-{rid}{attempt}-{stamp}{phase}-Logs.zip'
         return archive_logs(dest,target)
 
 
@@ -358,7 +359,7 @@ def download_stream(args, path, validator):
         return False
 
 
-def verify_ipa(path):
+def verify_ipa(path, expected_commit=None):
     manifest=path.parent/'SHA256.txt'
     if not manifest.is_file(): raise ValueError('缺少SHA256.txt')
     pairs=[line.split(maxsplit=1) for line in manifest.read_text(encoding='utf-8').splitlines() if line.strip()]
@@ -374,8 +375,10 @@ def verify_ipa(path):
             raise ValueError('主可执行文件不是Mach-O格式')
         app=plistlib.loads(z.read(main+'Info.plist')); ext=plistlib.loads(z.read(widget))
         version=app.get('CFBundleShortVersionString','');build=app.get('CFBundleVersion','')
-        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version) or not re.fullmatch(r'[1-9][0-9]*',build) or app.get('CFBundleIdentifier')!='com.derplay.app' or ext.get('CFBundleIdentifier')!='com.derplay.app.ProjectionWidget' or ext.get('CFBundleShortVersionString')!=version or ext.get('CFBundleVersion')!=build or path.name!=f'DerPlay-{version}-Build{int(build):03d}-unsigned.ipa':
+        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version) or not re.fullmatch(r'[1-9][0-9]*',build) or app.get('CFBundleIdentifier')!='com.derplay.app' or ext.get('CFBundleIdentifier')!='com.derplay.app.ProjectionWidget' or ext.get('CFBundleShortVersionString')!=version or ext.get('CFBundleVersion')!=build or path.name not in ({f'{version}Build{int(build):03d}.ipa'} if int(build) >= 251 else {f'DerPlay-{version}-Build{int(build):03d}-unsigned.ipa', f'{version}Build{int(build):03d}.ipa'}):
             raise ValueError('IPA名称、App/Widget身份或版本不匹配')
+        if int(build)>=251 and expected_commit and app.get('DerPlaySourceCommit') != expected_commit:
+            raise ValueError('IPA内嵌Git提交与选定Run不一致')
 
 
 def main():

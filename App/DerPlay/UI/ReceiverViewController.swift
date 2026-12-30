@@ -571,14 +571,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var homeScrollWasEnabled = true
     private let playbackHomeSlot = UIView()
     private let homeControlModeLabel = UILabel()
+    private let homeControlOutputLabel = UILabel()
     private weak var homePlaybackRow: UIStackView?
     private weak var homeControlCard: DerPlayHomeControlCard?
+    private var lastHomeCornerDiagnostic: String?
     private var homePlaybackHeight: NSLayoutConstraint?
 
     // Equal halves about the progress track: center the controls in the lower half.
     private static func homeControlMetrics(compact: Bool) -> (buttonHeight: CGFloat, margins: NSDirectionalEdgeInsets) {
-        let buttonHeight: CGFloat = compact ? 64 : 80
-        let padding: CGFloat = compact ? 6 : 8
+        let buttonHeight: CGFloat = compact ? 52 : 56
+        let padding: CGFloat = compact ? 10 : 14
         return (buttonHeight, NSDirectionalEdgeInsets(top: buttonHeight + 3 * padding, leading: 12, bottom: padding, trailing: 12))
     }
     private static let homeFlexibleGapMinimum: CGFloat = 12
@@ -1251,9 +1253,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         #endif
     }
 
+    private static var runtimeBuildIdentity: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        let raw = info["DerPlaySourceCommit"] as? String ?? ""
+        let commit = raw.range(of: "^[0-9a-f]{40}$", options: .regularExpression) != nil ? raw : "unavailable"
+        return "\(version)Build\(build) · Git \(commit)"
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "DerPlay"
+        log("Build identity: \(Self.runtimeBuildIdentity)")
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .clear
         view.isOpaque = false
@@ -1621,6 +1633,23 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeControlModeLabel.lineBreakMode = .byTruncatingTail
         homeControlModeLabel.accessibilityIdentifier = "derplay.home.controlMode"
         homeControlModeLabel.isUserInteractionEnabled = false
+        homeControlModeLabel.isAccessibilityElement = false
+        homeControlOutputLabel.font = .systemFont(ofSize: 15, weight: .regular)
+        homeControlOutputLabel.textColor = UIColor.white.withAlphaComponent(0.68)
+        homeControlOutputLabel.textAlignment = .center
+        homeControlOutputLabel.numberOfLines = 1
+        homeControlOutputLabel.adjustsFontSizeToFitWidth = true
+        homeControlOutputLabel.minimumScaleFactor = 0.65
+        homeControlOutputLabel.lineBreakMode = .byTruncatingTail
+        homeControlOutputLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        homeControlOutputLabel.isUserInteractionEnabled = false
+        homeControlOutputLabel.isAccessibilityElement = false
+        homeControlOutputLabel.accessibilityIdentifier = "derplay.home.controlOutput"
+        let modeInfo = UIStackView(arrangedSubviews: [homeControlModeLabel, homeControlOutputLabel])
+        modeInfo.axis = .vertical
+        modeInfo.alignment = .fill
+        modeInfo.spacing = 2
+        modeInfo.translatesAutoresizingMaskIntoConstraints = false
         homeControlProgressView.accessibilityIdentifier = "derplay.home.connectionProgress"
         homeControlModeTapButton.translatesAutoresizingMaskIntoConstraints = false
         homeControlModeTapButton.configuration = nil
@@ -1629,7 +1658,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeControlModeTapButton.accessibilityIdentifier = "derplay.home.controlMode.button"
         homeControlModeTapButton.accessibilityHint = CWL("打开互联模式设置")
         homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openInterconnectSettingsFromHomeCard() }, for: .touchUpInside)
-        homeContainer.addSubview(homeControlModeLabel)
+        homeContainer.addSubview(modeInfo)
         homeContainer.addSubview(homeControlProgressView)
         homeContainer.addSubview(homeControlModeTapButton)
         let modeHalf = UILayoutGuide()
@@ -1639,18 +1668,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             modeHalf.bottomAnchor.constraint(equalTo: homeControlProgressView.centerYAnchor),
             modeHalf.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor),
             modeHalf.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor),
-            homeControlModeLabel.centerYAnchor.constraint(equalTo: modeHalf.centerYAnchor),
-            homeControlModeLabel.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 18),
-            homeControlModeLabel.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -18),
-            homeControlModeLabel.heightAnchor.constraint(equalToConstant: 28),
+            modeInfo.centerYAnchor.constraint(equalTo: modeHalf.centerYAnchor),
+            modeInfo.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 18),
+            modeInfo.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -18),
+            homeControlModeLabel.heightAnchor.constraint(equalToConstant: 22),
+            homeControlOutputLabel.heightAnchor.constraint(equalToConstant: 19),
             homeControlProgressView.centerYAnchor.constraint(equalTo: playbackRow.centerYAnchor),
             homeControlProgressView.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor, constant: 22),
             homeControlProgressView.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor, constant: -22),
             homeControlProgressView.heightAnchor.constraint(equalToConstant: 6),
-            homeControlProgressView.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -3),
-            homeControlModeTapButton.centerYAnchor.constraint(equalTo: homeControlModeLabel.centerYAnchor),
-            homeControlModeTapButton.leadingAnchor.constraint(equalTo: homeControlModeLabel.leadingAnchor),
-            homeControlModeTapButton.trailingAnchor.constraint(equalTo: homeControlModeLabel.trailingAnchor),
+            homeControlProgressView.bottomAnchor.constraint(lessThanOrEqualTo: playbackHomeSlot.topAnchor, constant: -7),
+            homeControlModeTapButton.centerYAnchor.constraint(equalTo: modeInfo.centerYAnchor),
+            homeControlModeTapButton.leadingAnchor.constraint(equalTo: modeInfo.leadingAnchor),
+            homeControlModeTapButton.trailingAnchor.constraint(equalTo: modeInfo.trailingAnchor),
             homeControlModeTapButton.heightAnchor.constraint(equalToConstant: 44),
             leftControlGap.heightAnchor.constraint(equalToConstant: 1),
             rightControlGap.heightAnchor.constraint(equalToConstant: 1),
@@ -2594,9 +2624,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         ProjectionConfigurationPolicy.fallbackRaster(tier: selectedResolutionTier)
     }
     private func reloadVisibleSettings() {
+        refreshHomeOutputLabel()
         (settingsNavigation?.topViewController as? SettingsPageController)?.reload()
     }
     private func updateVideoAspect(mutation: (() -> Void)? = nil) {
+        refreshHomeOutputLabel()
         antBMS.recordingVehicleName = headUnitOutput.selectedTitle
         if let profile = outputMode.zeehoProfile {
             let size = zeehoSourceSize(for: profile)
@@ -2838,6 +2870,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             sourceSize = CGSize(width: source.height, height: source.width)
         }
         let radius = derPlayShell.updatePreviewCornerRadius(cardSize: target.size, sourceSize: sourceSize)
+        // Geometry only; never assert that a locally estimated corner is a native mask.
+        if running && displayedVideo, let sourceSize, target.width > 0, target.height > 0 {
+            let diagnostic = String(format: "Preview corner v251: source=%.0fx%.0f view=%.1fx%.1f radius=%.2f estimated", Double(sourceSize.width), Double(sourceSize.height), Double(target.width), Double(target.height), Double(radius))
+            if diagnostic != lastHomeCornerDiagnostic {
+                lastHomeCornerDiagnostic = diagnostic
+                log(diagnostic)
+            }
+        } else { lastHomeCornerDiagnostic = nil }
         if inlineVideoContainer.layer.cornerRadius != radius {
             inlineVideoContainer.layer.cornerRadius = radius
         }
@@ -3209,6 +3249,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         log(CWL("画面计划：{1}×{2} @ {3} FPS {4}（{5}{6}）", [String(describing: plan.width), String(describing: plan.height), String(describing: plan.fps), String(describing: plan.codec.displayName), String(describing: source), String(describing: lightLevel > 0 ? CWL("，减轻档 {1}", [String(describing: lightLevel)]) : "")]))
         config.externalMapEnabled = browserMapSwitch.isOn && (outputMode != .browser || config.videoOutputPort != nil)
         config.nativeRectangularOutputRequested = !prefersNativeRoundedOutput && modeControl.selectedSegmentIndex != 2
+        log("Native corner preference: rounded=\(prefersNativeRoundedOutput) eligible=\(config.allowsNativeCornerMasks) full=\(config.viewArea.isFull) measuredSafeArea=\(config.localProtocolSafeArea != nil) override=\(config.protocolAreaOverride != nil) secondary=\(config.externalMapEnabled)")
         if config.nativeRectangularOutputRequested {
             log("CarPlay native rectangular request: \(config.allowsNativeCornerMasks ? "eligible for experimental negotiation" : "blocked by geometry or secondary display"); original output until accepted")
         }
@@ -6441,8 +6482,8 @@ extension ReceiverViewController {
                         pictureSections[0].header = CWL("画面设置")
                     }
                 }
-                sections.append(contentsOf: pictureSections)
                 sections.append(nativeCornerPreferenceSection())
+                sections.append(contentsOf: pictureSections)
                 sections.append(SettingsSection(CWL("车辆设置"), vehicleRows))
                 if !upstreamNetwork.isEmpty {
                     sections.append(SettingsSection(CWL("连接与输出"), upstreamNetwork))
@@ -6691,16 +6732,12 @@ extension ReceiverViewController {
                 return ([], nil, false, true)
             }
 
-            // Canonical order: CarPlay, selected peer, actual output. A network wait
+            // Canonical order: CarPlay, selected peer. Output parameters live in the card. A network wait
             // must not show a previous run's peer or output values.
             let suppressed = [CWL("已停止"), CWL("准备就绪"), CWL("可以开始连接"), CWL("需要导入 MFi 证书")]
             var lines: [String?] = [self.statusLabel.text].filter { value in value.map { !suppressed.contains($0) } ?? false }
             if self.running {
                 lines.append(self.homeConnectionLine())
-                if let picture = self.homeOutputPicture, let format = picture.format {
-                    lines.append(DerPlayHomeViewModel.outputLine(width: format.width, height: format.height,
-                        codec: format.codec, fps: picture.fps, localize: CWL))
-                }
             }
             let address = self.outputMode == .browser && self.videoOutputSwitch.isOn && self.running
                 ? self.browserURL : nil
@@ -6735,11 +6772,71 @@ extension ReceiverViewController {
         refreshHomeControlProgress()
     }
 
+    // Read the existing display planner and actual sender telemetry; no session configuration mutation.
+    private func configuredHomeOutputParameters() -> String? {
+        // Remote iPad mode does not own the remote sender configuration.
+        guard modeControl.selectedSegmentIndex != 2 else { return nil }
+        let plan = planDisplay(for: targetScreen)
+        var width = plan.width, height = plan.height, fps = plan.fps
+        var codec = plan.codec.displayName
+        // These output targets are already defined in the per-mode picture settings.
+        // Do not confuse a larger CarPlay source raster with a fixed instrument output.
+        if let profile = cfmotoProfile {
+            (width, height, fps, codec) = (profile.width, profile.height, profile.fps, "H.264")
+        } else if let mode = outputMode.ninebotMode {
+            switch mode {
+            case .fiveInch: (width, height, fps, codec) = (848, 480, 30, "H.264")
+            case .sevenInch: (width, height, fps, codec) = (1024, 600, 25, "H.264")
+            case .fourThreeInch: (width, height, fps, codec) = (480, 272, 10, "JPEG")
+            }
+        } else if outputMode == .tailing {
+            (width, height, fps, codec) = (480, 272, 20, "JPEG")
+        } else if outputMode == .tailingSeven {
+            (width, height, fps, codec) = (1024, 600, 30, "H.264")
+        } else if let profile = outputMode.zeehoProfile {
+            let size = profile.panelSize
+            if outputMode != .qjSaisai450 && outputMode != .zeehoSEPlus { width = size.width; height = size.height }
+            fps = selectedZeehoFrameRate.rawValue
+            codec = "H.264"
+        } else if let profile = outputMode.motorcycleProfile, !profile.isGenericEasyConn && !profile.isAutomotiveEasyConn {
+            fps = profile.fps
+            if profile == .kove650 { (width, height, fps, codec) = (1280, 640, 25, "H.264") }
+            else if profile == .shouqu { (width, height, fps, codec) = (480, 208, 5, "JPEG") }
+            else if profile.transport == .erya || profile.transport == .yunmo || profile == .shouqu5JPEG { codec = "JPEG" }
+        } else if outputMode == .carLife || outputMode == .carLinkDirect {
+            codec = "H.264"
+            if outputMode == .carLinkDirect { fps = min(fps, 30) }
+        }
+        return DerPlayHomeViewModel.outputParameters(width: width, height: height, codec: codec,
+            fps: Double(fps), configured: true)
+    }
+
+    private func refreshHomeOutputLabel() {
+        guard isViewLoaded, homeControlOutputLabel.superview != nil else { return }
+        let line: String?
+        let isConfigured = !currentHomeConnectionProgress().connected && homeOutputPicture?.format == nil
+        if modeControl.selectedSegmentIndex == 2 {
+            line = nil // No local sender observation in remote iPad mode.
+        } else if isConfigured {
+            line = configuredHomeOutputParameters()
+        } else if let picture = homeOutputPicture, let format = picture.format {
+            line = DerPlayHomeViewModel.outputParameters(width: format.width, height: format.height,
+                codec: format.codec, fps: picture.fps, configured: false)
+        } else {
+            // Until a real sender sample arrives, never present the configuration as a measured output.
+            line = nil
+        }
+        let text = line ?? "— × — · — · — FPS"
+        if homeControlOutputLabel.text != text { homeControlOutputLabel.text = text }
+    }
+
     private func refreshHomeControlProgress() {
+        refreshHomeOutputLabel()
         let state = currentHomeConnectionProgress()
         homeControlProgressView.set(progress: state.progress, connected: state.connected, animated: true)
         homeControlModeTapButton.accessibilityLabel = (homeControlModeLabel.text ?? CWL("互联模式")) + CWL("，点击进入互联模式设置")
-        homeControlModeTapButton.accessibilityValue = state.connected ? CWL("已连接") : (state.progress == 0 ? CWL("未连接") : CWL("连接中"))
+        let connectionState = state.connected ? CWL("已连接") : (state.progress == 0 ? CWL("未连接") : CWL("连接中"))
+        homeControlModeTapButton.accessibilityValue = [connectionState, homeControlOutputLabel.text].compactMap { $0 }.joined(separator: " · ")
     }
 
     private func currentHomeConnectionProgress() -> (progress: CGFloat, connected: Bool) {
@@ -6799,6 +6896,7 @@ extension ReceiverViewController {
             homeBackdropInitialized = true
             renderedBackdropData = data
             let image = useArtwork ? nativeArtworkImage : data.flatMap { UIImage(data: $0) }
+            log("Artwork backdrop v251: source=\(useArtwork ? "iap2" : (image == nil ? "default" : "custom")) bytes=\(data?.count ?? 0)")
             derPlayShell.updateBackdrop(image: image, colors: DerPlayGlassPalette.homeGradientColors)
         }
         if force { derPlayShell.updateIdlePreviewArtwork(resolvedIdleHomePreviewImage()) }
@@ -7710,6 +7808,7 @@ extension ReceiverViewController {
     fileprivate func headUnitPage() -> SettingsPageController {
         page(connectionOutputPageTitle) { [unowned self] in
             var sections = headUnitConnectionSections()
+            sections.insert(nativeCornerPreferenceSection(), at: 0)
             if supportsInstrumentAutoStart {
                 sections.append(instrumentAutoStartSection(control: connectionAutoStartSwitch))
             }
@@ -8777,7 +8876,9 @@ extension ReceiverViewController {
         name.adjustsFontForContentSizeCategory = true
         name.accessibilityTraits.insert(.header)
         let version = UILabel()
-        version.text = "\(info["CFBundleShortVersionString"] as? String ?? "-")-Build\(String(format: "%03d", Int(info["CFBundleVersion"] as? String ?? "0") ?? 0))"
+        version.text = Self.runtimeBuildIdentity
+        version.numberOfLines = 0
+        version.lineBreakMode = .byCharWrapping
         version.font = .preferredFont(forTextStyle: .subheadline)
         version.textColor = .secondaryLabel
         version.adjustsFontForContentSizeCategory = true

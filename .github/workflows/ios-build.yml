@@ -236,7 +236,7 @@ jobs:
           limit=$(python3 -c 'import os,time; print(min(1500, int(42*60-12*60-(time.monotonic()-float(os.environ["DERPLAY_BUILD_START_MONOTONIC"])))))')
           echo "Xcode compile budget: ${limit}s (max 1500s; reserve 12m for tail)" | tee build/ci/xcode-budget.log
           if (( limit <= 0 )); then echo 'Preparation exhausted compile budget' >&2; exit 124; fi
-          python3 -u Tools/ci_run.py --name xcodebuild --timeout "$limit" --log build/ci/xcodebuild.log -- xcodebuild -project DerPlay.xcodeproj -scheme DerPlay -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO "${cache[@]}" -showBuildTimingSummary build
+          python3 -u Tools/ci_run.py --name xcodebuild --timeout "$limit" --log build/ci/xcodebuild.log -- xcodebuild -project DerPlay.xcodeproj -scheme DerPlay -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build/source CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO "DERPLAY_SOURCE_COMMIT=$GITHUB_SHA" "${cache[@]}" -showBuildTimingSummary build
       - name: Checkpoint Xcode compile logs (including timeout)
         if: ${{ always() }}
         continue-on-error: true
@@ -248,7 +248,7 @@ jobs:
           if-no-files-found: warn
       - name: 验证真实可执行文件及正式IPA打包
         timeout-minutes: 4
-        run: python3 -u Tools/ci_run.py --name ipa-package --timeout 120 --log build/ci/ipa-package.log -- bash -ec 'app=build/source/Build/Products/Release-iphoneos/DerPlay.app; test -s "$app/DerPlay"; xcrun lipo "$app/DerPlay" -verify_arch arm64; bash Tools/package_unsigned_ipa.sh "$app" build/artifacts SHA256.txt'
+        run: python3 -u Tools/ci_run.py --name ipa-package --timeout 120 --log build/ci/ipa-package.log -- bash -ec 'app=build/source/Build/Products/Release-iphoneos/DerPlay.app; test -s "$app/DerPlay"; xcrun lipo "$app/DerPlay" -verify_arch arm64; python3 Tools/verify_build_commit.py "$app/Info.plist" "$GITHUB_SHA"; bash Tools/package_unsigned_ipa.sh "$app" build/artifacts SHA256.txt'
       - name: Upload DerPlay-unsigned-ipa
         if: ${{ success() }}
         timeout-minutes: 3

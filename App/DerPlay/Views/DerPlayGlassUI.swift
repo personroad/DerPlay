@@ -367,7 +367,7 @@ private enum DerPlayArtworkColorField {
         var output = [UInt8](); output.reserveCapacity(bytes.count)
         for color in samples {
             let light = luminance(color)
-            let localContrast = max(-0.035, min(0.035, 0.12 * (light - mean)))
+            let localContrast = max(-0.012, min(0.012, 0.045 * (light - mean)))
             let desired = min(0.18, max(0.045, target + localContrast))
             let scaled = color.map { $0 * desired / max(light, 0.00001) }
             // Lift extremely dark regions without dividing by zero or adding a hue.
@@ -451,6 +451,13 @@ private enum DerPlayArtworkColorField {
         }
         guard drawn else { return nil }
         let normalized = DerPlayArtworkColorField.normalized(pixels)
+        // Log the actual produced field (not a visual prediction or the source cover).
+        let luminances = stride(from: 0, to: normalized.count, by: 4).map { i in
+            0.2126 * Double(normalized[i]) + 0.7152 * Double(normalized[i+1]) + 0.0722 * Double(normalized[i+2])
+        }
+        if let minimum = luminances.min(), let maximum = luminances.max() {
+            LocalDiagnosticLog.append(String(format: "Artwork backdrop v251 field=8x8 luma8 min=%.1f max=%.1f", minimum, maximum))
+        }
         guard let provider = CGDataProvider(data: Data(normalized) as CFData),
               let field = CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32,
                 bytesPerRow: side * 4, space: space, bitmapInfo: CGBitmapInfo(rawValue: info),
@@ -514,6 +521,7 @@ private enum DerPlayArtworkColorField {
         addSubview(next)
         incoming = next
         next.layoutIfNeeded()
+        LocalDiagnosticLog.append("Artwork backdrop v251 transition start duration=0.8 opaqueBase=true")
         let animation = UIViewPropertyAnimator(duration: 0.8, curve: .easeInOut) {
             next.alpha = 1
         }
@@ -525,6 +533,7 @@ private enum DerPlayArtworkColorField {
             self.displayed = next
             self.incoming = nil
             self.animator = nil
+            LocalDiagnosticLog.append("Artwork backdrop v251 transition end")
             if let queued = self.pending {
                 self.pending = nil
                 if UIAccessibility.isReduceMotionEnabled {
@@ -1260,7 +1269,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         updatePlaybackBacking()
         button.setNeedsUpdateConfiguration()
         playbackIcon.image = UIImage(systemName: active ? "stop.fill" : "play.fill",
-                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 36, weight: .semibold))
+                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 30, weight: .semibold))
         button.accessibilityLabel = active ? CWL("停止 CarPlay") : CWL("启动 CarPlay")
         // Model progress is already the destination during a property animation.
         // Do not overwrite in-flight foreground geometry on a network state update.
@@ -1272,7 +1281,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         playbackContent.frame = button.bounds
         let width = playbackContent.bounds.width
         let height = playbackContent.bounds.height
-        let iconSize = 36 - 12 * p
+        let iconSize = 30 - 6 * p
         playbackIcon.image = UIImage(systemName: active ? "stop.fill" : "play.fill",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: iconSize, weight: .semibold))
         playbackIcon.frame = CGRect(x: (width - iconSize) / 2,
