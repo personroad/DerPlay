@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build002+ private handover deployment; no force push, no guessed run ID."""
+"""Build002+ handover deployment; no force push, no guessed run ID."""
 import argparse, datetime, hashlib, json, pathlib, plistlib, re, shutil, subprocess, sys, tempfile, time, uuid, zipfile
 import urllib.request
 import os, shlex
@@ -173,8 +173,8 @@ class Deploy:
         info=json.loads(run(['gh','api',f'repos/{self.repo}']))
         if type(info.get('id')) is not int or info['id']<=0 or info.get('full_name','').lower()!=self.repo.lower():
             raise RuntimeError('无法确认GitHub仓库身份，停止上传')
-        if info.get('private') is not True:
-            raise RuntimeError('目标不是已确认的私有仓库，禁止上传私有源码')
+        # Visibility is owned by the repository owner, not the deployment tool.
+        # Both public and private repositories use the same verified identity.
         if info.get('permissions',{}).get('push') is False or info.get('archived') is True:
             raise RuntimeError('仓库只读或没有上传权限')
         if expected_id is not None and info['id']!=expected_id:
@@ -183,14 +183,14 @@ class Deploy:
 
     def require_literal_url(self,url):
         if run(['git','ls-remote','--get-url',url],cwd=self.workspace)!=url:
-            raise RuntimeError('Git URL rewrite differs from verified private repository')
+            raise RuntimeError('Git URL rewrite differs from verified repository')
         code,text=transport_result(['git','config','--get-regexp',r'^url\..*\.pushinsteadof$'],self.workspace,timeout=20)
         if code not in (0,1): raise RuntimeError('Unable to verify Git push URL rewrites')
         if code==0:
             for line in text.splitlines():
                 parts=line.split(None,1)
                 if len(parts)!=2 or url.startswith(parts[1]):
-                    raise RuntimeError('Git pushInsteadOf may redirect the verified private repository')
+                    raise RuntimeError('Git pushInsteadOf may redirect the verified repository')
 
     def available_ssh(self, ssh_remote):
         if self._ssh_checked: return self._ssh_command
@@ -325,7 +325,7 @@ class Deploy:
             raise RuntimeError('Existing origin differs from chosen repository; refusing to push')
         # Never use a hidden pushurl or rewrite to redirect source to another repo.
         if run(['git','remote','get-url','--push','--all','origin'],cwd=self.workspace)!=remote:
-            raise RuntimeError('origin push URL differs from verified private repository')
+            raise RuntimeError('origin push URL differs from verified repository')
         self.require_literal_url(remote)
         if self.existing_request(repo_id,sha,runner,profile,carlink,xcode_cache): return
         try:

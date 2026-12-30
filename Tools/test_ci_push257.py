@@ -31,7 +31,16 @@ with tempfile.TemporaryDirectory() as t:
     print('PASS real Bundle: untracked cd/git preserved in complete backup; tracked edits still rejected')
     meta={'id':42,'full_name':'owner/repo','private':True,'permissions':{'push':True},'default_branch':'main'}
     with patch.object(m,'run',return_value=json.dumps(meta)): assert d.repository_info(42)['id']==42;reject(lambda:d.repository_info(41),'已删除重建')
-    with patch.object(m,'run',return_value=json.dumps(dict(meta,private=False))):reject(d.repository_info,'私有仓库')
+    for visibility in (True,False,None):
+        candidate=dict(meta,private=visibility)
+        if visibility is None: candidate.pop('private')
+        with patch.object(m,'run',return_value=json.dumps(candidate)):
+            assert d.repository_info(42)['id']==42
+            reject(lambda:d.repository_info(41),'已删除重建')
+    for changes in ({'full_name':'other/repo'},{'id':0}):
+        with patch.object(m,'run',return_value=json.dumps(dict(meta,**changes))):reject(d.repository_info,'仓库身份')
+    with patch.object(m,'run',return_value=json.dumps(dict(meta,archived=True))):reject(d.repository_info,'只读')
+    print('PASS Build258: visibility true/false/absent accepted; wrong identity, recreation, archive still rejected')
     with patch.object(m,'run',return_value=json.dumps(dict(meta,permissions={'push':False}))):reject(d.repository_info,'上传权限')
     remote='https://github.com/owner/repo.git';ssh='ssh://git@ssh.github.com:443/owner/repo.git'
     real=m.transport_result
@@ -86,36 +95,38 @@ print('PASS Build257 CI upload regression (no real GitHub write, no real TLS/SSH
 
 # Full deployment orchestration with a local Git remote and simulated GitHub API.
 # This executes the same dispatch code as menus 1/2/6/7; never contacts GitHub.
-with tempfile.TemporaryDirectory() as t:
-    root=Path(t);src=root/'src';src.mkdir();git(src,'init','-qb','build257');git(src,'config','user.name','fixture');git(src,'config','user.email','fixture@example.invalid');(src/'README.md').write_text('release');git(src,'add','.');git(src,'commit','-qm','release');sha=git(src,'rev-parse','HEAD')
-    (root/'Git').mkdir();(root/'Windows').mkdir();bundle=root/'Git/derplay.bundle';git(src,'bundle','create',str(bundle),'build257')
-    (root/'Windows/deployment-manifest.json').write_text(json.dumps({'version':'DerPlay0.9.9bulid257','branch':'build257','sourceCommit':sha,'bundleSHA256':m.sha256(bundle)}))
-    d=m.Deploy(root,'owner/repo');remote='https://github.com/owner/repo.git';bare=root/'remote.git';git(root,'init','--bare','-q',str(bare));url=bare.as_uri()
-    meta={'id':42,'full_name':'owner/repo','private':True,'permissions':{'push':True},'default_branch':'main'};policy={'enabled':True}
-    calls=[];runs=[];pushes=[];real_run=m.run;real_transport=m.transport_result
-    def simulated_run(args,**kwargs):
-        if args[0]=='git':return real_run(args,**kwargs)
-        assert args[0]=='gh',args;calls.append(args[:])
-        if args[1:3]==['auth','status']:return ''
-        if args[1:3]==['api','repos/owner/repo']:return json.dumps(meta)
-        if args[1:3]==['api','repos/owner/repo/actions/permissions']:return json.dumps(policy)
-        if args[1:3]==['workflow','view']:return 'workflow_dispatch:'
-        if args[1:3]==['workflow','run']:
-            request=next(x.split('=',1)[1] for x in args if x.startswith('request_id='));runs.append({'databaseId':101,'headSha':sha,'displayTitle':f'DerPlay (full, macos-26-intel) [{request}]','status':'queued','conclusion':''})
-            raise subprocess.CalledProcessError(1,args) # dispatch accepted but response lost
-        if args[1:3]==['run','list']:return json.dumps(runs)
-        if args[1:3]==['run','view']:return json.dumps(runs[0])
-        raise AssertionError(args)
-    def simulated_transport(args,cwd,ssh_command=None,timeout=180):
-        mapped=[url if x==remote else x for x in args]
-        if 'push' in args:pushes.append(args[:]);code,out=real_transport(mapped,cwd,timeout=timeout);assert code==0,(code,out);return 1,'RPC failed; unexpected eof'
-        return real_transport(mapped,cwd,timeout=timeout)
-    with patch.object(m,'run',side_effect=simulated_run),patch.object(m,'transport_result',side_effect=simulated_transport):
-        policy['enabled']=False;reject(lambda:d.dispatch('macos-26-intel','full',True,False),'Actions已关闭');assert not pushes and not runs;policy['enabled']=True
-        (d.workspace/'git').write_text('untracked');d.dispatch('macos-26-intel','full',True,False)
-        assert len(pushes)==1 and len(runs)==1 and json.loads(d.state.read_text())['run_id']==101
-        assert git(root,'ls-remote',url,'refs/heads/main').split()[0]==sha
-        d.dispatch('macos-26-intel','full',True,False);assert len(pushes)==1 and len(runs)==1
-    assert len([x for x in calls if x[1:3]==['workflow','run']])==1
-    assert git(d.workspace,'status','--porcelain')==''
-    print('PASS full dispatch orchestration: disabled Actions stop, dirty backup, lost Git + workflow acknowledgements, exact Run ID, no duplicate')
+for initial_private in (True,False):
+    with tempfile.TemporaryDirectory() as t:
+        root=Path(t);src=root/'src';src.mkdir();git(src,'init','-qb','build257');git(src,'config','user.name','fixture');git(src,'config','user.email','fixture@example.invalid');(src/'README.md').write_text('release');git(src,'add','.');git(src,'commit','-qm','release');sha=git(src,'rev-parse','HEAD')
+        (root/'Git').mkdir();(root/'Windows').mkdir();bundle=root/'Git/derplay.bundle';git(src,'bundle','create',str(bundle),'build257')
+        (root/'Windows/deployment-manifest.json').write_text(json.dumps({'version':'DerPlay0.9.9bulid257','branch':'build257','sourceCommit':sha,'bundleSHA256':m.sha256(bundle)}))
+        d=m.Deploy(root,'owner/repo');remote='https://github.com/owner/repo.git';bare=root/'remote.git';git(root,'init','--bare','-q',str(bare));url=bare.as_uri()
+        meta={'id':42,'full_name':'owner/repo','private':initial_private,'permissions':{'push':True},'default_branch':'main'};policy={'enabled':True}
+        calls=[];runs=[];pushes=[];real_run=m.run;real_transport=m.transport_result
+        def simulated_run(args,**kwargs):
+            if args[0]=='git':return real_run(args,**kwargs)
+            assert args[0]=='gh',args;calls.append(args[:])
+            if args[1:3]==['auth','status']:return ''
+            if args[1:3]==['api','repos/owner/repo']:return json.dumps(meta)
+            if args[1:3]==['api','repos/owner/repo/actions/permissions']:return json.dumps(policy)
+            if args[1:3]==['workflow','view']:return 'workflow_dispatch:'
+            if args[1:3]==['workflow','run']:
+                request=next(x.split('=',1)[1] for x in args if x.startswith('request_id='));runs.append({'databaseId':101,'headSha':sha,'displayTitle':f'DerPlay (full, macos-26-intel) [{request}]','status':'queued','conclusion':''})
+                raise subprocess.CalledProcessError(1,args) # dispatch accepted but response lost
+            if args[1:3]==['run','list']:return json.dumps(runs)
+            if args[1:3]==['run','view']:return json.dumps(runs[0])
+            raise AssertionError(args)
+        def simulated_transport(args,cwd,ssh_command=None,timeout=180):
+            mapped=[url if x==remote else x for x in args]
+            if 'push' in args:pushes.append(args[:]);code,out=real_transport(mapped,cwd,timeout=timeout);assert code==0,(code,out);return 1,'RPC failed; unexpected eof'
+            return real_transport(mapped,cwd,timeout=timeout)
+        with patch.object(m,'run',side_effect=simulated_run),patch.object(m,'transport_result',side_effect=simulated_transport):
+            policy['enabled']=False;reject(lambda:d.dispatch('macos-26-intel','full',True,False),'Actions已关闭');assert not pushes and not runs;policy['enabled']=True
+            (d.workspace/'git').write_text('untracked');d.dispatch('macos-26-intel','full',True,False)
+            assert len(pushes)==1 and len(runs)==1 and json.loads(d.state.read_text())['run_id']==101
+            assert git(root,'ls-remote',url,'refs/heads/main').split()[0]==sha
+            meta['private']=not initial_private
+            d.dispatch('macos-26-intel','full',True,False);assert len(pushes)==1 and len(runs)==1
+        assert len([x for x in calls if x[1:3]==['workflow','run']])==1
+        assert git(d.workspace,'status','--porcelain')==''
+        print(f'PASS full dispatch orchestration (initial private={initial_private}, then changed): disabled Actions stop, dirty backup, lost Git + workflow acknowledgements, exact Run ID, no duplicate')

@@ -1,3 +1,9 @@
+# Build258 最新交付索引
+
+取消普通一键部署的仓库可见性限制，详见 `docs/Build258-Tasks.md`。版本 0.9.9 Build258；一键包 `DerPlay0.9.9bulid258.zip`。
+
+---
+
 # Build257 最新交付索引
 
 一键上传、空仓库与未跟踪文件恢复：详见 `docs/Build257-Tasks.md`。版本 0.9.9 Build257；一键包 `DerPlay0.9.9bulid257.zip`。实际 Windows 网络及云端运行待验收。
