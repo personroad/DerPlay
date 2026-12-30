@@ -19,7 +19,7 @@ if not isinstance(version, str) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', v
     raise SystemExit('Invalid app version')
 if not isinstance(build, str) or not re.fullmatch(r'[1-9][0-9]*', build):
     raise SystemExit('Invalid app build number')
-print(version + "Build" + f"{int(build):03d}")
+print(f"DerPlay{int(build):03d}" if int(build) >= 253 else version + "Build" + f"{int(build):03d}")
 PY
 )"
 name="${build}.ipa"

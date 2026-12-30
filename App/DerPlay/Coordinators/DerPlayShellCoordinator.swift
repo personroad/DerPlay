@@ -54,6 +54,59 @@ final class PersistentVideoHost: UIView {
     }
 }
 
+// Home-only layout policy. Inputs are safe-area geometry and natural content
+// measurements, never the last compressed viewport (which would cause feedback).
+struct DerPlayHomeElasticLayout: Equatable {
+    let ratio: CGFloat
+    let rotated = false
+    let rowAspect: CGFloat
+    let rowWidth: CGFloat
+    let split: Bool
+    let titleSize: CGFloat
+    let titleTop: CGFloat
+    let informationHeight: CGFloat
+    let cardBottom: CGFloat
+
+    var titleHeight: CGFloat { titleSize + 8 }
+
+    static func resolve(aspect: CGFloat, columnWidth: CGFloat, safeWidth: CGFloat,
+                        safeHeight: CGFloat, cardHeight: CGFloat, naturalInformation: CGFloat,
+                        minimumInformation: CGFloat, vehicleHeight: CGFloat) -> Self {
+        let a = aspect.isFinite && aspect > 0 ? max(0.001, min(1000, aspect)) : 1
+        func positive(_ x: CGFloat) -> CGFloat { x.isFinite ? max(0, x) : 0 }
+        let w = positive(columnWidth), h = positive(safeHeight)
+        let floor = max(44, positive(minimumInformation))
+        var info = max(floor, 96, positive(naturalInformation))
+        var title: CGFloat = 44, top: CGFloat = 24, bottom: CGFloat = 48
+        let fixed = positive(cardHeight) + positive(vehicleHeight) + 36 + 8
+        // Try the full-width preview first. Spend slack on the preferred
+        // header, information and raised card; compress them before the video.
+        var deficit = max(0, fixed + title + top + info + bottom + w * a - h)
+        func reclaim(_ value: inout CGFloat, minimum: CGFloat) {
+            let amount = min(deficit, max(0, value - minimum))
+            value -= amount; deficit -= amount
+        }
+        reclaim(&top, minimum: 8)
+        reclaim(&title, minimum: 22)
+        reclaim(&info, minimum: floor)
+        reclaim(&bottom, minimum: 12)
+        // Avoid subpixel churn when UIKit reports a slightly different fit.
+        title = title.rounded(.down); top = top.rounded(.down)
+        info = max(floor, info.rounded(.down)); bottom = bottom.rounded(.down)
+        let viewport = max(0, h - positive(cardHeight) - bottom - top - title - 8)
+        let budget = max(0, viewport - info - positive(vehicleHeight) - 36)
+        // Side-by-side is reserved for genuinely wide device viewports, not
+        // merely a tall CarPlay source. A narrow portrait phone stays vertical.
+        let split = a > 1 && positive(safeWidth) > h * 1.2 && w >= 400 && w * a > budget
+        let cap = split ? max(0, (w - 12) / 2) : w
+        let videoBudget = split ? max(0, viewport - positive(vehicleHeight) - 24) : budget
+        // The scroll fallback retains a usable preview on very short screens.
+        let fitted = min(cap, max(min(cap, split ? 80 : 120), videoBudget / a))
+        return Self(ratio: 1/a, rowAspect: a, rowWidth: fitted, split: split,
+                    titleSize: title, titleTop: top, informationHeight: info, cardBottom: bottom)
+    }
+}
+
 // Hosts the unchanged R518 views. Session actions and settings ownership stay
 // in the upstream controller; this class owns only UI composition/lifecycle.
 @MainActor final class DerPlayShellCoordinator {
@@ -76,15 +129,15 @@ final class PersistentVideoHost: UIView {
     private var homePreviewAnimationID: UUID?
     private var homeLayoutTransactionActive = false
     var isAnimatingHomePreview: Bool { homePreviewAnimationID != nil }
-    // Keep a stable minimum for the mode and ordinary status lines. The home
-    // layout uses the actual measured dashboard height to rebalance its three
-    // flexible gaps and aspect-fit preview width; source geometry stays intact.
-    var dashboardBaseHeight: CGFloat { max(96, dashboardHost?.baseHeight ?? 0) }
-    var dashboardLayoutHeight: CGFloat {
-        let actual = dashboardHost?.view.bounds.height ?? 0
-        return actual.isFinite && actual > 0 ? max(dashboardBaseHeight, actual) : dashboardBaseHeight
-    }
+    // The natural measurement is independent of the compressed viewport.
+    var dashboardNaturalHeight: CGFloat { max(96, dashboardHost?.naturalHeight ?? 96) }
+    private weak var homeTitle: UILabel?
+    private var titleOpacity: CGFloat = 0.88
 
+    func setDashboardLayoutHeight(_ height: CGFloat) {
+        dashboardHost?.setLayoutHeight(height)
+        if abs(dashboardState.informationHeight - height) > 0.5 { dashboardState.informationHeight = height }
+    }
     func finishDashboardHeightAnimation() { dashboardHost?.finishHeightAnimation() }
     func setDashboardRootTransitionActive(_ active: Bool) { dashboardHost?.setRootTransitionActive(active) }
 
@@ -154,30 +207,6 @@ final class PersistentVideoHost: UIView {
         ])
         container.translatesAutoresizingMaskIntoConstraints = true
         persistentVideoHost.addSubview(container)
-    }
-
-    // Home only: a tall source that does not fit above the dashboard stays
-    // upright, with the dashboard on its left. Output/crop/HID are unchanged.
-    static func homePreviewPresentation(width: CGFloat, height: CGFloat,
-        columnWidth: CGFloat, availableHeight: CGFloat?, splitAvailableHeight: CGFloat?)
-        -> (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat, rowWidth: CGFloat, split: Bool) {
-        guard width.isFinite, height.isFinite, width > 0, height > 0,
-              columnWidth.isFinite, columnWidth > 0 else { return (1, false, 1, 0, false) }
-        let sourceRatio = width / height
-        let aspect = height / width
-        let available = availableHeight.flatMap { $0.isFinite ? max(0, $0) : nil }
-        let split = aspect > 1 && available.map { columnWidth * aspect > $0 } == true
-        if split {
-            let budget = splitAvailableHeight.flatMap { $0.isFinite ? max(0, $0) : nil } ?? 0
-            // Leave at least half the column for the single-line status and the
-            // 12pt inter-column gap. Very short windows may scroll vertically.
-            let cap = max(1, (columnWidth - 12) / 2)
-            let fitted = min(cap, max(min(80, cap), budget / aspect))
-            return (sourceRatio, false, aspect, fitted, true)
-        }
-        let maximumHeight = available ?? (columnWidth * aspect)
-        let fitted = min(columnWidth, max(120, maximumHeight / max(0.001, aspect)))
-        return (sourceRatio, false, aspect, fitted, false)
     }
 
     func setHomeSplitPresentation(_ split: Bool) {
@@ -268,7 +297,11 @@ final class PersistentVideoHost: UIView {
     }
 
     func installBackdrop(on owner: UIViewController, in homeContainer: UIView) {
-        let backdrop = UIHostingController(rootView: DerPlayGlassBackdrop(state: dashboardState))
+        let backdrop = UIHostingController(rootView: DerPlayGlassBackdrop(state: dashboardState, onTitleOpacity: { [weak self] opacity in
+            guard let self else { return }
+            self.titleOpacity = opacity
+            self.homeTitle?.alpha = opacity
+        }))
         backdropController = backdrop
         owner.addChild(backdrop)
         backdrop.view.backgroundColor = .clear
@@ -293,6 +326,8 @@ final class PersistentVideoHost: UIView {
         derPlayTitle.font = UIFont(name: "Georgia-BoldItalic", size: 44)
             ?? UIFont.systemFont(ofSize: 44, weight: .bold)
         derPlayTitle.textColor = .white
+        derPlayTitle.alpha = titleOpacity
+        homeTitle = derPlayTitle
         derPlayTitle.adjustsFontSizeToFitWidth = true
         derPlayTitle.minimumScaleFactor = 0.75
         DerPlayGlassPalette.shadow(derPlayTitle, radius: 6, offset: 3)
@@ -489,34 +524,33 @@ final class PersistentVideoHost: UIView {
     }
 }
 
-// Use an explicit, top-anchored stack-row height. Updating the constraint on
-// the display clock (without implicit UIKit/SwiftUI animations) keeps the glass
-// and its clipping viewport in the same geometry on every rendered step. No
-// second intrinsicContentSize animator, snapshots, or replacement glass view.
+// UIKit owns the visible height through the same elastic layout transaction
+// as the preview/title/card. SwiftUI reports the natural rows, even when its
+// viewport scrolls. No second height animator can fight the root geometry.
 @MainActor private final class HomeDashboardHostingController: UIHostingController<DerPlayGlassDashboard> {
     var canAnimate: () -> Bool = { false }
-    private(set) var baseHeight: CGFloat = 24
+    private(set) var naturalHeight: CGFloat = 96
     private var heightConstraint: NSLayoutConstraint?
     private var pendingMeasurement: DerPlayDashboardMeasurement?
     private var measurementScheduled = false
     private var rootTransitionActive = false
-    private var measuredWidth: CGFloat?
-    private var targetHeight: CGFloat = 96
-    private var motion: DerPlayDashboardHeightMotion?
-    private var startedAt: CFTimeInterval = 0
-    private var displayLink: CADisplayLink?
 
     func installHeightConstraint() {
-        let constraint = view.heightAnchor.constraint(equalToConstant: targetHeight)
+        let constraint = view.heightAnchor.constraint(equalToConstant: 96)
         constraint.isActive = true
         heightConstraint = constraint
+    }
+
+    func setLayoutHeight(_ height: CGFloat) {
+        guard height.isFinite, height > 0, let constraint = heightConstraint,
+              abs(constraint.constant - height) > 0.5 else { return }
+        constraint.constant = height
     }
 
     func receiveMeasurement(_ measurement: DerPlayDashboardMeasurement) {
         pendingMeasurement = measurement
         guard !rootTransitionActive, !measurementScheduled else { return }
         measurementScheduled = true
-        // Never mutate Auto Layout while SwiftUI is delivering preferences.
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.measurementScheduled = false
@@ -526,94 +560,27 @@ final class PersistentVideoHost: UIView {
         }
     }
 
-    // SwiftUI preferences arrive asynchronously. Hold measurements while
-    // UIKit rotates the parent; commit the latest valid one at settlement
-    // instead of starting an independent height animation mid-rotation.
     func setRootTransitionActive(_ active: Bool) {
         guard rootTransitionActive != active else { return }
         rootTransitionActive = active
-        if active { finishHeightAnimation() }
-        else if let measurement = pendingMeasurement {
+        if !active, let measurement = pendingMeasurement {
             pendingMeasurement = nil
             applyMeasurement(measurement)
         }
     }
 
     private func applyMeasurement(_ measurement: DerPlayDashboardMeasurement) {
-        guard let constraint = heightConstraint,
-              measurement.baseHeight.isFinite, measurement.baseHeight > 0,
-              measurement.rowsSize.height.isFinite, measurement.rowsSize.height >= measurement.baseHeight,
+        guard measurement.rowsSize.height.isFinite, measurement.rowsSize.height > 0,
               measurement.rowsSize.width.isFinite, measurement.rowsSize.width > 0,
               abs(measurement.rowsSize.width - view.bounds.width) <= 1 else { return }
         let scale = max(1, view.traitCollection.displayScale)
-        let newBase = ceil(measurement.baseHeight * scale) / scale
-        let newHeight = ceil(measurement.rowsSize.height * scale) / scale
-        let sameWidth = measuredWidth.map { abs($0 - measurement.rowsSize.width) <= 0.5 } ?? false
-        let sameBase = newBase == baseHeight
-        measuredWidth = measurement.rowsSize.width
-        baseHeight = newBase
-        if !sameBase { parent?.view.setNeedsLayout() }
-        let animate = sameWidth && sameBase && view.window != nil && canAnimate()
-            && !UIAccessibility.isReduceMotionEnabled
-        if !animate {
-            targetHeight = newHeight
-            finishHeightAnimation()
-            return
-        }
-        guard newHeight != targetHeight else { return }
-        targetHeight = newHeight
-        let current = constraint.constant
-        guard current != newHeight else { finishHeightAnimation(); return }
-        // Rapid start/stop and intermediate status messages retarget from the
-        // last displayed height. They never jump to an obsolete endpoint.
-        motion = DerPlayDashboardHeightMotion(from: current, to: newHeight)
-        startedAt = CACurrentMediaTime()
-        if displayLink == nil {
-            let link = CADisplayLink(target: HomeDashboardDisplayLinkTarget(owner: self),
-                                     selector: #selector(HomeDashboardDisplayLinkTarget.tick(_:)))
-            link.add(to: .main, forMode: .common)
-            displayLink = link
-        }
+        let height = ceil(measurement.rowsSize.height * scale) / scale
+        guard abs(height - naturalHeight) > 0.5 else { return }
+        naturalHeight = height
+        parent?.view.setNeedsLayout()
     }
 
-    fileprivate func advanceHeightAnimation() {
-        guard let motion, view.window != nil, canAnimate(), !UIAccessibility.isReduceMotionEnabled else {
-            finishHeightAnimation(); return
-        }
-        let elapsed = CACurrentMediaTime() - startedAt
-        if elapsed >= DerPlayDashboardHeightMotion.duration { finishHeightAnimation(); return }
-        applyHeight(motion.height(at: elapsed))
-    }
-
-    private func applyHeight(_ height: CGFloat) {
-        guard let constraint = heightConstraint, constraint.constant != height else { return }
-        UIView.performWithoutAnimation {
-            constraint.constant = height
-            parent?.view.layoutIfNeeded()
-            view.layoutIfNeeded()
-        }
-    }
-
-    func finishHeightAnimation() {
-        displayLink?.invalidate()
-        displayLink = nil
-        motion = nil
-        applyHeight(targetHeight)
-    }
-
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        finishHeightAnimation()
-    }
-
-    deinit { displayLink?.invalidate() }
-}
-
-@MainActor private final class HomeDashboardDisplayLinkTarget: NSObject {
-    weak var owner: HomeDashboardHostingController?
-    init(owner: HomeDashboardHostingController) { self.owner = owner }
-    @objc func tick(_ link: CADisplayLink) {
-        guard let owner else { link.invalidate(); return }
-        owner.advanceHeightAnimation()
-    }
+    // Kept as a lifecycle boundary for the existing fullscreen/root handoff.
+    // There is no independent dashboard height animation to finish now.
+    func finishHeightAnimation() {}
 }

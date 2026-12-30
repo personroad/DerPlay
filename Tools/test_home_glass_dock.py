@@ -37,10 +37,12 @@ assert 'overflow > 0.5' in marquee and '.offset(x: offset(' in marquee and '.cli
 assert 'ScrollView(.horizontal' in marquee and 'scenePhase != .active' in marquee
 assert 'accessibilityLabel(Text(text))' in marquee
 
-# Idle lyrics replace the entire ordinary status region without changing its 96pt budget.
+# Idle lyrics retain the natural 96pt budget while their visible viewport compresses.
 lyrics = view.split('struct DerPlayIdleLyrics: View', 1)[1].split('struct DerPlayIdleLyrics: View', 1)[0]
-assert 'state.content.showsIdleLyrics' in status and 'DerPlayIdleLyrics(singleLine: state.splitPreview)' in status
+assert 'state.content.showsIdleLyrics' in status and 'DerPlayIdleLyrics(singleLine: state.splitPreview,' in status
 assert 'viewportHeight: CGFloat = 88' in lyrics and '.padding(.vertical, 4)' in status
+assert 'viewportHeight: max(44, state.informationHeight - 8)' in status
+assert 'ScrollView(.vertical, showsIndicators: true)' in status and 'height: 96' in status
 assert 'TimelineView(.animation' in lyrics and 'scenePhase != .active' in lyrics
 assert '.offset(y: distance * rowHeight)' in lyrics and '.clipped()' in lyrics and '.mask {' in lyrics
 assert 'accessibilityReduceMotion' in lyrics and 'accessibilityLabel' in lyrics
@@ -106,10 +108,11 @@ assert 'stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor)
 assert 'stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor)' in vc
 assert 'stack.spacing = 0' in vc and 'stack.setCustomSpacing(' not in vc
 assert 'homeFlexibleGapMinimum: CGFloat = 12' in vc
-assert 'available = max(0, scroll.bounds.height - dashboardHeight - vehicleHeight - Self.homeFlexibleGapMinimum * 3)' in vc
+assert 'DerPlayHomeElasticLayout.resolve(aspect: ratio, columnWidth: width' in vc
+assert 'safeHeight: safeHeight, cardHeight: cardHeight' in vc
 assert 'vehicleCard.systemLayoutSizeFitting' in vc
-assert 'dashboardLayoutHeight' in shell and 'homePreviewWidthConstraint' in vc
-assert 'let fitted = min(columnWidth, max(120, maximumHeight / max(0.001, aspect)))' in shell
+assert 'dashboardNaturalHeight' in shell and 'homePreviewWidthConstraint' in vc
+assert 'let fitted = min(cap, max(min(cap, split ? 80 : 120), videoBudget / a))' in shell
 assert 'homePreviewWidthConstraint?.constant = presentation.rowWidth' in vc
 assert 'homeColumnWidth' in vc and 'previewWidth' in vc
 # Build025 Hotfix1: parsing alone misses use-before-declaration diagnostics.
@@ -119,7 +122,9 @@ preview_declaration = 'let previewWidth = previewRow.widthAnchor.constraint(equa
 assert vc.count(column_declaration) == vc.count(preview_declaration) == 1
 assert vc.index(column_declaration) < vc.index(preview_declaration), 'homeColumnWidth must be declared before previewWidth'
 assert vc.index(preview_declaration) < vc.index('homeDashboardWidthConstraint = homeColumnWidth')
-assert 'playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -2)' in vc
+assert 'playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -48)' in vc
+assert 'playbackRow.bottomAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.bottomAnchor, constant: -2)' in vc
+assert 'elasticHomeCardBottom?.constant = -presentation.cardBottom' in vc
 assert 'UIStackView(arrangedSubviews: [connectionButton, leftControlGap, playbackHomeSlot, rightControlGap, settingsButton])' in vc
 assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in vc
 # A noninteractive native material backing surrounds the three controls.
@@ -206,41 +211,25 @@ assert 'connectionHost.didMove(toParent: self)' in vc and 'settingsHost.didMove(
 assert 'action: { [weak self] in self?.openConnectionLayer() }' in vc
 assert 'action: { [weak self] in self?.revealSettings() }' in vc
 assert 'connectionOnly ? CWL("连接设置") : CWL("设置")' in vc
-assert 'max(96, dashboardHost?.baseHeight ?? 0)' in shell
+assert 'max(96, dashboardHost?.naturalHeight ?? 96)' in shell
 
 strings = json.loads((root / 'App/Localization/Localizable.xcstrings').read_text())['strings']
 for key in ('连接', '设置'):
     for lang in ('en', 'zh-Hans'):
         assert strings[key]['localizations'][lang]['stringUnit']['value']
 
-# Layout model: vertical sources remain upright, two columns only if needed.
+# Build253 replaces the obsolete portrait half-width oracle with actual Swift policy tests.
 assert 'group.addArrangedSubview(dashboard)' in vc and 'group.addArrangedSubview(preview)' in vc
 assert 'group.axis = .horizontal' in vc and 'group.axis = .vertical' in vc
 assert 'homeMiddleGapEquality?.isActive = false' in vc
 assert 'homeSplitActive != next.split' in vc and 'homeSplitActive != presentation.split' in vc
-assert 'return (sourceRatio, false, aspect, fitted, true)' in shell
-assert 'return (sourceRatio, false, aspect, fitted, false)' in shell
-for viewport in (220, 260, 320, 420, 520, 640, 760, 900):
-    for width in (240, 280, 320, 375, 393, 430, 600, 720):
-        for aspect in (0.46, 0.56, 0.75, 1.0, 1.33, 1.78, 2.17):
-            for info_height in (96, 120, 180):
-                available = max(0, viewport - info_height - 36)
-                split = aspect > 1 and width * aspect > available
-                if split:
-                    cap = (width - 12) / 2
-                    preview_width = min(cap, max(min(80, cap), (viewport - 24) / aspect))
-                    info_width = width - preview_width - 12
-                    assert info_width >= preview_width
-                    content_height = max(info_height, preview_width * aspect) + 24
-                else:
-                    preview_width = min(width, max(120, available / aspect))
-                    content_height = info_height + preview_width * aspect + 36
-                assert preview_width > 0 and preview_width <= width
-                assert abs(preview_width * aspect / preview_width - aspect) < 1e-9
-                if content_height <= viewport:
-                    gaps = 2 if split else 3
-                    gap = (viewport - content_height + gaps * 12) / gaps
-                    assert gap >= 12 - 1e-9
+assert 'positive(safeWidth) > h * 1.2 && w >= 400' in shell
+assert 'elasticHomeTitleLabel?.transform = CGAffineTransform(scaleX: scale, y: scale)' in vc
+assert 'derPlayShell.setDashboardLayoutHeight(presentation.informationHeight)' in vc
+assert 'onLuminance(maximum)' in backdrop and 'updateTitleOpacity(next.titleOpacity)' in backdrop
+assert 'parent?.view.setNeedsLayout()' in shell
+import subprocess, sys
+subprocess.run([sys.executable, str(root/'Tools/test_home_elastic_layout.py')], check=True)
 for safe_width in (240, 280, 320, 375, 393, 430, 600, 720):
     card_width = min(376, safe_width - 32)
     primary = min(150, card_width - 2*52 - 2*12 - 2*12)
@@ -248,7 +237,7 @@ for safe_width in (240, 280, 320, 375, 393, 430, 600, 720):
     assert 44 <= primary <= 150 and card_width <= safe_width - 32
     assert gap >= 12 and abs(12 + 52 + gap + primary / 2 - card_width / 2) < 1e-9
     assert 80 + 104 + 8 == 192
-print('PASS: taller player card with live mode heading, short primary and two icon-only side actions, aligned playback, single-line status, portrait split and 1,344 layout cases (static/model only)')
+print('PASS: taller player card with live mode heading, short primary and two icon-only side actions, aligned playback, single-line status, elastic layout integration and control geometry (static/model only)')
 
 # Lock-screen card wiring and source-limited artwork fallback.
 assert 'openInterconnectSettingsFromHomeCard()' in vc

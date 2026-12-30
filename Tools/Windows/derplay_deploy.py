@@ -375,7 +375,7 @@ def verify_ipa(path, expected_commit=None):
             raise ValueError('主可执行文件不是Mach-O格式')
         app=plistlib.loads(z.read(main+'Info.plist')); ext=plistlib.loads(z.read(widget))
         version=app.get('CFBundleShortVersionString','');build=app.get('CFBundleVersion','')
-        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version) or not re.fullmatch(r'[1-9][0-9]*',build) or app.get('CFBundleIdentifier')!='com.derplay.app' or ext.get('CFBundleIdentifier')!='com.derplay.app.ProjectionWidget' or ext.get('CFBundleShortVersionString')!=version or ext.get('CFBundleVersion')!=build or path.name not in ({f'{version}Build{int(build):03d}.ipa'} if int(build) >= 251 else {f'DerPlay-{version}-Build{int(build):03d}-unsigned.ipa', f'{version}Build{int(build):03d}.ipa'}):
+        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version) or not re.fullmatch(r'[1-9][0-9]*',build) or app.get('CFBundleIdentifier')!='com.derplay.app' or ext.get('CFBundleIdentifier')!='com.derplay.app.ProjectionWidget' or ext.get('CFBundleShortVersionString')!=version or ext.get('CFBundleVersion')!=build or path.name not in ({f'DerPlay{int(build):03d}.ipa'} if int(build) >= 253 else {f'{version}Build{int(build):03d}.ipa'} if int(build) >= 251 else {f'DerPlay-{version}-Build{int(build):03d}-unsigned.ipa', f'{version}Build{int(build):03d}.ipa'}):
             raise ValueError('IPA名称、App/Widget身份或版本不匹配')
         if int(build)>=251 and expected_commit and app.get('DerPlaySourceCommit') != expected_commit:
             raise ValueError('IPA内嵌Git提交与选定Run不一致')

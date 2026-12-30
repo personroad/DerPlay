@@ -319,9 +319,10 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
 
 @MainActor struct DerPlayGlassBackdrop: View {
     @ObservedObject var state: DerPlayGlassDashboardState
+    let onTitleOpacity: (CGFloat) -> Void
 
     var body: some View {
-        DerPlayBackdropBridge(backdrop: state.backdrop)
+        DerPlayBackdropBridge(backdrop: state.backdrop, onTitleOpacity: onTitleOpacity)
             .ignoresSafeArea()
             .accessibilityHidden(true)
     }
@@ -333,12 +334,15 @@ enum DerPlaySoftwareAppearance: String, CaseIterable {
 // fixed red canvas and dim the composite in the middle of a track change).
 @MainActor private struct DerPlayBackdropBridge: UIViewRepresentable {
     let backdrop: DerPlayGlassDashboardState.Backdrop
+    let onTitleOpacity: (CGFloat) -> Void
     func makeUIView(context: Context) -> DerPlayBackdropCompositor {
         let view = DerPlayBackdropCompositor()
+        view.onTitleOpacity = onTitleOpacity
         view.show(backdrop, animated: false)
         return view
     }
     func updateUIView(_ uiView: DerPlayBackdropCompositor, context: Context) {
+        uiView.onTitleOpacity = onTitleOpacity
         uiView.show(backdrop, animated: !UIAccessibility.isReduceMotionEnabled)
     }
 }
@@ -390,6 +394,7 @@ private enum DerPlayArtworkColorField {
     private let artwork = UIImageView()
     private let gradient = CAGradientLayer()
     let backdropID: UUID
+    private(set) var titleOpacity: CGFloat = 0.88
 
     init(_ backdrop: DerPlayGlassDashboardState.Backdrop) {
         backdropID = backdrop.id
@@ -406,7 +411,13 @@ private enum DerPlayArtworkColorField {
         // viewport so the lateral color distribution survives portrait layout.
         artwork.contentMode = .scaleToFill
         artwork.clipsToBounds = true
-        artwork.image = backdrop.image.flatMap(Self.blurredArtwork)
+        artwork.image = backdrop.image.flatMap { image in
+            Self.blurredArtwork(image) { maximumLuma in
+                // Use the actual normalized color field, not the raw cover.
+                // Higher luminance needs more opaque white for legibility.
+                self.titleOpacity = CGFloat(0.84 + 0.16 * min(1, max(0, (maximumLuma - 65) / 60)))
+            }
+        }
         addSubview(artwork)
         // Original crimson is ONLY the no-image fallback.
         gradient.startPoint = CGPoint(x: 0.5, y: 0)
@@ -428,7 +439,7 @@ private enum DerPlayArtworkColorField {
         CATransaction.commit()
     }
 
-    private static func blurredArtwork(_ image: UIImage) -> UIImage? {
+    private static func blurredArtwork(_ image: UIImage, onLuminance: (Double) -> Void) -> UIImage? {
         // A bounded 8×8 color field samples both axes. Normalize UIImage
         // orientation before extracting, with opaque neutral for alpha images.
         let side = 8
@@ -456,6 +467,7 @@ private enum DerPlayArtworkColorField {
             0.2126 * Double(normalized[i]) + 0.7152 * Double(normalized[i+1]) + 0.0722 * Double(normalized[i+2])
         }
         if let minimum = luminances.min(), let maximum = luminances.max() {
+            onLuminance(maximum)
             LocalDiagnosticLog.append(String(format: "Artwork backdrop v251 field=8x8 luma8 min=%.1f max=%.1f", minimum, maximum))
         }
         guard let provider = CGDataProvider(data: Data(normalized) as CFData),
@@ -477,6 +489,11 @@ private enum DerPlayArtworkColorField {
     private var animator: UIViewPropertyAnimator?
     private var pending: DerPlayGlassDashboardState.Backdrop?
     private var requestedID: UUID?
+    var onTitleOpacity: ((CGFloat) -> Void)?
+
+    private func updateTitleOpacity(_ opacity: CGFloat) {
+        onTitleOpacity?(UIAccessibility.isDarkerSystemColorsEnabled || UIAccessibility.isReduceTransparencyEnabled ? 1 : opacity)
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -505,6 +522,7 @@ private enum DerPlayArtworkColorField {
             next.frame = bounds
             addSubview(next)
             displayed = next
+            updateTitleOpacity(next.titleOpacity)
             return
         }
         // While a transition is visible, coalesce rapid metadata changes to
@@ -524,6 +542,7 @@ private enum DerPlayArtworkColorField {
         LocalDiagnosticLog.append("Artwork backdrop v251 transition start duration=0.8 opaqueBase=true")
         let animation = UIViewPropertyAnimator(duration: 0.8, curve: .easeInOut) {
             next.alpha = 1
+            self.updateTitleOpacity(next.titleOpacity)
         }
         animator = animation
         animation.addCompletion { [weak self, weak next] _ in
@@ -559,6 +578,7 @@ private enum DerPlayArtworkColorField {
     }
     @Published var mode = ""
     @Published var splitPreview = false
+    @Published var informationHeight: CGFloat = 96
     @Published var locked = false
     @Published var content = Content()
     struct Backdrop {
@@ -703,7 +723,7 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
     @State private var startedAt = Date()
     var singleLine = false
     private let rowHeight: CGFloat = 44
-    static let viewportHeight: CGFloat = 88
+    var viewportHeight: CGFloat = 88
 
     var body: some View {
         TimelineView(.animation(minimumInterval: reduceMotion ? DerPlayHomeViewModel.idleLyricInterval : 1.0 / 30.0,
@@ -735,12 +755,12 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: Self.viewportHeight)
+            .frame(height: viewportHeight)
             .clipped()
             .mask {
                 LinearGradient(stops: [.init(color: .clear, location: 0),
-                                       .init(color: .black, location: 0.25),
-                                       .init(color: .black, location: 0.75),
+                                       .init(color: .black, location: viewportHeight < 64 ? 0.04 : 0.25),
+                                       .init(color: .black, location: viewportHeight < 64 ? 0.96 : 0.75),
                                        .init(color: .clear, location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
@@ -801,39 +821,44 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
     }
 
     var body: some View {
-        // Measure the unclipped rows before applying the single UIKit-owned
-        // viewport. No card/material or separate intrinsic height animation.
+        // Natural measurement is independent of the UIKit-owned viewport.
+        // When compressed, status/actions remain reachable by vertical scroll;
+        // horizontal marquees retain their own long-text behavior.
         Group {
             if state.content.showsIdleLyrics {
-                DerPlayIdleLyrics(singleLine: state.splitPreview)
+                DerPlayIdleLyrics(singleLine: state.splitPreview,
+                    viewportHeight: max(44, state.informationHeight - 8))
                     .padding(.horizontal, 4)
                     .padding(.vertical, 4)
                     .background {
                         GeometryReader { proxy in
                             Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
-                                value: DerPlayDashboardMeasurement(baseHeight: 24, rowsSize: proxy.size))
+                                value: DerPlayDashboardMeasurement(baseHeight: 24,
+                                    rowsSize: CGSize(width: proxy.size.width, height: 96)))
                         }
                     }
             } else {
-                rows
-            }
-        }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .background {
-                GeometryReader { proxy in
-                    Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
-                        value: DerPlayDashboardMeasurement(rowsSize: proxy.size))
+                ScrollView(.vertical, showsIndicators: true) {
+                    rows
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .background {
+                            GeometryReader { proxy in
+                                Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
+                                    value: DerPlayDashboardMeasurement(rowsSize: proxy.size))
+                            }
+                        }
                 }
             }
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
-                   alignment: .topLeading)
-            .clipped()
-            .transaction { transaction in
-                transaction.animation = nil
-                transaction.disablesAnimations = true
-            }
-            .onPreferenceChange(DerPlayDashboardMeasurementKey.self, perform: onMeasured)
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
+               alignment: .topLeading)
+        .clipped()
+        .transaction { transaction in
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
+        .onPreferenceChange(DerPlayDashboardMeasurementKey.self, perform: onMeasured)
     }
 }
 
@@ -1096,6 +1121,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     var onBeginOpening: (() -> Bool)?
     var onClosed: (() -> Void)?
     var canDrag: (() -> Bool)?
+    var isHomeLayoutAnimating: (() -> Bool)?
     // A single session uses a stable height. Content changes scroll inside it.
     var panelHeight: CGFloat = 0
     private struct MotionGeometry {
@@ -1202,7 +1228,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard !layoutReconciliationSuspended else { return }
-        reconcileSettledLayout()
+        if isHomeLayoutAnimating?() == true { reconcileHomeLayoutAnimation() }
+        else { reconcileSettledLayout() }
     }
     // Also called after the root controller lays out the sibling home slot.
     func reconcileSettledLayout() {
@@ -1212,6 +1239,16 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             preparePanelGeometry()
             render(progress)
         }
+    }
+    // The home card and its persistent primary control are siblings. When
+    // the root layout transaction animates, join it instead of snapping the
+    // control to its final slot with performWithoutAnimation.
+    func reconcileHomeLayoutAnimation() {
+        guard !layoutReconciliationSuspended, animator == nil, !dragging else {
+            pendingLayout = true; return
+        }
+        preparePanelGeometry()
+        render(progress)
     }
     // Reconcile the final home geometry while input is still suspended.
     // The receiver owns the surrounding non-animated layout transaction.

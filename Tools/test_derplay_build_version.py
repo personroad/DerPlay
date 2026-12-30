@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
     package=['bash',str(ROOT/'Tools/package_unsigned_ipa.sh'),str(built),str(t/'unsigned'),'SHA256.txt']
     print('TEST FIXTURE ONLY: synthetic App/Widget metadata; following IPA is NOT an installable production build',flush=True)
     subprocess.run(package,env=env,check=True)
-    name=f'{version}Build{build:03d}.ipa'; output=t/'unsigned'/name
+    name=f'DerPlay{build:03d}.ipa' if build >= 253 else f'{version}Build{build:03d}.ipa'; output=t/'unsigned'/name
     digest=hashlib.sha256(output.read_bytes()).hexdigest()
     assert (output.parent/'SHA256.txt').read_text().split()==[digest,name]
     spec=importlib.util.spec_from_file_location('deploy251',ROOT/'Tools/Windows/derplay_deploy.py')

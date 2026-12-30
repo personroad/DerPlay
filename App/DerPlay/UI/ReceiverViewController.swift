@@ -576,6 +576,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private weak var homeControlCard: DerPlayHomeControlCard?
     private var lastHomeCornerDiagnostic: String?
     private var homePlaybackHeight: NSLayoutConstraint?
+    private weak var elasticHomeTitleLabel: UILabel?
+    private var elasticHomeTitleTop: NSLayoutConstraint?
+    private var elasticHomeTitleHeight: NSLayoutConstraint?
+    private var elasticHomeCardBottom: NSLayoutConstraint?
+    private var appliedHomeElasticLayout: DerPlayHomeElasticLayout?
 
     // Equal halves about the progress track: center the controls in the lower half.
     private static func homeControlMetrics(compact: Bool) -> (buttonHeight: CGFloat, margins: NSDirectionalEdgeInsets) {
@@ -1572,8 +1577,19 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         Self.barControls.forEach { controlBar.addArrangedSubview(makeControlButton($0)) }
         controlBar.axis = .horizontal; controlBar.distribution = .fillEqually; controlBar.spacing = 8
         controlBar.isHidden = true
-        let derPlayTitle = derPlayShell.makeHomeTitle()
+        let titleLabel = derPlayShell.makeHomeTitle()
+        elasticHomeTitleLabel = titleLabel
+        let derPlayTitle = UIView()
         derPlayTitle.translatesAutoresizingMaskIntoConstraints = false
+        derPlayTitle.clipsToBounds = false
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        derPlayTitle.addSubview(titleLabel)
+        NSLayoutConstraint.activate([
+            titleLabel.centerXAnchor.constraint(equalTo: derPlayTitle.centerXAnchor),
+            titleLabel.centerYAnchor.constraint(equalTo: derPlayTitle.centerYAnchor),
+            titleLabel.widthAnchor.constraint(equalTo: derPlayTitle.widthAnchor),
+            titleLabel.heightAnchor.constraint(equalToConstant: 52)
+        ])
         homeContainer.addSubview(derPlayTitle)
         logView.isEditable = false; logView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         logView.backgroundColor = .secondarySystemBackground; logView.layer.cornerRadius = 12
@@ -1705,6 +1721,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         // may reclaim that spacing before compressing the scroll viewport.
         let titleTop = derPlayTitle.topAnchor.constraint(equalTo: homeSafeAreaGuide.topAnchor, constant: 24)
         titleTop.priority = .defaultHigh
+        let titleHeight = derPlayTitle.heightAnchor.constraint(equalToConstant: 52)
+        let cardBottom = playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -48)
+        // In exceptionally short windows the safe-area boundary and usable
+        // controls take priority over the preferred lower margin.
+        cardBottom.priority = UILayoutPriority(998)
+        elasticHomeTitleTop = titleTop
+        elasticHomeTitleHeight = titleHeight
+        elasticHomeCardBottom = cardBottom
         let scrollMinimum = scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 80)
         scrollMinimum.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
@@ -1713,10 +1737,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             scrollMinimum,
             derPlayTitle.leadingAnchor.constraint(equalTo: homeSafeAreaGuide.leadingAnchor, constant: 16),
             derPlayTitle.trailingAnchor.constraint(equalTo: homeSafeAreaGuide.trailingAnchor, constant: -16),
-            derPlayTitle.heightAnchor.constraint(equalToConstant: 52),
+            titleHeight,
             scroll.topAnchor.constraint(equalTo: derPlayTitle.bottomAnchor),
             scroll.bottomAnchor.constraint(equalTo: playbackRow.topAnchor),
-            playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -2),
+            cardBottom,
+            playbackRow.bottomAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.bottomAnchor, constant: -2),
             playbackRow.centerXAnchor.constraint(equalTo: homeSafeAreaGuide.centerXAnchor),
             playbackRow.widthAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.widthAnchor, constant: -32),
             playbackHomeSlot.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
@@ -1728,7 +1753,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             connectionButton.heightAnchor.constraint(equalToConstant: 52),
             settingsButton.widthAnchor.constraint(equalToConstant: 52),
             settingsButton.heightAnchor.constraint(equalToConstant: 52),
-            scroll.leadingAnchor.constraint(equalTo: homeContainer.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: homeContainer.trailingAnchor),
+            scroll.leadingAnchor.constraint(equalTo: homeSafeAreaGuide.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: homeSafeAreaGuide.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
             stack.heightAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.heightAnchor),
@@ -1740,6 +1765,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeContainer.addSubview(derPlayShell.persistentVideoHost)
         let connectionLayer = derPlayShell.installConnectionLayer(in: homeContainer, button: startButton, homeSlot: playbackHomeSlot)
         connectionControlLayer = connectionLayer
+        connectionLayer.isHomeLayoutAnimating = { [weak self] in self?.derPlayShell.isAnimatingHomePreview == true }
         connectionLayer.onBeginOpening = { [weak self] in self?.prepareConnectionLayer() ?? false }
         connectionLayer.onClosed = { [weak self] in self?.finishConnectionLayer() }
         connectionLayer.canDrag = { [weak self] in
@@ -2642,7 +2668,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let presentation = homePreviewPresentation(ratio: ratio)
         let cropChanged = appliedInlineOperation != eligibleInlineOperation
         let widthChanged = homePreviewWidthConstraint.map { abs($0.constant - presentation.rowWidth) > 0.5 } ?? false
-        let changed = inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
+        let changed = appliedHomeElasticLayout != presentation || inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
             || widthChanged || homeSplitActive != presentation.split || cropChanged
         guard changed || mutation != nil else { layoutPersistentVideoCard(); return }
         let commit = { [weak self] in
@@ -2652,7 +2678,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         // Avoid interpolating from a full raster into a Safe Area crop.
         derPlayShell.performHomeLayoutMutation(on: self, animated: homeDashboardCanAnimateContent && !cropChanged,
-            layout: { [weak self] in self?.layoutPersistentVideoCard() },
+            layout: { [weak self] in
+                guard let self else { return }
+                self.layoutPersistentVideoCard()
+                if self.derPlayShell.isAnimatingHomePreview {
+                    self.connectionControlLayer?.reconcileHomeLayoutAnimation()
+                } else {
+                    self.connectionControlLayer?.reconcileSettledLayout()
+                }
+            },
             interaction: { [weak self] in
                 self?.refreshInlineInteraction()
                 self?.scheduleHomePreviewRecheck()
@@ -2661,8 +2695,20 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     // Single constraint commit shared by normal content changes and UIKit's
     // root rotation. No independent content animator during system rotation.
-    private func applyHomePreviewPresentation(_ presentation: (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat, rowWidth: CGFloat, split: Bool)) {
+    private func applyHomePreviewPresentation(_ presentation: DerPlayHomeElasticLayout) {
         guard videoHeight != nil else { return }
+        if appliedHomeElasticLayout != presentation {
+            appliedHomeElasticLayout = presentation
+            elasticHomeTitleTop?.constant = presentation.titleTop
+            elasticHomeTitleHeight?.constant = presentation.titleHeight
+            elasticHomeCardBottom?.constant = -presentation.cardBottom
+            let scale = presentation.titleSize / 44
+            // Transform the fixed-size label rather than swapping fonts mid-
+            // animation. UIKit interpolates this with the other constraints.
+            elasticHomeTitleLabel?.transform = CGAffineTransform(scaleX: scale, y: scale)
+            derPlayShell.setDashboardLayoutHeight(presentation.informationHeight)
+            LocalDiagnosticLog.append(String(format: "Home elastic v253 title=%.0fpt top=%.0fpt info=%.0fpt cardBottom=%.0fpt preview=%.1fx%.1fpt split=%@", Double(presentation.titleSize), Double(presentation.titleTop), Double(presentation.informationHeight), Double(presentation.cardBottom), Double(presentation.rowWidth), Double(presentation.rowWidth * presentation.rowAspect), presentation.split ? "yes" : "no"))
+        }
         let aspectChanged = inlinePreviewRotated != presentation.rotated || abs(videoHeight.multiplier - presentation.rowAspect) > 0.0001
         let widthChanged = homePreviewWidthConstraint.map { abs($0.constant - presentation.rowWidth) > 0.5 } ?? false
         guard aspectChanged || widthChanged || homeSplitActive != presentation.split || appliedInlineOperation != eligibleInlineOperation else { return }
@@ -2768,28 +2814,29 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return ratio.isFinite && ratio > 0 ? ratio : nil
     }
 
-    private func homePreviewPresentation(ratio: CGFloat) -> (ratio: CGFloat, rotated: Bool, rowAspect: CGFloat, rowWidth: CGFloat, split: Bool) {
+    private func homePreviewPresentation(ratio: CGFloat) -> DerPlayHomeElasticLayout {
         let width = homeDashboardWidthConstraint?.constant ?? 0
-        guard width > 0, ratio.isFinite, ratio > 0 else { return (1, false, 1, max(0, width), false) }
-        var available: CGFloat?
-        var splitAvailable: CGFloat?
-        if let scroll = homeVideoScroll, scroll.bounds.height > 0 {
-            let measured = derPlayShell.dashboardLayoutHeight
-            let dashboardHeight = measured.isFinite && measured > 0 ? measured : 220
-            let vehicleHeight: CGFloat
-            if derPlayShell.vehicleCard.isHidden {
-                vehicleHeight = 0
-            } else {
-                let fitting = derPlayShell.vehicleCard.systemLayoutSizeFitting(
-                    CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
-                    withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
-                vehicleHeight = max(derPlayShell.vehicleCard.bounds.height, fitting)
-            }
-            available = max(0, scroll.bounds.height - dashboardHeight - vehicleHeight - Self.homeFlexibleGapMinimum * 3)
-            splitAvailable = max(0, scroll.bounds.height - vehicleHeight - Self.homeFlexibleGapMinimum * 2)
+        let insets = view.safeAreaInsets
+        let safeHeight = max(0, view.bounds.height - insets.top - insets.bottom)
+        let safeWidth = max(0, view.bounds.width - insets.left - insets.right)
+        let vehicleHeight: CGFloat
+        if derPlayShell.vehicleCard.isHidden {
+            vehicleHeight = 0
+        } else {
+            let fitting = derPlayShell.vehicleCard.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+            vehicleHeight = fitting
         }
-        return DerPlayShellCoordinator.homePreviewPresentation(width: 1, height: ratio,
-            columnWidth: width, availableHeight: available, splitAvailableHeight: splitAvailable)
+        let metrics = Self.homeControlMetrics(compact: safeHeight < 300)
+        let cardHeight = metrics.buttonHeight + metrics.margins.top + metrics.margins.bottom
+        // Two readable status lines with their original 6pt gap and 8pt padding.
+        let lineHeight = UIFont.preferredFont(forTextStyle: .subheadline).lineHeight
+        let minimumInfo = ceil(max(52, lineHeight * 2 + 14))
+        return DerPlayHomeElasticLayout.resolve(aspect: ratio, columnWidth: width,
+            safeWidth: safeWidth, safeHeight: safeHeight, cardHeight: cardHeight,
+            naturalInformation: derPlayShell.dashboardNaturalHeight,
+            minimumInformation: minimumInfo, vehicleHeight: vehicleHeight)
     }
 
     private var homeDashboardCanAnimateContent: Bool {
@@ -2812,7 +2859,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
               let ratio = homePreviewSourceAspect else { return }
         let next = homePreviewPresentation(ratio: ratio)
         let widthChanged = homePreviewWidthConstraint.map { abs($0.constant - next.rowWidth) > 0.5 } ?? false
-        guard next.rotated != inlinePreviewRotated || abs(videoHeight.multiplier - next.rowAspect) > 0.0001
+        guard appliedHomeElasticLayout != next || next.rotated != inlinePreviewRotated || abs(videoHeight.multiplier - next.rowAspect) > 0.0001
               || widthChanged || homeSplitActive != next.split || appliedInlineOperation != eligibleInlineOperation else { return }
         homePreviewRecheckPending = true
         DispatchQueue.main.async { [weak self] in
@@ -4381,7 +4428,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     // status label or transient intrinsic size to size the full home column.
     private func updateHomeDashboardColumnWidth(viewportWidth: CGFloat? = nil) {
         guard let scroll = homeVideoScroll, let widthConstraint = homeDashboardWidthConstraint else { return }
-        let viewportWidth = viewportWidth ?? scroll.bounds.width
+        let viewportWidth = viewportWidth.map { max(0, $0 - view.safeAreaInsets.left - view.safeAreaInsets.right) } ?? scroll.bounds.width
         guard viewportWidth.isFinite, viewportWidth > 0 else { return }
         let targetWidth = min(max(0, viewportWidth - 32), 720)
         if abs(widthConstraint.constant - targetWidth) > 0.5 { widthConstraint.constant = targetWidth }
@@ -4405,7 +4452,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             layoutPersistentVideoCard()
             if inlineGeometryTransitionID == nil {
                 scheduleHomePreviewRecheck()
-                connectionControlLayer?.reconcileSettledLayout()
+                if derPlayShell.isAnimatingHomePreview {
+                    connectionControlLayer?.reconcileHomeLayoutAnimation()
+                } else {
+                    connectionControlLayer?.reconcileSettledLayout()
+                }
             }
         }
         else { updateFullscreenSurfaceGeometry(); capturePhysicalSafeArea() }
