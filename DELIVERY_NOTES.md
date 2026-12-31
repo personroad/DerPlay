@@ -1,3 +1,9 @@
+# Build278 最新交付
+
+稳定性优先修复详见 `docs/Build278-Tasks.md` 与 `docs/Stability-Clean-Register.md`。完整交接包 `DerPlay0.9.9bulid278.zip`；实际Apple及车机待验证。
+
+---
+
 # Build258 最新交付索引
 
 取消普通一键部署的仓库可见性限制，详见 `docs/Build258-Tasks.md`。版本 0.9.9 Build258；一键包 `DerPlay0.9.9bulid258.zip`。

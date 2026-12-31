@@ -9,17 +9,15 @@ receiver=(root/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text(
 start=receiver.index('            DispatchQueue.main.async { [weak self] in\n                guard let self else { return }\n                let current = self.runtime.isCurrent(previewRun)')
 end=receiver.index('\n        }\n        source.connect',start)
 block=receiver[start:end]
+# Execute the actual source-selection/authentication prefix and registration block.
+# The fixture deliberately models the synchronous non-preflight path with an Int
+# configuration; real browser/CarLife/EasyConn preflight has separate fixtures.
 start=receiver.index('            self.stopOnQueue()',receiver.index('    func start(configuration:'))
+end=receiver.index('            let startupRun = self.generation',start)
+selection=receiver[start:end]+'                let run = self.generation\n'
+start=receiver.index('                let engine = sourceFactory',end)
 end=receiver.index('                        self.usesKoveVideoLifecycle',start)
-selection=receiver[start:end]
-# The actual selection now runs in a deferred closure for browser preflight.
-# This fixture exercises the non-browser selection path synchronously.
-# The CarLife declaration evidence adapter belongs to the real output; the
-# provider-ownership fixture substitutes an integer configuration, as before.
-selection=selection.replace('            let launch: (ReceiverConfiguration) -> Void = { [weak self] requestedConfiguration in\n                guard let self else { return }\n','')
-start_adapter=selection.index('                var declarationConfiguration = requestedConfiguration')
-end_adapter=selection.index('                let engine = sourceFactory', start_adapter)
-selection=selection[:start_adapter]+selection[end_adapter:]
+selection+=receiver[start:end]
 fixture=r'''
 import Foundation
 import DerPlayCore
@@ -72,11 +70,15 @@ final class Host {
     var previewFlow=LocalPreviewFlow(limit:4)
     var sessionID=UUID()
     func admit(){sessionID=UUID();precondition(runtime.sessions.admit(id:sessionID,connection:Resource(),session:Resource()))}
-    var onVideo:((Data,Int)->Void)?
+    var onVideo:((Data,Int,[Range<Int>]?) -> Void)?
+    var recoveries = 0
+    func requestKeyFrameOnQueue(reason: String) { recoveries += 1 }
+    struct Frame { let annexBUnitRanges: [Range<Int>]? = nil }
     func enqueue(_ number:UInt8) {
         let data=Data([number]), codec=1, previewRun=runtime.generation
         let delivery=runtime.sessions.deliveryLifetime(id:sessionID)!
-        precondition(previewFlow.admit(isKeyFrame:true) == .deliver)
+        let frame = Frame()
+        guard previewFlow.admit(isKeyFrame:true) == .deliver else { return }
 '''+block+r'''
     }
     func stop(){runtime.stop(cancelListener:{_ in},resetBeforeOutputs:{},resetAfterOutputs:{previewFlow.resetRun()},cancelConnection:{_ in},stopSession:{_ in})}
@@ -98,7 +100,7 @@ final class Host {
             precondition(selection.runtime.sourceDescriptor==nil)
         }
         let host=Host();var seen:[UInt8]=[]
-        host.onVideo={data,_ in seen.append(data[0])}
+        host.onVideo={data,_,_ in seen.append(data[0])}
         host.queue.sync {
             host.admit();host.enqueue(1);host.enqueue(2)
             host.stop();host.admit();host.enqueue(3)
@@ -124,6 +126,26 @@ final class Host {
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
         host.queue.sync {precondition(host.previewFlow.inFlight==0)}
         precondition(seen == [3,5,7])
+        // Hold the main loop: even consecutive IDRs cannot grow the pending
+        // preview queue. Recovery is emitted once, only after draining.
+        host.queue.sync {
+            host.stop();host.admit()
+            for i in 10...39 { host.enqueue(UInt8(i)) }
+            precondition(host.previewFlow.inFlight==4 && host.recoveries==0)
+        }
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        host.queue.sync {precondition(host.previewFlow.inFlight==0 && host.recoveries==1);host.enqueue(40)}
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        precondition(seen.suffix(5)==[10,11,12,13,40])
+        host.queue.sync {
+            for i in 50...79 {host.enqueue(UInt8(i))}
+            precondition(host.previewFlow.inFlight==4)
+            host.stop();host.admit() // old skipped work must not request in the replacement run
+        }
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        host.queue.sync {precondition(host.previewFlow.inFlight==0 && host.recoveries==1)}
+        precondition(seen.last==40)
+        print("PASS: main-queue block bounds IDR backlog, one drain recovery, no retired-run recovery")
         print("PASS: same-run session retirement discards queued preview, legacy EOF retains media")
         print("PASS: actual source-selection branch rejects absent/incompatible source before outputs, valid source starts; real preview code suppresses retired runs and balances every admission")
     }

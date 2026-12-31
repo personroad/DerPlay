@@ -44,6 +44,8 @@ final class Fixture: @unchecked Sendable {
     var servedLivePicture = false, servedStartupPicture = false, sent = 0
     var closed = false, failure: Error? = nil, mediaRevision = 0
     var started = true, directKeyframeRequested = false, directVideoWritten = false
+    var directPullSequence: UInt64 = 0
+    var directRecoveryPull: UInt64?
     var acknowledgedCanvas: Int? = 1
     var requests: [UUID] = []
     let rawGenericCanvas: Bool
@@ -93,7 +95,9 @@ final class Fixture: @unchecked Sendable {
     q.retireDirectVideoReferences(revision:epoch)
     precondition(q.directNativeRevision==epoch && q.frames.pendingCount==0 && q.frames.isGateClosed)
     let afterParameters=q.offerDirectH264(p,keyframe:false,revision:epoch)
-    precondition(!afterParameters.accepted && afterParameters.requestKeyframe)
+    precondition(!afterParameters.accepted && !afterParameters.requestKeyframe)
+    let parameterPull = await q.nextFrame(timeout:0.01)
+    precondition(parameterPull == nil && q.requestDirectKeyframeIfNeeded(revision:epoch))
     precondition(q.offerDirectH264(idr,keyframe:true,revision:epoch).accepted)
     let before=await q.nextFrame(timeout:0.05);precondition(before?.accessUnit==idr)
     // Real 112/reset wakes old waiters, invalidates old tokens and first-write evidence.
@@ -118,6 +122,31 @@ final class Fixture: @unchecked Sendable {
     q.acknowledgedCanvas=1;q.closed=true;precondition(q.directNativeRevision==nil)
     let dedicated=Fixture(false)
     precondition(dedicated.directNativeRevision==nil && !dedicated.offerDirectH264(idr,keyframe:true,revision:0).accepted)
+    // Reproduce the real failure: IDR arrival clears the old pending flag, but no new
+    // pull exists. Even hundreds of spontaneous IDRs/overflows must not start another request.
+    let stalled=Fixture(), stallEpoch=stalled.directNativeRevision!
+    precondition(stalled.requestDirectKeyframeIfNeeded(revision:stallEpoch))
+    var repeated=0
+    for _ in 0..<50 {
+        precondition(stalled.offerDirectH264(idr,keyframe:true,revision:stallEpoch).accepted)
+        for _ in 0..<6 {
+            if stalled.offerDirectH264(p,keyframe:false,revision:stallEpoch).requestKeyframe { repeated += 1 }
+        }
+        precondition(stalled.frames.isGateClosed && stalled.frames.pendingCount==0)
+    }
+    precondition(repeated==0, "IDR arrival alone must not rearm recovery")
+    let resumedPull = Task { await stalled.nextFrame(timeout:0.5) }
+    let limit = ProcessInfo.processInfo.systemUptime + 0.4
+    while stalled.condition.withLock({ stalled.requests.isEmpty }) {
+        precondition(ProcessInfo.processInfo.systemUptime < limit)
+        try? await Task.sleep(nanoseconds:1_000_000)
+    }
+    precondition(stalled.requestDirectKeyframeIfNeeded(revision:stallEpoch))
+    precondition(!stalled.requestDirectKeyframeIfNeeded(revision:stallEpoch))
+    precondition(stalled.offerDirectH264(idr,keyframe:true,revision:stallEpoch).accepted)
+    let resumed=await resumedPull.value
+    precondition(resumed?.accessUnit==idr && stalled.requests.isEmpty)
+    print("PASS: 350 producer frames, zero consumer pulls, zero repeat recovery; next real pull resumes with IDR")
     // Legacy compatibility remains count-only and can still send via the old API.
     precondition(try dedicated.sendH264(i3,keyframe:true))
     precondition(try dedicated.sendH264(p3,keyframe:false))

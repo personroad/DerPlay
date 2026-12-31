@@ -76,6 +76,10 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private var mediaRevision = 0
     // One request per actual closed gate, not per empty pull or dropped P-frame.
     private var directKeyframeRequested = false
+    // Arrival of an IDR is not consumer progress. After one recovery, require
+    // a new real 114 before requesting another IDR for the same stalled relay.
+    private var directPullSequence: UInt64 = 0
+    private var directRecoveryPull: UInt64?
     private var directVideoWritten = false
     private var requests: [UUID] = []
     private var startupPicture: EncodedFrame?
@@ -375,6 +379,8 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private func resetMediaLocked() {
         mediaRevision &+= 1
         directKeyframeRequested = false
+        directPullSequence = 0
+        directRecoveryPull = nil
         directVideoWritten = false
         requests.removeAll()
         frames.close()
@@ -401,6 +407,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             guard !closed, failure == nil else { return nil }
             let pull = UUID()
             requests.append(pull)
+            if rawGenericCanvas { directPullSequence &+= 1 }
             transportDiagnostics.pullBacklog(requests.count, now: ProcessInfo.processInfo.systemUptime,
                 genericQueuedFrames: rawGenericCanvas ? frames.pendingCount : nil)
             if startupPictureDeadline == nil {
@@ -549,7 +556,9 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     }
 
     private func claimDirectKeyframeLocked() -> Bool {
-        guard frames.isGateClosed, !directKeyframeRequested else { return false }
+        guard frames.isGateClosed, !directKeyframeRequested,
+              directRecoveryPull != directPullSequence else { return false }
+        directRecoveryPull = directPullSequence
         directKeyframeRequested = true
         return true
     }
@@ -577,6 +586,9 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                 transportDiagnostics.drop(.retiredFrame)
                 return (false, false)
             }
+            // Even an inadmissible source IDR completes the native recovery.
+            // Re-arm only for a subsequent pull, not for this same demand.
+            if keyframe { directKeyframeRequested = false }
             // Preserve the old upper FIFO's aggregate 8 MiB bound in the only
             // retained queue, without enlarging the six-frame send queue.
             let limit = 8 * 1024 * 1024

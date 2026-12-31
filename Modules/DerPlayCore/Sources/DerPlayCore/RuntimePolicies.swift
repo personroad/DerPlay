@@ -4,7 +4,7 @@ import DerPlayIntegrationContracts
 /// Existing preview backlog policy, confined to the receiver queue. Outstanding
 /// main-thread deliveries survive a run reset and must still be accounted for.
 public struct LocalPreviewFlow {
-    public enum Admission: Equatable { case deliver, skip, requestKeyFrame }
+    public enum Admission: Equatable { case deliver, skip }
     public private(set) var inFlight = 0
     public private(set) var enabled = true
     private var skipping = false
@@ -19,14 +19,21 @@ public struct LocalPreviewFlow {
         if skipping {
             guard isKeyFrame, inFlight < limit / 2 else { return .skip }
             skipping = false
-        } else if inFlight >= limit, !isKeyFrame {
+        } else if inFlight >= limit {
             skipping = true
-            return .requestKeyFrame
+            return .skip
         }
         inFlight += 1
         return .deliver
     }
-    public mutating func consumed() { inFlight = max(0, inFlight - 1) }
+    /// Signal one recovery only when the backlog crosses below half capacity.
+    /// A dropped IDR while the main queue is still full must not start a recovery loop.
+    @discardableResult
+    public mutating func consumed() -> Bool {
+        guard inFlight > 0 else { return false }
+        inFlight -= 1
+        return enabled && skipping && inFlight == limit / 2 - 1
+    }
     public mutating func resetRun() { skipping = false }
 }
 

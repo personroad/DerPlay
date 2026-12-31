@@ -90,3 +90,7 @@ print("PASS: production annotation placement, Build020 PXC interface, Swift 5 se
 # Build261: catch the actual pending-title vehicle model mismatch before Xcode.
 import sys
 subprocess.run([sys.executable, str(ROOT / 'Tools/test_pending_vehicle_title261.py')], check=True)
+
+# Build278: exercise the real preview delivery/retirement callback in the
+# existing preflight gate. Do not rely on a device-independent test being run manually.
+subprocess.run([sys.executable, str(ROOT / 'Tools/test_preview_run_retirement.py')], check=True)

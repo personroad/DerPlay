@@ -703,6 +703,7 @@ final class CarLifeOutput {
         // is ignored by ended(). Publish the retirement and clear old queues now.
         if !retiredChannels.isEmpty { refreshProjectionReadiness() }
         if let stalledVideo = session.stalledVideoLink {
+            log("CarLife video write stalled: \(stalledVideo.stallEvidence)")
             ended(session, link: stalledVideo, reason: CWL("车机视频连接写入超时"))
             return
         }
@@ -1263,6 +1264,13 @@ private final class Link {
         })
     }
     var stalled: Bool { pendingBytes > 0 && DispatchTime.now().uptimeNanoseconds - progressAt.uptimeNanoseconds > 4_000_000_000 }
+    // Record outstanding work at retirement, not only completed writes.
+    var stallEvidence: String {
+        let now = DispatchTime.now().uptimeNanoseconds
+        let noProgressMs = (now - progressAt.uptimeNanoseconds) / 1_000_000
+        let oldestMs = oldestVideoWrite.map { String((now - $0.uptimeNanoseconds) / 1_000_000) } ?? "none"
+        return "pendingBytes=\(pendingBytes), noProgressMs=\(noProgressMs), oldestPictureMs=\(oldestMs)"
+    }
 }
 
 // MARK: - Framing
@@ -2472,8 +2480,12 @@ private final class Session {
     func retireStalledAuxiliaryChannels() -> [Int] {
         let stalled = channels.values.filter { (3...7).contains($0.channel) && $0.stalled }
         var retired: [Int] = []
-        for link in stalled where detachAudioLink(link) {
-            retired.append(link.channel)
+        for link in stalled {
+            let evidence = link.stallEvidence
+            if detachAudioLink(link) {
+                log?("CarLife audio write stalled: channel=\(link.channel), \(evidence)")
+                retired.append(link.channel)
+            }
         }
         return retired
     }

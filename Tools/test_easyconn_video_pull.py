@@ -27,6 +27,8 @@ final class Fixture: @unchecked Sendable {
     var servedLivePicture = false, servedStartupPicture = false
     var closed = false, failure: Error? = nil, mediaRevision = 0
     var started = true, directKeyframeRequested = false, directVideoWritten = false
+    var directPullSequence: UInt64 = 0
+    var directRecoveryPull: UInt64?
     var acknowledgedCanvas: Int? = 1
     var requests: [UUID] = []
     let rawGenericCanvas: Bool

@@ -97,6 +97,17 @@ private final class Output {
             QueuedAudio(buffer: aac ? nil : 7, aac: aac ? Data([8,9]) : nil, stream: stream, linkID: id,
                         offeredAt: DispatchTime.now().uptimeNanoseconds - age, isCurrent: { true })
         }
+        // A never-completed write must appear in timeout evidence even with no completed samples.
+        q.sync {
+            let blocked = NWConnection(), link = Link(connection: blocked, channel: 2)
+            link.write(Data(repeating: 1, count: 64), videoPicture: true)
+            link.progressAt = DispatchTime.now() - .seconds(5)
+            precondition(link.stalled && link.stallEvidence.contains("pendingBytes=64") && link.stallEvidence.contains("noProgressMs=5"))
+            precondition(!link.stallEvidence.contains("oldestPictureMs=none"))
+            blocked.complete()
+            precondition(!link.stalled && link.stallEvidence.contains("pendingBytes=0") && link.stallEvidence.contains("oldestPictureMs=none"))
+        }
+        print("PASS: unfinished video write is included in existing timeout evidence; completed write clears pending state")
         // Two independent channels; actual send completion wakes only its own lane.
         q.sync {
             m.ready = true; n.ready = true; session.channels = [3:m,4:n]

@@ -1,3 +1,10 @@
+## 0.9.9 Build278
+
+- Bound local preview IDR backlog at the existing 12-delivery limit; recover only after drain.
+- Generic EasyConn native relay: do not rearm recovery without a new real 114 pull. Preserve GOP, compatibility and native declarations.
+- Log outstanding CarLife writes at existing timeout retirement; no timeout or codec changes.
+- Stop unverified dynamic/minimum FPS investigations. Actual Apple CI and device validation pending.
+
 ## 0.9.9 Build277
 
 - Reconcile the reviewed Build275 generic EasyConn FPS declaration change with the pinned native protocol gate, requiring exact current bytes and historical reconstruction.

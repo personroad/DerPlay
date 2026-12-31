@@ -7,11 +7,11 @@ final class RuntimePoliciesTests: XCTestCase {
     func testPreviewBacklogResumesOnlyAtKeyframeAndPreservesOutstandingDeliveries() {
         var flow = LocalPreviewFlow(limit: 12)
         for _ in 0..<12 { XCTAssertEqual(flow.admit(isKeyFrame: false), .deliver) }
-        XCTAssertEqual(flow.admit(isKeyFrame: false), .requestKeyFrame)
+        XCTAssertEqual(flow.admit(isKeyFrame: false), .skip)
         XCTAssertEqual(flow.admit(isKeyFrame: true), .skip)
-        for _ in 0..<6 { flow.consumed() }
+        for _ in 0..<6 { XCTAssertFalse(flow.consumed()) }
         XCTAssertEqual(flow.admit(isKeyFrame: true), .skip) // exactly half is still too full
-        flow.consumed()
+        XCTAssertTrue(flow.consumed())
         XCTAssertEqual(flow.admit(isKeyFrame: false), .skip)
         XCTAssertEqual(flow.admit(isKeyFrame: true), .deliver)
         XCTAssertEqual(flow.inFlight, 6)
@@ -23,7 +23,15 @@ final class RuntimePoliciesTests: XCTestCase {
         XCTAssertEqual(flow.admit(isKeyFrame: false), .deliver)
         for _ in 0..<8 { flow.consumed() }
         XCTAssertEqual(flow.inFlight, 0)
-        for _ in 0..<13 { XCTAssertEqual(flow.admit(isKeyFrame: true), .deliver) } // original keyframe exception
+        for _ in 0..<12 { XCTAssertEqual(flow.admit(isKeyFrame: true), .deliver) }
+        for _ in 0..<300 { XCTAssertEqual(flow.admit(isKeyFrame: true), .skip) }
+        XCTAssertEqual(flow.inFlight, 12)
+        var recoveries = 0
+        for _ in 0..<12 { if flow.consumed() { recoveries += 1 } }
+        XCTAssertEqual(recoveries, 1)
+        XCTAssertFalse(flow.consumed())
+        XCTAssertEqual(flow.admit(isKeyFrame: false), .skip)
+        XCTAssertEqual(flow.admit(isKeyFrame: true), .deliver)
     }
     func testKeyframeThrottleFailureAccountingAndSourceReset() {
         var recovery = KeyFrameRecovery()

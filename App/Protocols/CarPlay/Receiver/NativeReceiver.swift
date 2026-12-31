@@ -1876,8 +1876,6 @@ final class NativeReceiver {
             guard !projectionFrames.isRetired else { return }
             switch self.previewFlow.admit(isKeyFrame: keyframe) {
             case .skip: return
-            case .requestKeyFrame:
-                self.requestKeyFrameOnQueue(reason: CWL("本机显示积压")); return
             case .deliver: break
             }
             DispatchQueue.main.async { [weak self] in
@@ -1894,7 +1892,11 @@ final class NativeReceiver {
                     guard let self else { return }
                     // The existing backlog counts every queued delivery across run
                     // resets. Retired frames must still release their admission.
-                    self.previewFlow.consumed()
+                    if self.previewFlow.consumed() {
+                        // Accounting is receiver-wide, including retired deliveries.
+                        // The current run alone owns the deferred recovery request.
+                        self.requestKeyFrameOnQueue(reason: CWL("本机显示积压"))
+                    }
                     #if DEBUG
                     guard current, self.runtime.isCurrent(previewRun) else { return }
                     self.diagnosticMainDelay = max(self.diagnosticMainDelay, mainStarted - diagnosticArrival)
