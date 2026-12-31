@@ -159,6 +159,8 @@ assert "frames <= format.sampleRate / 4" in decoder
 append = wire[wire.index("func appendAudio("):wire.index("func readPlayerStats(")]
 assert append.index("if let planes = int16Planes") < append.index("else if let planes = floatPlanes")
 assert "value = BrowserPCM16.sample(planes," in append
+assert append.index("BrowserPCM16.copyContiguous(planes,") < append.index("var offset = payloadOffset")
+assert "into: bytes, at: payloadOffset" in append
 assert "bytes[offset] = UInt8(truncatingIfNeeded: sample)" in append
 assert "bytes[offset + 1] = UInt8(truncatingIfNeeded: sample >> 8)" in append
 print("PASS: static authenticated PCM16 browser route, private/native/compressed paths and unchanged little-endian wire admission")
@@ -221,6 +223,61 @@ for channelCount in 1...2 {
     }
     precondition(decoded == expected)
 }
+// Compare production bulk payload to the prior scalar little-endian writer.
+// Cover every Int16 value on both channels, max packet sizes, odd header offset,
+// mono planar/interleaved, and a rejected planar-stereo/invalid-layout path.
+for channels in 1...2 {
+    for start in stride(from: 0, to: 65536, by: 4096) {
+        var samples = [Int16]()
+        for n in start..<(start+4096) {
+            samples.append(Int16(n-32768))
+            if channels == 2 { samples.append(Int16(32767-n)) }
+        }
+        var storage = samples
+        storage.withUnsafeMutableBufferPointer { src in
+            let planes = [src.baseAddress!]
+            for interleaved in (channels == 1 ? [false,true] : [true]) {
+                for frames in [1, 17, 4096] {
+                    let header = Data(repeating: 0xA5, count: 15)
+                    var packet = header + Data(count: frames*channels*2) + Data([0x5A])
+                    let original = packet
+                    let copied = packet.withUnsafeMutableBytes { raw in
+                        BrowserPCM16.copyContiguous(planes, frames: frames, channels: channels,
+                                                   stride: channels, interleaved: interleaved,
+                                                   into: raw, at: 15)
+                    }
+                    #if _endian(little)
+                    precondition(copied)
+                    var expected = header
+                    for value in samples.prefix(frames*channels) {
+                        let word = UInt16(bitPattern: value)
+                        expected.append(UInt8(truncatingIfNeeded: word))
+                        expected.append(UInt8(truncatingIfNeeded: word >> 8))
+                    }
+                    expected.append(0x5A)
+                    precondition(packet == expected)
+                    #else
+                    precondition(!copied && packet == original)
+                    #endif
+                    for (f,c,s,i,o) in [(0,channels,channels,interleaved,15),
+                                        (4097,channels,channels,interleaved,15),
+                                        (frames,channels,channels+1,interleaved,15),
+                                        (frames,channels,channels,interleaved,-1),
+                                        (frames,channels,channels,interleaved,packet.count),
+                                        (frames,2,1,false,15)] {
+                        var rejected = original
+                        precondition(!rejected.withUnsafeMutableBytes { raw in
+                            BrowserPCM16.copyContiguous(planes, frames:f, channels:c, stride:s,
+                                                       interleaved:i, into:raw, at:o)
+                        })
+                        precondition(rejected == original)
+                    }
+                }
+            }
+        }
+    }
+}
+print("PASS: production contiguous PCM16 bulk writer; all 65,536 values/channel, 1/17/4096 frames, header/trailer unchanged, rejected layout/bounds no write")
 let malformed: [Data] = [Data(), Data([1]), Data([0, 1]),
                          Data([1, 2, 3, 4, 5]), Data(count: 6)]
 for payload in malformed {

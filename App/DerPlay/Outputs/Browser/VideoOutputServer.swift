@@ -414,6 +414,12 @@ final class VideoOutputServer {
         let payloadOffset = packet.count
         packet.count += frames * channels * 2
         packet.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
+            if let planes = int16Planes,
+               BrowserPCM16.copyContiguous(planes, frames: frames, channels: channels,
+                                           stride: stride, interleaved: interleaved,
+                                           into: bytes, at: payloadOffset) {
+                return
+            }
             var offset = payloadOffset
             for frame in 0..<frames {
                 for channel in 0..<channels {
@@ -1291,6 +1297,26 @@ final class VideoOutputServer {
 enum BrowserPCM16 {
     static func supportsRate(_ rate: Double) -> Bool {
         rate.isFinite && (8000...48000).contains(rate) && rate.rounded(.towardZero) == rate
+    }
+
+    /// The wire payload is little-endian PCM16. Only copy a contiguous native
+    /// Int16 plane when its byte order and layout already match that payload.
+    /// Planar stereo and other layouts must use the existing sample writer.
+    static func copyContiguous(_ planes: UnsafePointer<UnsafeMutablePointer<Int16>>,
+                               frames: Int, channels: Int, stride: Int, interleaved: Bool,
+                               into bytes: UnsafeMutableRawBufferPointer, at offset: Int) -> Bool {
+        #if _endian(little)
+        guard (1...4096).contains(frames), (1...2).contains(channels),
+              stride == channels, interleaved || channels == 1,
+              offset >= 0, offset <= bytes.count,
+              let destination = bytes.baseAddress else { return false }
+        let count = frames * channels * MemoryLayout<Int16>.size
+        guard count <= bytes.count - offset else { return false }
+        destination.advanced(by: offset).copyMemory(from: UnsafeRawPointer(planes[0]), byteCount: count)
+        return true
+        #else
+        return false
+        #endif
     }
 
     @inline(__always) static func sample<T>(_ planes: UnsafePointer<UnsafeMutablePointer<T>>, frame: Int, channel: Int, stride: Int, interleaved: Bool) -> T {
