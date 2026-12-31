@@ -15,8 +15,10 @@ method = config[config.index('    func applyingEasyConnNegotiatedCanvas('):confi
 fixture = '''import Foundation
 struct ProjectionVideoFormat { let width: Int; let height: Int; let fps: Int }
 enum Area: Equatable { case full, cropped }
+enum MotorcycleProfile { case easyConnGeneric, automotiveEasyConn }
 struct ReceiverConfiguration {
  var width=2016, height=752, maxFPS=60, rawFPS:Int?=nil
+ var motorcycleProfile: MotorcycleProfile? = .easyConnGeneric
  var easyConnCanvasPreflightEnabled=true, genericEasyConnMaxFPS=60
  var easyConnResolutionTier: ProjectionConfigurationPolicy.ResolutionTier = .standard
  var usesRequestedFullAreas=false, viewArea:Area = .cropped
@@ -38,7 +40,22 @@ precondition(auto.rawFPS==25 && auto.usesRequestedFullAreas && auto.viewArea == 
 precondition(auto.protocolAreaOverride == nil && auto.localProtocolSafeArea == nil)
 var capped=ReceiverConfiguration(); capped.genericEasyConnMaxFPS=30
 let cap=capped.applyingEasyConnNegotiatedCanvas(.init(width:1072,height:2336,fps:60))
-check(cap,1072,2336,30); precondition(cap.rawFPS==60)
+check(cap,1072,2336,30); precondition(cap.rawFPS==nil)
+var autoCap=capped; autoCap.motorcycleProfile = .automotiveEasyConn
+let protected=autoCap.applyingEasyConnNegotiatedCanvas(.init(width:1072,height:2336,fps:60))
+check(protected,1072,2336,30); precondition(protected.rawFPS==60) // pre-existing automotive policy unchanged
+var cases=0
+for limit in [30,60] {
+ for rate in [-1,0] + Array(1...60) + [61,75,120] {
+  var c=ReceiverConfiguration(); c.genericEasyConnMaxFPS=limit
+  let r=c.applyingEasyConnNegotiatedCanvas(.init(width:1072,height:2336,fps:rate))
+  let selected=min(limit,ProjectionConfigurationPolicy.preferredReportedFPS(rate>0 ? rate:nil,fallback:limit))
+  precondition(r.maxFPS==selected && (r.rawFPS ?? r.maxFPS)==selected)
+  precondition(r.rawFPS==(rate==selected && (1...60).contains(rate) ? rate:nil))
+  cases += 1
+ }
+}
+print("PASS: \\(cases) standard generic selected/serialized FPS cases; automotive policy unchanged")
 let unknown=ReceiverConfiguration().applyingEasyConnNegotiatedCanvas(.init(width:1072,height:2336,fps:0))
 check(unknown,1072,2336,60); precondition(unknown.rawFPS == nil)
 let excessive=ReceiverConfiguration().applyingEasyConnNegotiatedCanvas(.init(width:1072,height:2336,fps:75))
@@ -77,3 +94,5 @@ assert 'self.easyConnCanvasPreflightPending = false' in ui
 assert 'if let late = self.easyConnCurrentRequest { self.correctEasyConnCanvasIfNeeded(late) }' in ui
 assert 'private func correctEasyConnCanvasIfNeeded(_ format: ProjectionVideoFormat)' in ui
 print('PASS: acknowledged REQ16-only evidence, bounded startup, same-device auto-match scope, pending correction suppression and UI handoff wiring')
+
+assert 'maxFPS: config.rawFPS ?? config.maxFPS' in (ROOT / "App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift").read_text()

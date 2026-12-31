@@ -1,3 +1,7 @@
+## 0.9.9 Build275
+
+- Separate generic EasyConn peer FPS, native relay reference, fallback encoder target and TCP output; skip unused private rate windows when no explicit limit exists. Standard generic preflight preserves selected native maximum; dedicated profiles unchanged.
+
 ## 0.9.9 Build274
 
 - Generic EasyConn pulls cancel resolved timeout tasks after frame delivery or queue closure; preserve genuine timeout, NO_FRAME, FIFO/GOP bounds and local TCP completion.

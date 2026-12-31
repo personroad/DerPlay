@@ -41,9 +41,23 @@ precondition(b.negotiatedVideoFormat?.width==2340 && b.negotiatedVideoFormat?.fp
 b.closed=true
 precondition(b.peerVideoReport==nil && b.negotiatedVideoFormat==nil)
 print("PASS: production accessors distinguish provisional, acknowledged, unknown FPS, retired and legacy geometry")
+// Actual REQ16 parser: positive values stay evidence, zero/missing/negative are unknown.
+for raw in [Int32.min, -1, 0, 1, 24, 25, 30, 53, 60, 61, Int32.max] {
+ var writer=ByteWriter(); writer.u16le(1080); writer.u16le(2340); writer.i32le(raw); writer.i32le(2)
+ let req=ConfigCaptureRequest(body:writer.data)
+ precondition(req.wantFps==raw && req.canvas.requestedFps==(raw>0 ? Int(raw):nil))
+ precondition(req.reply().body.count==9) // no FPS field in RLY17
+ var observed=Bridge(); observed.canvas=req.canvas; observed.acknowledgedCanvas=req.canvas
+ precondition(observed.explicitlyRequestedFPS==(raw>0 ? Int(raw):nil))
+ precondition(observed.peerVideoReport?.fps==(raw>0 ? Int(raw):0))
+ precondition(observed.negotiatedVideoFormat?.fps==(raw>0 ? min(60,Int(raw)):30))
+}
+let missing=ConfigCaptureRequest(body:Data([0x38,0x04,0x24,0x09]))
+precondition(missing.canvas.requestedFps==nil && missing.description.contains("fps=missing"))
+print("PASS: actual REQ16 parser 12 cases; RLY17 contains no FPS; positive evidence separated from compatibility format")
 '''
 with tempfile.TemporaryDirectory() as d:
  p=Path(d)/'main.swift';p.write_text(fixture)
  core=r/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore'
- subprocess.run(['swiftc',str(core/'Video/VideoTypes.swift'),str(core/'Util/ByteIO.swift'),str(p),'-o',str(Path(d)/'run')],check=True)
+ subprocess.run(['swiftc',str(core/'Video/VideoTypes.swift'),str(core/'Util/ByteIO.swift'),str(core/'Link/Transport.swift'),str(core/'Protocol/MediaMessage.swift'),str(core/'Protocol/ConfigCapture.swift'),str(p),'-o',str(Path(d)/'run')],check=True)
  subprocess.run([str(Path(d)/'run')],check=True)

@@ -86,9 +86,9 @@ private struct GenericEasyConnH264Relay {
     private let height: Int
     private let fps: Int
     private let bitrate: Int
-    private let explicitlyRequestedFPS: Int?
     private let usePeerRateEvidence: Bool
-    private let manualFPSLimit: Int?
+    // Only positive peer requests and explicit manual policy constrain generic native relay.
+    let nativeRateLimit: Int?
     private var buffer = ZeehoRelayBuffer(maximumFrames: 6, maximumBytes: 8 * 1024 * 1024)
     private var bufferedFrames = 0
     private var validated = false
@@ -101,8 +101,7 @@ private struct GenericEasyConnH264Relay {
         self.width = width; self.height = height
         self.fps = max(1, fps); self.bitrate = max(1, bitrate)
         self.usePeerRateEvidence = usePeerRateEvidence
-        self.manualFPSLimit = manualFPSLimit.flatMap { $0 > 0 ? $0 : nil }
-        self.explicitlyRequestedFPS = explicitlyRequestedFPS.flatMap { $0 > 0 ? $0 : nil }
+        self.nativeRateLimit = [explicitlyRequestedFPS, manualFPSLimit].compactMap { $0 }.filter { $0 > 0 }.min()
     }
 
     var hasFrame: Bool { bufferedFrames > 0 }
@@ -176,27 +175,30 @@ private struct GenericEasyConnH264Relay {
                 frame.append(unit)
             }
 
-            if rateWindowStart == nil { rateWindowStart = now }
-            rateWindowFrames += 1
-            rateWindowBytes += frame.count
-            if let start = rateWindowStart, now - start >= 1 {
-                let elapsed = max(0.001, now - start)
-                let measuredFPS = Double(rateWindowFrames) / elapsed
-                let measuredBitrate = Double(rateWindowBytes) * 8 / elapsed
-                // The generic encoder budget is not evidence of a receiver's decode limit.
-                // Generic native relay uses only real peer FPS and explicit manual
-                // policy. Encoder targets apply only to fallback encoding.
-                let overBudget: Bool
-                if usePeerRateEvidence {
-                    let cap = [explicitlyRequestedFPS, manualFPSLimit].compactMap { $0 }.min()
-                    overBudget = cap.map { measuredFPS > Double($0) * 1.15 } ?? false
-                } else {
-                    overBudget = measuredFPS > Double(fps) * 1.15 || measuredBitrate > Double(bitrate) * 1.15
-                }
-                overBudgetWindows = overBudget ? overBudgetWindows + 1 : 0
-                rateWindowStart = now; rateWindowFrames = 0; rateWindowBytes = 0
-                if overBudgetWindows >= 2 {
-                    return .incompatible(String(format: "源媒体超过当前直通限制（%.1f FPS / %.2f Mbps）", measuredFPS, measuredBitrate / 1_000_000))
+            // With no explicit native limit, this private one-second rate window
+            // cannot reject a generic frame. Existing transport telemetry still measures FPS.
+            if !usePeerRateEvidence || nativeRateLimit != nil {
+                if rateWindowStart == nil { rateWindowStart = now }
+                rateWindowFrames += 1
+                rateWindowBytes += frame.count
+                if let start = rateWindowStart, now - start >= 1 {
+                    let elapsed = max(0.001, now - start)
+                    let measuredFPS = Double(rateWindowFrames) / elapsed
+                    let measuredBitrate = Double(rateWindowBytes) * 8 / elapsed
+                    // The generic encoder budget is not evidence of a receiver's decode limit.
+                    // Generic native relay uses only real peer FPS and explicit manual
+                    // policy. Encoder targets apply only to fallback encoding.
+                    let overBudget: Bool
+                    if usePeerRateEvidence {
+                        overBudget = nativeRateLimit.map { measuredFPS > Double($0) * 1.15 } ?? false
+                    } else {
+                        overBudget = measuredFPS > Double(fps) * 1.15 || measuredBitrate > Double(bitrate) * 1.15
+                    }
+                    overBudgetWindows = overBudget ? overBudgetWindows + 1 : 0
+                    rateWindowStart = now; rateWindowFrames = 0; rateWindowBytes = 0
+                    if overBudgetWindows >= 2 {
+                        return .incompatible(String(format: "源媒体超过当前直通限制（%.1f FPS / %.2f Mbps）", measuredFPS, measuredBitrate / 1_000_000))
+                    }
                 }
             }
 
@@ -701,7 +703,12 @@ final class CfmotoOutput {
                                 if let revision = conn.directNativeRevision, conn.requestDirectKeyframeIfNeeded(revision: revision) { requestKeyframe() }
                             } else { requestKeyframe() }
                             onLog("H.264 直通策略=\(onGenericNegotiation != nil ? "通用原生 Baseline/Main/High（非车机能力报告）" : "专用兼容 Baseline")；保留画布、码流和实际请求保护；车机明确 FPS=\(conn.explicitlyRequestedFPS.map(String.init) ?? "unknown")")
-                            onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，兼容编码目标 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
+                            if coreOwnsGenericPulls {
+                                let cap = queue.sync { genericPxcRelay?.nativeRateLimit }
+                                onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)；peerRequestedFPS=\(conn.explicitlyRequestedFPS.map(String.init) ?? "unknown")；nativeRelayReferenceFPS=\(cap.map(String.init) ?? "none")；fallbackEncoderFPS=\(effectiveFps) fallbackEncoderBps=\(effectiveBitrate)（仅兼容编码目标）")
+                            } else {
+                                onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，兼容编码目标 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
+                            }
                         } else {
                             onLog("\(profile.label)协商尺寸 \(size.width)×\(size.height)@\(size.fps)，编码 \(effectiveFps) FPS / \(String(format: "%.1f", Double(effectiveBitrate) / 1_000_000)) Mbit/s")
                         }
@@ -1658,8 +1665,15 @@ final class CfmotoOutput {
         private func reportVideoDiagnostics() {
             guard tracksVideo else { return }
             let path = genericPxcRelay != nil || automotiveRelay != nil ? "passthrough" : "transcode"
+            // The generic native stream is paced by the source and real pulls, not the fallback encoder.
+            func rateDescription() -> String {
+                if onGenericNegotiation != nil, let relay = genericPxcRelay {
+                    return "nativeRelayReferenceFPS=\(relay.nativeRateLimit.map(String.init) ?? "none") fallbackEncoderFPS=\(effectiveFps) fallbackEncoderBps=\(effectiveBitrate)"
+                }
+                return "targetFPS=\(effectiveFps) targetBps=\(effectiveBitrate)"
+            }
             if let report = videoDiagnostics.report(mode: "EasyConn",
-                format: "H.264 \(path) \(encodeWidth)x\(encodeHeight) targetFPS=\(effectiveFps) targetBps=\(effectiveBitrate)",
+                format: "H.264 \(path) \(encodeWidth)x\(encodeHeight) \(rateDescription())",
                 now: ProcessInfo.processInfo.systemUptime) { onLog(report) }
         }
 

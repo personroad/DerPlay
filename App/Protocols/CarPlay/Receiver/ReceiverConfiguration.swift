@@ -99,7 +99,14 @@ struct ReceiverConfiguration {
         result.viewArea = .full; result.protocolAreaOverride = nil; result.localProtocolSafeArea = nil
         let limit = max(1, min(60, genericEasyConnMaxFPS))
         result.maxFPS = min(limit, ProjectionConfigurationPolicy.preferredReportedFPS(request.fps > 0 ? request.fps : nil, fallback: limit))
-        result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil
+        // Standard generic preflight must not bypass the selected native maximum via
+        // CarPlayInfoBuilder's rawFPS override. Keep exact selected reports (including 24/25/53).
+        // Other profiles retain their established policy; the original peer report is unchanged.
+        if motorcycleProfile == .easyConnGeneric && request.fps != result.maxFPS {
+            result.rawFPS = nil
+        } else {
+            result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil
+        }
         return result
     }
     /// Head unit IPv4 for CarLife discovery; nil sweeps the local network.

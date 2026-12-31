@@ -18,6 +18,7 @@ struct GenericEasyConnRelaySmoke {
         if !current.isEmpty { accessUnits.append(current) }
         precondition(accessUnits.count >= 80, "expected a 90-frame AUD-delimited stream")
 
+        let sourceRate = CommandLine.arguments.count > 4 ? Double(CommandLine.arguments[4])! : 30
         let profileTrial = CommandLine.arguments.count > 3 && CommandLine.arguments[3] != "baseline"
         if profileTrial {
             var safe = GenericEasyConnH264Relay(width: 320, height: 240, fps: 30, bitrate: 10_000_000)
@@ -32,7 +33,7 @@ struct GenericEasyConnRelaySmoke {
         var output = Data()
         var relayed = 0
         for (index, accessUnit) in accessUnits.enumerated() {
-            switch relay.append(accessUnit, parameters: &parameters, now: Double(index) / 30) {
+            switch relay.append(accessUnit, parameters: &parameters, now: Double(index) / sourceRate) {
             case .queued:
                 guard let frame = relay.pop() else { preconditionFailure("queued frame missing") }
                 output.append(frame); relayed += 1
@@ -50,7 +51,7 @@ struct GenericEasyConnRelaySmoke {
         var directParameters = VideoParameterSets(codec: .h264)
         var directBytes = Data(), directFrames = 0, resets = 0
         for (index, accessUnit) in accessUnits.enumerated() {
-            let result = direct.append(accessUnit, parameters: &directParameters, now: Double(index) / 30,
+            let result = direct.append(accessUnit, parameters: &directParameters, now: Double(index) / sourceRate,
                 directSubmit: { bytes, idr in
                     precondition((try! AnnexB.units(in: bytes)).contains { VideoCodec.h264.nalType($0) == 5 } == idr)
                     directBytes.append(bytes); directFrames += 1
@@ -61,6 +62,17 @@ struct GenericEasyConnRelaySmoke {
         }
         precondition(directFrames == accessUnits.count && directBytes == output && resets >= 1)
         print("PASS: native direct-submit route forwards identical access units without retaining any local frames")
+        precondition(direct.nativeRateLimit == nil)
+        // 0/missing FPS is not 30; positive peer/manual policy is the minimum of real limits.
+        for peer in [nil, -1, 0, 24, 30, 53, 60] as [Int?] {
+            for manual in [nil, 0, 30, 60] as [Int?] {
+                let trial = GenericEasyConnH264Relay(width: 320, height: 240, fps: 30, bitrate: 1_000,
+                    explicitlyRequestedFPS: peer, usePeerRateEvidence: true, manualFPSLimit: manual)
+                let expected = [peer, manual].compactMap { $0 }.filter { $0 > 0 }.min()
+                precondition(trial.nativeRateLimit == expected)
+            }
+        }
+        print("PASS: 28 peer/manual reference combinations; unknown ignores fallback target at \(sourceRate) FPS")
 
         var mismatch = GenericEasyConnH264Relay(width: 640, height: 480, fps: 30, bitrate: 10_000_000, usePeerRateEvidence: true)
         var mismatchParameters = VideoParameterSets(codec: .h264)

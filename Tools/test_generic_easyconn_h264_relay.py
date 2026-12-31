@@ -48,15 +48,17 @@ with tempfile.TemporaryDirectory() as temp:
     )
 
     def frame_hashes(path):
-        output = run("ffmpeg", "-v", "error", "-i", path, "-f", "framemd5", "-")
+        output = run("ffmpeg", "-v", "error", "-i", path, "-fps_mode", "passthrough", "-f", "framemd5", "-")
         return [line.split(",")[-1].strip() for line in output.splitlines() if line and not line.startswith("#")]
 
-    for profile in ("baseline", "main", "high"):
-        run("ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30",
-            "-frames:v", "90", "-c:v", "libx264", "-threads", "1", "-profile:v", profile,
-            "-x264-params", "aud=1:keyint=5:scenecut=0:repeat-headers=1:bframes=0", "-f", "h264", input_path)
-        print(run(binary, input_path, output_path, profile), end="")
-        original, relayed = frame_hashes(input_path), frame_hashes(output_path)
-        assert len(original) == len(relayed) == 90
-        assert original == relayed, "decoded pixels changed during H.264 relay"
-        print(f"PASS {profile}: 90 relayed frames; pixel hashes identical; dedicated legacy Baseline path still rejects non-Baseline")
+    for rate in (30, 60):
+        for profile in ("baseline", "main", "high"):
+            count = 90 if rate == 30 else 180
+            run("ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size=320x240:rate={rate}",
+                "-frames:v", str(count), "-c:v", "libx264", "-threads", "1", "-profile:v", profile,
+                "-x264-params", "aud=1:keyint=5:scenecut=0:repeat-headers=1:bframes=0", "-f", "h264", input_path)
+            print(run(binary, input_path, output_path, profile, rate), end="")
+            original, relayed = frame_hashes(input_path), frame_hashes(output_path)
+            assert len(original) == len(relayed) == count
+            assert original == relayed, "decoded pixels changed during H.264 relay"
+            print(f"PASS {profile} @ {rate} FPS: {count} relayed frames; pixel hashes identical; dedicated legacy Baseline path still rejects non-Baseline")
