@@ -121,7 +121,7 @@ assert "discover(peer: session.peer)" in timeout
 assert "let control = channels[1], control.ready, !control.stalled" in links
 assert "guard !videoRequiresStart || channel == 1" in video
 assert "guard channel == 1 || channel == 2" in video
-assert video.index("receivedAt + videoAgeLimit >= now") < video.index("guard send(2,")
+assert video.index("receivedAt + videoAgeLimit >= now") < video.index("guard sendVideo(")
 assert "oldestWrite + videoAgeLimit >= now" in video
 assert "videoIngress.count >= 4" in output and "videoIngressBytes + accessUnit.count > 2 * 1024 * 1024" in output
 assert "if dropped { self.session?.retireVideoIngressBacklog() }" in output
@@ -181,6 +181,13 @@ private final class Link {
     var stalled = false
     var pendingBytes = 0
     var oldestVideoWrite: DispatchTime?
+    var onVideo: ((Data) -> Void)?
+    func write(_ bytes: Data, videoPicture: Bool, onWrite: ((Bool) -> Void)?) {
+        var wire = bytes
+        let message = try! CarLifeFraming.take(from: &wire, channel: channel)!
+        precondition(videoPicture && message.id == 131073 && wire.isEmpty)
+        onVideo?(message.payload); onWrite?(true)
+    }
     init(_ channel: Int) { self.channel = channel }
 }
 private final class Session {
@@ -192,7 +199,12 @@ private final class Session {
     var videoRediscoveryAt: DispatchTime?
     var videoRediscoveryAttempts = 0
     var streaming = false, waitingForKeyframe = true, parameterSetsSent = false
-    var channels: [Int: Link] = [:]
+    var channels: [Int: Link] = [:] {
+        didSet { channels[2]?.onVideo = { [weak self] payload in self?.packets.append(payload) } }
+    }
+    struct FixtureCrypto { let active = false }
+    let crypto = FixtureCrypto()
+    var lastSent = DispatchTime.now()
     private var audioFormats: [Int: AudioFormat] = [:]
     private var callPlaybackID: UUID?
     private var reportedCallPlayback = false
@@ -638,10 +650,10 @@ with tempfile.TemporaryDirectory() as tmp:
         fixture.replace("// PROTO_WRITER", part(output, "struct CarLifeProtoWriter {", "/// Diagnostic evidence only") + "\nstruct CarLifeCodecEvidence {\n" + part(output, "    enum VoiceMic:", "    static func voiceMic(") + part(output, "    static func systemAudioReport(", "    static func aacSupport(") + "}\n")
         .replace("// NAVIGATION_IDLE\n", navigation_idle)
         .replace("// PCM_QUEUE", pcm_queue)
-        .replace("// SESSION", readiness + audio_format + call_readiness + links + video + call_write + voice_capture)
+        .replace("// SESSION", readiness + audio_format + call_readiness + links + video + call_write + voice_capture + part(output, "    private func sendVideo(", "    // MARK: Input"))
         .replace("// NEGOTIATION_GATE", part(output, "    private func setNegotiationSession(", "    private var projectionReady"))
         .replace("// OUTPUT", ended)
-        .replace("// GEOMETRY", part(output, "struct CarLifeVideoGeometry {", "struct CarLifeMessage {"))
+        .replace("// GEOMETRY", part(output, "struct CarLifeVideoGeometry {", "// MARK: - Protobuf subset"))
     )
     binary = Path(tmp) / "test"
     subprocess.run(["swiftc", "-swift-version", "5", "-warnings-as-errors", str(root / "App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift"), str(main), "-o", str(binary)], check=True)

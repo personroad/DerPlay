@@ -15,10 +15,18 @@ struct Diagnostics {
  func backlog(bytes:Int) {} ; func written(bytes:Int,seconds:Double) {}
 }
 final class Link {
- var pendingBytes=0, oldestVideoWrite:DispatchTime?; var messages=[Data]()
- func write(_ bytes:Data,videoPicture:Bool,onWrite:((Bool)->Void)?) { if videoPicture {messages.append(bytes)};onWrite?(true) }
+ var pendingBytes=0, oldestVideoWrite:DispatchTime?; var messages=[Data](); var deferCompletion=false; var completion: ((Bool)->Void)?
+ func write(_ bytes:Data,videoPicture:Bool,onWrite:((Bool)->Void)?) { if videoPicture {messages.append(bytes)}; if deferCompletion {completion=onWrite} else {onWrite?(true)} }
 }
-struct IdentityCrypto { func transform(_ m:CarLifeMessage,encrypt:Bool)throws->CarLifeMessage {m} }
+final class IdentityCrypto {
+ var active=false, calls=0, fail=false
+ func transform(_ m:CarLifeMessage,encrypt:Bool)throws->CarLifeMessage {
+  calls += 1
+  if fail { throw CarLifeError.protocolViolation("fixture_crypto_failure") }
+  // Not AES: a sentinel tests the old transform/length route only.
+  var result=m; if active { result.payload.append(0xAB) }; return result
+ }
+}
 struct OutputPictureSnapshot {
  struct Format { let codec:String; let width:Int?; let height:Int? }
 }
@@ -66,6 +74,18 @@ func accessUnits(_ path:String)throws->[[Data]] {
  }
  if !current.isEmpty {frames.append(current)};return frames
 }
+func referenceWire(_ payload: Data) -> Data {
+ var bytes=Data(); bytes.appendBE(UInt32(payload.count)); bytes.appendBE(UInt32(0)); bytes.appendBE(UInt32(131073)); bytes.append(payload); return bytes
+}
+// Build264 selection rule, independent from the optimized production path.
+func expected(_ au:[Data], parameters:[Data], profile:Session.Profile, sent:Bool) -> Data {
+ let p=picture(au); var units=p
+ if p.contains(where:{VideoCodec.h264.nalType($0)==5}) {
+  if profile == .current {units=parameters+p}
+  else {let idr=Array(p.drop{VideoCodec.h264.nalType($0) != 5});if !idr.isEmpty {units=(sent ? []:parameters)+idr}}
+ }
+ return annex(units)
+}
 func sets(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet($0) != nil}}
 func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet($0) == nil}}
 @main struct Main {
@@ -90,6 +110,25 @@ func picture(_ units:[Data])->[Data] {units.filter{VideoCodec.h264.parameterSet(
    let all=try session.packets();let second=Array(all.dropFirst(12));precondition(second.count==6 && !session.waitingForKeyframe && !session.drainingVideo)
    let bIDR=picture(b[6]);let expectedNew=sets(b[6])+(profile == .legacy ? Array(bIDR.drop{VideoCodec.h264.nalType($0) != 5}):bIDR)
    precondition(second[0]==annex(expectedNew),"fresh IDR must include updated SPS/PPS")
+   let expectedAll = a.enumerated().map { expected($0.element, parameters:sets(a[0]), profile:profile,sent:$0.offset != 0) } + b[6...].enumerated().map { expected($0.element, parameters:sets(b[6]), profile:profile,sent:$0.offset != 0) }
+   precondition(session.channels[2]!.messages == expectedAll.map(referenceWire), "complete Build264 wire equality")
+   print("PASS \(profile): 18 complete packets match independent Build264 wire reference")
+   // Active crypto retains old transform route, padded length and rejection.
+   let encrypted=Session(profile); encrypted.start(); encrypted.crypto.active=true
+   let link=encrypted.channels[2]!; link.deferCompletion=true
+   encrypted.video(picture:picture(a[0]),keyframe:true,parameterSets:sets(a[0]))
+   var transformed=annex(expectedFirst); transformed.append(0xAB)
+   precondition(encrypted.crypto.calls==1 && link.messages==[referenceWire(transformed)])
+   precondition(encrypted.framesSubmitted==1 && encrypted.framesWriteCompleted==0)
+   link.completion?(true);precondition(encrypted.framesWriteCompleted==1)
+   encrypted.crypto.fail=true
+   encrypted.video(picture:picture(a[1]),keyframe:false,parameterSets:sets(a[0]))
+   precondition(encrypted.framesSubmitted==1 && encrypted.waitingForKeyframe && encrypted.drainingVideo && link.messages.count==1)
+   let plain=Session(profile); plain.start(); let plainLink=plain.channels[2]!; plainLink.deferCompletion=true
+   plain.video(picture:picture(a[0]),keyframe:true,parameterSets:sets(a[0]))
+   precondition(plain.crypto.calls==0 && plain.framesSubmitted==1 && plain.framesWriteCompleted==0)
+   plainLink.completion?(false);precondition(plain.framesWriteCompleted==0)
+   print("PASS \(profile): crypto routing fixture, failure and delayed write completion")
    try first.reduce(into:Data()){$0.append($1)}.write(to:URL(fileURLWithPath:CommandLine.arguments[3]+"/\(idx)-a.h264"))
    try second.reduce(into:Data()){$0.append($1)}.write(to:URL(fileURLWithPath:CommandLine.arguments[3]+"/\(idx)-b.h264"))
    session.lastKeyframeRequest = .now() - .seconds(10)
@@ -165,3 +204,5 @@ with tempfile.TemporaryDirectory() as d:
   assert hashes(p/f'{idx}-a.h264')==hashes(a) and len(hashes(a))==12
   assert hashes(p/f'{idx}-b.h264')==hashes(b)[6:] and len(hashes(b))==12
   print(f'PASS {("current","legacy")[idx]}: actual framing round-trip + FFmpeg 12 initial and 6 recovered pictures identical')
+
+subprocess.run([__import__("sys").executable, str(root / "Tools/test_carlife_annexb_capacity.py")], check=True)

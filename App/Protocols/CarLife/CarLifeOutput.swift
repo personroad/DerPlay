@@ -1287,18 +1287,46 @@ enum CarLifeFraming {
     /// Channels 1 (command) and 6 (touch) use 8-byte headers, the rest 12.
     static func headerSize(_ channel: Int) -> Int { channel == 1 || channel == 6 ? 8 : 12 }
 
-    static func encode(_ message: CarLifeMessage) throws -> Data {
-        let header = headerSize(message.channel)
-        try require(message.payload.count <= maximumMessageBytes - header, "invalid_payload_length")
-        var data = Data(capacity: header + message.payload.count)
+    private static func makeHeader(channel: Int, id: Int, timestamp: UInt32, payloadBytes: Int) throws -> Data {
+        let header = headerSize(channel)
+        try require((0...(maximumMessageBytes - header)).contains(payloadBytes), "invalid_payload_length")
+        if header == 8 { try require(payloadBytes <= 65535, "invalid_payload_length") }
+        var data = Data(capacity: header + payloadBytes)
         if header == 8 {
-            try require(message.payload.count <= 65535, "invalid_payload_length")
-            data.appendBE(UInt16(message.payload.count)); data.appendBE(UInt16(0))
+            data.appendBE(UInt16(payloadBytes)); data.appendBE(UInt16(0))
         } else {
-            data.appendBE(UInt32(message.payload.count)); data.appendBE(message.timestamp)
+            data.appendBE(UInt32(payloadBytes)); data.appendBE(timestamp)
         }
-        data.appendBE(UInt32(truncatingIfNeeded: message.id))
+        data.appendBE(UInt32(truncatingIfNeeded: id))
+        return data
+    }
+
+    static func encode(_ message: CarLifeMessage) throws -> Data {
+        var data = try makeHeader(channel: message.channel, id: message.id,
+                                  timestamp: message.timestamp, payloadBytes: message.payload.count)
         data.append(message.payload)
+        return data
+    }
+
+    static func videoPayloadBytes(headers: [Data], pictures: ArraySlice<Data>) -> Int {
+        headers.reduce(0) { $0 + $1.count + 4 } + pictures.reduce(0) { $0 + $1.count + 4 }
+    }
+
+    static func appendVideoUnits(headers: [Data], pictures: ArraySlice<Data>, to data: inout Data) {
+        for unit in headers {
+            data.append(contentsOf: [0, 0, 0, 1]); data.append(unit)
+        }
+        for unit in pictures {
+            data.append(contentsOf: [0, 0, 0, 1]); data.append(unit)
+        }
+    }
+
+    /// The caller's admission check computed the exact size of these immutable units.
+    /// Append directly after the existing 12-byte video header; no intermediate AU.
+    static func encodeVideo(headers: [Data], pictures: ArraySlice<Data>, payloadBytes: Int) throws -> Data {
+        var data = try makeHeader(channel: 2, id: 131073, timestamp: 0, payloadBytes: payloadBytes)
+        appendVideoUnits(headers: headers, pictures: pictures, to: &data)
+        try require(data.count == headerSize(2) + payloadBytes, "invalid_payload_length")
         return data
     }
 
@@ -2304,48 +2332,44 @@ private final class Session {
             }
             return
         }
-        var units = picture
+        var headers: [Data] = []
+        var pictures = picture[...]
         var sentLegacyParameterSets = false
         if keyframe {
             switch profile {
             case .current:
-                units = parameterSets + picture
+                headers = parameterSets
             case .legacy:
-                // A 3.x receiver keeps the first parameter sets and supplies them itself after a
-                // decoder reset, but only to a keyframe whose first NAL is the IDR slice.
-                let idr = Array(picture.drop { VideoCodec.h264.nalType($0) != 5 })
+                // Preserve the legacy first-IDR and parameter-set policy without
+                // allocating a second array for the suffix or concatenating arrays.
+                let idr = picture.drop { VideoCodec.h264.nalType($0) != 5 }
                 if !idr.isEmpty {
-                    units = (parameterSetsSent ? [] : parameterSets) + idr
+                    pictures = idr
+                    if !parameterSetsSent { headers = parameterSets }
                     sentLegacyParameterSets = !parameterSetsSent
                 }
             }
         }
-        let pictureBytes = units.reduce(0) { $0 + $1.count + 4 }
+        let pictureBytes = CarLifeFraming.videoPayloadBytes(headers: headers, pictures: pictures)
         guard pictureBytes <= skipPendingBytes - videoLink.pendingBytes ||
               (keyframe && videoLink.pendingBytes == 0) else {
             videoDiagnostics?.drop(.writeBacklog)
             skipVideo(reason: "byteLimit", pendingBytes: videoLink.pendingBytes)
             return
         }
-        // The admission check already computed the exact Annex-B size.
-        // Reserve once rather than growing the buffer for each NAL unit.
-        var payload = Data(capacity: pictureBytes)
-        for unit in units {
-            payload.append(contentsOf: [0, 0, 0, 1])
-            payload.append(unit)
-        }
-        let payloadBytes = payload.count
+        let payloadBytes = pictureBytes
         let telemetryToken = outputPictures.token
         let raster = videoGeometry.observed
         let pictureFormat = OutputPictureSnapshot.Format(codec: "H.264", width: raster?.width, height: raster?.height)
-        let isPicture = units.contains { unit in
+        let containsPicture: (Data) -> Bool = { unit in
             guard let type = VideoCodec.h264.nalType(unit) else { return false }
             return (1...5).contains(type) || (19...21).contains(type)
         }
+        let isPicture = headers.contains(where: containsPicture) || pictures.contains(where: containsPicture)
         let submitted = ProcessInfo.processInfo.systemUptime
         // `send` admission is not output evidence. The telemetry below is updated only from
         // the Network.framework contentProcessed callback after the complete picture write.
-        guard send(2, 131073, payload, onWrite: { [weak self, weak videoLink] succeeded in
+        guard sendVideo(headers: headers, pictures: pictures, payloadBytes: payloadBytes, onWrite: { [weak self, weak videoLink] succeeded in
             guard let self, let videoLink, self.active, self.channels[2] === videoLink else { return }
             if succeeded {
                 self.videoDiagnostics?.written(bytes: payloadBytes, seconds: ProcessInfo.processInfo.systemUptime - submitted)
@@ -2443,6 +2467,27 @@ private final class Session {
         do {
             let message = try crypto.transform(CarLifeMessage(channel: channel, id: id, payload: payload), encrypt: true)
             link.write(try CarLifeFraming.encode(message), videoPicture: channel == 2 && id == 131073, onWrite: onWrite)
+            lastSent = .now()
+            return true
+        } catch {
+            log?(CWL("发送失败：{1}", [String(describing: error.localizedDescription)])); return false
+        }
+    }
+
+    /// Unencrypted video can be assembled directly into its final wire buffer.
+    /// Negotiated encryption must still transform the contiguous payload using
+    /// the existing crypto and framing path (including padding/length checks).
+    private func sendVideo(headers: [Data], pictures: ArraySlice<Data>, payloadBytes: Int,
+                           onWrite: ((Bool) -> Void)? = nil) -> Bool {
+        guard active, let link = channels[2] else { return false }
+        if crypto.active {
+            var payload = Data(capacity: payloadBytes)
+            CarLifeFraming.appendVideoUnits(headers: headers, pictures: pictures, to: &payload)
+            return send(2, 131073, payload, onWrite: onWrite)
+        }
+        do {
+            let wire = try CarLifeFraming.encodeVideo(headers: headers, pictures: pictures, payloadBytes: payloadBytes)
+            link.write(wire, videoPicture: true, onWrite: onWrite)
             lastSent = .now()
             return true
         } catch {
