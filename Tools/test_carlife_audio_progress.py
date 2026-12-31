@@ -252,3 +252,7 @@ with tempfile.TemporaryDirectory() as d:
     f.write_text(fixture.replace('// LINK', link).replace('// LANE', lane).replace('// DIAGNOSTICS', diagnostics).replace('// SESSION', session).replace('// PUMP', pump))
     subprocess.run(['swiftc', '-swift-version', '5', '-parse-as-library', str(f), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
+
+# Build279: transport/session retirement must also retire queued video work.
+import sys
+subprocess.run([sys.executable, str(root/'Tools/test_carlife_video_queue_retirement.py')],check=True)

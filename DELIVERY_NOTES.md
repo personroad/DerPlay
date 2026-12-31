@@ -1,3 +1,9 @@
+# Build279 最新交付
+
+详见 `docs/Build279-Tasks.md` 与 `docs/Stability-Clean-Register.md`；完整交接包 `DerPlay0.9.9bulid279.zip`。本地机制验证通过，实际Apple Full及车辆验收待执行。
+
+---
+
 # Build278 最新交付
 
 稳定性优先修复详见 `docs/Build278-Tasks.md` 与 `docs/Stability-Clean-Register.md`。完整交接包 `DerPlay0.9.9bulid278.zip`；实际Apple及车机待验证。

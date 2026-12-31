@@ -13,7 +13,7 @@ def part(s,a,b):return s[s.index(a):s.index(b,s.index(a))]
 body=part(s,'    private func resetMediaLocked()', '    func mediaStopped()')+part(s,'    @discardableResult\n    func sendH264(', '    func confirmedWiFiAudioChannels()')
 assert 'if let directSubmit { return directSubmit(frame, keyframe) ? .queued : .waiting }' in v
 assert v.index('if let directSubmit { return directSubmit(frame, keyframe) ? .queued : .waiting }') < v.index('let discardedBefore = buffer.discardedGroups')
-worker=part(v,'                            if coreOwnsGenericPulls && queue.sync', '                            var pullRevision: Int?')
+worker=part(v,'                            if coreOwnsGenericPulls && queue.sync', '                            // A real media reset can occur')
 assert 'waitForH264Request()' in worker and 'continue' in worker
 assert 'nextEncodedFrame' not in worker and 'submitH264' not in worker and 'Thread.sleep' not in worker
 assert 'hasWrittenDirectVideo' in worker
@@ -77,7 +77,7 @@ final class Fixture: @unchecked Sendable {
     for _ in 0..<6 {precondition(q.offerDirectH264(p,keyframe:false,revision:epoch).accepted)}
     precondition(q.frames.pendingCount==6)
     let full=q.offerDirectH264(p,keyframe:false,revision:epoch)
-    precondition(!full.accepted && full.requestKeyframe && q.frames.isGateClosed && q.frames.pendingCount==0)
+    precondition(!full.accepted && !full.requestKeyframe && q.frames.isGateClosed && q.frames.pendingCount==0)
     for _ in 0..<30 {let a=q.offerDirectH264(p,keyframe:false,revision:epoch);precondition(!a.accepted && !a.requestKeyframe)}
     precondition(q.offerDirectH264(idr,keyframe:true,revision:epoch).accepted)
     let recover=await q.nextFrame(timeout:0.05);precondition(recover?.accessUnit==idr)
@@ -86,7 +86,7 @@ final class Fixture: @unchecked Sendable {
     precondition(q.offerDirectH264(i3,keyframe:true,revision:epoch).accepted)
     precondition(q.offerDirectH264(p3,keyframe:false,revision:epoch).accepted)
     let bytes=q.offerDirectH264(p3,keyframe:false,revision:epoch)
-    precondition(!bytes.accepted && bytes.requestKeyframe && q.frames.pendingCount==0)
+    precondition(!bytes.accepted && !bytes.requestKeyframe && q.frames.pendingCount==0)
     let huge=big(8*1024*1024+1,true)
     let oversized=q.offerDirectH264(huge,keyframe:true,revision:epoch)
     precondition(!oversized.accepted && !oversized.requestKeyframe && q.frames.pendingCount==0)
@@ -147,6 +147,30 @@ final class Fixture: @unchecked Sendable {
     let resumed=await resumedPull.value
     precondition(resumed?.accessUnit==idr && stalled.requests.isEmpty)
     print("PASS: 350 producer frames, zero consumer pulls, zero repeat recovery; next real pull resumes with IDR")
+    // A prior successful pull must not license an overflow-triggered request after it ended.
+    let intermittent=Fixture(), ie=intermittent.directNativeRevision!
+    precondition(intermittent.requestDirectKeyframeIfNeeded(revision:ie))
+    for _ in 0..<30 {
+        precondition(intermittent.offerDirectH264(idr,keyframe:true,revision:ie).accepted)
+        let delivered = await intermittent.nextFrame(timeout:0.05)
+        precondition(delivered?.accessUnit == idr && !intermittent.frames.hasWaitingConsumer)
+        for _ in 0..<7 {
+            precondition(!intermittent.offerDirectH264(p,keyframe:false,revision:ie).requestKeyframe)
+        }
+        precondition(intermittent.frames.isGateClosed)
+    }
+    // New live demand is still allowed even if the worker has not consumed its notification.
+    let waiting = Task { await intermittent.nextFrame(timeout:0.5) }
+    let until = ProcessInfo.processInfo.systemUptime + 0.4
+    while !intermittent.frames.hasWaitingConsumer {
+        precondition(ProcessInfo.processInfo.systemUptime < until)
+        try? await Task.sleep(nanoseconds:1_000_000)
+    }
+    precondition(intermittent.offerDirectH264(p,keyframe:false,revision:ie).requestKeyframe)
+    precondition(!intermittent.offerDirectH264(p,keyframe:false,revision:ie).requestKeyframe)
+    precondition(intermittent.offerDirectH264(idr,keyframe:true,revision:ie).accepted)
+    let live = await waiting.value; precondition(live?.accessUnit == idr)
+    print("PASS: 30 intermittent completed pulls do not authorize stale overflow recovery; actual waiting pull resumes")
     // Legacy compatibility remains count-only and can still send via the old API.
     precondition(try dedicated.sendH264(i3,keyframe:true))
     precondition(try dedicated.sendH264(p3,keyframe:false))
@@ -163,3 +187,8 @@ with tempfile.TemporaryDirectory() as tmp:
     c=r/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore'
     subprocess.run(['swiftc','-swift-version','5','-parse-as-library',str(c/'Video/FrameQueue.swift'),str(c/'Video/VideoTypes.swift'),str(c/'Video/H264SPS.swift'),str(c/'Video/AnnexB.swift'),str(c/'Util/ByteIO.swift'),str(r/'App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift'),str(t/'main.swift'),'-o',str(t/'test')],check=True,timeout=90)
     subprocess.run([str(t/'test')],check=True,timeout=15)
+
+# Build279: execute the actual generic fallback consumption path, including
+# revision retirement and unchanged named compatibility behavior.
+import sys
+subprocess.run([sys.executable, str(r/'Tools/test_generic_easyconn_fresh_picture.py')],check=True)

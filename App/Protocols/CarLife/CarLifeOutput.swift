@@ -262,6 +262,18 @@ final class CarLifeOutput {
         }
     }
 
+    // Owner queue only: retire the old worker and its dependency group at a
+    // transport/session boundary. Keep native parameter caching and discovery.
+    private func retireQueuedVideo() {
+        videoIngressLock.withLock {
+            if !videoIngress.isEmpty { videoDiagnostics.drop(.retiredFrame, count: videoIngress.count) }
+            videoWorker = nil
+            videoIngress.removeAll(keepingCapacity: true)
+            videoIngressBytes = 0
+            videoIngressDropped = false
+        }
+    }
+
     private struct QueuedAudio {
         let buffer: AVAudioPCMBuffer?
         var aac: Data? = nil
@@ -568,6 +580,7 @@ final class CarLifeOutput {
             // A new control socket always starts a new authenticated lifetime.
             setNegotiationSession(nil)
             session?.close(reason: CWL("控制连接被替换"))
+            retireQueuedVideo()
             parameters = VideoParameterSets(codec: .h264)
             session = makeSession(peer: peer)
             setNegotiationSession(session?.id)
@@ -674,6 +687,7 @@ final class CarLifeOutput {
             return
         }
         if session.detachVideoLink(link) {
+            retireQueuedVideo()
             log("CarLife video channel disconnected: \(reason ?? CWL("连接已断开")); keeping authenticated control")
             refreshProjectionReadiness()
             state(CWL("CarLife 视频通道暂不可用，保留车机控制会话"))
@@ -686,6 +700,7 @@ final class CarLifeOutput {
         setNegotiationSession(nil)
         session.close(reason: reason ?? CWL("会话结束"))
         self.session = nil
+        retireQueuedVideo()
         refreshProjectionReadiness()
         parameters = VideoParameterSets(codec: .h264)
         if running { state(CWL("CarLife：已断开，正在等待车机重新连接")) }
@@ -714,6 +729,7 @@ final class CarLifeOutput {
         setNegotiationSession(nil)
         session.close(reason: failure)
         self.session = nil
+        retireQueuedVideo()
         refreshProjectionReadiness()
         parameters = VideoParameterSets(codec: .h264)
         state(CWL("CarLife：{1}，正在等待车机重新连接", [String(describing: failure)]))

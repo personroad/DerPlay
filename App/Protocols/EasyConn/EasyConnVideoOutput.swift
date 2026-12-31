@@ -428,6 +428,8 @@ final class CfmotoOutput {
         private var genericPxcKeyframeRequestedAt = -Double.infinity
         private var lastEasyConnTouchGeometry: String? // input queue only
         private var latest: CVPixelBuffer?
+        // Generic fallback only: the image belongs to one acknowledged media revision.
+        private var latestGenericRevision: Int?
         private var usesFreshVideoRecovery: Bool {
             profile.pxcVariant == .ns150gx25 || profile.requiresFreshVideoAfterCodecFailure
         }
@@ -741,6 +743,7 @@ final class CfmotoOutput {
                             // and the unchanged compatibility encoder if a real mismatch occurs.
                             if coreOwnsGenericPulls && queue.sync(execute: { genericPxcRelay != nil }) {
                                 let revision = try conn.waitForH264Request()
+                                activeMediaRevision = revision
                                 if conn.requestDirectKeyframeIfNeeded(revision: revision) { requestKeyframe() }
                                 if conn.hasWrittenDirectVideo {
                                     retryAttempt = 0; disconnectedSince = nil
@@ -751,6 +754,20 @@ final class CfmotoOutput {
                                     }
                                 }
                                 continue
+                            }
+                            // A real media reset can occur while no new decoded picture exists.
+                            // Handle it before the existing ready/pace check, not after encoding.
+                            if coreOwnsGenericPulls, let revision = conn.directNativeRevision, revision != activeMediaRevision {
+                                let replacing = activeMediaRevision != nil
+                                queue.sync {
+                                    if latestGenericRevision != revision {
+                                        latest = nil; latestDecodedAt = nil; latestGenericRevision = nil
+                                    }
+                                    lastKeyframe = -.infinity
+                                }
+                                activeMediaRevision = revision
+                                first = true
+                                if replacing { requestKeyframe() }
                             }
                             var pullRevision: Int?
                             if respondsToEveryPull { pullRevision = try conn.waitForH264Request() }
@@ -788,6 +805,9 @@ final class CfmotoOutput {
                             guard active else { break }
                             let revision = profile.usesEasyConnCore ? pullRevision : nil
                             if let revision, revision != activeMediaRevision {
+                                // The generic fallback handles its current revision above. A reset
+                                // racing this pull must not relabel an old picture as current.
+                                if coreOwnsGenericPulls { continue }
                                 if activeMediaRevision != nil {
                                     queue.sync { genericPxcRelay?.resynchronize(); lastKeyframe = -.infinity }
                                     if !testPattern { requestKeyframe() }
@@ -797,7 +817,10 @@ final class CfmotoOutput {
                             }
                             let result = queue.sync { () -> H264EncodedFrame? in
                                 guard active else { return nil }
-                                return nextEncodedFrame(at: ProcessInfo.processInfo.systemUptime, forceKeyframe: first)
+                                if coreOwnsGenericPulls {
+                                    guard let revision, conn.directNativeRevision == revision else { return nil }
+                                }
+                                return nextEncodedFrame(at: ProcessInfo.processInfo.systemUptime, forceKeyframe: first, genericRevision: revision)
                             }
                             guard let result else {
                                 // The generic core owns the actual 114 reply, including its bounded
@@ -812,7 +835,7 @@ final class CfmotoOutput {
                                     try conn.checkHealth()
                                     Thread.sleep(forTimeInterval: nativeRelay ? 0.01 : 0.05)
                                     recovered = queue.sync {
-                                        nextEncodedFrame(at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true)
+                                        nextEncodedFrame(at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true, genericRevision: revision)
                                     }
                                 }
                                 guard let recovered else { throw TailingError.timeout("等待 H.264 编码画面") }
@@ -1106,7 +1129,7 @@ final class CfmotoOutput {
                 queue.sync { releaseAutomotiveTouch(); automotiveSourceSize = nil; automotiveRelay = nil; automotiveDecodedGeneration = nil }
             }
             if profile.usesEasyConnCore && profile.automotiveAdapter == nil {
-                queue.sync { genericPxcRelay = nil; genericPxcRelayReported = false; latest = nil; waitingForIDR = true }
+                queue.sync { genericPxcRelay = nil; genericPxcRelayReported = false; latest = nil; latestGenericRevision = nil; latestDecodedAt = nil; waitingForIDR = true }
             }
         }
 
@@ -1151,7 +1174,7 @@ final class CfmotoOutput {
         func append(_ data: Data, keyframe: Bool, nalRanges: [Range<Int>]? = nil) {
             let arrivedAt = ProcessInfo.processInfo.systemUptime
             var firstFrame = false
-            let directNative = profile.usesEasyConnCore && onGenericNegotiation != nil && !testPattern
+            let directNative = profile.usesEasyConnCore && profile.automotiveAdapter == nil && onGenericNegotiation != nil && !testPattern
             let (accepted, needsKeyframe, resetDecoder, generation): (Bool, Bool, Bool, Int?) = lock.withLock {
                 guard !cancelled, acceptingFrames else { return (false, false, false, nil) }
                 if tracksVideo {
@@ -1207,6 +1230,14 @@ final class CfmotoOutput {
                     if tracksVideo { videoDiagnostics.drop(.retiredFrame) }
                     return
                 }
+                // The fallback decoder must obey the same ingress ownership as direct relay.
+                if directNative {
+                    guard let conn = directConnection, let revision = directRevision,
+                          lock.withLock({ connection === conn }), conn.directNativeRevision == revision else {
+                        if tracksVideo { videoDiagnostics.drop(.retiredFrame) }
+                        return
+                    }
+                }
                 if resetDecoder {
                     decoder?.invalidate(); decoder = nil
                     automotiveRelay?.reset()
@@ -1222,11 +1253,7 @@ final class CfmotoOutput {
                     let result: GenericEasyConnH264Relay.Result
                     var directSubmissionAttempted = false
                     if directNative {
-                        guard let conn = directConnection, let revision = directRevision,
-                              lock.withLock({ connection === conn }), conn.directNativeRevision == revision else {
-                            if tracksVideo { videoDiagnostics.drop(.retiredFrame) }
-                            return
-                        }
+                        guard let conn = directConnection, let revision = directRevision else { return }
                         result = genericPxcRelay!.append(data, parameters: &parameters, now: arrivedAt,
                             directSubmit: { frame, idr in
                                 directSubmissionAttempted = true
@@ -1271,10 +1298,10 @@ final class CfmotoOutput {
                         updateEasyConnTouchSource(nil)
                         onLog("亿连通用：原码流直通不兼容（\(reason)），本次连接回退兼容转码")
                         requestKeyframe()
-                        decode(data, keyframe: keyframe, automotiveGeneration: generation)
+                        decode(data, keyframe: keyframe, automotiveGeneration: generation, genericRevision: directRevision)
                     }
                 } else if !appendAutomotiveRelay(data, generation: generation) {
-                    decode(data, keyframe: keyframe, automotiveGeneration: generation)
+                    decode(data, keyframe: keyframe, automotiveGeneration: generation, genericRevision: directRevision)
                 }
             }
         }
@@ -1436,7 +1463,7 @@ final class CfmotoOutput {
             return true
         }
 
-        private func nextEncodedFrame(at now: TimeInterval, forceKeyframe: Bool) -> H264EncodedFrame? {
+        private func nextEncodedFrame(at now: TimeInterval, forceKeyframe: Bool, genericRevision: Int? = nil) -> H264EncodedFrame? {
             if testPattern && profile.usesEasyConnCore {
                 guard let image = renderTestPattern(at: now) else { return nil }
                 return encode(image, at: now, forceKeyframe: forceKeyframe)
@@ -1448,7 +1475,19 @@ final class CfmotoOutput {
                 return H264EncodedFrame(data: data, isKeyframe: keyframe,
                     presentationTime: CMTime(seconds: now, preferredTimescale: 1_000_000))
             }
+            let consumeOnce = profile.usesEasyConnCore && profile.automotiveAdapter == nil && onGenericNegotiation != nil && !testPattern
+            if consumeOnce {
+                guard let genericRevision, latestGenericRevision == genericRevision else {
+                    latest = nil; latestDecodedAt = nil; latestGenericRevision = nil
+                    return nil
+                }
+            }
             guard let image = nextImage() else { return nil }
+            // A pull without a new decoded image is answered by the existing core NO_FRAME path.
+            // Keep the image through encode so failure recovery and picture-age evidence still work.
+            defer {
+                if consumeOnce { latest = nil; latestDecodedAt = nil; latestGenericRevision = nil }
+            }
             return encode(image, at: now, forceKeyframe: forceKeyframe)
         }
 
@@ -1511,7 +1550,7 @@ final class CfmotoOutput {
             return pendingUFRFrames.removeFirst()
         }
 
-        private func decode(_ data: Data, keyframe: Bool, automotiveGeneration: Int? = nil) {
+        private func decode(_ data: Data, keyframe: Bool, automotiveGeneration: Int? = nil, genericRevision: Int? = nil) {
             autoreleasepool {
                 let adaptingAt = ProcessInfo.processInfo.systemUptime
                 do {
@@ -1569,6 +1608,7 @@ final class CfmotoOutput {
                         } else {
                             latest = image
                             latestDecodedAt = decodedAt
+                            latestGenericRevision = genericRevision
                             if profile.usesEasyConnCore {
                                 updateEasyConnTouchSource(ProjectionCanvas(width: CVPixelBufferGetWidth(image),
                                                                              height: CVPixelBufferGetHeight(image)))
@@ -1679,7 +1719,8 @@ final class CfmotoOutput {
 
         @discardableResult
         private func discardStaleFrame() -> Bool {
-            guard usesFreshVideoRecovery || profile.automotiveAdapter != nil else { return false }
+            guard usesFreshVideoRecovery || profile.automotiveAdapter != nil ||
+                    (profile.usesEasyConnCore && profile.automotiveAdapter == nil && onGenericNegotiation != nil && !testPattern) else { return false }
             // An invalidated automotive picture must not leave an interactive stale surface.
             if profile.automotiveAdapter != nil {
                 releaseAutomotiveTouch()
@@ -1687,7 +1728,7 @@ final class CfmotoOutput {
                 automotiveDecodedGeneration = nil
             }
             guard latest != nil else { return false }
-            latest = nil
+            latest = nil; latestDecodedAt = nil; latestGenericRevision = nil
             lastKeyframe = -.infinity
             onLog("\(profile.label) 已停止发送旧画面，等待新帧")
             return true

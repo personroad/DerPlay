@@ -596,14 +596,16 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                 if !frames.isGateClosed { directKeyframeRequested = false }
                 frames.resynchronize()
                 transportDiagnostics.drop(.writeBacklog)
-                return (false, claimDirectKeyframeLocked())
+                return (false, frames.hasWaitingConsumer && claimDirectKeyframeLocked())
             }
             let accepted = (try? sendH264Locked(data, keyframe: keyframe, revision: revision, maximumBytes: limit)) == true
             if accepted {
                 directKeyframeRequested = false
                 return (true, false)
             }
-            return (false, claimDirectKeyframeLocked())
+            // A completed pull is not new demand. Let the worker handle the next pull,
+            // or recover here only when a consumer is actually waiting for a picture.
+            return (false, frames.hasWaitingConsumer && claimDirectKeyframeLocked())
         }
     }
 

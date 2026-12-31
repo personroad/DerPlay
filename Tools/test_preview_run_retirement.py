@@ -72,6 +72,8 @@ final class Host {
     func admit(){sessionID=UUID();precondition(runtime.sessions.admit(id:sessionID,connection:Resource(),session:Resource()))}
     var onVideo:((Data,Int,[Range<Int>]?) -> Void)?
     var recoveries = 0
+    var diagnosticMainDelay = 0.0, diagnosticMainWork = 0.0
+    var diagnosticPreviewSubmitted = 0
     func requestKeyFrameOnQueue(reason: String) { recoveries += 1 }
     struct Frame { let annexBUnitRanges: [Range<Int>]? = nil }
     func enqueue(_ number:UInt8) {
@@ -79,6 +81,7 @@ final class Host {
         let delivery=runtime.sessions.deliveryLifetime(id:sessionID)!
         let frame = Frame()
         guard previewFlow.admit(isKeyFrame:true) == .deliver else { return }
+        let mainQueuedAt = ProcessInfo.processInfo.systemUptime
 '''+block+r'''
     }
     func stop(){runtime.stop(cancelListener:{_ in},resetBeforeOutputs:{},resetAfterOutputs:{previewFlow.resetRun()},cancelConnection:{_ in},stopSession:{_ in})}
@@ -145,6 +148,13 @@ final class Host {
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
         host.queue.sync {precondition(host.previewFlow.inFlight==0 && host.recoveries==1)}
         precondition(seen.last==40)
+        // Completed submissions only, not attempted or retired callbacks.
+        host.queue.sync {precondition(host.diagnosticPreviewSubmitted==8 && host.diagnosticMainDelay>0 && host.diagnosticMainWork>=0)}
+        host.onVideo=nil
+        host.queue.sync {host.enqueue(80)}
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+        host.queue.sync {precondition(host.diagnosticPreviewSubmitted==8 && host.previewFlow.inFlight==0)}
+        print("PASS: release-visible main timing counts only eight live submitted callbacks")
         print("PASS: main-queue block bounds IDR backlog, one drain recovery, no retired-run recovery")
         print("PASS: same-run session retirement discards queued preview, legacy EOF retains media")
         print("PASS: actual source-selection branch rejects absent/incompatible source before outputs, valid source starts; real preview code suppresses retired runs and balances every admission")

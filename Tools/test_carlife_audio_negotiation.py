@@ -300,6 +300,8 @@ private final class Output {
     var parameters = VideoParameterSets(codec: .h264)
     var running = true
     var ready = false
+    var retiredVideoQueues = 0
+    func retireQueuedVideo() { retiredVideoQueues += 1 }
     func refreshProjectionReadiness() { ready = session?.projectionReady == true }
     func log(_ message: String) {}
     func state(_ message: String) {}
@@ -442,6 +444,7 @@ func runFixture(on queue: DispatchQueue) {
 
     // Match the log order: a video socket failure while the same control and audio sockets remain.
     output.disconnect(session, oldVideo)
+    precondition(output.retiredVideoQueues == 1)
     precondition(output.negotiationCurrent(session.id))
     precondition(output.session === session && session.authenticated && !output.ready)
     let buffer = AVAudioPCMBuffer()
@@ -484,6 +487,7 @@ func runFixture(on queue: DispatchQueue) {
     session.attach(newVideo)
     session.linkReady(newVideo)
     output.disconnect(session, oldVideo) // A stale callback cannot retire the replacement.
+    precondition(output.retiredVideoQueues == 1)
     session.receiveStart(from: 2)
     session.video(picture: [idr], keyframe: true, parameterSets: [sps, pps])
     precondition(!session.projectionReady && session.packets.count == 3)
@@ -508,6 +512,7 @@ func runFixture(on queue: DispatchQueue) {
     precondition(session.audioCommands.suffix(3).elementsEqual([0x00030002, 0x00030001, 0x00030006]))
     precondition(session.audio(buffer, stream: 102, queue: queue, onWrite: { _ in }) == "callOwnsPlayback")
     output.disconnect(session, newVideo)
+    precondition(output.retiredVideoQueues == 2)
     precondition(!session.projectionReady && session.callPlaybackReady)
     precondition(session.audio(buffer, stream: 100, queue: queue, callID: call, onWrite: { _ in }) == nil)
     session.endCallPlayback(staleCall)
@@ -589,6 +594,7 @@ func runFixture(on queue: DispatchQueue) {
     session.startVoiceMic(owner: staleCall, rate: 48_000, sink: { _ in },
                           on: queue, callUnavailable: fallback, onUnavailable: {})
     output.disconnect(session, vr)
+    precondition(output.retiredVideoQueues == 2)
     precondition(fallbackReasons.count == 2 && session.voiceOwner == nil && session.projectionReady)
     precondition(output.session === session && command.connection.cancellations == 0)
     let replacementVR = Link(5)
@@ -598,6 +604,7 @@ func runFixture(on queue: DispatchQueue) {
     session.stopVoice(owner: call)
     precondition(fallbackReasons.count == 2 && session.callMicDeadline == nil && session.controlCommands.last == 0x00010023)
     output.disconnect(session, command)
+    precondition(output.retiredVideoQueues == 3)
     precondition(!output.negotiationCurrent(session.id))
     precondition(output.session == nil && nextVideo.connection.cancellations == 1)
     precondition(audio.connection.cancellations == 1)
@@ -609,6 +616,7 @@ func runFixture(on queue: DispatchQueue) {
     output.session = unverified
     precondition(output.negotiationCurrent(unverified.id) && !output.negotiationCurrent(session.id))
     output.disconnect(unverified, initialVideo)
+    precondition(output.retiredVideoQueues == 4)
     precondition(output.session == nil && initialControl.connection.cancellations == 1)
     print("PASS: readiness, video isolation, microphone PCM, timeout, VR loss and hangup")
 }

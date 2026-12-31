@@ -27,29 +27,25 @@ final class NativeReceiver {
     func setLocalVideoEnabled(_ enabled: Bool) {
         queue.async { [weak self] in self?.previewFlow.setEnabled(enabled) }
     }
-    #if DEBUG
+    // Reuse the old performance window in release builds. Source FPS/bytes/gaps
+    // already belong to ProjectionVideoDiagnostics; do not sample CPU per window here.
     private var diagnosticStarted = ProcessInfo.processInfo.systemUptime
-    private var diagnosticCPU = TailingPerformanceDiagnostics.cpuTime()
-    private var diagnosticFrames = 0, diagnosticBytes = 0
-    private var diagnosticPreviousArrival: Double?
-    private var diagnosticGap = 0.0, diagnosticWork = 0.0, diagnosticMainDelay = 0.0, diagnosticMainWork = 0.0
-    private func recordPerformance(arrival: Double, bytes: Int, work: Double) {
-        diagnosticFrames += 1; diagnosticBytes += bytes
-        if let previous = diagnosticPreviousArrival { diagnosticGap = max(diagnosticGap, arrival - previous) }
-        diagnosticPreviousArrival = arrival; diagnosticWork = max(diagnosticWork, work)
-        let elapsed = arrival - diagnosticStarted
-        guard elapsed >= 5 else { return }
-        let cpu = TailingPerformanceDiagnostics.cpuTime()
-        log(String(format: CWL("接收性能：输入 %.1f FPS / %.0f KiB/s，最大帧间隔 %.0f ms，转发最大 %.1f ms，本机队列 %d，主线程排队/处理最大 %.1f/%.1f ms，CPU %.0f%%（单核100%%），热状态 %d，低电量模式 %d"),
-            Double(diagnosticFrames) / elapsed, Double(diagnosticBytes) / elapsed / 1024,
-            diagnosticGap * 1000, diagnosticWork * 1000, previewFlow.inFlight,
-            diagnosticMainDelay * 1000, diagnosticMainWork * 1000,
-            (cpu - diagnosticCPU) / elapsed * 100, ProcessInfo.processInfo.thermalState.rawValue,
-            ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 : 0))
-        diagnosticStarted = arrival; diagnosticCPU = cpu; diagnosticFrames = 0; diagnosticBytes = 0
-        diagnosticGap = 0; diagnosticWork = 0; diagnosticMainDelay = 0; diagnosticMainWork = 0
+    private var diagnosticWork = 0.0, diagnosticMainDelay = 0.0, diagnosticMainWork = 0.0
+    private var diagnosticPreviewPeak = 0, diagnosticPreviewSubmitted = 0
+    private func resetPerformance(now: TimeInterval) {
+        diagnosticStarted = now
+        diagnosticWork = 0; diagnosticMainDelay = 0; diagnosticMainWork = 0
+        diagnosticPreviewPeak = 0; diagnosticPreviewSubmitted = 0
     }
-    #endif
+    private func recordPerformance(now: TimeInterval, work: Double) {
+        diagnosticWork = max(diagnosticWork, work)
+        diagnosticPreviewPeak = max(diagnosticPreviewPeak, previewFlow.inFlight)
+        guard now - diagnosticStarted >= 5 else { return }
+        log(String(format: "DerPlay video preview receiverWorkMaxMs=%.1f previewQueuePeak=%d previewSubmitted=%d mainQueueMaxMs=%.1f mainSubmitMaxMs=%.1f",
+            diagnosticWork * 1000, diagnosticPreviewPeak, diagnosticPreviewSubmitted,
+            diagnosticMainDelay * 1000, diagnosticMainWork * 1000))
+        resetPerformance(now: now)
+    }
     private var keyFrameRecovery = KeyFrameRecovery()
     private var touchDiagnostics = ProjectionTouchDiagnostics()
     private var inputState = ProjectionInputState(contactCount: ProjectionDisplayCompatibility.touchContacts)
@@ -1382,12 +1378,7 @@ final class NativeReceiver {
             verifiedControlSessionID = nil
             retireCarLinkPairing(run: retiringRun)
         }, resetAfterOutputs: {
-            #if DEBUG
-            diagnosticStarted = ProcessInfo.processInfo.systemUptime
-            diagnosticCPU = TailingPerformanceDiagnostics.cpuTime()
-            diagnosticFrames = 0; diagnosticBytes = 0; diagnosticPreviousArrival = nil
-            diagnosticGap = 0; diagnosticWork = 0; diagnosticMainDelay = 0; diagnosticMainWork = 0
-            #endif
+            resetPerformance(now: ProcessInfo.processInfo.systemUptime)
             previewFlow.resetRun(); keyFrameRecovery.resetRun()
             inputState.resetRun()
             touchDiagnostics.drain().forEach(log)
@@ -1851,16 +1842,18 @@ final class NativeReceiver {
                     now: ProcessInfo.processInfo.systemUptime) { self.log(summary) }
             }
         }
-        source.onFrame = { [weak self, weak media, weak source] frame in
+        source.onFrame = { [weak self, weak media] frame in
             guard let self, let media, isCurrent() else { return }
             self.lastProjectionPictureAt = DispatchTime.now().uptimeNanoseconds
             let data = frame.data
             let codec: VideoCodec = frame.codec == .h264 ? .h264 : .h265
-            #if DEBUG
-            let diagnosticArrival = source?.lastArrivalUptime ?? ProcessInfo.processInfo.systemUptime
-            defer { self.recordPerformance(arrival: diagnosticArrival, bytes: data.count,
-                work: ProcessInfo.processInfo.systemUptime - diagnosticArrival) }
-            #endif
+            let diagnosticArrival = ProcessInfo.processInfo.systemUptime
+            defer {
+                if self.runtime.isCurrent(previewRun), isCurrent() {
+                    let now = ProcessInfo.processInfo.systemUptime
+                    self.recordPerformance(now: now, work: now - diagnosticArrival)
+                }
+            }
             let keyframe = frame.isKeyFrame
             if keyframe, !reportedProjectionVideo, let projectionVideoReady {
                 reportedProjectionVideo = true
@@ -1878,16 +1871,15 @@ final class NativeReceiver {
             case .skip: return
             case .deliver: break
             }
+            let mainQueuedAt = ProcessInfo.processInfo.systemUptime
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 let current = self.runtime.isCurrent(previewRun) && delivery.isMediaCurrent
-                #if DEBUG
                 let mainStarted = ProcessInfo.processInfo.systemUptime
-                #endif
-                if current { self.onVideo?(data, codec, frame.annexBUnitRanges) }
-                #if DEBUG
+                let submit = current ? self.onVideo : nil
+                submit?(data, codec, frame.annexBUnitRanges)
+                let submitted = submit != nil
                 let mainElapsed = ProcessInfo.processInfo.systemUptime - mainStarted
-                #endif
                 self.queue.async { [weak self] in
                     guard let self else { return }
                     // The existing backlog counts every queued delivery across run
@@ -1897,11 +1889,10 @@ final class NativeReceiver {
                         // The current run alone owns the deferred recovery request.
                         self.requestKeyFrameOnQueue(reason: CWL("本机显示积压"))
                     }
-                    #if DEBUG
-                    guard current, self.runtime.isCurrent(previewRun) else { return }
-                    self.diagnosticMainDelay = max(self.diagnosticMainDelay, mainStarted - diagnosticArrival)
+                    guard submitted, self.runtime.isCurrent(previewRun), delivery.isMediaCurrent else { return }
+                    self.diagnosticMainDelay = max(self.diagnosticMainDelay, mainStarted - mainQueuedAt)
                     self.diagnosticMainWork = max(self.diagnosticMainWork, mainElapsed)
-                    #endif
+                    self.diagnosticPreviewSubmitted += 1
                 }
             }
         }

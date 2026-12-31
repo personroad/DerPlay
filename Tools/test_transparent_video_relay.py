@@ -57,7 +57,7 @@ final class Harness {
         enum State {case transmitting}
         func publishAutomotiveState(_ state:State){}
         func reportVideoSubmitted(){}
-        func nextEncodedFrame(at:Double,forceKeyframe:Bool)->H264EncodedFrame?{c.recover += 1;precondition(forceKeyframe);return H264EncodedFrame(data:Data([7]),isKeyframe:true)}
+        func nextEncodedFrame(at:Double,forceKeyframe:Bool,genericRevision:Int?=nil)->H264EncodedFrame?{c.recover += 1;precondition(forceKeyframe);return H264EncodedFrame(data:Data([7]),isKeyframe:true)}
         for _ in 0..<1 {
 '''+branch+'''
             _ = try conn.submitH264(result.data,keyframe:result.isKeyframe,openCfMotoRevision:revision)

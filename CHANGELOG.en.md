@@ -1,3 +1,9 @@
+## 0.9.9 Build279
+
+- Consume each fresh generic EasyConn fallback image once; isolate media revisions and require an actual waiting consumer for producer-side overflow recovery.
+- Reuse bounded release preview timing instead of duplicate DEBUG statistics.
+- Retire old CarLife video workers and queues at connection boundaries. Preserve pause semantics, native negotiation and required compatibility. Apple Full/device validation pending.
+
 ## 0.9.9 Build278
 
 - Bound local preview IDR backlog at the existing 12-delivery limit; recover only after drain.

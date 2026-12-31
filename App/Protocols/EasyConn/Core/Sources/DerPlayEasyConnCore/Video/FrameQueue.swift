@@ -44,6 +44,7 @@ public final class FrameQueue: @unchecked Sendable {
     /// Frames dropped while the keyframe gate was closed.
     public var gatedDropCount: Int { lock.lock(); defer { lock.unlock() }; return _gatedDrops }
     public var pendingCount: Int { lock.lock(); defer { lock.unlock() }; return items.count }
+    public var hasWaitingConsumer: Bool { lock.withLock { !waiters.isEmpty } }
     /// A single locked snapshot of queued payloads (excludes in-flight and cached IDR).
     public var pendingPayload: (frames: Int, bytes: Int) {
         lock.withLock { (items.count, items.reduce(0) { $0 + $1.accessUnit.count }) }
