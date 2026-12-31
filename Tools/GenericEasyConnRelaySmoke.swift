@@ -55,7 +55,7 @@ struct GenericEasyConnRelaySmoke {
                     precondition((try! AnnexB.units(in: bytes)).contains { VideoCodec.h264.nalType($0) == 5 } == idr)
                     directBytes.append(bytes); directFrames += 1
                     return true
-                }, retireDirectReferences: { resets += 1 })
+                }, retireDirectReferences: { resets += 1 }, nalRanges: try AnnexB.unitRanges(in: accessUnit))
             if case .incompatible(let reason) = result { preconditionFailure(reason) }
             precondition(!direct.hasFrame && direct.pop() == nil, "native path retained a second FIFO")
         }

@@ -114,8 +114,19 @@ public struct ProjectionVideoFrame: Sendable {
     /// Never substitute an arrival clock for a source PTS.
     public let presentationTimeNanoseconds: UInt64?
     public let isKeyFrame: Bool
+    /// Optional source-validated Annex-B NAL ranges, in the indices of this exact
+    /// immutable data value. Nil means no reusable scan. Not a wire field, and
+    /// not retained by GOP or decoder buffers. Other producers use the old initializer.
+    public let annexBUnitRanges: [Range<Int>]?
 
     public init(data: Data, codec: ProjectionVideoCodec, presentationTimeNanoseconds: UInt64?, isKeyFrame: Bool) {
+        self.init(data: data, codec: codec, presentationTimeNanoseconds: presentationTimeNanoseconds,
+                  isKeyFrame: isKeyFrame, annexBUnitRanges: nil)
+    }
+
+    public init(data: Data, codec: ProjectionVideoCodec, presentationTimeNanoseconds: UInt64?, isKeyFrame: Bool,
+                annexBUnitRanges: [Range<Int>]?) {
+        self.annexBUnitRanges = annexBUnitRanges
         self.data = data
         self.codec = codec
         self.presentationTimeNanoseconds = presentationTimeNanoseconds

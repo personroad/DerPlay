@@ -37,6 +37,32 @@ public enum AnnexB {
         return ranges
     }
 
+    /// Reuse a scan only from the trusted producer of this exact immutable AU.
+    /// Bounds/order checks avoid unsafe indexing; missing or inconsistent metadata
+    /// falls back to the original full scanner. This is not a parser for arbitrary
+    /// externally supplied metadata. No payload or cross-frame state is retained.
+    public static func unitRanges(in data: Data, reusing sourceRanges: [Range<Int>]?) throws -> [Range<Int>] {
+        if let sourceRanges, !sourceRanges.isEmpty, data.count <= maximumUnitBytes {
+            var end = data.startIndex
+            var valid = true
+            for (index, range) in sourceRanges.enumerated() {
+                if range.isEmpty || range.lowerBound < end || range.upperBound > data.endIndex {
+                    valid = false; break
+                }
+                let gap = range.lowerBound - end
+                // Each gap must still contain the original three/four byte start
+                // code (the first may have leading zero bytes). No NAL body scan.
+                if gap < 3 || (index > 0 && gap > 4) || data[range.lowerBound - 1] != 1 ||
+                    !data[end..<(range.lowerBound - 1)].allSatisfy({ $0 == 0 }) {
+                    valid = false; break
+                }
+                end = range.upperBound
+            }
+            if valid, end == data.endIndex { return sourceRanges }
+        }
+        return try unitRanges(in: data)
+    }
+
     /// Rejects empty, out-of-bounds, or oversized ranges.
     private static func checkedRange(_ range: Range<Int>, in data: Data) throws -> Range<Int> {
         guard !range.isEmpty,

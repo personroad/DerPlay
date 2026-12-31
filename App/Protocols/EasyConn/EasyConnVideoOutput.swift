@@ -119,10 +119,24 @@ private struct GenericEasyConnH264Relay {
     mutating func append(_ accessUnit: Data, parameters: inout VideoParameterSets,
                          now: TimeInterval,
                          directSubmit: ((Data, Bool) -> Bool)? = nil,
-                         retireDirectReferences: (() -> Void)? = nil) -> Result {
+                         retireDirectReferences: (() -> Void)? = nil,
+                         nalRanges: [Range<Int>]? = nil) -> Result {
         do {
             let previous = parameters
-            let units = try AnnexB.units(in: accessUnit)
+            // Only the explicitly generic peer-evidence path borrows NAL slices.
+            // Named/legacy profiles retain their original standalone-unit parser.
+            let units: [Data]
+            if usePeerRateEvidence {
+                let ranges = try AnnexB.unitRanges(in: accessUnit, reusing: nalRanges)
+                units = try ranges.map { range in
+                    if VideoCodec.h264.parameterSet(firstByte: accessUnit[range.lowerBound]) != nil {
+                        return try AnnexB.unit(range, in: accessUnit)
+                    }
+                    return accessUnit[range]
+                }
+            } else {
+                units = try AnnexB.units(in: accessUnit)
+            }
             var picture: [Data] = []
             for unit in units {
                 if VideoCodec.h264.parameterSet(unit) != nil {
@@ -257,9 +271,9 @@ final class CfmotoOutput {
         next.start()
     }
 
-    func append(_ data: Data, codec: VideoCodec, keyframe: Bool) {
+    func append(_ data: Data, codec: VideoCodec, keyframe: Bool, nalRanges: [Range<Int>]? = nil) {
         guard codec == .h264 else { session?.dropUnsupportedVideo(); return }
-        session?.append(data, keyframe: keyframe)
+        session?.append(data, keyframe: keyframe, nalRanges: nalRanges)
     }
 
     // Called on the receiver owner queue for the generic EasyConn audio entries.
@@ -1127,7 +1141,7 @@ final class CfmotoOutput {
             if tracksVideo { videoDiagnostics.drop(.unsupportedCodec) }
         }
 
-        func append(_ data: Data, keyframe: Bool) {
+        func append(_ data: Data, keyframe: Bool, nalRanges: [Range<Int>]? = nil) {
             let arrivedAt = ProcessInfo.processInfo.systemUptime
             var firstFrame = false
             let directNative = profile.usesEasyConnCore && onGenericNegotiation != nil && !testPattern
@@ -1212,11 +1226,11 @@ final class CfmotoOutput {
                                 let admission = conn.offerDirectH264(frame, keyframe: idr, revision: revision)
                                 if admission.requestKeyframe { self.requestKeyframe() }
                                 return admission.accepted
-                            }, retireDirectReferences: { conn.retireDirectVideoReferences(revision: revision) })
+                            }, retireDirectReferences: { conn.retireDirectVideoReferences(revision: revision) }, nalRanges: nalRanges)
                         // An epoch can change during adaptation as well as before it.
                         guard conn.directNativeRevision == revision else { return }
                     } else {
-                        result = genericPxcRelay!.append(data, parameters: &parameters, now: now)
+                        result = genericPxcRelay!.append(data, parameters: &parameters, now: now, nalRanges: nalRanges)
                     }
                     if tracksVideo { videoDiagnostics.record(.adaptation, seconds: ProcessInfo.processInfo.systemUptime - now) }
                     if previousParameters != parameters { waitingForIDR = true }

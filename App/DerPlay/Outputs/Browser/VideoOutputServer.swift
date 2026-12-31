@@ -366,7 +366,7 @@ final class VideoOutputServer {
         }
     }
 
-    func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {
+    func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool, nalRanges: [Range<Int>]? = nil) {
         guard !accessUnit.isEmpty, isCurrent() else { return }
         let arrived = ProcessInfo.processInfo.systemUptime
         queue.async { [weak self] in
@@ -374,7 +374,7 @@ final class VideoOutputServer {
             let started = ProcessInfo.processInfo.systemUptime
             self.videoDiagnostics.ingress(bytes: accessUnit.count, at: arrived)
             self.videoDiagnostics.record(.queue, seconds: started - arrived)
-            self.appendOnQueue(accessUnit, codec: codec, adaptingAt: started)
+            self.appendOnQueue(accessUnit, codec: codec, adaptingAt: started, nalRanges: nalRanges)
             self.reportBrowserDiagnostics(now: ProcessInfo.processInfo.systemUptime)
         }
     }
@@ -927,13 +927,13 @@ final class VideoOutputServer {
 
     // MARK: Video
 
-    private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec, adaptingAt: TimeInterval? = nil) {
+    private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec, adaptingAt: TimeInterval? = nil, nalRanges: [Range<Int>]? = nil) {
         guard accessUnit.count <= 8 * 1024 * 1024 else {
             if adaptingAt != nil { videoDiagnostics.drop(.invalidInput) }
             return
         }
         let ranges: [Range<Int>]
-        do { ranges = try AnnexB.unitRanges(in: accessUnit) }
+        do { ranges = try AnnexB.unitRanges(in: accessUnit, reusing: nalRanges) }
         catch {
             if adaptingAt != nil { videoDiagnostics.drop(.invalidInput) }
             onLog?(CWL("浏览器输出忽略了无效视频数据：{1}", [String(describing: error.localizedDescription)])); return }
@@ -942,6 +942,7 @@ final class VideoOutputServer {
         picture.reserveCapacity(ranges.count)
         var changed = false
         var keyframe = false
+        var isPicture = false
         do {
             for range in ranges {
                 let first = accessUnit[range.lowerBound]
@@ -952,6 +953,8 @@ final class VideoOutputServer {
                 }
                 if codec.isRandomAccess(firstByte: first) { keyframe = true }
                 picture.append(range)
+                let type = codec.nalType(firstByte: first)
+                if codec == .h265 ? type <= 31 : (1...5).contains(type) || (19...21).contains(type) { isPicture = true }
             }
         } catch {
             onLog?(CWL("浏览器输出忽略了无效视频数据：{1}", [String(describing: error.localizedDescription)]))
@@ -979,10 +982,6 @@ final class VideoOutputServer {
         let sample: Data
         do { sample = try AnnexB.lengthPrefixed(picture, in: accessUnit) }
         catch { onLog?(CWL("视频帧转换失败：{1}", [String(describing: error.localizedDescription)])); return }
-        let isPicture = picture.contains {
-            let type = codec.nalType(firstByte: accessUnit[$0.lowerBound])
-            return codec == .h265 ? type <= 31 : (1...5).contains(type) || (19...21).contains(type)
-        }
         let frame = Frame(sample: sample, keyframe: keyframe, arrivalUs: Self.nowUs(),
                           pictureFormat: isPicture ? (observedPictureFormat ?? .init(codec: codec.displayName, width: nil, height: nil)) : nil)
         if let adaptingAt { videoDiagnostics.record(.adaptation, seconds: ProcessInfo.processInfo.systemUptime - adaptingAt) }

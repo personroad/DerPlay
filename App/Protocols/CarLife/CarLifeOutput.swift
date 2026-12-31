@@ -209,10 +209,11 @@ final class CarLifeOutput {
         let data: Data
         let codec: VideoCodec
         let receivedAt: DispatchTime
+        let nalRanges: [Range<Int>]?
     }
 
-    func append(_ accessUnit: Data, codec: VideoCodec) {
-        let frame = QueuedVideo(data: accessUnit, codec: codec, receivedAt: .now())
+    func append(_ accessUnit: Data, codec: VideoCodec, nalRanges: [Range<Int>]? = nil) {
+        let frame = QueuedVideo(data: accessUnit, codec: codec, receivedAt: .now(), nalRanges: nalRanges)
         let worker = videoIngressLock.withLock { () -> UUID? in
             videoDiagnostics.ingress(bytes: accessUnit.count,
                                      at: Double(frame.receivedAt.uptimeNanoseconds) / 1_000_000_000)
@@ -255,7 +256,7 @@ final class CarLifeOutput {
             }
             guard let (frame, dropped) = job else { return }
             if dropped { self.session?.retireVideoIngressBacklog() }
-            self.appendOnQueue(frame.data, codec: frame.codec, receivedAt: frame.receivedAt)
+            self.appendOnQueue(frame.data, codec: frame.codec, receivedAt: frame.receivedAt, nalRanges: frame.nalRanges)
             // Give socket input, audio and the lifecycle queue a turn between pictures.
             self.scheduleVideo(worker)
         }
@@ -710,7 +711,7 @@ final class CarLifeOutput {
 
     // MARK: Video
 
-    private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec, receivedAt: DispatchTime) {
+    private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec, receivedAt: DispatchTime, nalRanges: [Range<Int>]? = nil) {
         guard running else { return }
         let started = DispatchTime.now()
         videoDiagnostics.record(.queue, seconds: Double(started.uptimeNanoseconds - receivedAt.uptimeNanoseconds) / 1_000_000_000)
@@ -719,7 +720,7 @@ final class CarLifeOutput {
             if !warnedCodec { warnedCodec = true; log(CWL("CarLife 只支持 H.264，当前 CarPlay 输出 {1}，已忽略画面", [String(describing: codec.displayName)])) }
             return
         }
-        guard let units = try? AnnexB.units(in: accessUnit), !units.isEmpty else {
+        guard let ranges = try? AnnexB.unitRanges(in: accessUnit, reusing: nalRanges), !ranges.isEmpty else {
             videoDiagnostics.drop(.invalidInput)
             // A malformed access unit may contain a reference picture. Resume
             // only at a decoder entry point rather than forwarding dependent frames.
@@ -730,13 +731,20 @@ final class CarLifeOutput {
         var picture: [Data] = []
         var keyframe = false
         var changed = false
-        for unit in units {
-            if codec.parameterSet(unit) != nil {
+        for range in ranges {
+            let first = accessUnit[range.lowerBound]
+            if codec.parameterSet(firstByte: first) != nil {
+                // Stored SPS/PPS must not retain the full source AU.
+                guard let unit = try? AnnexB.unit(range, in: accessUnit) else {
+                    videoDiagnostics.drop(.invalidInput); session?.retireVideoIngressBacklog(); return
+                }
                 if parameters.absorb(unit) { changed = true }
                 continue
             }
-            if codec.isRandomAccess(unit) { keyframe = true }
-            picture.append(unit)
+            if codec.isRandomAccess(firstByte: first) { keyframe = true }
+            // Synchronous Session.video reads only the first byte/count and
+            // appends the slice into its final packet. No standalone NAL copy.
+            picture.append(accessUnit[range])
         }
         // A new configuration invalidates the old prediction chain, including
         // the parameter sets cached by legacy receivers. Drain old TCP writes

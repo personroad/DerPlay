@@ -19,12 +19,13 @@ final class ReceiverVideoSourceAdapter: ProjectionVideoFrameSourcePort {
             #if DEBUG
             lastArrivalUptime = arrived ?? ProcessInfo.processInfo.systemUptime
             #endif
-            let keyframe = (try? AnnexB.unitRanges(in: data))?.contains {
+            let ranges = try? AnnexB.unitRanges(in: data)
+            let keyframe = ranges?.contains {
                 codec.isRandomAccess(firstByte: data[$0.lowerBound])
             } ?? false
             if let arrived { onTiming?(data.count, codec, arrived, ProcessInfo.processInfo.systemUptime - arrived) }
             onFrame?(ProjectionVideoFrame(data: data, codec: codec == .h264 ? .h264 : .hevc,
-                presentationTimeNanoseconds: nil, isKeyFrame: keyframe))
+                presentationTimeNanoseconds: nil, isKeyFrame: keyframe, annexBUnitRanges: ranges))
         }
     }
 }

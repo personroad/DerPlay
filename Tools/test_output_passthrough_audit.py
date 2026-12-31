@@ -7,7 +7,7 @@ checks = {
     "App/H264Surface.swift": ["AVSampleBufferDisplayLayer", "AnnexB.lengthPrefixed"],
     "App/DerPlay/Outputs/Browser/VideoOutputServer.swift": ["AnnexB.lengthPrefixed", "FragmentedMP4.fragment"],
     "App/DerPlay/Outputs/Browser/FragmentedMP4.swift": ["func fragment(", "accessUnit"],
-    "App/Protocols/CarLife/CarLifeOutput.swift": ["AnnexB.units", "session.video("],
+    "App/Protocols/CarLife/CarLifeOutput.swift": ["AnnexB.unitRanges", "session.video("],
     "App/Protocols/CarLink/CarLinkDirect.swift": ["AnnexB.lengthPrefixed", "cw_clink_video("],
     "App/Protocols/CarLink/CarLinkRelay.swift": ["AnnexB.lengthPrefixed"],
 }

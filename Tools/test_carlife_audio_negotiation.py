@@ -128,7 +128,7 @@ assert "if dropped { self.session?.retireVideoIngressBacklog() }" in output
 assert 'func retireVideoIngressBacklog(reason: String = "sourceQueueLimit")' in video
 assert "skipVideo(reason: reason, pendingBytes:" in video
 append_video = part(output, "    private func appendOnQueue(", "    // MARK: Discovery")
-assert "!units.isEmpty else" in append_video
+assert "!ranges.isEmpty else" in append_video and "AnnexB.unitRanges(in: accessUnit, reusing: nalRanges)" in append_video
 assert append_video.index("videoDiagnostics.drop(.invalidInput)") < append_video.index("session?.retireVideoIngressBacklog()") < append_video.index("session.video(picture:")
 assert "targets = targets.filter { seenTargets.insert($0).inserted }" in output
 

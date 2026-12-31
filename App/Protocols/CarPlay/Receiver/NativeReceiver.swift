@@ -199,7 +199,7 @@ final class NativeReceiver {
     var onControlVerified: (() -> Void)?
     var onControlRetired: (() -> Void)?
     var onSourceVideoClosed: (() -> Void)?
-    var onVideo: ((Data, VideoCodec) -> Void)?
+    var onVideo: ((Data, VideoCodec, [Range<Int>]?) -> Void)?
     var onProjectionVideoReady: (() -> Void)?
     // Receiver queue only.
     private var lastProjectionPictureAt: UInt64?
@@ -1413,7 +1413,7 @@ final class NativeReceiver {
         guard !router.isRetired else { return router }
         let routeRun = generation
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.1"
-        func add(_ id: String, observer: Bool = false, _ receive: @escaping (NativeReceiver, Data, VideoCodec, Bool) -> Void) {
+        func addFrame(_ id: String, observer: Bool = false, _ receive: @escaping (NativeReceiver, ProjectionVideoFrame, VideoCodec) -> Void) {
             let callback: (ProjectionVideoFrame) -> Void = { [weak self] frame in
                 guard let self else { return }
                 let codec: VideoCodec
@@ -1423,7 +1423,7 @@ final class NativeReceiver {
                 case .jpeg: return // This CarPlay source never emits JPEG.
                 @unknown default: return // Do not route an unknown SDK codec as H.264/HEVC.
                 }
-                receive(self, frame.data, codec, frame.isKeyFrame)
+                receive(self, frame, codec)
             }
             if observer {
                 let registered = router.register(id: id, receive: callback)
@@ -1434,9 +1434,17 @@ final class NativeReceiver {
                 catch { preconditionFailure("Invalid bundled video provider: \(id): \(error)") }
             }
         }
+        // Dedicated/CarLink sinks keep their original data/codec/keyframe interface.
+        func add(_ id: String, observer: Bool = false, _ receive: @escaping (NativeReceiver, Data, VideoCodec, Bool) -> Void) {
+            addFrame(id, observer: observer) { owner, frame, codec in
+                receive(owner, frame.data, codec, frame.isKeyFrame)
+            }
+        }
         // Disabled browser output must not parse or cache every frame.
         if configuration.videoOutputPort != nil {
-            add("browser") { owner, data, codec, _ in owner.videoOutput.append(data, codec: codec, isCurrent: isMediaCurrent) }
+            addFrame("browser") { owner, frame, codec in
+                owner.videoOutput.append(frame.data, codec: codec, isCurrent: isMediaCurrent, nalRanges: frame.annexBUnitRanges)
+            }
             add("browser-first-video", observer: true) { owner, _, _, keyframe in
                 if keyframe, !owner.receivedBrowserVideo {
                     owner.receivedBrowserVideo = true
@@ -1476,7 +1484,13 @@ final class NativeReceiver {
             case .kove24:
                 add("kove24") { $0.kove24.append($1, codec: $2, keyframe: $3) }
             case .easyConn:
-                add("motorcyclePXC") { $0.motorcyclePXC.append($1, codec: $2, keyframe: $3) }
+                if profile.usesGenericEasyConnMedia {
+                    addFrame("motorcyclePXC") { owner, frame, codec in
+                        owner.motorcyclePXC.append(frame.data, codec: codec, keyframe: frame.isKeyFrame, nalRanges: frame.annexBUnitRanges)
+                    }
+                } else {
+                    add("motorcyclePXC") { $0.motorcyclePXC.append($1, codec: $2, keyframe: $3) }
+                }
             case .kove450RRH264:
                 add("motorcycle-kove450RR") { [weak media] owner, data, codec, keyframe in
                     guard let media, owner.koveVideoSource.accepts(media.outputVideoSourceID) else { return }
@@ -1508,7 +1522,9 @@ final class NativeReceiver {
             add("zxmoto") { owner, data, codec, keyframe in owner.zxmoto.append(data, codec: codec, keyframe: keyframe) }
         }
         if configuration.carLifeEnabled {
-            add("carLife") { owner, data, codec, _ in owner.carLife.append(data, codec: codec) }
+            addFrame("carLife") { owner, frame, codec in
+                owner.carLife.append(frame.data, codec: codec, nalRanges: frame.annexBUnitRanges)
+            }
         }
         if configuration.carLinkHeadUnitAddress != nil {
             add("carLinkDirect") { owner, data, codec, _ in owner.carLinkDirect.append(data, codec: codec) }
@@ -1870,7 +1886,7 @@ final class NativeReceiver {
                 #if DEBUG
                 let mainStarted = ProcessInfo.processInfo.systemUptime
                 #endif
-                if current { self.onVideo?(data, codec) }
+                if current { self.onVideo?(data, codec, frame.annexBUnitRanges) }
                 #if DEBUG
                 let mainElapsed = ProcessInfo.processInfo.systemUptime - mainStarted
                 #endif
@@ -1924,7 +1940,8 @@ final class NativeReceiver {
                     self.videoOutput.switchBrowserScreen(codec: codec, map: map, sourceID: media.outputVideoSourceID)
                 }
             }
-            let keyframe = changed || ((try? AnnexB.unitRanges(in: data))?.contains {
+            let ranges = try? AnnexB.unitRanges(in: data)
+            let keyframe = changed || (ranges?.contains {
                 codec.isRandomAccess(firstByte: data[$0.lowerBound])
             } ?? false)
             let adapted = ProcessInfo.processInfo.systemUptime
@@ -1933,7 +1950,7 @@ final class NativeReceiver {
             if let summary = selectedSourceDiagnostics.report(mode: map ? "source-map" : "source-main",
                 format: codec.displayName, now: adapted) { self.log(summary) }
             projectionFrames.publish(ProjectionVideoFrame(data: data, codec: codec == .h264 ? .h264 : .hevc,
-                presentationTimeNanoseconds: nil, isKeyFrame: keyframe))
+                presentationTimeNanoseconds: nil, isKeyFrame: keyframe, annexBUnitRanges: ranges))
         }, resumeMain: { [weak self, weak media, weak state] in
             guard let self, let media, let state, self.runtime.isCurrent(previewRun),
                   self.sessionManager.session(id: sessionID) === state, state.media === media else { return }

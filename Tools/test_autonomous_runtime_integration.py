@@ -67,6 +67,7 @@ final class CarPlayMediaSession: ReceiverSecondaryDisplayMedia {
 struct MotorcycleProfile: Equatable {
     enum Transport { case kove800XEY, kove24, easyConn, kove450RRH264, other }
     var transport: Transport
+    var usesGenericEasyConnMedia = false
     static let cfmoto800MTX = MotorcycleProfile(transport: .easyConn)
 }
 enum ZeehoProfile { case zeeho62, other }
@@ -90,21 +91,23 @@ struct ReceiverConfiguration {
     var carLinkRelayAddress: String?
 }
 struct Delivery: Equatable { let id: String; let data: Data; let codec: VideoCodec; let keyframe: Bool? }
-final class Recorder { var events: [Delivery] = [] }
+final class Recorder { var events: [Delivery] = []; var rangeEvents: [String] = [] }
 class RecordedOutput {
     let id: String; let recorder: Recorder
     init(_ id: String, _ recorder: Recorder) { self.id = id; self.recorder = recorder }
 }
 final class KeyframeOutput: RecordedOutput {
-    func append(_ data: Data, codec: VideoCodec, keyframe: Bool) {
+    func append(_ data: Data, codec: VideoCodec, keyframe: Bool, nalRanges: [Range<Int>]? = nil) {
+        if let nalRanges { precondition(nalRanges == (try! AnnexB.unitRanges(in: data))); recorder.rangeEvents.append(id) }
         recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: keyframe))
     }
 }
 final class PlainOutput: RecordedOutput {
-    func append(_ data: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool) {
-        if isCurrent() { append(data, codec: codec) }
+    func append(_ data: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool, nalRanges: [Range<Int>]? = nil) {
+        if isCurrent() { append(data, codec: codec, nalRanges: nalRanges) }
     }
-    func append(_ data: Data, codec: VideoCodec) {
+    func append(_ data: Data, codec: VideoCodec, nalRanges: [Range<Int>]? = nil) {
+        if let nalRanges { precondition(nalRanges == (try! AnnexB.unitRanges(in: data))); recorder.rangeEvents.append(id) }
         recorder.events.append(.init(id: id, data: data, codec: codec, keyframe: nil))
     }
 }
@@ -196,7 +199,8 @@ final class BMSSelectionFixture: NSObject {
         checkSource.connect(to: checkMedia)
         checkMedia.onVideo?(offset, .h264); checkMedia.onVideo?(malformed, .h264)
         precondition(checked.count == 2 && checked[0].data == data && checked[0].isKeyFrame)
-        precondition(checked[1].data == malformed && !checked[1].isKeyFrame)
+        precondition(checked[1].data == malformed && !checked[1].isKeyFrame && checked[1].annexBUnitRanges == nil)
+        precondition(checked[0].annexBUnitRanges == (try! AnnexB.unitRanges(in: offset)))
 
 
         // Actual provider selection and actual host's generation/identity gate through Core.
@@ -307,6 +311,8 @@ final class BMSSelectionFixture: NSObject {
         let receiver = NativeReceiver(), router = receiver.makeProjectionRouter(configuration: config, media: sourceMedia, isMediaCurrent: { true })
         router.publish(frames[2]); precondition(!receiver.receivedBrowserVideo && receiver.instrumentRecovery.lastVideoAt == nil)
         precondition(receiver.recorder.events.map(\.id) == expected)
+        precondition(receiver.recorder.rangeEvents == ["browser","carLife"])
+        receiver.recorder.rangeEvents.removeAll()
         precondition(receiver.recorder.events.first(where: { $0.id == "zxmoto" })?.keyframe == false)
         receiver.recorder.events.removeAll()
         router.publish(frames[0]); precondition(receiver.receivedBrowserVideo && receiver.instrumentRecovery.lastVideoAt != nil)
@@ -344,6 +350,14 @@ final class BMSSelectionFixture: NSObject {
         notifications.makeProjectionRouter(configuration:config,media:sourceMedia, isMediaCurrent: { true }).publish(frames[0])
         RunLoop.main.run(until:Date().addingTimeInterval(0.05))
         precondition(browserNotices==1 && instrumentNotices==1)
+        let generic = NativeReceiver(); var genericConfig = ReceiverConfiguration()
+        genericConfig.motorcycleProfile = .init(transport: .easyConn, usesGenericEasyConnMedia: true)
+        generic.makeProjectionRouter(configuration: genericConfig, media: sourceMedia, isMediaCurrent:{true}).publish(frames[0])
+        precondition(generic.recorder.rangeEvents == ["motorcyclePXC"])
+        let dedicated = NativeReceiver(); genericConfig.motorcycleProfile = .init(transport: .easyConn)
+        dedicated.makeProjectionRouter(configuration: genericConfig, media: sourceMedia, isMediaCurrent:{true}).publish(frames[0])
+        precondition(dedicated.recorder.rangeEvents.isEmpty && dedicated.recorder.events.count == 1)
+        print("PASS shared NAL ranges reach only generic external sinks; dedicated/CarLink original route unchanged")
         let disabled = NativeReceiver()
         let disabledRoute = disabled.makeProjectionRouter(configuration: .init(), media: sourceMedia, isMediaCurrent: { true })
         disabledRoute.publish(frames[0])
@@ -425,14 +439,21 @@ output_sources = {
     'carLife': ('CarLifeOutput', 'carLife'), 'carLinkDirect': ('CarLinkDirect', 'carLinkDirect'),
     'carLink': ('CarLinkRelay', 'carLinkRelay'),
 }
+def source_path(name):
+    relative = {'VideoOutputServer': 'DerPlay/Outputs/Browser/VideoOutputServer.swift',
+                'CfmotoOutput': 'Protocols/EasyConn/EasyConnVideoOutput.swift',
+                'CarLifeOutput': 'Protocols/CarLife/CarLifeOutput.swift',
+                'CarLinkDirect': 'Protocols/CarLink/CarLinkDirect.swift',
+                'CarLinkRelay': 'Protocols/CarLink/CarLinkRelay.swift'}
+    return APP / relative.get(name, name + '.swift')
 recorders = []
 for property_name, (file_name, output_id) in output_sources.items():
     if property_name == 'videoOutput':
-        assert 'func append(_ accessUnit: Data, codec: VideoCodec, isCurrent:' in (APP / (file_name + '.swift')).read_text()
+        assert 'func append(_ accessUnit: Data, codec: VideoCodec, isCurrent:' in source_path(file_name).read_text()
         recorders.append(f'    lazy var {property_name} = PlainOutput("{output_id}", recorder)')
         continue
-    signatures = set(re.findall(r'func append\(_ \w+: Data, codec: VideoCodec(, keyframe: Bool)?\)\s*\{',
-                                (APP / (file_name + '.swift')).read_text()))
+    signatures = set(re.findall(r'func append\(_ \w+: Data, codec: VideoCodec(, keyframe: Bool)?(?:, nalRanges: \[Range<Int>\]\? = nil)?\)\s*\{',
+                                source_path(file_name).read_text()))
     assert len(signatures) == 1, (file_name, signatures)
     recorder_type = 'KeyframeOutput' if signatures == {', keyframe: Bool'} else 'PlainOutput'
     recorders.append(f'    lazy var {property_name} = {recorder_type}("{output_id}", recorder)')

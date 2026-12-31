@@ -157,7 +157,7 @@ final class VideoOutputServer {
     var parameters = (codec: VideoCodec.h264, complete: true)
     let videoDiagnostics = ProjectionVideoDiagnostics()
     var width = 800, height = 480, fps = 30, viewerCount = 1
-    func appendOnQueue(_ data:Data,codec:VideoCodec,adaptingAt:TimeInterval?=nil){pictures.append(data)}
+    func appendOnQueue(_ data:Data,codec:VideoCodec,adaptingAt:TimeInterval?=nil,nalRanges:[Range<Int>]?=nil){pictures.append(data)}
     func stopOnQueue(){onTouches?("old-release",[]);browserAudio=false;refreshAudioDemand();lastAudioFormatByStream.removeAll();generation=UUID();stopped+=1}
 // TIMESTAMP
     func sendWebSocket(_ data:Data,opcode:Int,to:Client){wires.append(data);wireRecipients.append(to.id)}

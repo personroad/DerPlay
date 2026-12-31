@@ -41,7 +41,7 @@ final class Host {
  func sendJSON(_ message:[String:Any],to c:Client){c.messages.append(message)}
  func sendWebSocket(_ header:Data,payload:Data,opcode:UInt8,to c:Client,videoPicture:Bool=false,pictureFormat:OutputPictureSnapshot.Format?=nil){c.headers.append(header);c.packets.append(payload)}
  func add(_ c:Client,replay:Bool=false){clients[c.id]=c;if replay{replayGOP(to:c)}}
- func append(_ bytes:Data,codec:VideoCodec){appendOnQueue(bytes,codec:codec)}
+ func append(_ bytes:Data,codec:VideoCodec,nalRanges:[Range<Int>]?=nil){appendOnQueue(bytes,codec:codec,nalRanges:nalRanges)}
  func testCache(_ f:Frame){cache(f)}
  func probe(_ f:Frame,_ c:Client,raw:inout Data?){deliver(f,to:c,rawSample:&raw)}
  // ACTUAL
@@ -63,7 +63,7 @@ func pictures(_ path:String,_ codec:VideoCodec)throws->[[Data]]{
    h.add(raw);h.add(raw2);h.add(web);h.add(mse)
    var canonical=[Data](),expectedRaw=Data(),expectedMP4=Data()
    for (j,unit) in units.enumerated(){
-    h.append(annex(unit),codec:codec)
+    let au=annex(unit); h.append(au,codec:codec,nalRanges:try AnnexB.unitRanges(in:au))
     let f=h.gop.last!, expected=unit.filter{codec.parameterSet($0)==nil}
     let sample=try AnnexB.lengthPrefixed(expected)
     precondition(f.sample==sample && f.rawAnnexB()==annex(expected))

@@ -2021,7 +2021,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 self.log("\(instrument.displayName)回连后等待 App 回到前台恢复画面")
             }
         }
-        receiver.onVideo = { [weak self] data, codec in
+        receiver.onVideo = { [weak self] data, codec, nalRanges in
             guard let self, self.running else { return }
             // Nothing local is visible in the background without PiP: save the decoding work.
             // The browser output is fed before this callback and keeps running.
@@ -2032,7 +2032,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             let previousPresentation = self.videoSurface.reportedVideoPresentationSize
             let previousRaster = self.videoSurface.reportedVideoRaster
             do {
-                let queuedPicture = try self.videoSurface.enqueue(accessUnit: data, codec: codec)
+                let queuedPicture = try self.videoSurface.enqueue(accessUnit: data, codec: codec, nalRanges: nalRanges)
 
                 let geometryChanged = previousPresentation != self.videoSurface.reportedVideoPresentationSize ||
                     previousRaster != self.videoSurface.reportedVideoRaster

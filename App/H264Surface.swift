@@ -229,16 +229,25 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
 
     /// True only when this call appended a picture-bearing sample to the existing queue.
     /// This is not compositor/display readiness; parameter-only and recovery exits are false.
-    func enqueue(accessUnit: Data, codec: VideoCodec) throws -> Bool {
+    func enqueue(accessUnit: Data, codec: VideoCodec, nalRanges: [Range<Int>]? = nil) throws -> Bool {
         dispatchPrecondition(condition: .onQueue(.main))
         guard !suspended else { return false }
-        let units = try AnnexB.units(in: accessUnit)
+        let ranges = try AnnexB.unitRanges(in: accessUnit, reusing: nalRanges)
         if parameters?.codec != codec { parameters = VideoParameterSets(codec: codec); format = nil }
-        var picture: [Data] = []
+        var picture: [Range<Int>] = []
+        picture.reserveCapacity(ranges.count)
         var changed = false
-        for unit in units {
-            if codec.parameterSet(unit) != nil { if parameters!.absorb(unit) { changed = true } }
-            else { picture.append(unit) }
+        var keyframe = false
+        var isPicture = false
+        for range in ranges {
+            let first = accessUnit[range.lowerBound]
+            if codec.parameterSet(firstByte: first) != nil {
+                if parameters!.absorb(try AnnexB.unit(range, in: accessUnit)) { changed = true }
+            } else {
+                picture.append(range)
+                if codec.isRandomAccess(firstByte: first) { keyframe = true }
+                if DerPlayVideoInteractionPolicy.isPictureNALType(codec.nalType(firstByte: first), isHEVC: codec == .h265) { isPicture = true }
+            }
         }
         if changed || format == nil, let sets = parameters, sets.isComplete {
             let newFormat = try makeFormat(sets)
@@ -253,7 +262,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             checkingDisplaySince = nil
             if !awaitingKeyframe {
                 awaitingKeyframe = true
-                if !picture.contains(where: { codec.isRandomAccess($0) }) {
+                if !keyframe {
                     onKeyframeNeeded?(CWL("视频格式更新后等待关键帧"))
                 }
             }
@@ -266,7 +275,6 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             return false
         }
         let displayLayer = ensureDisplayLayerInstalled()
-        let keyframe = picture.contains { codec.isRandomAccess($0) }
         let now = ProcessInfo.processInfo.systemUptime
         if rendererNeedsRecovery {
             // During lock transitions the decoder may stay unavailable for a short time.
@@ -290,7 +298,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             guard keyframe else { return false }
             awaitingKeyframe = false
         }
-        let bytes = try AnnexB.lengthPrefixed(picture)
+        let bytes = try AnnexB.lengthPrefixed(picture, in: accessUnit)
         var block: CMBlockBuffer?
         var status = CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil,
             blockLength: bytes.count, blockAllocator: kCFAllocatorDefault, customBlockSource: nil,
@@ -308,9 +316,6 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         guard status == noErr, let sample else { throw ProtocolError.malformed(CWL("无法创建视频帧")) }
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) as? [NSMutableDictionary] {
             attachments.first?[kCMSampleAttachmentKey_DisplayImmediately] = true
-        }
-        let isPicture = picture.contains {
-            DerPlayVideoInteractionPolicy.isPictureNALType(codec.nalType($0), isHEVC: codec == .h265)
         }
         pending.append((sample, bytes.count, isPicture)); pendingBytes += bytes.count
         // Retain dependent compressed frames until the decoder is ready. Dropping

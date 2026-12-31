@@ -54,7 +54,7 @@ final class Output {
  var running=true, warnedCodec=false, session:Session?, parameters=VideoParameterSets(codec:.h264)
  let videoDiagnostics=Diagnostics()
  func log(_ msg:String) {}
- func append(_ bytes:Data,codec:VideoCodec = .h264){appendOnQueue(bytes,codec:codec,receivedAt:.now())}
+ func append(_ bytes:Data,codec:VideoCodec = .h264){appendOnQueue(bytes,codec:codec,receivedAt:.now(),nalRanges:try? AnnexB.unitRanges(in:bytes))}
  // INGRESS
 }
 func annex(_ units:[Data])->Data {units.reduce(into:Data()){ $0.append(contentsOf:[0,0,0,1]);$0.append($1)}}

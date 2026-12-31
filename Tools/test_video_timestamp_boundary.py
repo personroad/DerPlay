@@ -19,7 +19,7 @@ enum VideoCodec { case h264, h265
  func isRandomAccess(firstByte: UInt8) -> Bool { self == .h264 ? firstByte & 31 == 5 : (16...23).contains((firstByte >> 1) & 63) }
 }
 enum ProjectionVideoCodec { case h264, hevc }
-struct ProjectionVideoFrame { let data: Data; let codec: ProjectionVideoCodec; let presentationTimeNanoseconds: UInt64?; let isKeyFrame: Bool }
+struct ProjectionVideoFrame { let data: Data; let codec: ProjectionVideoCodec; let presentationTimeNanoseconds: UInt64?; let isKeyFrame: Bool; let annexBUnitRanges: [Range<Int>]? }
 protocol ProjectionVideoFrameSourcePort: AnyObject { var onFrame: ((ProjectionVideoFrame) -> Void)? { get set } }
 protocol ReceiverMediaSession: AnyObject { var onVideo: ((Data, VideoCodec) -> Void)? { get set } }
 final class Media: ReceiverMediaSession { var onVideo: ((Data, VideoCodec) -> Void)? }
@@ -36,6 +36,7 @@ precondition(frames.map { $0.data } == [config,idr,inter,hevc])
 precondition(frames.map { $0.isKeyFrame } == [false,true,false,true])
 precondition(frames.allSatisfy { $0.presentationTimeNanoseconds == nil })
 precondition(timing == 4)
+precondition(frames.allSatisfy { $0.annexBUnitRanges == (try! AnnexB.unitRanges(in: $0.data)) })
 accepted = false; media.onVideo?(idr, .h264)
 precondition(frames.count == 4 && timing == 4)
 print("PASS: actual adapter preserves order/data, keyframe classification, unknown PTS and retired-source rejection")
