@@ -20,6 +20,10 @@ final class ProjectionVideoDiagnostics: @unchecked Sendable {
         var writesOver50ms = 0
         var missedPulls = 0
         var pullDepth = 0
+        var handledPulls = 0
+        var pullsWithQueuedFrame = 0
+        var pullGap: TimeInterval?
+        var afterWriteGap: TimeInterval?
         var browserRTT: TimeInterval?
         var browserBufferedBytes: Int?
         var ingressGap: TimeInterval = 0
@@ -28,7 +32,7 @@ final class ProjectionVideoDiagnostics: @unchecked Sendable {
         var peaks: [Stage: TimeInterval] = [:]
         var drops: [Drop: Int] = [:]
         var hasEvents: Bool {
-            framesIn > 0 || writes > 0 || missedPulls > 0 || browserRTT != nil ||
+            framesIn > 0 || writes > 0 || missedPulls > 0 || handledPulls > 0 || browserRTT != nil ||
             browserBufferedBytes != nil || !drops.isEmpty || !peaks.isEmpty
         }
     }
@@ -37,6 +41,8 @@ final class ProjectionVideoDiagnostics: @unchecked Sendable {
     private var window = Window()
     private var windowStart: TimeInterval?
     private var lastIngress: TimeInterval?
+    private var lastHandledPull: TimeInterval?
+    private var lastCompletedGenericWrite: TimeInterval?
 
     func ingress(bytes: Int, at now: TimeInterval) {
         lock.withLock {
@@ -67,8 +73,9 @@ final class ProjectionVideoDiagnostics: @unchecked Sendable {
         lock.withLock { window.drops[reason, default: 0] += count }
     }
 
-    func written(bytes: Int, seconds: TimeInterval) {
+    func written(bytes: Int, seconds: TimeInterval, genericCompletionAt: TimeInterval? = nil) {
         lock.withLock {
+            if let genericCompletionAt { lastCompletedGenericWrite = genericCompletionAt }
             window.writes += 1
             window.bytesOut += bytes
             if seconds >= 0.05 { window.writesOver50ms += 1 }
@@ -76,10 +83,23 @@ final class ProjectionVideoDiagnostics: @unchecked Sendable {
         }
     }
 
-    func pullBacklog(_ pending: Int, now: TimeInterval) {
+    func pullBacklog(_ pending: Int, now: TimeInterval, genericQueuedFrames: Int? = nil) {
         lock.withLock {
             if windowStart == nil { windowStart = now }
             window.pullDepth = max(window.pullDepth, pending)
+            if let genericQueuedFrames {
+                window.handledPulls += 1
+                if genericQueuedFrames > 0 { window.pullsWithQueuedFrame += 1 }
+                if let lastHandledPull, now >= lastHandledPull {
+                    window.pullGap = max(window.pullGap ?? 0, now - lastHandledPull)
+                }
+                lastHandledPull = now
+                // Session-wide observation, not a per-socket network RTT or peer ACK.
+                if let completed = lastCompletedGenericWrite, now >= completed {
+                    window.afterWriteGap = max(window.afterWriteGap ?? 0, now - completed)
+                    lastCompletedGenericWrite = nil
+                }
+            }
         }
     }
 
@@ -105,6 +125,8 @@ final class ProjectionVideoDiagnostics: @unchecked Sendable {
             window = Window()
             windowStart = nil
             lastIngress = nil
+            lastHandledPull = nil
+            lastCompletedGenericWrite = nil
         }
     }
 
@@ -142,7 +164,11 @@ final class ProjectionVideoDiagnostics: @unchecked Sendable {
         let buffered = sample.browserBufferedBytes.map { " browserTxBufferedPeak=\($0)" } ?? ""
         let pulls = sample.pullDepth > 0 || sample.missedPulls > 0
             ? " pendingPullsPeak=\(sample.pullDepth) missedPulls=\(sample.missedPulls)" : ""
-        return "DerPlay video \(mode) \(format()) \(rates)\(writes) queuePeak=\(sample.queueDepth) pendingBytesPeak=\(sample.pendingBytes)\(rtt)\(buffered)\(pulls) \(stages) drops=\(drops.isEmpty ? "0" : drops)"
+        let genericPulls = sample.handledPulls > 0
+            ? " handled114=\(sample.handledPulls) queuedAt114=\(sample.pullsWithQueuedFrame)" +
+                (sample.pullGap.map { String(format: " handled114GapMaxMs=%.1f", $0 * 1_000) } ?? "") +
+                (sample.afterWriteGap.map { String(format: " writeToNext114MaxMs=%.1f", $0 * 1_000) } ?? "") : ""
+        return "DerPlay video \(mode) \(format()) \(rates)\(writes) queuePeak=\(sample.queueDepth) pendingBytesPeak=\(sample.pendingBytes)\(rtt)\(buffered)\(pulls)\(genericPulls) \(stages) drops=\(drops.isEmpty ? "0" : drops)"
     }
 }
 

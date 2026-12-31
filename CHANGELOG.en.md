@@ -1,3 +1,9 @@
+## 0.9.9 Build274
+
+- Generic EasyConn pulls cancel resolved timeout tasks after frame delivery or queue closure; preserve genuine timeout, NO_FRAME, FIFO/GOP bounds and local TCP completion.
+- Report handled 114 cadence, queued-at-pull count, completion-to-next-handled-pull interval and queued payload snapshots using the existing telemetry window.
+- Keep dedicated profiles, audio and native negotiation unchanged; device backlog and Apple Full acceptance remain pending.
+
 ## 0.9.9 Build273
 
 - CarLife music PCM retires an empty worker without an extra timer callback, retaining the next sample boundary.

@@ -19,7 +19,12 @@ public final class FrameQueue: @unchecked Sendable {
     private let lock = NSLock()
     private var items: [EncodedFrame] = []
     private var gateClosed = true
-    private var waiters: [(id: UInt64, cont: CheckedContinuation<EncodedFrame?, Never>)] = []
+    private struct Waiter {
+        let id: UInt64
+        let cont: CheckedContinuation<EncodedFrame?, Never>
+        let timeoutTask: Task<Void, Never>?
+    }
+    private var waiters: [Waiter] = []
     private var nextWaiterId: UInt64 = 1
     private var closed = false
     private var _lastKeyframe: EncodedFrame?
@@ -39,6 +44,10 @@ public final class FrameQueue: @unchecked Sendable {
     /// Frames dropped while the keyframe gate was closed.
     public var gatedDropCount: Int { lock.lock(); defer { lock.unlock() }; return _gatedDrops }
     public var pendingCount: Int { lock.lock(); defer { lock.unlock() }; return items.count }
+    /// A single locked snapshot of queued payloads (excludes in-flight and cached IDR).
+    public var pendingPayload: (frames: Int, bytes: Int) {
+        lock.withLock { (items.count, items.reduce(0) { $0 + $1.accessUnit.count }) }
+    }
     public var lastKeyframe: EncodedFrame? { lock.lock(); defer { lock.unlock() }; return _lastKeyframe }
     public var isGateClosed: Bool { lock.lock(); defer { lock.unlock() }; return gateClosed }
 
@@ -73,6 +82,7 @@ public final class FrameQueue: @unchecked Sendable {
         }
         if !waiters.isEmpty, items.isEmpty {
             let w = waiters.removeFirst()
+            w.timeoutTask?.cancel()
             deliver = (w.cont, frame)
         } else if items.count >= capacity || maximumBytes.map({ limit in
             items.reduce(frame.accessUnit.count) { $0 + $1.accessUnit.count } > limit
@@ -111,7 +121,7 @@ public final class FrameQueue: @unchecked Sendable {
     }
 
     /// Consumer side: next frame, or nil after `timeout` seconds (or when closed).
-    public func next(timeout: TimeInterval) async -> EncodedFrame? {
+    public func next(timeout: TimeInterval, cancelResolvedTimeout: Bool = false) async -> EncodedFrame? {
         let id: UInt64 = lock.withLock { () -> UInt64 in
             let v = nextWaiterId
             nextWaiterId &+= 1
@@ -130,12 +140,24 @@ public final class FrameQueue: @unchecked Sendable {
                 cont.resume(returning: nil)
                 return
             }
-            waiters.append((id, cont))
-            lock.unlock()
             let nanos = UInt64(max(0, timeout) * 1_000_000_000)
-            Task.detached { [weak self] in
-                try? await Task.sleep(nanoseconds: nanos)
-                self?.expireWaiter(id)
+            if cancelResolvedTimeout {
+                // Generic relay only: install the task under the same lock as the
+                // waiter so push/close can cancel it even if data arrives immediately.
+                let task = Task.detached { [weak self] in
+                    do { try await Task.sleep(nanoseconds: nanos) }
+                    catch { return } // cancelled sleep skips expiry; the ID check handles a deadline race
+                    self?.expireWaiter(id)
+                }
+                waiters.append(Waiter(id: id, cont: cont, timeoutTask: task))
+                lock.unlock()
+            } else {
+                waiters.append(Waiter(id: id, cont: cont, timeoutTask: nil))
+                lock.unlock()
+                Task.detached { [weak self] in
+                    try? await Task.sleep(nanoseconds: nanos)
+                    self?.expireWaiter(id)
+                }
             }
         }
     }
@@ -156,7 +178,10 @@ public final class FrameQueue: @unchecked Sendable {
         let ws = waiters
         waiters.removeAll()
         lock.unlock()
-        for w in ws { w.cont.resume(returning: nil) }
+        for w in ws {
+            w.timeoutTask?.cancel()
+            w.cont.resume(returning: nil)
+        }
     }
 
     /// Re-opens a closed queue (new media session) with the gate closed and no cached keyframe.

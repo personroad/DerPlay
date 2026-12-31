@@ -401,7 +401,8 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             guard !closed, failure == nil else { return nil }
             let pull = UUID()
             requests.append(pull)
-            transportDiagnostics.pullBacklog(requests.count, now: ProcessInfo.processInfo.systemUptime)
+            transportDiagnostics.pullBacklog(requests.count, now: ProcessInfo.processInfo.systemUptime,
+                genericQueuedFrames: rawGenericCanvas ? frames.pendingCount : nil)
             if startupPictureDeadline == nil {
                 startupPictureDeadline = ProcessInfo.processInfo.systemUptime + 15
             }
@@ -424,7 +425,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                     (startupPictureDeadline ?? 0) > ProcessInfo.processInfo.systemUptime
             }
             let interval = waitingForLive ? min(0.25, remaining) : remaining
-            if let frame = await queue.next(timeout: interval) {
+            if let frame = await queue.next(timeout: interval, cancelResolvedTimeout: rawGenericCanvas) {
                 let accepted = condition.withLock { () -> (valid: Bool, replacedStartup: Bool) in
                     guard !closed, failure == nil, mediaRevision == revision else { return (false, false) }
                     let entry = queueTimes[Int(frame.sequence % UInt64(queueTimes.count))]
@@ -519,7 +520,12 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             transportDiagnostics.drop(.writeBacklog, count: overflowDrops)
             reportedVideoOverflows = overflows
         }
-        transportDiagnostics.backlog(frames: frames.pendingCount)
+        if rawGenericCanvas {
+            let pending = frames.pendingPayload
+            transportDiagnostics.backlog(frames: pending.frames, bytes: pending.bytes)
+        } else {
+            transportDiagnostics.backlog(frames: frames.pendingCount)
+        }
         // The queue can reject the incoming P-frame on overflow and close its GOP gate.
         // Tell the existing sender to request native recovery rather than claim submission.
         return !rawGenericCanvas || !frames.isGateClosed
@@ -595,7 +601,8 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             guard !closed, sequence >= firstVideoSequence, sequence < nextVideoSequence else { return }
             if succeeded {
                 if rawGenericCanvas { directVideoWritten = true }
-                transportDiagnostics.written(bytes: payloadBytes, seconds: elapsed)
+                transportDiagnostics.written(bytes: payloadBytes, seconds: elapsed,
+                    genericCompletionAt: rawGenericCanvas ? ProcessInfo.processInfo.systemUptime : nil)
                 let entry = queueTimes[Int(sequence % UInt64(queueTimes.count))]
                 // A retired/overwritten metadata slot cannot prove the transmitted format.
                 if let inFlightPicture, inFlightPicture.sequence == sequence { outputPictures.record(inFlightPicture.format) }
