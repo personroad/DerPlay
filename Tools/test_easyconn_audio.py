@@ -47,6 +47,25 @@ stop = link[link.index("private func stopWiFiAudio("):link.index("private func d
 assert stop.index("await self.drainNavigationTail") < stop.index("PxcCmd.wifiAudioStop")
 
 
+# Build267: opt in only via the existing exact generic profile marker, no new protocol field.
+options = (ROOT / "App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore/Link/LinkOptions.swift").read_text()
+bridge = (ROOT / "App/Protocols/EasyConn/EasyConnPxcBridge.swift").read_text()
+profile = (ROOT / "App/VehicleProfiles/MotorcycleProfile.swift").read_text()
+assert "eventDrivenNavigationTail: Bool = false" in options
+assert "options.eventDrivenNavigationTail = rawGenericCanvas" in bridge
+assert "rawGenericCanvas: onGenericNegotiation != nil" in output
+assert "profile.usesGenericEasyConnMedia ?" in receiver
+assert "usesGenericEasyConnMedia: Bool { self == .easyConnGeneric || self == .automotiveEasyConn }" in profile
+assert "if options.eventDrivenNavigationTail" in tail and "await waitForNavigationWriter(audio, on: conn)" in tail
+assert tail.count("LinkIO.sleep(0.005)") == 1 and tail.index("} else {") < tail.index("LinkIO.sleep(0.005)")
+wait = link[link.index("private func waitForNavigationWriter("):link.index("private func drainNavigationTail(")]
+assert "withCheckedContinuation" in wait and "current.token == audio.token" in wait
+assert "current.navigationWriterWaiter = waiter" in wait and "if !current.writing" in wait
+assert "await conn.writeLock.release()" in link and "waiter?.resume(returning: audio.failed ? nil : audio.nextWriteAt)" in link
+assert "cancelNavigationWriterWaitLocked()" in link[link.index("func shutdown()"):link.index("var isAlive")]
+assert "cancelNavigationWriterWaitLocked()" in link[link.index("private func connectionEnded("):link.index("private func isOpen(")]
+
+
 def next_write(scheduled_ms: int, actual_start_ms: int) -> int:
     return max(scheduled_ms + 20, actual_start_ms + 10)
 

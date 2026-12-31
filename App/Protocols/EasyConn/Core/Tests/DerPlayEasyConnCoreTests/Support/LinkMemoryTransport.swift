@@ -135,6 +135,7 @@ final class LinkMemoryStream: ByteStream, @unchecked Sendable {
     private let closedFlag = Locked(false)
     /// Every byte written by this end (for assertions).
     let written = Locked(Data())
+    let beforeWrite = Locked<(@Sendable (Data) async throws -> Void)?>(nil)
 
     init(remoteHost: String, remotePort: UInt16, localPort: UInt16, inbound: LinkMemoryPipe, outbound: LinkMemoryPipe) {
         self.remoteHost = remoteHost
@@ -161,6 +162,7 @@ final class LinkMemoryStream: ByteStream, @unchecked Sendable {
 
     func write(_ data: Data) async throws {
         if isClosed { throw TransportError.closed }
+        if let hook = beforeWrite.current { try await hook(data) }
         try outbound.write(data)
         written.withLock { $0.append(data) }
     }
@@ -276,6 +278,7 @@ final class LinkMemoryNetwork: NetworkProvider, @unchecked Sendable {
     typealias EndpointHandler = @Sendable (LinkMemoryStream) -> Void
 
     let phoneHost: String
+    let phoneWriteHook = Locked<(@Sendable (Data) async throws -> Void)?>(nil)
     private let lock = NSLock()
     private var listeners: [UInt16: LinkMemoryListener] = [:]
     private var blockedPorts: Set<UInt16> = []
@@ -383,6 +386,7 @@ final class LinkMemoryNetwork: NetworkProvider, @unchecked Sendable {
         lock.unlock()
         guard let l, !l.isClosed else { throw TransportError.failed("connection refused :\(port)") }
         let (phoneSide, dashSide) = LinkMemoryStream.pair(aHost: phoneHost, aPort: port, bHost: host, bPort: remotePort)
+        phoneSide.beforeWrite.set(phoneWriteHook.current)
         guard l.enqueue(phoneSide) else { throw TransportError.failed("connection refused :\(port)") }
         return dashSide
     }

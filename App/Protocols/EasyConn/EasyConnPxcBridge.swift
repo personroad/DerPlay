@@ -179,6 +179,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         }
         let interfaces = InterfaceAddresses.current().filter { $0.ipv4 == localIP && $0.isUp && !$0.isLoopback }
         var options = linkOptions
+        options.eventDrivenNavigationTail = rawGenericCanvas
         // The existing exact generic-entry marker is true only for the two
         // automotive/general EasyConn relay routes, never named instruments.
         // Sparse native CarPlay output must not drive an instrument stall watchdog.

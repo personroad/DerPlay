@@ -103,6 +103,8 @@ final class LinkSession: @unchecked Sendable {
         var confirmed = false
         var pending = Data()
         var writing = false
+        // Single retiring type-1 writer waiter; accessed only under the session lock.
+        var navigationWriterWaiter: CheckedContinuation<UInt64?, Never>? = nil
         var failed = false
         var sent = false
         var chunkBytes: Int { sampleRate / 50 * channels * 2 }
@@ -286,6 +288,7 @@ final class LinkSession: @unchecked Sendable {
                        aux: [any ByteStream], hadMedia: Bool, recording: CarRecording?)? = withLock {
             guard alive else { return nil }
             alive = false
+            cancelNavigationWriterWaitLocked()
             defer {
                 tasks.removeAll()
                 listeners.removeAll()
@@ -562,6 +565,7 @@ final class LinkSession: @unchecked Sendable {
             guard connections.removeValue(forKey: conn.id) != nil else { return nil }
             conn.heartbeat?.cancel()
             conn.heartbeat = nil
+            if wifiAudio[1]?.connectionID == conn.id { cancelNavigationWriterWaitLocked() }
             wifiAudio = wifiAudio.filter { $0.value.connectionID != conn.id }
             var stopMedia = false
             if !conn.isControl {
@@ -765,11 +769,17 @@ final class LinkSession: @unchecked Sendable {
                         self.wifiAudio[type] = audio
                         return audio.nextWriteAt > now ? audio.nextWriteAt - now : 0
                     }
-                    guard let wait else { break }
+                    guard let wait else {
+                        self.abortNavigationWriterIfNeeded(type: type, attempt: attempt, frame: frame)
+                        break
+                    }
                     firstPCM = false
                     if wait > 0 {
                         do { try await Task.sleep(nanoseconds: wait) }
-                        catch { break }
+                        catch {
+                            self.abortNavigationWriterIfNeeded(type: type, attempt: attempt, frame: frame)
+                            break
+                        }
                     }
                 }
                 let lockRequestedAt = DispatchTime.now().uptimeNanoseconds
@@ -820,7 +830,12 @@ final class LinkSession: @unchecked Sendable {
                         next = nil
                         audio.writing = false
                     }
+                    let waiter = next == nil ? audio.navigationWriterWaiter : nil
+                    if next == nil { audio.navigationWriterWaiter = nil }
                     self.wifiAudio[type] = audio
+                    // Publish the final clock and state only after the actual write returned
+                    // and the connection write lock was released. No peer playback ACK implied.
+                    waiter?.resume(returning: audio.failed ? nil : audio.nextWriteAt)
                     return next
                 }
             }
@@ -909,18 +924,74 @@ final class LinkSession: @unchecked Sendable {
         }
     }
 
+    /// Called under the session lock, before the connection/session is removed.
+    private func cancelNavigationWriterWaitLocked() {
+        guard let waiter = wifiAudio[1]?.navigationWriterWaiter else { return }
+        wifiAudio[1]?.navigationWriterWaiter = nil
+        waiter.resume(returning: nil)
+    }
+
+    /// The generic writer can exit before reaching stream.write (e.g. cancelled pacing).
+    /// Release its waiter without claiming an unsent packet was completed.
+    private func abortNavigationWriterIfNeeded(type: Int, attempt: UInt64, frame: PxcFrame) {
+        guard options.eventDrivenNavigationTail, type == 1 else { return }
+        withLock {
+            guard var audio = wifiAudio[type], audio.started == attempt else { return }
+            let discarded = frame.payload.count + audio.pending.count
+            wifiAudioWindows[type]?.drops["writeDiscard", default: 0] += discarded / (audio.channels * 2)
+            audio.failed = true
+            audio.writing = false
+            audio.pending.removeAll()
+            let waiter = audio.navigationWriterWaiter
+            audio.navigationWriterWaiter = nil
+            wifiAudio[type] = audio
+            waiter?.resume(returning: nil)
+        }
+    }
+
+    /// Check and register atomically with the writer's state update, so completion
+    /// before registration cannot be lost. Only stopWiFiAudio's retiring task waits.
+    private func waitForNavigationWriter(_ audio: WiFiAudio, on conn: Connection) async -> UInt64? {
+        await withCheckedContinuation { waiter in
+            withLock {
+                guard alive, connections[conn.id] === conn, var current = wifiAudio[1],
+                      current.token == audio.token, current.retiring, !current.failed else {
+                    waiter.resume(returning: nil)
+                    return
+                }
+                if !current.writing {
+                    waiter.resume(returning: current.nextWriteAt)
+                } else {
+                    // Retirement admits exactly one stop task; never replace a waiter.
+                    guard current.navigationWriterWaiter == nil else {
+                        waiter.resume(returning: nil)
+                        return
+                    }
+                    current.navigationWriterWaiter = waiter
+                    wifiAudio[1] = current
+                }
+            }
+        }
+    }
+
     /// Finish the writer's in-flight packet, then send complete PCM slices and
     /// the final partial one at playback speed. Sleep outside the shared lock.
     private func drainNavigationTail(_ audio: WiFiAudio, on conn: Connection) async {
         var nextWriteAt: UInt64 = 0
-        while isOpen(conn) && audio.isCurrent() {
-            let current = withLock { wifiAudio[1] }
-            guard let current, current.token == audio.token, !current.failed else { return }
-            if !current.writing {
-                nextWriteAt = current.nextWriteAt
-                break
+        if options.eventDrivenNavigationTail {
+            guard audio.isCurrent(), let due = await waitForNavigationWriter(audio, on: conn) else { return }
+            nextWriteAt = due
+        } else {
+            // Preserve the existing behavior of named instruments and other non-generic routes.
+            while isOpen(conn) && audio.isCurrent() {
+                let current = withLock { wifiAudio[1] }
+                guard let current, current.token == audio.token, !current.failed else { return }
+                if !current.writing {
+                    nextWriteAt = current.nextWriteAt
+                    break
+                }
+                guard await LinkIO.sleep(0.005) else { return }
             }
-            guard await LinkIO.sleep(0.005) else { return }
         }
         while isOpen(conn) && audio.isCurrent() {
             let now = DispatchTime.now().uptimeNanoseconds

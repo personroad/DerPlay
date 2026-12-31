@@ -1,3 +1,9 @@
+## 0.9.9 Build267
+
+- Generic EasyConn navigation tail waits for the existing writer completion instead of 5 ms polling. Dedicated instrument paths retain the original behavior.
+- Preserve sample pacing, partial PCM tails, STOP ordering and call preemption; add Swift Core end-to-end regression coverage for blocked writes, failure, disconnect and same-source extension.
+- Apple SDK build, physical playback and performance verification remain pending.
+
 ## 0.9.9 Build266
 
 - Write local preview samples directly into the final CMBlockBuffer, removing the intermediate length-prefixed Data and its second full-payload copy. Preserve CoreMedia sample format, Host Clock timing, native display layer, format transitions and keyframe recovery.

@@ -93,6 +93,8 @@ public struct LinkOptions: Sendable {
     public var replyToEmptyVideoPull: Bool = false
     /// Ordinary EasyConn only: a live call owns type 4 until its real STOP/retirement.
     public var protectTelephonyLaneFromProgram: Bool = false
+    /// Generic relay only: await the navigation writer completion instead of polling.
+    public var eventDrivenNavigationTail: Bool = false
     /// Setup "Disable touchscreen": never advertise `supportScreenTouch` (wins over
     /// `LinkConfiguration.forceTouchscreen`). Not in `LinkConfiguration` (contract change requested).
     public var forceNonTouch: Bool = false
