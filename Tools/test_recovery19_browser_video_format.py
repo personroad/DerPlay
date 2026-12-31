@@ -9,29 +9,35 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 src = (root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 actual = src[src.index('    private func appendOnQueue('):src.index('    private var hasFreshBrowserGOP:')]
+frame_source = src[src.index('    private struct Frame {'):src.index('    /// Simultaneous viewers')] .replace('private struct Frame', 'struct Frame')
 fixture = r'''
 import Foundation
+#if !canImport(CoreMedia)
+extension VideoParameterSets { func encodedPresentationDimensions() -> CGSize? { nil } }
+#endif
+struct OutputPictureSnapshot { struct Format { let codec: String; let width: Int?; let height: Int? } }
 final class Client {
     enum Mode { case request, raw, webSocket }
     let id = UUID(), mode: Mode, streamStarted: Bool, waitingForIDR: Bool
     init(_ mode: Mode, active: Bool) { self.mode=mode; streamStarted=active && mode == .webSocket; waitingForIDR = !active }
 }
 final class Host {
-    struct Frame { let annexB: Data; let sample: Data; let keyframe: Bool; let arrivalUs: UInt64 }
+ // FRAME
     struct Diagnostics {
         enum Kind { case invalidInput, adaptation }
         func drop(_ kind: Kind) {}
         func record(_ kind: Kind, seconds: Double) {}
     }
-    let width=320, height=240, fps=30, maximumGOPBytes=24*1024*1024
+    let width=320, height=240, fps=30, maximumGOPBytes=12*1024*1024
     var parameters=VideoParameterSets(codec:.h264), format:FragmentedMP4.Format?, decoderRecord:Data?
     var gop:[Frame]=[], gopBytes=0, clients:[UUID:Client]=[:], closed:[UUID]=[], deliveries:[UUID:Int]=[:]
+    var observedPictureFormat: OutputPictureSnapshot.Format?
     var lastPictureUs:UInt64?, reportedStaleBrowserSource=false
     var onLog:((String)->Void)?, onKeyframeRequest:((String)->Void)?
     let videoDiagnostics=Diagnostics()
     static func nowUs()->UInt64 { DispatchTime.now().uptimeNanoseconds/1000 }
     func close(_ c:Client, reason:String?){closed.append(c.id);clients.removeValue(forKey:c.id)}
-    func deliver(_ f:Frame,to c:Client){deliveries[c.id,default:0]+=1}
+    func deliver(_ f:Frame,to c:Client,rawSample:inout Data?){deliveries[c.id,default:0]+=1}
     func add(_ mode:Client.Mode,active:Bool)->Client { let c=Client(mode,active:active);clients[c.id]=c;return c }
     func append(_ bytes:Data){appendOnQueue(bytes,codec:.h264)}
     // ACTUAL
@@ -92,7 +98,7 @@ with tempfile.TemporaryDirectory() as d:
     for i,profile in enumerate(('baseline','main')):
         path=p/f'{i}.h264';inputs.append(path)
         run('ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=320x240:rate=30','-frames:v','12','-c:v','libx264','-threads','1','-profile:v',profile,'-x264-params','aud=1:keyint=6:scenecut=0:repeat-headers=1:bframes=0','-f','h264',path)
-    (p/'Main.swift').write_text(fixture.replace('// ACTUAL',actual))
+    (p/'Main.swift').write_text(fixture.replace('// FRAME',frame_source).replace('// ACTUAL',actual))
     core=root/'Sources/DerPlayProtocolCore'
     run('swiftc','-parse-as-library','-swift-version','5','-warnings-as-errors',*[core/f'{n}.swift' for n in ('Binary','VideoCodec','AnnexB','Localization')],root/'App/DerPlay/Outputs/Browser/FragmentedMP4.swift',p/'Main.swift','-o',p/'test')
     print(run(p/'test',*inputs,p),end='')

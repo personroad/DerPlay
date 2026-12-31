@@ -93,8 +93,12 @@ enum FragmentedMP4 {
     }
 
     private static func matrix() -> Data {
-        be32(0x00010000) + be32(0) + be32(0) + be32(0) + be32(0x00010000) + be32(0)
-            + be32(0) + be32(0) + be32(0x40000000)
+        // Keep the exact ISO BMFF identity matrix bytes, without a long chain
+        // of overloaded Data additions that is expensive for Swift to type-check.
+        let words: [UInt32] = [0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000]
+        var data = Data(capacity: 36)
+        for word in words { data.append(be32(word)) }
+        return data
     }
 
     private static func fullBox(_ type: String, version: UInt8 = 0, flags: UInt32 = 0, body: Data) -> Data {

@@ -9,23 +9,29 @@ s=(root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
 body=s[s.index('    private func appendOnQueue('):s.index('    private var hasFreshBrowserGOP:')]
 native=(root/'Sources/DerPlayProtocolCore/ScreenStream.swift').read_text()
 parser='enum NativeConfiguration {\n'+native[native.index('    static func configuration('):]
+frame_source = s[s.index('    private struct Frame {'):s.index('    /// Simultaneous viewers')] .replace('private struct Frame', 'struct Frame')
 fixture=r'''
 import Foundation
+#if !canImport(CoreMedia)
+extension VideoParameterSets { func encodedPresentationDimensions() -> CGSize? { nil } }
+#endif
+struct OutputPictureSnapshot { struct Format { let codec: String; let width: Int?; let height: Int? } }
 final class Client {
  enum Mode {case request,raw,webSocket}
  let id=UUID(),mode:Mode,streamStarted:Bool,waitingForIDR:Bool
  init(_ mode:Mode){self.mode=mode;streamStarted=mode == .webSocket;waitingForIDR=false}
 }
 final class Host {
- struct Frame {let annexB:Data;let sample:Data;let keyframe:Bool;let arrivalUs:UInt64}
+ // FRAME
  struct Diagnostics {enum Kind {case invalidInput,adaptation};func drop(_ kind:Kind){};func record(_ kind:Kind,seconds:Double){}}
- let width=320,height=240,fps=30,maximumGOPBytes=24*1024*1024
+ let width=320,height=240,fps=30,maximumGOPBytes=12*1024*1024
  var parameters=VideoParameterSets(codec:.h264),format:FragmentedMP4.Format?,decoderRecord:Data?,gop=[Frame](),gopBytes=0,clients=[UUID:Client](),closed=[UUID]()
+ var observedPictureFormat: OutputPictureSnapshot.Format?
  var lastPictureUs:UInt64?,reportedStaleBrowserSource=false,onLog:((String)->Void)?,onKeyframeRequest:((String)->Void)?
  let videoDiagnostics=Diagnostics()
  static func nowUs()->UInt64{DispatchTime.now().uptimeNanoseconds/1000}
  func close(_ c:Client,reason:String?){clients.removeValue(forKey:c.id);closed.append(c.id)}
- func deliver(_ frame:Frame,to client:Client){}
+ func deliver(_ frame:Frame,to client:Client,rawSample:inout Data?){}
  func append(_ bytes:Data,codec:VideoCodec){appendOnQueue(bytes,codec:codec)}
  // ACTUAL
 }
@@ -59,7 +65,7 @@ func pictures(_ path:String)throws->[[Data]]{
      print("codec=\(format.codecString) \(host.parameters.summary)")
     }
     let expected=unit.filter{VideoCodec.h265.parameterSet($0)==nil};let lengthPrefixed=try AnnexB.lengthPrefixed(expected)
-    precondition(frame.sample==lengthPrefixed && frame.annexB==annex(expected))
+    precondition(frame.sample==lengthPrefixed && frame.rawAnnexB()==annex(expected))
     precondition(frame.keyframe == ((sequence-1)%6==0))
     mp4.append(FragmentedMP4.fragment(sequence:sequence,decodeTime:decode,duration:format.sampleDuration,accessUnit:frame.sample,keyframe:frame.keyframe))
     decode+=UInt64(format.sampleDuration);sequence+=1
@@ -69,7 +75,7 @@ func pictures(_ path:String)throws->[[Data]]{
   }
  }
 }
-'''.replace('// ACTUAL',body)+parser
+'''.replace('// FRAME',frame_source).replace('// ACTUAL',body)+parser
 
 def run(*args):return subprocess.check_output([str(x) for x in args],text=True)
 def hashes(p):return [x.rsplit(',',1)[-1].strip() for x in run('ffmpeg','-v','error','-i',p,'-f','framemd5','-').splitlines() if x and not x.startswith('#')]

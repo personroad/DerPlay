@@ -80,8 +80,28 @@ final class VideoOutputServer {
     }
     /// One cached access unit; `arrivalUs` is when CarWithin received it (monotonic µs).
     private struct Frame {
-        let annexB: Data; let sample: Data; let keyframe: Bool; let arrivalUs: UInt64
+        let sample: Data; let keyframe: Bool; let arrivalUs: UInt64
         let pictureFormat: OutputPictureSnapshot.Format?
+
+        /// Raw diagnostics need start codes, not AVCC/HVCC lengths. Both use four
+        /// bytes per NAL. Copy on write only for an admitted raw delivery; the
+        /// canonical sample in the GOP remains immutable.
+        func rawAnnexB() -> Data? {
+            var raw = sample
+            let valid = raw.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> Bool in
+                var offset = 0
+                while offset < bytes.count {
+                    guard bytes.count - offset >= 4 else { return false }
+                    let length = (Int(bytes[offset]) << 24) | (Int(bytes[offset + 1]) << 16)
+                        | (Int(bytes[offset + 2]) << 8) | Int(bytes[offset + 3])
+                    guard length > 0, length <= bytes.count - offset - 4 else { return false }
+                    bytes[offset] = 0; bytes[offset + 1] = 0; bytes[offset + 2] = 0; bytes[offset + 3] = 1
+                    offset += 4 + length
+                }
+                return offset > 0
+            }
+            return valid ? raw : nil
+        }
     }
 
     /// Simultaneous viewers (browser or raw). Extra viewers get 503.
@@ -145,7 +165,9 @@ final class VideoOutputServer {
     /// Frames from the latest random-access picture onward, so late viewers start at once.
     private var gop: [Frame] = []
     private var gopBytes = 0
-    private let maximumGOPBytes = 24 * 1024 * 1024
+    // Previously 24 MiB counted two equally sized representations. Keep
+    // exactly the old eviction boundary with one 12 MiB canonical payload.
+    private let maximumGOPBytes = 12 * 1024 * 1024
     private var width = 1280
     private var height = 720
     private var fps = 60
@@ -957,18 +979,18 @@ final class VideoOutputServer {
         let sample: Data
         do { sample = try AnnexB.lengthPrefixed(picture, in: accessUnit) }
         catch { onLog?(CWL("视频帧转换失败：{1}", [String(describing: error.localizedDescription)])); return }
-        let annexB: Data
-        do { annexB = try AnnexB.annexB(picture, in: accessUnit) }
-        catch { onLog?(CWL("视频帧转换失败：{1}", [String(describing: error.localizedDescription)])); return }
         let isPicture = picture.contains {
             let type = codec.nalType(firstByte: accessUnit[$0.lowerBound])
             return codec == .h265 ? type <= 31 : (1...5).contains(type) || (19...21).contains(type)
         }
-        let frame = Frame(annexB: annexB, sample: sample, keyframe: keyframe, arrivalUs: Self.nowUs(),
+        let frame = Frame(sample: sample, keyframe: keyframe, arrivalUs: Self.nowUs(),
                           pictureFormat: isPicture ? (observedPictureFormat ?? .init(codec: codec.displayName, width: nil, height: nil)) : nil)
         if let adaptingAt { videoDiagnostics.record(.adaptation, seconds: ProcessInfo.processInfo.systemUptime - adaptingAt) }
         cache(frame)
-        for client in Array(clients.values) { deliver(frame, to: client) }
+        // Share a transient raw representation across admitted raw viewers of
+        // this live frame, never retain it in the GOP.
+        var rawSample: Data?
+        for client in Array(clients.values) { deliver(frame, to: client, rawSample: &rawSample) }
     }
 
     private func resetStream(codec: VideoCodec, reason: String) {
@@ -984,7 +1006,7 @@ final class VideoOutputServer {
     private func cache(_ frame: Frame) {
         if frame.keyframe { gop.removeAll(); gopBytes = 0 }
         guard !gop.isEmpty || frame.keyframe else { return }
-        let size = frame.annexB.count + frame.sample.count
+        let size = frame.sample.count
         guard gopBytes + size <= maximumGOPBytes else { gop.removeAll(); gopBytes = 0; return }
         gop.append(frame); gopBytes += size
     }
@@ -998,7 +1020,10 @@ final class VideoOutputServer {
         guard client.waitingForIDR else { return }
         if !gop.isEmpty, gop.count <= maximumReplayFrames,
            client.mode == .raw || hasFreshBrowserGOP {
-            for item in gop { deliver(item, to: client) }
+            for item in gop {
+                var rawSample: Data?
+                deliver(item, to: client, rawSample: &rawSample)
+            }
             return
         }
         // CarPlay sends a keyframe only at stream start, so a late viewer must ask for one.
@@ -1018,7 +1043,10 @@ final class VideoOutputServer {
             }
             guard !self.gop.isEmpty else { return }
             self.onLog?(CWL("{1} 未等到新关键帧，改用缓存画面（{2} 帧）", [String(describing: client.peer), String(describing: self.gop.count)]))
-            for item in self.gop { self.deliver(item, to: client) }
+            for item in self.gop {
+                var rawSample: Data?
+                self.deliver(item, to: client, rawSample: &rawSample)
+            }
         }
     }
 
@@ -1032,8 +1060,8 @@ final class VideoOutputServer {
         withUnsafeBytes(of: timestamp.bigEndian) { data.append(contentsOf: $0) }
     }
 
-    private func deliver(_ frame: Frame, to client: Client) {
-        let keyframe = frame.keyframe, annexB = frame.annexB, sample = frame.sample
+    private func deliver(_ frame: Frame, to client: Client, rawSample: inout Data?) {
+        let keyframe = frame.keyframe, sample = frame.sample
         guard clients[client.id] != nil else { return }
         if !client.waitingForIDR, (client.mode == .raw || client.streamStarted) {
             switch client.flow.admitVideo(isKeyFrame: keyframe) {
@@ -1055,6 +1083,10 @@ final class VideoOutputServer {
         case .raw:
             if client.waitingForIDR {
                 guard keyframe, parameters.isComplete else { videoDiagnostics.drop(.waitingForKeyframe); return }
+            }
+            if rawSample == nil { rawSample = frame.rawAnnexB() }
+            guard let annexB = rawSample else { videoDiagnostics.drop(.invalidInput); return }
+            if client.waitingForIDR {
                 client.waitingForIDR = false
                 let header = parameters.ordered.reduce(into: Data()) { $0.append(contentsOf: [0, 0, 0, 1]); $0.append($1) }
                 send(header + annexB, to: client, videoPicture: true, pictureFormat: frame.pictureFormat)

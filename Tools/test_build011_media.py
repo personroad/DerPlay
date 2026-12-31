@@ -108,3 +108,8 @@ assert 'try await write(Data(repeating: 0, count: 4))\n                stats.rec
 assert 'replyToEmptyVideoPull: Bool = false' in handler
 assert 'onNativePullNeedsFrame' not in bridge
 print('PASS generic-only compatibility and original dedicated default wiring; see PXC XCTest for runtime')
+
+# Build263: run the actual browser single-representation cache and delivery regression
+# in the existing media gate, without adding a Runner or changing gate inventory.
+import sys
+subprocess.run([sys.executable, str(R/'Tools/test_browser_single_gop263.py'), '--ci'], check=True, timeout=240)
