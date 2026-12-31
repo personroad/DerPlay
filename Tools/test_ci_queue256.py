@@ -22,6 +22,23 @@ running=dict(mac,status='in_progress',runner_name='GitHub Actions 1',steps=[{'na
 r=d.queue_report(info,{'jobs':[pre,running]},now=now);assert r['mac_queue_job_seconds_estimate']==600 and r['mac_execution_job_seconds']==600 and r['jobs'][1]['steps'][1]['elapsed_s']==300
 old=dict(mac,name='old build',status='completed',conclusion='success',completed_at=T(1),steps=running['steps']);r=d.queue_report(info,{'jobs':[old]},now=now);assert r['mac_queue_job_seconds_estimate'] is None
 assert d.queue_report(info,{},now=now)['jobs_complete'] is False
+# Build276 actual failure shape: completed gate failure plus generic arm64
+# capacity annotation. Preserve both evidence classes, prioritizing the failure.
+warning='Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.'
+failed_step={'name':'CarPlay原生协议恢复及首页圆角隔离检查','status':'completed','conclusion':'failure','started_at':T(2),'completed_at':T(1)}
+failed=dict(old,conclusion='failure',steps=[running['steps'][0],failed_step])
+for message in (warning,'Process completed with exit code 1.\n'+warning,'spending limit; '+warning,''):
+    j=d.queue_report(info,{'jobs':[failed]},messages={'2':message},now=now)['jobs'][0]
+    assert j['reason_code']=='failure' and failed_step['name'] in j['reason']
+    assert j['platform_message']==(message or None)
+for conclusion,code in [('success','success'),('cancelled','cancelled'),('skipped','skipped'),('timed_out','timeout')]:
+    job=dict(old,conclusion=conclusion)
+    assert d.queue_report(info,{'jobs':[job]},messages={'2':warning},now=now)['jobs'][0]['reason_code']==code
+# A job that never ran can still have real allocation or capacity evidence.
+never_ran=dict(mac,status='completed',conclusion='failure',completed_at=T(1))
+for message,code in [(warning,'capacity'),('failed to acquire a runner','allocation'),('','failure')]:
+    assert d.queue_report(info,{'jobs':[never_ran]},messages={'2':message},now=now)['jobs'][0]['reason_code']==code
+print('PASS: 11 completed failure/terminal/allocation precedence cases; capacity annotations retained')
 with patch.object(d,'run',return_value='{"jobs":[],"total_count":0}') as m:
     d.fetch_jobs('owner/repo','123',2);assert '/attempts/2/jobs?' in m.call_args.args[0][-1]
     d.fetch_jobs('owner/repo','123');assert '/runs/123/jobs?' in m.call_args.args[0][-1]

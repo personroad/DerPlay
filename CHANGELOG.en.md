@@ -1,3 +1,8 @@
+## 0.9.9 Build277
+
+- Reconcile the reviewed Build275 generic EasyConn FPS declaration change with the pinned native protocol gate, requiring exact current bytes and historical reconstruction.
+- Prioritize recorded execution-step failures over runner capacity hints; update the historical CarLife feedback wiring check. No native media changes or Full gate changes. Apple Full on both architectures remains pending.
+
 ## 0.9.9 Build276
 
 - Reset the RTSP framing buffer only when a new CarPlay event TCP connection is admitted, so incomplete retired-stream responses cannot contaminate the replacement. Preserve verification, CSeq, encryption, keyframe and media policies.

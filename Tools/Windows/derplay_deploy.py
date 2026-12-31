@@ -587,7 +587,19 @@ def elapsed(start,end):
 
 def queue_reason(job, message):
     status=job.get('status'); conclusion=job.get('conclusion'); m=message.casefold()
-    # Only explicit platform evidence can confirm an abnormal reason.
+    # A completed failing step is direct job evidence, not a runner wait hint.
+    # Keep annotations in platform_message, but do not let generic capacity
+    # warnings overwrite a recorded execution failure or terminal outcome.
+    if status=='completed':
+        if conclusion=='timed_out':return 'timeout','平台报告超时；需查看具体阶段日志'
+        if conclusion=='failure':
+            failed=next((step for step in (job.get('steps') or [])
+                         if step.get('status')=='completed' and step.get('conclusion')=='failure'),None)
+            if failed is not None:
+                return 'failure','执行步骤失败：'+str(failed.get('name') or '未公开步骤名称')
+        elif conclusion:
+            return str(conclusion),'任务结束：'+str(conclusion)
+    # Only explicit platform evidence can confirm an abnormal scheduling reason.
     for phrases,code,label in [
         (('capacity constraints','insufficient capacity','capacity shortage'),'capacity','平台提示Runner容量不足'),
         (('spending limit','billing limit','payment failed','account is past due'),'billing','平台提示账户额度或费用限制'),

@@ -8,12 +8,31 @@ import hashlib, subprocess, tempfile, shutil
 r=Path(__file__).resolve().parents[1]
 # Recorded from pre-experiment Git 5da1165.
 expected = {'App/DerPlay/Adapters/ReceiverAppHost.swift': '6aa25a86c625a143314951edd9312d03b9f055b2965834988a1a97cee959727f', 'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': '01176e817a5a345b85bd3d75fd97ff8ab5922aa412663fc2bb442765b17d0c13', 'App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift': '0fec54b7add3167c78f5277d8d3f3423ed0b13556c25bed771d0abc25dce28f7', 'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift': '96a46b34683f3b457e2813183cf378dbb56bfdc761452211abf6c38f02c1791f', 'App/Protocols/CarPlay/Session/CarPlayControlSession.swift': 'a0e29e65a393f25132431e2c8050c508ea16517695f95c6623a1c0afa8a135dd', 'App/Protocols/CarPlay/Session/CarPlayReceiverEngine.swift': '78dbdf7bba40e11a9c0717fee6f6c2101cca4b24f51ecde4f2ca438726883659'}
-for path, digest in expected.items():
-    data=(r/path).read_bytes()
+# Exact reviewed current bytes, in addition to the original historical baseline.
+# Build255 diagnostic-only change; Build259 UI preset retirement; Build275
+# 381e8cfd42eb4452ec53b43ceffcb2af17dd70ed generic native FPS override fix.
+# No Git history required in CI; do not compute these pins from the working tree.
+approved = {
+    'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': 'a69dd40d4d4041be3f9c858e3e3beb343c1119f9c5ea4b2fd4d2d3feaedca0fe',
+    'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift': '52a3765edccc772a62d2e69bed28ae6207066b1fe420b7653303ba0238603f0c',
+}
+old_fps = '        result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil\n'
+b275_fps = """        // Standard generic preflight must not bypass the selected native maximum via
+        // CarPlayInfoBuilder's rawFPS override. Keep exact selected reports (including 24/25/53).
+        // Other profiles retain their established policy; the original peer report is unchanged.
+        if motorcycleProfile == .easyConnGeneric && request.fps != result.maxFPS {
+            result.rawFPS = nil
+        } else {
+            result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil
+        }
+"""
+
+def verify_pinned_source(path, data):
+    # First pin every current byte, including the two reviewed differences.
+    assert hashlib.sha256(data).hexdigest() == approved.get(path, expected[path]), path
     if path.endswith('/CarPlayInfo.swift'):
-        # Build255 adds diagnostic-only physical size evidence. Remove ONLY
-        # the three specific lines and their two interpolation references,
-        # then verify the original exact baseline hash (wire behavior unchanged).
+        # Build255 adds diagnostic-only physical size evidence. Undo ONLY
+        # the three specific lines and their two interpolation references.
         text=data.decode()
         begin=text.index('        let physicalWidth = display["widthPhysical"] as? Int')
         end=text.index('        let initial = display["initialViewArea"]',begin)
@@ -21,15 +40,45 @@ for path, digest in expected.items():
         assert text.count(r'\(physical)') == 2
         data=(text[:begin]+text[end:]).replace(r'\(physical)','').encode()
     if path.endswith('/ReceiverConfiguration.swift'):
-        # Build259 removes only the old UI preset list; restore those exact
-        # lines for the historical hash, protecting every other byte.
+        # Reverse only the exact reviewed Build275 hunk and Build259 retirement.
         text=data.decode()
+        assert text.count(b275_fps)==1, path
+        text=text.replace(b275_fps,old_fps,1)
         anchor='\n    // Compatibility names keep existing UI and persisted choice indices stable.'
         retired='    /// Choices for "CarPlay 图标大小", as declared screen widths (OpenXPlay offers the same four).\n    static let iconSizes: [(title: String, widthMM: Int)] = [(CWL("大"), 125), (CWL("默认"), 200), (CWL("较小"), 250), (CWL("最小"), 300)]\n'
         assert text.count(anchor)==1 and 'static let iconSizes:' not in text
         data=text.replace(anchor,retired+anchor,1).encode()
-    assert hashlib.sha256(data).hexdigest()==digest, path
-print('PASS: 4 files exact; CarPlayInfo and ReceiverConfiguration baseline exact after restoring diagnostic-only / retired UI preset differences')
+    assert hashlib.sha256(data).hexdigest()==expected[path], path
+
+for path in expected:
+    verify_pinned_source(path,(r/path).read_bytes())
+print('PASS: 6 current source pins and exact historical baseline after reversing reviewed Build255/259/275 differences')
+
+# Negative fixtures must not mutate repository files or accept historical bytes
+# in place of the current approved fix. Exercise both the protected source and
+# the explicitly reviewed sections (including the previously normalized diagnostics).
+def must_reject(path, data):
+    try:
+        verify_pinned_source(path,data)
+    except AssertionError:
+        return
+    raise AssertionError('unexpectedly accepted source mutation: '+path)
+
+negative=0
+for path in expected:
+    data=(r/path).read_bytes()
+    must_reject(path,data+b'\n// unreviewed change\n'); negative+=1
+    if path.endswith('/ReceiverConfiguration.swift'):
+        for mutated in (data.replace(b275_fps.encode(),old_fps.encode(),1),
+                        data.replace(b'request.fps != result.maxFPS',b'request.fps == result.maxFPS',1),
+                        data.replace(b'Other profiles retain',b'Other profiles change',1)):
+            assert mutated!=data
+            must_reject(path,mutated); negative+=1
+    if path.endswith('/CarPlayInfo.swift'):
+        mutated=data.replace(b'let physicalWidth =',b'let physicalWidth  =',1)
+        assert mutated!=data
+        must_reject(path,mutated); negative+=1
+print(f'PASS: {negative} unauthorized source mutations rejected, including Build275 rollback and diagnostic-only bytes')
 vc=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 for removed in ('nativeCornerPreferenceSection','nativeRectangularOutputRequested','prefersNativeRoundedOutput','derplay.nativeCarPlayCornerIntent'):
     assert removed not in vc, removed
