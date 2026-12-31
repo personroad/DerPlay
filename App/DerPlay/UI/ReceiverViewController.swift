@@ -311,7 +311,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let title: String
         if let raw = choice.rawMode, let mode = HeadUnitOutput(rawValue: raw) {
             title = mode == .browser && !choice.browser ? CWL("本机 CarPlay") : mode.title
-        } else { title = vehiclePresets.first(where: { $0.id == choice.presetID })?.displayName ?? headUnitOutput.selectedTitle }
+        } else { title = vehiclePresets.first(where: { $0.id == choice.presetID })?.preset.displayName ?? headUnitOutput.selectedTitle }
         return title + " · " + CWL("待生效")
     }
     private var pendingWiFiPreset: WiFiPreset? { pendingConnectionSettings.value("wifiPreset", fallback: WiFiPresetStore.selected()) }

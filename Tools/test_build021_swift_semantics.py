@@ -86,3 +86,7 @@ with tempfile.TemporaryDirectory(prefix="derplay-build021-swift-") as temp:
     assert "@discardableResult" in rejected.stderr
 
 print("PASS: production annotation placement, Build020 PXC interface, Swift 5 semantic type-check, invalid-property negative control")
+
+# Build261: catch the actual pending-title vehicle model mismatch before Xcode.
+import sys
+subprocess.run([sys.executable, str(ROOT / 'Tools/test_pending_vehicle_title261.py')], check=True)
