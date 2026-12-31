@@ -1,3 +1,8 @@
+## 0.9.9 Build276
+
+- Reset the RTSP framing buffer only when a new CarPlay event TCP connection is admitted, so incomplete retired-stream responses cannot contaminate the replacement. Preserve verification, CSeq, encryption, keyframe and media policies.
+- Phase four feedback research: no unverified dynamic bitrate, quality or FPS commands; Apple Full and device acceptance remain pending.
+
 ## 0.9.9 Build275
 
 - Separate generic EasyConn peer FPS, native relay reference, fallback encoder target and TCP output; skip unused private rate windows when no explicit limit exists. Standard generic preflight preserves selected native maximum; dedicated profiles unchanged.

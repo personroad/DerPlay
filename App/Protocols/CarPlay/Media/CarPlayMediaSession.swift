@@ -514,6 +514,9 @@ final class CarPlayMediaSession {
             connection.stop()
             return
         }
+        // Each TCP event stream owns its framing buffer. A legacy replacement
+        // must not append a new response to an incomplete retired-stream record.
+        eventParser = RTSPParser(allowResponses: true)
         event = connection
         connection.reportsTerminalState = verifiedStreams != nil
         eventCipher = ControlCipher(readKey: PairVerify.derive(secret, salt: "Events-Salt", info: "Events-Read-Encryption-Key"),
