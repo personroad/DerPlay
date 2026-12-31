@@ -1,0 +1,3186 @@
+{
+  "schema": 1,
+  "scope": "physical-device",
+  "pairs": [
+    {
+      "mode": "local",
+      "trial": 1,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "local",
+      "trial": 2,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "local",
+      "trial": 3,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "browser",
+      "trial": 1,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "browser",
+      "trial": 2,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "browser",
+      "trial": 3,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "carlife",
+      "trial": 1,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "carlife",
+      "trial": 2,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "carlife",
+      "trial": 3,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "easyconn-generic",
+      "trial": 1,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "easyconn-generic",
+      "trial": 2,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "easyconn-generic",
+      "trial": 3,
+      "config": {
+        "device_model": null,
+        "os_version": null,
+        "peer_model_software": null,
+        "codec": null,
+        "resolution": null,
+        "fps_limit": null,
+        "audio_route_format": null,
+        "network": null,
+        "workload_id": null,
+        "preview_state": null,
+        "brightness": null,
+        "ambient_and_start_thermal": null,
+        "battery_range_and_power_setup": null,
+        "build_configuration": null,
+        "instrumentation": null,
+        "warmup_s": null,
+        "duration_s": null
+      },
+      "runs": {
+        "261": {
+          "commit": "bdf66699236601539dcace6850d27eb42b6b9e7b",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        },
+        "268": {
+          "commit": "85408fd9b5796fa507209e5d4868dcd9bda32ec2",
+          "config": {
+            "device_model": null,
+            "os_version": null,
+            "peer_model_software": null,
+            "codec": null,
+            "resolution": null,
+            "fps_limit": null,
+            "audio_route_format": null,
+            "network": null,
+            "workload_id": null,
+            "preview_state": null,
+            "brightness": null,
+            "ambient_and_start_thermal": null,
+            "battery_range_and_power_setup": null,
+            "build_configuration": null,
+            "instrumentation": null,
+            "warmup_s": null,
+            "duration_s": null
+          },
+          "metrics": {
+            "first_frame_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_e2e_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "av_offset_ms": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_mean_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "cpu_peak_pct": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_mean_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "footprint_peak_mib": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "display_fps": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_drops": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "video_stalls": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "audio_interruptions": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "energy_wh": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "power_mean_w": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "thermal_max": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            },
+            "stable_duration_s": {
+              "value": null,
+              "method": null,
+              "evidence": null,
+              "sha256": null
+            }
+          }
+        }
+      }
+    }
+  ]
+}

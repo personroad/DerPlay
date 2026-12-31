@@ -1,3 +1,8 @@
+## 0.9.9 Build269
+
+- Add a paired Build261/268 physical-device measurement plan, blank evidence manifest and offline validation/summary tool. Media runtime unchanged.
+- Physical Apple device and head-unit measurements remain pending.
+
 ## 0.9.9 Build268
 
 - Preserve local browser-output ingress time across the asynchronous queue and guard GOP freshness against inverted/future timestamps; retain existing WebCodecs, timed MSE and fMP4 behavior.
