@@ -1,27 +1,27 @@
 {
   "independent": {
     "version": "test_derplay_build_version.py",
-    "peer-report": "test_build002_peer_report.py",
+    "peer-report": "test_peer_report.py",
     "carlife-geometry": "test_carlife_geometry.py",
     "carlife-control": "test_recovery26_carlife_feature_order.py",
-    "deployment": "test_build002_deploy.py",
-    "ci-tools": "test_build006_ci.py",
-    "build007-tools": "test_build007_tools.py",
-    "build008-native": "test_build008_native_paths.py",
-    "build009-native": "test_build009_native_paths.py",
-    "build010-ci": "test_build010_ci.py",
-    "build012-carlife": "test_build012_carlife.py",
-    "build013-carlife": "test_build013_carlife.py",
-    "build014-voice": "test_build014_voice.py",
-    "build015-native-input": "test_build015_native_input.py",
-    "build016-input-sync": "test_build016_input_sync.py",
+    "deployment": "test_deployment.py",
+    "ci-tools": "test_ci_tools.py",
+    "deployment-architecture": "test_deployment_architecture.py",
+    "easyconn-video-pull": "test_easyconn_video_pull.py",
+    "browser-media-compatibility": "test_browser_media_compatibility.py",
+    "ci-runner-resilience": "test_ci_runner_resilience.py",
+    "carlife-audio-capabilities": "test_carlife_audio_capabilities.py",
+    "carlife-video-negotiation": "test_carlife_video_negotiation.py",
+    "voice-call-microphone": "test_voice_call_microphone.py",
+    "native-input-policy": "test_native_input_policy.py",
+    "native-input-sync": "test_native_input_sync.py",
     "generic-easyconn-canvas-preflight": "test_generic_easyconn_canvas_preflight.py",
     "carlife-discovery-diagnostics": "test_carlife_discovery_diagnostics.py",
-    "build018-system-audio": "test_build018_system_audio.py",
-    "build019-transparent": "test_build019_transparent.py",
-    "build020-single-fifo": "test_build020_single_fifo.py",
-    "carlife-audio-progress": "test_build023_audio_progress.py",
-    "connection-settings-layout": "test_build024_connection_settings_layout.py"
+    "system-audio-fallback": "test_system_audio_fallback.py",
+    "transparent-video-relay": "test_transparent_video_relay.py",
+    "easyconn-single-video-queue": "test_easyconn_single_video_queue.py",
+    "carlife-audio-progress": "test_carlife_audio_progress.py",
+    "connection-settings-layout": "test_connection_settings_layout.py"
   },
   "f04": {
     "projection-policy": "python3 Tools/verify_projection_audio_policy.py",
@@ -65,7 +65,7 @@
   ],
   "media": [
     "media-tools",
-    "build011-media",
+    "video-media-pipeline",
     "carlife-video-relay"
   ],
   "build": [

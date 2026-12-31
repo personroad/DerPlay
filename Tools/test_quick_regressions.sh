@@ -26,8 +26,8 @@ run_gate ninebot-picture-bridge python3 Tools/test_ninebot_picture_bridge.py
 run_gate siri-actor python3 Tools/test_siri_probe_actor.py
 run_gate projection-control-forward-compat python3 Tools/test_projection_control_unknown_case.py
 run_gate build-observability python3 Tools/test_build_observability.py
-run_gate build016-input-sync python3 Tools/test_build016_input_sync.py
-run_gate carlife-preflight python3 Tools/test_build013_carlife.py
+run_gate native-input-sync python3 Tools/test_native_input_sync.py
+run_gate carlife-preflight python3 Tools/test_carlife_video_negotiation.py
 run_gate carlife-discovery-diagnostics python3 Tools/test_carlife_discovery_diagnostics.py
 run_gate generic-easyconn-canvas-preflight python3 Tools/test_generic_easyconn_canvas_preflight.py
 printf 'PASS: Core, SDK, PXC, BMS, KCP, Siri actor, CarLife discovery/preflight, generic EasyConn canvas preflight and forward-compatibility quick regressions\n' | tee "$out/summary.log"

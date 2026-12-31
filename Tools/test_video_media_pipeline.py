@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Real production fMP4 writer + existing licensed AVC/HEVC fixture bitstreams.
-No Apple, real browser, Wi-Fi receiver or dynamic native timebase is implied.
-Optional FFmpeg verifies decoded pixels and packet timing on available hosts.
+FFmpeg verifies decoded pixels and packet timing; the downstream direct-buffer test
+uses real CoreMedia on Darwin and an explicit deferred-allocation fixture on Linux.
+Neither proves physical iOS display or end-to-end device timing.
 """
 from pathlib import Path
 import json, shutil, subprocess, tempfile
@@ -84,7 +85,7 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run([str(t/'test'),*map(str,inputs),str(t)],check=True,timeout=30)
     if shutil.which('ffmpeg') and shutil.which('ffprobe'):
         def pixels(path):
-            result=subprocess.check_output(['ffmpeg','-v','error','-threads','1','-i',str(path),'-map','0:v:0','-vsync','0','-f','framemd5','-'],text=True,timeout=30)
+            result=subprocess.check_output(['ffmpeg','-v','error','-threads','1','-i',str(path),'-map','0:v:0','-fps_mode','passthrough','-f','framemd5','-'],text=True,timeout=30)
             return [line.rsplit(',',1)[-1].strip() for line in result.splitlines() if line and not line.startswith('#')]
         for codec,original in zip(('h264','h265'),inputs):
             baseline=pixels(original); assert len(baseline)==30
@@ -113,6 +114,6 @@ print('PASS generic-only compatibility and original dedicated default wiring; se
 # in the existing media gate, without adding a Runner or changing gate inventory.
 import sys
 subprocess.run([sys.executable, str(R/'Tools/test_nal_reuse264.py')], check=True, timeout=120)
-subprocess.run([sys.executable, str(R/'Tools/test_coremedia_direct_buffer266.py')], check=True, timeout=240)
+subprocess.run([sys.executable, str(R/'Tools/test_coremedia_direct_buffer.py')], check=True, timeout=240)
 subprocess.run([sys.executable, str(R/'Tools/test_preview_format_recovery.py')], check=True, timeout=120)
 subprocess.run([sys.executable, str(R/'Tools/test_browser_single_gop263.py'), '--ci'], check=True, timeout=240)

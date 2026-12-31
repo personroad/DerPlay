@@ -192,11 +192,16 @@ def test_cached_intel_path():
 workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/ios-build.yml').read_text()
 mac_job = workflow.split('  build:\n', 1)[1].split('  summary:\n', 1)[0]
 assert mac_job.count('Tools/prepare_ci_ffmpeg.py') == 1
-assert mac_job.index('Tools/prepare_ci_ffmpeg.py') < mac_job.index('Tools/test_build011_media.py') < mac_job.index('Tools/test_recovery20_carlife_video.py')
-assert mac_job.count('Tools/test_build011_media.py') == 1 and mac_job.count('Tools/test_recovery20_carlife_video.py') == 1
+assert mac_job.index('Tools/prepare_ci_ffmpeg.py') < mac_job.index('Tools/test_video_media_pipeline.py') < mac_job.index('Tools/test_recovery20_carlife_video.py')
+assert mac_job.count('Tools/test_video_media_pipeline.py') == 1 and mac_job.count('Tools/test_recovery20_carlife_video.py') == 1
 assert 'Checkpoint media regression logs' in mac_job
 assert 'verify_ci256_results.py' in mac_job
 print('PASS unified Mac workflow prepares FFmpeg once and runs both required media gates')
+# Both frame-hash paths and the tool probe use modern output-scoped passthrough.
+for name in ('test_video_media_pipeline.py','test_coremedia_direct_buffer.py','prepare_ci_ffmpeg.py'):
+    source=(Path(__file__).resolve().parent/name).read_text()
+    assert "'-vsync'" not in source and "'-fps_mode'" in source and "'passthrough'" in source,name
+print('PASS current FFmpeg frame-sync options in both media paths and preflight')
 
 test_signature_parser()
 test_lipo_input_first_and_wrong_arch()

@@ -219,7 +219,7 @@ def run(*args):
     return subprocess.check_output([str(x) for x in args], text=True)
 
 def frame_hashes(path):
-    out = run('ffmpeg', '-v', 'error', '-threads', '1', '-i', str(path), '-map', '0:v:0', '-vsync', '0', '-f', 'framemd5', '-')
+    out = run('ffmpeg', '-v', 'error', '-threads', '1', '-i', str(path), '-map', '0:v:0', '-fps_mode', 'passthrough', '-f', 'framemd5', '-')
     return [line.rsplit(',', 1)[-1].strip() for line in out.splitlines() if line and not line.startswith('#')]
 
 with tempfile.TemporaryDirectory() as td:

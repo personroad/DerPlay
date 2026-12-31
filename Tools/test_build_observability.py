@@ -20,7 +20,7 @@ for value in (
     'name: DerPlay-xcode-compile-logs-attempt-', 'name: DerPlay-build-logs-attempt-',
     'DerPlay-unsigned-ipa', 'DERPLAY_F04_SHARD', 'generic-easyconn-canvas-preflight',
     'carlife-discovery-diagnostics', 'derplay-ffmpeg-static-v2-',
-    'Tools/prepare_ci_ffmpeg.py', 'Tools/test_build011_media.py', 'Tools/test_recovery20_carlife_video.py',
+    'Tools/prepare_ci_ffmpeg.py', 'Tools/test_video_media_pipeline.py', 'Tools/test_recovery20_carlife_video.py',
 ):
     assert value in workflow, value
 assert 'if: ${{ inputs.carlink_native }}' in workflow

@@ -1,3 +1,9 @@
+## 0.9.9 Build271
+
+- Replace two removed FFmpeg frame-sync options in media regression tests while preserving per-frame equivalence checks.
+- Use functional gate names and synchronized log/evidence manifests; preserve all 22 independent and 19 F04 gates. No production media changes.
+- Native Apple CoreMedia execution, Full CI and device acceptance remain pending.
+
 ## 0.9.9 Build270
 
 - Fix deferred CoreMedia allocation (-12707) while retaining direct final-buffer writes and random-access recovery after sample preparation failure.

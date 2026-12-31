@@ -295,10 +295,10 @@ jobs:
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 7
         run: python3 -u Tools/ci_run.py --name media-tools --timeout 360 --log build/ci/media-tools.log -- python3 -u Tools/prepare_ci_ffmpeg.py
-      - name: Build011真实H.264媒体门禁
+      - name: 真实H.264/H.265媒体链路门禁
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 11
-        run: python3 -u Tools/ci_run.py --name build011-media --timeout 600 --log build/ci/build011-media.log -- python3 -u Tools/test_build011_media.py
+        run: python3 -u Tools/ci_run.py --name video-media-pipeline --timeout 600 --log build/ci/video-media-pipeline.log -- python3 -u Tools/test_video_media_pipeline.py
       - name: CarLife真实视频转发门禁
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 11
@@ -312,7 +312,7 @@ jobs:
           name: DerPlay-media-logs-attempt-${{ github.run_attempt }}
           path: |
             build/ci/media-tools.log*
-            build/ci/build011-media.log*
+            build/ci/video-media-pipeline.log*
             build/ci/carlife-video-relay.log*
           if-no-files-found: warn
       - name: 独立协议门禁 · version
@@ -322,7 +322,7 @@ jobs:
       - name: 独立协议门禁 · peer-report
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name peer-report --timeout 600 --log build/ci/peer-report.log -- python3 -u Tools/test_build002_peer_report.py
+        run: python3 -u Tools/ci_run.py --name peer-report --timeout 600 --log build/ci/peer-report.log -- python3 -u Tools/test_peer_report.py
       - name: 独立协议门禁 · carlife-geometry
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
@@ -334,47 +334,47 @@ jobs:
       - name: 独立协议门禁 · deployment
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name deployment --timeout 600 --log build/ci/deployment.log -- python3 -u Tools/test_build002_deploy.py
+        run: python3 -u Tools/ci_run.py --name deployment --timeout 600 --log build/ci/deployment.log -- python3 -u Tools/test_deployment.py
       - name: 独立协议门禁 · ci-tools
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name ci-tools --timeout 600 --log build/ci/ci-tools.log -- python3 -u Tools/test_build006_ci.py
-      - name: 独立协议门禁 · build007-tools
+        run: python3 -u Tools/ci_run.py --name ci-tools --timeout 600 --log build/ci/ci-tools.log -- python3 -u Tools/test_ci_tools.py
+      - name: 独立协议门禁 · deployment-architecture
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build007-tools --timeout 600 --log build/ci/build007-tools.log -- python3 -u Tools/test_build007_tools.py
-      - name: 独立协议门禁 · build008-native
+        run: python3 -u Tools/ci_run.py --name deployment-architecture --timeout 600 --log build/ci/deployment-architecture.log -- python3 -u Tools/test_deployment_architecture.py
+      - name: 独立协议门禁 · easyconn-video-pull
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build008-native --timeout 600 --log build/ci/build008-native.log -- python3 -u Tools/test_build008_native_paths.py
-      - name: 独立协议门禁 · build009-native
+        run: python3 -u Tools/ci_run.py --name easyconn-video-pull --timeout 600 --log build/ci/easyconn-video-pull.log -- python3 -u Tools/test_easyconn_video_pull.py
+      - name: 独立协议门禁 · browser-media-compatibility
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build009-native --timeout 600 --log build/ci/build009-native.log -- python3 -u Tools/test_build009_native_paths.py
-      - name: 独立协议门禁 · build010-ci
+        run: python3 -u Tools/ci_run.py --name browser-media-compatibility --timeout 600 --log build/ci/browser-media-compatibility.log -- python3 -u Tools/test_browser_media_compatibility.py
+      - name: 独立协议门禁 · ci-runner-resilience
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build010-ci --timeout 600 --log build/ci/build010-ci.log -- python3 -u Tools/test_build010_ci.py
-      - name: 独立协议门禁 · build012-carlife
+        run: python3 -u Tools/ci_run.py --name ci-runner-resilience --timeout 600 --log build/ci/ci-runner-resilience.log -- python3 -u Tools/test_ci_runner_resilience.py
+      - name: 独立协议门禁 · carlife-audio-capabilities
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build012-carlife --timeout 600 --log build/ci/build012-carlife.log -- python3 -u Tools/test_build012_carlife.py
-      - name: 独立协议门禁 · build013-carlife
+        run: python3 -u Tools/ci_run.py --name carlife-audio-capabilities --timeout 600 --log build/ci/carlife-audio-capabilities.log -- python3 -u Tools/test_carlife_audio_capabilities.py
+      - name: 独立协议门禁 · carlife-video-negotiation
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build013-carlife --timeout 600 --log build/ci/build013-carlife.log -- python3 -u Tools/test_build013_carlife.py
-      - name: 独立协议门禁 · build014-voice
+        run: python3 -u Tools/ci_run.py --name carlife-video-negotiation --timeout 600 --log build/ci/carlife-video-negotiation.log -- python3 -u Tools/test_carlife_video_negotiation.py
+      - name: 独立协议门禁 · voice-call-microphone
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build014-voice --timeout 600 --log build/ci/build014-voice.log -- python3 -u Tools/test_build014_voice.py
-      - name: 独立协议门禁 · build015-native-input
+        run: python3 -u Tools/ci_run.py --name voice-call-microphone --timeout 600 --log build/ci/voice-call-microphone.log -- python3 -u Tools/test_voice_call_microphone.py
+      - name: 独立协议门禁 · native-input-policy
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build015-native-input --timeout 600 --log build/ci/build015-native-input.log -- python3 -u Tools/test_build015_native_input.py
-      - name: 独立协议门禁 · build016-input-sync
+        run: python3 -u Tools/ci_run.py --name native-input-policy --timeout 600 --log build/ci/native-input-policy.log -- python3 -u Tools/test_native_input_policy.py
+      - name: 独立协议门禁 · native-input-sync
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build016-input-sync --timeout 600 --log build/ci/build016-input-sync.log -- python3 -u Tools/test_build016_input_sync.py
+        run: python3 -u Tools/ci_run.py --name native-input-sync --timeout 600 --log build/ci/native-input-sync.log -- python3 -u Tools/test_native_input_sync.py
       - name: 独立协议门禁 · generic-easyconn-canvas-preflight
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
@@ -383,26 +383,26 @@ jobs:
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
         run: python3 -u Tools/ci_run.py --name carlife-discovery-diagnostics --timeout 600 --log build/ci/carlife-discovery-diagnostics.log -- python3 -u Tools/test_carlife_discovery_diagnostics.py
-      - name: 独立协议门禁 · build018-system-audio
+      - name: 独立协议门禁 · system-audio-fallback
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build018-system-audio --timeout 600 --log build/ci/build018-system-audio.log -- python3 -u Tools/test_build018_system_audio.py
-      - name: 独立协议门禁 · build019-transparent
+        run: python3 -u Tools/ci_run.py --name system-audio-fallback --timeout 600 --log build/ci/system-audio-fallback.log -- python3 -u Tools/test_system_audio_fallback.py
+      - name: 独立协议门禁 · transparent-video-relay
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build019-transparent --timeout 600 --log build/ci/build019-transparent.log -- python3 -u Tools/test_build019_transparent.py
-      - name: 独立协议门禁 · build020-single-fifo
+        run: python3 -u Tools/ci_run.py --name transparent-video-relay --timeout 600 --log build/ci/transparent-video-relay.log -- python3 -u Tools/test_transparent_video_relay.py
+      - name: 独立协议门禁 · easyconn-single-video-queue
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name build020-single-fifo --timeout 600 --log build/ci/build020-single-fifo.log -- python3 -u Tools/test_build020_single_fifo.py
+        run: python3 -u Tools/ci_run.py --name easyconn-single-video-queue --timeout 600 --log build/ci/easyconn-single-video-queue.log -- python3 -u Tools/test_easyconn_single_video_queue.py
       - name: 独立协议门禁 · carlife-audio-progress
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name carlife-audio-progress --timeout 600 --log build/ci/carlife-audio-progress.log -- python3 -u Tools/test_build023_audio_progress.py
+        run: python3 -u Tools/ci_run.py --name carlife-audio-progress --timeout 600 --log build/ci/carlife-audio-progress.log -- python3 -u Tools/test_carlife_audio_progress.py
       - name: 独立协议门禁 · connection-settings-layout
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 12
-        run: python3 -u Tools/ci_run.py --name connection-settings-layout --timeout 600 --log build/ci/connection-settings-layout.log -- python3 -u Tools/test_build024_connection_settings_layout.py
+        run: python3 -u Tools/ci_run.py --name connection-settings-layout --timeout 600 --log build/ci/connection-settings-layout.log -- python3 -u Tools/test_connection_settings_layout.py
       - name: Checkpoint independent regression logs
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         continue-on-error: true
@@ -417,20 +417,20 @@ jobs:
             build/ci/carlife-control.log*
             build/ci/deployment.log*
             build/ci/ci-tools.log*
-            build/ci/build007-tools.log*
-            build/ci/build008-native.log*
-            build/ci/build009-native.log*
-            build/ci/build010-ci.log*
-            build/ci/build012-carlife.log*
-            build/ci/build013-carlife.log*
-            build/ci/build014-voice.log*
-            build/ci/build015-native-input.log*
-            build/ci/build016-input-sync.log*
+            build/ci/deployment-architecture.log*
+            build/ci/easyconn-video-pull.log*
+            build/ci/browser-media-compatibility.log*
+            build/ci/ci-runner-resilience.log*
+            build/ci/carlife-audio-capabilities.log*
+            build/ci/carlife-video-negotiation.log*
+            build/ci/voice-call-microphone.log*
+            build/ci/native-input-policy.log*
+            build/ci/native-input-sync.log*
             build/ci/generic-easyconn-canvas-preflight.log*
             build/ci/carlife-discovery-diagnostics.log*
-            build/ci/build018-system-audio.log*
-            build/ci/build019-transparent.log*
-            build/ci/build020-single-fifo.log*
+            build/ci/system-audio-fallback.log*
+            build/ci/transparent-video-relay.log*
+            build/ci/easyconn-single-video-queue.log*
             build/ci/carlife-audio-progress.log*
             build/ci/connection-settings-layout.log*
           if-no-files-found: warn

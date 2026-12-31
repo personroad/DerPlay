@@ -56,6 +56,12 @@ with tempfile.TemporaryDirectory() as tmp:
                     for gate in gates:evidence(shard,gate)
                     (shard/'results.tsv').write_text('gate\texit_code\n'+''.join(f'{g}\t0\n' for g in gates))
             assert not verify(path,profile,rust)['errors']
+            # Historical alias logs must never satisfy a current functional gate.
+            current=path/'video-media-pipeline.log.status.json'
+            original=current.read_text(); current.unlink()
+            evidence(path,'build011-media') # historical evidence only
+            assert any('video-media-pipeline: missing/invalid evidence' in e for e in verify(path,profile,rust)['errors'])
+            current.write_text(original); (path/'build011-media.log.status.json').unlink()
             if profile=='full':
                 t=path/'f04/1/results.tsv';original=t.read_text();t.write_text(original+original.splitlines()[1]+'\n');assert verify(path,profile,rust)['errors'];t.write_text(original)
             evidence(path,'version',7);assert verify(path,profile,rust)['errors']

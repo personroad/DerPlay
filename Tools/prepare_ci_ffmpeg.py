@@ -196,10 +196,10 @@ def probe(env):
         if len(meta) != 1 or meta[0] != {'codec_name': 'h264', 'width': 64, 'height': 48}:
             raise RuntimeError(f'Unexpected H.264 probe metadata: {meta}')
         hashes = run(ffmpeg, '-v', 'error', '-threads', '1', '-i', sample,
-                     '-f', 'framemd5', '-', env=env)
+                     '-map', '0:v:0', '-fps_mode', 'passthrough', '-f', 'framemd5', '-', env=env)
         if len([line for line in hashes.splitlines() if line and not line.startswith('#')]) != 3:
             raise RuntimeError('FFmpeg did not decode all three probe frames')
-    print('PASS: real libx264 encode, ffprobe metadata and 3 decoded frame hashes', flush=True)
+    print('PASS: real libx264 encode, ffprobe metadata and 3 decoded frame hashes (fps_mode passthrough)', flush=True)
     return ffmpeg, ffprobe
 
 

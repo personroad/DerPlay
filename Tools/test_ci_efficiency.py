@@ -26,6 +26,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(mac.count('uses: actions/checkout@'),1)
         self.assertEqual(len(MANIFEST['independent']),22)
         self.assertEqual(len(MANIFEST['f04']),19)
+        # Functional IDs are used consistently by the status writer, checkpoint and verifier.
+        independent_checkpoint=mac.split('      - name: Checkpoint independent regression logs\n',1)[1].split('      - ',1)[0]
+        media_checkpoint=mac.split('      - name: Checkpoint media regression logs\n',1)[1].split('      - ',1)[0]
+        for group,checkpoint in [('independent',independent_checkpoint),('media',media_checkpoint)]:
+            expected=list(MANIFEST[group])
+            self.assertEqual(re.findall(r'^\s+build/ci/([\w-]+)\.log\*$',checkpoint,re.M),expected)
+            for gate in expected:
+                self.assertNotRegex(gate,r'^build[0-9]+')
+                self.assertIn(f'--name {gate} ',mac)
+                self.assertRegex(mac,rf'--name {gate} --timeout [0-9]+ --log build/ci/{gate}\.log ')
+        self.assertIn('video-media-pipeline',MANIFEST['media'])
+        self.assertEqual(len(set(MANIFEST['independent'].values())),22)
         actual=dict(re.findall(r'--name ([\w-]+) --timeout 600 --log build/ci/[^ ]+ -- python3 -u Tools/(test_[\w]+\.py)',mac))
         # Media gates use the same timeout but are independently accounted for.
         actual={k:v for k,v in actual.items() if k not in MANIFEST['media']}
