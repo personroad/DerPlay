@@ -32,7 +32,7 @@ final class Host {
  static func nowUs()->UInt64{DispatchTime.now().uptimeNanoseconds/1000}
  func close(_ c:Client,reason:String?){clients.removeValue(forKey:c.id);closed.append(c.id)}
  func deliver(_ frame:Frame,to client:Client,rawSample:inout Data?){}
- func append(_ bytes:Data,codec:VideoCodec){appendOnQueue(bytes,codec:codec)}
+ func append(_ bytes:Data,codec:VideoCodec){appendOnQueue(bytes,codec:codec,arrivalUs:Self.nowUs())}
  // ACTUAL
 }
 func annex(_ units:[Data])->Data{units.reduce(into:Data()){$0.append(contentsOf:[0,0,0,1]);$0.append($1)}}

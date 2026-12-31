@@ -39,7 +39,7 @@ final class Host {
     func close(_ c:Client, reason:String?){closed.append(c.id);clients.removeValue(forKey:c.id)}
     func deliver(_ f:Frame,to c:Client,rawSample:inout Data?){deliveries[c.id,default:0]+=1}
     func add(_ mode:Client.Mode,active:Bool)->Client { let c=Client(mode,active:active);clients[c.id]=c;return c }
-    func append(_ bytes:Data){appendOnQueue(bytes,codec:.h264)}
+    func append(_ bytes:Data){appendOnQueue(bytes,codec:.h264,arrivalUs:Self.nowUs())}
     // ACTUAL
 }
 func accessUnits(_ path:String)throws->[Data] {

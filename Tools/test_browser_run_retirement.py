@@ -157,7 +157,9 @@ final class VideoOutputServer {
     var parameters = (codec: VideoCodec.h264, complete: true)
     let videoDiagnostics = ProjectionVideoDiagnostics()
     var width = 800, height = 480, fps = 30, viewerCount = 1
-    func appendOnQueue(_ data:Data,codec:VideoCodec,adaptingAt:TimeInterval?=nil,nalRanges:[Range<Int>]?=nil){pictures.append(data)}
+    var pictureStamps:[UInt64]=[]
+    static func nowUs()->UInt64 { DispatchTime.now().uptimeNanoseconds / 1000 }
+    func appendOnQueue(_ data:Data,codec:VideoCodec,arrivalUs:UInt64,adaptingAt:TimeInterval?=nil,nalRanges:[Range<Int>]?=nil){pictures.append(data);pictureStamps.append(arrivalUs)}
     func stopOnQueue(){onTouches?("old-release",[]);browserAudio=false;refreshAudioDemand();lastAudioFormatByStream.removeAll();generation=UUID();stopped+=1}
 // TIMESTAMP
     func sendWebSocket(_ data:Data,opcode:Int,to:Client){wires.append(data);wireRecipients.append(to.id)}
@@ -264,9 +266,14 @@ final class Host {
         newMedia.onBrowserAudio?(1,AVAudioPCMBuffer(),15)
         let newDelivery=h.queue.sync{h.runtime.sessions.deliveryLifetime(id:newID)!}
         h.browser.append(Data([3]),codec:.h264, isCurrent:oldCurrent)
+        let beforeIngress = VideoOutputServer.nowUs()
         h.browser.append(Data([4]),codec:.h264, isCurrent:{h.runtime.isCurrent(run) && newDelivery.isMediaCurrent})
+        let afterIngress = VideoOutputServer.nowUs()
+        Thread.sleep(forTimeInterval:0.04)
+        let beforeResume = VideoOutputServer.nowUs()
         h.browser.queue.resume()
-        h.browser.queue.sync { precondition(h.browser.wires.count==3); precondition(h.browser.pictures == [Data([1]),Data([4])], "retired queued video must not reach browser") }
+        h.browser.queue.sync { precondition(h.browser.wires.count==3); precondition(h.browser.pictures == [Data([1]),Data([4])], "retired queued video must not reach browser"); precondition(h.browser.pictureStamps.count == 2 && (beforeIngress...afterIngress).contains(h.browser.pictureStamps[1]) && h.browser.pictureStamps[1] < beforeResume, "video timestamp must precede queue delay") }
+        print("PASS browser ingress timestamp survives suspended queue and retired-source rejection")
         h.browser.queue.sync {
             precondition(h.browser.wires[0] == Data([3,0,0,0,0,0,0,0,11,0,0,187,128,1,1,0,32,0,224]), "mono PCM wire bytes changed")
         }

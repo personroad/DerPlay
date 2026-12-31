@@ -41,7 +41,8 @@ final class Host {
  func sendJSON(_ message:[String:Any],to c:Client){c.messages.append(message)}
  func sendWebSocket(_ header:Data,payload:Data,opcode:UInt8,to c:Client,videoPicture:Bool=false,pictureFormat:OutputPictureSnapshot.Format?=nil){c.headers.append(header);c.packets.append(payload)}
  func add(_ c:Client,replay:Bool=false){clients[c.id]=c;if replay{replayGOP(to:c)}}
- func append(_ bytes:Data,codec:VideoCodec,nalRanges:[Range<Int>]?=nil){appendOnQueue(bytes,codec:codec,nalRanges:nalRanges)}
+ func append(_ bytes:Data,codec:VideoCodec,nalRanges:[Range<Int>]?=nil,arrivalUs:UInt64?=nil){appendOnQueue(bytes,codec:codec,arrivalUs:arrivalUs ?? Self.nowUs(),nalRanges:nalRanges)}
+ func fresh()->Bool{hasFreshBrowserGOP}
  func testCache(_ f:Frame){cache(f)}
  func probe(_ f:Frame,_ c:Client,raw:inout Data?){deliver(f,to:c,rawSample:&raw)}
  // ACTUAL
@@ -59,12 +60,17 @@ func pictures(_ path:String,_ codec:VideoCodec)throws->[[Data]]{
   for i in 0..<(CommandLine.arguments.count-2){
    let codec:VideoCodec=i<2 ? .h264:.h265
    let units=try pictures(CommandLine.arguments[1+i],codec);precondition(units.count==12)
-   let h=Host(),raw=Client(.raw),raw2=Client(.raw),web=Client(.webSocket,web:true),mse=Client(.webSocket)
+   let h=Host(),raw=Client(.raw),raw2=Client(.raw),web=Client(.webSocket,web:true),mse=Client(.webSocket),timed=Client(.webSocket)
+   timed.usesAudioClock=true; h.add(timed)
+   let ingressBase=Host.nowUs()-500_000
    h.add(raw);h.add(raw2);h.add(web);h.add(mse)
    var canonical=[Data](),expectedRaw=Data(),expectedMP4=Data()
    for (j,unit) in units.enumerated(){
-    let au=annex(unit); h.append(au,codec:codec,nalRanges:try AnnexB.unitRanges(in:au))
+    let au=annex(unit), stamp=ingressBase+UInt64(j)*33_000; h.append(au,codec:codec,nalRanges:try AnnexB.unitRanges(in:au),arrivalUs:stamp)
     let f=h.gop.last!, expected=unit.filter{codec.parameterSet($0)==nil}
+    precondition(f.arrivalUs==stamp)
+    func wireStamp(_ header:Data)->UInt64 { header.dropFirst().reduce(0){($0<<8)|UInt64($1)} }
+    precondition(wireStamp(web.headers.last!)==stamp && wireStamp(timed.headers.last!)==stamp)
     let sample=try AnnexB.lengthPrefixed(expected)
     precondition(f.sample==sample && f.rawAnnexB()==annex(expected))
     precondition(f.sample==sample && f.keyframe == (j%6==0))
@@ -110,6 +116,13 @@ func pictures(_ path:String,_ codec:VideoCodec)throws->[[Data]]{
   h.testCache(f(bytes,false));precondition(h.gop.isEmpty);h.testCache(f(bytes,true));precondition(h.gop.count==1)
   for malformed in [Data(),Data([0,0,0]),Data([0,0,0,0]),Data([0,0,0,2,1]),Data([255,255,255,255,1])]{precondition(f(malformed,true).rawAnnexB()==nil)}
   print("PASS exact legacy GOP payload boundary, keyframe reset, malformed length rejection")
+  let clock=Host(), now=Host.nowUs(), small=Data([0,0,0,1,0x65])
+  func frame(_ stamp:UInt64,_ key:Bool)->Host.Frame{.init(sample:small,keyframe:key,arrivalUs:stamp,pictureFormat:nil)}
+  clock.testCache(frame(now-2_000_000,true));precondition(!clock.fresh(),"old ingress must not become fresh at processing time")
+  clock.testCache(frame(now-500_000,true));clock.testCache(frame(now-400_000,false));precondition(clock.fresh())
+  clock.testCache(frame(now-800_000,false));precondition(!clock.fresh(),"reverse stamp must not underflow")
+  clock.testCache(frame(now+10_000_000,true));precondition(!clock.fresh(),"future stamp must not underflow")
+  print("PASS preserved ingress stamps on WebCodecs/timed MSE; stale, reversed and future GOP timestamp guards")
  }
 }
 '''

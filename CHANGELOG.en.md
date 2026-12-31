@@ -1,3 +1,9 @@
+## 0.9.9 Build268
+
+- Preserve local browser-output ingress time across the asynchronous queue and guard GOP freshness against inverted/future timestamps; retain existing WebCodecs, timed MSE and fMP4 behavior.
+- Audit native media timing without inventing video PTS, wire fields or a shared clock; retain RTP, CoreMedia, CarLife and EasyConn timing policies.
+- Targeted regression checks passed; Apple SDK, physical synchronization, performance and unverified protocol mappings remain open.
+
 ## 0.9.9 Build267
 
 - Generic EasyConn navigation tail waits for the existing writer completion instead of 5 ms polling. Dedicated instrument paths retain the original behavior.

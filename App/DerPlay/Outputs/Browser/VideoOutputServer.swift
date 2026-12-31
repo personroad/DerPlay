@@ -78,7 +78,7 @@ final class VideoOutputServer {
             if case .hostPort(let host, _) = connection.endpoint { peer = "\(host)" } else { peer = CWL("未知设备") }
         }
     }
-    /// One cached access unit; `arrivalUs` is when CarWithin received it (monotonic µs).
+    /// One cached access unit; `arrivalUs` is local browser-output ingress (monotonic µs), not native PTS.
     private struct Frame {
         let sample: Data; let keyframe: Bool; let arrivalUs: UInt64
         let pictureFormat: OutputPictureSnapshot.Format?
@@ -369,12 +369,13 @@ final class VideoOutputServer {
     func append(_ accessUnit: Data, codec: VideoCodec, isCurrent: @escaping () -> Bool, nalRanges: [Range<Int>]? = nil) {
         guard !accessUnit.isEmpty, isCurrent() else { return }
         let arrived = ProcessInfo.processInfo.systemUptime
+        let arrivalUs = Self.nowUs()
         queue.async { [weak self] in
             guard let self, isCurrent() else { return }
             let started = ProcessInfo.processInfo.systemUptime
             self.videoDiagnostics.ingress(bytes: accessUnit.count, at: arrived)
             self.videoDiagnostics.record(.queue, seconds: started - arrived)
-            self.appendOnQueue(accessUnit, codec: codec, adaptingAt: started, nalRanges: nalRanges)
+            self.appendOnQueue(accessUnit, codec: codec, arrivalUs: arrivalUs, adaptingAt: started, nalRanges: nalRanges)
             self.reportBrowserDiagnostics(now: ProcessInfo.processInfo.systemUptime)
         }
     }
@@ -927,7 +928,7 @@ final class VideoOutputServer {
 
     // MARK: Video
 
-    private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec, adaptingAt: TimeInterval? = nil, nalRanges: [Range<Int>]? = nil) {
+    private func appendOnQueue(_ accessUnit: Data, codec: VideoCodec, arrivalUs: UInt64, adaptingAt: TimeInterval? = nil, nalRanges: [Range<Int>]? = nil) {
         guard accessUnit.count <= 8 * 1024 * 1024 else {
             if adaptingAt != nil { videoDiagnostics.drop(.invalidInput) }
             return
@@ -982,7 +983,7 @@ final class VideoOutputServer {
         let sample: Data
         do { sample = try AnnexB.lengthPrefixed(picture, in: accessUnit) }
         catch { onLog?(CWL("视频帧转换失败：{1}", [String(describing: error.localizedDescription)])); return }
-        let frame = Frame(sample: sample, keyframe: keyframe, arrivalUs: Self.nowUs(),
+        let frame = Frame(sample: sample, keyframe: keyframe, arrivalUs: arrivalUs,
                           pictureFormat: isPicture ? (observedPictureFormat ?? .init(codec: codec.displayName, width: nil, height: nil)) : nil)
         if let adaptingAt { videoDiagnostics.record(.adaptation, seconds: ProcessInfo.processInfo.systemUptime - adaptingAt) }
         cache(frame)
@@ -1012,7 +1013,11 @@ final class VideoOutputServer {
 
     private var hasFreshBrowserGOP: Bool {
         guard gop.count <= maximumReplayFrames, let first = gop.first, let last = gop.last else { return false }
-        return last.arrivalUs - first.arrivalUs <= 750_000 && Self.nowUs() - last.arrivalUs <= 1_500_000
+        let now = Self.nowUs()
+        // Ingress timestamps can precede queue execution. Reject invalid ordering
+        // rather than subtracting unsigned timestamps across an inverted boundary.
+        guard first.arrivalUs <= last.arrivalUs, last.arrivalUs <= now else { return false }
+        return last.arrivalUs - first.arrivalUs <= 750_000 && now - last.arrivalUs <= 1_500_000
     }
 
     private func replayGOP(to client: Client) {
