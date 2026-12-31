@@ -1,3 +1,9 @@
+## 0.9.9 Build270
+
+- Fix deferred CoreMedia allocation (-12707) while retaining direct final-buffer writes and random-access recovery after sample preparation failure.
+- Separate native Darwin CoreMedia tests from the Linux lazy-allocation fixture; correct Intel lipo argument ordering and pending-audio admission regression tests. Keep all gates.
+- Local media and portable F04 gates pass. Apple SDK, Full CI, physical display and performance acceptance remain pending.
+
 ## 0.9.9 Build269
 
 - Add a paired Build261/268 physical-device measurement plan, blank evidence manifest and offline validation/summary tool. Media runtime unchanged.

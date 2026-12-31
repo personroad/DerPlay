@@ -108,8 +108,16 @@ def verify_macho_arch(binary, architecture):
         lipo = [xcrun, 'lipo']
     else:
         lipo = [lipo]
-    subprocess.run([*lipo, '-verify_arch', architecture, str(binary)], check=True,
-                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    # Apple's lipo consumes trailing operands of -verify_arch as architecture names.
+    # Put the input first; preserve the architecture check and show actual slices.
+    slices = run(*lipo, str(binary), '-archs').strip().split()
+    print(f'Mach-O slices {binary}: {slices}', flush=True)
+    if architecture not in slices:
+        raise RuntimeError(f'Mach-O architecture {architecture} missing from {binary}: {slices}')
+    try:
+        run(*lipo, str(binary), '-verify_arch', architecture)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f'lipo verification failed for {binary}: {exc.output}') from exc
     print(f'PASS Mach-O architecture {architecture}: {binary}', flush=True)
 
 
@@ -172,6 +180,8 @@ def probe(env):
     if not ffmpeg or not ffprobe:
         raise RuntimeError('FFmpeg and ffprobe must both be available on PATH')
     for tool in (ffmpeg, ffprobe):
+        if platform.system() == 'Darwin':
+            verify_macho_arch(tool, platform.machine())
         print(f'{tool}: {run(tool, "-version", env=env).splitlines()[0]}', flush=True)
     with tempfile.TemporaryDirectory() as temp:
         sample = Path(temp) / 'probe.h264'

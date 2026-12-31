@@ -43,6 +43,33 @@ def test_safe_zip_extract():
     print('PASS safe single-binary ZIP extraction and Mach-O header check')
 
 
+def test_lipo_input_first_and_wrong_arch():
+    # Model the documented Apple lipo parser: input before -verify_arch.
+    with patch.object(media.shutil, 'which', return_value='/usr/bin/lipo'), \
+         patch.object(media, 'run', side_effect=['x86_64\n', '']) as command:
+        media.verify_macho_arch('/fixture/bin/ffmpeg', 'x86_64')
+        assert command.call_args_list[0].args == ('/usr/bin/lipo', '/fixture/bin/ffmpeg', '-archs')
+        assert command.call_args_list[1].args == ('/usr/bin/lipo', '/fixture/bin/ffmpeg', '-verify_arch', 'x86_64')
+    with patch.object(media.shutil, 'which', return_value='/usr/bin/lipo'), \
+         patch.object(media, 'run', return_value='arm64\n') as command:
+        try:
+            media.verify_macho_arch('/fixture/bin/ffmpeg', 'x86_64')
+        except RuntimeError as exc:
+            assert 'missing' in str(exc)
+        else:
+            raise AssertionError('wrong architecture accepted')
+        command.assert_called_once()
+    with patch.object(media.shutil, 'which', return_value='/usr/bin/lipo'), \
+         patch.object(media, 'run', side_effect=['x86_64\n', subprocess.CalledProcessError(1, 'lipo', output='fixture rejection')]):
+        try:
+            media.verify_macho_arch('/fixture/bin/ffmpeg', 'x86_64')
+        except RuntimeError as exc:
+            assert 'fixture rejection' in str(exc)
+        else:
+            raise AssertionError('failed verification accepted')
+    print('PASS input-first Apple lipo invocation, actual slices and fail-closed rejection')
+
+
 def test_intel_install_plan():
     with tempfile.TemporaryDirectory() as tmp:
         env = {'RUNNER_TEMP': tmp, 'PATH': '/usr/bin'}
@@ -172,6 +199,7 @@ assert 'verify_ci256_results.py' in mac_job
 print('PASS unified Mac workflow prepares FFmpeg once and runs both required media gates')
 
 test_signature_parser()
+test_lipo_input_first_and_wrong_arch()
 test_safe_zip_extract()
 test_intel_install_plan()
 test_prepare_architecture_routing()

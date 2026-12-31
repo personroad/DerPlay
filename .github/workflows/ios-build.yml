@@ -290,7 +290,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/derplay-ffmpeg-9.1-intel
-          key: derplay-ffmpeg-static-v1-${{ runner.os }}-${{ runner.arch }}-9.1
+          key: derplay-ffmpeg-static-v2-${{ runner.os }}-${{ runner.arch }}-9.1
       - name: 一次性准备并验证FFmpeg（Intel使用签名静态包）
         if: ${{ !cancelled() && steps.ipa-upload.outcome == 'success' }}
         timeout-minutes: 7

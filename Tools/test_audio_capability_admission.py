@@ -31,7 +31,17 @@ assert "browserAudio: configuration.effectiveBrowserAudio" in receiver
 assert "if configuration.effectiveBrowserAudio || sendsCarLifeAudio || pxcAudio != nil {" in receiver
 assert controller.count("audioEnabled: carPlayAudioChannelEnabled") == 3
 assert "self.soundSettings.setCarPlayAudioChannelEnabled(toggle.isOn, for: vehicle)" in controller
-assert "toggle.isOn = carPlayAudioChannelEnabled" in controller
+switch = controller.split("private func carPlayAudioChannelSwitch() -> UISwitch {", 1)[1].split("    private let videoOutputSwitch", 1)[0]
+assert 'let current = carPlayAudioChannelEnabled' in switch
+assert 'toggle.isOn = usesPendingConnectionSettings ? pendingConnectionSettings.value(key, fallback: current) : current' in switch
+assert 'self.stageConnectionSetting(key, current: current, value: toggle.isOn)' in switch
+assert 'self.soundSettings.setCarPlayAudioChannelEnabled(value, for: vehicle)' in switch
+assert 'toggle.isOn = self.carPlayAudioChannelEnabled' in switch
+assert 'let apply = pendingConnectionSettings.take()' in controller
+assert 'self.pendingConnectionSettings.clear(); self.pendingSettingsChanged()' in controller
+pending_source = (ROOT / 'App/DerPlay/ViewModels/DerPlayHomeViewModel.swift').read_text().split('struct DerPlayPendingConnectionSettings {', 1)[1]
+pending_source = 'struct DerPlayPendingConnectionSettings {' + pending_source
+
 assert "ProjectionAudioAdmission" not in controller
 assert "InstrumentAudioPreference" not in controller + configuration
 assert "importedVehicle?.id { return .preset(id) }" in controller
@@ -129,10 +139,33 @@ precondition(!config.effectiveBrowserAudio)
 config.usesCarLinkAAC = false
 precondition(config.effectiveBrowserAudio)
 print("PASS: \\(count) integrated capability/admission combinations and contradictory configuration transitions")
+// Real next-connection transaction, including cancel and return to current value.
+var pending = DerPlayPendingConnectionSettings()
+let key = "nativeAudio.1.false"
+settings.setCarPlayAudioChannelEnabled(true, for: instrument)
+func stage(_ desired: Bool) {
+    let current = settings.carPlayAudioChannelEnabled(for: instrument)
+    pending.stage(key, current: current, value: desired) {
+        settings.setCarPlayAudioChannelEnabled($0, for: instrument)
+    }
+}
+stage(false)
+precondition(!pending.value(key, fallback: true) && settings.carPlayAudioChannelEnabled(for: instrument))
+pending.clear()
+precondition(pending.isEmpty && pending.value(key, fallback: true))
+stage(false); stage(true)
+precondition(pending.isEmpty && settings.carPlayAudioChannelEnabled(for: instrument))
+stage(false)
+let apply = pending.take()
+precondition(pending.isEmpty && settings.carPlayAudioChannelEnabled(for: instrument))
+apply()
+precondition(!settings.carPlayAudioChannelEnabled(for: instrument))
+precondition(!SoundSettingsStore(defaults: defaults).carPlayAudioChannelEnabled(for: instrument))
+print("PASS: pending audio selection, cancellation, reversal and batch commit preserve live admission until apply")
 """.replace("    // ACTUAL_PREDICATE", predicate)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)
         main = path / "main.swift"
-        main.write_text(source)
+        main.write_text(source + "\n" + pending_source)
         subprocess.run(["swiftc", "-swift-version", "5", "-warnings-as-errors", str(ROOT / "Modules/DerPlayCore/Sources/DerPlayCore/SoundSettingsStore.swift"), str(main), "-o", str(path / "test")], check=True)
         subprocess.run([str(path / "test")], check=True)

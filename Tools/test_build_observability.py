@@ -19,7 +19,7 @@ for value in (
     'CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', '-showBuildTimingSummary',
     'name: DerPlay-xcode-compile-logs-attempt-', 'name: DerPlay-build-logs-attempt-',
     'DerPlay-unsigned-ipa', 'DERPLAY_F04_SHARD', 'generic-easyconn-canvas-preflight',
-    'carlife-discovery-diagnostics', 'derplay-ffmpeg-static-v1-',
+    'carlife-discovery-diagnostics', 'derplay-ffmpeg-static-v2-',
     'Tools/prepare_ci_ffmpeg.py', 'Tools/test_build011_media.py', 'Tools/test_recovery20_carlife_video.py',
 ):
     assert value in workflow, value

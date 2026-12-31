@@ -296,20 +296,59 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         }
         if awaitingKeyframe {
             guard keyframe else { return false }
-            awaitingKeyframe = false
         }
+        let sample: CMSampleBuffer
+        let sampleByteCount: Int
+        do {
+            guard let prepared = try prepareVideoSample(accessUnit: accessUnit, picture: picture, format: format) else { return false }
+            (sample, sampleByteCount) = prepared
+        } catch {
+            // A dropped compressed picture invalidates dependent pictures. Reuse the
+            // existing recovery throttle and request a fresh random-access picture;
+            // repeated allocation failures must not flood logs or keyframe requests.
+            if !awaitingKeyframe || now - lastRecovery >= 0.5 {
+                recover(reason: CWL("视频显示失败：{1}", [String(describing: error.localizedDescription)]))
+                throw error
+            }
+            awaitingKeyframe = true
+            return false
+        }
+        awaitingKeyframe = false
+        pending.append((sample, sampleByteCount, isPicture)); pendingBytes += sampleByteCount
+        // Retain dependent compressed frames until the decoder is ready. Dropping
+        // an arbitrary P-frame corrupts every dependent frame up to the next IDR.
+        // The caller and renderer callback both run on main. Feed ready samples
+        // immediately instead of scheduling a callback for every uncongested frame.
+        // Keep the existing FIFO and readiness gate for compressed dependencies.
+        if !requesting && displayLayer.isReadyForMoreMediaData {
+            drain()
+        }
+        if !pending.isEmpty && !requesting {
+            requesting = true
+            let renderer = displayLayer
+            renderer.requestMediaDataWhenReady(on: .main) { [weak self, weak renderer] in
+                guard let self, let renderer, self.display === renderer else { return }
+                self.drain()
+            }
+        }
+        return isPicture
+    }
+
+    private func prepareVideoSample(accessUnit: Data, picture: [Range<Int>], format: CMVideoFormatDescription) throws -> (CMSampleBuffer, Int)? {
         // Allocate the final CoreMedia storage first, then write AVCC/HVCC length
         // prefixes and NAL payloads into that storage. No intermediate length-prefixed
         // Data is created and no second full-payload copy is required. The block buffer
         // owns its allocation; the borrowed pointer never escapes this synchronous write.
         let sampleByteCount = try AnnexB.lengthPrefixedSize(of: picture, in: accessUnit)
-        guard sampleByteCount > 0 else { return false }
+        guard sampleByteCount > 0 else { return nil }
         var block: CMBlockBuffer?
         var status = CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil,
             blockLength: sampleByteCount, blockAllocator: kCFAllocatorDefault, customBlockSource: nil,
-            offsetToData: 0, dataLength: sampleByteCount, flags: 0, blockBufferOut: &block)
+            offsetToData: 0, dataLength: sampleByteCount, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block)
         guard status == noErr, let block else { throw ProtocolError.malformed(CWL("无法分配视频缓冲区")) }
 
+        // A successful CMBlockBuffer creation alone does not guarantee storage.
+        // AssureMemoryNow above prevents GetDataPointer returning -12707.
         var contiguousLength = 0
         var totalLength = 0
         var destination: UnsafeMutablePointer<Int8>?
@@ -335,24 +374,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) as? [NSMutableDictionary] {
             attachments.first?[kCMSampleAttachmentKey_DisplayImmediately] = true
         }
-        pending.append((sample, sampleByteCount, isPicture)); pendingBytes += sampleByteCount
-        // Retain dependent compressed frames until the decoder is ready. Dropping
-        // an arbitrary P-frame corrupts every dependent frame up to the next IDR.
-        // The caller and renderer callback both run on main. Feed ready samples
-        // immediately instead of scheduling a callback for every uncongested frame.
-        // Keep the existing FIFO and readiness gate for compressed dependencies.
-        if !requesting && displayLayer.isReadyForMoreMediaData {
-            drain()
-        }
-        if !pending.isEmpty && !requesting {
-            requesting = true
-            let renderer = displayLayer
-            renderer.requestMediaDataWhenReady(on: .main) { [weak self, weak renderer] in
-                guard let self, let renderer, self.display === renderer else { return }
-                self.drain()
-            }
-        }
-        return isPicture
+        return (sample, sampleByteCount)
     }
 
     func suspendForExternalOutput() {
