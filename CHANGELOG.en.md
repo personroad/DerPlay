@@ -1,3 +1,9 @@
+## 0.9.9 Build273
+
+- CarLife music PCM retires an empty worker without an extra timer callback, retaining the next sample boundary.
+- Report planned versus additional local queue wait; preserve pacing, bounds and compatibility.
+- Device playback/buffer and Apple Full acceptance remain pending.
+
 ## 0.9.9 Build271
 
 - Replace two removed FFmpeg frame-sync options in media regression tests while preserving per-frame equivalence checks.

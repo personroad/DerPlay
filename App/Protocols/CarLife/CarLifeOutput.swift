@@ -354,7 +354,7 @@ final class CarLifeOutput {
 
     private func drainAudio(_ lane: CarLifePCMQueue<QueuedAudio>, worker: UUID) {
         // Work on one packet per turn so media bursts yield to control and video.
-        guard let packet = lane.head(worker: worker) else { return }
+        guard let (packet, scheduledDeadline) = lane.headWithDeadline(worker: worker) else { return }
         let now = DispatchTime.now()
         let wait = now.uptimeNanoseconds - packet.offeredAt
         let reason: String?
@@ -388,14 +388,23 @@ final class CarLifeOutput {
             // Retire this head rather than polling a missing/replaced socket.
         }
         guard lane.removeHead(worker: worker) else { return }
-        audioDiagnostics.queued(wait, stream: packet.stream, run: packet.run)
+        // Distinguish time behind the current planned boundary from additional
+        // delay. This is local scheduling evidence, not a receiver playback clock.
+        let musicPCM = packet.stream == 102 && packet.buffer != nil
+        let scheduledWait: UInt64? = musicPCM && reason == nil ? scheduledDeadline.map {
+            min(wait, $0.uptimeNanoseconds > packet.offeredAt ? $0.uptimeNanoseconds - packet.offeredAt : 0)
+        } : nil
+        audioDiagnostics.queued(wait, stream: packet.stream, run: packet.run, scheduledWait: scheduledWait)
         if let reason {
             audioDiagnostics.drop(reason, frames: packet.frames, stream: packet.stream, run: packet.run)
             scheduleAudio(lane, worker: worker, at: now)
         } else {
-            if let deadline = lane.nextWrite(worker: worker, after: now, duration: packet.duration) {
-                scheduleAudio(lane, worker: worker, at: deadline)
-            }
+            // A drained music PCM burst needs no empty timer callback. Keep
+            // its sample boundary so a new producer cannot write early.
+            let deadline = musicPCM
+                ? lane.nextWrite(worker: worker, after: now, duration: packet.duration, retireIfEmpty: true)
+                : lane.nextWrite(worker: worker, after: now, duration: packet.duration)
+            if let deadline { scheduleAudio(lane, worker: worker, at: deadline) }
         }
     }
 
@@ -1022,10 +1031,12 @@ private final class CarLifePCMQueue<Packet> {
         return .start(token)
     }
 
-    func head(worker token: UUID) -> Packet? {
+    func head(worker token: UUID) -> Packet? { headWithDeadline(worker: token)?.0 }
+
+    func headWithDeadline(worker token: UUID) -> (Packet, DispatchTime?)? {
         lock.lock(); defer { lock.unlock() }
         guard worker == token else { return nil }
-        if let head = entries.first { return head.0 }
+        if let head = entries.first { return (head.0, nextDeadline) }
         worker = nil
         return nil
     }
@@ -1047,13 +1058,16 @@ private final class CarLifePCMQueue<Packet> {
         return true
     }
 
-    func nextWrite(worker token: UUID, after now: DispatchTime, duration: UInt64) -> DispatchTime? {
+    func nextWrite(worker token: UUID, after now: DispatchTime, duration: UInt64, retireIfEmpty: Bool = false) -> DispatchTime? {
         lock.lock(); defer { lock.unlock() }
         guard worker == token else { return nil }
         // Preserve the sample clock through small timer delays. Bound catch-up after stalls.
         let deadline = max((nextDeadline ?? now) + .nanoseconds(Int(duration)),
                            now + .nanoseconds(Int(duration / 2)))
         nextDeadline = deadline
+        // Atomic with producer offer: either the existing worker sees a new
+        // packet, or the producer obtains a new worker and resumes this clock.
+        if retireIfEmpty && entries.isEmpty { worker = nil; return nil }
         return deadline
     }
 
@@ -1081,6 +1095,10 @@ private final class CarLifeAudioDiagnostics {
         var queueSamples: UInt64 = 0
         var queueWaitBuckets = Array(repeating: UInt64(0), count: 9)
         var socketBacklogRetries = 0
+        var musicPCMScheduledSamples: UInt64 = 0
+        var musicPCMTotalPlanned: UInt64 = 0
+        var musicPCMTotalExtra: UInt64 = 0
+        var musicPCMMaxExtra: UInt64 = 0
         var input = 0
         var written = 0
         var drops: [String: Int] = [:]
@@ -1126,7 +1144,12 @@ private final class CarLifeAudioDiagnostics {
                   now - window.started >= 2_000_000_000,
                   window.input > 0 || window.written > 0 || !window.drops.isEmpty else { continue }
             let drops = window.drops.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
-            messages.append("CarLife PCM stream=\(stream) framesIn=\(window.input) tcpFrames=\(window.written) inputGapMaxMs=\(window.maxInputGap / 1_000_000) tcpGapMaxMs=\(window.maxWriteGap / 1_000_000) queueWaitMaxMs=\(window.maxQueueWait / 1_000_000) queueWaitAvgMs=\(window.totalQueueWait / max(1, window.queueSamples) / 1_000_000) queueSamples=\(window.queueSamples) queueWaitP95BucketMs=\(Self.p95(window)) socketBacklogRetries=\(window.socketBacklogRetries) dropFrames=[\(drops)]")
+            var scheduling = ""
+            if window.musicPCMScheduledSamples > 0 {
+                let count = window.musicPCMScheduledSamples
+                scheduling = " musicPCMScheduleSamples=\(count) plannedWaitAvgMs=\(window.musicPCMTotalPlanned / count / 1_000_000) extraWaitAvgMs=\(window.musicPCMTotalExtra / count / 1_000_000) extraWaitMaxMs=\(window.musicPCMMaxExtra / 1_000_000)"
+            }
+            messages.append("CarLife PCM stream=\(stream) framesIn=\(window.input) tcpFrames=\(window.written) inputGapMaxMs=\(window.maxInputGap / 1_000_000) tcpGapMaxMs=\(window.maxWriteGap / 1_000_000) queueWaitMaxMs=\(window.maxQueueWait / 1_000_000) queueWaitAvgMs=\(window.totalQueueWait / max(1, window.queueSamples) / 1_000_000) queueSamples=\(window.queueSamples) queueWaitP95BucketMs=\(Self.p95(window)) socketBacklogRetries=\(window.socketBacklogRetries) dropFrames=[\(drops)]\(scheduling)")
             windows[stream] = Window(started: now, lastInput: window.lastInput, lastWrite: window.lastWrite)
         }
         return messages
@@ -1156,7 +1179,7 @@ private final class CarLifeAudioDiagnostics {
         windows[stream]?.socketBacklogRetries += 1
     }
 
-    func queued(_ wait: UInt64, stream: Int, run: UUID) {
+    func queued(_ wait: UInt64, stream: Int, run: UUID, scheduledWait: UInt64? = nil) {
         lock.lock(); defer { lock.unlock() }
         guard self.run == run, let peak = windows[stream]?.maxQueueWait else { return }
         windows[stream]?.maxQueueWait = max(peak, wait)
@@ -1164,6 +1187,15 @@ private final class CarLifeAudioDiagnostics {
         windows[stream]?.queueSamples += 1
         let bucket = Self.waitBoundsMs.firstIndex { wait <= $0 * 1_000_000 } ?? Self.waitBoundsMs.count
         windows[stream]?.queueWaitBuckets[bucket] += 1
+        if let scheduledWait, stream == 102 {
+            let planned = min(wait, scheduledWait), extra = wait - planned
+            windows[stream]?.musicPCMScheduledSamples += 1
+            windows[stream]?.musicPCMTotalPlanned += planned
+            windows[stream]?.musicPCMTotalExtra += extra
+            if let peak = windows[stream]?.musicPCMMaxExtra {
+                windows[stream]?.musicPCMMaxExtra = max(peak, extra)
+            }
+        }
     }
 }
 

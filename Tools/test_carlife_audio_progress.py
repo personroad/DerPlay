@@ -22,6 +22,7 @@ assert 'if !retiredChannels.isEmpty { refreshProjectionReadiness() }' in source
 link = part('private final class Link {', '// MARK: - Framing')
 session = part('    func waitForAudioProgress(channel:', '    func audioAAC(')
 lane = part('private final class CarLifePCMQueue<Packet>', '/// Counts source frames')
+diagnostics = part('private final class CarLifeAudioDiagnostics', '// MARK: - Transport link')
 fixture = r'''
 import Foundation
 final class NWConnection {
@@ -39,6 +40,7 @@ final class NWConnection {
 }
 // LINK
 // LANE
+// DIAGNOSTICS
 private final class Session {
     var active = true
     var channels: [Int: Link] = [:]
@@ -63,7 +65,7 @@ private final class Diagnostics {
     func drop(_ reason: String, frames: Int, stream: Int, run: UUID) { drops.append(reason) }
     func written(_ frames: Int, stream: Int, run: UUID) { writes += 1 }
     func backlog(stream: Int, run: UUID) { backlogCount += 1 }
-    func queued(_ wait: UInt64, stream: Int, run: UUID) {}
+    func queued(_ wait: UInt64, stream: Int, run: UUID, scheduledWait: UInt64? = nil) {}
 }
 private struct QueuedAudio {
     let buffer: Int?; let aac: Data?; let aacRate = 48000
@@ -165,11 +167,77 @@ private final class Output {
         eventually { replacement.sent.count == 2 }
         q.sync { precondition(replacement.sent.last == Data([7])); replacement.complete() }
         print("PASS: old worker/link cannot consume replacement audio")
+        // Synthetic monotonic time: compare the original and optimized sample
+        // boundaries, FIFO and capacity; not a receiver playback simulation.
+        for rate in [8000, 16000, 24000, 32000, 44100, 48000] {
+            let duration = UInt64(1024) * 1_000_000_000 / UInt64(rate)
+            let base = DispatchTime(uptimeNanoseconds: 10_000_000_000)
+            let count = min(18, Int(750_000_000 / duration))
+            let before = CarLifePCMQueue<Int>(limit: 750_000_000)
+            let after = CarLifePCMQueue<Int>(limit: 750_000_000)
+            func load(_ lane: CarLifePCMQueue<Int>) -> UUID {
+                guard case .start(let token) = lane.offer(0, duration: duration) else { fatalError() }
+                for i in 1..<count { guard case .queued = lane.offer(i, duration: duration) else { fatalError() } }
+                precondition(lane.resumeDeadline(worker: token, now: base) == base)
+                return token
+            }
+            let oldToken = load(before), token = load(after)
+            var at = base
+            for i in 0..<count {
+                precondition(before.head(worker: oldToken) == i && after.headWithDeadline(worker: token)?.0 == i)
+                precondition(after.headWithDeadline(worker: token)?.1 == at)
+                precondition(before.removeHead(worker: oldToken) && after.removeHead(worker: token))
+                let oldNext = before.nextWrite(worker: oldToken, after: at, duration: duration)!
+                let newNext = after.nextWrite(worker: token, after: at, duration: duration, retireIfEmpty: true)
+                precondition(i == count - 1 ? newNext == nil : newNext == oldNext)
+                at = oldNext
+            }
+            // Producer arriving before the former empty callback must respect
+            // exactly the preserved boundary, not immediately send its packet.
+            guard case .start(let fresh) = after.offer(99, duration: duration) else { fatalError("empty wake not retired") }
+            precondition(after.resumeDeadline(worker: fresh, now: at - .nanoseconds(1)) == at)
+            precondition(after.head(worker: token) == nil && after.head(worker: fresh) == 99)
+            // Producer arrives between removal and scheduling: existing worker must continue.
+            precondition(after.removeHead(worker: fresh))
+            guard case .queued = after.offer(100, duration: duration) else { fatalError("lost worker") }
+            let boundary = after.nextWrite(worker: fresh, after: at, duration: duration, retireIfEmpty: true)!
+            precondition(boundary == at + .nanoseconds(Int(duration)))
+            precondition(after.head(worker: fresh) == 100)
+            precondition(after.removeHead(worker: fresh))
+            precondition(after.nextWrite(worker: fresh, after: boundary, duration: duration, retireIfEmpty: true) == nil)
+            guard case .start(let later) = after.offer(101, duration: duration) else { fatalError() }
+            let late = boundary + .nanoseconds(Int(duration)) + .milliseconds(50)
+            precondition(after.resumeDeadline(worker: later, now: late) == late)
+            precondition(after.clear() == [101])
+            precondition(after.nextWrite(worker: later, after: late, duration: duration, retireIfEmpty: true) == nil)
+        }
+        print("PASS: six rates, same FIFO/sample boundaries, no empty wake, both producer interleavings, long gap and retirement")
+        // Replay an idealized 44.1 kHz burst: 18 packets x 1024 samples.
+        let duration = UInt64(1024) * 1_000_000_000 / 44100
+        let mean = duration * 17 / 2
+        precondition(mean / 1_000_000 == 197)
+        let d = CarLifeAudioDiagnostics(), run = UUID()
+        let past = DispatchTime.now().uptimeNanoseconds - 3_000_000_000
+        d.receive(2048, stream: 102, run: run, now: past)
+        d.queued(230_000_000, stream: 102, run: run, scheduledWait: 220_000_000)
+        d.queued(24_000_000, stream: 102, run: run, scheduledWait: 20_000_000)
+        d.queued(850_000_000, stream: 102, run: run) // drop/unsupported sample excluded from split
+        d.queued(90_000_000, stream: 102, run: UUID(), scheduledWait: 0) // retired run
+        d.receive(960, stream: 101, run: run, now: past)
+        d.queued(30_000_000, stream: 101, run: run, scheduledWait: 10_000_000)
+        let reports = d.report()
+        precondition(reports.count == 2)
+        let music = reports.first { $0.contains("stream=102") }!
+        let navReport = reports.first { $0.contains("stream=101") }!
+        precondition(music.contains("queueSamples=3") && music.contains("musicPCMScheduleSamples=2 plannedWaitAvgMs=120 extraWaitAvgMs=7 extraWaitMaxMs=10"))
+        precondition(!navReport.contains("musicPCMScheduleSamples"))
+        precondition(d.report().isEmpty)
+        print("PASS: actual diagnostic window, planned/extra decomposition, drop and retired run isolation, navigation unchanged; ideal 18-packet burst mean 197 ms")
     }
 }
 '''
 with tempfile.TemporaryDirectory() as d:
     f = Path(d) / 'main.swift'; binary = Path(d) / 'test'
-    f.write_text(fixture.replace('// LINK', link).replace('// LANE', lane).replace('// SESSION', session).replace('// PUMP', pump))
+    f.write_text(fixture.replace('// LINK', link).replace('// LANE', lane).replace('// DIAGNOSTICS', diagnostics).replace('// SESSION', session).replace('// PUMP', pump))
     subprocess.run(['swiftc', '-swift-version', '5', '-parse-as-library', str(f), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)

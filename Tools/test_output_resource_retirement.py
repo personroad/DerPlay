@@ -107,6 +107,7 @@ final class CarLifeOutput {
     private var parameters=VideoParameterSets(codec:.h264), warnedCodec=false
     private var discoverySocket:Int32 = -1, querySocket:Int32 = -1
     private var queryReplies=0, discoveryErrorLogged=false
+    private var discoveryInterfaceLogged=false, discoverySendReportLogged=false
     private func listenForDiscoveryQueries() {}
     private func listen(port:UInt16,channel:Int,run:UUID) {}
     private func receiveDiscoveryQueries() {}
