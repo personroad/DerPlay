@@ -5682,6 +5682,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         refreshHz <= 0 && automatic && sameScreenProfile
     }
 
+    // requestAnimationFrame measures callback delivery, not a verified hardware
+    // mode change. Keep the exact report for the next negotiation, but do not
+    // tear down a live session for a rate-only change on the same screen profile.
+    private static func browserRateRequiresRestart(reportedHz: Int, automatic: Bool,
+                                                    sameScreenProfile: Bool,
+                                                    sizeChanged: Bool, codecChanged: Bool) -> Bool {
+        reportedHz > 0 && automatic && (!sameScreenProfile || sizeChanged || codecChanged)
+    }
+
     private func adaptToPrimaryScreen() {
         guard running, outputMode == .browser, modeControl.selectedSegmentIndex == 1,
               !isCallTransitionProtected, let screen = reportedScreen, let live = liveDisplay else { return }
@@ -5691,11 +5700,22 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let sizeChanged = !(near(wanted.width, live.width) && near(wanted.height, live.height))
         var changes: [String] = []
         if sizeChanged { changes.append("\(live.width)×\(live.height) → \(wanted.width)×\(wanted.height)") }
-        // A zero refresh report is not a new cap. Adjacent measured Hz values
-        // must not tear down the native session (same tolerance as raster changes).
-        if screen.refreshHz > 0, !near(wanted.fps, live.fps) { changes.append("\(live.fps) → \(wanted.fps) FPS") }
         let codecKnown = reportedBrowserDisplay?.supportsH264 != nil || screen.supportsH265
-        if wanted.codec != live.codec, codecKnown { changes.append("\(live.codec.displayName) → \(wanted.codec.displayName)") }
+        let codecChanged = wanted.codec != live.codec && codecKnown
+        // Unknown refresh never creates a restart. A material rate-only change
+        // on the same profile is recorded by browserReportedDisplay/CarScreenStore
+        // and can be used on the next manual start or independent renegotiation.
+        if screen.refreshHz > 0, !near(wanted.fps, live.fps) {
+            if Self.browserRateRequiresRestart(reportedHz: screen.refreshHz,
+                automatic: frameRateControl.selectedSegmentIndex == 0,
+                sameScreenProfile: liveBrowserScreenKey == screen.key,
+                sizeChanged: sizeChanged, codecChanged: codecChanged) {
+                changes.append("\(live.fps) → \(wanted.fps) FPS")
+            } else if frameRateControl.selectedSegmentIndex == 0, !sizeChanged, !codecChanged {
+                log("Browser refresh report \(screen.refreshHz) Hz: keeping live \(live.fps) FPS; rate-only report does not restart current profile")
+            }
+        }
+        if codecChanged { changes.append("\(live.codec.displayName) → \(wanted.codec.displayName)") }
         guard !changes.isEmpty else { return }
         let reason = CWL("跟随主接收屏幕（{1}）", [String(describing: changes.joined(separator: "，"))])
         let state = UIApplication.shared.applicationState

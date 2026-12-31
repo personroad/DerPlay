@@ -77,3 +77,6 @@ assert 'externalSubmitted += 1' in audio and 'externalNonzeroSubmitted += 1' in 
 assert audio.index('connection.send(wire, onError:') < audio.index('externalSubmitted += 1')
 assert 'interruptionGate.activationState' in audio and 'return !blocked' in audio
 print('PASS voice local-submission evidence and interruption policy wiring (source only)')
+
+# Actual host rate-only restart admission; preserves existing probe and audio tests.
+subprocess.run(['python3',str(r/'Tools/test_browser_rate_adaptation.py')],check=True,timeout=120)
