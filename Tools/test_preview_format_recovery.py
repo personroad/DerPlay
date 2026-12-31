@@ -5,7 +5,7 @@ import subprocess, tempfile
 root=Path(__file__).resolve().parents[1]
 s=(root/'App/H264Surface.swift').read_text()
 transition=s[s.index('        if changed || format == nil, let sets = parameters, sets.isComplete {'):s.index('        guard !picture.isEmpty else')]
-gate=s[s.index('        if awaitingKeyframe {\n            guard keyframe else'):s.index('        let bytes = try AnnexB.lengthPrefixed(picture, in: accessUnit)')]
+gate=s[s.index('        if awaitingKeyframe {\n            guard keyframe else'):s.index('        let sampleByteCount = try AnnexB.lengthPrefixedSize(of: picture, in: accessUnit)')]
 fixture='''import Foundation
 func CWL(_ s: String, _ args: [String] = []) -> String { s }
 struct Codec { let displayName = "fixture"; func isRandomAccess(_ data: Data) -> Bool { data.first == 5 } }

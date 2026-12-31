@@ -298,16 +298,34 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
             guard keyframe else { return false }
             awaitingKeyframe = false
         }
-        let bytes = try AnnexB.lengthPrefixed(picture, in: accessUnit)
+        // Allocate the final CoreMedia storage first, then write AVCC/HVCC length
+        // prefixes and NAL payloads into that storage. No intermediate length-prefixed
+        // Data is created and no second full-payload copy is required. The block buffer
+        // owns its allocation; the borrowed pointer never escapes this synchronous write.
+        let sampleByteCount = try AnnexB.lengthPrefixedSize(of: picture, in: accessUnit)
+        guard sampleByteCount > 0 else { return false }
         var block: CMBlockBuffer?
         var status = CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil,
-            blockLength: bytes.count, blockAllocator: kCFAllocatorDefault, customBlockSource: nil,
-            offsetToData: 0, dataLength: bytes.count, flags: 0, blockBufferOut: &block)
+            blockLength: sampleByteCount, blockAllocator: kCFAllocatorDefault, customBlockSource: nil,
+            offsetToData: 0, dataLength: sampleByteCount, flags: 0, blockBufferOut: &block)
         guard status == noErr, let block else { throw ProtocolError.malformed(CWL("无法分配视频缓冲区")) }
-        status = bytes.withUnsafeBytes { CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block, offsetIntoDestination: 0, dataLength: bytes.count) }
-        guard status == noErr else { throw ProtocolError.malformed(CWL("无法写入视频缓冲区")) }
+
+        var contiguousLength = 0
+        var totalLength = 0
+        var destination: UnsafeMutablePointer<Int8>?
+        status = CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: &contiguousLength,
+            totalLengthOut: &totalLength, dataPointerOut: &destination)
+        guard status == noErr, let destination, contiguousLength >= sampleByteCount,
+              totalLength >= sampleByteCount else {
+            throw ProtocolError.malformed(CWL("无法访问连续视频缓冲区（{1}）", [String(describing: status)]))
+        }
+        let destinationBytes = UnsafeMutableRawBufferPointer(
+            start: UnsafeMutableRawPointer(destination), count: sampleByteCount)
+        let written = try AnnexB.writeLengthPrefixed(picture, in: accessUnit, to: destinationBytes)
+        guard written == sampleByteCount else { throw ProtocolError.malformed(CWL("视频缓冲区长度不一致")) }
+
         var sample: CMSampleBuffer?
-        var size = bytes.count
+        var size = sampleByteCount
         var timing = CMSampleTimingInfo(duration: .invalid,
             presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()), decodeTimeStamp: .invalid)
         status = CMSampleBufferCreateReady(allocator: kCFAllocatorDefault, dataBuffer: block, formatDescription: format,
@@ -317,7 +335,7 @@ final class H264Surface: UIView, UIGestureRecognizerDelegate {
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) as? [NSMutableDictionary] {
             attachments.first?[kCMSampleAttachmentKey_DisplayImmediately] = true
         }
-        pending.append((sample, bytes.count, isPicture)); pendingBytes += bytes.count
+        pending.append((sample, sampleByteCount, isPicture)); pendingBytes += sampleByteCount
         // Retain dependent compressed frames until the decoder is ready. Dropping
         // an arbitrary P-frame corrupts every dependent frame up to the next IDR.
         // The caller and renderer callback both run on main. Feed ready samples

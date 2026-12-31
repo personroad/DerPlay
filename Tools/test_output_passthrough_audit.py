@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 checks = {
-    "App/H264Surface.swift": ["AVSampleBufferDisplayLayer", "AnnexB.lengthPrefixed"],
+    "App/H264Surface.swift": ["AVSampleBufferDisplayLayer", "CMBlockBufferGetDataPointer", "AnnexB.writeLengthPrefixed"],
     "App/DerPlay/Outputs/Browser/VideoOutputServer.swift": ["AnnexB.lengthPrefixed", "FragmentedMP4.fragment"],
     "App/DerPlay/Outputs/Browser/FragmentedMP4.swift": ["func fragment(", "accessUnit"],
     "App/Protocols/CarLife/CarLifeOutput.swift": ["AnnexB.unitRanges", "session.video("],

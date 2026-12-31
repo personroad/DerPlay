@@ -9,7 +9,17 @@ root = Path(__file__).resolve().parents[1]
 core = root / 'Sources/DerPlayProtocolCore'
 s = (root / 'App/H264Surface.swift').read_text()
 body = s[s.index('        let ranges = try AnnexB.unitRanges(in: accessUnit, reusing: nalRanges)'):s.index('        if changed || format == nil, let sets = parameters, sets.isComplete {')]
-pack = s[s.index('        let bytes = try AnnexB.lengthPrefixed(picture, in: accessUnit)'):s.index('        var block: CMBlockBuffer?')]
+# The production preview now writes straight into CMBlockBuffer storage. Exercise
+# the exact shared writer on owned final storage and statically guard the CoreMedia path.
+assert 'CMBlockBufferGetDataPointer' in s and 'AnnexB.writeLengthPrefixed' in s
+assert 'AnnexB.lengthPrefixed(picture, in: accessUnit)' not in s
+pack = '''        let sampleByteCount = try AnnexB.lengthPrefixedSize(of: picture, in: accessUnit)
+        var bytes = Data(count: sampleByteCount)
+        let written = try bytes.withUnsafeMutableBytes { destination in
+            try AnnexB.writeLengthPrefixed(picture, in: accessUnit, to: destination)
+        }
+        precondition(written == sampleByteCount)
+'''
 p = (root / 'App/DerPlay/Models/DerPlayVideoInteractionPolicy.swift').read_text()
 policy = p[p.index('enum DerPlayVideoInteractionPolicy {'):p.index('    static func videoIsPortrait(')] + '}\n'
 fixture = '''import Foundation

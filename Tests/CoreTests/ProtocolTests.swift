@@ -64,6 +64,45 @@ final class ProtocolTests: XCTestCase {
                        Data([0, 0, 0, 1, 0x67, 2, 0, 0, 0, 1, 0x68, 3]))
         XCTAssertThrowsError(try AnnexB.lengthPrefixed([6..<6], in: frame))
     }
+    func testAnnexBDirectLengthPrefixedWriteMatchesAllocatedData() throws {
+        let frame = Data([0, 0, 0, 1, 0x67, 2, 0, 0, 1, 0x68, 3, 0, 0, 0, 1, 0x65, 4, 5])
+        let ranges = try AnnexB.unitRanges(in: frame)
+        let expected = try AnnexB.lengthPrefixed(ranges, in: frame)
+        let size = try AnnexB.lengthPrefixedSize(of: ranges, in: frame)
+        XCTAssertEqual(size, expected.count)
+
+        var destination = Data(repeating: 0xa5, count: size + 3)
+        let written = try destination.withUnsafeMutableBytes {
+            try AnnexB.writeLengthPrefixed(ranges, in: frame, to: $0)
+        }
+        XCTAssertEqual(written, size)
+        XCTAssertEqual(destination.prefix(size), expected)
+        XCTAssertEqual(destination.suffix(3), Data(repeating: 0xa5, count: 3))
+
+        let prefixed = Data([0xfe, 0xfd, 0xfc]) + frame
+        let sliced = prefixed.dropFirst(3)
+        let slicedRanges = try AnnexB.unitRanges(in: sliced)
+        var slicedDestination = Data(count: try AnnexB.lengthPrefixedSize(of: slicedRanges, in: sliced))
+        _ = try slicedDestination.withUnsafeMutableBytes {
+            try AnnexB.writeLengthPrefixed(slicedRanges, in: sliced, to: $0)
+        }
+        XCTAssertEqual(slicedDestination, expected)
+    }
+
+    func testAnnexBDirectLengthPrefixedWriteRejectsShortDestination() throws {
+        let frame = Data([0, 0, 0, 1, 0x65, 1, 2])
+        let ranges = try AnnexB.unitRanges(in: frame)
+        var destination = Data(count: 6)
+        XCTAssertThrowsError(try destination.withUnsafeMutableBytes {
+            try AnnexB.writeLengthPrefixed(ranges, in: frame, to: $0)
+        })
+        XCTAssertEqual(try AnnexB.lengthPrefixedSize(of: [], in: frame), 0)
+        var empty = Data()
+        XCTAssertEqual(try empty.withUnsafeMutableBytes {
+            try AnnexB.writeLengthPrefixed([], in: frame, to: $0)
+        }, 0)
+    }
+
     func testAnnexBRejectsOutOfBoundsRanges() throws {
         let data = Data([0, 0, 0, 1, 0x41, 1])
         XCTAssertThrowsError(try AnnexB.unit(0..<99, in: data))

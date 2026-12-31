@@ -100,6 +100,59 @@ public enum AnnexB {
         return result
     }
 
+    /// Computes the exact byte count for a length-prefixed sample without allocating it.
+    public static func lengthPrefixedSize(of ranges: [Range<Int>], in data: Data) throws -> Int {
+        var capacity = 0
+        for range in ranges {
+            let checked = try checkedRange(range, in: data)
+            let (withPrefix, prefixOverflow) = capacity.addingReportingOverflow(4)
+            let (next, payloadOverflow) = withPrefix.addingReportingOverflow(checked.count)
+            guard !prefixOverflow, !payloadOverflow else {
+                throw ProtocolError.limitExceeded("length-prefixed sample")
+            }
+            capacity = next
+        }
+        return capacity
+    }
+
+    /// Writes a length-prefixed sample directly into caller-owned contiguous memory.
+    /// The destination remains owned by the caller (for example, a CMBlockBuffer);
+    /// this method borrows it only for the duration of the call and retains no pointer.
+    /// The destination must be distinct from the source Data storage. Data indices are
+    /// translated relative to `data.startIndex`, so sliced Data is safe.
+    @discardableResult
+    public static func writeLengthPrefixed(_ ranges: [Range<Int>], in data: Data,
+                                           to destination: UnsafeMutableRawBufferPointer) throws -> Int {
+        let required = try lengthPrefixedSize(of: ranges, in: data)
+        guard destination.count >= required else {
+            throw ProtocolError.malformed("length-prefixed destination is too small")
+        }
+        guard required > 0 else { return 0 }
+        guard let destinationBase = destination.baseAddress else {
+            throw ProtocolError.malformed("length-prefixed destination is unavailable")
+        }
+
+        try data.withUnsafeBytes { source in
+            guard let sourceBase = source.baseAddress else {
+                throw ProtocolError.malformed("length-prefixed source is unavailable")
+            }
+            var offset = 0
+            for range in ranges {
+                let checked = try checkedRange(range, in: data)
+                let count = checked.count
+                destination[offset] = UInt8(truncatingIfNeeded: count >> 24)
+                destination[offset + 1] = UInt8(truncatingIfNeeded: count >> 16)
+                destination[offset + 2] = UInt8(truncatingIfNeeded: count >> 8)
+                destination[offset + 3] = UInt8(truncatingIfNeeded: count)
+                destinationBase.advanced(by: offset + 4).copyMemory(
+                    from: sourceBase.advanced(by: checked.lowerBound - data.startIndex),
+                    byteCount: count)
+                offset += 4 + count
+            }
+        }
+        return required
+    }
+
     /// Builds the length-prefixed sample for `ranges` without copying the units first.
     public static func lengthPrefixed(_ ranges: [Range<Int>], in data: Data) throws -> Data {
         var capacity = 0

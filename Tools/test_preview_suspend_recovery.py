@@ -9,10 +9,12 @@ resume=s[s.index('    func resumeAfterBackground('):s.index('    func reset()')]
 fixture='''import Foundation
 func CWL(_ s:String)->String{s}
 final class Renderer { var flushes=0; var isReadyForDisplay=true; func stopRequestingMediaData(){}; func flush(){flushes += 1} }
+final class PictureStore { func reset() {} }
 final class Host {
  var suspended=false, requesting=true, hasEnqueuedFrame=true, awaitingKeyframe=false, rendererNeedsRecovery=false
  var checkingDisplaySince:Double?=1, format:Int?=1, pending=[1], pendingBytes=1
  var display:Renderer?=Renderer(), requests=0, recoveries=0
+ let outputPictures = PictureStore()
  var onKeyframeNeeded:((String)->Void)?
  init(){onKeyframeNeeded = {[weak self] _ in self?.requests += 1}}
  func recover(reason:String){recoveries += 1; awaitingKeyframe=true; onKeyframeNeeded?(reason)}

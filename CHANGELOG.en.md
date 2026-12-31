@@ -1,3 +1,9 @@
+## 0.9.9 Build266
+
+- Write local preview samples directly into the final CMBlockBuffer, removing the intermediate length-prefixed Data and its second full-payload copy. Preserve CoreMedia sample format, Host Clock timing, native display layer, format transitions and keyframe recovery.
+- Add a bounded AVCC/HVCC direct-memory writer and real H.264/H.265 byte/decode-pixel equivalence tests.
+- Apple SDK compilation, iOS device rendering and measured memory/performance gains remain pending; the Linux CommonCrypto limitation is not an Apple build result.
+
 ## 0.9.9 Build025
 
 - Unify output-picture telemetry using confirmed send/write completion evidence; unknown values remain unknown and do not imply vehicle acknowledgement or display.

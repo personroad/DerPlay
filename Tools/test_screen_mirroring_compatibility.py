@@ -30,7 +30,7 @@ assert ensure_match and "AVSampleBufferDisplayLayer()" in ensure_match.group(0)
 assert "layer.insertSublayer(display, at: 0)" in ensure_match.group(0)
 assert surface.count("AVSampleBufferDisplayLayer()") == 1, "display layer must have one controlled allocation site"
 
-enqueue_match = re.search(r"func enqueue\(accessUnit: Data, codec: VideoCodec\).*?\n    \}\n\n    func suspendForExternalOutput", surface, re.S)
+enqueue_match = re.search(r"func enqueue\(accessUnit: Data, codec: VideoCodec.*?\n    \}\n\n    func suspendForExternalOutput", surface, re.S)
 assert enqueue_match and "ensureDisplayLayerInstalled()" in enqueue_match.group(0)
 reset_match = re.search(r"func reset\(\).*?\n    \}", surface, re.S)
 assert reset_match and "removeDisplayLayer()" in reset_match.group(0)

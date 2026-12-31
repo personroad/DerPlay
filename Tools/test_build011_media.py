@@ -113,4 +113,5 @@ print('PASS generic-only compatibility and original dedicated default wiring; se
 # in the existing media gate, without adding a Runner or changing gate inventory.
 import sys
 subprocess.run([sys.executable, str(R/'Tools/test_nal_reuse264.py')], check=True, timeout=120)
+subprocess.run([sys.executable, str(R/'Tools/test_coremedia_direct_buffer266.py')], check=True, timeout=240)
 subprocess.run([sys.executable, str(R/'Tools/test_browser_single_gop263.py'), '--ci'], check=True, timeout=240)
