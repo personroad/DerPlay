@@ -6558,20 +6558,9 @@ extension ReceiverViewController {
     }
 
     private func openConnectionProfiles() {
-        guard settingsNavigation == nil, presentedViewController == nil, fullscreenContainer == nil,
-              !physicalSafeArea.isCalibrating else { return }
-        view.endEditing(true)
-        let root = connectionProfilesPage()
-        let navigation = derPlayShell.makeSettingsSheet(root: root)
-        root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self, weak navigation] _ in
-            navigation?.dismiss(animated: true) { [weak self] in
-                self?.profileNavigation = nil
-                self?.refreshConnectionProfilePresentation()
-            }
-        })
-        profileNavigation = navigation
-        navigation.presentationController?.delegate = self
-        present(navigation, animated: true)
+        guard activeWiFiForm == nil, settingsNavigation == nil, presentedViewController == nil,
+              fullscreenContainer == nil, !physicalSafeArea.isCalibrating else { return }
+        if prepareConnectionLayer(profiles: true) { connectionControlLayer?.setExpanded(true) }
     }
 
     private func connectionProfilesPage() -> SettingsPageController {
@@ -6769,31 +6758,32 @@ extension ReceiverViewController {
         if let navigation = settingsNavigation {
             guard navigation.parent === self, navigation.presentedViewController == nil,
                   navigation.transitionCoordinator == nil, connectionControlLayer?.acceptsPlaybackTap == true else { return }
-            if settingsLayerConnectionOnly == connectionOnly { closeConnectionLayer() }
+            if profileNavigation !== navigation && settingsLayerConnectionOnly == connectionOnly { closeConnectionLayer() }
             else { switchSettingsRoot(connectionOnly: connectionOnly, navigation: navigation) }
         } else if prepareConnectionLayer(connectionOnly: connectionOnly) { connectionControlLayer?.setExpanded(true) }
     }
 
     private func switchSettingsRoot(connectionOnly: Bool, navigation: UINavigationController) {
         navigation.view.endEditing(true)
+        profileNavigation = nil
         settingsLayerConnectionOnly = connectionOnly
         let root = rootSettingsPage(connectionOnly: connectionOnly)
         root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.closeConnectionLayer() })
         navigation.setViewControllers([root], animated: false)
     }
 
-    private func prepareConnectionLayer(connectionOnly: Bool = true) -> Bool {
+    private func prepareConnectionLayer(connectionOnly: Bool = true, profiles: Bool = false) -> Bool {
         guard !physicalSafeArea.isCalibrating, settingsNavigation == nil, presentedViewController == nil,
               fullscreenContainer == nil, let layer = connectionControlLayer else { return false }
         view.endEditing(true)
         settingsLayerConnectionOnly = connectionOnly
-        let root = rootSettingsPage(connectionOnly: connectionOnly)
+        let root = profiles ? connectionProfilesPage() : rootSettingsPage(connectionOnly: connectionOnly)
         let navigation = derPlayShell.embedConnectionSettings(root: root, on: self, layer: layer) { [weak self] in
             self?.closeConnectionLayer()
         }
         settingsNavigation = navigation
-        // Both roots and every child scroll inside the same safe-area envelope.
-        layer.panelHeight = max(1, view.bounds.height - view.safeAreaInsets.top)
+        // All three roots share the same live card and scroll envelope.
+        if profiles { profileNavigation = navigation }
         return true
     }
 
@@ -6806,9 +6796,12 @@ extension ReceiverViewController {
 
     private func finishConnectionLayer() {
         guard let navigation = settingsNavigation, navigation.parent === self else { return }
+        let wasProfiles = profileNavigation === navigation
         derPlayShell.detachConnectionSettings(navigation, layer: connectionControlLayer)
         settingsNavigation = nil
-        settingsDismissed()
+        profileNavigation = nil
+        if wasProfiles { refreshConnectionProfilePresentation() }
+        else { settingsDismissed() }
         if pendingFullscreenAfterConnectionClose {
             pendingFullscreenAfterConnectionClose = false
             if running, displayedVideo { showFullscreen() }
@@ -9585,9 +9578,6 @@ extension ReceiverViewController: UIAdaptivePresentationControllerDelegate {
         if presentationController.presentedViewController === updateSheet {
             if updateSheetAutomatic { AppUpdatePolicy().snooze() }
             updateSheetAutomatic = false
-        } else if presentationController.presentedViewController === profileNavigation {
-            profileNavigation = nil
-            refreshConnectionProfilePresentation()
         } else if presentationController.presentedViewController === settingsNavigation {
             settingsNavigation = nil
             settingsDismissed()

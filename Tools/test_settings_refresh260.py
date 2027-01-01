@@ -19,7 +19,9 @@ assert 'UIBlurEffect(style: .systemMaterial)' in glass
 assert 'settingsNeedsOpaqueSurface' in glass and 'isReduceTransparencyEnabled' in glass
 assert 'UIBackgroundConfiguration.clear()' in settings and 'nativeSettingsNavigation' in settings
 assert 'guard !DerPlayGlassPalette.nativeSettingsNavigation else { return }' in glass
-assert '.pageSheet' in shell and 'DerPlayGlassNavigationController' in shell
+assert 'func embedConnectionSettings(' in shell and 'DerPlayGlassNavigationController' in shell
+assert 'owner.addChild(navigation)' in shell and 'layer.installContent(navigation.view)' in shell
+assert 'makeSettingsSheet' not in shell and 'prepareConnectionLayer(profiles: true)' in host
 assert 'updateViewArea' not in host and 'viewAreaTransitionControl' not in host
 print('PASS: refresh ordering, call protection, single-button and system material wiring (static)')
 assert shutil.which('swiftc'), 'Swift compiler required for transaction gate'

@@ -28,6 +28,31 @@ for (w,h) in sizes {
  }
 }
 print("PASS: 505 model geometry states; fixed bottom/progress/primary slot")
+// Build283: compare real outer gaps, including safe-area fallback and compact cases.
+var gapCases = 0
+for (w,h) in sizes {
+ for safe in [CGFloat(0), 24, 59] {
+  for gap in [CGFloat(10), 48, 82, 100] {
+   let bounds = CGRect(x: 0,y: 0,width: w,height: h)
+   let row = CGRect(x: 16,y: h-gap-120,width: w-32,height: 120)
+   let top = MotionGeometry.expandedTop(bounds:bounds,card:row,safeTop:safe)
+   let desired = max(gap,safe+8)
+   precondition(top == min(row.minY,desired))
+   if desired <= row.minY && gap >= safe+8 { precondition(top == gap) }
+   let g = MotionGeometry(bounds:bounds,height:row.minY-top,home:row,card:row,menuBottom:row.midY)
+   for i in 0...100 {
+    let c = g.cardFrame(at:CGFloat(i)/100)
+    precondition(abs(c.maxY-row.maxY)<0.00001 && c.minY>=top-0.00001)
+   }
+   gapCases += 1
+  }
+ }
+}
+let tight = MotionGeometry.expandedTop(bounds:CGRect(x:0,y:0,width:320,height:200),card:CGRect(x:16,y:45,width:288,height:140),safeTop:59)
+precondition(tight == 45)
+let shifted = MotionGeometry.expandedTop(bounds:CGRect(x:0,y:20,width:393,height:852),card:CGRect(x:16,y:650,width:361,height:140),safeTop:59)
+precondition(shifted == 102)
+print("PASS: 60 actual symmetric/safe-area geometry cases, 6060 interpolation states, compact refusal and shifted bounds")
 for (w,h) in [(1080,2340),(1280,720),(2016,752),(720,1280),(800,480)] {
  let c=VideoCanvas(width:w,height:h,requestedWidth:1080,requestedHeight:2340)
  var t=EasyConnTouchState()
@@ -61,3 +86,26 @@ assert 'self.sharedRasterSettingChanged()' in controller
 assert 'func retireLegacyGenericEasyConnRaster()' in controller
 assert 'openHomeSettings(connectionOnly: false)' in controller
 assert 'switchSettingsRoot(connectionOnly: connectionOnly, navigation: navigation)' in controller
+
+# The same native material animation owns frame and drag progress; no separate favourite sheet.
+card = part(ui, 'final class DerPlayHomeControlCard:', '@MainActor final class DerPlayHomeConnectionProgressView:')
+layer = part(ui, 'final class ConnectionControlLayer:', 'final class DerPlayPreviewMark:')
+transition = part(layer, 'private func makeTransition(', 'func setExpanded(')
+assert 'self.render(destination)' in transition and 'self.homeCard?.setSettingsExpanded(destination == 1)' in transition
+assert 'UIViewPropertyAnimator(duration: 0.42, dampingRatio: 0.88)' in transition
+assert 'settingsExpanded || UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)' in card
+assert 'if nativeRegular != regular' in card and 'UIVisualEffectView(effect: nil)' in card
+assert 'material.alpha' not in card and 'layer.cornerRadius = 34' not in card
+assert 'animator.pauseAnimation()' in layer and 'animator.isReversed' in layer and 'animator.fractionComplete =' in layer
+assert 'animator.stopAnimation(true)' not in layer and 'MotionGeometry.expandedTop(bounds: bounds' in layer
+open_profiles=part(controller,'private func openConnectionProfiles()', 'private func connectionProfilesPage()')
+prepare=part(controller,'private func prepareConnectionLayer(', 'private func closeConnectionLayer()')
+finish=part(controller,'private func finishConnectionLayer()', 'fileprivate func settingsDismissed()')
+assert 'prepareConnectionLayer(profiles: true)' in open_profiles and 'setExpanded(true)' in open_profiles
+assert 'present(' not in open_profiles and 'makeSettingsSheet' not in open_profiles
+assert 'profiles ? connectionProfilesPage() : rootSettingsPage(connectionOnly: connectionOnly)' in prepare
+assert 'embedConnectionSettings(root: root' in prepare and 'if profiles { profileNavigation = navigation }' in prepare
+assert 'profileNavigation = nil' in finish and 'detachConnectionSettings' in finish
+assert 'if wasProfiles { refreshConnectionProfilePresentation() }' in finish
+assert 'profileNavigation !== navigation && settingsLayerConnectionOnly == connectionOnly' in controller
+print('PASS: three shared roots, one reversible native effect/geometry animator, fallback/regular preference, profile teardown (source checks; not UIKit execution)')

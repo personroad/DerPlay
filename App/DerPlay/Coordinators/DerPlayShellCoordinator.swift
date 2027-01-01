@@ -506,24 +506,6 @@ struct DerPlayHomeElasticLayout: Equatable {
         return connectionLayer
     }
 
-    func makeSettingsSheet(root: UIViewController) -> DerPlayGlassNavigationController {
-        let navigation = DerPlayGlassNavigationController(rootViewController: root)
-        navigation.navigationBar.prefersLargeTitles = false
-        navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
-        navigation.modalPresentationStyle = .pageSheet
-        if let sheet = navigation.sheetPresentationController {
-            sheet.detents = [.custom(identifier: .init("derplay-floating")) { [weak navigation] context in
-                navigation?.resolvedHeight(maximum: context.maximumDetentValue) ?? context.maximumDetentValue * 0.86
-            }, .large()]
-            sheet.prefersGrabberVisible = true
-            // Leave the native iOS 26 sheet corners to UIKit.
-            if !DerPlayGlassPalette.nativeSettingsNavigation { sheet.preferredCornerRadius = 34 }
-            sheet.prefersScrollingExpandsWhenScrolledToEdge = false
-            sheet.prefersEdgeAttachedInCompactHeight = true
-        }
-        return navigation
-    }
-
     func embedConnectionSettings(root: UIViewController, on owner: UIViewController, layer: ConnectionControlLayer,
                                  onClose: @escaping () -> Void) -> DerPlayGlassNavigationController {
         let navigation = DerPlayGlassNavigationController(rootViewController: root)

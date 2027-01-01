@@ -103,7 +103,15 @@ with tempfile.TemporaryDirectory() as td:
 # Exact route isolation and no-frame accounting are also exercised by real
 # LinkEndToEndTests in the Apple F04 gate, and LinkMediaHandlerTests locally.
 bridge=(R/'App/Protocols/EasyConn/EasyConnPxcBridge.swift').read_text()
-assert 'if rawGenericCanvas {\n            options.reconnectOnMissingStreamingFrames = false\n            options.replyToEmptyVideoPull = true' in bridge
+generic = bridge.split('if rawGenericCanvas {', 1)[1].split('\n        }', 1)[0]
+for option, value in (('reconnectOnMissingStreamingFrames', 'false'), ('clampTouchesToCanvas', 'false'),
+                      ('replyToEmptyVideoPull', 'true'), ('protectTelephonyLaneFromProgram', 'true')):
+    statement = f'options.{option} = {value}'
+    assert statement in generic and bridge.count(statement) == 1, statement
+options=(R/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore/Link/LinkOptions.swift').read_text()
+for option, value in (('reconnectOnMissingStreamingFrames', 'true'), ('clampTouchesToCanvas', 'true'),
+                      ('replyToEmptyVideoPull', 'false'), ('protectTelephonyLaneFromProgram', 'false')):
+    assert f'public var {option}: Bool = {value}' in options
 handler=(R/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore/Link/MediaChannelHandler.swift').read_text()
 assert 'try await write(Data(repeating: 0, count: 4))\n                stats.recordEmptyPullReply()' in handler
 assert 'replyToEmptyVideoPull: Bool = false' in handler

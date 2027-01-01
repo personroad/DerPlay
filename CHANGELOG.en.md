@@ -1,3 +1,9 @@
+## 0.9.9 Build283
+
+- Animate Clear to Regular native glass on the existing home card, with reversible drag, fixed bottom controls and symmetric outer margins subject to safe area.
+- Embed favorites in the same settings container; preserve stored profiles and legacy accessibility fallbacks.
+- Update the outdated media assertion without changing media production code. Apple Full and device validation remain pending.
+
 ## 0.9.9 Build279
 
 - Consume each fresh generic EasyConn fallback image once; isolate media revisions and require an actual waiting consumer for producer-side overflow recovery.

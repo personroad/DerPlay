@@ -123,6 +123,10 @@ import CoreImage
     private let material = UIVisualEffectView(effect: nil)
     private let radius: CGFloat = 32
     private var settingsExpanded = false
+    private var materialTransitionActive = false
+    private var materialRefreshPending = false
+    private var nativeRegular: Bool?
+    private var transitionStartNativeRegular: Bool?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -150,49 +154,60 @@ import CoreImage
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func refreshGlassStyle() { refreshMaterial() }
+
+    // The same effect view and corner configuration survive both endpoints.
+    // Call from the geometry animator, never before its first frame.
+    func beginMaterialTransition() {
+        materialTransitionActive = true
+        transitionStartNativeRegular = nativeRegular
+    }
     func setSettingsExpanded(_ expanded: Bool) {
         guard settingsExpanded != expanded else { return }
         settingsExpanded = expanded
-        refreshMaterial()
+        applyMaterial()
+    }
+    func endMaterialTransition(expanded: Bool) {
+        // UIKit has reached the start/end of the same property animator,
+        // including its effect. Do not replace the effect a second time.
+        if settingsExpanded != expanded { nativeRegular = transitionStartNativeRegular }
+        settingsExpanded = expanded
+        transitionStartNativeRegular = nil
+        materialTransitionActive = false
+        if materialRefreshPending {
+            materialRefreshPending = false
+            applyMaterial()
+        }
     }
 
     @objc private func refreshMaterial() {
-        if settingsExpanded {
-            overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
-            layer.cornerRadius = 34
-            layer.masksToBounds = true
-            material.layer.cornerRadius = 34
-            material.layer.cornerCurve = .continuous
-            material.clipsToBounds = true
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, macCatalyst 26.0, *) {
-                material.cornerConfiguration = .corners(radius: .fixed(34))
-            }
-            #endif
-            backgroundColor = DerPlayGlassPalette.settingsSurface
-            material.effect = DerPlayGlassPalette.settingsNeedsOpaqueSurface ? nil : UIBlurEffect(style: .systemMaterial)
-            return
-        }
-        overrideUserInterfaceStyle = .unspecified
-        layer.cornerRadius = radius
-        layer.masksToBounds = false
-        let reduced = UIAccessibility.isReduceTransparencyEnabled
+        if materialTransitionActive { materialRefreshPending = true; return }
+        applyMaterial()
+    }
+
+    private func applyMaterial() {
+        let reduced = DerPlayGlassPalette.settingsNeedsOpaqueSurface
         backgroundColor = .clear
         #if compiler(>=6.2)
         if #available(iOS 26.0, macCatalyst 26.0, *), !reduced {
-            material.clipsToBounds = false
-            material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))
-            let regular = UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)
-            material.effect = UIGlassEffect(style: regular ? .regular : .clear)
+            let regular = settingsExpanded || UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)
+            if nativeRegular == nil {
+                material.clipsToBounds = false
+                material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))
+            }
+            if nativeRegular != regular {
+                material.effect = UIGlassEffect(style: regular ? .regular : .clear)
+                nativeRegular = regular
+            }
             return
         }
         #endif
-        // Older OS / accessibility fallback only.
+        // Older OS / accessibility fallback only; same radius at both endpoints.
+        nativeRegular = nil
         material.layer.cornerRadius = radius
         material.layer.cornerCurve = .continuous
         material.clipsToBounds = true
-        material.effect = reduced ? nil : UIBlurEffect(style: .systemThinMaterialDark)
-        backgroundColor = reduced ? UIColor(white: 0.22, alpha: 1) : .clear
+        material.effect = reduced ? nil : (settingsExpanded ? UIBlurEffect(style: .systemMaterial) : UIBlurEffect(style: .systemThinMaterialDark))
+        backgroundColor = reduced ? (settingsExpanded ? .systemGroupedBackground : UIColor(white: 0.22, alpha: 1)) : .clear
     }
 }
 
@@ -1132,6 +1147,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private weak var homeInfoTap: UIView?
     private var animator: UIViewPropertyAnimator?
     private var generation = 0
+    private var animationStart: CGFloat = 0
+    private var animationEnd: CGFloat = 1
     private(set) var progress: CGFloat = 0
     private var dragStart: CGFloat = 0
     private var dragReturnOpen = false
@@ -1144,13 +1161,17 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     var canDrag: (() -> Bool)?
     var isHomeLayoutAnimating: (() -> Bool)?
     // A single session uses a stable height. Content changes scroll inside it.
-    var panelHeight: CGFloat = 0
     private struct MotionGeometry {
         let bounds: CGRect
         let height: CGFloat
         let home: CGRect
         let card: CGRect
         let menuBottom: CGFloat
+        static func expandedTop(bounds: CGRect, card: CGRect, safeTop: CGFloat) -> CGFloat {
+            // Mirror the real outer bottom gap, not a fixed detent or safe-area constant.
+            let bottomGap = max(0, bounds.maxY - card.maxY)
+            return min(card.minY, bounds.minY + max(bottomGap, safeTop + 8))
+        }
         func cardFrame(at progress: CGFloat) -> CGRect {
             let top = card.minY - height * progress
             return CGRect(x: card.minX, y: top, width: card.width, height: card.maxY - top)
@@ -1191,7 +1212,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         backdropTint.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         backdrop.addSubview(backdropTint)
         panel.backgroundColor = .clear
-        panel.layer.cornerRadius = 34
+        panel.layer.cornerRadius = 32
         panel.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         panel.layer.cornerCurve = .continuous
         panel.clipsToBounds = true
@@ -1362,10 +1383,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         let menuBottom = progressLine.convert(progressLine.bounds, to: self).minY - 8
         guard home.minX.isFinite, home.minY.isFinite, card.width > 0, card.height > 0,
               menuBottom > card.minY, bounds.insetBy(dx: -1, dy: -1).contains(home) else { return nil }
-        let availableTop = safeAreaInsets.top + 8
-        let desiredHeight = panelHeight > 0 ? panelHeight : bounds.height * 0.86
-        let expandedTop = min(card.minY, max(availableTop, menuBottom - desiredHeight))
-        return MotionGeometry(bounds: bounds, height: max(1, card.minY - expandedTop),
+        let expandedTop = MotionGeometry.expandedTop(bounds: bounds, card: card, safeTop: safeAreaInsets.top)
+        return MotionGeometry(bounds: bounds, height: max(0, card.minY - expandedTop),
                               home: home, card: card, menuBottom: menuBottom)
     }
     private func render(_ value: CGFloat) {
@@ -1385,6 +1404,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         backdropTint.frame = CGRect(x: 0, y: 0, width: backdrop.bounds.width, height: max(0, top - backdrop.frame.minY))
         backdropTint.alpha = 0.12 * progress
         panel.frame = geometry.menuFrame(at: progress)
+        panel.alpha = progress
         grabber.frame = CGRect(x: (panel.bounds.width - 40) / 2, y: 6, width: 40, height: 4)
         homeInfo?.alpha = 1 - progress
         homeInfoTap?.isUserInteractionEnabled = progress == 0 && !targetOpen
@@ -1394,80 +1414,94 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         updatePlaybackBacking()
         layoutPlaybackContent()
     }
-    private func interrupt() {
+    // One reversible animator drives geometry, menu content and native effect.
+    // A drag pauses and scrubs that same animator; no intermediate effect swap.
+    private func pauseTransition() {
         guard let animator else { return }
-        // Sample once on interruption, never continuously track a separate animation.
         let y = panel.layer.presentation()?.frame.minY ?? panel.frame.minY
-        let geometry = motionGeometry ?? captureGeometry()
-        let current = geometry.map { ($0.card.minY-y)/$0.height } ?? progress
+        animator.pauseAnimation()
+        if let geometry = motionGeometry, geometry.height > 0 {
+            progress = min(1, max(0, (geometry.card.minY - y) / geometry.height))
+        }
+    }
+    private func settle(_ open: Bool, materialAnimated: Bool) {
+        animator = nil
+        motionGeometry = nil
+        targetOpen = open
+        let destination: CGFloat = open ? 1 : 0
+        UIView.performWithoutAnimation {
+            render(destination)
+            homeInfo?.alpha = open ? 0 : 1
+            if materialAnimated { homeCard?.endMaterialTransition(expanded: open) }
+            else { homeCard?.setSettingsExpanded(open) }
+            panel.isHidden = !open
+            backdrop.isHidden = !open
+        }
+        accessibilityViewIsModal = false
+        homeInfoTap?.isUserInteractionEnabled = !open
+        homeInfoTap?.accessibilityElementsHidden = open
+        keyboardLimit?.isActive = open
+        if pendingLayout { pendingLayout = false; setNeedsLayout() }
+        if !open { onClosed?() }
+    }
+    private func makeTransition(to destination: CGFloat) -> UIViewPropertyAnimator {
+        animationStart = progress
+        animationEnd = destination
+        homeCard?.beginMaterialTransition()
         generation += 1
-        animator.stopAnimation(true)
-        self.animator = nil
-        UIView.performWithoutAnimation { render(current) }
+        let ticket = generation
+        let spring = UIViewPropertyAnimator(duration: 0.42, dampingRatio: 0.88) { [weak self] in
+            guard let self else { return }
+            self.render(destination)
+            self.homeCard?.setSettingsExpanded(destination == 1)
+            self.panel.layoutIfNeeded()
+        }
+        spring.isUserInteractionEnabled = true
+        spring.addCompletion { [weak self] position in
+            guard let self, self.generation == ticket else { return }
+            let endpoint = position == .start ? self.animationStart : self.animationEnd
+            self.settle(endpoint == 1, materialAnimated: true)
+        }
+        animator = spring
+        return spring
     }
     func setExpanded(_ open: Bool) {
         guard !dragging else { return }
-        // A repeated request must not interrupt an in-flight transition to the same target.
-        if animator != nil && targetOpen == open { return }
-        interrupt()
+        if let animator, animator.isRunning && targetOpen == open { return }
         targetOpen = open
         keyboardLimit?.isActive = false
         if !open { endEditing(true) }
         accessibilityViewIsModal = false
+        if let animator {
+            // Reversal continues the original material interpolation.
+            if animator.isRunning { pauseTransition() }
+            animator.isReversed = (open ? CGFloat(1) : CGFloat(0)) == animationStart
+            if UIAccessibility.isReduceMotionEnabled {
+                animator.stopAnimation(false)
+                animator.finishAnimation(at: animator.isReversed ? .start : .end)
+            } else {
+                animator.continueAnimation(withTimingParameters: nil, durationFactor: 1)
+            }
+            return
+        }
         UIView.performWithoutAnimation {
-            if motionGeometry == nil { motionGeometry = captureGeometry() }
+            motionGeometry = captureGeometry()
             render(progress)
         }
-        // A detached or not-yet-laid-out home slot cannot drive a transition.
-        // Roll back the mounted panel instead of settling a visible modal offscreen.
-        guard motionGeometry != nil else {
-            targetOpen = false
-            progress = 0
-            panel.isHidden = true
-            backdrop.isHidden = true
-            accessibilityViewIsModal = false
-            homeCard?.setSettingsExpanded(false)
-            homeInfo?.alpha = 1
-            homeInfoTap?.isUserInteractionEnabled = true
-            homeInfoTap?.accessibilityElementsHidden = false
-            onClosed?()
+        guard let geometry = motionGeometry, geometry.height > 0 else {
+            settle(false, materialAnimated: false)
             setNeedsLayout()
             return
         }
-        homeCard?.setSettingsExpanded(true)
+        let destination: CGFloat = open ? 1 : 0
         homeInfoTap?.isUserInteractionEnabled = false
         panel.isHidden = false
         backdrop.isHidden = false
-        generation += 1
-        let ticket = generation
-        let destination: CGFloat = open ? 1 : 0
-        let finish = { [weak self] in
-            guard let self, self.generation == ticket else { return }
-            self.animator = nil
-            self.motionGeometry = nil
-            self.progress = destination
-            UIView.performWithoutAnimation {
-                self.render(destination)
-                self.panel.isHidden = !open
-                self.backdrop.isHidden = !open
-            }
-            self.accessibilityViewIsModal = false
-            self.homeCard?.setSettingsExpanded(open)
-            self.homeInfoTap?.isUserInteractionEnabled = !open
-            self.homeInfoTap?.accessibilityElementsHidden = open
-            self.keyboardLimit?.isActive = open
-            if self.pendingLayout { self.pendingLayout = false; self.setNeedsLayout() }
-            if !open { self.onClosed?() }
-        }
         if UIAccessibility.isReduceMotionEnabled || abs(progress-destination) < 0.001 {
-            finish(); return
+            settle(open, materialAnimated: false)
+            return
         }
-        let spring = UIViewPropertyAnimator(duration: 0.42, dampingRatio: 0.88) { [weak self] in
-            self?.render(destination)
-        }
-        animator = spring
-        spring.addCompletion { _ in finish() }
-        spring.startAnimation()
+        makeTransition(to: destination).startAnimation()
     }
     @objc private func closeFromBackdrop() {
         guard canDrag?() != false, !dragging else { return }
@@ -1484,37 +1518,39 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     @objc private func drag(_ gesture: UIPanGestureRecognizer) {
         switch gesture.state {
         case .began:
-            guard !dragging else { return }
-            guard isExpandedOrMoving else { return }
+            guard !dragging, isExpandedOrMoving else { return }
             dragReturnOpen = targetOpen
-            interrupt()
             keyboardLimit?.isActive = false
             endEditing(true)
             accessibilityViewIsModal = false
-            UIView.performWithoutAnimation {
-                if motionGeometry == nil { motionGeometry = captureGeometry() }
-                render(progress)
-            }
-            guard motionGeometry != nil else {
-                setExpanded(false)
-                return
+            if animator == nil {
+                motionGeometry = captureGeometry()
+                guard let geometry = motionGeometry, geometry.height > 0 else { return }
+                let transition = makeTransition(to: progress == 1 ? 0 : 1)
+                transition.startAnimation()
+                transition.pauseAnimation()
+                transition.fractionComplete = 0
+                progress = animationStart
+            } else {
+                pauseTransition()
             }
             panel.isHidden = false
             backdrop.isHidden = false
             dragOwner = gesture
             dragging = true
             dragStart = progress
-            // Ignore movement consumed by recognition and by interrupting a spring.
             gesture.setTranslation(.zero, in: self)
         case .changed:
-            guard dragging, dragOwner === gesture else { return }
-            render(dragStart - gesture.translation(in: self).y/(motionGeometry?.height ?? 1))
+            guard dragging, dragOwner === gesture, let animator else { return }
+            let next = min(1, max(0, dragStart - gesture.translation(in: self).y / max(1, motionGeometry?.height ?? 1)))
+            animator.fractionComplete = min(1, max(0, (next - animationStart) / (animationEnd - animationStart)))
+            progress = next
         case .ended, .cancelled, .failed:
             guard dragging, dragOwner === gesture else { return }
             dragOwner = nil
             dragging = false
             let velocity = gesture.velocity(in: self).y
-            let open = gesture.state == .ended ? (progress - velocity * 0.18/(motionGeometry?.height ?? 1) > 0.5) : dragReturnOpen
+            let open = gesture.state == .ended ? (progress - velocity * 0.18/max(1, motionGeometry?.height ?? 1) > 0.5) : dragReturnOpen
             setExpanded(open)
         default: break
         }
