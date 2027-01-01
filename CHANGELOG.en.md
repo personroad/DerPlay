@@ -1,3 +1,7 @@
+## 0.9.9 Build288
+
+- Fix the Build287 theme interpolation actor-isolation compilation failure and strengthen actor-aware semantic tests. No visual changes. Apple Full rerun pending.
+
 ## 0.9.9 Build287
 
 - Group embedded settings within the existing Regular glass, resolve icon appearance before first load, and hide menu content before collapse.

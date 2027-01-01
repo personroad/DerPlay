@@ -1,3 +1,7 @@
+# Build288 最新交付
+
+CI-288-01/02 见 `docs/Build288-Tasks.md`。原38项任务及历史状态不变。
+
 # Build287 最新交付
 
 GLASS-287-01～02、UI-287-01～03 见 `docs/Build287-Tasks.md`。保留原38项和所有历史专项，AUDIT-285/286 待排查。

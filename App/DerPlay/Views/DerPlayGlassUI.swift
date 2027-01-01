@@ -50,13 +50,19 @@ import CoreImage
         ("sky", "晴空蓝", 0x294663, 0x637DA8),
         ("sand", "沙丘", 0x51473E, 0x8C7762)
     ]
+    // Pure RGB arithmetic must not inherit the palette's main-actor isolation.
+    nonisolated static func themeMixedChannel(_ top: UInt32, _ bottom: UInt32, _ shift: UInt32, _ progress: CGFloat) -> CGFloat {
+        let start = CGFloat((top >> shift) & 255) / 255
+        let end = CGFloat((bottom >> shift) & 255) / 255
+        return start * (1-progress) + end * progress
+    }
     static func themeColors(_ id: String) -> [UIColor] {
         guard let theme = themePresets.first(where: { $0.id == id }) else { return homeGradientColors }
-        func channel(_ value: UInt32, _ shift: UInt32) -> CGFloat { CGFloat((value >> shift) & 255) / 255 }
         return homeGradientLocations.map { location in
             let p = min(1, location / 0.76)
-            func mix(_ shift: UInt32) -> CGFloat { channel(theme.top, shift) * (1-p) + channel(theme.bottom, shift) * p }
-            return UIColor(red: mix(16), green: mix(8), blue: mix(0), alpha: 1)
+            return UIColor(red: themeMixedChannel(theme.top, theme.bottom, 16, p),
+                           green: themeMixedChannel(theme.top, theme.bottom, 8, p),
+                           blue: themeMixedChannel(theme.top, theme.bottom, 0, p), alpha: 1)
         }
     }
     // Secondary ink retains hierarchy on the fixed dark Regular menu.

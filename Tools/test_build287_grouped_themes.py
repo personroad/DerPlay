@@ -37,13 +37,22 @@ assert 'DerPlayGlassPalette.themeColors(theme.id)' in vc and 'DerPlayGlassPalett
 assert 'selectHomeTheme("custom")' in vc and 'selectHomeTheme("automatic")' in vc
 assert 'UIGlassEffect(style: regular ? .regular : .clear)' in ui
 assert 'glass.tintColor' not in ui and 'readabilityBackdrop' not in ui
-# Extract the actual production pure interpolation using a minimal UIColor fixture.
+# Extract production interpolation, including the actual actor isolation of the palette.
+# Build287 failed Apple Swift 6.3.3 because a nested synchronous helper called
+# a local function inferred to be main-actor isolated. Keep this context in the test.
+assert "@MainActor enum DerPlayGlassPalette" in ui
+assert "nonisolated static func themeMixedChannel(" in ui
 a=ui.index('    static let themePresets:'); b=ui.index('    // Secondary ink',a)
 code=ui[a:b]
 with tempfile.TemporaryDirectory() as d:
     p=Path(d)/'Main.swift'
-    p.write_text('import Foundation\nstruct UIColor: Equatable { let red: CGFloat; let green: CGFloat; let blue: CGFloat; let alpha: CGFloat }\nenum Palette { static let homeGradientLocations: [CGFloat] = [0,0.12,0.25,0.40,0.53,0.64,1]; static let homeGradientColors = Array(repeating: UIColor(red:0,green:0,blue:0,alpha:1),count:7)\n'+code+'''
+    p.write_text('import Foundation\nstruct UIColor: Equatable { let red: CGFloat; let green: CGFloat; let blue: CGFloat; let alpha: CGFloat }\n@MainActor enum Palette { static let homeGradientLocations: [CGFloat] = [0,0.12,0.25,0.40,0.53,0.64,1]; static let homeGradientColors = Array(repeating: UIColor(red:0,green:0,blue:0,alpha:1),count:7)\n'+code+'''
 }
+// Explicit nonisolated caller proves the numeric helper has no actor dependency.
+func numericProbe() -> CGFloat { Palette.themeMixedChannel(0x000000, 0xFFFFFF, 16, 0.5) }
+@main struct Main {
+ @MainActor static func main() {
+precondition(numericProbe() == 0.5)
 precondition(Palette.themePresets.count == 10)
 precondition(Set(Palette.themePresets.map { $0.id }).count == 10)
 for theme in Palette.themePresets {
@@ -51,13 +60,27 @@ for theme in Palette.themePresets {
  precondition(colors.count == 7)
  for color in colors { precondition([color.red,color.green,color.blue].allSatisfy { $0 >= 0 && $0 <= 1 } && color.alpha == 1) }
  precondition(colors.first != colors.last)
+ // All seven stops must remain numerically identical to Build287's original formula.
+ for (index, location) in Palette.homeGradientLocations.enumerated() {
+   let p = min(1, location / 0.76)
+   let c = colors[index]
+   for (shift, actual) in [(UInt32(16),c.red),(UInt32(8),c.green),(UInt32(0),c.blue)] {
+     let expected = CGFloat((theme.top >> shift) & 255) / 255 * (1-p) + CGFloat((theme.bottom >> shift) & 255) / 255 * p
+     precondition(abs(actual-expected) < 1e-8)
+   }
+ }
  let first = colors[0]; let last = colors[6]
  func value(_ hex: UInt32, _ shift: UInt32) -> CGFloat { CGFloat((hex >> shift) & 255)/255 }
  precondition(abs(first.red-value(theme.top,16)) < 1e-8 && abs(first.green-value(theme.top,8)) < 1e-8 && abs(first.blue-value(theme.top,0)) < 1e-8)
  precondition(abs(last.red-value(theme.bottom,16)) < 1e-8 && abs(last.green-value(theme.bottom,8)) < 1e-8 && abs(last.blue-value(theme.bottom,0)) < 1e-8)
 }
 precondition(Palette.themeColors("unknown") == Palette.homeGradientColors)
-print("PASS: 10 theme gradients, 70 color stops and unknown-ID fallback")
+print("PASS: 10 theme gradients, 70 unchanged color stops, unknown-ID fallback and nonisolated arithmetic")
+ }
+}
 ''')
-    subprocess.run(['swift',str(p)],check=True)
+    for mode in ('5','6'):
+        executable = Path(d)/('palette-swift'+mode)
+        subprocess.run(['swiftc','-swift-version',mode,'-strict-concurrency=complete','-warnings-as-errors','-parse-as-library',str(p),'-o',str(executable)],check=True)
+        subprocess.run([str(executable)],check=True)
 print('PASS: grouping, icon traits, closing cleanup, theme selection, log and QR source contracts')

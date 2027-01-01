@@ -1,3 +1,7 @@
+# Build288
+
+详见 `docs/Build288-Tasks.md`。Build287 真正 Apple Full 编译失败；Build288 定向修复及 Linux 语义检查通过，正式 Apple Full 与 IPA 待验。
+
 # Build287
 
 详见 `docs/Build287-Tasks.md`，原38项正式任务不变，实际原生渲染及Apple Full待验。
