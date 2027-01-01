@@ -90,7 +90,7 @@ assert host.count("motoplaySettingsKey") >= 10
 strings = json.loads((root / 'App/Localization/Localizable.xcstrings').read_text())['strings']
 for key in ('车机设置', '配对说明', '画面设置', '连接与输出', '车辆设置', '帧率', '画质', '编码', '标清', 'CarPlay 车辆图标'):
     assert strings[key]['localizations']['en']['stringUnit']['value'], key
-# Generic vehicle artwork is shared by the selector, settings and native OEM icon.
+# The selector artwork is independent of the two OEM silhouettes.
 import struct, hashlib
 names=['Night','Browser','CarLink','CarLife','EasyConn']
 images=[]
@@ -100,10 +100,14 @@ for name in names:
     png=(asset/meta['images'][0]['filename']).read_bytes()
     assert png[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',png[16:24])==(120,120), name
     images.append(hashlib.sha256(png).hexdigest())
-    assert 'DerPlayVehicle'+name in mode, name
+    # Historical artwork retained; no longer used by the mode selector.
 assert len(set(images))==len(names)
-assert 'UIImage(named: genericVehicleArtwork)?.pngData()' in host
-assert 'config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()' in host
+for name in ('DerPlayModeLocal', 'DerPlayModeSafari', 'DerPlayBrandCarlink', 'DerPlayBrandCarLife', 'DerPlayBrandEasyConnection'):
+    assert name in mode, name
+assert '("scooter", .systemOrange)' in mode
+assert 'UIImage(named: \"DerPlayVehicleNight\")?.pngData()' in host
+assert 'DerPlayVehicleCarMask' in host and 'DerPlayVehicleScooterMask' in host
+assert 'config.oemIconPNG = customVehicleIcon ?? mask ?? defaultVehicleIcon()' in host
 assert 'case .browser, .carLinkDirect, .carLife,' in section('private var permitsLegacyHandlebar:', 'private func refreshHandlebarBluetooth()')
 assert 'CarPlay 车辆图标' in host
 print('PASS: canonical settings groups, inline picture sections, unique edit routes, mode-scoped display/connection entries, fixed-protocol labels, retained dedicated controls and English labels (static).')

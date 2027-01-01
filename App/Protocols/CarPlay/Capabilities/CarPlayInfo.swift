@@ -87,6 +87,7 @@ enum CarPlayInfo {
         let view: [String: Any]
         var externalMapEnabled = false
         var usesRawFPS = false
+        var oemIconPrerendered = true
     }
 
     static func build(_ config: Configuration) -> [String: Any] {
@@ -132,7 +133,7 @@ enum CarPlayInfo {
             // The car button on the CarPlay home screen; tapping it sends requestUI.
             info["oemIconVisible"] = true
             info["oemIconLabel"] = config.oemIconLabel
-            info["oemIcons"] = [["imageData": icon, "widthPixels": size, "heightPixels": size, "prerendered": true] as [String: Any]]
+            info["oemIcons"] = [["imageData": icon, "widthPixels": size, "heightPixels": size, "prerendered": config.oemIconPrerendered] as [String: Any]]
         }
         if config.audioEnabled {
             // Wireless CarPlay requires a compressed codec for every interactive

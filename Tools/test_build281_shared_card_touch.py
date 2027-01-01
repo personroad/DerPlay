@@ -153,21 +153,27 @@ assert 'Artwork backdrop render mainMs=' in ui
 assert 'Glass menu motion begin targetOpen=' in ui and 'Glass menu motion settled open=' in ui
 print('PASS: no backing, native untinted styles, direct drag and geometric reveal, native switch padding, shared appearance and bounded diagnostic source checks; actual UIKit pending')
 
-# Pending288: all embedded roots use one guarded back/close route. Keep
-# UIKit child-pop, add card-edge fallback at root, and don't steal row swipes.
+# Post-289: one parent-level edge gesture, with page/depth/generation captured
+# before movement. Native modal navigation remains unchanged. This is source
+# wiring plus an extracted pure Swift policy, not UIKit touch delivery.
 nav=part(ui,'final class DerPlayGlassNavigationController:', 'final class DerPlayMenuExteriorControl:')
-back=part(nav,'func requestBackOrClose()', 'func gestureRecognizerShouldBegin(')
-assert 'guard usesEmbeddedSettings, acceptsMenuBack, !viewControllers.isEmpty' in back
-assert 'if viewControllers.count > 1' in back and 'popViewController(animated: true)' in back and 'onClose()' in back
-assert 'interactivePopGestureRecognizer?.isEnabled = viewControllers.count > 1' in nav
-assert 'gestureRecognizer === interactivePopGestureRecognizer { return viewControllers.count > 1 }' in nav
-assert 'viewControllers.count == 1 && startX <= view.bounds.minX + 24 && velocity.x > 0' in nav
-assert 'abs(velocity.x) > abs(velocity.y)' in nav
-assert 'leftwardBackEdge' not in nav and 'headerBackSwipe' not in nav
-assert 'backdrop.addGestureRecognizer(exteriorBackEdge)' in layer
-assert 'start <= backdrop.bounds.minX + 24 && velocity.x > abs(velocity.y)' in layer
-assert '_ = onBackRequest?()' in part(layer,'private func backFromExteriorEdge(', 'override func gestureRecognizerShouldBegin(')
-assert 'guard gesture.state == .ended' in nav and 'distance >= 64 || (distance >= 20 && speed >= 500)' in nav
+back=part(nav,'func requestBackOrClose()', 'private func configureMenuBackGestures()')
+assert 'guard usesEmbeddedSettings, acceptsMenuBack, let page = topViewController' in back
+assert 'if depth > 1' in back and 'return popViewController(animated: true) != nil' in back and 'guard depth == 1, let onClose' in back
+assert 'view.endEditing(true)' in back and 'topViewController === page' in back and 'sameOrigin' in back
+assert 'interactivePopGestureRecognizer?.isEnabled = !usesEmbeddedSettings && viewControllers.count > 1' in nav
+assert 'interactiveContentPopGestureRecognizer?.isEnabled = false' in nav
+assert 'guard !usesEmbeddedSettings, acceptsMenuBack' in nav
+assert 'menuNavigationGeneration &+= 1' in nav and 'func makeEdgeBackAction()' in nav
+assert 'self.topViewController === page' in nav and 'currentDepth: self.viewControllers.count' in nav
+assert all(x not in ui for x in ('leftwardBackEdge','headerBackSwipe','rootBackEdge','exteriorBackEdge'))
+assert 'addGestureRecognizer(menuBackEdge)' in layer and 'backdropTap.require(toFail: menuBackEdge)' in layer
+assert 'backdrop.addTarget' not in layer
+handler=part(layer,'private func handleMenuBackEdge(', 'func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive')
+assert handler.index('edgeBackAction = nil') < handler.index('_ = action?()')
+assert 'case .cancelled, .failed:' in handler and 'DerPlayMenuBackPolicy.completes' in handler
+assert 'edgeBackAction = onEdgeBackAction?()' in layer and 'DerPlayMenuBackPolicy.startsAtEdge' in layer
+assert 'DerPlayMenuBackPolicy.begins' in layer and 'shouldBeRequiredToFailBy' in layer
 assert 'transitionCoordinator == nil, presentedViewController == nil' in nav
 assert 'topViewController?.presentedViewController == nil' in nav
 assert 'targetOpen && progress == 1 && acceptsPlaybackTap && canDrag?() != false' in layer
@@ -175,12 +181,63 @@ assert 'backdrop.frame = geometry.bounds' in layer
 assert 'backdrop.excludedCardFrame = frame.offsetBy(dx: -geometry.bounds.minX, dy: -geometry.bounds.minY)' in layer
 assert '!excludedCardFrame.contains(point)' in ui
 assert 'backdrop.isHidden = !open' in layer
-assert 'onExteriorCloseRequest?()' in part(layer,'private func closeFromBackdrop()', 'private func backFromExteriorEdge(')
-assert 'onBackRequest' not in part(layer,'private func closeFromBackdrop()', 'private func backFromExteriorEdge(')
+assert 'onExteriorCloseRequest?()' in part(layer,'private func closeFromBackdrop(', 'private func handleMenuBackEdge(')
+assert 'onBackRequest' not in part(layer,'private func closeFromBackdrop(', 'private func handleMenuBackEdge(')
 assert 'layer.onExteriorCloseRequest = onClose' in shell and 'layer?.onExteriorCloseRequest = nil' in shell
 assert 'return onBackRequest?() ?? false' in part(layer,'override func accessibilityPerformEscape()', 'private func updatePlaybackBacking()')
 assert 'navigation.onClose = onClose' in shell
 assert 'navigation.canRequestBack = { [weak layer] in layer?.acceptsMenuBack == true }' in shell
 assert 'layer.onBackRequest = { [weak navigation] in navigation?.requestBackOrClose() ?? false }' in shell
-assert 'layer?.onBackRequest = nil' in shell
-print('PASS: embedded menu edge back/root close, exterior tap/escape routing, modal/animation guards and bottom control passthrough (source checks only)')
+assert 'layer.onEdgeBackAction = { [weak navigation] in navigation?.makeEdgeBackAction() }' in shell
+assert 'layer?.onBackRequest = nil' in shell and 'layer?.onEdgeBackAction = nil' in shell
+policy=part(ui,'enum DerPlayMenuBackPolicy {','/// Transparent hit target')
+with tempfile.TemporaryDirectory() as tmp:
+    source=Path(tmp)/'main.swift'; exe=Path(tmp)/'edge'
+    source.write_text('import Foundation\n'+policy+r'''
+var cases = 0
+for width: CGFloat in [320, 393, 852, 1024, 1366] {
+    let bounds = CGRect(x: 0, y: 0, width: width, height: 800)
+    let cardWidth = min(376, width - 32)
+    let card = CGRect(x: (width - cardWidth)/2, y: 80, width: cardWidth, height: 640)
+    for x in stride(from: CGFloat(-1), through: width + 1, by: 1) {
+        let expected = x >= 0 && x <= width / 2
+        precondition(DerPlayMenuBackPolicy.startsAtEdge(x, bounds: bounds, card: card) == expected)
+        cases += 1
+    }
+}
+// Fractional midpoint, nonzero origin, rotation, invalid geometry.
+for width: CGFloat in [320, 393, 430, 852, 1024, 1366] {
+    for origin: CGFloat in [-25, 0, 17] {
+        let bounds = CGRect(x: origin, y: 20, width: width, height: 400)
+        let card = CGRect(x: bounds.midX - 100, y: 40, width: 200, height: 320)
+        for delta: CGFloat in [-0.01, 0, 0.01] {
+            precondition(DerPlayMenuBackPolicy.startsAtEdge(bounds.midX + delta, bounds: bounds, card: card) == (delta <= 0))
+            precondition(DerPlayMenuBackPolicy.startsAtEdge(bounds.minX + delta, bounds: bounds, card: card) == (delta >= 0))
+            cases += 2
+        }
+        precondition(!DerPlayMenuBackPolicy.startsAtEdge(.nan, bounds: bounds, card: card))
+        precondition(!DerPlayMenuBackPolicy.startsAtEdge(bounds.midX, bounds: .zero, card: card))
+        precondition(!DerPlayMenuBackPolicy.startsAtEdge(bounds.midX, bounds: bounds, card: .zero))
+        cases += 3
+    }
+}
+for depth in 0...5 { for currentDepth in 0...5 { for generation in 0...4 { for currentGeneration in 0...4 {
+    precondition(DerPlayMenuBackPolicy.sameOrigin(depth: depth, generation: generation, currentDepth: currentDepth, currentGeneration: currentGeneration) == (depth > 0 && depth == currentDepth && generation == currentGeneration))
+    cases += 1
+}}}}
+let p = DerPlayMenuBackPolicy.self
+precondition(p.begins(velocity: CGPoint(x: 100, y: 0)))
+precondition(!p.begins(velocity: CGPoint(x: -100, y: 0)))
+precondition(!p.begins(velocity: CGPoint(x: 30, y: 80)))
+precondition(p.completes(translation: CGPoint(x: 44, y: 2), velocity: .zero))
+precondition(p.completes(translation: CGPoint(x: 18, y: 2), velocity: CGPoint(x: 350, y: 0)))
+precondition(!p.completes(translation: CGPoint(x: 17, y: 0), velocity: CGPoint(x: 1000, y: 0)))
+precondition(!p.completes(translation: CGPoint(x: 43, y: 0), velocity: .zero))
+precondition(!p.completes(translation: CGPoint(x: 44, y: 50), velocity: CGPoint(x: 500, y: 0)))
+precondition(!p.completes(translation: CGPoint(x: -50, y: 0), velocity: .zero))
+precondition(!p.completes(translation: CGPoint(x: 20, y: 0), velocity: CGPoint(x: 350, y: 500)))
+print("PASS: actual Swift edge policy \(cases + 10) range/origin/direction/completion cases")
+''')
+    subprocess.run(['swiftc','-swift-version','5',str(source),'-o',str(exe)],check=True)
+    subprocess.run([str(exe)],check=True)
+print('PASS: single embedded edge owner, origin lock, distinct exterior tap, modal/animation guards and bottom control passthrough (source checks only)')

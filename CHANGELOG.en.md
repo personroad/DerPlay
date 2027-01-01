@@ -1,3 +1,7 @@
+# Build290
+
+详见 `docs/Build290-Tasks.md`。累计补丁交付，运行中互联模式设置同步尚未完成，Apple Full 待验。
+
 ## 0.9.9 Build289
 
 - Integrate pending compact settings, independent default themes and music following, staged Wi-Fi edits, BMS overlay retirement and full local BMS settings, adaptive lyric-style status, edge navigation and outside-tap dismissal.

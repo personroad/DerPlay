@@ -19,12 +19,40 @@ struct ReceiverConfiguration {
     var protocolAreaOverride: DisplayViewArea.ProtocolOverride? = nil
     var name = "DerPlay", deviceID = "00:11:22:33:44:55", oemIconLabel = "DerPlay"
     var oemIconPNG: Data? = nil
+    var oemIconPrerendered = true
     var videoCodec: Codec = .h264
     var viewArea = DisplayViewArea.full
 }
 
 @main struct DerPlayDockSmoke {
     static func main() throws {
+        // The shipped white-alpha masks and legacy complete images use the same
+        // native OEM button declaration. Only the prerendered bit differs.
+        let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+        let assets = root.appendingPathComponent("App/Assets.xcassets")
+        for (name, prerendered) in [("CarMask", false), ("ScooterMask", false), ("Night", true), ("ScooterOEM", true)] {
+            let png = try Data(contentsOf: assets.appendingPathComponent("DerPlayVehicle" + name + ".imageset/icon.png"))
+            var config = ReceiverConfiguration()
+            config.oemIconPNG = png
+            config.oemIconPrerendered = prerendered
+            let fields = try decode(CarPlayInfoBuilder.build(config))
+            let icons = fields["oemIcons"] as! [[String: Any]]
+            precondition(icons.count == 1 && icons[0]["imageData"] as? Data == png)
+            precondition(icons[0]["prerendered"] as? Bool == prerendered)
+            precondition(icons[0]["widthPixels"] as? Int == 120 && icons[0]["heightPixels"] as? Int == 120)
+            precondition(fields["oemIconVisible"] as? Bool == true && fields["oemIconLabel"] as? String == "DerPlay")
+            var legacy = config; legacy.oemIconPrerendered = true
+            var normalized = fields
+            var copy = icons; copy[0]["prerendered"] = true; normalized["oemIcons"] = copy
+            let oldFields = try decode(CarPlayInfoBuilder.build(legacy))
+            precondition(NSDictionary(dictionary: normalized).isEqual(to: oldFields))
+        }
+        for png in [nil, Data([0, 1, 2])] as [Data?] {
+            var config = ReceiverConfiguration(); config.oemIconPNG = png
+            let fields = CarPlayInfoBuilder.build(config)
+            precondition(fields["oemIcons"] == nil && fields["oemIconVisible"] == nil)
+        }
+        print("PASS: 4 actual OEM PNG declarations, flag-only wire difference, absent/invalid icon rejection")
         for fps in [24, 25, 30, 48, 50, 59, 60, 90, 120] {
             var config = ReceiverConfiguration()
             config.rawFPS = fps

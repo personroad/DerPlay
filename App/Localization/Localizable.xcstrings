@@ -1,6 +1,57 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "调整预览窗图片": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust preview image"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整预览窗图片"
+          }
+        }
+      }
+    },
+    "重新调整": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset selection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新调整"
+          }
+        }
+      }
+    },
+    "拖动屏幕移动选框，双指缩放，拖动边角自由调整宽高。点击完成保存。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag anywhere to move the selection, pinch to scale, or drag the edges and corners to resize freely. Tap Done to save."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动屏幕移动选框，双指缩放，拖动边角自由调整宽高。点击完成保存。"
+          }
+        }
+      }
+    },
     "自动·音乐随动": {
       "extractionState": "manual",
       "localizations": {

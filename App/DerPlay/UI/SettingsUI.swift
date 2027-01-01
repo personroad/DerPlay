@@ -155,6 +155,24 @@ private enum SettingsMenuMetrics {
 enum SettingsIcon {
     private static var cache: [String: UIImage] = [:]
     static func image(_ symbol: String, _ color: UIColor, traits: UITraitCollection = .current, tileSide: CGFloat = 32) -> UIImage {
+        // Mode selector artwork is independent of the OEM vehicle icon.
+        if symbol == "DerPlayModeLocal" || symbol == "DerPlayModeSafari" {
+            let size = CGSize(width: tileSide, height: tileSide)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = max(1, traits.displayScale)
+            let isBrowser = symbol == "DerPlayModeSafari"
+            return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                let bounds = CGRect(origin: .zero, size: size)
+                UIBezierPath(roundedRect: bounds, cornerRadius: tileSide / 4).addClip()
+                (isBrowser ? UIColor.white : UIColor.systemTeal).setFill()
+                UIRectFill(bounds)
+                let configuration = UIImage.SymbolConfiguration(pointSize: tileSide * 0.69, weight: .semibold)
+                let name = isBrowser ? "safari.fill" : "iphone"
+                if let glyph = UIImage(systemName: name, withConfiguration: configuration)?.withTintColor(isBrowser ? .systemBlue : .white, renderingMode: .alwaysOriginal) {
+                    glyph.draw(at: CGPoint(x: (tileSide - glyph.size.width) / 2, y: (tileSide - glyph.size.height) / 2))
+                }
+            }.withRenderingMode(.alwaysOriginal)
+        }
         if symbol.hasPrefix("DerPlayVehicle") {
             let dark = traits.userInterfaceStyle == .dark
             let name = symbol == "DerPlayVehicleScooter"
@@ -208,6 +226,38 @@ enum SettingsIcon {
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             fill.setFill()
             UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: tileSide / 4).fill()
+            // Menu-only front-view outline, matching the selected car-front candidate.
+            // Render on the same semantic tile; never reuse this as CarPlay artwork.
+            if symbol == "DerPlayInterconnectFront" {
+                let context = UIGraphicsGetCurrentContext()!
+                context.saveGState()
+                let side = tileSide * 22 / 32
+                context.translateBy(x: (tileSide - side) / 2, y: (tileSide - side) / 2)
+                context.scaleBy(x: side / 24, y: side / 24)
+                ink.setStroke()
+                let path = UIBezierPath()
+                path.lineWidth = 1.8
+                path.lineCapStyle = .round
+                path.lineJoinStyle = .round
+                path.move(to: CGPoint(x: 5, y: 9))
+                path.addLine(to: CGPoint(x: 7.2, y: 4.6))
+                path.addQuadCurve(to: CGPoint(x: 9, y: 4), controlPoint: CGPoint(x: 7.6, y: 4))
+                path.addLine(to: CGPoint(x: 15, y: 4))
+                path.addQuadCurve(to: CGPoint(x: 16.8, y: 4.6), controlPoint: CGPoint(x: 16.4, y: 4))
+                path.addLine(to: CGPoint(x: 19, y: 9))
+                path.append(UIBezierPath(roundedRect: CGRect(x: 3, y: 9, width: 18, height: 9), cornerRadius: 2))
+                for (x, end) in [(CGFloat(5), CGFloat(8)), (CGFloat(19), CGFloat(16))] {
+                    path.move(to: CGPoint(x: x, y: 18))
+                    path.addLine(to: CGPoint(x: x, y: 21))
+                    path.move(to: CGPoint(x: x, y: 13))
+                    path.addLine(to: CGPoint(x: end, y: 13))
+                }
+                path.move(to: CGPoint(x: 10, y: 15))
+                path.addLine(to: CGPoint(x: 14, y: 15))
+                path.stroke()
+                context.restoreGState()
+                return
+            }
             let configuration = UIImage.SymbolConfiguration(pointSize: tileSide / 2, weight: .semibold)
             if let glyph = (UIImage(systemName: symbol, withConfiguration: configuration) ?? UIImage(systemName: "gearshape", withConfiguration: configuration))?.withTintColor(ink, renderingMode: .alwaysOriginal) {
                 let maxGlyphWidth = tileSide * 22 / 32
@@ -262,6 +312,8 @@ struct SettingsRow {
     var onDelete: (() -> Void)?
     var onDetail: (() -> UIViewController)?
     var subtitle: (() -> String?)?
+    var attributedSubtitle: (() -> NSAttributedString?)?
+    var spaciousGuide = false
     var enabled: (() -> Bool)?
     var isEnabled: Bool { enabled?() ?? true }
 
@@ -292,6 +344,12 @@ struct SettingsRow {
 
     static func guide(_ title: String, icon: (String, UIColor), _ description: String) -> Self {
         SettingsRow(title: title, icon: icon, kind: .info, subtitle: { description })
+    }
+
+    static func spacedGuide(_ title: String, icon: (String, UIColor), _ description: String) -> Self {
+        var row = guide(title, icon: icon, description)
+        row.spaciousGuide = true
+        return row
     }
 
     /// "Title ............ [text field]" as a full-width row.
@@ -785,7 +843,8 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
                 custom.topAnchor.constraint(equalTo: margins.topAnchor), custom.bottomAnchor.constraint(equalTo: margins.bottomAnchor)])
         } else {
             let subtitle = row.subtitle?()
-            var content = subtitle == nil ? UIListContentConfiguration.valueCell() : UIListContentConfiguration.subtitleCell()
+            let attributedSubtitle = row.attributedSubtitle?()
+            var content = (subtitle == nil && attributedSubtitle == nil) ? UIListContentConfiguration.valueCell() : UIListContentConfiguration.subtitleCell()
             if usesSharedMenuInk {
                 var insets = content.directionalLayoutMargins
                 insets.top = SettingsMenuMetrics.rowVerticalMargin
@@ -800,12 +859,32 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             }
             content.text = row.title
             content.textProperties.numberOfLines = 0
-            content.secondaryText = subtitle ?? row.detail?()
-            if usesSharedMenuInk || subtitle != nil {
+            if let attributedSubtitle {
+                content.textProperties.font = .preferredFont(forTextStyle: .headline, compatibleWith: tableView.traitCollection)
+                content.textToSecondaryTextVerticalPadding = 4
+                content.attributedSecondaryText = attributedSubtitle
+            } else {
+                content.secondaryText = subtitle ?? row.detail?()
+            }
+            if usesSharedMenuInk || subtitle != nil || attributedSubtitle != nil {
                 content.secondaryTextProperties.color = menuSecondaryInk
             }
-            if subtitle != nil {
+            if subtitle != nil || attributedSubtitle != nil {
                 content.secondaryTextProperties.numberOfLines = 0
+            }
+            if row.spaciousGuide, let subtitle {
+                var insets = content.directionalLayoutMargins
+                insets.top = 14; insets.bottom = 14
+                content.directionalLayoutMargins = insets
+                content.textProperties.font = .preferredFont(forTextStyle: .body, compatibleWith: tableView.traitCollection)
+                let font = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: tableView.traitCollection)
+                content.secondaryTextProperties.font = font
+                content.textToSecondaryTextVerticalPadding = 6
+                let paragraph = NSMutableParagraphStyle()
+                paragraph.lineSpacing = 3
+                content.attributedSecondaryText = NSAttributedString(string: subtitle, attributes: [
+                    .font: font, .foregroundColor: menuSecondaryInk, .paragraphStyle: paragraph
+                ])
             }
             let fallback: (String, UIColor) = row.checked != nil ? ("checkmark.circle", .systemBlue) : ("gearshape", .systemGray)
             let icon = row.icon ?? fallback

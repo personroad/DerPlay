@@ -20,22 +20,79 @@ import VideoToolbox
 import AudioToolbox
 import AVFoundation
 
-// Full-photo crop editor: drag the selection, pinch to resize it. Work in
-// image-normalized coordinates so rotation and display scale cannot change the crop.
-@MainActor private final class DerPlayImageCropViewController: UIViewController {
+// Normalized geometry stays independent of device orientation and image scale.
+private enum DerPlayHomeCropGeometry {
+    static func bounded(_ rect: CGRect) -> CGRect {
+        let w = min(1, max(0.000001, rect.width)), h = min(1, max(0.000001, rect.height))
+        return CGRect(x: max(0, min(1-w, rect.minX)), y: max(0, min(1-h, rect.minY)), width: w, height: h)
+    }
+    static func restored(_ values: [Double]?) -> CGRect? {
+        guard let values, values.count == 4, values.allSatisfy({ $0.isFinite }),
+              values[2] > 0, values[3] > 0 else { return nil }
+        return bounded(CGRect(x: values[0], y: values[1], width: values[2], height: values[3]))
+    }
+    static func encoded(_ rect: CGRect) -> [Double] {
+        [Double(rect.minX), Double(rect.minY), Double(rect.width), Double(rect.height)]
+    }
+    // The preview and displayed photo are measured in the same UIKit points.
+    // Use the preview's actual dimensions, shrinking uniformly only if needed.
+    static func defaultSelection(preview: CGSize, displayedImage: CGSize) -> CGRect {
+        guard preview.width.isFinite, preview.height.isFinite, displayedImage.width.isFinite, displayedImage.height.isFinite,
+              preview.width > 0, preview.height > 0, displayedImage.width > 0, displayedImage.height > 0 else {
+            return CGRect(x: 0, y: 0, width: 1, height: 1)
+        }
+        let scale = min(1, displayedImage.width / preview.width, displayedImage.height / preview.height)
+        let w = preview.width * scale / displayedImage.width
+        let h = preview.height * scale / displayedImage.height
+        return bounded(CGRect(x: (1-w)/2, y: (1-h)/2, width: w, height: h))
+    }
+    static func differsFromDefault(_ selection: CGRect, _ baseline: CGRect, image: CGSize) -> Bool {
+        // Ignore at most one source pixel of integral crop rounding on re-entry.
+        let xTolerance = 1 / max(1, image.width) + 1e-9, yTolerance = 1 / max(1, image.height) + 1e-9
+        return abs(selection.minX-baseline.minX) > xTolerance || abs(selection.maxX-baseline.maxX) > xTolerance
+            || abs(selection.minY-baseline.minY) > yTolerance || abs(selection.maxY-baseline.maxY) > yTolerance
+    }
+    // A drag of a side or corner changes only the corresponding edges; no aspect lock.
+    static func resized(_ rect: CGRect, delta: CGPoint, horizontal: Int, vertical: Int, minimum: CGSize) -> CGRect {
+        var l = rect.minX, r = rect.maxX, t = rect.minY, b = rect.maxY
+        let mw = min(rect.width, minimum.width), mh = min(rect.height, minimum.height)
+        if horizontal < 0 { l = max(0, min(r-mw, l+delta.x)) }
+        if horizontal > 0 { r = min(1, max(l+mw, r+delta.x)) }
+        if vertical < 0 { t = max(0, min(b-mh, t+delta.y)) }
+        if vertical > 0 { b = min(1, max(t+mh, b+delta.y)) }
+        return bounded(CGRect(x: l, y: t, width: r-l, height: b-t))
+    }
+    static func scaled(_ rect: CGRect, factor: CGFloat, minimum: CGSize) -> CGRect {
+        let lower = min(1, max(minimum.width/rect.width, minimum.height/rect.height))
+        let f = min(1/rect.width, 1/rect.height, max(lower, factor))
+        let w = rect.width*f, h = rect.height*f
+        return bounded(CGRect(x: rect.midX-w/2, y: rect.midY-h/2, width: w, height: h))
+    }
+}
+
+// Full-photo crop editor. Pan anywhere to move, pinch anywhere to scale, drag
+// sides/corners to freely resize. The home preview supplies a reset baseline, never an aspect lock.
+@MainActor private final class DerPlayImageCropViewController: UIViewController, UIGestureRecognizerDelegate {
     private let sourceImage: UIImage
-    private let aspectRatio: CGFloat
-    private let onFinish: (UIImage?) -> Void
+    private let previewSize: CGSize
+    private let onFinish: (UIImage?, CGRect?) -> Void
     private let canvas = DerPlayCropCanvas()
     private let imageView = UIImageView()
     private let tip = UILabel()
+    private let resetButton = UIButton(type: .system)
+    // Reserve the reset row so showing/hiding it never moves the photo mid-gesture.
+    private let resetRow = UIView()
+    private lazy var footer = UIStackView(arrangedSubviews: [resetRow, tip])
+    private var defaultSelection: CGRect?
     private var imageRect: CGRect = .zero
-    private var selection: CGRect = .zero
+    private var selection: CGRect
+    private var panEdges = (horizontal: 0, vertical: 0)
     private var finished = false
 
-    init(image: UIImage, aspectRatio: CGFloat, onFinish: @escaping (UIImage?) -> Void) {
+    init(image: UIImage, previewSize: CGSize, initialSelection: CGRect? = nil, onFinish: @escaping (UIImage?, CGRect?) -> Void) {
         self.sourceImage = image
-        self.aspectRatio = max(0.1, min(10, aspectRatio.isFinite ? aspectRatio : 1))
+        self.previewSize = previewSize
+        self.selection = initialSelection ?? .zero
         self.onFinish = onFinish
         super.init(nibName: nil, bundle: nil)
     }
@@ -43,7 +100,7 @@ import AVFoundation
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = CWL("调整预览位置")
+        title = CWL("调整预览窗图片")
         view.backgroundColor = .black
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: CWL("完成"), style: .done, target: self, action: #selector(done))
@@ -59,35 +116,60 @@ import AVFoundation
         view.addSubview(canvas)
         let pan = UIPanGestureRecognizer(target: self, action: #selector(moveSelection(_:)))
         pan.maximumNumberOfTouches = 1
+        pan.delegate = self
         view.isMultipleTouchEnabled = true
         view.addGestureRecognizer(pan)
-        view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(resizeSelection(_:))))
-        tip.text = CWL("在屏幕任意位置拖动或双指缩放选框。点击完成保存所选区域。")
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(resizeSelection(_:)))
+        pinch.delegate = self
+        view.addGestureRecognizer(pinch)
+        resetButton.setTitle(CWL("重新调整"), for: .normal)
+        resetButton.titleLabel?.font = .preferredFont(forTextStyle: .body)
+        resetButton.titleLabel?.adjustsFontForContentSizeCategory = true
+        resetButton.addTarget(self, action: #selector(resetSelection), for: .touchUpInside)
+        resetButton.isHidden = true
+        resetButton.translatesAutoresizingMaskIntoConstraints = false
+        resetRow.addSubview(resetButton)
+        NSLayoutConstraint.activate([
+            resetButton.topAnchor.constraint(equalTo: resetRow.topAnchor),
+            resetButton.bottomAnchor.constraint(equalTo: resetRow.bottomAnchor),
+            resetButton.centerXAnchor.constraint(equalTo: resetRow.centerXAnchor),
+            resetRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+        ])
+        tip.text = CWL("拖动屏幕移动选框，双指缩放，拖动边角自由调整宽高。点击完成保存。")
         tip.font = .preferredFont(forTextStyle: .footnote)
+        tip.adjustsFontForContentSizeCategory = true
         tip.textColor = .white
         tip.numberOfLines = 0
         tip.textAlignment = .center
-        view.addSubview(tip)
+        footer.axis = .vertical
+        footer.spacing = 10
+        view.addSubview(footer)
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let safe = view.safeAreaLayoutGuide.layoutFrame
-        let available = CGRect(x: safe.minX + 16, y: safe.minY + 16,
-                               width: max(0, safe.width - 32), height: max(0, safe.height - 100))
-        guard available.width > 1, available.height > 1, sourceImage.size.width > 0, sourceImage.size.height > 0 else { return }
+        let width = max(1, safe.width - 32)
+        tip.preferredMaxLayoutWidth = width
+        let footerHeight = footer.systemLayoutSizeFitting(CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+        let bottom = safe.maxY - 12
+        footer.frame = CGRect(x: safe.minX+16, y: bottom-footerHeight, width: width, height: footerHeight)
+        let available = CGRect(x: safe.minX + 16, y: safe.minY + 12,
+                               width: width, height: max(0, footer.frame.minY-safe.minY-24))
+        guard available.width > 1, available.height > 1, sourceImage.size.width > 0, sourceImage.size.height > 0 else {
+            navigationItem.rightBarButtonItem?.isEnabled = false
+            return
+        }
         let scale = min(available.width / sourceImage.size.width, available.height / sourceImage.size.height)
         let size = CGSize(width: sourceImage.size.width * scale, height: sourceImage.size.height * scale)
         imageRect = CGRect(x: available.midX - size.width / 2, y: available.midY - size.height / 2,
                            width: size.width, height: size.height)
         imageView.frame = imageRect
         canvas.frame = imageRect
-        tip.frame = CGRect(x: available.minX, y: available.maxY + 8, width: available.width, height: 70)
-        if selection.isEmpty {
-            let w = min(size.width, size.height * aspectRatio)
-            let h = w / aspectRatio
-            selection = CGRect(x: (1 - w / size.width) / 2, y: (1 - h / size.height) / 2,
-                               width: w / size.width, height: h / size.height)
+        if defaultSelection == nil {
+            defaultSelection = DerPlayHomeCropGeometry.defaultSelection(preview: previewSize, displayedImage: size)
+            if selection.isEmpty, let baseline = defaultSelection { selection = baseline }
         }
         redraw()
         navigationItem.rightBarButtonItem?.isEnabled = true
@@ -97,45 +179,75 @@ import AVFoundation
         canvas.selection = CGRect(x: selection.minX * canvas.bounds.width, y: selection.minY * canvas.bounds.height,
                                   width: selection.width * canvas.bounds.width, height: selection.height * canvas.bounds.height)
         canvas.setNeedsDisplay()
+        resetButton.isHidden = defaultSelection.map {
+            !DerPlayHomeCropGeometry.differsFromDefault(selection, $0, image: sourceImage.size)
+        } ?? true
     }
-    private func bounded(_ rect: CGRect) -> CGRect {
-        CGRect(x: max(0, min(1 - rect.width, rect.minX)), y: max(0, min(1 - rect.height, rect.minY)),
-               width: rect.width, height: rect.height)
+    private var minimumSize: CGSize {
+        CGSize(width: min(1, 24/max(1, imageRect.width)), height: min(1, 24/max(1, imageRect.height)))
+    }
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // The reset button owns its taps; do not interfere with controls.
+        var target = touch.view
+        while let item = target, item !== view {
+            if item is UIControl { return false }
+            target = item.superview
+        }
+        return true
+    }
+    @objc private func resetSelection() {
+        guard let baseline = defaultSelection else { return }
+        selection = baseline
+        redraw()
     }
     @objc private func moveSelection(_ gesture: UIPanGestureRecognizer) {
-        guard canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
-        if gesture.state == .changed || gesture.state == .ended {
+        guard imageRect.width > 0, imageRect.height > 0 else { return }
+        if gesture.state == .began {
+            let location = gesture.location(in: canvas), translation = gesture.translation(in: canvas)
+            let point = CGPoint(x: location.x-translation.x, y: location.y-translation.y), box = canvas.selection
+            let dx = min(22, box.width/3), dy = min(22, box.height/3)
+            let near = box.insetBy(dx: -22, dy: -22).contains(point)
+            panEdges = (0, 0)
+            if near {
+                if abs(point.x-box.minX) <= dx { panEdges.horizontal = -1 }
+                else if abs(point.x-box.maxX) <= dx { panEdges.horizontal = 1 }
+                if abs(point.y-box.minY) <= dy { panEdges.vertical = -1 }
+                else if abs(point.y-box.maxY) <= dy { panEdges.vertical = 1 }
+            }
+        }
+        if gesture.state == .began || gesture.state == .changed || gesture.state == .ended {
             let delta = gesture.translation(in: view)
             gesture.setTranslation(.zero, in: view)
-            selection = bounded(selection.offsetBy(dx: delta.x / imageRect.width, dy: delta.y / imageRect.height))
+            let d = CGPoint(x: delta.x/imageRect.width, y: delta.y/imageRect.height)
+            if panEdges.horizontal != 0 || panEdges.vertical != 0 {
+                selection = DerPlayHomeCropGeometry.resized(selection, delta: d, horizontal: panEdges.horizontal, vertical: panEdges.vertical, minimum: minimumSize)
+            } else {
+                selection = DerPlayHomeCropGeometry.bounded(selection.offsetBy(dx: d.x, dy: d.y))
+            }
             redraw()
         }
     }
     @objc private func resizeSelection(_ gesture: UIPinchGestureRecognizer) {
         if gesture.state == .changed || gesture.state == .ended {
             guard selection.width > 0, selection.height > 0 else { return }
-            let minFactor = 0.12 * min(1 / selection.width, 1 / selection.height)
-            let factor = min(1 / selection.width, 1 / selection.height, max(minFactor, gesture.scale))
-            let w = selection.width * factor, h = selection.height * factor
+            selection = DerPlayHomeCropGeometry.scaled(selection, factor: gesture.scale, minimum: minimumSize)
             gesture.scale = 1
-            selection = bounded(CGRect(x: selection.midX - w / 2, y: selection.midY - h / 2, width: w, height: h))
             redraw()
         }
     }
-    @objc private func cancel() { finish(nil) }
+    @objc private func cancel() { finish(nil, nil) }
     @objc private func done() {
-        // Imported image is already orientation-normalized by ImageIO.
         guard let source = sourceImage.cgImage, !selection.isEmpty else { return }
         let w = CGFloat(source.width), h = CGFloat(source.height)
         let rect = CGRect(x: selection.minX * w, y: selection.minY * h,
                           width: selection.width * w, height: selection.height * h).integral
             .intersection(CGRect(x: 0, y: 0, width: w, height: h))
         guard rect.width >= 1, rect.height >= 1, let result = source.cropping(to: rect) else { return }
-        finish(UIImage(cgImage: result))
+        finish(UIImage(cgImage: result), CGRect(x: rect.minX/w, y: rect.minY/h, width: rect.width/w, height: rect.height/h))
     }
-    private func finish(_ image: UIImage?) {
+    private func finish(_ image: UIImage?, _ rect: CGRect?) {
         guard !finished else { return }; finished = true
-        dismiss(animated: true) { self.onFinish(image) }
+        dismiss(animated: true) { self.onFinish(image, rect) }
     }
 }
 
@@ -157,6 +269,13 @@ private final class DerPlayCropCanvas: UIView {
             grid.move(to: CGPoint(x: selection.minX, y: y)); grid.addLine(to: CGPoint(x: selection.maxX, y: y))
         }
         UIColor.white.withAlphaComponent(0.6).setStroke(); grid.lineWidth = 0.5; grid.stroke()
+        // Visible handles invite independent side and corner resizing.
+        UIColor.white.setFill()
+        for x in [selection.minX, selection.midX, selection.maxX] {
+            for y in [selection.minY, selection.midY, selection.maxY] where x != selection.midX || y != selection.midY {
+                UIBezierPath(ovalIn: CGRect(x: x-3, y: y-3, width: 6, height: 6)).fill()
+            }
+        }
     }
 }
 
@@ -553,7 +672,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var customHomePreviewImage: Data? { UserDefaults.standard.data(forKey: Self.customHomePreviewImageKey) }
     private var importingVehicleIcon = false
     private var importingHomeBackdrop = false
-    private enum PhotoImportPurpose { case vehicleIcon, homeBackdrop }
+    private enum PhotoImportPurpose { case vehicleIcon, homeBackdrop(previewSize: CGSize) }
     private var photoImportPurpose: PhotoImportPurpose?
     private var homeBackdropTimer: Timer?
     private var homeBackdropInitialized = false
@@ -561,12 +680,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private static let homeThemeKey = "derplay.homeTheme.v287"
     private var renderedHomeTheme: String?
     private static let homeMusicFollowsKey = "derplay.homeMusicFollows"
+    private static let lastHomePresetKey = "derplay.lastHomePreset"
+    private static let homePreviewSelectionKey = "derplay.homePreviewSelection"
+    private var lastHomePreset: String {
+        let saved = UserDefaults.standard.string(forKey: Self.lastHomePresetKey) ?? "crimson"
+        return DerPlayGlassPalette.themePresets.contains(where: { $0.id == saved }) ? saved : "crimson"
+    }
     // Migrate the original mutually exclusive selection without changing existing appearance.
     private var homeTheme: String {
         let saved = UserDefaults.standard.string(forKey: Self.homeThemeKey) ?? "automatic"
         if saved == "custom", customHomeBackdrop != nil { return saved }
         if DerPlayGlassPalette.themePresets.contains(where: { $0.id == saved }) { return saved }
-        return saved == "automatic" && customHomeBackdrop != nil ? "custom" : "crimson"
+        return saved == "automatic" && customHomeBackdrop != nil ? "custom" : lastHomePreset
     }
     private var homeMusicFollows: Bool {
         let defaults = UserDefaults.standard
@@ -575,8 +700,42 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     private func selectHomeTheme(_ id: String) {
         // Persist migration before changing selection; theme and music are independent.
-        UserDefaults.standard.set(homeMusicFollows, forKey: Self.homeMusicFollowsKey)
-        UserDefaults.standard.set(id, forKey: Self.homeThemeKey)
+        let defaults = UserDefaults.standard
+        let previous = homeTheme
+        defaults.set(homeMusicFollows, forKey: Self.homeMusicFollowsKey)
+        if DerPlayGlassPalette.themePresets.contains(where: { $0.id == id }) {
+            defaults.set(id, forKey: Self.lastHomePresetKey)
+        } else if id == "custom", DerPlayGlassPalette.themePresets.contains(where: { $0.id == previous }) {
+            defaults.set(previous, forKey: Self.lastHomePresetKey)
+        }
+        defaults.set(id, forKey: Self.homeThemeKey)
+        refreshHomeBackdrop(force: true)
+        reloadVisibleSettings()
+    }
+    private func saveHomePreview(_ png: Data, selection: CGRect, newBackground: Data?) {
+        let defaults = UserDefaults.standard
+        if let newBackground {
+            // Resolve the prior theme before storing the image, which may affect legacy automatic selection.
+            let previous = homeTheme
+            defaults.set(homeMusicFollows, forKey: Self.homeMusicFollowsKey)
+            if DerPlayGlassPalette.themePresets.contains(where: { $0.id == previous }) {
+                defaults.set(previous, forKey: Self.lastHomePresetKey)
+            }
+            defaults.set(newBackground, forKey: Self.customHomeBackdropKey)
+        }
+        defaults.set(png, forKey: Self.customHomePreviewImageKey)
+        defaults.set(DerPlayHomeCropGeometry.encoded(selection), forKey: Self.homePreviewSelectionKey)
+        if newBackground != nil { selectHomeTheme("custom") }
+        else { refreshHomeBackdrop(force: true); reloadVisibleSettings() }
+    }
+    private func removeCustomHomeTheme() {
+        let defaults = UserDefaults.standard
+        let selected = homeTheme == "custom", follows = homeMusicFollows
+        defaults.removeObject(forKey: Self.customHomeBackdropKey)
+        defaults.removeObject(forKey: Self.customHomePreviewImageKey)
+        defaults.removeObject(forKey: Self.homePreviewSelectionKey)
+        if selected { defaults.set(lastHomePreset, forKey: Self.homeThemeKey) }
+        defaults.set(follows, forKey: Self.homeMusicFollowsKey)
         refreshHomeBackdrop(force: true)
         reloadVisibleSettings()
     }
@@ -3511,7 +3670,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         config.browserPerformance = selectedPerformance
         config.showTouches = showTouchesSwitch.isOn
-        config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()
+        let mask = defaultVehicleMask()
+        config.oemIconPNG = customVehicleIcon ?? mask ?? defaultVehicleIcon()
+        config.oemIconPrerendered = customVehicleIcon != nil || mask == nil
+        log("CarPlay OEM icon: \(config.oemIconPNG == nil ? "none" : config.oemIconPrerendered ? "prerendered" : "mask"), size=\(ProjectionDisplayCompatibility.vehicleButtonSize(config.oemIconPNG) ?? 0)")
         let vehicleLabel = String((nameField.text ?? "").prefix(12))
         config.oemIconLabel = vehicleLabel.isEmpty ? "DerPlay" : vehicleLabel
         let source = outputMode != .browser ? headUnitOutput.selectedTitle
@@ -5819,40 +5981,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         return image.pngData()
     }()
-    /// Publish one fixed OEM image; CarPlay owns any system-side rendering.
-    /// Custom PNGs and dedicated scooter artwork remain authoritative.
-    private var usesScooterArtwork: Bool { modeControl.selectedSegmentIndex == 1 && outputMode.usesInstrumentWiFi }
-    private var genericVehicleArtwork: String {
-        if isLocalCarPlayOnly { return "DerPlayVehicleNight" }
-        switch outputMode {
-        case .browser: return "DerPlayVehicleBrowser"
-        case .carLinkDirect: return "DerPlayVehicleCarLink"
-        case .carLife: return "DerPlayVehicleCarLife"
-        case .automotiveEasyConn, .easyConnGeneric, .easyConnGenericLegacy, .easyConnGenericAuto: return "DerPlayVehicleEasyConn"
-        default: return "DerPlayVehicleNight"
-        }
+    /// OEM artwork is independent of the menu entry and brand icons.
+    private var usesScooterArtwork: Bool {
+        modeControl.selectedSegmentIndex == 1 && outputMode.isDedicatedBMSMode && outputMode.usesInstrumentWiFi
     }
-    private var vehicleSettingsIcon: (String, UIColor) {
-        if outputMode.isDedicatedBMSMode && usesScooterArtwork { return ("DerPlayVehicleScooter", UIColor(white: 0.17, alpha: 1)) }
-        return (genericVehicleArtwork, .systemGray)
+    private var vehicleSettingsIcon: (String, UIColor) { ("car.side", .systemBlue) }
+    private func defaultVehicleMask() -> Data? {
+        let name = usesScooterArtwork ? "DerPlayVehicleScooterMask" : "DerPlayVehicleCarMask"
+        guard let png = UIImage(named: name)?.pngData(),
+              ProjectionDisplayCompatibility.vehicleButtonSize(png) == 120 else { return nil }
+        return png
     }
+    /// If the mask asset is missing, keep the historical complete OEM image.
     private func defaultVehicleIcon() -> Data? {
-        if outputMode.isDedicatedBMSMode && usesScooterArtwork {
-            // The settings artwork is 512 px; /info accepts square PNGs up to 192 px.
-            // Use the dedicated 120 px OEM asset, with a normalized fallback of the same artwork.
-            if let image = UIImage(named: "DerPlayVehicleScooterOEM") { return image.pngData() }
-            if let image = UIImage(named: "DerPlayVehicleScooter") {
-                let size = CGSize(width: 120, height: 120)
-                let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
-                format.preferredRange = .standard
-                return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
-                    context.cgContext.setFillColor(UIColor(white: 43.0 / 255.0, alpha: 1).cgColor)
-                    context.cgContext.fill(CGRect(origin: .zero, size: size))
-                    image.draw(in: CGRect(origin: .zero, size: size))
-                }
-            }
-        }
-        return UIImage(named: genericVehicleArtwork)?.pngData() ?? Self.carButtonIcon
+        if usesScooterArtwork, let image = UIImage(named: "DerPlayVehicleScooterOEM") { return image.pngData() }
+        return UIImage(named: "DerPlayVehicleNight")?.pngData() ?? Self.carButtonIcon
     }
 
     private func suspendHiddenLocalPreview() {
@@ -6532,7 +6675,71 @@ extension ReceiverViewController {
     }
 
     private func profileSummary() -> String {
-        [homeControlModeLabel.text, configuredHomeOutputParameters()].compactMap { $0 }.joined(separator: " · ")
+        [isLocalCarPlayOnly ? CWL("本机 CarPlay") : headUnitOutput.selectedTitle, configuredHomeOutputParameters()].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func profileModeTitle(for snapshot: DerPlayConnectionSnapshot) -> String {
+        let values = (try? snapshot.decodedValues()) ?? [:]
+        if let presetID = values["importedVehiclePresetID"] as? String,
+           let preset = vehiclePresets.first(where: { $0.id == presetID }) {
+            return preset.preset.displayName
+        }
+        if let raw = values["headUnitOutputV2"] as? Int, let output = HeadUnitOutput(rawValue: raw) {
+            let browserEnabled = (values["videoOutputEnabled"] as? Bool) ?? false
+            return output == .browser && !browserEnabled ? CWL("本机 CarPlay") : output.title
+        }
+        if let raw = values["headUnitOutput"] as? Int, let output = HeadUnitOutput(rawValue: raw) {
+            return output.title
+        }
+        return CWL("互联模式")
+    }
+
+    private func profileNetworkTitle(for snapshot: DerPlayConnectionSnapshot) -> String {
+        guard let ssid = snapshot.network?.ssid, !ssid.isEmpty else { return CWL("Wi-Fi 未保存") }
+        return ssid
+    }
+
+    private func profileOutputSummary(for profile: DerPlayConnectionProfile) -> String {
+        let parts = profile.summary
+            .components(separatedBy: " · ")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if let index = parts.firstIndex(where: { $0.contains("×") }) {
+            return parts[index...].joined(separator: " · ")
+        }
+        return parts.count > 1 ? parts.dropFirst().joined(separator: " · ") : "— × — · — · — FPS"
+    }
+
+    private func profileRowSubtitle(for profile: DerPlayConnectionProfile) -> NSAttributedString {
+        let modeLine = profileModeTitle(for: profile.snapshot) + " · " + profileNetworkTitle(for: profile.snapshot)
+        let outputLine = profileOutputSummary(for: profile)
+        let subtitle = NSMutableAttributedString(string: "")
+        let lineStyle = NSMutableParagraphStyle()
+        lineStyle.lineSpacing = 2
+        lineStyle.paragraphSpacing = 3
+        subtitle.append(NSAttributedString(string: modeLine + "\n", attributes: [
+            .font: UIFont.preferredFont(forTextStyle: .subheadline),
+            .foregroundColor: UIColor.secondaryLabel,
+            .paragraphStyle: lineStyle
+        ]))
+        subtitle.append(NSAttributedString(string: outputLine, attributes: [
+            .font: UIFont.preferredFont(forTextStyle: .footnote),
+            .foregroundColor: UIColor.tertiaryLabel,
+            .paragraphStyle: lineStyle
+        ]))
+        return subtitle
+    }
+
+    private func connectionProfileRow(_ profile: DerPlayConnectionProfile, checked: Bool = false) -> SettingsRow {
+        var row = SettingsRow.page(profile.name, icon: (checked ? "star.fill" : "star", .systemOrange)) { [unowned self] in
+            self.connectionProfilePage(id: profile.id)
+        }
+        row.attributedSubtitle = { [weak self] in
+            guard let self else { return nil }
+            return self.profileRowSubtitle(for: profile)
+        }
+        row.checked = { checked }
+        return row
     }
 
     private func profileMessage(_ error: Error) -> String {
@@ -6591,7 +6798,7 @@ extension ReceiverViewController {
             guard let library = try? connectionProfiles.load() else {
                 return [SettingsSection(footer: CWL("收藏数据无法读取，已保留原始数据。"), [])]
             }
-            let save = SettingsRow.action(CWL("保存当前连接配置"), icon: ("star.badge.plus", .systemBlue), detail: { [weak self] in self?.profileSummary() }) { [weak self] in
+            let save = SettingsRow.action(CWL("保存当前连接配置"), icon: ("star.badge.plus", .systemBlue)) { [weak self] in
                 guard let self else { return }
                 self.promptProfileName(CWL("保存当前连接配置"), initial: self.homeControlModeLabel.text ?? "DerPlay") { [weak self] name in
                     guard let self else { return }
@@ -6600,9 +6807,10 @@ extension ReceiverViewController {
                 }
             }
             var current: [SettingsRow] = [save]
+            var currentFooter: String?
             if let active = library.active {
                 let matched = (try? captureConnectionProfile()).map { active.snapshot.matches($0) } ?? false
-                current.append(.info(CWL("当前收藏"), active.name + (matched ? "" : " · " + CWL("未保存修改"))))
+                current.append(connectionProfileRow(active, checked: matched))
                 current.append(.action(CWL("取消选择收藏")) { [weak self] in
                     self?.performProfileChange {
                         guard let self else { return }
@@ -6611,15 +6819,12 @@ extension ReceiverViewController {
                         try self.connectionProfiles.save(library)
                     }
                 })
+                if !matched { currentFooter = CWL("当前配置与所选收藏不同，尚未保存修改。") }
             }
-            let saved = library.profiles.map { profile -> SettingsRow in
-                var row = SettingsRow.page(profile.name, icon: ("star", .systemOrange), detail: { profile.summary }) { [unowned self] in
-                    self.connectionProfilePage(id: profile.id)
-                }
-                row.checked = { library.activeID == profile.id }
-                return row
+            let saved = library.profiles.map { profile in
+                connectionProfileRow(profile, checked: library.activeID == profile.id)
             }
-            return [SettingsSection(CWL("当前配置"), current),
+            return [SettingsSection(CWL("当前配置"), footer: currentFooter, current),
                     SettingsSection(CWL("已保存的配置"), footer: CWL("保存的是用户设置。设备发现、实测能力、密码及证书不复制；切换方案必须先停止 CarPlay。"), saved)]
         }
     }
@@ -6924,21 +7129,21 @@ extension ReceiverViewController {
         page(CWL("使用说明")) {
             [
                 SettingsSection(CWL("1. 选择互联模式"), [
-                    .guide(CWL("本机 CarPlay"), icon: ("iphone", .systemBlue), CWL("在连接设置中选择本机 CarPlay，直接在当前 iPhone 上显示画面。")),
-                    .guide(CWL("浏览器"), icon: ("globe", .systemTeal), CWL("在连接设置中选择浏览器，通过其他设备的浏览器显示画面。")),
-                    .guide(CWL("车机"), icon: ("car.fill", .systemIndigo), CWL("根据设备支持的互联协议选择对应模式。CarLife 先打开车机上的 CarLife。"))
+                    .spacedGuide(CWL("本机 CarPlay"), icon: ("iphone", .systemBlue), CWL("在连接设置中选择本机 CarPlay，直接在当前 iPhone 上显示画面。")),
+                    .spacedGuide(CWL("浏览器"), icon: ("globe", .systemTeal), CWL("在连接设置中选择浏览器，通过其他设备的浏览器显示画面。")),
+                    .spacedGuide(CWL("车机"), icon: ("car.fill", .systemIndigo), CWL("根据设备支持的互联协议选择对应模式。CarLife 先打开车机上的 CarLife。"))
                 ]),
                 SettingsSection(CWL("2. 连接 Wi-Fi"), [
-                    .guide(CWL("让 iPhone 加入 Wi-Fi"), icon: ("wifi", .systemBlue), CWL("根据互联模式加入对应 Wi-Fi。浏览器接收设备需连接同一网络；运行 DerPlay 的 iPhone 自己开热点不能代替加入 Wi-Fi。"))
+                    .spacedGuide(CWL("让 iPhone 加入 Wi-Fi"), icon: ("wifi", .systemBlue), CWL("根据互联模式加入对应 Wi-Fi。浏览器接收设备需连接同一网络；运行 DerPlay 的 iPhone 自己开热点不能代替加入 Wi-Fi。"))
                 ]),
                 SettingsSection(CWL("3. 启动投屏"), [
-                    .guide(CWL("启动 CarPlay"), icon: ("play.fill", .systemGreen), CWL("点击启动按钮，等待投屏连接完成。"))
+                    .spacedGuide(CWL("启动 CarPlay"), icon: ("play.fill", .systemGreen), CWL("点击启动按钮，等待投屏连接完成。"))
                 ]),
                 SettingsSection(CWL("4. 常见问题"), [
-                    .guide(CWL("没有互联网可以投屏吗？"), icon: ("wifi", .systemBlue), CWL("可以，投屏本身无需互联网连接，但在线导航、音乐等服务可能需要互联网。")),
-                    .guide(CWL("媒体无声或麦克风无声"), icon: ("speaker.wave.2", .systemOrange), CWL("不支持 CarPlay 车载音频传输的设备，请关闭「原生音频」，下拉打开 iPhone 控制中心，点击音频输出图标，选择 iPhone 本机或蓝牙设备播放声音。")),
-                    .guide(CWL("画面卡顿或声音卡顿怎么办？"), icon: ("gauge.with.dots.needle.67percent", .systemPurple), CWL("画面卡顿：请在「连接设置」中调整画质、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。")),
-                    .guide(CWL("无法连接怎么办？"), icon: ("arrow.clockwise", .systemGreen), CWL("检查互联模式、Wi-Fi 网络和配置是否正确，重复启动，在「关于」中联系我反馈问题。"))
+                    .spacedGuide(CWL("没有互联网可以投屏吗？"), icon: ("wifi", .systemBlue), CWL("可以，投屏本身无需互联网连接，但在线导航、音乐等服务可能需要互联网。")),
+                    .spacedGuide(CWL("媒体无声或麦克风无声"), icon: ("speaker.wave.2", .systemOrange), CWL("不支持 CarPlay 车载音频传输的设备，请关闭「原生音频」，下拉打开 iPhone 控制中心，点击音频输出图标，选择 iPhone 本机或蓝牙设备播放声音。")),
+                    .spacedGuide(CWL("画面卡顿或声音卡顿怎么办？"), icon: ("gauge.with.dots.needle.67percent", .systemPurple), CWL("画面卡顿：请在「连接设置」中调整画质、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。")),
+                    .spacedGuide(CWL("无法连接怎么办？"), icon: ("arrow.clockwise", .systemGreen), CWL("检查互联模式、Wi-Fi 网络和配置是否正确，重复启动，在「关于」中联系我反馈问题。"))
                 ])
             ]
         }
@@ -7045,7 +7250,7 @@ extension ReceiverViewController {
         SettingsPageController(title: connectionOnly ? CWL("连接设置") : CWL("设置"),
                                balancesRootHeader: true) { [unowned self] in
             if connectionOnly {
-                let selector = SettingsRow.page(CWL("互联模式"), icon: ("car", .systemBlue), detail: { [unowned self] in
+                let selector = SettingsRow.page(CWL("互联模式"), icon: ("DerPlayInterconnectFront", .systemBlue), detail: { [unowned self] in
                     self.pendingOutputTitle
                 }) { [unowned self] in self.interconnectPage() }
                 let networkRows: [SettingsRow] = [selector,
@@ -7157,11 +7362,11 @@ extension ReceiverViewController {
                 return row.enabledWhen { [weak self] in self?.canEditNextConnectionSettings == true }
             }
             let browserIndex = HeadUnitOutput.browser.menuIndex
-            var rows = [row(CWL("本机 CarPlay"), index: browserIndex, browser: false, icon: ("DerPlayVehicleNight", .systemGray)),
-                        row(HeadUnitOutput.browser.title, index: browserIndex, browser: true, icon: ("DerPlayVehicleBrowser", .systemGray)),
-                        row(HeadUnitOutput.carLinkDirect.title, index: HeadUnitOutput.carLinkDirect.menuIndex, icon: ("DerPlayVehicleCarLink", .systemGray)),
-                        row(HeadUnitOutput.carLife.title, index: HeadUnitOutput.carLife.menuIndex, icon: ("DerPlayVehicleCarLife", .systemGray)),
-                        row(HeadUnitOutput.automotiveEasyConn.title, index: HeadUnitOutput.automotiveEasyConn.menuIndex, icon: ("DerPlayVehicleEasyConn", .systemGray))]
+            var rows = [row(CWL("本机 CarPlay"), index: browserIndex, browser: false, icon: ("DerPlayModeLocal", .systemGray)),
+                        row(HeadUnitOutput.browser.title, index: browserIndex, browser: true, icon: ("DerPlayModeSafari", .systemGray)),
+                        row(HeadUnitOutput.carLinkDirect.title, index: HeadUnitOutput.carLinkDirect.menuIndex, icon: ("DerPlayBrandCarlink", .systemGray)),
+                        row(HeadUnitOutput.carLife.title, index: HeadUnitOutput.carLife.menuIndex, icon: ("DerPlayBrandCarLife", .systemGray)),
+                        row(HeadUnitOutput.automotiveEasyConn.title, index: HeadUnitOutput.automotiveEasyConn.menuIndex, icon: ("DerPlayBrandEasyConnection", .systemGray))]
             // Presentation only: explicit stable mode groups, never infer brands from localized titles.
             // Imported presets and future unclassified modes remain reachable as individual rows.
             let brands: [(String, (String, UIColor), [HeadUnitOutput])] = [
@@ -7169,19 +7374,19 @@ extension ReceiverViewController {
                 ("台铃", ("DerPlayBrandTailing", .systemRed), [.tailing, .tailingSeven]),
                 ("极核", ("DerPlayBrandZeeho", .systemOrange), [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]),
                 ("春风", ("DerPlayBrandCfmoto", .systemPurple), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto675SRR, .cfmoto500SR, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced]),
-                ("首驱", ("display", .systemOrange), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
-                ("新大洲本田", ("display", .systemOrange), [.ns150la, .sundiroNS125LA, .ns150gx25]),
-                ("五羊本田", ("display", .systemOrange), [.wuyangNWG150, .nwt150Pro2025, .wuyangNWF150]),
-                ("高金", ("display", .systemOrange), [.storr500]),
-                ("赛科龙", ("display", .systemOrange), [.zongshenRT150E]),
-                ("豪爵", ("display", .systemOrange), [.ufr150vvl]),
-                ("张雪", ("display", .systemOrange), [.zxmoto820r, .zxmoto25, .zxmoto26]),
-                ("贝纳利", ("display", .systemOrange), [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK]),
-                ("无极", ("display", .systemOrange), [.vogeDS800X, .vogeSR150C, .voge250RR, .vogeDS625X]),
-                ("升仕", ("display", .systemOrange), [.zontes150D, .zontes368E, .zontes368G, .zontes703RR]),
-                ("钱江", ("display", .systemOrange), [.qjSRT550, .qjSaisai450, .qjSaisai600RS]),
-                ("凯越", ("display", .systemOrange), [.kove625X, .kove450Rally, .kove800X, .kove650, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]),
-                ("摩托莫里尼", ("display", .systemOrange), [.moriniXCape1200])
+                ("首驱", ("scooter", .systemOrange), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
+                ("新大洲本田", ("scooter", .systemOrange), [.ns150la, .sundiroNS125LA, .ns150gx25]),
+                ("五羊本田", ("scooter", .systemOrange), [.wuyangNWG150, .nwt150Pro2025, .wuyangNWF150]),
+                ("高金", ("scooter", .systemOrange), [.storr500]),
+                ("赛科龙", ("scooter", .systemOrange), [.zongshenRT150E]),
+                ("豪爵", ("scooter", .systemOrange), [.ufr150vvl]),
+                ("张雪", ("scooter", .systemOrange), [.zxmoto820r, .zxmoto25, .zxmoto26]),
+                ("贝纳利", ("scooter", .systemOrange), [.benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK]),
+                ("无极", ("scooter", .systemOrange), [.vogeDS800X, .vogeSR150C, .voge250RR, .vogeDS625X]),
+                ("升仕", ("scooter", .systemOrange), [.zontes150D, .zontes368E, .zontes368G, .zontes703RR]),
+                ("钱江", ("scooter", .systemOrange), [.qjSRT550, .qjSaisai450, .qjSaisai600RS]),
+                ("凯越", ("scooter", .systemOrange), [.kove625X, .kove450Rally, .kove800X, .kove650, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]),
+                ("摩托莫里尼", ("scooter", .systemOrange), [.moriniXCape1200])
             ]
             var emitted = Set<String>()
             for mode in HeadUnitOutput.menuOrder where ![.browser, .carLinkDirect, .carLife, .automotiveEasyConn].contains(mode) {
@@ -7199,11 +7404,11 @@ extension ReceiverViewController {
                     rows.append(SettingsRow.control(CWL(brand.0), icon: brand.1, menu)
                         .enabledWhen { [weak self] in self?.canEditNextConnectionSettings == true })
                 } else {
-                    rows.append(row(mode.title, index: mode.menuIndex, icon: ("display", .systemOrange)))
+                    rows.append(row(mode.title, index: mode.menuIndex, icon: ("scooter", .systemOrange)))
                 }
             }
             for (index, entry) in self.vehiclePresets.enumerated() {
-                rows.append(row(entry.preset.displayName, index: HeadUnitOutput.menuOrder.count + index, icon: ("display", .systemBlue)))
+                rows.append(row(entry.preset.displayName, index: HeadUnitOutput.menuOrder.count + index, icon: ("scooter", .systemBlue)))
             }
             return [SettingsSection(footer: usesPendingConnectionSettings ? CWL("互联模式在刷新时切换；刷新前其余设置仍属于当前运行的模式。") : nil, rows)]
         }
@@ -7672,7 +7877,7 @@ extension ReceiverViewController {
                 } else { self.sharedRasterSettingChanged() }
             })
         }
-        var videoRows: [SettingsRow] = [.control(CWL("画质"), icon: ("arrow.up.left.and.arrow.down.right", .systemGreen), pendingChoice(resolutionControl))]
+        var videoRows: [SettingsRow] = [.control(CWL("画质"), icon: ("hd.rectangle", .systemGreen), pendingChoice(resolutionControl))]
         if outputMode == .browser {
             videoRows.append(.control(CWL("编码"), icon: ("film.fill", .systemIndigo), pendingChoice(codecControl)))
         } else {
@@ -7913,7 +8118,7 @@ extension ReceiverViewController {
                 ]))
             }
             var button: [SettingsRow] = []
-            if let data = pendingVehicleIcon ?? defaultVehicleIcon(), let image = UIImage(data: data) {
+            if let data = pendingVehicleIcon ?? defaultVehicleMask() ?? defaultVehicleIcon(), let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image.withRenderingMode(.alwaysOriginal))
                 // R518: legible transparent OEM artwork without altering the transmitted PNG.
                 thumbnail.backgroundColor = UIColor(white: 0.17, alpha: 1)
@@ -7993,7 +8198,6 @@ extension ReceiverViewController {
             if importingHomeBackdrop {
                 rows.append(.info(CWL("正在读取照片…"), ""))
             } else {
-                rows.append(.action(CWL("选择背景图片"), icon: ("photo", .systemBlue)) { [unowned self] in self.pickHomeBackdrop() })
                 if let data = customHomeBackdrop, let image = UIImage(data: data) {
                     var saved = SettingsRow.action(CWL("已保存的背景"), icon: ("photo", .systemBlue)) { [unowned self] in self.selectHomeTheme("custom") }
                     saved.checked = { [unowned self] in self.homeTheme == "custom" }
@@ -8005,39 +8209,53 @@ extension ReceiverViewController {
                         UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 8).addClip()
                         preview.draw(in: CGRect(x: (size.width - scaled.width)/2, y: (size.height - scaled.height)/2, width: scaled.width, height: scaled.height))
                     }.withRenderingMode(.alwaysOriginal)
-                    // Keep only the saved-background row; swipe to remove it.
-                    // Selecting a new photo opens the full-screen crop editor again.
-                    saved.onDelete = { [unowned self] in
-                        let selected = self.homeTheme == "custom"
-                        let follows = self.homeMusicFollows
-                        UserDefaults.standard.removeObject(forKey: Self.customHomeBackdropKey)
-                        UserDefaults.standard.removeObject(forKey: Self.customHomePreviewImageKey)
-                        if selected { UserDefaults.standard.set("crimson", forKey: Self.homeThemeKey) }
-                        UserDefaults.standard.set(follows, forKey: Self.homeMusicFollowsKey)
-                        self.refreshHomeBackdrop(force: true)
-                        self.reloadVisibleSettings()
-                    }
+                    // Saved source and preview selection are independent; swipe to remove both.
+                    saved.onDelete = { [unowned self] in self.removeCustomHomeTheme() }
                     rows.append(saved)
+                    rows.append(.action(CWL("调整预览窗图片"), icon: ("crop", .systemBlue)) { [unowned self] in
+                        self.presentHomePreviewCropEditor(for: image, previewSize: self.homePreviewCropReferenceSize())
+                    })
                 }
+                rows.append(.action(CWL("选择背景图片"), icon: ("photo", .systemBlue)) { [unowned self] in self.pickHomeBackdrop() })
             }
             return [SettingsSection([autoRow]), SettingsSection(CWL("预设主题"), presets), SettingsSection(CWL("自定义主题"), rows)]
         }
     }
 
-    private func presentHomePreviewCropEditor(for image: UIImage, newBackground: Data? = nil) {
-        let aspect = 1 / max(0.1, displayAspectHeight)
-        let editor = DerPlayImageCropViewController(image: image, aspectRatio: aspect) { [weak self] cropped in
-            guard let self else { return }
-            if let cropped, let png = cropped.pngData() {
-                if let newBackground {
-                    UserDefaults.standard.set(self.homeMusicFollows, forKey: Self.homeMusicFollowsKey)
-                    UserDefaults.standard.set(self.homeTheme, forKey: Self.homeThemeKey)
-                    UserDefaults.standard.set(newBackground, forKey: Self.customHomeBackdropKey)
-                }
-                UserDefaults.standard.set(png, forKey: Self.customHomePreviewImageKey)
+    private func homePreviewCropReferenceSize() -> CGSize {
+        // Snapshot the actual home viewport before the picker/editor covers it.
+        view.layoutIfNeeded()
+        let row = derPlayShell.inlineVideoShadow.bounds.size
+        let live = inlineVideoContainer.bounds.size
+        func valid(_ size: CGSize) -> Bool {
+            size.width.isFinite && size.height.isFinite && size.width > 0 && size.height > 0
+        }
+        if !inlineVideoContainer.isHidden, valid(live) { return live }
+        if valid(row) { return row }
+        // Defensive fallback for an unlaid-out viewport, using the same home layout model.
+        let layout = homePreviewPresentation(ratio: homePreviewSourceAspect ?? displayAspectHeight)
+        let size = CGSize(width: layout.rowWidth, height: layout.rowWidth * layout.rowAspect)
+        if valid(size) { return size }
+        let width = max(1, view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right - 32)
+        return CGSize(width: width, height: width * displayAspectHeight)
+    }
+
+    private func presentHomePreviewCropEditor(for image: UIImage, previewSize: CGSize, newBackground: Data? = nil) {
+        let defaults = UserDefaults.standard
+        var initial: CGRect?
+        if newBackground == nil {
+            initial = DerPlayHomeCropGeometry.restored(defaults.array(forKey: Self.homePreviewSelectionKey) as? [Double])
+            // Build289 saved a cropped PNG, but not its offset. Preserve its size
+            // and start centered on legacy edits; never overwrite until confirmed.
+            if initial == nil, let data = customHomePreviewImage, let old = UIImage(data: data)?.cgImage,
+               let source = image.cgImage {
+                let w = min(1, CGFloat(old.width)/CGFloat(source.width)), h = min(1, CGFloat(old.height)/CGFloat(source.height))
+                initial = CGRect(x: (1-w)/2, y: (1-h)/2, width: w, height: h)
             }
-            self.refreshHomeBackdrop(force: true)
-            self.reloadVisibleSettings()
+        }
+        let editor = DerPlayImageCropViewController(image: image, previewSize: previewSize, initialSelection: initial) { [weak self] cropped, rect in
+            guard let self, let cropped, let rect, let png = cropped.pngData() else { return }
+            self.saveHomePreview(png, selection: rect, newBackground: newBackground)
         }
         let nav = UINavigationController(rootViewController: editor)
         nav.modalPresentationStyle = .fullScreen
@@ -8046,7 +8264,7 @@ extension ReceiverViewController {
 
     private func pickHomeBackdrop() {
         guard !importingHomeBackdrop else { return }
-        photoImportPurpose = .homeBackdrop
+        photoImportPurpose = .homeBackdrop(previewSize: homePreviewCropReferenceSize())
         var configuration = PHPickerConfiguration()
         configuration.filter = .images
         configuration.selectionLimit = 1
@@ -9330,10 +9548,10 @@ extension ReceiverViewController {
             String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self)
         }
         return SettingsSection([
-            .page(CWL("项目反馈"), icon: ("hands.sparkles.fill", .systemOrange)) { ContributionsViewController() },
+            .page(CWL("项目反馈"), icon: ("envelope", .systemOrange)) { ContributionsViewController() },
             .page(CWL("日志"), icon: ("doc.text.fill", .systemGray)) { [unowned self] in self.logPage() },
-            .info(CWL("设备"), "\(model) · iOS \(UIDevice.current.systemVersion)"),
-            .info(CWL("MFi 证书"), identity != nil ? CWL("已载入") : CWL("未载入"))
+            .info(CWL("设备"), "\(model) · iOS \(UIDevice.current.systemVersion)", icon: ("iphone", .systemGray)),
+            .info(CWL("MFi 证书"), identity != nil ? CWL("已载入") : CWL("未载入"), icon: ("checkmark.shield", .systemGreen))
         ])
     }
 
@@ -9568,8 +9786,8 @@ extension ReceiverViewController: PHPickerViewControllerDelegate {
         picker.dismiss(animated: true) { [weak self] in
             guard let self else { return }
             switch purpose {
-            case .homeBackdrop:
-                self.importHomeBackdrop(from: provider, typeIdentifier: identifier)
+            case .homeBackdrop(let previewSize):
+                self.importHomeBackdrop(from: provider, typeIdentifier: identifier, previewSize: previewSize)
             case .vehicleIcon, .none:
                 self.importVehicleIcon(from: provider, typeIdentifier: identifier)
             }
@@ -9594,7 +9812,7 @@ extension ReceiverViewController: PHPickerViewControllerDelegate {
         }
     }
 
-    private func importHomeBackdrop(from provider: NSItemProvider, typeIdentifier: String) {
+    private func importHomeBackdrop(from provider: NSItemProvider, typeIdentifier: String, previewSize: CGSize) {
         importingHomeBackdrop = true
         reloadVisibleSettings()
         provider.loadFileRepresentation(forTypeIdentifier: typeIdentifier) { [weak self] url, _ in
@@ -9608,7 +9826,7 @@ extension ReceiverViewController: PHPickerViewControllerDelegate {
                     return
                 }
                 // Do not commit a new source or reuse the old crop until confirmed.
-                self.presentHomePreviewCropEditor(for: image, newBackground: png)
+                self.presentHomePreviewCropEditor(for: image, previewSize: previewSize, newBackground: png)
             }
         }
     }

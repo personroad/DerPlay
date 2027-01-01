@@ -541,6 +541,7 @@ struct DerPlayHomeElasticLayout: Equatable {
         navigation.canRequestBack = { [weak layer] in layer?.acceptsMenuBack == true }
         layer.onExteriorCloseRequest = onClose
         layer.onBackRequest = { [weak navigation] in navigation?.requestBackOrClose() ?? false }
+        layer.onEdgeBackAction = { [weak navigation] in navigation?.makeEdgeBackAction() }
         navigation.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance
         root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { _ in onClose() })
         owner.addChild(navigation)
@@ -555,6 +556,7 @@ struct DerPlayHomeElasticLayout: Equatable {
 
     func detachConnectionSettings(_ navigation: UINavigationController, layer: ConnectionControlLayer?) {
         layer?.onBackRequest = nil
+        layer?.onEdgeBackAction = nil
         layer?.onExteriorCloseRequest = nil
         navigation.view.endEditing(true)
         navigation.willMove(toParent: nil)

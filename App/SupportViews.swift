@@ -274,8 +274,14 @@ final class ContributionsViewController: UITableViewController {
                 cell.accessibilityLabel = name + "，" + contribution
         } else {
             content.text = CWL("联系本项目作者")
-            content.image = UIImage(systemName: "envelope")
-            content.imageProperties.tintColor = .systemBlue
+            if usesSharedGlass {
+                let traits = UITraitCollection(traitsFrom: [tableView.traitCollection, UITraitCollection(userInterfaceStyle: .dark)])
+                content.image = SettingsIcon.image("at", .systemBlue, traits: traits, tileSide: 28)
+                content.imageToTextPadding = 12
+            } else {
+                content.image = UIImage(systemName: "at")
+                content.imageProperties.tintColor = .systemBlue
+            }
             cell.accessoryType = .disclosureIndicator; cell.selectionStyle = .default
         }
         cell.contentConfiguration = content

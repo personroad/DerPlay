@@ -213,6 +213,7 @@ struct ReceiverConfiguration {
     var showTouches = false
     /// Square PNG (≤ 192 px) for the car button on the CarPlay home screen; nil hides it.
     var oemIconPNG: Data?
+    var oemIconPrerendered = true
     var oemIconLabel = "DerPlay"
 
 

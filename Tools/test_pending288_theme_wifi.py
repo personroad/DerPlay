@@ -8,7 +8,7 @@ vc=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 ui=(r/'App/SupportViews.swift').read_text()
 def chunk(a,b): return vc[vc.index(a):vc.index(b,vc.index(a))]
 # Assert real integration points before testing extracted host methods.
-assert 'view.addGestureRecognizer(pan)' in vc and 'view.addGestureRecognizer(UIPinchGestureRecognizer' in vc
+assert 'view.addGestureRecognizer(pan)' in vc and 'view.addGestureRecognizer(pinch)' in vc and 'let pinch = UIPinchGestureRecognizer' in vc
 assert 'canvas.addGestureRecognizer(pan)' not in vc
 assert 'let autoRow = SettingsRow.control(CWL("自动·音乐随动")' in vc
 assert 'saved.checked = { [unowned self] in self.homeTheme == "custom" }' in vc
@@ -23,6 +23,7 @@ assert '查看投屏画面' not in chunk('private func usagePage()', 'private fu
 assert 'qr.setImage(Self.circularCodeDisplay(original)' in ui and 'PHAssetChangeRequest.creationRequestForAsset(from: image)' in ui
 # Keep production computed properties and transaction functions, stub external effects.
 theme=chunk('    private static let homeThemeKey', '    private var nativeArtworkWireData')
+geometry=chunk('private enum DerPlayHomeCropGeometry', '// Full-photo crop editor').replace('private enum','enum',1)
 # Include the exact render decision in a fixture exposing it for exhaustive checks.
 render=chunk('        let theme = homeTheme\n        let useArtwork', '        if !homeBackdropInitialized')
 wifi=chunk('    private struct PendingWiFiEdit:', '    private var pendingVehicleIcon')
@@ -53,7 +54,12 @@ enum WiFiCredentials {
 }
 enum DerPlayGlassPalette { static let themePresets = [(id:"crimson", title:"red"),(id:"ocean",title:"blue")] }
 final class Host {
- var customHomeBackdrop: Data?
+ private static let customHomeBackdropKey = "derplay.homeBackdropPNG"
+ private static let customHomePreviewImageKey = "derplay.homePreviewIdlePNG"
+ var customHomeBackdrop: Data? {
+  get { UserDefaults.standard.data(forKey: Self.customHomeBackdropKey) }
+  set { UserDefaults.standard.set(newValue, forKey: Self.customHomeBackdropKey) }
+ }
  var nativeArtworkImage: Bool?; var nativeArtworkData: Data?
  var running=false; var waitingForNetwork=false
  var wifiAddSavePending=false; var wifiJoinPending=false
@@ -69,6 +75,8 @@ final class Host {
    pendingConnectionSettings.stage(key,current:current,value:value,priority:priority,commit:commit)
  }
 '''+theme+wifi+apply+'''
+ func savePreview(_ rect:CGRect, new:Data?) { saveHomePreview(Data([7]), selection:rect, newBackground:new) }
+ func removeTheme() { removeCustomHomeTheme() }
  func themeState() -> (String,Bool) { (homeTheme,homeMusicFollows) }
  func setTheme(_ id:String) { selectHomeTheme(id) }
  func follows(_ value:Bool) { UserDefaults.standard.set(homeTheme,forKey:Self.homeThemeKey); UserDefaults.standard.set(value,forKey:Self.homeMusicFollowsKey) }
@@ -81,12 +89,12 @@ final class Host {
  func choices() -> [WiFiPreset] { editableWiFiPresets }
  func apply() -> Bool { applyPendingConnectionSettings() }
 }
+'''+geometry+'''
 let defaults=UserDefaults.standard
 let tk="derplay.homeTheme.v287", mk="derplay.homeMusicFollows"
 // Test executable has its own ephemeral HOME; restore keys regardless.
-let oldT=defaults.object(forKey:tk), oldM=defaults.object(forKey:mk)
-defer { defaults.set(oldT,forKey:tk); defaults.set(oldM,forKey:mk) }
-defaults.removeObject(forKey:tk); defaults.removeObject(forKey:mk)
+let keys=[tk,mk,"derplay.lastHomePreset","derplay.homePreviewSelection","derplay.homeBackdropPNG","derplay.homePreviewIdlePNG"]
+for key in keys { defaults.removeObject(forKey:key) }
 let host=Host()
 precondition(host.themeState() == ("crimson",true))
 host.setTheme("ocean"); precondition(host.themeState() == ("ocean",true))
@@ -108,6 +116,19 @@ defaults.removeObject(forKey:mk); defaults.set("ocean",forKey:tk)
 precondition(host.themeState() == ("ocean",false))
 defaults.set("custom",forKey:tk); precondition(host.themeState() == ("custom",false))
 defaults.set("automatic",forKey:tk); precondition(host.themeState() == ("custom",true))
+// Real save/re-edit/delete transitions, including default and preset history.
+for key in keys { defaults.removeObject(forKey:key) }
+let crop=CGRect(x:0.2,y:0.1,width:0.4,height:0.5)
+host.savePreview(crop,new:Data([5])); precondition(host.themeState() == ("custom",true))
+precondition(DerPlayHomeCropGeometry.restored(defaults.array(forKey:"derplay.homePreviewSelection") as? [Double]) == crop)
+host.removeTheme(); precondition(host.themeState() == ("crimson",true) && host.customHomeBackdrop == nil)
+precondition(defaults.object(forKey:"derplay.homePreviewSelection") == nil && defaults.object(forKey:"derplay.homePreviewIdlePNG") == nil)
+host.setTheme("ocean"); host.follows(false); host.savePreview(crop,new:Data([6])); precondition(host.themeState() == ("custom",false))
+host.savePreview(CGRect(x:0,y:0,width:0.5,height:1),new:nil); precondition(host.customHomeBackdrop == Data([6]))
+host.savePreview(crop,new:Data([8])); host.removeTheme(); precondition(host.themeState() == ("ocean",false))
+host.savePreview(crop,new:Data([9])); host.setTheme("crimson"); host.savePreview(crop,new:nil)
+precondition(host.themeState() == ("crimson",false)); host.removeTheme(); precondition(host.themeState() == ("crimson",false))
+print("PASS: automatic custom selection, preset history restore, re-edit without changing active preset, deletion and music flag")
 // Same SSID + password-only changes must still require refresh.
 let a=WiFiPreset(ssid:"A",channel:36,isOpen:false), b=WiFiPreset(ssid:"B",channel:44,isOpen:false)
 WiFiPresetStore.values=[a]; WiFiPresetStore.current=a; WiFiCredentials.secrets=["A":"oldpassword"]
@@ -128,4 +149,4 @@ print("PASS: theme migration and 8 music/theme/connection combinations; staged W
 with tempfile.TemporaryDirectory() as d:
     main=Path(d)/'main.swift'; exe=Path(d)/'test'; main.write_text(fixture)
     subprocess.run(['swiftc','-swift-version','5',str(r/'App/DerPlay/ViewModels/DerPlayHomeViewModel.swift'),str(main),'-o',str(exe)],check=True,timeout=90)
-    subprocess.run([str(exe)],check=True,timeout=20)
+    subprocess.run([str(exe)],check=True,timeout=20,env={**__import__('os').environ,'HOME':d,'CFFIXED_USER_HOME':d})

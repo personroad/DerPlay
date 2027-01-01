@@ -30,7 +30,8 @@ enum CarPlayInfoBuilder {
             audioEnabled: config.audioEnabled, deviceID: config.deviceID, name: config.name,
             rightHandDrive: config.dockPosition.driverSide(legacy: config.rightHandDrive),
             hevc: config.videoCodec == .h265, oemIconPNG: config.oemIconPNG,
-            oemIconLabel: config.oemIconLabel, view: view, externalMapEnabled: config.externalMapEnabled, usesRawFPS: config.rawFPS != nil))
+            oemIconLabel: config.oemIconLabel, view: view, externalMapEnabled: config.externalMapEnabled, usesRawFPS: config.rawFPS != nil,
+            oemIconPrerendered: config.oemIconPrerendered))
         if var profiles = info["audioFormats"] as? [[String: Any]] {
             applyAudioDeclaration(config, profiles: &profiles)
             info["audioFormats"] = profiles

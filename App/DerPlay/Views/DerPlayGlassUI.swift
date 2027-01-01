@@ -904,7 +904,7 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
 final class DerPlayGlassNavigationController: UINavigationController, UINavigationControllerDelegate, UIGestureRecognizerDelegate {
     var onClose: (() -> Void)?
     var canRequestBack: (() -> Bool)?
-    private lazy var rootBackEdge = UIPanGestureRecognizer(target: self, action: #selector(handleMenuBackEdge(_:)))
+    private var menuNavigationGeneration = 0
     var onContentHeightChanged: (() -> Void)?
     var usesEmbeddedSettings = false
     private var contentHeight: CGFloat = 0
@@ -954,18 +954,10 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         navigationBar.tintColor = .label
         navigationBar.prefersLargeTitles = false
         additionalSafeAreaInsets.top = 8
-        interactivePopGestureRecognizer?.delegate = self
-        if usesEmbeddedSettings {
-            // Preserve native left-edge pop in children. At the root, the
-            // same left-to-right direction closes the card instead.
-            rootBackEdge.delegate = self
-            rootBackEdge.maximumNumberOfTouches = 1
-            view.addGestureRecognizer(rootBackEdge)
-        }
+        configureMenuBackGestures()
         // UIKit owns the modal sheet material. The embedded connection sheet
         // owns one system content material below this transparent navigation.
         view.backgroundColor = DerPlayGlassPalette.settingsSurface
-        interactivePopGestureRecognizer?.isEnabled = viewControllers.count > 1
         navigationBar.isTranslucent = true
         configureLegacyBarAppearance()
         if let topViewController {
@@ -982,9 +974,12 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         super.pushViewController(viewController, animated: animated)
     }
     func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {
-        interactivePopGestureRecognizer?.isEnabled = viewControllers.count > 1
+        menuNavigationGeneration &+= 1
+        configureMenuBackGestures()
     }
     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
+        menuNavigationGeneration &+= 1
+        if usesEmbeddedSettings { configureMenuBackGestures() }
         // Keep the same sheet position for every push, pop and interactive back.
         // Do not reset the height even after returning to the root.
         if viewController !== viewControllers.first { heightLocked = true }
@@ -1032,33 +1027,51 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
     }
     @discardableResult
     func requestBackOrClose() -> Bool {
-        guard usesEmbeddedSettings, acceptsMenuBack, !viewControllers.isEmpty else { return false }
+        guard usesEmbeddedSettings, acceptsMenuBack, let page = topViewController else { return false }
+        let depth = viewControllers.count
+        let generation = menuNavigationGeneration
         view.endEditing(true)
-        if viewControllers.count > 1 {
-            popViewController(animated: true)
-        } else {
-            guard let onClose else { return false }
-            onClose()
+        // Editing callbacks may synchronously replace the visible settings page.
+        guard acceptsMenuBack, topViewController === page,
+              DerPlayMenuBackPolicy.sameOrigin(depth: depth, generation: generation,
+                  currentDepth: viewControllers.count, currentGeneration: menuNavigationGeneration) else { return false }
+        if depth > 1 {
+            return popViewController(animated: true) != nil
         }
+        guard depth == 1, let onClose else { return false }
+        onClose()
         return true
     }
-    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard acceptsMenuBack else { return false }
-        if gestureRecognizer === interactivePopGestureRecognizer { return viewControllers.count > 1 }
-        guard usesEmbeddedSettings, !viewControllers.isEmpty else { return false }
-        guard gestureRecognizer === rootBackEdge,
-              let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
-        let velocity = pan.velocity(in: view)
-        let startX = pan.location(in: view).x - pan.translation(in: view).x
-        guard abs(velocity.x) > abs(velocity.y) else { return false }
-        return viewControllers.count == 1 && startX <= view.bounds.minX + 24 && velocity.x > 0
+    // One recognizer on the shared outer layer owns all embedded edge returns.
+    // Keep UIKit's ordinary push/pop animation, but do not let a second native
+    // interactive recognizer change the stack during that same finger stroke.
+    private func configureMenuBackGestures() {
+        interactivePopGestureRecognizer?.delegate = self
+        interactivePopGestureRecognizer?.isEnabled = !usesEmbeddedSettings && viewControllers.count > 1
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macCatalyst 26.0, *), usesEmbeddedSettings {
+            interactiveContentPopGestureRecognizer?.delegate = self
+            interactiveContentPopGestureRecognizer?.isEnabled = false
+        }
+        #endif
     }
-    @objc private func handleMenuBackEdge(_ gesture: UIPanGestureRecognizer) {
-        guard gesture.state == .ended, gesture === rootBackEdge, viewControllers.count == 1 else { return }
-        let distance = gesture.translation(in: view).x
-        let speed = gesture.velocity(in: view).x
-        guard distance >= 64 || (distance >= 20 && speed >= 500) else { return }
-        requestBackOrClose()
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard !usesEmbeddedSettings, acceptsMenuBack else { return false }
+        return gestureRecognizer === interactivePopGestureRecognizer && viewControllers.count > 1
+    }
+    // Capture the origin before movement, never re-interpret a child gesture as
+    // a root close if another action changes the page or completes a transition.
+    func makeEdgeBackAction() -> (() -> Bool)? {
+        guard usesEmbeddedSettings, acceptsMenuBack, let page = topViewController else { return nil }
+        let depth = viewControllers.count
+        let generation = menuNavigationGeneration
+        return { [weak self, weak page] in
+            guard let self, let page, self.parent != nil, self.acceptsMenuBack,
+                  self.topViewController === page,
+                  DerPlayMenuBackPolicy.sameOrigin(depth: depth, generation: generation,
+                      currentDepth: self.viewControllers.count, currentGeneration: self.menuNavigationGeneration) else { return false }
+            return self.requestBackOrClose()
+        }
     }
     @objc private func refreshNavigationMaterials() {
         if usesEmbeddedSettings { overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance }
@@ -1142,8 +1155,10 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
     }
     private func installBack(on page: UIViewController) {
         guard page !== viewControllers.first, page.navigationItem.leftBarButtonItem == nil else { return }
-        page.navigationItem.leftBarButtonItem = glassButton(symbol: "chevron.backward", label: "返回") { [weak self] in
-            self?.popViewController(animated: true)
+        page.navigationItem.leftBarButtonItem = glassButton(symbol: "chevron.backward", label: "返回") { [weak self, weak page] in
+            guard let self, let page, self.topViewController === page, self.viewControllers.count > 1 else { return }
+            if self.usesEmbeddedSettings { _ = self.requestBackOrClose() }
+            else { self.popViewController(animated: true) }
         }
     }
     // R204: settings are dismissed with the native sheet drag gesture.
@@ -1154,6 +1169,25 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         page.navigationItem.rightBarButtonItems = items.isEmpty ? nil : items
     }
 
+}
+
+// Pure thresholds, measured in points in the shared layer coordinate space.
+// A rightward swipe may start anywhere in the physical left half of the layer.
+enum DerPlayMenuBackPolicy {
+    static func startsAtEdge(_ x: CGFloat, bounds: CGRect, card: CGRect) -> Bool {
+        guard x.isFinite, !bounds.isEmpty, !card.isEmpty, x >= bounds.minX else { return false }
+        return x <= bounds.midX
+    }
+    static func sameOrigin(depth: Int, generation: Int, currentDepth: Int, currentGeneration: Int) -> Bool {
+        depth > 0 && depth == currentDepth && generation == currentGeneration
+    }
+    static func begins(velocity: CGPoint) -> Bool {
+        velocity.x > 0 && velocity.x > abs(velocity.y)
+    }
+    static func completes(translation: CGPoint, velocity: CGPoint) -> Bool {
+        guard translation.x > abs(translation.y) else { return false }
+        return translation.x >= 44 || (translation.x >= 18 && velocity.x >= 350 && begins(velocity: velocity))
+    }
 }
 
 /// Transparent hit target covering only the exterior of the shared card.
@@ -1193,6 +1227,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private var targetOpen = false
     var onClosed: (() -> Void)?
     var onBackRequest: (() -> Bool)?
+    var onEdgeBackAction: (() -> (() -> Bool)?)?
     var onExteriorCloseRequest: (() -> Void)?
     var canDrag: (() -> Bool)?
     var isHomeLayoutAnimating: (() -> Bool)?
@@ -1237,7 +1272,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private var layoutReconciliationSuspended = false
     private var rootTransitionLayoutActive = false
     private lazy var headerPan = UIPanGestureRecognizer(target: self, action: #selector(drag(_:)))
-    private lazy var exteriorBackEdge = UIPanGestureRecognizer(target: self, action: #selector(backFromExteriorEdge(_:)))
+    private lazy var menuBackEdge = UIPanGestureRecognizer(target: self, action: #selector(handleMenuBackEdge(_:)))
+    private lazy var backdropTap = UITapGestureRecognizer(target: self, action: #selector(closeFromBackdrop(_:)))
+    private var edgeBackAction: (() -> Bool)?
 
     init(button: UIButton, homeSlot: UIView, homeCard: DerPlayHomeControlCard, homeRow: UIView,
          progressLine: UIView, homeInfo: UIView, homeInfoTap: UIView) {
@@ -1250,14 +1287,15 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         // Keep the hit-test surface active even at the first frame of expansion.
         backdrop.backgroundColor = .clear
         backdrop.isAccessibilityElement = false
-        backdrop.addTarget(self, action: #selector(closeFromBackdrop), for: .touchUpInside)
         addSubview(backdrop)
-        // The inset card does not receive touches on the physical left edge.
-        // Route that exterior edge into the same guarded back/close operation.
-        exteriorBackEdge.delegate = self
-        exteriorBackEdge.maximumNumberOfTouches = 1
-        exteriorBackEdge.cancelsTouchesInView = true
-        backdrop.addGestureRecognizer(exteriorBackEdge)
+        // A single pan covers the left half of the screen, including the inset card.
+        // A recognized pan cancels the tap; an exterior touch-up is NOT a tap.
+        menuBackEdge.delegate = self
+        menuBackEdge.maximumNumberOfTouches = 1
+        menuBackEdge.cancelsTouchesInView = true
+        addGestureRecognizer(menuBackEdge)
+        backdropTap.require(toFail: menuBackEdge)
+        backdrop.addGestureRecognizer(backdropTap)
         panel.backgroundColor = .clear
         panel.layer.cornerRadius = 32
         panel.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
@@ -1315,7 +1353,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     func setLayoutReconciliationSuspended(_ suspended: Bool) {
         guard layoutReconciliationSuspended != suspended else { return }
         layoutReconciliationSuspended = suspended
-        guard !suspended else { return }
+        guard !suspended else { edgeBackAction = nil; return }
         guard animator == nil, !dragging else {
             pendingLayout = true
             return
@@ -1389,6 +1427,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         keyboardLimit = limit
     }
     func uninstallContent(_ content: UIView) {
+        edgeBackAction = nil
         keyboardLimit?.isActive = false
         keyboardLimit = nil
         motionContentHeight?.isActive = false
@@ -1545,6 +1584,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         // effect animation or detaching the navigation mid-flight.
         if dragging || animator != nil { queuedOpen = open; return }
         targetOpen = open
+        edgeBackAction = nil
         keyboardLimit?.isActive = false
         if !open { endEditing(true) }
         accessibilityViewIsModal = false
@@ -1573,23 +1613,49 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         }
         makeTransition(to: destination).startAnimation()
     }
-    @objc private func closeFromBackdrop() {
-        guard acceptsMenuBack else { return }
+    @objc private func closeFromBackdrop(_ gesture: UITapGestureRecognizer) {
+        guard gesture.state == .ended, acceptsMenuBack else { return }
         onExteriorCloseRequest?()
     }
-    @objc private func backFromExteriorEdge(_ gesture: UIPanGestureRecognizer) {
-        guard gesture.state == .ended, acceptsMenuBack else { return }
-        let distance = gesture.translation(in: backdrop).x
-        let speed = gesture.velocity(in: backdrop).x
-        guard distance >= 64 || (distance >= 20 && speed >= 500) else { return }
-        _ = onBackRequest?()
+    @objc private func handleMenuBackEdge(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .ended:
+            // Consume once even when the destination has changed or is blocked.
+            let action = edgeBackAction
+            edgeBackAction = nil
+            guard acceptsMenuBack,
+                  DerPlayMenuBackPolicy.completes(translation: gesture.translation(in: self), velocity: gesture.velocity(in: self)) else { return }
+            _ = action?()
+        case .cancelled, .failed:
+            edgeBackAction = nil
+        default: break
+        }
+    }
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === menuBackEdge else { return true }
+        edgeBackAction = nil
+        guard acceptsMenuBack, let hit = touch.view,
+              hit === backdrop || hit.isDescendant(of: backdrop) || hit === panel || hit.isDescendant(of: panel),
+              DerPlayMenuBackPolicy.startsAtEdge(touch.location(in: self).x, bounds: bounds,
+                  card: backdrop.convert(backdrop.excludedCardFrame, to: self)) else { return false }
+        // Do not steal adjustment gestures from embedded sliders/text controls.
+        var candidate: UIView? = hit
+        while let item = candidate, item !== panel, item !== backdrop, item !== self {
+            if item is UIControl || (item as? UITextView)?.isEditable == true { return false }
+            candidate = item.superview
+        }
+        edgeBackAction = onEdgeBackAction?()
+        return edgeBackAction != nil
+    }
+    // Let vertical scrolling and row swipes proceed when the edge pan rejects
+    // their direction, but do not let a competing scroll pan consume a valid back.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        gestureRecognizer === menuBackEdge && otherGestureRecognizer is UIPanGestureRecognizer &&
+            otherGestureRecognizer.view?.isDescendant(of: panel) == true
     }
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        if gestureRecognizer === exteriorBackEdge {
-            guard acceptsMenuBack else { return false }
-            let velocity = exteriorBackEdge.velocity(in: backdrop)
-            let start = exteriorBackEdge.location(in: backdrop).x - exteriorBackEdge.translation(in: backdrop).x
-            return start <= backdrop.bounds.minX + 24 && velocity.x > abs(velocity.y)
+        if gestureRecognizer === menuBackEdge {
+            return acceptsMenuBack && edgeBackAction != nil && DerPlayMenuBackPolicy.begins(velocity: menuBackEdge.velocity(in: self))
         }
         guard let pan = gestureRecognizer as? UIPanGestureRecognizer, canDrag?() != false, !dragging else { return false }
         let velocity = pan.velocity(in: self)

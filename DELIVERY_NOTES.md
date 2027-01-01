@@ -1,3 +1,7 @@
+# Build290
+
+详见 `docs/Build290-Tasks.md`。累计补丁交付，运行中互联模式设置同步尚未完成，Apple Full 待验。
+
 # Build289
 
 详见 `docs/Build289-Tasks.md` 与 `docs/Build288-Pending-Changes.md`。本轮累计交付，Linux定向回归及Swift语法通过；Apple Full及真机待验，无正式IPA。原38项正式任务不变。

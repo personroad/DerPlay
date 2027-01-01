@@ -1,0 +1,12 @@
+# Build289 post-delivery pending fix — menu edge navigation
+
+Base: `e43127a52c80117b85cc94675245e8f1934681f5`. User reports successful real-device installation and occasional whole-card dismissal when swiping inward from the left on a subpage. No gesture trace was provided; the exact runtime cause is unconfirmed. No version bump, commit, remote push, ZIP or IPA requested.
+
+- Replace separate root/card-exterior pans and embedded UIKit interactive pop recognizers with one shared-layer rightward edge pan. Disable the iOS 26 content-pop recognizer for embedded settings as well; modal navigation is unchanged. Accepted edge gestures perform the ordinary UIKit animated one-level pop on release (not a finger-following interactive pop).
+- At touch start capture navigation page identity, stack depth, and navigation generation. Consume once on release. Reject stale origins, transitions, cancellation, modal presentation, rotation, and vertical or leftward gestures. Revalidate after ending text editing. Root only closes when the gesture started at the root and that origin remains current.
+- First widened the edge from 24 to 48 points; user subsequently requested the entire physical left half of the screen. Start anywhere from bounds.minX through bounds.midX (inclusive), adapting to rotation and window width; no new right-half gesture. Keep normal travel at 44 points and quick flick at 18 points/350 points per second. Protect editing controls, vertical scrolling, row swipes, and fixed home controls.
+- Explicit exterior tap recognizer waits for the pan to fail; a recognized swipe cannot also count as an exterior tap. True exterior taps still close the whole menu at any depth, as required by Build289. Downward card drag and glass geometry unchanged.
+
+Local verification: Swift frontend parsing of both changed production files; `Tools/test_home_glass_dock.py` exited 0 including extracted Swift policy (4,880 cases), shared geometry (505 states), interpolation (6,060 states), elastic layout (22,630 cases), theme and Wi-Fi regressions. Source checks and Linux models do not execute UIKit recognizer arbitration. Apple SDK compile and real-device gesture/animation acceptance remain pending.
+
+Half-screen follow-up: extended the actual Swift policy tests to cover half-width boundaries, fractional midpoints, shifted coordinate origins, and empty geometry. Existing origin-lock and directional checks remain unchanged.

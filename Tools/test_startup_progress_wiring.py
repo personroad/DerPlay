@@ -119,7 +119,7 @@ connection_additions = coordinator.split("static func append(", 1)[1].split("sta
 assert "static func connection(" not in coordinator
 assert all(label not in connection_additions for label in ("CarPlay 外观", "驾驶位", "车把按键"))
 assert 'CWL("显示车辆按钮")' not in host and "carButtonSwitch" not in host
-assert "config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()" in host
+assert "config.oemIconPNG = customVehicleIcon ?? mask ?? defaultVehicleIcon()" in host
 assert "config.dockPosition = DerPlayDockPosition.saved(output: outputMode.rawValue)" in host
 assert "config.rightHandDrive =" not in host and '"rightHandDrive"' not in host
 assert "receiver.setNightMode(" not in host and '"carPlayAppearance"' not in host

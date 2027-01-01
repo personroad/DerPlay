@@ -13,8 +13,9 @@ expected = {'App/DerPlay/Adapters/ReceiverAppHost.swift': '6aa25a86c625a14331495
 # 381e8cfd42eb4452ec53b43ceffcb2af17dd70ed generic native FPS override fix.
 # No Git history required in CI; do not compute these pins from the working tree.
 approved = {
-    'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': 'a69dd40d4d4041be3f9c858e3e3beb343c1119f9c5ea4b2fd4d2d3feaedca0fe',
-    'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift': '52a3765edccc772a62d2e69bed28ae6207066b1fe420b7653303ba0238603f0c',
+    'App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift': 'cb1956a7033df82f221c073a0283cbc2c68c1c5be2592b046d5b20069224f786',
+    'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': '5d936a6ae7793ec61defe8fba7c0dcae6af596ea6a4c2e41b15d6bb447f0aca6',
+    'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift': '35431fc7175f22dbbaefd94d6ddf4cd4665f84ef75a471c17cc484f349f97944',
 }
 old_fps = '        result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil\n'
 b275_fps = """        // Standard generic preflight must not bypass the selected native maximum via
@@ -27,9 +28,15 @@ b275_fps = """        // Standard generic preflight must not bypass the selected
         }
 """
 
+OEM_MASK_REVERSE = {'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': [(b'        var oemIconPrerendered = true\n', b''), (b'"prerendered": config.oemIconPrerendered', b'"prerendered": true')], 'App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift': [(b',\n            oemIconPrerendered: config.oemIconPrerendered', b'')], 'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift': [(b'    var oemIconPrerendered = true\n', b'')]}
+
 def verify_pinned_source(path, data):
-    # First pin every current byte, including the two reviewed differences.
+    # First pin every current byte, including the explicitly authorized OEM mask flag.
     assert hashlib.sha256(data).hexdigest() == approved.get(path, expected[path]), path
+    # Reverse only the three authorized OEM-mask edits before historical comparison.
+    for before, after in OEM_MASK_REVERSE.get(path, []):
+        assert data.count(before) == 1, path
+        data = data.replace(before, after, 1)
     if path.endswith('/CarPlayInfo.swift'):
         # Build255 adds diagnostic-only physical size evidence. Undo ONLY
         # the three specific lines and their two interpolation references.
@@ -52,7 +59,7 @@ def verify_pinned_source(path, data):
 
 for path in expected:
     verify_pinned_source(path,(r/path).read_bytes())
-print('PASS: 6 current source pins and exact historical baseline after reversing reviewed Build255/259/275 differences')
+print('PASS: 6 current source pins and exact historical baseline after reversing reviewed Build255/259/275 and pending OEM-mask differences')
 
 # Negative fixtures must not mutate repository files or accept historical bytes
 # in place of the current approved fix. Exercise both the protected source and

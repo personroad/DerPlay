@@ -15,4 +15,4 @@ swiftc -swift-version 5 -warnings-as-errors \
   "$root/App/DerPlayDockPosition.swift" "$root/App/ProjectionDisplayCompatibility.swift" \
   "$root/App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift" "$root/App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift" \
   "$root/Tools/DerPlayDockSmoke.swift" -o "$tmp/dock"
-"$tmp/dock"
+"$tmp/dock" "$root"
