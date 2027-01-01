@@ -1,3 +1,7 @@
+# Build287
+
+详见 `docs/Build287-Tasks.md`，原38项正式任务不变，实际原生渲染及Apple Full待验。
+
 # Build286
 
 详见 `docs/Build286-Tasks.md`，原38项正式任务不变。Linux定向测试及语法解析通过，真实 UIKit/Apple Full/IPA待验。

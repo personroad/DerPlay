@@ -490,6 +490,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var homeBackdropTimer: Timer?
     private var homeBackdropInitialized = false
     private var renderedBackdropData: Data?
+    private static let homeThemeKey = "derplay.homeTheme.v287"
+    private var renderedHomeTheme: String?
+    private var homeTheme: String { UserDefaults.standard.string(forKey: Self.homeThemeKey) ?? "automatic" }
+    private func selectHomeTheme(_ id: String) {
+        UserDefaults.standard.set(id, forKey: Self.homeThemeKey)
+        refreshHomeBackdrop(force: true)
+        reloadVisibleSettings()
+    }
     private var nativeArtworkWireData: Data?
     private var nativeArtworkData: Data?
     private var nativeArtworkImage: UIImage?
@@ -1783,7 +1791,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         ])
         homeContainer.addSubview(derPlayTitle)
         logView.isEditable = false; logView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        logView.backgroundColor = .secondarySystemBackground; logView.layer.cornerRadius = 12
+        logView.backgroundColor = .clear; logView.isOpaque = false; logView.layer.cornerRadius = 12
         logView.heightAnchor.constraint(equalToConstant: 220).isActive = true
         transportProbeButton.addTarget(self, action: #selector(testSameDeviceTransport), for: .touchUpInside)
         stack.axis = .vertical; stack.alignment = .center; stack.distribution = .fill
@@ -6775,6 +6783,7 @@ extension ReceiverViewController {
         profileNavigation = nil
         settingsLayerConnectionOnly = connectionOnly
         let root = rootSettingsPage(connectionOnly: connectionOnly)
+        root.overrideUserInterfaceStyle = .dark
         root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.closeConnectionLayer() })
         navigation.setViewControllers([root], animated: false)
     }
@@ -6921,7 +6930,7 @@ extension ReceiverViewController {
                     .guide(CWL("启动 CarPlay"), icon: ("play.fill", .systemGreen), CWL("点击启动按钮，等待投屏连接完成。")),
                     .guide(CWL("查看投屏画面"), icon: ("display", .systemIndigo), CWL("本机模式直接查看；浏览器模式打开首页显示的 HTTP 地址；车机按对应协议完成连接。"))
                 ]),
-                SettingsSection(CWL("常见问题"), [
+                SettingsSection(CWL("4. 常见问题"), [
                     .guide(CWL("没有互联网可以投屏吗？"), icon: ("wifi", .systemBlue), CWL("可以，投屏本身无需互联网连接，但在线导航、音乐等服务可能需要互联网。")),
                     .guide(CWL("媒体无声或麦克风无声"), icon: ("speaker.wave.2", .systemOrange), CWL("支持 CarPlay 车载音频传输的设备，可在「连接设置」中开启「原生音频」，由 CarPlay 通道传输声音。\n\n不支持 CarPlay 车载音频传输的设备，请关闭「原生音频」，下拉打开 iPhone 控制中心，点击音频输出图标，选择 iPhone 本机或蓝牙设备播放声音。")),
                     .guide(CWL("画面卡顿或声音卡顿怎么办？"), icon: ("gauge.with.dots.needle.67percent", .systemPurple), CWL("画面卡顿：请在「连接设置」中调整分辨率、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。")),
@@ -7104,17 +7113,18 @@ extension ReceiverViewController {
                 }
                 return sections
             }
+            let guideRows: [SettingsRow] = [
+                .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() }
+            ]
             let generalRows: [SettingsRow] = [
-                .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() },
+                .page(CWL("主题"), icon: ("photo.on.rectangle.angled", .systemPurple)) { [unowned self] in self.homeBackgroundPage() },
                 .control(CWL("画中画"), icon: ("pip.fill", .systemPurple), pictureInPictureSwitch)
-            ] + projectionActivitySettingsRow() + [
-                .page(CWL("主页背景"), icon: ("photo.on.rectangle.angled", .systemPurple), detail: { [unowned self] in
-                    self.customHomeBackdrop == nil ? CWL("CarPlay 封面取色") : CWL("CarPlay 封面 · 自定义回退")
-                }) { [unowned self] in self.homeBackgroundPage() },
+            ] + projectionActivitySettingsRow()
+            let managementRows: [SettingsRow] = [
                 .page(CWL("MFi 证书管理"), icon: ("lock.shield", .systemGreen), detail: { [unowned self] in self.identity == nil ? CWL("未配置") : CWL("已载入") }) { [unowned self] in self.derPlayIdentityPage() },
                 .page(CWL("关于"), icon: ("info.circle.fill", .systemGray)) { [unowned self] in self.aboutPage() }
             ]
-            return [SettingsSection(generalRows)]
+            return [SettingsSection(guideRows), SettingsSection(generalRows), SettingsSection(managementRows)]
         }
     }
 
@@ -7505,14 +7515,17 @@ extension ReceiverViewController {
 
     private func refreshHomeBackdrop(force: Bool = false) {
         guard UIApplication.shared.applicationState == .active else { return }
-        let useArtwork = nativeArtworkImage != nil
-        let data = useArtwork ? nativeArtworkData : customHomeBackdrop
-        if !homeBackdropInitialized || renderedBackdropData != data {
+        let theme = homeTheme
+        let fixedTheme = DerPlayGlassPalette.themePresets.contains { $0.id == theme }
+        let useArtwork = !fixedTheme && theme != "custom" && nativeArtworkImage != nil
+        let data = fixedTheme ? nil : (useArtwork ? nativeArtworkData : customHomeBackdrop)
+        if !homeBackdropInitialized || renderedBackdropData != data || renderedHomeTheme != theme {
+            renderedHomeTheme = theme
             homeBackdropInitialized = true
             renderedBackdropData = data
             let image = useArtwork ? nativeArtworkImage : data.flatMap { UIImage(data: $0) }
             log("Artwork backdrop v251: source=\(useArtwork ? "iap2" : (image == nil ? "default" : "custom")) bytes=\(data?.count ?? 0)")
-            derPlayShell.updateBackdrop(image: image, colors: DerPlayGlassPalette.homeGradientColors)
+            derPlayShell.updateBackdrop(image: image, colors: DerPlayGlassPalette.themeColors(theme))
         }
         if force { derPlayShell.updateIdlePreviewArtwork(resolvedIdleHomePreviewImage()) }
     }
@@ -7988,8 +8001,28 @@ extension ReceiverViewController {
     }
 
     private func homeBackgroundPage() -> SettingsPageController {
-        page(CWL("主页背景")) { [unowned self] in
-            // Artwork follows the fixed default; custom image/crop remains a fallback.
+        page(CWL("主题")) { [unowned self] in
+            let automatic = SettingsRow.action(CWL("自动 · CarPlay 封面"), icon: ("music.note", .systemBlue)) { [unowned self] in self.selectHomeTheme("automatic") }
+            var autoRow = automatic
+            autoRow.checked = { [unowned self] in self.homeTheme == "automatic" }
+            var presets: [SettingsRow] = []
+            for theme in DerPlayGlassPalette.themePresets {
+                var row = SettingsRow.action(CWL(theme.title), icon: ("paintpalette", .systemPurple)) { [unowned self] in self.selectHomeTheme(theme.id) }
+                row.checked = { [unowned self] in self.homeTheme == theme.id }
+                // Use a static swatch matching the actual theme; one tap selects it.
+                let size = CGSize(width: 44, height: 32)
+                let gradient = CAGradientLayer()
+                gradient.frame = CGRect(origin: .zero, size: size)
+                gradient.cornerRadius = 8
+                gradient.colors = DerPlayGlassPalette.themeColors(theme.id).map { $0.cgColor }
+                gradient.locations = DerPlayGlassPalette.homeGradientLocations.map { NSNumber(value: Double($0)) }
+                row.previewImage = UIGraphicsImageRenderer(size: size).image { context in
+                    UIBezierPath(roundedRect: gradient.bounds, cornerRadius: 8).addClip()
+                    gradient.render(in: context.cgContext)
+                }.withRenderingMode(.alwaysOriginal)
+                presets.append(row)
+            }
+            // Automatic uses the existing artwork priority; an explicit theme overrides presentation only.
             var rows: [SettingsRow] = []
             if let data = customHomeBackdrop, let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image)
@@ -8000,14 +8033,14 @@ extension ReceiverViewController {
                 thumbnail.widthAnchor.constraint(equalToConstant: 48).isActive = true
                 thumbnail.heightAnchor.constraint(equalToConstant: 48).isActive = true
                 let label = UILabel()
-                label.text = CWL("当前默认背景 · 自定义图片")
+                label.text = CWL("已保存的自定义背景")
                 label.font = .preferredFont(forTextStyle: .body)
                 let row = UIStackView(arrangedSubviews: [thumbnail, label])
                 row.spacing = 12
                 row.alignment = .center
                 rows.append(.view(row))
             } else {
-                rows.append(.info(CWL("当前默认背景"), CWL("未设置，未播放音乐时使用默认渐变")))
+                rows.append(.info(CWL("当前默认背景"), CWL("未选择自定义图片")))
             }
             if let data = customHomePreviewImage, let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image)
@@ -8032,11 +8065,15 @@ extension ReceiverViewController {
                     self.pickHomeBackdrop()
                 })
                 if customHomeBackdrop != nil {
+                    var customRow = SettingsRow.action(CWL("使用自定义背景"), icon: ("photo", .systemBlue)) { [unowned self] in self.selectHomeTheme("custom") }
+                    customRow.checked = { [unowned self] in self.homeTheme == "custom" }
+                    rows.append(customRow)
                     rows.append(.action(CWL("调整未连接预览窗图片位置"), icon: ("crop", .systemTeal)) { [unowned self] in
                         self.editHomePreviewCrop()
                     })
                     rows.append(.action(CWL("移除默认背景"), icon: ("arrow.counterclockwise", .systemGray)) { [unowned self] in
                         UserDefaults.standard.removeObject(forKey: Self.customHomeBackdropKey)
+                        if self.homeTheme == "custom" { UserDefaults.standard.set("automatic", forKey: Self.homeThemeKey) }
                         UserDefaults.standard.removeObject(forKey: Self.customHomePreviewImageKey)
                         self.refreshHomeBackdrop(force: true)
                         self.reloadVisibleSettings()
@@ -8050,7 +8087,7 @@ extension ReceiverViewController {
                     })
                 }
             }
-            return [SettingsSection(rows)]
+            return [SettingsSection([autoRow]), SettingsSection(CWL("预设主题"), presets), SettingsSection(CWL("自定义背景"), rows)]
         }
     }
 
@@ -8064,7 +8101,10 @@ extension ReceiverViewController {
         let editor = DerPlayImageCropViewController(image: image, aspectRatio: aspect) { [weak self] cropped in
             guard let self else { return }
             if let cropped, let png = cropped.pngData() {
-                if let newBackground { UserDefaults.standard.set(newBackground, forKey: Self.customHomeBackdropKey) }
+                if let newBackground {
+                    UserDefaults.standard.set(newBackground, forKey: Self.customHomeBackdropKey)
+                    UserDefaults.standard.set("custom", forKey: Self.homeThemeKey)
+                }
                 UserDefaults.standard.set(png, forKey: Self.customHomePreviewImageKey)
             }
             self.refreshHomeBackdrop(force: true)

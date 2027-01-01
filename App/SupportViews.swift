@@ -234,9 +234,9 @@ final class ContributionsViewController: UITableViewController {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         cell.selectionStyle = .none
         if usesSharedGlass {
-            let color: UIColor = DerPlayGlassPalette.settingsNeedsOpaqueSurface ? .secondarySystemGroupedBackground : .clear
-            cell.backgroundColor = color
-            var background = UIBackgroundConfiguration.clear()
+            let color: UIColor = DerPlayGlassPalette.settingsGroupSurface
+            cell.backgroundColor = .clear
+            var background = UIBackgroundConfiguration.listGroupedCell()
             background.backgroundColor = color
             cell.backgroundConfiguration = background
         }
@@ -577,7 +577,7 @@ final class ProjectAuthorContactViewController: UIViewController {
         guard usesSharedGlass else { return }
         view.backgroundColor = DerPlayGlassPalette.settingsSurface
         for card in cards {
-            card.backgroundColor = DerPlayGlassPalette.settingsNeedsOpaqueSurface ? .secondarySystemGroupedBackground : .clear
+            card.backgroundColor = DerPlayGlassPalette.settingsGroupSurface
         }
         for button in actions {
             guard let old = button.configuration else { continue }
@@ -650,6 +650,9 @@ final class ProjectAuthorContactViewController: UIViewController {
         qr.accessibilityLabel = CWL("抖音二维码，点击保存到相册")
         qr.addAction(UIAction { [weak self] _ in self?.saveCode() }, for: .touchUpInside)
         qr.heightAnchor.constraint(equalTo: qr.widthAnchor).isActive = true
+        qr.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        qr.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        // Keep original scannable pixels; the surrounding group is translucent.
         qrCard.addArrangedSubview(qr)
         stack.addArrangedSubview(qrCard)
         refreshSharedGlass()

@@ -1,3 +1,9 @@
+## 0.9.9 Build287
+
+- Group embedded settings within the existing Regular glass, resolve icon appearance before first load, and hide menu content before collapse.
+- Add ten persistent gradient themes with automatic artwork and custom backgrounds retained; adapt logs and the QR card wrapper.
+- Native device rendering remains unverified.
+
 ## 0.9.9 Build286
 
 - Native Clear home and dark Regular menus; retire tint/opacity experiments.

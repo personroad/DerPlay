@@ -1,3 +1,7 @@
+# Build287 最新交付
+
+GLASS-287-01～02、UI-287-01～03 见 `docs/Build287-Tasks.md`。保留原38项和所有历史专项，AUDIT-285/286 待排查。
+
 # Build286 最新交付
 
 GLASS-286-01～03、UI-286-01～04、AUDIT-286-01 见 `docs/Build286-Tasks.md`。前两次 Clear 透明度/色调实验真机失败并退役；保留历史证据，原38项不增减。

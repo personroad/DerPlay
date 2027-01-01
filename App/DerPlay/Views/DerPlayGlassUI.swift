@@ -32,6 +32,33 @@ import CoreImage
     // Opaque fallback is semantic and follows appearance/accessibility.
     static var settingsNeedsOpaqueSurface: Bool { UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled }
     static var settingsSurface: UIColor { settingsNeedsOpaqueSurface ? .systemGroupedBackground : .clear }
+    // Content groups, not a second optical material or a backdrop under glass.
+    static var settingsGroupSurface: UIColor {
+        settingsNeedsOpaqueSurface ? .secondarySystemGroupedBackground : UIColor.black.withAlphaComponent(0.25)
+    }
+    // Presets are fixed, original gradients inspired by the reference palette.
+    // They are independent of artwork decoding and use the existing compositor.
+    static let themePresets: [(id: String, title: String, top: UInt32, bottom: UInt32)] = [
+        ("crimson", "绯红", 0x39151B, 0x94262F),
+        ("ocean", "海盐蓝", 0x274A60, 0x537C91),
+        ("mist", "雾霭灰", 0x414B50, 0x768280),
+        ("peach", "蜜桃霞", 0x694443, 0xAE7770),
+        ("gold", "暖金", 0x57462B, 0x9A804E),
+        ("iris", "鸢尾紫", 0x3E345C, 0x756188),
+        ("teal", "湖水青", 0x214C4C, 0x4D817B),
+        ("rose", "蔷薇粉", 0x593846, 0x9A667C),
+        ("sky", "晴空蓝", 0x294663, 0x637DA8),
+        ("sand", "沙丘", 0x51473E, 0x8C7762)
+    ]
+    static func themeColors(_ id: String) -> [UIColor] {
+        guard let theme = themePresets.first(where: { $0.id == id }) else { return homeGradientColors }
+        func channel(_ value: UInt32, _ shift: UInt32) -> CGFloat { CGFloat((value >> shift) & 255) / 255 }
+        return homeGradientLocations.map { location in
+            let p = min(1, location / 0.76)
+            func mix(_ shift: UInt32) -> CGFloat { channel(theme.top, shift) * (1-p) + channel(theme.bottom, shift) * p }
+            return UIColor(red: mix(16), green: mix(8), blue: mix(0), alpha: 1)
+        }
+    }
     // Secondary ink retains hierarchy on the fixed dark Regular menu.
     static let glassMenuSecondaryInk = UIColor { traits in
         UIColor(white: traits.userInterfaceStyle == .dark ? 0.92 : 0.08, alpha: 1)
@@ -983,6 +1010,7 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
     // Native navigation animations and interactive edge-back in the shared material.
     override func pushViewController(_ viewController: UIViewController, animated: Bool) {
         heightLocked = true
+        if usesEmbeddedSettings { viewController.overrideUserInterfaceStyle = .dark }
         viewController.view.backgroundColor = DerPlayGlassPalette.settingsSurface
         super.pushViewController(viewController, animated: animated)
     }
@@ -1021,6 +1049,7 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         return appearance
     }
     private func applySharedAppearance(to page: UIViewController) {
+        if usesEmbeddedSettings { page.overrideUserInterfaceStyle = .dark }
         page.view.backgroundColor = DerPlayGlassPalette.settingsSurface
         guard !DerPlayGlassPalette.nativeSettingsNavigation else { return }
         let appearance = sharedBarAppearance()
@@ -1347,6 +1376,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         contentBottom = nil
         NSLayoutConstraint.deactivate(contentConstraints)
         contentConstraints.removeAll()
+        content.isHidden = true
+        panel.isHidden = true
+        grabber.isHidden = true
         content.removeFromSuperview()
     }
     private func freezeMenuContent(_ geometry: MotionGeometry) {
@@ -1423,6 +1455,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         panel.frame = geometry.menuFrame(at: progress)
         // Keep native menu controls at full opacity throughout the reveal.
         panel.alpha = 1
+        // During an interactive drag hide the entire menu before its header
+        // overlaps the collapsed information slot. Restore on cancellation.
+        if dragging { panel.isHidden = progress < 0.18 }
         grabber.frame = CGRect(x: (panel.bounds.width - 40) / 2, y: 6, width: 40, height: 4)
         homeInfo?.alpha = 1 - progress
         homeInfoTap?.isUserInteractionEnabled = progress == 0 && !targetOpen
@@ -1446,6 +1481,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             if materialAnimated { homeCard?.endMaterialTransition(expanded: open) }
             else { homeCard?.setSettingsExpanded(open) }
             panel.isHidden = !open
+            grabber.isHidden = !open
+            for child in panel.subviews where child !== grabber { child.isHidden = !open }
             backdrop.isHidden = !open
             if open { thawMenuContent(open: true) }
         }
@@ -1504,7 +1541,11 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         }
         let destination: CGFloat = open ? 1 : 0
         homeInfoTap?.isUserInteractionEnabled = false
-        panel.isHidden = false
+        // Never reveal the fixed-height navigation over the home information
+        // during a closing spring. The same glass still animates to its endpoint.
+        panel.isHidden = !open
+        grabber.isHidden = !open
+        for child in panel.subviews where child !== grabber { child.isHidden = !open }
         backdrop.isHidden = false
         if UIAccessibility.isReduceMotionEnabled || abs(progress-destination) < 0.001 {
             settle(open, materialAnimated: false)

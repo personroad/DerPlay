@@ -262,7 +262,9 @@ assert 'refreshHomeControlProgress()\n        derPlayShell.scheduleDashboardStat
 # Only the authenticated CarPlay receiver may drive album-art backgrounds.
 assert 'MPNowPlayingInfoCenter.default().nowPlayingInfo' not in vc
 assert 'sameDevice.onArtwork = ' in vc and 'nativeArtworkWireData != data' in vc
-assert 'let data = useArtwork ? nativeArtworkData : customHomeBackdrop' in vc
+assert 'let data = fixedTheme ? nil : (useArtwork ? nativeArtworkData : customHomeBackdrop)' in vc
+assert 'let useArtwork = !fixedTheme && theme != "custom" && nativeArtworkImage != nil' in vc
+assert 'renderedHomeTheme != theme' in vc
 assert 'nativeArtworkData != normalized' in vc
 assert 'renderedBackdropData != data' in vc and 'CGImageSourceCreateThumbnailAtIndex' in vc
 assert 'UIViewPropertyAnimator(duration: 0.8, curve: .easeInOut)' in backdrop
@@ -378,3 +380,5 @@ subprocess.run([sys.executable, str(root / "Tools/test_build281_shared_card_touc
 
 # Fixed glass endpoints, retired preferences and embedded feedback/contact contracts.
 subprocess.run([sys.executable, str(root / "Tools/test_build286_glass_settings.py")], check=True)
+
+subprocess.run([sys.executable, str(root / "Tools/test_build287_grouped_themes.py")], check=True)

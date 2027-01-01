@@ -508,6 +508,7 @@ struct DerPlayHomeElasticLayout: Equatable {
 
     func embedConnectionSettings(root: UIViewController, on owner: UIViewController, layer: ConnectionControlLayer,
                                  onClose: @escaping () -> Void) -> DerPlayGlassNavigationController {
+        root.overrideUserInterfaceStyle = .dark
         let navigation = DerPlayGlassNavigationController(rootViewController: root)
         navigation.usesEmbeddedSettings = true
         navigation.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance

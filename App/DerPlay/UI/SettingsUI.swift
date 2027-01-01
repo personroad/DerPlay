@@ -244,6 +244,7 @@ struct SettingsRow {
     var icon: (symbol: String, color: UIColor)?
     var detail: (() -> String?)?
     var kind: Kind
+    var previewImage: UIImage? = nil
     var destructive = false
     var opensExternalLink = false
     var checked: (() -> Bool)?
@@ -306,7 +307,7 @@ struct SettingsRow {
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         if let placeholder { field.placeholder = placeholder }
         field.textColor = .secondaryLabel
-        let tile = UIImageView(image: SettingsIcon.image(icon.0, icon.1))
+        let tile = SettingsFieldIcon(symbol: icon.0, color: icon.1)
         tile.widthAnchor.constraint(equalToConstant: 32).isActive = true
         tile.heightAnchor.constraint(equalToConstant: 32).isActive = true
         let row = UIStackView(arrangedSubviews: [tile, label, field]); row.spacing = 12; row.alignment = .center
@@ -319,6 +320,22 @@ struct SettingsRow {
         label.adjustsFontForContentSizeCategory = true
         return .view(label)
     }
+}
+
+private final class SettingsFieldIcon: UIImageView {
+    private let symbol: String
+    private let color: UIColor
+    init(symbol: String, color: UIColor) {
+        self.symbol = symbol; self.color = color
+        super.init(frame: .zero)
+        refresh()
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    override func didMoveToWindow() { super.didMoveToWindow(); refresh() }
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection); refresh()
+    }
+    func refresh() { image = SettingsIcon.image(symbol, color, traits: traitCollection) }
 }
 
 struct SettingsSection {
@@ -547,7 +564,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     var rootHeaderInset: CGFloat { rootContentTop?.constant ?? 0 }
     private var settingsCardColor: UIColor {
         if DerPlayGlassPalette.settingsNeedsOpaqueSurface { return .secondarySystemGroupedBackground }
-        return .clear
+        return usesSharedMenuInk ? DerPlayGlassPalette.settingsGroupSurface : .clear
     }
     @objc private func refreshCardMaterial() {
         guard isViewLoaded, navigationController is DerPlayGlassNavigationController else { return }
@@ -556,8 +573,8 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         for cell in cells.values { applyRowSurface(to: cell) }
     }
     private func applyRowSurface(to cell: UITableViewCell) {
-        cell.backgroundColor = settingsCardColor
-        var background = UIBackgroundConfiguration.clear()
+        cell.backgroundColor = .clear
+        var background = usesSharedMenuInk ? UIBackgroundConfiguration.listGroupedCell() : UIBackgroundConfiguration.clear()
         background.backgroundColor = settingsCardColor
         cell.backgroundConfiguration = background
     }
@@ -743,7 +760,12 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             }
             let fallback: (String, UIColor) = row.checked != nil ? ("checkmark.circle", .systemBlue) : ("gearshape", .systemGray)
             let icon = row.icon ?? fallback
-            content.image = SettingsIcon.image(icon.0, icon.1, traits: tableView.traitCollection)
+            // Rasterized SF Symbol tiles must not capture the transient light
+            // trait during the first embedded root load.
+            let iconTraits = usesSharedMenuInk
+                ? UITraitCollection(traitsFrom: [tableView.traitCollection, UITraitCollection(userInterfaceStyle: .dark)])
+                : tableView.traitCollection
+            content.image = row.previewImage ?? SettingsIcon.image(icon.0, icon.1, traits: iconTraits)
             if row.destructive { content.textProperties.color = .systemRed }
             switch row.kind {
             case .page:

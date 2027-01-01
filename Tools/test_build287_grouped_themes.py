@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Source contract and actual palette model extraction. No UIKit optics claim."""
+from pathlib import Path
+import subprocess, tempfile
+r=Path(__file__).resolve().parents[1]
+vc=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
+ui=(r/'App/DerPlay/Views/DerPlayGlassUI.swift').read_text()
+settings=(r/'App/DerPlay/UI/SettingsUI.swift').read_text()
+coordinator=(r/'App/DerPlay/Coordinators/DerPlayShellCoordinator.swift').read_text()
+support=(r/'App/SupportViews.swift').read_text()
+root=vc.split('let guideRows: [SettingsRow] = [',1)[1].split('// R518 checked list',1)[0]
+assert 'SettingsSection(guideRows), SettingsSection(generalRows), SettingsSection(managementRows)' in root
+assert 'CarPlay 封面取色' not in root and '主页背景' not in root
+assert root.index('CWL("主题")') < root.index('CWL("画中画")') < root.index('projectionActivitySettingsRow()')
+guide=vc.split('private func usagePage()',1)[1].split('private func httpsHelpPage()',1)[0]
+for n in range(1,5): assert f'SettingsSection(CWL("{n}.' in guide
+assert 'SettingsSection(networkRows)' in vc and 'SettingsSection(CWL("CarPlay 设置")' in vc
+assert 'UIBackgroundConfiguration.listGroupedCell()' in settings
+assert 'UIColor.black.withAlphaComponent(0.25)' in ui
+assert 'UITraitCollection(userInterfaceStyle: .dark)' in settings
+assert 'SettingsIcon.image(icon.0, icon.1, traits: iconTraits)' in settings
+assert 'root.overrideUserInterfaceStyle = .dark' in coordinator
+assert 'if usesEmbeddedSettings { viewController.overrideUserInterfaceStyle = .dark }' in ui
+assert 'panel.isHidden = !open' in ui and 'grabber.isHidden = !open' in ui
+assert 'for child in panel.subviews where child !== grabber { child.isHidden = !open }' in ui
+assert 'if dragging { panel.isHidden = progress < 0.18 }' in ui
+assert 'logView.backgroundColor = .clear; logView.isOpaque = false' in vc
+assert 'DerPlayGlassPalette.settingsGroupSurface' in support
+assert 'qr.setImage(UIImage(named: "ProjectAuthorDouyin"), for: .normal)' in support
+assert 'PHAssetChangeRequest.creationRequestForAsset(from: image)' in support
+assert 'private static let homeThemeKey = "derplay.homeTheme.v287"' in vc
+assert '?? "automatic"' in vc and 'renderedHomeTheme != theme' in vc
+assert 'let useArtwork = !fixedTheme && theme != "custom" && nativeArtworkImage != nil' in vc
+assert 'let data = fixedTheme ? nil : (useArtwork ? nativeArtworkData : customHomeBackdrop)' in vc
+assert 'row.previewImage = UIGraphicsImageRenderer(size: size)' in vc
+assert 'DerPlayGlassPalette.themeColors(theme.id)' in vc and 'DerPlayGlassPalette.themeColors(theme)' in vc
+assert 'selectHomeTheme("custom")' in vc and 'selectHomeTheme("automatic")' in vc
+assert 'UIGlassEffect(style: regular ? .regular : .clear)' in ui
+assert 'glass.tintColor' not in ui and 'readabilityBackdrop' not in ui
+# Extract the actual production pure interpolation using a minimal UIColor fixture.
+a=ui.index('    static let themePresets:'); b=ui.index('    // Secondary ink',a)
+code=ui[a:b]
+with tempfile.TemporaryDirectory() as d:
+    p=Path(d)/'Main.swift'
+    p.write_text('import Foundation\nstruct UIColor: Equatable { let red: CGFloat; let green: CGFloat; let blue: CGFloat; let alpha: CGFloat }\nenum Palette { static let homeGradientLocations: [CGFloat] = [0,0.12,0.25,0.40,0.53,0.64,1]; static let homeGradientColors = Array(repeating: UIColor(red:0,green:0,blue:0,alpha:1),count:7)\n'+code+'''
+}
+precondition(Palette.themePresets.count == 10)
+precondition(Set(Palette.themePresets.map { $0.id }).count == 10)
+for theme in Palette.themePresets {
+ let colors = Palette.themeColors(theme.id)
+ precondition(colors.count == 7)
+ for color in colors { precondition([color.red,color.green,color.blue].allSatisfy { $0 >= 0 && $0 <= 1 } && color.alpha == 1) }
+ precondition(colors.first != colors.last)
+ let first = colors[0]; let last = colors[6]
+ func value(_ hex: UInt32, _ shift: UInt32) -> CGFloat { CGFloat((hex >> shift) & 255)/255 }
+ precondition(abs(first.red-value(theme.top,16)) < 1e-8 && abs(first.green-value(theme.top,8)) < 1e-8 && abs(first.blue-value(theme.top,0)) < 1e-8)
+ precondition(abs(last.red-value(theme.bottom,16)) < 1e-8 && abs(last.green-value(theme.bottom,8)) < 1e-8 && abs(last.blue-value(theme.bottom,0)) < 1e-8)
+}
+precondition(Palette.themeColors("unknown") == Palette.homeGradientColors)
+print("PASS: 10 theme gradients, 70 color stops and unknown-ID fallback")
+''')
+    subprocess.run(['swift',str(p)],check=True)
+print('PASS: grouping, icon traits, closing cleanup, theme selection, log and QR source contracts')
