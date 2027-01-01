@@ -88,8 +88,7 @@ public final class MediaChannelHandler: @unchecked Sendable {
             try await write(MediaReplies.heartbeat.encoded())
             return []
         case MediaCmd.reqConfigCaptureExtend:
-            let text = String(String(decoding: message.body, as: UTF8.self).prefix(120))
-            Log.i("LINK", "[\(tag)] REQ_CONFIGCAPTUREREXTEND len=\(message.body.count) \(text) → RLY 97")
+            Log.i("LINK", "[\(tag)] REQ_CONFIGCAPTUREREXTEND len=\(message.body.count) → RLY 97")
             try await write(MediaReplies.configCaptureExtend.encoded())
             return []
         case MediaCmd.reqDataStart:
@@ -119,7 +118,7 @@ public final class MediaChannelHandler: @unchecked Sendable {
             touchSink(touch)
             return [.touch(touch)]
         default:
-            Log.i("LINK", "[\(tag)] media cmdType=\(message.cmdType) len=\(message.body.count) token=\(message.token) \(message.body.prefix(32).hexDump(limit: 32))")
+            Log.i("LINK", "[\(tag)] media cmdType=\(message.cmdType) len=\(message.body.count) token=\(message.token)")
             return [.unknown(message.cmdType)]
         }
     }
@@ -129,7 +128,7 @@ public final class MediaChannelHandler: @unchecked Sendable {
     private func onConfigCapture(_ message: MediaMessage, write: @Sendable (Data) async throws -> Void) async throws -> [MediaChannelEvent] {
         let req = ConfigCaptureRequest(body: message.body)
         Log.i("LINK", "[\(tag)] \(req.description) token=\(message.token)")
-        Log.i("LINK", "[\(tag)] REQ_CONFIG_CAPTURE extra: \(req.extraFieldsDescription) body=\(message.body.hexDump(limit: 40))")
+        Log.i("LINK", "[\(tag)] REQ_CONFIG_CAPTURE extra: \(req.extraFieldsDescription)")
         let profile = context.activeProfile
         if req.hasUsableSize {
             let canvas = captureCanvas?(req.canvas) ?? req.canvas

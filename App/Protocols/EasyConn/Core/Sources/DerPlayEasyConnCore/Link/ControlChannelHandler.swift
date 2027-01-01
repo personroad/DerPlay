@@ -123,17 +123,17 @@ public final class ControlChannelHandler: @unchecked Sendable {
             return ControlChannelResponse(events: [.clientInfoUnparsable(Self.loggable(frame))])
         }
         let text = frame.payloadText
-        Log.i("LINK", "[\(tag)] *** CLIENT_INFO from bike *** \(text)")
         guard let info = BikeClientInfo.parse(text) else {
-            Log.e("LINK", "[\(tag)] !! CLIENT_INFO parse failed — NOT replying (Android parity); the dash will likely stall. len=\(frame.payload.count) hex=\(frame.payload.prefix(48).hexString)")
+            Log.e("LINK", "[\(tag)] !! CLIENT_INFO parse failed — NOT replying (Android parity); the dash will likely stall. len=\(frame.payload.count)")
             return ControlChannelResponse(events: [.clientInfoUnparsable(text)])
         }
+        // Log parsed fields below, not the complete identity/capability JSON.
         // Masked here: the bare-serial redaction rule only matches alphanumeric HUIDs (review SEC-5).
         Log.i("LINK", "[\(tag)] carHuid=\(info.huid.map(LogRedactor.maskTail) ?? "null") HUName=\(info.huName) channel=\(info.channel)")
         Log.i("LINK", "[\(tag)] bike touch=\(info.supportsScreenTouch) supportHID=\(info.optBoolean("supportHID")) supportMirrorOverlayTouch=\(info.optBoolean("supportMirrorOverlayTouch")) socketTimeoutPeriodWifi=\(info.socketTimeoutSeconds.map(String.init) ?? "-")")
         let (profile, reply, dash) = context.applyClientInfo(info, tag: tag)
         let replyFrame = PhoneClientInfoReply.frame(reply)
-        Log.i("LINK", "[\(tag)] → CLIENT_INFO reply \(String(reply.jsonString.prefix(180)))…")
+        Log.i("LINK", "[\(tag)] → CLIENT_INFO reply len=\(replyFrame.payload.count)")
         return ControlChannelResponse(replies: [replyFrame], events: [.dashIdentified(dash, profile)])
     }
 
@@ -171,10 +171,10 @@ public final class ControlChannelHandler: @unchecked Sendable {
             Log.shared.throttled("pxc-empty-control-80000010", interval: 5, .info, "LINK",
                 "[\(tag)] CFDL26 ctrl \(frame.cmdHex) len=0 → ack \(PxcCmd.hex(ack)) (sampled log)")
         } else {
-            let body = frame.payload.isEmpty ? "" : Self.loggable(frame)
-            let hex = frame.payload.isEmpty ? "" : " hex=" + frame.payload.prefix(48).hexString
+            // Unknown payloads can contain credentials or encrypted identity data.
+            // Keep command, length and ack evidence, never their raw text/hex.
             let marker = frame.cmd == PxcCmd.screenTouch ? " *** SCREEN_TOUCH ***" : ""
-            Log.i("LINK", "[\(tag)] CFDL26 ctrl \(frame.cmdHex) (\(PxcCmd.name(of: frame.cmd)))\(marker) len=\(frame.payload.count) \(body)\(hex) → ack \(PxcCmd.hex(ack)) (empty)")
+            Log.i("LINK", "[\(tag)] CFDL26 ctrl \(frame.cmdHex) (\(PxcCmd.name(of: frame.cmd)))\(marker) len=\(frame.payload.count) → ack \(PxcCmd.hex(ack)) (empty)")
         }
         return ControlChannelResponse(replies: [PxcFrame(cmd: ack)], events: [.acked(request: frame.cmd)])
     }

@@ -87,6 +87,7 @@ private struct GenericEasyConnH264Relay {
     private let fps: Int
     private let bitrate: Int
     private let usePeerRateEvidence: Bool
+    private let nativeOnly: Bool
     // Only positive peer requests and explicit manual policy constrain generic native relay.
     let nativeRateLimit: Int?
     private var buffer = ZeehoRelayBuffer(maximumFrames: 6, maximumBytes: 8 * 1024 * 1024)
@@ -97,10 +98,11 @@ private struct GenericEasyConnH264Relay {
     private var rateWindowBytes = 0
     private var overBudgetWindows = 0
 
-    init(width: Int, height: Int, fps: Int, bitrate: Int, explicitlyRequestedFPS: Int? = nil, usePeerRateEvidence: Bool = false, manualFPSLimit: Int? = nil) {
+    init(width: Int, height: Int, fps: Int, bitrate: Int, explicitlyRequestedFPS: Int? = nil, usePeerRateEvidence: Bool = false, manualFPSLimit: Int? = nil, nativeOnly: Bool = false) {
         self.width = width; self.height = height
         self.fps = max(1, fps); self.bitrate = max(1, bitrate)
         self.usePeerRateEvidence = usePeerRateEvidence
+        self.nativeOnly = nativeOnly
         self.nativeRateLimit = [explicitlyRequestedFPS, manualFPSLimit].compactMap { $0 }.filter { $0 > 0 }.min()
     }
 
@@ -177,7 +179,7 @@ private struct GenericEasyConnH264Relay {
 
             // With no explicit native limit, this private one-second rate window
             // cannot reject a generic frame. Existing transport telemetry still measures FPS.
-            if !usePeerRateEvidence || nativeRateLimit != nil {
+            if !nativeOnly && (!usePeerRateEvidence || nativeRateLimit != nil) {
                 if rateWindowStart == nil { rateWindowStart = now }
                 rateWindowFrames += 1
                 rateWindowBytes += frame.count
@@ -253,7 +255,9 @@ final class CfmotoOutput {
 
     func start(localAddress: String, targetAddress: String, ssid: String? = nil, phone: TailingPhoneInfo, profile: CfmotoProfile,
                onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
-               requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)? = nil,
+               requestKeyframe: @escaping () -> Void,
+               nativeCanvasSelection: (@Sendable (ProjectionVideoFormat) -> ProjectionVideoFormat)? = nil,
+               onGiveUp: (() -> Void)? = nil,
                onReconnected: ((String) -> Void)? = nil, testPattern: Bool = false,
                onAutomotiveTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)? = nil,
                onEasyConnTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)? = nil,
@@ -265,7 +269,7 @@ final class CfmotoOutput {
         stop()
         let next = Session(queue: queue, inputFlow: makeInputFlow(), localAddress: localAddress, targetAddress: targetAddress, ssid: ssid,
                            phone: phone, profile: profile, testPattern: testPattern,
-                           onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
+                           onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, nativeCanvasSelection: nativeCanvasSelection, onGiveUp: onGiveUp,
                            onReconnected: onReconnected, onAutomotiveTouches: onAutomotiveTouches,
                            onEasyConnTouches: onEasyConnTouches, onAutomotiveButton: onAutomotiveButton,
                            onAutomotiveState: onAutomotiveState, onNegotiatedCanvas: onNegotiatedCanvas, onGenericNegotiation: onGenericNegotiation, onGenericH264Request: onGenericH264Request)
@@ -364,6 +368,8 @@ final class CfmotoOutput {
         let onReconnected: ((String) -> Void)?
         let onGenericH264Request: ((Bool?, @escaping () -> Bool) -> Void)?
         let onGenericNegotiation: ((ProjectionVideoFormat, @escaping () -> Bool) -> Void)?
+        let nativeCanvasSelection: (@Sendable (ProjectionVideoFormat) -> ProjectionVideoFormat)?
+        private var nativeRejection: String? // worker queue only; no automatic transcoding
         let onNegotiatedCanvas: ((ProjectionVideoFormat) -> Void)?
         let onAutomotiveTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)?
         let onEasyConnTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)?
@@ -450,7 +456,8 @@ final class CfmotoOutput {
 
         init(queue: DispatchQueue, inputFlow: any ProjectionOutputFlow, localAddress: String, targetAddress: String, ssid: String?, phone: TailingPhoneInfo,
              profile: CfmotoProfile, testPattern: Bool, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
-             requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)?,
+             requestKeyframe: @escaping () -> Void,
+             nativeCanvasSelection: (@Sendable (ProjectionVideoFormat) -> ProjectionVideoFormat)?, onGiveUp: (() -> Void)?,
              onReconnected: ((String) -> Void)?, onAutomotiveTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)?,
              onEasyConnTouches: (([TouchPoint], ProjectionTouchCapture) -> Void)?, onAutomotiveButton: ((String, @escaping () -> Bool) -> Void)?,
              onAutomotiveState: ((AutomotiveEasyConnAdapter.ProjectionState) -> Void)?,
@@ -472,6 +479,7 @@ final class CfmotoOutput {
             self.onState = onState
             self.onLog = onLog
             self.requestKeyframe = requestKeyframe
+            self.nativeCanvasSelection = nativeCanvasSelection
             self.onGiveUp = onGiveUp
             self.onReconnected = onReconnected
             self.onGenericH264Request = onGenericH264Request
@@ -603,6 +611,7 @@ final class CfmotoOutput {
                                              usesAdvancedEasyConnProfile: profile.usesAdvancedEasyConnProfile,
                                              remembersGenericCanvas: onNegotiatedCanvas == nil,
                                              rawGenericCanvas: onGenericNegotiation != nil,
+                                             nativeCanvasSelection: nativeCanvasSelection,
                                              reportsH264Request: onGenericH264Request != nil,
                                              automotiveAdapter: profile.automotiveAdapter,
                                              fordEndpoint: fordEndpoint,
@@ -687,8 +696,10 @@ final class CfmotoOutput {
                                     fps: effectiveFps, bitrate: effectiveBitrate,
                                     explicitlyRequestedFPS: conn.explicitlyRequestedFPS,
                                     usePeerRateEvidence: onGenericNegotiation != nil,
-                                    manualFPSLimit: onGenericNegotiation != nil && !profile.genericAutomaticFPS ? profile.negotiatedFPSLimit : nil)
+                                    manualFPSLimit: onGenericNegotiation != nil && !profile.genericAutomaticFPS ? profile.negotiatedFPSLimit : nil,
+                                    nativeOnly: nativeCanvasSelection != nil)
                                 genericPxcRelayReported = false
+                                nativeRejection = nil
                                 genericPxcKeyframeRequestedAt = -.infinity
                                 decoder?.invalidate(); decoder = nil
                                 latest = nil
@@ -744,7 +755,7 @@ final class CfmotoOutput {
                             if coreOwnsGenericPulls && queue.sync(execute: { genericPxcRelay != nil }) {
                                 let revision = try conn.waitForH264Request()
                                 activeMediaRevision = revision
-                                if conn.requestDirectKeyframeIfNeeded(revision: revision) { requestKeyframe() }
+                                if queue.sync(execute: { nativeRejection == nil }), conn.requestDirectKeyframeIfNeeded(revision: revision) { requestKeyframe() }
                                 if conn.hasWrittenDirectVideo {
                                     retryAttempt = 0; disconnectedSince = nil
                                     if !reportedFirstWrite {
@@ -1270,6 +1281,7 @@ final class CfmotoOutput {
                     if previousParameters != parameters { waitingForIDR = true }
                     switch result {
                     case .queued:
+                        nativeRejection = nil
                         updateEasyConnTouchSource(ProjectionCanvas(width: encodeWidth, height: encodeHeight))
                         if !genericPxcRelayReported {
                             genericPxcRelayReported = true
@@ -1278,7 +1290,7 @@ final class CfmotoOutput {
                     case .waiting:
                         // The lower queue owns native dependency loss and IDR requests.
                         if directNative {
-                            if keyframe && !directSubmissionAttempted { requestKeyframe() }
+                            if keyframe && !directSubmissionAttempted && nativeRejection == nil { requestKeyframe() }
                             break
                         }
                         if tracksVideo, genericPxcRelay?.waitingForKeyframe == true { videoDiagnostics.drop(.waitingForKeyframe) }
@@ -1287,6 +1299,18 @@ final class CfmotoOutput {
                             requestKeyframe()
                         }
                     case .incompatible(let reason):
+                        if directNative && nativeCanvasSelection != nil {
+                            // Keep the compressed path alive for a subsequent valid SPS/IDR,
+                            // but never instantiate a decoder/encoder for the native mode.
+                            if nativeRejection != reason {
+                                if let revision = directRevision { directConnection?.retireDirectVideoReferences(revision: revision) }
+                                nativeRejection = reason
+                                genericPxcRelayReported = false
+                                updateEasyConnTouchSource(nil)
+                                onLog("亿连原生直通不兼容（\(reason)）；不进行二次编码，请选择兼容画布或专用配置")
+                            }
+                            return
+                        }
                         if directNative, let conn = directConnection, let revision = directRevision {
                             conn.retireDirectVideoReferences(revision: revision)
                         }
@@ -1300,7 +1324,7 @@ final class CfmotoOutput {
                         requestKeyframe()
                         decode(data, keyframe: keyframe, automotiveGeneration: generation, genericRevision: directRevision)
                     }
-                } else if !appendAutomotiveRelay(data, generation: generation) {
+                } else if nativeCanvasSelection == nil && !appendAutomotiveRelay(data, generation: generation) {
                     decode(data, keyframe: keyframe, automotiveGeneration: generation, genericRevision: directRevision)
                 }
             }

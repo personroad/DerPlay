@@ -370,8 +370,9 @@ final class NativeReceiver {
                 // separate UI/profile configuration. Auto-match waits for the acknowledged
                 // capture canvas before the first native /info.
                 easyConnStarted = true
-                self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: startupRun)
-                self.awaitEasyConnCanvasPreflight(run: startupRun, configuration: configuration,
+                let selection = EasyConnNativeCanvasSelection(configuration)
+                self.startEasyConnOutput(configuration: configuration, profile: profile, outputRun: startupRun, nativeCanvasSelection: selection)
+                self.awaitEasyConnCanvasPreflight(run: startupRun, selection: selection,
                     timeout: 4.0, waitForInput: scopedInput && configuration.nativeInputPreflightEnabled) { launch($0) }
             } else if scopedInput && configuration.nativeInputPreflightEnabled && configuration.usesGenericEasyConnAudio,
                       let profile = configuration.motorcycleProfile {
@@ -391,17 +392,17 @@ final class NativeReceiver {
         return motorcyclePXC.reportedGenericCarMicrophoneAdmission().map { !$0 }
     }
 
-    private func awaitEasyConnCanvasPreflight(run: UUID, configuration: ReceiverConfiguration,
-                                               timeout: TimeInterval, waitForInput: Bool,
+    private func awaitEasyConnCanvasPreflight(run: UUID,
+                                               selection: EasyConnNativeCanvasSelection, timeout: TimeInterval, waitForInput: Bool,
                                                launch: @escaping (ReceiverConfiguration) -> Void) {
         let started = ProcessInfo.processInfo.systemUptime
         log("EasyConn auto-match preflight: waiting for acknowledged capture canvas (PXC REQ16)\(waitForInput ? " and CLIENT_INFO" : ""); timeout=\(timeout)s")
-        pollEasyConnCanvasPreflight(run: run, configuration: configuration, started: started,
+        pollEasyConnCanvasPreflight(run: run, selection: selection, started: started,
             timeout: timeout, waitForInput: waitForInput, launch: launch)
     }
 
-    private func pollEasyConnCanvasPreflight(run: UUID, configuration: ReceiverConfiguration,
-                                              started: TimeInterval, timeout: TimeInterval,
+    private func pollEasyConnCanvasPreflight(run: UUID,
+                                              selection: EasyConnNativeCanvasSelection, started: TimeInterval, timeout: TimeInterval,
                                               waitForInput: Bool,
                                               launch: @escaping (ReceiverConfiguration) -> Void) {
         guard runtime.isCurrent(run) else { return }
@@ -416,17 +417,19 @@ final class NativeReceiver {
         let timedOut = elapsed >= timeout
         guard (validPeer != nil && (!waitForInput || inputReport != nil)) || timedOut else {
             queue.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-                self?.pollEasyConnCanvasPreflight(run: run, configuration: configuration, started: started,
+                self?.pollEasyConnCanvasPreflight(run: run, selection: selection, started: started,
                     timeout: timeout, waitForInput: waitForInput, launch: launch)
             }
             return
         }
 
-        let prepared = validPeer.map { configuration.applyingEasyConnNegotiatedCanvas($0) } ?? configuration
+        // RLY17 has already selected (or is selecting) this exact raster. Never
+        // apply the resolution tier a second time; timeout freezes the existing selection.
+        let prepared = selection.commit()
         if let validPeer {
             log("EasyConn auto-match preflight completed: peer reported=\(validPeer.width)x\(validPeer.height), native selected=\(prepared.width)x\(prepared.height), peerFPS=\(validPeer.fps > 0 ? String(validPeer.fps) : "unknown"); native source uses selected canvas before first /info")
         } else {
-            log("EasyConn auto-match preflight timed out or received an unusable canvas after \(Int(elapsed * 1000)) ms; retaining configured fallback \(configuration.width)x\(configuration.height)")
+            log("EasyConn auto-match preflight timed out or received an unusable canvas after \(Int(elapsed * 1000)) ms; using committed native canvas \(prepared.width)x\(prepared.height)")
         }
         if waitForInput {
             log("EasyConn CLIENT_INFO preflight: \(inputReport.map { $0 ? "system-input fallback" : "vehicle-input available" } ?? "unknown (bounded wait expired)")")
@@ -479,7 +482,8 @@ final class NativeReceiver {
     }
 
     private func startEasyConnOutput(configuration: ReceiverConfiguration, profile: MotorcycleProfile,
-                                     outputRun: UUID, onReadiness: (() -> Void)? = nil) {
+                                     outputRun: UUID, onReadiness: (() -> Void)? = nil,
+                                     nativeCanvasSelection: EasyConnNativeCanvasSelection? = nil) {
         let address = configuration.motorcycleAddress ?? ""
         let state: (String) -> Void = self.makeOutputStateCallback(run: outputRun) { $0.onMotorcycleState?($1) }
         let log: (String) -> Void = { [weak self] in self?.log($0) }
@@ -542,9 +546,16 @@ final class NativeReceiver {
                 self.onGenericEasyConnVideoNegotiation?(format)
             }
         } : nil
+        // Explicit/manual and already-started source runs freeze their configured raster.
+        // Named and legacy vehicle configurations keep the historical capture path.
+        let selection = profile.usesGenericEasyConnMedia ? (nativeCanvasSelection ?? EasyConnNativeCanvasSelection(configuration)) : nil
+        if nativeCanvasSelection == nil { _ = selection?.commit() }
+        let selectNativeCanvas: (@Sendable (ProjectionVideoFormat) -> ProjectionVideoFormat)? = selection.map { choice in
+            { request in choice.select(request) }
+        }
         self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, ssid: configuration.ssid, phone: phone,
             profile: pxc, onState: state, onLog: log, requestKeyframe: keyframe,
-            onGiveUp: onGiveUp, onReconnected: onReconnected,
+            nativeCanvasSelection: selectNativeCanvas, onGiveUp: onGiveUp, onReconnected: onReconnected,
             onAutomotiveTouches: automotiveTouchBridge,
             onEasyConnTouches: profile.motoplayInitialCanvas == nil ? easyConnTouchBridge : nil,
             onAutomotiveButton: { [weak self] action, isCurrent in
@@ -1967,4 +1978,29 @@ final class NativeReceiver {
         }
     }
     private func log(_ message: String) { DispatchQueue.main.async { [weak self] in self?.onLog?(message) } }
+}
+
+/// Run-local native canvas choice for the ordinary EasyConn profiles only.
+/// The PXC worker may select before the receiver queue reaches its bounded preflight.
+/// Once either side commits, later REQ16/reconnects must not change the live source raster.
+final class EasyConnNativeCanvasSelection: @unchecked Sendable {
+    private let lock = NSLock()
+    private let initial: ReceiverConfiguration
+    private var selected: ReceiverConfiguration?
+
+    init(_ configuration: ReceiverConfiguration) { initial = configuration }
+
+    func select(_ request: ProjectionVideoFormat) -> ProjectionVideoFormat {
+        lock.lock(); defer { lock.unlock() }
+        let chosen = selected ?? initial.applyingEasyConnNegotiatedCanvas(request)
+        selected = chosen
+        return .init(width: chosen.width, height: chosen.height, fps: chosen.maxFPS)
+    }
+
+    func commit() -> ReceiverConfiguration {
+        lock.lock(); defer { lock.unlock() }
+        let chosen = selected ?? initial
+        selected = chosen
+        return chosen
+    }
 }

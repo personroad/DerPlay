@@ -172,6 +172,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
          usesEasyConnCore: Bool = false,
          legacyCaptureCanvas: ProjectionCanvas? = nil,
          usesAdvancedEasyConnProfile: Bool = false, remembersGenericCanvas: Bool = true, rawGenericCanvas: Bool = false,
+         nativeCanvasSelection: (@Sendable (ProjectionVideoFormat) -> ProjectionVideoFormat)? = nil,
          reportsH264Request: Bool = false,
          automotiveAdapter: AutomotiveEasyConnAdapter? = nil,
          fordEndpoint: EasyConnDiscovery.Endpoint? = nil,
@@ -214,7 +215,7 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
                 legacyCaptureCanvas: variant == .easyConnLegacy && automotiveAdapter == nil && !automaticBikeProfile ? legacyCaptureCanvas : nil,
                 usesAdvancedEasyConnProfile: variant == .easyConnLegacy && automotiveAdapter == nil && usesAdvancedEasyConnProfile,
                 remembersGenericCanvas: remembersGenericCanvas, rawGenericCanvas: rawGenericCanvas,
-                reportsH264Request: reportsH264Request,
+                nativeCanvasSelection: nativeCanvasSelection, reportsH264Request: reportsH264Request,
                 startupPicture: openCfMotoStartupPicture,
                 onTouches: { [weak self] contacts, canvas in
                     self?.onEasyConnTouches?(contacts, canvas)

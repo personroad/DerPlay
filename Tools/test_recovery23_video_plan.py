@@ -11,7 +11,7 @@ h=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 dock=(r/'Tools/DerPlayDockSmoke.swift').read_text()
 def part(text,a,b):
     i=text.index(a);return text[i:text.index(b,i)]
-plan=part(h,'        let cap = selectedResolution()','    private func correctEasyConnCanvasIfNeeded')
+plan=part(h,'        let cap = selectedResolution()','    private func refreshScreenMenu')
 choice=part(h,'    private var carLifeCanvasPreferenceKey:', '    private func planDisplay(')
 plan_type=part(h,'    struct DisplayPlan:','    /// Local frames')
 config=part(dock,'struct ReceiverConfiguration {','@main struct DerPlayDockSmoke')

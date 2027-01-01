@@ -61,6 +61,18 @@ struct GenericEasyConnRelaySmoke {
             precondition(!direct.hasFrame && direct.pop() == nil, "native path retained a second FIFO")
         }
         precondition(directFrames == accessUnits.count && directBytes == output && resets >= 1)
+        // Ordinary native-only mode must never convert based on a measured rate.
+        var nativeOnly = GenericEasyConnH264Relay(width: 320, height: 240, fps: 30, bitrate: 1_000,
+            explicitlyRequestedFPS: 24, usePeerRateEvidence: true, manualFPSLimit: 30, nativeOnly: true)
+        var nativeParameters = VideoParameterSets(codec: .h264)
+        var count = 0
+        for i in 0..<180 {
+            let result = nativeOnly.append(accessUnits[i % accessUnits.count], parameters: &nativeParameters, now: Double(i)/60,
+                directSubmit: { _, _ in count += 1; return true })
+            if case .incompatible(let reason) = result { preconditionFailure(reason) }
+        }
+        precondition(count == 180 && !nativeOnly.hasFrame)
+        print("PASS: native-only output does not fall back to encoding on measured rate or bitrate")
         print("PASS: native direct-submit route forwards identical access units without retaining any local frames")
         precondition(direct.nativeRateLimit == nil)
         // 0/missing FPS is not 30; positive peer/manual policy is the minimum of real limits.

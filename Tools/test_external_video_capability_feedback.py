@@ -19,7 +19,7 @@ assert reply < init.index('onInitialVideoCommitted?(requested, selected)')
 assert 'let negotiated = conn.negotiatedVideoFormat' in e
 assert 'if let report = conn.peerVideoReport, isCurrentConnection(attempt)' in e
 assert 'onGenericNegotiation?(report,' in e
-assert 'self.easyConnCurrentRequest = format' in u and '!easyConnCorrectionAttempted' in u
+assert 'self.easyConnCurrentRequest = format' in u and 'correctEasyConnCanvasIfNeeded' not in u
 assert 'remembersGenericCanvas: onNegotiatedCanvas == nil' in e
 assert 'profile.usesGenericEasyConnMedia ? { [weak self] format, isCurrent in' in n
 assert 'self.runtime.isCurrent(outputRun), isCurrent()' in n

@@ -121,6 +121,17 @@ final class LinkControlHandlerTests: XCTestCase {
         XCTAssertLessThan(longest, 3_000)
     }
 
+    func testUnknownControlPayloadNeverEntersLog() {
+        let before = Log.shared.lines().last?.id ?? 0
+        let secret = "SENSITIVE-280-TEST"
+        let response = ControlChannelHandler(context: context()).handle(PxcFrame(cmd: 0x103a0, text: "{\"pwd\":\"" + secret + "\"}"))
+        XCTAssertEqual(response.replies.map(\.cmd), [0x103a1])
+        let logged = Log.shared.lines().filter { $0.id > before }.map(\.message).joined(separator: "\n")
+        XCTAssertTrue(logged.contains("0x103a0") || logged.contains("0x103A0"), logged)
+        XCTAssertFalse(logged.contains(secret), logged)
+        XCTAssertFalse(logged.contains("hex="), logged)
+    }
+
     func testClockFrames() {
         let h = ControlChannelHandler(context: context())
         let req = PxcFrame(cmd: 0x10600, payload: LinkDashSamples.timeSyncRequest())

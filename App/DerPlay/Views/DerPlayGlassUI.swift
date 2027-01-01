@@ -584,7 +584,6 @@ private enum DerPlayArtworkColorField {
         var browserAddressCopied = false
     }
     @Published var mode = ""
-    @Published var profileMatched = false
     @Published var splitPreview = false
     @Published var informationHeight: CGFloat = 96
     @Published var locked = false
@@ -641,16 +640,16 @@ private struct DerPlayDashboardMeasurementKey: PreferenceKey {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: isConnection ? "gearshape" : (state.profileMatched ? "star.fill" : "star"))
+            Image(systemName: isConnection ? "slider.horizontal.3" : "gearshape")
                 .font(.system(size: 22, weight: .regular))
                 .foregroundStyle(Color.white)
                 .frame(width: 52, height: 52)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(isConnection ? CWL("连接与软件设置") : CWL("配置收藏")))
-        .accessibilityIdentifier(isConnection ? "derplay.home.settings" : "derplay.home.profiles")
-        .accessibilityValue(Text(isConnection ? state.mode : (state.profileMatched ? CWL("已收藏") : CWL("未保存"))))
+        .accessibilityLabel(Text(isConnection ? CWL("连接设置") : CWL("通用设置")))
+        .accessibilityIdentifier(isConnection ? "derplay.home.connection" : "derplay.home.settings")
+        .accessibilityValue(Text(isConnection ? state.mode : ""))
     }
 }
 

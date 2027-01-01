@@ -199,7 +199,7 @@ private final class Output {
                 precondition(after.headWithDeadline(worker: token)?.1 == at)
                 precondition(before.removeHead(worker: oldToken) && after.removeHead(worker: token))
                 let oldNext = before.nextWrite(worker: oldToken, after: at, duration: duration)!
-                let newNext = after.nextWrite(worker: token, after: at, duration: duration, retireIfEmpty: true)
+                let newNext = after.nextWrite(worker: token, after: at, duration: duration, retireIfEmpty: true, preserveMusicClock: true)
                 precondition(i == count - 1 ? newNext == nil : newNext == oldNext)
                 at = oldNext
             }
@@ -211,18 +211,33 @@ private final class Output {
             // Producer arrives between removal and scheduling: existing worker must continue.
             precondition(after.removeHead(worker: fresh))
             guard case .queued = after.offer(100, duration: duration) else { fatalError("lost worker") }
-            let boundary = after.nextWrite(worker: fresh, after: at, duration: duration, retireIfEmpty: true)!
+            let boundary = after.nextWrite(worker: fresh, after: at, duration: duration, retireIfEmpty: true, preserveMusicClock: true)!
             precondition(boundary == at + .nanoseconds(Int(duration)))
             precondition(after.head(worker: fresh) == 100)
             precondition(after.removeHead(worker: fresh))
-            precondition(after.nextWrite(worker: fresh, after: boundary, duration: duration, retireIfEmpty: true) == nil)
+            precondition(after.nextWrite(worker: fresh, after: boundary, duration: duration, retireIfEmpty: true, preserveMusicClock: true) == nil)
             guard case .start(let later) = after.offer(101, duration: duration) else { fatalError() }
             let late = boundary + .nanoseconds(Int(duration)) + .milliseconds(50)
             precondition(after.resumeDeadline(worker: later, now: late) == late)
             precondition(after.clear() == [101])
-            precondition(after.nextWrite(worker: later, after: late, duration: duration, retireIfEmpty: true) == nil)
+            precondition(after.nextWrite(worker: later, after: late, duration: duration, retireIfEmpty: true, preserveMusicClock: true) == nil)
         }
         print("PASS: six rates, same FIFO/sample boundaries, no empty wake, both producer interleavings, long gap and retirement")
+        // Late timer callbacks must not move the nominal boundary forward.
+        let unit: UInt64 = 20_000_000
+        let base = DispatchTime(uptimeNanoseconds: 20_000_000_000)
+        let paced = CarLifePCMQueue<Int>(limit: 750_000_000)
+        guard case .start(let worker) = paced.offer(1, duration: unit) else { fatalError() }
+        for i in 2...4 { guard case .queued = paced.offer(i, duration: unit) else { fatalError() } }
+        precondition(paced.resumeDeadline(worker: worker, now: base) == base)
+        precondition(paced.removeHead(worker: worker))
+        precondition(paced.nextWrite(worker: worker, after: base + .milliseconds(15), duration: unit, preserveMusicClock: true) == base + .milliseconds(20))
+        precondition(paced.removeHead(worker: worker))
+        let stalled = base + .seconds(2)
+        precondition(paced.nextWrite(worker: worker, after: stalled, duration: unit, preserveMusicClock: true) == stalled)
+        precondition(paced.removeHead(worker: worker))
+        precondition(paced.nextWrite(worker: worker, after: stalled, duration: unit, preserveMusicClock: true) == stalled + .milliseconds(20))
+        print("PASS: music PCM preserves nominal boundary for late callbacks; after stall at most one immediately due packet, no rate or PCM changes")
         // Replay an idealized 44.1 kHz burst: 18 packets x 1024 samples.
         let duration = UInt64(1024) * 1_000_000_000 / 44100
         let mean = duration * 17 / 2

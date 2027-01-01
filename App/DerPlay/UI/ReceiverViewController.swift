@@ -519,7 +519,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var carLifeCurrentRequest: ProjectionVideoFormat?
     private var carLifeCorrectionAttempted = false
     private var easyConnCurrentRequest: ProjectionVideoFormat?
-    private var easyConnCorrectionAttempted = false
     private var easyConnCanvasPreflightPending = false
     private var nativeInputCorrectionAttempted = false
     private var nativeInputCorrectionLimitLogged = false
@@ -1803,17 +1802,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeContainer.insertSubview(derPlayShell.homePreviewShadowSurface, belowSubview: derPlayTitle)
         homeContainer.addSubview(scroll); scroll.addSubview(stack)
         playbackHomeSlot.translatesAutoresizingMaskIntoConstraints = false
+        let settingsHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: false,
+            action: { [weak self] in self?.revealSettings() })
         let connectionHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: true,
             action: { [weak self] in self?.openConnectionLayer() })
-        let settingsHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: false,
-            action: { [weak self] in self?.openConnectionProfiles() })
         let connectionButton = connectionHost.view!
         let settingsButton = settingsHost.view!
         let leftControlGap = UIView()
         let rightControlGap = UIView()
         leftControlGap.isUserInteractionEnabled = false
         rightControlGap.isUserInteractionEnabled = false
-        let playbackRow = UIStackView(arrangedSubviews: [connectionButton, leftControlGap, playbackHomeSlot, rightControlGap, settingsButton])
+        let playbackRow = UIStackView(arrangedSubviews: [settingsButton, leftControlGap, playbackHomeSlot, rightControlGap, connectionButton])
         homePlaybackRow = playbackRow
         playbackRow.axis = .horizontal
         playbackRow.alignment = .center
@@ -1865,9 +1864,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeControlModeTapButton.configuration = nil
         homeControlModeTapButton.backgroundColor = .clear
         homeControlModeTapButton.tintColor = .clear
-        homeControlModeTapButton.accessibilityIdentifier = "derplay.home.controlMode.button"
-        homeControlModeTapButton.accessibilityHint = CWL("打开互联模式设置")
-        homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openInterconnectSettingsFromHomeCard() }, for: .touchUpInside)
+        homeControlModeTapButton.accessibilityIdentifier = "derplay.home.profiles"
+        homeControlModeTapButton.accessibilityHint = CWL("配置收藏")
+        homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }, for: .touchUpInside)
         homeContainer.addSubview(modeInfo)
         homeContainer.addSubview(homeControlProgressView)
         homeContainer.addSubview(homeControlModeTapButton)
@@ -2202,6 +2201,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 // audio route. The projection/control session is still live
                 // and BackgroundKeepAlive may be suspended by the interruption
                 // gate, so this callback must not tear down CarPlay.
+                self.suspendHiddenLocalPreview()
                 self.log("后台画中画暂时不可用，保留 CarPlay 会话等待音频中断恢复")
             } else {
                 self.statusLabel.text = CWL("画中画未开启，可点「画中画」重试")
@@ -2214,6 +2214,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 // PiP is an auxiliary display. Its interruption or dismissal
                 // must not be treated as a CarPlay transport failure during a
                 // Bluetooth/HFP call or another AVAudioSession interruption.
+                self.suspendHiddenLocalPreview()
                 self.log("后台画中画已停止，保留 CarPlay 会话")
             } else {
                 self.resumeLocalVideo()
@@ -2823,17 +2824,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let iconWidth = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
         return DisplayPlan(width: width, height: height, fps: fps, codec: codec, physicalWidthMM: iconWidth, usesRequestedFullAreas: usesRequestedFullAreas, usesReportedRaster: usesReportedRaster, rawFPS: hasReportedFPS ? rawFPS : nil)
     }
-    private func correctEasyConnCanvasIfNeeded(_ format: ProjectionVideoFormat) {
-        guard !easyConnCorrectionAttempted, !isCallTransitionProtected,
-              modeControl.selectedSegmentIndex == 1,
-              UIApplication.shared.applicationState == .active,
-              let live = liveDisplay else { return }
-        let wanted = planDisplay(for: targetScreen)
-        guard wanted.width != live.width || wanted.height != live.height || (format.fps > 0 && wanted.fps != live.fps) else { return }
-        easyConnCorrectionAttempted = true
-        restartCarPlay(reason: "EasyConn 当前协商与源画布不一致（\(live.width)×\(live.height)@\(live.fps) → \(wanted.width)×\(wanted.height)@\(wanted.fps)）", preservingBackgroundAudio: keepAlive.isRunning)
-    }
-
     private func refreshScreenMenu() { reloadVisibleSettings() }
     private var selectedAspectRatio: ReceiverConfiguration.AspectRatio? {
         ReceiverConfiguration.aspectRatios.first { $0.title == aspectRatioControl.selectedTitle }
@@ -4709,7 +4699,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             carLifeCorrectionAttempted = false
             carLifeSourceRecoveryAttempted = false
             easyConnCurrentRequest = nil
-            easyConnCorrectionAttempted = false
             easyConnCanvasPreflightPending = false
             nativeInputCorrectionAttempted = false
             nativeInputCorrectionLimitLogged = false
@@ -4875,13 +4864,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 guard let self, self.running, self.localStartupID == startupID,
                       self.outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true else { return }
                 self.easyConnCanvasPreflightPending = false
-                guard let format else {
-                    // A peer report can race the bounded poll: the normal negotiation callback
-                    // may have arrived just before timeout and been deferred by the pending guard.
-                    if let late = self.easyConnCurrentRequest { self.correctEasyConnCanvasIfNeeded(late) }
-                    return
-                }
-                self.easyConnCurrentRequest = format
+                // Even on timeout the selected raster is now committed on both sides.
+                // Late REQ16 is only evidence for a future start, not a restart trigger.
+                if let format { self.easyConnCurrentRequest = format }
                 self.liveDisplay = DisplayPlan(width: prepared.width, height: prepared.height, fps: prepared.maxFPS,
                     codec: prepared.videoCodec, physicalWidthMM: prepared.widthPhysicalMM, rawFPS: prepared.rawFPS)
                 self.captureSessionPreviewCrop(prepared)
@@ -4934,19 +4919,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             receiver.onGenericEasyConnVideoNegotiation = { [weak self] format in
                 guard let self, self.running, self.localStartupID == startupID, self.outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true else { return }
-                // A successful REQ16 reply is the effective output raster, not the previous
-                // SSID hint. Zero FPS is unknown (including pull mode), never an explicit cap.
+                // REQ16 reports peer preference; RLY17 and the live native source use
+                // the committed selection. Zero FPS is unknown, never a new cap.
                 guard let raster = EasyConnGenericCanvasMemory.captureRaster(requestedWidth: format.width, requestedHeight: format.height),
                       raster.width == format.width, raster.height == format.height else { return }
                 self.easyConnCurrentRequest = format
-                self.log("Generic EasyConn capability: acknowledged \(format.width)x\(format.height); peer FPS=\(format.fps > 0 ? String(format.fps) : "unknown"); H.264 transport, peer decoder capabilities unverified")
-                if self.easyConnCanvasPreflightPending {
-                    self.log("EasyConn canvas arrived during bounded preflight; deferring correction decision until native /info uses the acknowledged canvas")
-                    return
-                }
-                // Like CarLife, the peer may report only after source startup. Use the
-                // existing one-time foreground correction, never restart for unknown FPS.
-                self.correctEasyConnCanvasIfNeeded(format)
+                self.log("Generic EasyConn capability: REQ16 peer \(format.width)x\(format.height); peer FPS=\(format.fps > 0 ? String(format.fps) : "unknown"); H.264 transport, peer decoder capabilities unverified")
+                // Current native canvas is committed together with RLY17; a late peer
+                // preference cannot silently change it or force a global restart.
             }
             sourceVideoReadyForAutomation = false
             if outputMode == .automotiveEasyConn {
@@ -5854,6 +5834,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return UIImage(named: "DerPlayVehicleNight")?.pngData() ?? Self.carButtonIcon
     }
 
+    private func suspendHiddenLocalPreview() {
+        guard running, UIApplication.shared.applicationState == .background,
+              !pausesLocalPreviewWhenInactive, !pictureInPicture.canKeepSessionInBackground else { return }
+        receiver.setLocalVideoEnabled(false)
+        skippedLocalVideo = true
+        videoSurface.suspendForExternalOutput()
+    }
+
     private func resumeLocalVideo() {
         guard running else { return }
         videoSurface.resumeAfterBackground(skippedFrames: skippedLocalVideo)
@@ -5875,6 +5863,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         updateCheckTask?.cancel()
         receiverBrowser.stop()
         guard running else { return }
+        // No local display is needed when the app is actually backgrounded and
+        // PiP is neither starting, pending nor active. External media is independent.
+        suspendHiddenLocalPreview()
         // willResignActive may have failed to start it (e.g. the session was busy); try once more
         // before deciding the session cannot survive in the background.
         updateCallContinuity()
@@ -6506,11 +6497,13 @@ extension ReceiverViewController {
 
     private func refreshConnectionProfilePresentation() {
         guard let library = try? connectionProfiles.load(), let profile = library.active else {
-            derPlayShell.updateConnectionProfileTitle(nil, matched: false)
+            derPlayShell.updateConnectionProfileTitle(nil)
+            homeControlModeTapButton.accessibilityHint = CWL("未保存")
             return
         }
         let matched = (try? captureConnectionProfile()).map { profile.snapshot.matches($0) } ?? false
-        derPlayShell.updateConnectionProfileTitle(profile.name, matched: matched)
+        derPlayShell.updateConnectionProfileTitle(profile.name)
+        homeControlModeTapButton.accessibilityHint = matched ? CWL("已收藏") : CWL("未保存修改")
     }
 
     private func profileSummary() -> String {
@@ -7468,7 +7461,7 @@ extension ReceiverViewController {
         refreshHomeOutputLabel()
         let state = currentHomeConnectionProgress()
         homeControlProgressView.set(progress: state.progress, connected: state.connected, animated: true)
-        homeControlModeTapButton.accessibilityLabel = (homeControlModeLabel.text ?? CWL("互联模式")) + CWL("，点击进入互联模式设置")
+        homeControlModeTapButton.accessibilityLabel = CWL("配置收藏") + " · " + (homeControlModeLabel.text ?? CWL("互联模式"))
         let connectionState = state.connected ? CWL("已连接") : (state.progress == 0 ? CWL("未连接") : CWL("连接中"))
         homeControlModeTapButton.accessibilityValue = [connectionState, homeControlOutputLabel.text].compactMap { $0 }.joined(separator: " · ")
     }
@@ -7487,20 +7480,6 @@ extension ReceiverViewController {
         if status == CWL("车机已确认接收画面") { return (1, true) }
         if status == CWL("车机已连接，等待 CarPlay 画面…") || status == CWL("接收端已连接，等待 CarPlay 画面…") { return (0.74, false) }
         return (0.46, false)
-    }
-
-    private func openInterconnectSettingsFromHomeCard() {
-        guard !physicalSafeArea.isCalibrating, fullscreenContainer == nil else { return }
-        if let navigation = settingsNavigation, navigation.parent === self, navigation.presentedViewController == nil, navigation.transitionCoordinator == nil {
-            navigation.view.endEditing(true)
-            navigation.popToRootViewController(animated: false)
-            navigation.pushViewController(interconnectPage(), animated: true)
-            if navigation.parent === self { connectionControlLayer?.setExpanded(true) }
-            return
-        }
-        guard prepareConnectionLayer(), let navigation = settingsNavigation else { return }
-        navigation.pushViewController(interconnectPage(), animated: false)
-        connectionControlLayer?.setExpanded(true)
     }
 
     private func startHomeBackdropObservation() {

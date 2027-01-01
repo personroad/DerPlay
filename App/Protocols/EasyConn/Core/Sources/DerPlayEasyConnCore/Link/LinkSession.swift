@@ -1500,7 +1500,7 @@ final class LinkSession: @unchecked Sendable {
     private func probePrimaryPaths(_ primary: String, gate: ProbeGate, denied: Locked<Bool>,
                                    reconnecting: Bool = false) async -> Bool {
         let gatewayDelay: TimeInterval = options.preferDiscoveredEndpoint &&
-            config.dashHost == nil && discovery != nil ? 0.25 : 0
+            config.dashHost == nil && discovery != nil ? 0.75 : 0
         let attempts = reconnecting ? timings.reconnectProbeAttempts : timings.gatewayProbeAttempts
         var paths: [@Sendable () async -> Bool] = [{ [self] in
             if gatewayDelay > 0 {
@@ -1529,7 +1529,9 @@ final class LinkSession: @unchecked Sendable {
     private func bonjourPath(_ discovery: DashDiscovery, gate: ProbeGate, denied: Locked<Bool>,
                              reconnecting: Bool = false) async -> Bool {
         for round in 0 ..< (reconnecting ? 1 : 2) {
-            guard canProbe, !denied.current, !Task.isCancelled, await !gate.accepted else { return false }
+            // Collect initial Bonjour evidence even if a parallel gateway probe was blocked.
+            // The per-endpoint guard below still prevents further probes after denial.
+            guard canProbe, (round == 0 || !denied.current), !Task.isCancelled, await !gate.accepted else { return false }
             Log.i("LINK", "[DISC] discovering _EasyConn._tcp.…")
             let found = await discovery.discover(timeout: timings.bonjourBrowseTimeout)
             noteBonjourResults(found, tallied: !reconnecting)

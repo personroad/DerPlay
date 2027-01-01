@@ -14,13 +14,13 @@ backdrop = view.split('struct DerPlayGlassBackdrop: View', 1)[1].split('@MainAct
 
 # Icon-only side actions share the player material backing; no nested glass,
 # fallback fill, border or visible text. Preserve full hit targets and a11y.
-assert 'Image(systemName: isConnection ? "gearshape" : (state.profileMatched ? "star.fill" : "star"))' in dock
+assert 'Image(systemName: isConnection ? "slider.horizontal.3" : "gearshape")' in dock
 assert '.font(.system(size: 22, weight: .regular))' in dock
 assert '.frame(width: 52, height: 52)' in dock and '.contentShape(Rectangle())' in dock
 assert 'Button(action: action)' in dock and '.buttonStyle(.plain)' in dock
-assert '.accessibilityLabel(Text(isConnection ? CWL("连接与软件设置") : CWL("配置收藏")))' in dock
-assert '.accessibilityValue(Text(isConnection ? state.mode : (state.profileMatched ? CWL("已收藏") : CWL("未保存"))))' in dock
-assert 'derplay.home.profiles' in dock and 'derplay.home.settings' in dock
+assert '.accessibilityLabel(Text(isConnection ? CWL("连接设置") : CWL("通用设置")))' in dock
+assert '.accessibilityValue(Text(isConnection ? state.mode : ""))' in dock
+assert 'derplay.home.connection' in dock and 'derplay.home.settings' in dock
 assert '.foregroundStyle(Color.white)' in dock
 assert all(x not in dock for x in ('glassEffect', '.background(', '.overlay(', 'Material', 'VStack', 'Circle()', 'strokeBorder', '.shadow(', 'LinearGradient', 'Divider()', 'selectedIndex'))
 assert dock.count('Text(') == 2  # accessibility only
@@ -127,7 +127,7 @@ assert vc.index(preview_declaration) < vc.index('homeDashboardWidthConstraint = 
 assert 'playbackRow.bottomAnchor.constraint(equalTo: homeSafeAreaGuide.bottomAnchor, constant: -48)' in vc
 assert 'playbackRow.bottomAnchor.constraint(lessThanOrEqualTo: homeSafeAreaGuide.bottomAnchor, constant: -2)' in vc
 assert 'elasticHomeCardBottom?.constant = -presentation.cardBottom' in vc
-assert 'UIStackView(arrangedSubviews: [connectionButton, leftControlGap, playbackHomeSlot, rightControlGap, settingsButton])' in vc
+assert 'UIStackView(arrangedSubviews: [settingsButton, leftControlGap, playbackHomeSlot, rightControlGap, connectionButton])' in vc
 assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in vc
 # A noninteractive native material backing surrounds the three controls.
 card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
@@ -211,7 +211,7 @@ assert 'homeContainer.addSubview(playbackRow)' in vc
 assert vc.index('homeContainer.addSubview(playbackRow)') < vc.index('installConnectionLayer(in: homeContainer')
 assert 'connectionHost.didMove(toParent: self)' in vc and 'settingsHost.didMove(toParent: self)' in vc
 assert 'action: { [weak self] in self?.openConnectionLayer() }' in vc
-assert 'action: { [weak self] in self?.openConnectionProfiles() }' in vc
+assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }' in vc
 assert 'connectionOnly ? CWL("连接设置") : CWL("设置")' in vc
 assert 'max(96, dashboardHost?.naturalHeight ?? 96)' in shell
 
@@ -242,7 +242,13 @@ for safe_width in (240, 280, 320, 375, 393, 430, 600, 720):
 print('PASS: taller player card with live mode heading, short primary and two icon-only side actions, aligned playback, single-line status, elastic layout integration and control geometry (static/model only)')
 
 # Lock-screen card wiring and source-limited artwork fallback.
-assert 'openInterconnectSettingsFromHomeCard()' in vc
+assert 'openInterconnectSettingsFromHomeCard()' not in vc
+assert 'let settingsHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: false,\n            action: { [weak self] in self?.revealSettings() })' in vc
+assert 'let connectionHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: true,\n            action: { [weak self] in self?.openConnectionLayer() })' in vc
+assert 'UIStackView(arrangedSubviews: [settingsButton, leftControlGap, playbackHomeSlot, rightControlGap, connectionButton])' in vc
+assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }, for: .touchUpInside)' in vc
+assert 'homeControlModeTapButton.accessibilityIdentifier = "derplay.home.profiles"' in vc
+assert 'homeControlModeTapButton.accessibilityLabel = CWL("配置收藏")' in vc
 assert 'homeControlProgressView.set(progress:' in vc
 assert 'guard running || waitingForNetwork else { return (0, false) }' in vc
 assert 'picture.fps != nil' in vc

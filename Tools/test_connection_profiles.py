@@ -114,5 +114,7 @@ with tempfile.TemporaryDirectory() as t:
 for token in ['configureSettingsControls(installActions: false)','canRestoreConnectionProfile','validate: validateConnectionProfile','profile.snapshot.matches','WiFiPresetStore.upsert','profileNavigation = navigation','connectionProfiles.remove(id)','connectionProfiles.rename(id','activate: false','connectionProfiles.update(id','nativeButtonConfiguration(prominent: true)']:
     assert token in vc, token
 assert 'DerPlayConnectionProfiles.swift' in (root/'DerPlay.xcodeproj/project.pbxproj').read_text()
-assert 'profileMatched ? "star.fill" : "star"' in (root/'App/DerPlay/Views/DerPlayGlassUI.swift').read_text()
-print('PASS: static host wiring, persistent native sheet, profile star and Xcode source membership (not UIKit execution)')
+assert 'homeControlModeTapButton.accessibilityHint = matched ? CWL("已收藏") : CWL("未保存修改")' in vc
+assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }' in vc
+assert 'derPlayShell.updateConnectionProfileTitle(profile.name)' in vc
+print('PASS: static host wiring, persistent native sheet, profile text entry and Xcode source membership (not UIKit execution)')

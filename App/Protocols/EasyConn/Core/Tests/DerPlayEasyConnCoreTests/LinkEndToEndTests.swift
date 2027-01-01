@@ -999,9 +999,10 @@ final class LinkEndToEndTests: XCTestCase {
 
     struct FakeBonjour: DashDiscovery {
         var endpoints = [DiscoveredDash(host: "192.168.0.1", port: 10930, txt: ["packagename": "com.cfmoto.easyconnect"])]
+        var delay: UInt64 = 30_000_000
 
         func discover(timeout: TimeInterval) async -> [DiscoveredDash] {
-            try? await Task.sleep(nanoseconds: 30_000_000)
+            try? await Task.sleep(nanoseconds: delay)
             return endpoints
         }
     }
@@ -1030,7 +1031,7 @@ final class LinkEndToEndTests: XCTestCase {
     }
 
     func testAutomaticDiscoveryGivesBonjourTheLeadAndReusesAcceptedEndpoint() async throws {
-        let h = makeHarness(gateway: "192.168.0.254", discovery: FakeBonjour()) {
+        let h = makeHarness(gateway: "192.168.0.254", discovery: FakeBonjour(delay: 400_000_000)) {
             $0.preferDiscoveredEndpoint = true
         }
         defer { h.link.stop() }

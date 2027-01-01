@@ -70,7 +70,7 @@ assert "for endpoint in found" in pxc_session
 assert 'identifier == "tocfree" || identifier.hasPrefix("tocfree.")' in pxc_session
 assert "touchFilter.handle(touch, stitchRelease: !consumerTouch)" in pxc_session
 assert "options.preferDiscoveredEndpoint = true" in bridge
-assert "lastAcceptedEndpoint" in pxc_session and "? 0.25 : 0" in pxc_session
+assert "lastAcceptedEndpoint" in pxc_session and "? 0.75 : 0" in pxc_session
 assert "firstUnansweredPullAt = now" in pxc_session
 assert "mediaRevision == revision" in bridge and "requests.removeAll { $0 == pull }" in bridge
 assert "startupPictureDeadline = ProcessInfo.processInfo.systemUptime + 15" in bridge
@@ -111,7 +111,14 @@ assert "let learned = profile.motoplaySourceCanvas(ssid: ssidField.text ?? \"\")
 assert "instrument: motoplaySettingsKey" in controller
 coordinator = (APP / "DerPlay/Coordinators/DerPlaySettingsCoordinator.swift").read_text()
 assert ".save(output: scope)" not in coordinator
-assert "save(output: snapshot.output, instrument: snapshot.instrument)" in coordinator
+# Build279 already delegates save to the current-scope controller closure.
+# Assert the real ownership guard and both immediate/deferred save targets instead.
+assert "guard isCurrent(snapshot), let settings" in coordinator
+area_save = controller[controller.index('    fileprivate func viewAreaPage()'):controller.index('    fileprivate func screensPage()')]
+assert "snapshot.accepts(current: self.currentAreaEditSnapshot(), editable: self.canEditNextConnectionSettings)" in area_save
+assert "let output = self.outputMode.rawValue, instrument = self.motoplaySettingsKey" in area_save
+assert "$0.save(output: output, instrument: instrument)" in area_save
+assert "settings.save(output: output, instrument: instrument)" in area_save
 assert "conn.hasWrittenLegacyVideo" in output and "reportVideoSubmitted()" in output
 print("PASS: MotoPlay named bridge, scoped settings, current-generation canvas memory, and actual TCP write status wiring (source only)")
 

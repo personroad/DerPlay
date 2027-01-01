@@ -20,6 +20,7 @@ struct Bridge {
  var canvas:VideoCanvas?
  var acknowledgedCanvas:VideoCanvas?
  var requestedH264:Bool?
+ var nativeCanvasSelection: ((ProjectionVideoFormat)->ProjectionVideoFormat)?
 '''+accessors+'''
 }
 var b=Bridge()
@@ -40,6 +41,11 @@ b.rawGenericCanvas=false
 precondition(b.negotiatedVideoFormat?.width==2340 && b.negotiatedVideoFormat?.fps==30)
 b.closed=true
 precondition(b.peerVideoReport==nil && b.negotiatedVideoFormat==nil)
+var selected=Bridge(); selected.nativeCanvasSelection={ $0 }
+selected.acknowledgedCanvas=VideoCanvas(width:720,height:1560,requestedWidth:1080,requestedHeight:2340,requestedFps:25)
+precondition(selected.negotiatedVideoFormat?.width==720 && selected.negotiatedVideoFormat?.height==1560)
+precondition(selected.peerVideoReport?.width==1080 && selected.peerVideoReport?.height==2340 && selected.peerVideoReport?.fps==25)
+print("PASS: selected RLY17 raster is separate from original peer report")
 print("PASS: production accessors distinguish provisional, acknowledged, unknown FPS, retired and legacy geometry")
 // Actual REQ16 parser: positive values stay evidence, zero/missing/negative are unknown.
 for raw in [Int32.min, -1, 0, 1, 24, 25, 30, 53, 60, 61, Int32.max] {
@@ -59,5 +65,5 @@ print("PASS: actual REQ16 parser 12 cases; RLY17 contains no FPS; positive evide
 with tempfile.TemporaryDirectory() as d:
  p=Path(d)/'main.swift';p.write_text(fixture)
  core=r/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore'
- subprocess.run(['swiftc',str(core/'Video/VideoTypes.swift'),str(core/'Util/ByteIO.swift'),str(core/'Link/Transport.swift'),str(core/'Protocol/MediaMessage.swift'),str(core/'Protocol/ConfigCapture.swift'),str(p),'-o',str(Path(d)/'run')],check=True)
+ subprocess.run(['swiftc',str(r/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift'),str(core/'Video/VideoTypes.swift'),str(core/'Util/ByteIO.swift'),str(core/'Link/Transport.swift'),str(core/'Protocol/MediaMessage.swift'),str(core/'Protocol/ConfigCapture.swift'),str(p),'-o',str(Path(d)/'run')],check=True)
  subprocess.run([str(Path(d)/'run')],check=True)

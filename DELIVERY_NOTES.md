@@ -1,3 +1,9 @@
+# Build280 最新交付
+
+详见 `docs/Build280-Tasks.md` 与 `docs/Stability-Clean-Register.md`；通用亿连原生直通、玻璃卡片及稳定性修复。Apple Full和真机验收未完成。
+
+---
+
 # Build279 最新交付
 
 详见 `docs/Build279-Tasks.md` 与 `docs/Stability-Clean-Register.md`；完整交接包 `DerPlay0.9.9bulid279.zip`。本地机制验证通过，实际Apple Full及车辆验收待执行。

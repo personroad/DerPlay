@@ -6,7 +6,7 @@ r=Path(__file__).resolve().parents[1]
 h=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 for retired in ('iconSizeControl','screenIconSizePage','editPhysicalWidth','configureIconWidthMenu','selectedIconWidthMM','screenIcons','图标大小'):
     assert retired not in h, retired
-plan=h[h.index('    private func planDisplay('):h.index('    private func correctEasyConnCanvasIfNeeded')]
+plan=h[h.index('    private func planDisplay('):h.index('    private func refreshScreenMenu')]
 assert 'screen?.iconWidthMM' not in plan
 assert plan.count('let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM')==9
 assert 'let iconWidth = ProjectionDisplayCompatibility.defaultWidthPhysicalMM' in plan

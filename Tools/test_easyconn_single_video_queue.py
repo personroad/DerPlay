@@ -23,7 +23,7 @@ assert 'conn.directNativeRevision == revision' in v
 assert 'now: arrivedAt,\n                            directSubmit:' in v
 assert 'retireDirectReferences: { conn.retireDirectVideoReferences(revision: revision) }' in v
 assert 'if admission.requestKeyframe { self.requestKeyframe() }' in v
-assert 'if directNative {\n                            if keyframe && !directSubmissionAttempted' in v
+assert 'if directNative {\n                            if keyframe && !directSubmissionAttempted && nativeRejection == nil' in v
 assert 'return openCfMoto?.hasWrittenDirectVideo == true' in p
 fixture='''import Foundation
 enum TailingError: Error {case protocolFailure(String)}
@@ -171,6 +171,23 @@ final class Fixture: @unchecked Sendable {
     precondition(intermittent.offerDirectH264(idr,keyframe:true,revision:ie).accepted)
     let live = await waiting.value; precondition(live?.accessUnit == idr)
     print("PASS: 30 intermittent completed pulls do not authorize stale overflow recovery; actual waiting pull resumes")
+    // Inject monotonic queue ages (no real sleep), retire an entire stale GOP.
+    let aged=Fixture(), ageEpoch=aged.directNativeRevision!
+    precondition(aged.offerDirectH264(idr,keyframe:true,revision:ageEpoch).accepted)
+    precondition(aged.offerDirectH264(p,keyframe:false,revision:ageEpoch).accepted)
+    aged.condition.withLock { aged.queueTimes[1].time = ProcessInfo.processInfo.systemUptime - 0.6 }
+    let expired=await aged.nextFrame(timeout:0.05)
+    precondition(expired==nil && aged.frames.pendingCount==0 && aged.frames.isGateClosed)
+    precondition(!aged.offerDirectH264(p,keyframe:false,revision:ageEpoch).accepted)
+    let next=Task { await aged.nextFrame(timeout:0.5) }
+    let cutoff=ProcessInfo.processInfo.systemUptime+0.4
+    while !aged.frames.hasWaitingConsumer {
+        precondition(ProcessInfo.processInfo.systemUptime<cutoff);try? await Task.sleep(nanoseconds:1_000_000)
+    }
+    precondition(aged.requestDirectKeyframeIfNeeded(revision:ageEpoch))
+    precondition(aged.offerDirectH264(idr,keyframe:true,revision:ageEpoch).accepted)
+    let newPicture=await next.value;precondition(newPicture?.accessUnit==idr)
+    print("PASS: generic old GOP retired before delivery, new pull resumes on IDR")
     // Legacy compatibility remains count-only and can still send via the old API.
     precondition(try dedicated.sendH264(i3,keyframe:true))
     precondition(try dedicated.sendH264(p3,keyframe:false))

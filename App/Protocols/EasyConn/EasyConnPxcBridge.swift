@@ -55,6 +55,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private let usesAdvancedEasyConnProfile: Bool
     private let remembersGenericCanvas: Bool
     private let rawGenericCanvas: Bool
+    private let nativeCanvasSelection: (@Sendable (ProjectionVideoFormat) -> ProjectionVideoFormat)?
     private let legacyCaptureCanvas: ProjectionCanvas?
     private let linkOptions: LinkOptions
     private let allowLoopbackForTesting: Bool
@@ -93,6 +94,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     init(localIP: String, targetIP: String, ssid: String? = nil, phone: TailingPhoneInfo, automaticProfile: Bool = false,
          legacyCaptureCanvas: ProjectionCanvas? = nil,
          usesAdvancedEasyConnProfile: Bool = false, remembersGenericCanvas: Bool = true, rawGenericCanvas: Bool = false,
+         nativeCanvasSelection: (@Sendable (ProjectionVideoFormat) -> ProjectionVideoFormat)? = nil,
          reportsH264Request: Bool = false,
          linkOptions: LinkOptions = LinkOptions(), allowLoopbackForTesting: Bool = false,
          startupPicture: (@Sendable (Int, Int) -> Data?)? = nil,
@@ -106,6 +108,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         self.usesAdvancedEasyConnProfile = usesAdvancedEasyConnProfile
         self.remembersGenericCanvas = remembersGenericCanvas
         self.rawGenericCanvas = rawGenericCanvas
+        self.nativeCanvasSelection = nativeCanvasSelection
         self.linkOptions = linkOptions; self.allowLoopbackForTesting = allowLoopbackForTesting
         self.startupPictureProvider = startupPicture
         self.onTouches = onTouches; self.onSteering = onSteering; self.log = log
@@ -127,6 +130,13 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     var peerVideoReport: ProjectionVideoFormat? {
         condition.lock(); defer { condition.unlock() }
         guard !closed, let acknowledgedCanvas else { return nil }
+        if nativeCanvasSelection != nil {
+            // The RLY17 raster is our selection, not a fresh peer capability.
+            // Preserve the original REQ16 evidence for startup/UI and SSID memory.
+            guard let raster = EasyConnGenericCanvasMemory.captureRaster(requestedWidth: acknowledgedCanvas.requestedWidth,
+                requestedHeight: acknowledgedCanvas.requestedHeight) else { return nil }
+            return .init(width: raster.width, height: raster.height, fps: acknowledgedCanvas.requestedFps ?? 0)
+        }
         return .init(width: acknowledgedCanvas.width, height: acknowledgedCanvas.height,
                      fps: acknowledgedCanvas.requestedFps ?? 0)
     }
@@ -194,7 +204,17 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             log("亿连通用：114无新帧时采用AA-Bridge兼容零长度应答，非视频帧；Wi-Fi车机适用性待验证")
             log("亿连通用：原生视频无新帧不触发断线；保留首次开流和实际连接故障恢复")
         }
-        if rawGenericCanvas, options.captureCanvas == nil, legacyCaptureCanvas == nil {
+        if rawGenericCanvas, let select = nativeCanvasSelection {
+            options.captureCanvas = { requested in
+                let peer = EasyConnGenericCanvasMemory.captureRaster(requestedWidth: requested.requestedWidth,
+                    requestedHeight: requested.requestedHeight)
+                let selected = select(.init(width: peer?.width ?? 0, height: peer?.height ?? 0, fps: requested.requestedFps ?? 0))
+                var result = requested
+                result.width = selected.width; result.height = selected.height
+                return result
+            }
+            log("亿连原生直通：RLY17 使用同一会话选定的 CarPlay 原生画布，保留 REQ16 原始报告")
+        } else if rawGenericCanvas, options.captureCanvas == nil, legacyCaptureCanvas == nil {
             options.captureCanvas = { requested in
                 guard let raster = EasyConnGenericCanvasMemory.captureRaster(requestedWidth: requested.requestedWidth,
                       requestedHeight: requested.requestedHeight) else { return requested }
@@ -437,7 +457,17 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                     guard !closed, failure == nil, mediaRevision == revision else { return (false, false) }
                     let entry = queueTimes[Int(frame.sequence % UInt64(queueTimes.count))]
                     if entry.sequence == frame.sequence, frame.sequence >= firstVideoSequence {
-                        transportDiagnostics.record(.queue, seconds: ProcessInfo.processInfo.systemUptime - entry.time)
+                        let age = ProcessInfo.processInfo.systemUptime - entry.time
+                        transportDiagnostics.record(.queue, seconds: age)
+                        // A stalled consumer must not receive an old GOP on recovery.
+                        // Retire its dependent pictures as a group; the next real pull
+                        // owns the normal IDR recovery. No timer or source-rate change.
+                        if rawGenericCanvas && age > 0.5 {
+                            transportDiagnostics.drop(.writeBacklog, count: queue.pendingCount + 1)
+                            queue.resynchronize()
+                            directKeyframeRequested = false
+                            return (false, false)
+                        }
                     }
                     if frame.sequence >= firstVideoSequence {
                         let format = entry.sequence == frame.sequence ? entry.format : nil

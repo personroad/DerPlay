@@ -10,6 +10,7 @@ receiver = (ROOT / 'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_t
 output = (ROOT / 'App/Protocols/EasyConn/EasyConnVideoOutput.swift').read_text()
 bridge = (ROOT / 'App/Protocols/EasyConn/EasyConnPxcBridge.swift').read_text()
 ui = (ROOT / 'App/DerPlay/UI/ReceiverViewController.swift').read_text()
+selection = receiver[receiver.index("final class EasyConnNativeCanvasSelection:"):]
 method = config[config.index('    func applyingEasyConnNegotiatedCanvas('):config.index('    /// Head unit IPv4 for CarLife discovery')]
 
 fixture = '''import Foundation
@@ -24,6 +25,7 @@ struct ReceiverConfiguration {
  var usesRequestedFullAreas=false, viewArea:Area = .cropped
  var protocolAreaOverride:Int?=1, localProtocolSafeArea:Int?=1
 '''+method+'''}
+'''+selection+'''
 func check(_ c: ReceiverConfiguration, _ w:Int, _ h:Int, _ fps:Int) {
  precondition(c.width==w && c.height==h && c.maxFPS==fps)
 }
@@ -67,6 +69,25 @@ for invalid in [(0,2336),(1072,0),(65536,2336),(4096,4096)] {
 var manual=ReceiverConfiguration(); manual.easyConnCanvasPreflightEnabled=false
 let fixed=manual.applyingEasyConnNegotiatedCanvas(report)
 check(fixed,2016,752,60); precondition(!fixed.usesRequestedFullAreas && fixed.protocolAreaOverride==1)
+// Both sides commit the same result, and the tier is applied exactly once.
+for tier in ProjectionConfigurationPolicy.ResolutionTier.allCases {
+ var c=ReceiverConfiguration(); c.easyConnResolutionTier=tier
+ let request=ProjectionVideoFormat(width:1080,height:2340,fps:25)
+ let expected=c.applyingEasyConnNegotiatedCanvas(request)
+ let choice=EasyConnNativeCanvasSelection(c)
+ let wire=choice.select(request); let native=choice.commit()
+ precondition(wire.width==expected.width && wire.height==expected.height && wire.fps==expected.maxFPS)
+ check(native,wire.width,wire.height,wire.fps)
+ let late=choice.select(.init(width:1920,height:720,fps:60))
+ precondition(late.width==wire.width && late.height==wire.height && late.fps==wire.fps)
+ let timeout=EasyConnNativeCanvasSelection(c); let fallback=timeout.commit(); let reply=timeout.select(request)
+ check(fallback,reply.width,reply.height,reply.fps); check(fallback,c.width,c.height,c.maxFPS)
+}
+let fixedChoice=EasyConnNativeCanvasSelection(manual)
+let fixedReply=fixedChoice.select(report)
+check(fixedChoice.commit(),fixedReply.width,fixedReply.height,fixedReply.fps)
+precondition(fixedReply.width==2016 && fixedReply.height==752)
+print("PASS: shared startup selection for all quality tiers, manual canvas, timeout and reconnect; no double scaling")
 print("PASS: actual generic EasyConn canvas application policy: acknowledged rounded raster, peer FPS, max-FPS cap, unknown/excessive FPS, invalid raster and explicit-canvas protection")
 '''
 with tempfile.TemporaryDirectory() as temp:
@@ -81,18 +102,21 @@ assert 'func peerGenericVideoReport() -> ProjectionVideoFormat?' in output
 assert 'let report = conn.peerVideoReport' in output
 assert 'guard !closed, let acknowledgedCanvas else { return nil }' in bridge
 assert 'width: acknowledgedCanvas.width, height: acknowledgedCanvas.height' in bridge
-assert 'requestedWidth' not in bridge[bridge.index('var peerVideoReport:'):bridge.index('var explicitlyRequestedFPS:')]
+assert 'requestedWidth: acknowledgedCanvas.requestedWidth' in bridge[bridge.index('var peerVideoReport:'):bridge.index('var explicitlyRequestedFPS:')]
+assert 'result.width = selected.width; result.height = selected.height' in bridge
+assert 'if rawGenericCanvas, let select = nativeCanvasSelection' in bridge
 assert 'configuration.easyConnCanvasPreflightEnabled' in receiver
 assert 'self.awaitEasyConnCanvasPreflight' in receiver
 assert 'motorcyclePXC.peerGenericVideoReport()' in receiver
 assert 'validPeer != nil && (!waitForInput || inputReport != nil)' in receiver
-assert 'let prepared = validPeer.map { configuration.applyingEasyConnNegotiatedCanvas($0) } ?? configuration' in receiver
+assert 'let prepared = selection.commit()' in receiver
+assert 'nativeCanvasSelection: selection' in receiver
+assert 'if nativeCanvasSelection == nil { _ = selection?.commit() }' in receiver
 assert 'self.launch(prepared)' not in receiver  # launch is the caller-owned closure, not a hidden side effect
 assert 'easyConnCanvasPreflightEnabled = modeControl.selectedSegmentIndex == 1 && autoMatch' in ui
-assert 'if self.easyConnCanvasPreflightPending {' in ui
 assert 'self.easyConnCanvasPreflightPending = false' in ui
-assert 'if let late = self.easyConnCurrentRequest { self.correctEasyConnCanvasIfNeeded(late) }' in ui
-assert 'private func correctEasyConnCanvasIfNeeded(_ format: ProjectionVideoFormat)' in ui
-print('PASS: acknowledged REQ16-only evidence, bounded startup, same-device auto-match scope, pending correction suppression and UI handoff wiring')
+assert 'correctEasyConnCanvasIfNeeded' not in ui
+assert 'if let format { self.easyConnCurrentRequest = format }' in ui
+print('PASS: acknowledged REQ16-only evidence, bounded startup, same-device auto-match scope, late preference cannot force restart and UI handoff wiring')
 
 assert 'maxFPS: config.rawFPS ?? config.maxFPS' in (ROOT / "App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift").read_text()

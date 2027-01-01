@@ -12,6 +12,7 @@ swiftc -swift-version 5 -I "$bin/Modules" \
 # Typecheck the real adapter and actual extracted contract/policy types, not
 # a duplicate of PxcConnection.MediaSize or fake compatibility policies.
 swiftc -typecheck -swift-version 5 -I "$bin/Modules" \
+  "$root/App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift" \
   "$root/Tools/EasyConnBridgeTypecheckStubs.swift" "$root/App/Protocols/EasyConn/EasyConnHuidSigner.swift" \
   "$root/Tools/EasyConnNetServiceSmokeStub.swift" \
   "$root/App/Protocols/EasyConn/EasyConnDiscoveryTransport.swift" "$root/App/Protocols/EasyConn/EasyConnPxcBridge.swift" \

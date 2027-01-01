@@ -414,7 +414,7 @@ final class CarLifeOutput {
             // A drained music PCM burst needs no empty timer callback. Keep
             // its sample boundary so a new producer cannot write early.
             let deadline = musicPCM
-                ? lane.nextWrite(worker: worker, after: now, duration: packet.duration, retireIfEmpty: true)
+                ? lane.nextWrite(worker: worker, after: now, duration: packet.duration, retireIfEmpty: true, preserveMusicClock: true)
                 : lane.nextWrite(worker: worker, after: now, duration: packet.duration)
             if let deadline { scheduleAudio(lane, worker: worker, at: deadline) }
         }
@@ -1075,12 +1075,15 @@ private final class CarLifePCMQueue<Packet> {
         return true
     }
 
-    func nextWrite(worker token: UUID, after now: DispatchTime, duration: UInt64, retireIfEmpty: Bool = false) -> DispatchTime? {
+    func nextWrite(worker token: UUID, after now: DispatchTime, duration: UInt64, retireIfEmpty: Bool = false, preserveMusicClock: Bool = false) -> DispatchTime? {
         lock.lock(); defer { lock.unlock() }
         guard worker == token else { return nil }
-        // Preserve the sample clock through small timer delays. Bound catch-up after stalls.
-        let deadline = max((nextDeadline ?? now) + .nanoseconds(Int(duration)),
-                           now + .nanoseconds(Int(duration / 2)))
+        // For music PCM, a late callback must not push every following sample boundary
+        // forward by another half packet. Catch up at most one immediately due packet:
+        // rebasing to now after a whole-packet stall prevents an unbounded send burst.
+        // AAC/navigation retain their existing pacing policy.
+        let minimum = preserveMusicClock ? now : now + .nanoseconds(Int(duration / 2))
+        let deadline = max((nextDeadline ?? now) + .nanoseconds(Int(duration)), minimum)
         nextDeadline = deadline
         // Atomic with producer offer: either the existing worker sees a new
         // packet, or the producer obtains a new worker and resumes this clock.

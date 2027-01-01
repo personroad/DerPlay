@@ -416,10 +416,9 @@ struct DerPlayHomeElasticLayout: Equatable {
         return host
     }
 
-    func updateConnectionProfileTitle(_ name: String?, matched: Bool) {
+    func updateConnectionProfileTitle(_ name: String?) {
         let title = name ?? "DerPlay"
         if homeTitle?.text != title { homeTitle?.text = title }
-        if dashboardState.profileMatched != matched { dashboardState.profileMatched = matched }
     }
 
     func makeHomeSettingsButton(on owner: UIViewController, isConnection: Bool,
