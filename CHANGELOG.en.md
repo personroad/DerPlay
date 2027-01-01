@@ -1,3 +1,7 @@
+# Build291
+
+Fix stale home-glass crop entry assertion observed in Build290 Apple Silicon Full run 53145647273. No production Swift changes. Apple Full not yet rerun. Pending mode-specific settings isolation remains unresolved.
+
 # Build290
 
 详见 `docs/Build290-Tasks.md`。累计补丁交付，运行中互联模式设置同步尚未完成，Apple Full 待验。

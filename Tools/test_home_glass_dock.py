@@ -302,7 +302,9 @@ crop = vc.split('private final class DerPlayImageCropViewController:', 1)[1].spl
 assert 'canvas.isOpaque = false' in crop and 'mask.usesEvenOddFillRule = true' in crop
 assert 'UIPanGestureRecognizer' in crop and 'UIPinchGestureRecognizer' in crop
 assert 'source.cropping(to: rect)' in crop and 'drawHierarchy' not in crop
-assert 'self.presentHomePreviewCropEditor(for: image, newBackground: png)' in vc
+assert 'self.presentHomePreviewCropEditor(for: image, previewSize: previewSize, newBackground: png)' in vc
+assert 'photoImportPurpose = .homeBackdrop(previewSize: homePreviewCropReferenceSize())' in vc
+assert 'case .homeBackdrop(let previewSize):' in vc
 assert 'idlePreviewArtwork.contentMode = .scaleAspectFill' in shell
 assert 'idlePreviewArtwork.clipsToBounds = true' in shell
 assert 'idlePreviewMessage.isHidden = hasArtwork' in shell
