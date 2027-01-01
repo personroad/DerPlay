@@ -335,7 +335,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         modeControl.selectedSegmentIndex == 1 && outputMode == .browser && !videoOutputSwitch.isOn
     }
     private var carPlayAudioChannelEnabled: Bool {
-        if isLocalCarPlayOnly { return UserDefaults.standard.bool(forKey: "derplay.localCarPlay.receiveAudio") }
+        if isLocalCarPlayOnly { return false } // Local playback always uses the system audio route.
         return soundSettings.carPlayAudioChannelEnabled(for: audioPreferenceVehicle,
             fallbackToGlobal: outputMode == .automotiveEasyConn)
     }
@@ -354,15 +354,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let current = carPlayAudioChannelEnabled
         let key = "nativeAudio.\(outputMode.rawValue).\(local)"
         toggle.isOn = usesPendingConnectionSettings ? pendingConnectionSettings.value(key, fallback: current) : current
-        toggle.isEnabled = canEditNextConnectionSettings
+        toggle.isEnabled = canEditNextConnectionSettings && !local
         toggle.addAction(UIAction { [weak self, weak toggle] _ in
-            guard let self, let toggle else { return }
+            guard let self, let toggle, !local else { return }
             if self.usesPendingConnectionSettings, self.canStageConnectionSettings,
                vehicle == self.audioPreferenceVehicle, local == self.isLocalCarPlayOnly {
                 self.stageConnectionSetting(key, current: current, value: toggle.isOn) { [weak self] value in
                     guard let self else { return }
-                    if local { UserDefaults.standard.set(value, forKey: "derplay.localCarPlay.receiveAudio") }
-                    else { self.soundSettings.setCarPlayAudioChannelEnabled(value, for: vehicle) }
+                    guard !local else { return }
+                    self.soundSettings.setCarPlayAudioChannelEnabled(value, for: vehicle)
                 }
                 return
             }
@@ -370,8 +370,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 toggle.isOn = self.carPlayAudioChannelEnabled
                 return
             }
-            if local { UserDefaults.standard.set(toggle.isOn, forKey: "derplay.localCarPlay.receiveAudio") }
-            else { self.soundSettings.setCarPlayAudioChannelEnabled(toggle.isOn, for: vehicle) }
+            guard !local else { return }
+            self.soundSettings.setCarPlayAudioChannelEnabled(toggle.isOn, for: vehicle)
         }, for: .valueChanged)
         return toggle
     }
@@ -642,7 +642,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private weak var settingsNavigation: UINavigationController?
     private let transportProbeButton = UIButton(type: .system)
     private let orientationControl = ChoiceMenu(items: [CWL("横屏"), CWL("竖屏")])
-    private let carLifeDirectionControl = ChoiceMenu(items: [CWL("车机请求"), CWL("横屏"), CWL("竖屏")])
+    private let carLifeDirectionControl = ChoiceMenu(items: [CWL("自动"), CWL("横屏"), CWL("竖屏")])
     private var carLifeCanvasDirection: ProjectionConfigurationPolicy.CarLifeCanvasDirection {
         .init(rawValue: carLifeDirectionControl.selectedSegmentIndex) ?? .report
     }
@@ -3670,9 +3670,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         config.browserPerformance = selectedPerformance
         config.showTouches = showTouchesSwitch.isOn
-        let mask = defaultVehicleMask()
-        config.oemIconPNG = customVehicleIcon ?? mask ?? defaultVehicleIcon()
-        config.oemIconPrerendered = customVehicleIcon != nil || mask == nil
+        // Experiment: complete historical gray artwork, not an OEM alpha mask.
+        config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()
+        config.oemIconPrerendered = true
         log("CarPlay OEM icon: \(config.oemIconPNG == nil ? "none" : config.oemIconPrerendered ? "prerendered" : "mask"), size=\(ProjectionDisplayCompatibility.vehicleButtonSize(config.oemIconPNG) ?? 0)")
         let vehicleLabel = String((nameField.text ?? "").prefix(12))
         config.oemIconLabel = vehicleLabel.isEmpty ? "DerPlay" : vehicleLabel
@@ -5985,17 +5985,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var usesScooterArtwork: Bool {
         modeControl.selectedSegmentIndex == 1 && outputMode.isDedicatedBMSMode && outputMode.usesInstrumentWiFi
     }
-    private var vehicleSettingsIcon: (String, UIColor) { ("car.side", .systemBlue) }
-    private func defaultVehicleMask() -> Data? {
-        let name = usesScooterArtwork ? "DerPlayVehicleScooterMask" : "DerPlayVehicleCarMask"
-        guard let png = UIImage(named: name)?.pngData(),
-              ProjectionDisplayCompatibility.vehicleButtonSize(png) == 120 else { return nil }
-        return png
-    }
-    /// If the mask asset is missing, keep the historical complete OEM image.
+    private var vehicleSettingsIcon: (String, UIColor) { ("DerPlaySettingsClassicFront", .systemBlue) }
+    /// Historical gray artwork experiment; preserve the original mask assets for rollback.
     private func defaultVehicleIcon() -> Data? {
-        if usesScooterArtwork, let image = UIImage(named: "DerPlayVehicleScooterOEM") { return image.pngData() }
-        return UIImage(named: "DerPlayVehicleNight")?.pngData() ?? Self.carButtonIcon
+        let name = usesScooterArtwork ? "DerPlayVehicleScooterGrayOEM" : "DerPlayVehicleDay"
+        if let png = UIImage(named: name)?.pngData(),
+           ProjectionDisplayCompatibility.vehicleButtonSize(png) == 120 { return png }
+        let fallback = usesScooterArtwork ? "DerPlayVehicleScooterOEM" : "DerPlayVehicleNight"
+        return UIImage(named: fallback)?.pngData() ?? Self.carButtonIcon
     }
 
     private func suspendHiddenLocalPreview() {
@@ -7250,7 +7247,7 @@ extension ReceiverViewController {
         SettingsPageController(title: connectionOnly ? CWL("连接设置") : CWL("设置"),
                                balancesRootHeader: true) { [unowned self] in
             if connectionOnly {
-                let selector = SettingsRow.page(CWL("互联模式"), icon: ("DerPlayInterconnectFront", .systemBlue), detail: { [unowned self] in
+                let selector = SettingsRow.page(CWL("互联模式"), icon: ("DerPlayInterconnectPhoneCar", .systemBlue), detail: { [unowned self] in
                     self.pendingOutputTitle
                 }) { [unowned self] in self.interconnectPage() }
                 let networkRows: [SettingsRow] = [selector,
@@ -7260,13 +7257,14 @@ extension ReceiverViewController {
                     }) { [unowned self] in self.presetsPage() }
                 ]
                 let localOnly = outputMode == .browser && !videoOutputSwitch.isOn
-                var carPlayRows: [SettingsRow] = [
-                    .control(CWL("原生音频"), icon: ("speaker.wave.2", .systemBlue), self.carPlayAudioChannelSwitch()),
-                    .page(CWL("Dock 栏"), icon: ("rectangle.bottomthird.inset.filled", .systemIndigo), detail: { [unowned self] in
-                        CWL(self.pendingDockPosition(output: self.outputMode.rawValue).title)
-                    }) { [unowned self] in self.dockPositionPage() },
-                    .page(CWL("CarPlay 区域定义"), icon: ("rectangle.inset.filled", .systemIndigo)) { [unowned self] in self.viewAreaPage() }
-                ]
+                var carPlayRows: [SettingsRow] = []
+                if !localOnly {
+                    carPlayRows.append(.control(CWL("原生音频"), icon: ("speaker.wave.2", .systemBlue), self.carPlayAudioChannelSwitch()))
+                }
+                let pictureSections = displaySettingsSections()
+                let pictureRows = pictureSections.flatMap(\.rows)
+                carPlayRows.append(contentsOf: pictureRows)
+                carPlayRows.append(.page(CWL("自由画布"), icon: ("rectangle.inset.filled", .systemIndigo)) { [unowned self] in self.viewAreaPage() })
                 if !localOnly {
                     carPlayRows.append(.control(CWL("副屏地图"), icon: ("map", .systemGreen), pendingSwitch(browserMapSwitch)))
                 }
@@ -7277,14 +7275,6 @@ extension ReceiverViewController {
                         guard let self, self.pendingSettingsRefreshID == nil else { return }
                         self.pendingConnectionSettings.clear(); self.pendingSettingsChanged()
                     }.enabledWhen { [weak self] in self?.pendingSettingsRefreshID == nil })
-                }
-                let pictureSections = displaySettingsSections()
-                let pictureRows = pictureSections.flatMap(\.rows)
-                if pictureRows.first?.title == CWL("画质") {
-                    carPlayRows.insert(contentsOf: pictureRows.prefix(3), at: 1)
-                    carPlayRows.append(contentsOf: pictureRows.dropFirst(3))
-                } else {
-                    carPlayRows.append(contentsOf: pictureRows)
                 }
                 carPlayRows.append(.page(CWL("车辆设置"), icon: vehicleSettingsIcon) { [unowned self] in self.vehiclePage() })
                 if permitsLegacyHandlebar {
@@ -7417,7 +7407,7 @@ extension ReceiverViewController {
     private func originalPictureRatioMenu() -> ChoiceMenu {
         // Use the upstream ratio list/indices, including its native preset and auto mode.
         let ratios = ReceiverConfiguration.aspectRatios.map(\.title)
-        let menu = ChoiceMenu(items: [CWL("自动适配"), CWL("预设比例")] + ratios)
+        let menu = ChoiceMenu(items: [CWL("自动"), CWL("预设比例")] + ratios)
         menu.selectedSegmentIndex = followsCarScreen ? 0 : aspectRatioControl.selectedSegmentIndex + 1
         menu.isEnabled = !running && !waitingForNetwork
         menu.addAction(UIAction { [weak self, weak menu] _ in
@@ -7860,10 +7850,7 @@ extension ReceiverViewController {
         if outputMode.isZXMoto {
             return [SettingsSection(outputMode.title, [.info(CWL("车机画面"), "800×400 · H.264 · 30 FPS")])]
         }
-        var size: [SettingsRow] = [.control(CWL("画面比例"), icon: ("aspectratio.fill", .systemGreen), originalPictureRatioMenu())]
-        if UIDevice.current.userInterfaceIdiom == .pad, modeControl.selectedSegmentIndex != 2 {
-            size.append(.control(CWL("CarPlay 方向"), icon: ("rotate.right.fill", .systemGreen), pendingChoice(orientationControl)))
-        }
+        var size: [SettingsRow] = []
         if genericEasyConn, let legacy = legacyGenericEasyConnRaster {
             size.append(.info("旧版固定画布", "\(legacy.width)×\(legacy.height)"))
             size.append(.action("使用通用画面设置", icon: ("arrow.uturn.backward", .systemBlue)) { [weak self] in
@@ -7877,7 +7864,7 @@ extension ReceiverViewController {
                 } else { self.sharedRasterSettingChanged() }
             })
         }
-        var videoRows: [SettingsRow] = [.control(CWL("画质"), icon: ("hd.rectangle", .systemGreen), pendingChoice(resolutionControl))]
+        var videoRows: [SettingsRow] = [.control(CWL("画质"), icon: ("DerPlayQualityHD", .systemGreen), pendingChoice(resolutionControl))]
         if outputMode == .browser {
             videoRows.append(.control(CWL("编码"), icon: ("film.fill", .systemIndigo), pendingChoice(codecControl)))
         } else {
@@ -7923,8 +7910,31 @@ extension ReceiverViewController {
     }
 
     fileprivate func viewAreaPage() -> SettingsPageController {
-        page("CarPlay 区域定义") { [unowned self] in
-            DerPlaySettingsCoordinator.region(self.currentAreaEditSnapshot(), isCurrent: { [weak self] snapshot in
+        page(CWL("自由画布")) { [unowned self] in
+            var canvas: [SettingsRow] = [
+                .page(CWL("Dock 栏"), icon: ("rectangle.bottomthird.inset.filled", .systemIndigo), detail: { [unowned self] in
+                    CWL(self.pendingDockPosition(output: self.outputMode.rawValue).title)
+                }) { [unowned self] in self.dockPositionPage() }
+            ]
+            // Only offer editable geometry when the existing native planner consumes it.
+            // Dedicated output profiles keep their fixed protocol dimensions.
+            let shared = importedVehicle?.engine.usesDeclaredProtocol != true &&
+                (outputMode == .browser || outputMode == .carLife || outputMode == .carLinkDirect ||
+                 outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true)
+            if shared {
+                canvas.append(.control(CWL("画面比例"), icon: ("aspectratio.fill", .systemGreen), originalPictureRatioMenu()))
+            } else {
+                canvas.append(.info(CWL("画面比例"), CWL("自动"), icon: ("aspectratio.fill", .systemGreen)))
+            }
+            if outputMode == .carLife {
+                canvas.append(.control(CWL("画面旋转"), icon: ("rotate.right.fill", .systemGreen), pendingChoice(carLifeDirectionControl)))
+            } else {
+                canvas.append(.info(CWL("画面旋转"), CWL("自动"), icon: ("rotate.right.fill", .systemGreen)))
+            }
+            if shared, UIDevice.current.userInterfaceIdiom == .pad, modeControl.selectedSegmentIndex != 2 {
+                canvas.append(.control(CWL("CarPlay 方向"), icon: ("rotate.right.fill", .systemGreen), pendingChoice(orientationControl)))
+            }
+            return [SettingsSection(footer: outputMode == .carLife ? nil : CWL("画面旋转沿用当前模式的原生画布策略；专用车机的固定画布不强制旋转。"), canvas)] + DerPlaySettingsCoordinator.region(self.currentAreaEditSnapshot(), isCurrent: { [weak self] snapshot in
                 guard let self else { return false }
                 return snapshot.accepts(current: self.currentAreaEditSnapshot(), editable: self.canEditNextConnectionSettings)
             }, isEditable: { [weak self] in self?.canEditNextConnectionSettings == true }, present: { [weak self] alert in
@@ -8118,7 +8128,7 @@ extension ReceiverViewController {
                 ]))
             }
             var button: [SettingsRow] = []
-            if let data = pendingVehicleIcon ?? defaultVehicleMask() ?? defaultVehicleIcon(), let image = UIImage(data: data) {
+            if let data = pendingVehicleIcon ?? defaultVehicleIcon(), let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image.withRenderingMode(.alwaysOriginal))
                 // R518: legible transparent OEM artwork without altering the transmitted PNG.
                 thumbnail.backgroundColor = UIColor(white: 0.17, alpha: 1)
@@ -9109,8 +9119,7 @@ extension ReceiverViewController {
     private func carLifeOutputSections() -> [SettingsSection] {
         [
             SettingsSection("CarLife", footer: CWL("车机与 iPhone 连同一个 Wi-Fi，打开车机上的 CarLife 后启动 CarPlay。H.264。本机自动尺寸/帧率先等待已认证车机 INIT。方向默认为车机请求；若车机横屏仍报告竖屏宽高，可停止后选择横屏，再连接。此选择仅设置原生画布，不是车机实际方向上报。"), [
-                .field(CWL("车机 IP 地址"), pendingField(carLifeAddressField), placeholder: CWL("留空自动发现")),
-                .control(CWL("自动尺寸方向"), icon: ("rotate.right.fill", .systemGreen), pendingChoice(carLifeDirectionControl))
+                .field(CWL("车机 IP 地址"), pendingField(carLifeAddressField), placeholder: CWL("留空自动发现"))
             ]),
             SettingsSection(CWL("连接状态"), footer: CWL("CarLife 传输画面和触控。原生音频开启时使用已协商的 CarPlay 音频通道，关闭时由 iPhone 系统音频路由负责。"), [.note(carLifeStatus)])
         ]

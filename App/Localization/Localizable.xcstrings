@@ -1,6 +1,57 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "自由画布": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free Canvas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由画布"
+          }
+        }
+      }
+    },
+    "画面旋转": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display Rotation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面旋转"
+          }
+        }
+      }
+    },
+    "画面旋转沿用当前模式的原生画布策略；专用车机的固定画布不强制旋转。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotation follows the native canvas policy of the current mode. Fixed head unit canvases are not forcibly rotated."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面旋转沿用当前模式的原生画布策略；专用车机的固定画布不强制旋转。"
+          }
+        }
+      }
+    },
     "调整预览窗图片": {
       "extractionState": "manual",
       "localizations": {

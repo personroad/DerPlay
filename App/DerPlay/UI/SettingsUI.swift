@@ -226,35 +226,62 @@ enum SettingsIcon {
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             fill.setFill()
             UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: tileSide / 4).fill()
-            // Menu-only front-view outline, matching the selected car-front candidate.
-            // Render on the same semantic tile; never reuse this as CarPlay artwork.
-            if symbol == "DerPlayInterconnectFront" {
+            // Approved menu-only SVG paths: K (phone + car), A (classic front).
+            if symbol == "DerPlayInterconnectPhoneCar" || symbol == "DerPlaySettingsClassicFront" {
                 let context = UIGraphicsGetCurrentContext()!
                 context.saveGState()
                 let side = tileSide * 22 / 32
                 context.translateBy(x: (tileSide - side) / 2, y: (tileSide - side) / 2)
-                context.scaleBy(x: side / 24, y: side / 24)
+                context.scaleBy(x: side / 40, y: side / 40)
                 ink.setStroke()
                 let path = UIBezierPath()
+                func line(_ points: [CGPoint]) {
+                    guard let first = points.first else { return }
+                    path.move(to: first)
+                    for point in points.dropFirst() { path.addLine(to: point) }
+                }
+                if symbol == "DerPlayInterconnectPhoneCar" {
+                    line([CGPoint(x: 5, y: 23), CGPoint(x: 9, y: 15), CGPoint(x: 25, y: 15), CGPoint(x: 29, y: 23)])
+                    path.append(UIBezierPath(roundedRect: CGRect(x: 3, y: 23, width: 28, height: 10), cornerRadius: 3))
+                    line([CGPoint(x: 7, y: 33), CGPoint(x: 7, y: 36)])
+                    line([CGPoint(x: 27, y: 33), CGPoint(x: 27, y: 36)])
+                    line([CGPoint(x: 8, y: 27), CGPoint(x: 12, y: 27)])
+                    line([CGPoint(x: 23, y: 27), CGPoint(x: 27, y: 27)])
+                    path.append(UIBezierPath(roundedRect: CGRect(x: 28, y: 3, width: 9, height: 16), cornerRadius: 2))
+                    line([CGPoint(x: 31, y: 15), CGPoint(x: 34, y: 15)])
+                } else {
+                    line([CGPoint(x: 8, y: 17), CGPoint(x: 12, y: 8), CGPoint(x: 28, y: 8), CGPoint(x: 32, y: 17)])
+                    path.append(UIBezierPath(roundedRect: CGRect(x: 5, y: 17, width: 30, height: 13), cornerRadius: 3))
+                    line([CGPoint(x: 9, y: 30), CGPoint(x: 9, y: 34)])
+                    line([CGPoint(x: 31, y: 30), CGPoint(x: 31, y: 34)])
+                    line([CGPoint(x: 10, y: 22), CGPoint(x: 14, y: 22)])
+                    line([CGPoint(x: 26, y: 22), CGPoint(x: 30, y: 22)])
+                    line([CGPoint(x: 16, y: 26), CGPoint(x: 24, y: 26)])
+                }
                 path.lineWidth = 1.8
                 path.lineCapStyle = .round
                 path.lineJoinStyle = .round
-                path.move(to: CGPoint(x: 5, y: 9))
-                path.addLine(to: CGPoint(x: 7.2, y: 4.6))
-                path.addQuadCurve(to: CGPoint(x: 9, y: 4), controlPoint: CGPoint(x: 7.6, y: 4))
-                path.addLine(to: CGPoint(x: 15, y: 4))
-                path.addQuadCurve(to: CGPoint(x: 16.8, y: 4.6), controlPoint: CGPoint(x: 16.4, y: 4))
-                path.addLine(to: CGPoint(x: 19, y: 9))
-                path.append(UIBezierPath(roundedRect: CGRect(x: 3, y: 9, width: 18, height: 9), cornerRadius: 2))
-                for (x, end) in [(CGFloat(5), CGFloat(8)), (CGFloat(19), CGFloat(16))] {
-                    path.move(to: CGPoint(x: x, y: 18))
-                    path.addLine(to: CGPoint(x: x, y: 21))
-                    path.move(to: CGPoint(x: x, y: 13))
-                    path.addLine(to: CGPoint(x: end, y: 13))
-                }
-                path.move(to: CGPoint(x: 10, y: 15))
-                path.addLine(to: CGPoint(x: 14, y: 15))
                 path.stroke()
+                context.restoreGState()
+                return
+            }
+            // Exact approved HD outline; no dependency on SF Symbol availability.
+            if symbol == "DerPlayQualityHD" {
+                let context = UIGraphicsGetCurrentContext()!
+                context.saveGState()
+                let side = tileSide * 22 / 32
+                context.translateBy(x: (tileSide - side) / 2, y: (tileSide - side) / 2)
+                context.scaleBy(x: side / 32, y: side / 32)
+                ink.setStroke()
+                let outline = UIBezierPath(roundedRect: CGRect(x: 2, y: 6, width: 28, height: 20), cornerRadius: 3)
+                outline.lineWidth = 1.8
+                outline.stroke()
+                let attributes: [NSAttributedString.Key: Any] = [
+                    .font: UIFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: ink
+                ]
+                let label = "HD" as NSString
+                let measured = label.size(withAttributes: attributes)
+                label.draw(at: CGPoint(x: 16 - measured.width / 2, y: 16 - measured.height / 2), withAttributes: attributes)
                 context.restoreGState()
                 return
             }

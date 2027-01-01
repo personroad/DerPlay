@@ -9,7 +9,8 @@ h=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 b=(r/'App/Protocols/EasyConn/EasyConnPxcBridge.swift').read_text()
 n=(r/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text()
 policy=h[h.index('    private var carPlayAudioChannelEnabled:'):h.index('    // Evidence uses')].replace('private var','var',1)
-closure=b[b.index('            options.captureCanvas = { requested in',b.index('        if rawGenericCanvas,')):b.index('            log("亿连通用：有效原始',b.index('        if rawGenericCanvas,'))]
+fallback=b.index('} else if rawGenericCanvas, options.captureCanvas == nil, legacyCaptureCanvas == nil {')
+closure=b[b.index('            options.captureCanvas = { requested in',fallback):b.index('            log("亿连通用：有效原始',fallback)]
 fixture='''import Foundation
 struct Options { var captureCanvas: ((VideoCanvas)->VideoCanvas)? }
 func capture(_ generic:Bool, _ requested:VideoCanvas)->VideoCanvas {
@@ -43,7 +44,7 @@ let suite="r29.fixture."+UUID().uuidString;let isolated=UserDefaults(suiteName:s
 let store=SoundSettingsStore(defaults:isolated)
 for local in [false,true] {for global in [false,true] {for vehicle in [false,true] {
  defaults.set(local,forKey:key);store.setCarPlayAudioChannelEnabled(global,for:nil);store.setCarPlayAudioChannelEnabled(vehicle,for:.instrument(99))
- precondition(Host(soundSettings:store,isLocalCarPlayOnly:true,outputMode:.browser).carPlayAudioChannelEnabled==local)
+ precondition(Host(soundSettings:store,isLocalCarPlayOnly:true,outputMode:.browser).carPlayAudioChannelEnabled==false)
  precondition(Host(soundSettings:store,isLocalCarPlayOnly:false,outputMode:.browser).carPlayAudioChannelEnabled==global)
  precondition(Host(soundSettings:store,isLocalCarPlayOnly:false,outputMode:.automotiveEasyConn).carPlayAudioChannelEnabled==vehicle)
 }}}

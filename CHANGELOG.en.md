@@ -1,3 +1,9 @@
+# Build294
+
+Approved exact menu vector icons; gray historical OEM image experiment; standard quality and automatic shared codec/FPS defaults, fixed local native-audio off, Free Canvas grouping. CarLife rotation moved; other modes remain automatic/read-only pending native canvas validation. Runtime mode-scoped settings editing remains unresolved. Targeted checks only; Apple Full/device pending. No standalone raw logs in delivery.
+
+---
+
 # Build293
 
 Fix two Build292 Apple SDK compilation errors by replacing nonexistent UIListContentConfiguration.attributedSecondaryText with native UILabel attributed text and a self-sizing stack for rich guide/profile rows. Preserve the existing formatting, normal settings controls, profile persistence and protocols. Five targeted Linux checks passed; Apple Full and device validation pending. No standalone raw logs in delivery.

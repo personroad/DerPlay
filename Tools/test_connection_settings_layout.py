@@ -18,7 +18,8 @@ browser = section('private func browserOutputSections()', 'private func browserP
 car_life = section('private func carLifeOutputSections()', 'private func carLinkDirectSections()')
 mode = section('private func interconnectPage()', 'private func originalPictureRatioMenu()')
 assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(CWL("CarPlay 设置")') < main.index('SettingsSection(CWL("连接与输出")') < main.index('batterySettingsRow()')
-assert 'carPlayRows.insert(contentsOf: pictureRows.prefix(3), at: 1)' in main and 'carPlayRows.append(contentsOf: pictureRows.dropFirst(3))' in main
+assert 'carPlayRows.append(contentsOf: pictureRows)' in main
+assert main.index('carPlayRows.append(contentsOf: pictureRows)') < main.index('CWL("自由画布")') < main.index('CWL("车辆设置")')
 assert 'pictureSections.compactMap { $0.footer }' in main
 assert 'SettingsSection(CWL("车辆设置")' not in main
 assert '.page(CWL("车辆设置"), icon: vehicleSettingsIcon)' in main
@@ -32,7 +33,7 @@ assert 'if permitsLegacyHandlebar {' in main
 assert 'iconSizeControl' not in host and 'screenIconSizePage' not in host
 assert '智能显示缩放' in main
 
-for token in ['displaySettingsSections()', 'self.viewAreaPage()', 'self.dockPositionPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow(']:
+for token in ['displaySettingsSections()', 'self.viewAreaPage()', 'self.carPlayAudioChannelSwitch()', 'self.ninebotVehiclePage()', 'batterySettingsRow(']:
     assert main.count(token) == 1, token
 for token in ['self.viewAreaPage()', 'iconSizeControl', 'autoRestartSwitch', 'browserOriginalExperimentsPage', 'carLifeAddressField']:
     assert token not in video, token
@@ -51,7 +52,15 @@ assert 'if outputMode == .carLinkDirect {\n            videoRows.append(.info(CW
 assert 'videoRows.append(.info(CWL("编码"), "H.264"))' in video
 assert 'importedVehicle.engine.usesDeclaredProtocol' in video
 assert 'if let profile = eylinkProfile' in video
-assert 'carLifeAddressField' in car_life and 'carLifeDirectionControl' in car_life
+assert 'carLifeAddressField' in car_life and 'carLifeDirectionControl' not in car_life
+canvas = section('fileprivate func viewAreaPage()', 'private func savedSwitch(')
+for title in ('Dock 栏', '画面比例', '画面旋转'):
+    assert f'CWL("{title}")' in canvas and f'CWL("{title}")' not in main
+assert 'self.dockPositionPage()' in canvas and 'originalPictureRatioMenu()' in canvas
+assert 'pendingChoice(carLifeDirectionControl)' in canvas and 'DerPlaySettingsCoordinator.region(' in canvas
+assert 'if !localOnly {\n                    carPlayRows.append(.control(CWL("原生音频")' in main
+assert 'if isLocalCarPlayOnly { return false }' in host
+assert 'ChoiceMenu(items: [CWL("自动"), CWL("横屏"), CWL("竖屏")])' in host
 assert 'self.ninebotVehiclePage()' not in head and 'batterySettingsRow(' not in head
 assert 'supportsInstrumentAutoStart' in head and 'connectionAutoStartSwitch' in head
 assert 'autoRestartSwitch' in browser and browser.count('autoRestartSwitch') == 1
@@ -105,9 +114,18 @@ assert len(set(images))==len(names)
 for name in ('DerPlayModeLocal', 'DerPlayModeSafari', 'DerPlayBrandCarlink', 'DerPlayBrandCarLife', 'DerPlayBrandEasyConnection'):
     assert name in mode, name
 assert '("scooter", .systemOrange)' in mode
-assert 'UIImage(named: \"DerPlayVehicleNight\")?.pngData()' in host
-assert 'DerPlayVehicleCarMask' in host and 'DerPlayVehicleScooterMask' in host
-assert 'config.oemIconPNG = customVehicleIcon ?? mask ?? defaultVehicleIcon()' in host
+# Build294 explicit full-gray OEM experiment; keep original masks for rollback.
+assert '"DerPlayVehicleScooterGrayOEM" : "DerPlayVehicleDay"' in host
+assert 'config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()' in host
+assert 'config.oemIconPrerendered = true' in host
+for name in ('DerPlayVehicleCarMask', 'DerPlayVehicleScooterMask', 'DerPlayVehicleDay', 'DerPlayVehicleScooterGrayOEM'):
+    asset = root/'App/Assets.xcassets'/(name+'.imageset')
+    meta = json.loads((asset/'Contents.json').read_text())
+    png = (asset/meta['images'][0]['filename']).read_bytes()
+    assert png[:8] == bytes.fromhex('89504e470d0a1a0a') and struct.unpack('>II',png[16:24]) == (120,120), name
+icons = (root/'App/DerPlay/UI/SettingsUI.swift').read_text()
+for symbol in ('DerPlayInterconnectPhoneCar','DerPlaySettingsClassicFront','DerPlayQualityHD'):
+    assert symbol in host and symbol in icons
 assert 'case .browser, .carLinkDirect, .carLife,' in section('private var permitsLegacyHandlebar:', 'private func refreshHandlebarBluetooth()')
 assert 'CarPlay 车辆图标' in host
 print('PASS: canonical settings groups, inline picture sections, unique edit routes, mode-scoped display/connection entries, fixed-protocol labels, retained dedicated controls and English labels (static).')

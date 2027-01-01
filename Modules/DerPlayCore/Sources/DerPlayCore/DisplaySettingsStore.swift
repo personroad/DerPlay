@@ -20,7 +20,8 @@ public struct DisplaySettingsStore {
     public func applyBrowserDefaultIfNeeded() {
         guard !defaults.bool(forKey: "didApplyBrowserDefaultV3") else { return }
         defaults.set(true, forKey: "videoOutputEnabled")
-        defaults.set(60, forKey: "displayMaxFPS")
+        // The shared display policy defaults to automatic FPS. Do not
+        // overwrite a saved preference (including one restored from a profile).
         defaults.set(true, forKey: "didApplyBrowserDefaultV3")
     }
 
@@ -33,8 +34,8 @@ public struct DisplaySettingsStore {
                 defaults.object(forKey: "displayResolutionTier") as? Int ?? Int(ProjectionConfigurationPolicy.ResolutionTier.standard.rawValue))),
             aspectRatioIndex: policy.aspectRatios.firstIndex { $0.title == defaults.string(forKey: "displayAspectRatio") }.map { $0 + 1 } ?? 0,
             sizeModeIndex: defaults.object(forKey: "displaySizeMode") as? Int ?? 0,
-            frameRateIndex: [0: 0, 30: 1, 60: 2][defaults.object(forKey: "displayMaxFPS") as? Int ?? 60] ?? 2,
-            codecIndex: ["auto": 0, "h264": 1, "h265": 2][defaults.string(forKey: "videoCodec") ?? "h264"] ?? 1,
+            frameRateIndex: [0: 0, 30: 1, 60: 2][defaults.object(forKey: "displayMaxFPS") as? Int ?? 0] ?? 0,
+            codecIndex: ["auto": 0, "h264": 1, "h265": 2][defaults.string(forKey: "videoCodec") ?? "auto"] ?? 0,
             browserPerformance: defaults.string(forKey: "browserPerformance") ?? "",
             autoRestart: defaults.object(forKey: "autoRestart") as? Bool ?? false,
             showTouches: defaults.bool(forKey: "showTouches"),

@@ -30,7 +30,7 @@ struct ReceiverConfiguration {
         // native OEM button declaration. Only the prerendered bit differs.
         let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         let assets = root.appendingPathComponent("App/Assets.xcassets")
-        for (name, prerendered) in [("CarMask", false), ("ScooterMask", false), ("Night", true), ("ScooterOEM", true)] {
+        for (name, prerendered) in [("CarMask", false), ("ScooterMask", false), ("Night", true), ("ScooterOEM", true), ("Day", true), ("ScooterGrayOEM", true)] {
             let png = try Data(contentsOf: assets.appendingPathComponent("DerPlayVehicle" + name + ".imageset/icon.png"))
             var config = ReceiverConfiguration()
             config.oemIconPNG = png
@@ -52,7 +52,7 @@ struct ReceiverConfiguration {
             let fields = CarPlayInfoBuilder.build(config)
             precondition(fields["oemIcons"] == nil && fields["oemIconVisible"] == nil)
         }
-        print("PASS: 4 actual OEM PNG declarations, flag-only wire difference, absent/invalid icon rejection")
+        print("PASS: 6 actual OEM PNG declarations, flag-only wire difference, absent/invalid icon rejection")
         for fps in [24, 25, 30, 48, 50, 59, 60, 90, 120] {
             var config = ReceiverConfiguration()
             config.rawFPS = fps

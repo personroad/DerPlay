@@ -108,6 +108,22 @@ final class ProjectionConfigurationTests: XCTestCase {
         }
     }
 
+    func testFreshDisplayDefaultsAfterBrowserSetup() {
+        let suite = "DerPlay.display.fresh.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = DisplaySettingsStore(defaults: defaults)
+        store.applyBrowserDefaultIfNeeded()
+        let selection = store.load()
+        XCTAssertEqual(selection.resolutionIndex, 1)
+        XCTAssertEqual(selection.aspectRatioIndex, 0)
+        XCTAssertEqual(selection.sizeModeIndex, 0)
+        XCTAssertEqual(selection.frameRateIndex, 0)
+        XCTAssertEqual(selection.codecIndex, 0)
+        XCTAssertNil(defaults.object(forKey: "displayMaxFPS"))
+        XCTAssertTrue(defaults.bool(forKey: "videoOutputEnabled"))
+    }
+
     func testHistoricalSettingsRoundTripAndMigration() {
         let suite = "DerPlay.display.tests.\(UUID())"
         let defaults = UserDefaults(suiteName: suite)!
@@ -117,12 +133,13 @@ final class ProjectionConfigurationTests: XCTestCase {
         XCTAssertEqual(initial.resolutionIndex, 1); XCTAssertEqual(initial.aspectRatioIndex, 0)
         defaults.set(4, forKey: "displayResolutionIndex")
         XCTAssertEqual(store.load().resolutionIndex, 1, "legacy fixed-pixel index must not be misread as a new quality tier")
-        XCTAssertEqual(initial.frameRateIndex, 2); XCTAssertEqual(initial.codecIndex, 1)
+        XCTAssertEqual(initial.frameRateIndex, 0); XCTAssertEqual(initial.codecIndex, 0)
+        XCTAssertEqual(initial.sizeModeIndex, 0)
         XCTAssertTrue(initial.carButton)
         defaults.set(30, forKey: "displayMaxFPS")
         store.applyBrowserDefaultIfNeeded()
         XCTAssertTrue(defaults.bool(forKey: "videoOutputEnabled"))
-        XCTAssertEqual(defaults.integer(forKey: "displayMaxFPS"), 60)
+        XCTAssertEqual(defaults.integer(forKey: "displayMaxFPS"), 30, "first-run browser setup must preserve explicit FPS")
         defaults.set(250, forKey: "widthPhysicalMM")
         store.save(resolutionIndex: 3, aspectRatioTitle: "9:16", sizeModeIndex: 1, frameRateIndex: 1, codecIndex: 2,
                    browserPerformance: "quality", autoRestart: true, showTouches: true, carButton: false)
@@ -140,6 +157,6 @@ final class ProjectionConfigurationTests: XCTestCase {
         defaults.set(99, forKey: "displayMaxFPS"); defaults.set("unknown", forKey: "videoCodec")
         let fallback = store.load()
         XCTAssertEqual(fallback.resolutionIndex, 2); XCTAssertEqual(fallback.aspectRatioIndex, 0)
-        XCTAssertEqual(fallback.frameRateIndex, 2); XCTAssertEqual(fallback.codecIndex, 1)
+        XCTAssertEqual(fallback.frameRateIndex, 0); XCTAssertEqual(fallback.codecIndex, 0)
     }
 }
