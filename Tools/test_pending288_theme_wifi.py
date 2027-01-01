@@ -29,6 +29,9 @@ render=chunk('        let theme = homeTheme\n        let useArtwork', '        i
 wifi=chunk('    private struct PendingWiFiEdit:', '    private var pendingVehicleIcon')
 apply=chunk('    @discardableResult private func applyPendingConnectionSettings()', '    private func refreshCarPlayWithPendingSettings()')
 fixture='''import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 let NSOSStatusErrorDomain = "TestKeychain"
 let errSecMissingEntitlement = -34018
 func CWL(_ key: String) -> String { key }

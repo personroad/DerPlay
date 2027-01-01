@@ -1,3 +1,9 @@
+# Build292
+
+Fix missing conditional CoreGraphics imports in three geometry test fixtures after Build291 Apple Full attempt 2 failed before Xcode compilation. No production Swift changes; all four targeted local test scripts passed. No Apple SDK or production IPA verification. Standalone raw logs are omitted from delivery per user request; complete Git history and task documents remain.
+
+---
+
 # Build291
 
 Fix stale home-glass crop entry assertion observed in Build290 Apple Silicon Full run 53145647273. No production Swift changes. Apple Full not yet rerun. Pending mode-specific settings isolation remains unresolved.

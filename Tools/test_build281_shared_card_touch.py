@@ -193,7 +193,7 @@ assert 'layer?.onBackRequest = nil' in shell and 'layer?.onEdgeBackAction = nil'
 policy=part(ui,'enum DerPlayMenuBackPolicy {','/// Transparent hit target')
 with tempfile.TemporaryDirectory() as tmp:
     source=Path(tmp)/'main.swift'; exe=Path(tmp)/'edge'
-    source.write_text('import Foundation\n'+policy+r'''
+    source.write_text('import Foundation\n#if canImport(CoreGraphics)\nimport CoreGraphics\n#endif\n'+policy+r'''
 var cases = 0
 for width: CGFloat in [320, 393, 852, 1024, 1366] {
     let bounds = CGRect(x: 0, y: 0, width: width, height: 800)

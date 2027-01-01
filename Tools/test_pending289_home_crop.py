@@ -32,7 +32,7 @@ assert vc.count('.spacedGuide(') == 9
 strings=json.loads((root/'App/Localization/Localizable.xcstrings').read_text())['strings']
 for key in ('调整预览窗图片','重新调整','拖动屏幕移动选框，双指缩放，拖动边角自由调整宽高。点击完成保存。'):
     assert strings[key]['localizations']['en']['stringUnit']['value']
-source='import Foundation\n'+geometry+'''
+source='import Foundation\n#if canImport(CoreGraphics)\nimport CoreGraphics\n#endif\n'+geometry+'''
 func valid(_ r:CGRect) -> Bool {
  r.width > 0 && r.height > 0 && r.minX >= -1e-9 && r.minY >= -1e-9 && r.maxX <= 1+1e-9 && r.maxY <= 1+1e-9
 }
